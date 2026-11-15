@@ -63,6 +63,16 @@ namespace OurTaiko.Story
             return listing;
         }
 
+        internal static void ApplyProgress(StoryListing listing)
+        {
+            var progress = new BattleProgress(PlayerKey);
+            listing.Stories.RemoveAll(story => !Unlocked(story.Id, progress));
+            var playable = new HashSet<string>(listing.Stories
+                .Where(story => story.HasBundle && !story.Seen && story.Id != "event")
+                .Select(story => story.Id), StringComparer.Ordinal);
+            listing.Due.RemoveAll(id => !playable.Contains(id));
+        }
+
         static bool Unlocked(string id, BattleProgress progress)
         {
             if (id == "epilogue") return progress.Stage >= 11;

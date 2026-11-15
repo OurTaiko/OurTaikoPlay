@@ -82,10 +82,13 @@ namespace OurTaiko.Story
             }
         }
 
-        static Task<StoryListing> ListAvailableAsync(CancellationToken cancel)
+        static async Task<StoryListing> ListAvailableAsync(CancellationToken cancel)
         {
             var local = LocalStoryPacks.Find(Platform);
-            return local.Stories.Count > 0 ? Task.FromResult(local) : ListRemoteAsync(cancel);
+            if (local.Stories.Count > 0) return local;
+            var remote = await ListRemoteAsync(cancel);
+            LocalStoryPacks.ApplyProgress(remote);
+            return remote;
         }
 
         public static async Task<StoryListing> ListRemoteAsync(CancellationToken cancel)
