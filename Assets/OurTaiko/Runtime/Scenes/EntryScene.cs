@@ -292,10 +292,10 @@ namespace OurTaiko
 
         // 段位道場 is single-player only (box_manager.cpp leaves its board out once 2P is in), and so is
         // 練習モード: its scene has one lane.
-        // 段位道場, 練習モード, ゴーストバトル (one player against a recording) and マルチ演奏 (one
-        // player of this game in an online room) take one player.
+        // 段位道場, 練習モード, ゴーストバトル (one player against a recording), マルチ演奏 (one
+        // player of this game in an online room) and ストーリー (one account's stories) take one player.
         public bool IsSinglePlayerOnly(int mode) => Modes[mode].Scene == SceneSwitcher.DanSelectScene || Modes[mode].Scene == SceneSwitcher.GhostSelectScene
-            || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || view.boards[mode].practice;
+            || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene || view.boards[mode].practice;
 
         static void Grey(EntryView.BoardView board, bool grey)
         {

@@ -117,6 +117,7 @@ namespace OurTaiko
             TakeReplay();
             TakeGhost();
             TakeMulti();
+            if (IsBattle) judgeWindows = null;
             InputManager.DrumDelay = Math.Min(Math.Max(0, playSettings.inputDelayMs), PlaySettings.InputDelayMaxMs) / 1000.0;
             pauseButton.onClick.AddListener(TogglePause);
             resumeButton.onClick.AddListener(Resume);
@@ -147,12 +148,13 @@ namespace OurTaiko
                 // The single-player scenes' don/ka are 1P's neiro (tests read them).
                 don = Lane1.Don; ka = Lane1.Ka;
                 displayInfo = song.ReadDisplayInfo();
+                if (IsBattle) AddBattle();
                 title.text = displayInfo.Title;
                 ShowSubtitleLines(displayInfo);
                 music.SetAudioSong(song);
                 hitAudio.PrepareAudioEffects(balloonPop, kusudamaPop, adLibHit, mineHit);
                 // Both seats play one file, so the song's one BGMOVIE plays behind both lanes.
-                if (movie != null) { movieOffset = song.MovieOffset(); movie.Load(song.moviePath); }
+                if (movie != null && !IsBattle) { movieOffset = song.MovieOffset(); movie.Load(song.moviePath); }
             }
             catch (Exception error)
             {
@@ -193,6 +195,7 @@ namespace OurTaiko
             if (IsReplay) chart = PrepareReplayChart(course, switcher.SideOf(seat));
             if (IsGhost) chart ??= PrepareGhostChart(song, ghost);
             chart ??= PrepareChart(song, course, switcher.SideOf(seat), side);
+            if (IsBattle) OurTaiko.Battle.RpgSupportChart.Apply(chart, switcher.BattleSupportLevel);
             bool recorded = IsGhost && seat == 1;
             var lane = new PlayerLane(this, seat, views, options, seat == 0 ? autoPlay : !recorded && switcher.AutoPlayOf(seat), new Online.PlayRecord
             {
@@ -258,6 +261,7 @@ namespace OurTaiko
 
         void Update()
         {
+            if (UpdateBattleResult()) return;
             RotateSubtitle();
             if (IsMulti) UpdateMulti();
             if (switcher == null || switcher.IsInputBlocked || !songClock.Started) return;
@@ -278,6 +282,7 @@ namespace OurTaiko
             double time = ChartTime;
             foreach (var lane in lanes) lane.Advance(time);
             UpdatePlayVisuals(time);
+            if (IsBattle) TickBattle();
             if (time >= SongEndNow()) Finish();
         }
 
@@ -389,6 +394,7 @@ namespace OurTaiko
             DisableDrumPads();
             pauseButton.interactable = false;
             if (IsMulti) FinishMulti();
+            if (battleRound != null) { FinishBattle(); return; }
             endings = lanes.Where(lane => lane.Views.ending != null).ToList();
             foreach (var lane in endings) lane.Views.ending.Begin(lane.Result);
             endingDuration = endings.Count > 0 ? endings.Max(lane => lane.Views.ending.Duration) : 0;
@@ -440,7 +446,7 @@ namespace OurTaiko
             if (IsGhost) { LeavePlay(() => SceneSwitcher.EnsureInstance().ReturnToMenu()); return; }
             // A room's round goes back to the room.
             if (IsMulti) { LeavePlay(() => SceneSwitcher.EnsureInstance().SwitchScene(SceneSwitcher.MultiRoomScene)); return; }
-            LeavePlay(() => SceneSwitcher.EnsureInstance().SwitchScene(SceneSwitcher.SongSelectScene));
+            LeavePlay(() => SceneSwitcher.EnsureInstance().SwitchScene(IsBattle ? SceneSwitcher.RpgSelectScene : SceneSwitcher.SongSelectScene));
         }
 
         void LeavePlay(Action action)
@@ -461,6 +467,7 @@ namespace OurTaiko
             InputManager.DrumDelay = 0;
             if (switcher != null) switcher.SceneChanging -= PrepareToLeave;
             ReleaseMulti();
+            ReleaseBattle();
             foreach (var lane in lanes) lane.Release();
         }
 

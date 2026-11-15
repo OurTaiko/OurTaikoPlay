@@ -21,7 +21,7 @@ namespace OurTaiko
         // room instead of playing it, and every way out leads back to the room.
         public bool MultiPick { get; set; }
         // Where song select's own exits lead.
-        public string SongSelectExit => MultiPick ? MultiRoomScene : EntryScene;
+        public string SongSelectExit => MultiPick ? MultiRoomScene : BattlePick ? StoryRoomScene : EntryScene;
 
         // Loads the room's song for this player. The play then waits for the room's start signal,
         // and its result returns to the room.

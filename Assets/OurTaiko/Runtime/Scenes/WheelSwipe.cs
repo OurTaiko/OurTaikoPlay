@@ -12,6 +12,7 @@ namespace OurTaiko
     {
         [Tooltip("Design pixels of drag per row.")]
         public float pitch = 135;
+        public bool horizontal;
         public Func<bool> CanSwipe;
 
         public WheelMomentum Momentum { get; } = new WheelMomentum();
@@ -38,7 +39,7 @@ namespace OurTaiko
             if (!Momentum.Dragging) return;
             var canvas = GetComponentInParent<Canvas>();
             float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1;
-            Momentum.Drag(eventData.delta.y / Mathf.Max(0.0001f, scale) / pitch, GameTimeline.FrameTime);
+            Momentum.Drag((horizontal ? -eventData.delta.x : eventData.delta.y) / Mathf.Max(0.0001f, scale) / pitch, GameTimeline.FrameTime);
         }
 
         public void OnEndDrag(PointerEventData eventData)

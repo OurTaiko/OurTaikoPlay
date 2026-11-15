@@ -152,8 +152,9 @@ namespace OurTaiko.Online
         // A request to the site this server is a source of, not to the server: path is the site's
         // own ("/api/v1/game/sources"). Anonymous unless a session is given. The answer holds what
         // every source would answer by itself, so it is given as long as those would take together.
-        public async Task<string> SiteRequestAsync(string path, CancellationToken cancel = default, string bearer = "")
-            => new UTF8Encoding(false).GetString(await SendAsync(Config.site + path, path, "", "", DefaultLimit, cancel, null, bearer ?? "", 60));
+        // A body makes it a POST.
+        public async Task<string> SiteRequestAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "")
+            => new UTF8Encoding(false).GetString(await SendAsync(Config.site + path, path, body, "", DefaultLimit, cancel, null, bearer ?? "", 60));
 
         public Task<byte[]> RequestBytesAsync(string path, string body = "", string key = "", long limit = DefaultLimit,
             CancellationToken cancel = default, Action<long, long> progress = null, string bearer = null, HttpMethod method = null)

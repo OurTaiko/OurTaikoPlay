@@ -162,3 +162,7 @@ Assets/Plugins/MajdataPlay/FFmpeg/Native/**/*.dylib lfs
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Encoded Enso Battle and story bundle audio
+Assets/OurTaiko/Stories/**/*.bytes lfs
+Assets/OurTaiko/Resources/EnsoBattle/sound/*.bytes lfs

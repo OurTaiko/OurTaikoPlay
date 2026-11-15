@@ -446,6 +446,18 @@ MonoBehaviour:
     m_Localized: online with everyone!
     m_Metadata:
       m_Items: []
+  - m_Id: 1422558707572736
+    m_Localized: Story
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1422558715961344
+    m_Localized: Watch the tales that
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1422558715961345
+    m_Localized: unfold as you play!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

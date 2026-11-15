@@ -98,6 +98,8 @@ namespace OurTaiko
         public event Action<WheelItem, FocusReason> FocusChanged;   // the previously focused item
         public event Action<State> PhaseChanged;                      // the previous phase
         public event Action UraToggled;
+        public event Action BattleSkillsRequested;
+        internal Func<bool> BattleSupportRequested;
         public event Action SecondJoined;
         public event Action<int, OptionMenu> OptionsOpened;           // the seat
         public event Action<int, int> OptionChanged;                  // the seat, the arrow direction
@@ -272,7 +274,7 @@ namespace OurTaiko
 
         // SongSelect2PScreen: 2P joins with its don while 1P is choosing (not in practice). A lone
         // 2P already holds the 2P side; 1P joins it on Entry.
-        public bool CanJoinSecond => !Switcher.IsSeated(Side.P2) && !Switcher.PracticeMode && !Switcher.MultiPick && !Switcher.IsInputBlocked && !SearchDialogOpen && Phase != State.Decided;
+        public bool CanJoinSecond => !Switcher.IsSeated(Side.P2) && !Switcher.PracticeMode && !Switcher.MultiPick && !Switcher.BattlePick && !Switcher.IsInputBlocked && !SearchDialogOpen && Phase != State.Decided;
 
         public void JoinSecond()
         {
@@ -358,7 +360,9 @@ namespace OurTaiko
             {
                 case Difficulty.Back: ExitCourseSelect(); break;
                 case Difficulty.Modifier: OpenOptions(seat); break;
+                case Difficulty.Neiro: BattleSkillsRequested?.Invoke(); break;
                 default:
+                    if (Switcher.BattlePick && BattleSupportRequested?.Invoke() == true) return;
                     // Each seat decides on its own; the song starts once every seat has.
                     ready[seat] = true;
                     if (seat == 0) Switcher.LastDifficulty = (int)cursors[0].Selected;
@@ -635,7 +639,7 @@ namespace OurTaiko
             }
             bool ura = seat == 1 && cursors[0] != null ? cursors[0].IsUra
                 : SearchActive ? preferred == (int)Difficulty.Ura : cursors[seat] != null && cursors[seat].IsUra;
-            return new DifficultyCursor(courses, ura, preferred);
+            return new DifficultyCursor(courses, ura, preferred, Switcher.BattlePick);
         }
 
         void ExitCourseSelect()

@@ -1,0 +1,114 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace OurTaiko.Battle
+{
+    // The three move slots from PyTaikoGreen's battle-specific course selector.
+    internal sealed class RpgSkillPicker
+    {
+        static readonly int[] Choices = { BattleProgress.SpiritSaber, BattleProgress.RandomSkill, BattleProgress.EmptySkill };
+        readonly BattleProgress progress;
+        readonly BattleView.Art art = new("select");
+        readonly BattleView.Layer layer;
+        readonly RectTransform touch;
+        readonly int[] slots = new int[3];
+        readonly bool second;
+        int active;
+        float openedAt;
+
+        public bool IsOpen => layer.Root.gameObject.activeSelf;
+
+        public RpgSkillPicker(RectTransform viewport, Side seat)
+        {
+            progress = new BattleProgress(seat.ToString());
+            second = seat.Index() == 1;
+            layer = new BattleView.Layer(viewport, "RPG Special Moves");
+            touch = SkinUi.Rect("Slot Input", layer.Root, 1280, 720);
+            touch.TopLeft(0, 0);
+            Hit(78, 48, () => Move(-1));
+            Hit(126, 202, Confirm);
+            Hit(328, 48, () => Move(1));
+            layer.Root.gameObject.SetActive(false);
+        }
+
+        void Hit(float x, float width, System.Action action)
+        {
+            var image = SkinUi.Image("Skill Control", touch, null, width, 48);
+            image.rectTransform.TopLeft(x, 0);
+            image.color = Color.clear;
+            image.raycastTarget = true;
+            image.gameObject.AddComponent<PointerRelay>().Clicked = action;
+        }
+
+        public void Open()
+        {
+            active = 0;
+            for (int i = 0; i < slots.Length; i++) slots[i] = progress.SkillAt(i);
+            openedAt = Time.unscaledTime;
+            layer.Root.gameObject.SetActive(true);
+            layer.Root.SetAsLastSibling();
+        }
+
+        public bool HandleInput()
+        {
+            if (!IsOpen) return false;
+            if (SceneSwitcher.EnsureInstance().IsInputBlocked) return true;
+            if (InputManager.GetKeyDown(InputKey.Back)) layer.Root.gameObject.SetActive(false);
+            else if (InputManager.PlayerKeyDown(InputKey.LeftKa) || InputManager.GetKeyDown(InputKey.MenuLeft)) Move(-1);
+            else if (InputManager.PlayerKeyDown(InputKey.RightKa) || InputManager.GetKeyDown(InputKey.MenuRight)) Move(1);
+            else if (InputManager.PlayerKeyDown(InputKey.LeftDon) || InputManager.PlayerKeyDown(InputKey.RightDon)
+                || InputManager.GetKeyDown(InputKey.Confirm)) Confirm();
+            return true;
+        }
+
+        void Move(int delta)
+        {
+            int current = System.Array.IndexOf(Choices, slots[active]);
+            slots[active] = Choices[(current + delta + Choices.Length) % Choices.Length];
+        }
+
+        void Confirm()
+        {
+            progress.SetSkill(active, slots[active]);
+            active++;
+            if (active == slots.Length) layer.Root.gameObject.SetActive(false);
+        }
+
+        public void Draw()
+        {
+            if (!IsOpen) return;
+            layer.Root.SetAsLastSibling();
+            float time = Time.unscaledTime - openedAt;
+            float x = second ? 850 : 0;
+            float y = (second ? -8 : 0) + Mathf.Lerp(648, 0, (time - .05f) / .32f);
+            layer.Begin();
+            float partner = x + (second ? 308.5f : 93.5f);
+            layer.Put(art, "partner_body", partner, y + 227, mirror: second);
+            layer.Put(art, "partner_front", partner, y + 227, mirror: second);
+            layer.Put(art, "skill_panel_top", x + 213, y + 281);
+            layer.Put(art, "skill_panel_body", x + 213, y + 544, scaleY: 57.75f);
+            layer.Put(art, "skill_title", x + 212, y + 330);
+            layer.Put(art, "skill_badge", x + 70, y + 330, frame: second ? 1 : 0);
+            layer.Put(art, "skill_digits", x + 198, y + 363.5f, frame: System.Array.IndexOf(Choices, slots[active]) + 1);
+            layer.Put(art, "skill_slash", x + 214.5f, y + 363.5f);
+            layer.Put(art, "skill_digits", x + 228.5f, y + 363.5f, frame: Choices.Length);
+            layer.Put(art, "skill_preview", x + 213, y + 464, frame: slots[active]);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                float row = y + 583 + i * 48;
+                layer.Put(art, "skill_slot_label", x + 74, row, frame: i);
+                layer.Put(art, i < active ? "skill_row" : "skill_row_open", x + 230, row, opacity: i < active ? .6f : 1);
+                if (i == active)
+                {
+                    layer.Put(art, "skill_row_cursor", x + 230, row, opacity: .75f + .25f * Mathf.Cos(time * 5));
+                    layer.Put(art, "skill_arrow", x + 114, row, mirror: true);
+                    layer.Put(art, "skill_arrow", x + 350, row);
+                }
+                layer.Put(art, "skill_name", x + 223, row, frame: slots[i]);
+            }
+            layer.End();
+            touch.TopLeft(x, y + 559 + active * 48);
+            touch.SetAsLastSibling();
+        }
+    }
+}

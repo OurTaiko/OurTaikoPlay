@@ -30,7 +30,7 @@ namespace OurTaiko
         // Where it is not offered the button stays greyed and has no action.
         void AddModeSwitch()
         {
-            if (IsReplay || switcher.Seated.Count == 2 || IsGhost || IsPractice && !Session.Chart.Branches.All(b => b.HasAllRoutes)) return;
+            if (IsBattle || IsReplay || switcher.Seated.Count == 2 || IsGhost || IsPractice && !Session.Chart.Branches.All(b => b.HasAllRoutes)) return;
             pauseMenu.modeSwitch.onClick.AddListener(SwitchMode);
             pauseMenu.OfferModeSwitch(IsPractice);
         }

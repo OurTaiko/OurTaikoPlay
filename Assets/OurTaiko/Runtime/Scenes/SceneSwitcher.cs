@@ -50,8 +50,8 @@ namespace OurTaiko
 
         // A single-player mode: the leading player stays, the other leaves (a lone 2P stays 2P).
         public void SeatLeadAlone() => SetSeats(Lead);
-        public string SelectedPlayScene => PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost ? DoublePlayScene : GameScene;
-        public static bool IsPlayScene(string scene) => scene == GameScene || scene == PracticeScene || scene == DoublePlayScene;
+        public string SelectedPlayScene => PlaysBattle ? RpgPlayScene : PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost ? DoublePlayScene : GameScene;
+        public static bool IsPlayScene(string scene) => scene == GameScene || scene == PracticeScene || scene == DoublePlayScene || scene == RpgPlayScene;
         public const string SongSelectScene = "CourseSelect.Enso", ResultScene = "Result.Enso", EntryScene = "Entry";
         // The first scene and where Back falls back to.
         public const string MenuScene = EntryScene;
@@ -184,6 +184,9 @@ namespace OurTaiko
         {
             LastScene = CurrentScene;
             CurrentScene = next.name;
+            if (CurrentScene != RpgPlayScene && CurrentScene != SongLoadingScene)
+                PlaysBattle = false;
+            if (CurrentScene != RpgResultScene) ClearBattleResult();
             MainCamera = Camera.main;
             EventSystem.current?.SetSelectedGameObject(null);
             OnSceneChanged?.Invoke(this, (CurrentScene, LastScene));
@@ -193,7 +196,9 @@ namespace OurTaiko
         public void Play(SongDefinition song, string course, bool autoPlay, string course2P = null, bool autoPlay2P = false)
         {
             if (IsInputBlocked || song == null) return;
+            bool battle = BattlePick;
             Select(song, course, autoPlay, course2P, autoPlay2P);
+            PlaysBattle = battle;
             ResetPendingPlay();
             if (!IsPlayScene(CurrentScene) && CurrentScene != ResultScene && CurrentScene != SongLoadingScene && !string.IsNullOrEmpty(CurrentScene))
                 ReturnScene = CurrentScene;
@@ -265,7 +270,7 @@ namespace OurTaiko
         public void Select(SongDefinition song, string course = null, bool autoPlay = false, string course2P = null, bool autoPlay2P = false)
         {
             ClearPracticeEntry();
-            Replay = null; Ghost = null; Multi = null;
+            Replay = null; Ghost = null; Multi = null; PlaysBattle = false;
             SelectedSong = song; SelectedCourse = course; AutoPlay = autoPlay;
             SelectedCourse2P = course2P ?? course; AutoPlay2P = autoPlay2P;
             // The first seat reads its own side's blocks (Lead: 1P, or a lone 2P's 2P).

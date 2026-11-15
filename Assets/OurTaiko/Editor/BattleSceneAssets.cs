@@ -1,0 +1,95 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
+
+
+namespace OurTaiko.Editor
+{
+    public static class BattleSceneAssets
+    {
+        const string Play = "Assets/Scenes/Play/Play.RPG.unity";
+        const string FormerPlay = "Assets/Scenes/Play/Play.Battle.unity";
+        const string Select = "Assets/Scenes/CourseSelect/CourseSelect.RPG.unity";
+        const string Result = "Assets/Scenes/Result/Result.RPG.unity";
+
+        [MenuItem("OurTaiko/Battle/Set Up RPG Scenes")]
+        public static void Create()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(Play) == null)
+            {
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(FormerPlay) != null)
+                {
+                    string error = AssetDatabase.MoveAsset(FormerPlay, Play);
+                    if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
+                }
+                else Copy("Assets/Scenes/Play/Play.Single.unity", Play);
+            }
+            Copy("Assets/Scenes/CourseSelect/CourseSelect.Enso.unity", Select);
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(Result) == null)
+                Copy("Assets/Scenes/Story/Story.Room.unity", Result);
+            var previous = SceneManager.GetActiveScene();
+            var scene = SceneManager.GetSceneByPath(Result);
+            bool opened = !scene.isLoaded;
+            if (opened) scene = EditorSceneManager.OpenScene(Result, OpenSceneMode.Additive);
+            try
+            {
+                var story = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<StoryScene>(true))
+                    .FirstOrDefault(component => component != null);
+                if (story != null)
+                {
+                    var result = story.gameObject.AddComponent<RpgResultScene>();
+                    result.stage = story.stage;
+                    UnityEngine.Object.DestroyImmediate(story);
+                    EditorSceneManager.MarkSceneDirty(scene);
+                }
+                var saved = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<RpgResultScene>(true))
+                    .FirstOrDefault(component => component != null);
+                if (saved == null) throw new InvalidOperationException("No RPG result controller in " + Result);
+                if (saved.gameObject.name != nameof(RpgResultScene))
+                {
+                    saved.gameObject.name = nameof(RpgResultScene);
+                    EditorSceneManager.MarkSceneDirty(scene);
+                }
+                if (scene.isDirty && !EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Result);
+            }
+            finally
+            {
+                if (opened) EditorSceneManager.CloseScene(scene, true);
+                if (previous.isLoaded) SceneManager.SetActiveScene(previous);
+            }
+
+            var scenes = EditorBuildSettings.scenes.Where(entry => entry.path != FormerPlay).ToList();
+            foreach (string path in new[] { Select, Play, Result })
+            {
+                var existing = scenes.FindIndex(entry => entry.path == path);
+                if (existing < 0) scenes.Add(new EditorBuildSettingsScene(path, true));
+                else scenes[existing].enabled = true;
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        static void Copy(string source, string path)
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null && !AssetDatabase.CopyAsset(source, path))
+                throw new InvalidOperationException("Could not create " + path);
+        }
+    }
+
+    sealed class BattleTextureImport : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/OurTaiko/Resources/EnsoBattle/", StringComparison.Ordinal)) return;
+            var texture = (TextureImporter)assetImporter;
+            texture.mipmapEnabled = false;
+            texture.npotScale = TextureImporterNPOTScale.None;
+            texture.textureCompression = TextureImporterCompression.Uncompressed;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.maxTextureSize = 8192;
+        }
+    }
+}

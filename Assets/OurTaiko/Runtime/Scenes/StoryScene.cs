@@ -1,0 +1,411 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using OurTaiko.Multi;
+using OurTaiko.Story;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace OurTaiko
+{
+    // Story.Room, ストーリー's screen, reached from Entry's board. It opens on a black card that
+    // says where the mode comes from. Meanwhile the site is asked which stories there are and
+    // which are due (StoryService); the due ones are then played one after another, each from its
+    // own bundle, and each reported as watched when it ends. After that the screen is the list of
+    // stories, from which one can be watched again.
+    //
+    // The mode is a port of the story part of YataiDON's Enso Battle
+    // (https://github.com/Yonokid/YataiDON, GPL-3.0): the server names the scenes that are due,
+    // the client plays them from files and reports the ones watched. Stories here are data played
+    // by C# (Runtime/Story); each is a folder of its own, shipped as an AssetBundle.
+    //
+    // Don (Enter) goes on; ka (← →) moves in the list; Back skips a story (it stays unwatched) or
+    // leaves the list.
+    public sealed class StoryScene : MonoBehaviour
+    {
+        public RectTransform stage;
+        public AudioSource bgm, sfx;
+
+        public enum Phase { Credits, Loading, Playing, List }
+
+        public Phase Shown { get; private set; } = Phase.Credits;
+        // Why the stories could not be asked for or one could not be played; empty when all is well.
+        public string Message { get; private set; } = "";
+        // The story being played, once its bundle is loaded.
+        public ChatPlayer Player { get; private set; }
+        public bool HasLeft { get; private set; }
+        public StoryListing Listing { get; private set; }
+        public IReadOnlyList<PlateUi.Control> Controls => ui.Controls;
+        public PlateUi.Control Focused => ui.Focused;
+        // The texts on screen, for tests: the card's, the story's line, or the list's.
+        public string AllText => Shown == Phase.Credits || Shown == Phase.Loading ? cardText.text
+            : Shown == Phase.Playing ? (Player != null ? Player.LineText : cardText.text) : ui.AllText;
+
+        // The card cannot be passed before it can be read, and passes by itself.
+        public const double CreditsMinSeconds = 1, CreditsSeconds = 10, FadeSeconds = 0.25;
+
+        SceneSwitcher switcher;
+        MultiArt art;
+        PlateUi ui;
+        RectTransform storyLayer;
+        Image cover;
+        TextMeshProUGUI cardText, hint;
+        CancellationTokenSource cancel;
+        Task<StoryListing> listing;
+        Task<StoryPack> loading;
+        readonly Queue<StoryEntry> queue = new Queue<StoryEntry>();
+        StoryEntry current;
+        double shownAt;
+        bool dirty, continueBattle;
+        int page;
+        const int PageSize = 4;
+
+        void Awake()
+        {
+            switcher = SceneSwitcher.EnsureInstance();
+            art = MultiArt.Load();
+            cancel = new CancellationTokenSource();
+            // The mode has one player: whoever led the way here.
+            switcher.SeatLeadAlone();
+            switcher.PracticeMode = false;
+            switcher.SceneChanging += OnSceneChanging;
+
+            var background = SkinUi.Image("Background", stage, art.background, 1920, 1080);
+            background.rectTransform.Center(960, 540);
+            var title = SkinUi.Text("Title", stage, 58);
+            title.alignment = TextAlignmentOptions.Left;
+            title.rectTransform.pivot = new Vector2(0, 0.5f);
+            title.rectTransform.anchoredPosition = new Vector2(80, -74);
+            title.text = StoryText.Get("title");
+            ui = new PlateUi(stage, art, Tap);
+            ui.Begin();
+            storyLayer = SkinUi.Rect("Story", stage, 1920, 1080);
+            storyLayer.TopLeft(0, 0);
+            var storyTap = SkinUi.Image("Advance", storyLayer, null, 1920, 1080);
+            storyTap.rectTransform.TopLeft(0, 0);
+            storyTap.color = Color.clear;
+            storyTap.raycastTarget = true;
+            storyTap.gameObject.AddComponent<PointerRelay>().Clicked = Confirm;
+            cover = SkinUi.Image("Cover", stage, null, 1920, 1080);
+            cover.rectTransform.Center(960, 540);
+            cover.color = Color.black;
+            cover.raycastTarget = true;
+            cover.gameObject.AddComponent<PointerRelay>().Clicked = Confirm;
+            cardText = SkinUi.Text("Card", stage, 40);
+            cardText.rectTransform.sizeDelta = new Vector2(1600, 700);
+            cardText.rectTransform.Center(960, 520);
+            cardText.lineSpacing = 30;
+            hint = SkinUi.Text("Hint", stage, 28);
+            hint.rectTransform.Center(960, 1048);
+            continueBattle = switcher.FromScene == SceneSwitcher.RpgResultScene;
+            bool returning = continueBattle || switcher.FromScene == SceneSwitcher.RpgSelectScene;
+            Show(returning ? Phase.Loading : Phase.Credits);
+            listing = StoryService.List(cancel.Token);
+        }
+
+        void Start()
+        {
+            if (sfx != null) { sfx.SetAudioGroup(AudioGroup.Effects); sfx.PrepareAudioEffects(art.don, art.ka); }
+        }
+
+        void OnDestroy()
+        {
+            if (switcher != null) switcher.SceneChanging -= OnSceneChanging;
+            cancel.Cancel(); cancel.Dispose();
+            Player?.Destroy();
+            if (Player == null && loading?.Status == TaskStatus.RanToCompletion) loading.Result.Unload();
+        }
+
+        void OnSceneChanging(string scene) { if (bgm != null) bgm.StopAudio(); }
+
+        static double Now => Time.realtimeSinceStartupAsDouble;
+
+        void Show(Phase phase)
+        {
+            Shown = phase;
+            shownAt = Now;
+            bool card = phase == Phase.Credits || phase == Phase.Loading || (phase == Phase.Playing && Player == null);
+            cover.enabled = card;
+            storyLayer.gameObject.SetActive(phase == Phase.Playing && Player != null);
+            cardText.enabled = card;
+            cardText.text = phase == Phase.Credits ? Credits() : card ? StoryText.Get("loading") : "";
+            bool demoChat = phase == Phase.Playing && Player != null && Player.Pack.Script.Presentation == null;
+            hint.text = phase == Phase.Credits ? StoryText.Get("credits.hint") : demoChat ? StoryText.Get("chat.hint")
+                : phase == Phase.List ? StoryText.Get("hint") : "";
+            // Over the card and the story, under nothing.
+            cardText.rectTransform.SetAsLastSibling();
+            hint.rectTransform.SetAsLastSibling();
+            dirty = phase == Phase.List;
+        }
+
+        // Where the mode comes from, and under which license.
+        public static string Credits() => string.Join("\n", Enumerable.Range(0, 4).Select(i => StoryText.Get("credits." + i)));
+
+        void Update()
+        {
+            double now = Now;
+            switch (Shown)
+            {
+                case Phase.Credits:
+                    // The card's time counts from when it can be seen: once the way in has faded.
+                    if (switcher.IsInputBlocked) shownAt = now;
+                    else if (now - shownAt >= CreditsSeconds) LeaveCredits();
+                    break;
+                case Phase.Loading:
+                    if (listing?.IsCompleted == true) TakeListing();
+                    break;
+                case Phase.Playing:
+                    if (Player == null) { if (loading.IsCompleted) TakeStory(); }
+                    else
+                    {
+                        Player.Tick(Time.unscaledDeltaTime);
+                        if (Player.IsDone) FinishStory(watched: true);
+                    }
+                    break;
+            }
+            if (dirty) BuildList();
+            if (switcher.IsInputBlocked || HasLeft) return;
+            if (InputManager.GetKeyDown(InputKey.Back)) Back();
+            else if (InputManager.PlayerKeyDown(InputKey.LeftDon) || InputManager.PlayerKeyDown(InputKey.RightDon) || InputManager.GetKeyDown(InputKey.Confirm)) Confirm();
+            else if (InputManager.PlayerKeyDown(InputKey.LeftKa) || InputManager.GetKeyDown(InputKey.MenuLeft) || InputManager.GetKeyDown(InputKey.MenuUp)) Move(-1);
+            else if (InputManager.PlayerKeyDown(InputKey.RightKa) || InputManager.GetKeyDown(InputKey.MenuRight) || InputManager.GetKeyDown(InputKey.MenuDown)) Move(1);
+        }
+
+        void LeaveCredits()
+        {
+            Show(Phase.Loading);
+            if (listing.IsCompleted) TakeListing();
+        }
+
+        void TakeListing()
+        {
+            var response = listing;
+            listing = null;
+            if (response.Status == TaskStatus.RanToCompletion)
+            {
+                Listing = response.Result;
+                foreach (string id in Listing.Due)
+                {
+                    var entry = Listing.Stories.FirstOrDefault(s => s.Id == id);
+                    if (entry != null && entry.HasBundle) queue.Enqueue(entry);
+                }
+            }
+            else
+            {
+                Listing = new StoryListing();
+                Message = Describe(response.Exception);
+            }
+            PlayNext();
+        }
+
+        void PlayNext()
+        {
+            if (queue.Count == 0)
+            {
+                current = null;
+                if (continueBattle)
+                {
+                    // From the result, wait for this scene's opening transition before changing again.
+                    Show(Phase.Loading);
+                    StartCoroutine(ContinueBattle());
+                    return;
+                }
+                Show(Phase.List);
+                return;
+            }
+            Begin(queue.Dequeue());
+        }
+
+        System.Collections.IEnumerator ContinueBattle()
+        {
+            while (switcher.IsInputBlocked) yield return null;
+            HasLeft = true;
+            switcher.SwitchScene(SceneSwitcher.RpgSelectScene);
+        }
+
+        void Begin(StoryEntry entry)
+        {
+            current = entry;
+            Message = "";
+            loading = StoryService.Load(entry, cancel.Token);
+            Show(Phase.Playing);
+            if (loading.IsCompleted) TakeStory();
+        }
+
+        void TakeStory()
+        {
+            if (loading.Status != TaskStatus.RanToCompletion)
+            {
+                // A story that cannot be played is not watched: it is due again next time.
+                Message = Describe(loading.Exception);
+                queue.Clear(); current = null;
+                Show(Phase.List);
+                return;
+            }
+            var pack = loading.Result;
+            loading = null;
+            storyLayer.gameObject.SetActive(true);
+            Player = new ChatPlayer(storyLayer, pack, L10n.Language, art.bubble);
+            Show(Phase.Playing);
+        }
+
+        void FinishStory(bool watched)
+        {
+            var entry = current;
+            Player.Destroy();
+            Player = null; current = null;
+            if (watched && entry != null)
+            {
+                entry.Seen = true;
+                Listing?.Due.Remove(entry.Id);
+                if (entry.LocalBundle.Length > 0) LocalStoryPacks.MarkSeen(entry.Id);
+                else _ = TellWatchedAsync(entry.Id);
+            }
+            else queue.Clear();
+            PlayNext();
+        }
+
+        // Said once and not waited for: a story the site did not hear of is simply due again.
+        async Task TellWatchedAsync(string id)
+        {
+            try { await StoryService.MarkSeen(new[] { id }, cancel.Token); }
+            catch (Exception error) { Log.Debug("Story", "could not report " + id + ": " + error.Message); }
+        }
+
+        static string Describe(Exception error)
+        {
+            while (error is AggregateException aggregate && aggregate.InnerException != null) error = aggregate.InnerException;
+            string code = error is StoryException story ? story.Code : "UNKNOWN";
+            return L10n.Has(StoryText.Table, "error." + code) ? StoryText.Get("error." + code) : StoryText.Format("error.unknown", code);
+        }
+
+        // ---------------------------------------------------------------- the list
+
+        void BuildList()
+        {
+            dirty = false;
+            ui.Begin();
+            storyLayer.SetAsLastSibling(); cover.rectTransform.SetAsLastSibling();
+            cardText.rectTransform.SetAsLastSibling(); hint.rectTransform.SetAsLastSibling();
+            var content = ui.Content;
+            var stories = Listing?.Stories ?? new List<StoryEntry>();
+            if (Message.Length > 0) ui.Label(content, Message, 34, 960, 200, 1500);
+            else if (stories.Count == 0) ui.Label(content, StoryText.Get("empty"), 40, 960, 520, 1500);
+            const float width = 1100, height = 110, top = 290, step = 134;
+            var visibleStories = stories.Skip(page * PageSize).Take(PageSize).ToArray();
+            for (int i = 0; i < visibleStories.Length; i++)
+            {
+                var entry = visibleStories[i];
+                var plate = ui.Button("story:" + entry.Id, content, width, height, 960, top + i * step, entry.Seen ? PlateUi.Paper : PlateUi.Orange,
+                    () => Begin(entry), entry.HasBundle);
+                ui.Label(plate, StoryScript.Pick(entry.Title, L10n.Language), 44, 50, height / 2 - 3, width - 360, true, -1);
+                string state = !entry.HasBundle ? StoryText.Get("unavailable") : entry.Seen ? StoryText.Get("seen") : StoryText.Get("new");
+                ui.Label(plate, state, 32, width - 50, height / 2 - 3, 260, true, 1);
+            }
+            if (page > 0) ui.TextButton("previous", content, 140, 90, 270, 550, PlateUi.Slate, "‹", 48, () => ChangePage(-1));
+            if ((page + 1) * PageSize < stories.Count)
+                ui.TextButton("next", content, 140, 90, 1650, 550, PlateUi.Slate, "›", 48, () => ChangePage(1));
+            bool battle = Application.CanStreamedLevelBeLoaded(SceneSwitcher.RpgSelectScene);
+            if (battle)
+            {
+                string label = StoryScript.Pick(BattleLabels, L10n.Language);
+                ui.TextButton("battle", content, 480, 90, 690, 950, PlateUi.Orange, label, 36, switcher.PickBattleSong);
+            }
+            ui.TextButton("back", content, 360, 90, battle ? 1230 : 960, 950, PlateUi.Slate, StoryText.Get("back"), 36, Leave);
+            ui.Settle("list:" + page, visibleStories.Where(s => s.HasBundle).Select(s => "story:" + s.Id).FirstOrDefault() ?? (battle ? "battle" : "back"));
+        }
+
+        static readonly Dictionary<string, string> BattleLabels = new()
+        {
+            ["ja"] = "演奏バトル", ["en"] = "Enso Battle", ["zh"] = "演奏对战",
+        };
+
+        void ChangePage(int delta)
+        {
+            page += delta;
+            dirty = true;
+        }
+
+        // ---------------------------------------------------------------- input
+
+        public void Move(int delta)
+        {
+            if (HasLeft || switcher.IsInputBlocked) return;
+            if (Shown == Phase.Playing)
+            {
+                if (Player?.Pack.Script.Presentation == null) return;
+                Player.Move(delta);
+                if (Player.IsDone) FinishStory(watched: true);
+                return;
+            }
+            if (Shown != Phase.List || !ui.Move(delta)) return;
+            Play(art.ka);
+        }
+
+        public void Confirm()
+        {
+            if (HasLeft || switcher.IsInputBlocked) return;
+            switch (Shown)
+            {
+                case Phase.Credits:
+                    if (Now - shownAt < CreditsMinSeconds) return;
+                    Play(art.don);
+                    LeaveCredits();
+                    return;
+                case Phase.Playing:
+                    if (Player == null) return;
+                    Play(art.don);
+                    Player.Advance();
+                    if (Player.IsDone) FinishStory(watched: true);
+                    return;
+                case Phase.List:
+                    var control = Focused;
+                    if (control == null) return;
+                    Play(art.don);
+                    control.Press?.Invoke();
+                    return;
+            }
+        }
+
+        // A tap or click on a plate of the list.
+        public void Tap(string key)
+        {
+            if (HasLeft || switcher.IsInputBlocked || Shown != Phase.List || !ui.Focus(key)) return;
+            Confirm();
+        }
+
+        public void Press(string key) => Tap(key);
+
+        public void Back()
+        {
+            if (HasLeft || switcher.IsInputBlocked) return;
+            Play(art.ka);
+            // A story left before its end is not watched; the rest of the queue waits too.
+            if (Shown == Phase.Playing && Player != null) { FinishStory(watched: false); return; }
+            Leave();
+        }
+
+        void Leave()
+        {
+            if (HasLeft) return;
+            HasLeft = true;
+            switcher.SwitchScene(SceneSwitcher.MenuScene);
+        }
+
+        void Play(AudioClip clip)
+        {
+            if (sfx != null && clip != null) sfx.PlayAudioOneShot(clip);
+        }
+    }
+
+    // The mode's text, from the Story string table.
+    public static class StoryText
+    {
+        public const string Table = "Story";
+        public static string Get(string key) => L10n.Get(Table, key);
+        public static string Format(string key, params object[] args) => L10n.Format(Table, key, args);
+    }
+}

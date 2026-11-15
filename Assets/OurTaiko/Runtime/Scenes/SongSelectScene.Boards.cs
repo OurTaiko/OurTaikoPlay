@@ -191,7 +191,9 @@ namespace OurTaiko
         {
             if (Coins == null) return;
             // coin_overlay: the invite shows while a 2P join would still be allowed (songs played < 2).
-            Coins.ShowInvite(switcher.SongsPlayed < 2 && !switcher.IsSeated(Side.P2) && !switcher.PracticeMode, now);
+            rpgWheel?.Draw((float)(now / 1000));
+            battleSelect?.Draw((float)(now / 1000));
+            Coins.ShowInvite(!switcher.BattlePick && switcher.SongsPlayed < 2 && !switcher.IsSeated(Side.P2) && !switcher.PracticeMode, now);
         }
 
         void AddClick(Image image, Difficulty difficulty)

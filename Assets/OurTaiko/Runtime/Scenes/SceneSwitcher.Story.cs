@@ -1,0 +1,36 @@
+using UnityEngine;
+using OurTaiko.Battle;
+
+namespace OurTaiko
+{
+    public sealed partial class SceneSwitcher
+    {
+        public const string StoryRoomScene = "Story.Room";
+        public const string RpgSelectScene = "CourseSelect.RPG", RpgPlayScene = "Play.RPG", RpgResultScene = "Result.RPG";
+
+        public bool BattlePick => CurrentScene == RpgSelectScene;
+        public bool PlaysBattle { get; private set; }
+        internal BattleResultSummary PendingBattleResult { get; private set; }
+        int battleSongs;
+        internal int BattleSupportLevel { get; set; }
+
+        public void PickBattleSong()
+        {
+            if (IsInputBlocked || !Application.CanStreamedLevelBeLoaded(RpgSelectScene)) return;
+            SeatLeadAlone();
+            PracticeMode = false;
+            MultiPick = false;
+            battleSongs = 0;
+            SwitchScene(RpgSelectScene);
+        }
+
+        internal void ShowBattleResult(BattleRound round, BattleProgress before, BattleProgress after)
+        {
+            if (IsSwitching || round == null) return;
+            PendingBattleResult = new BattleResultSummary(round, before, after, Lead.Index(), ++battleSongs);
+            SwitchScene(RpgResultScene);
+        }
+
+        internal void ClearBattleResult() => PendingBattleResult = null;
+    }
+}

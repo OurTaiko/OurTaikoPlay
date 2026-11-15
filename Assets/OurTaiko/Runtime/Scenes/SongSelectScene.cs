@@ -162,6 +162,9 @@ namespace OurTaiko
         Board BoardOf(WheelItem item) => visuals[item];
         Board FocusedBoard => visuals[Manager.FocusedItem];
 
+        Battle.BattleSelectView battleSelect;
+        Battle.RpgSongWheel rpgWheel;
+
         void Awake()
         {
             switcher = SceneSwitcher.EnsureInstance();
@@ -195,6 +198,8 @@ namespace OurTaiko
             currentGenre = previousGenre = Manager.FocusedItem.Genre;
             BindCoursePanel();
             Coins = new CoinOverlayView(view.overlays, overlay);
+            if (gameObject.scene.name == SceneSwitcher.RpgSelectScene && PlayfieldMask.FindViewport(gameObject.scene) is RectTransform viewport)
+                BindRpgView(viewport);
             view.ShowPlayMode(switcher.PracticeMode);
             // Slice the 90-cell Oni/Ura change sheets up front so the first flip does not hitch.
             UraFrames(ref uraToUraCells, uraChangeToUra);
@@ -205,6 +210,33 @@ namespace OurTaiko
             coursePanel.gameObject.SetActive(false);
             DrawOverlays(0);
             if (view.search != null) view.search.Bind(Manager);
+        }
+
+        void BindRpgView(RectTransform viewport)
+        {
+            foreach (var tile in backgroundTiles) tile.gameObject.SetActive(false);
+            foreach (var part in new Component[] { wheel, coursePanel, view.overlays, view.bestScore, view.nameplate2P })
+            {
+                if (part == null) continue;
+                var group = part.GetComponent<CanvasGroup>();
+                if (group == null) group = part.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = 0;
+                group.blocksRaycasts = false;
+            }
+            if (view.options != null) view.options.transform.SetParent(viewport, true);
+            rpgWheel = new Battle.RpgSongWheel(viewport, Manager, switcher.Lead);
+            Manager.BattleSkillsRequested += rpgWheel.OpenSkills;
+            battleSelect = new Battle.BattleSelectView(viewport, switcher.Lead);
+            if (view.nameplate != null)
+            {
+                view.nameplate.transform.SetParent(viewport, false);
+                view.nameplate.RectTransform.localScale = Vector3.one;
+                view.nameplate.RectTransform.TopLeft(48, 966);
+                view.nameplate.transform.SetAsLastSibling();
+            }
+            if (view.options != null) view.options.transform.SetAsLastSibling();
+            if (view.search != null) view.search.transform.SetAsLastSibling();
+            Manager.WheelScrolling = wheelScrolling = () => rpgWheel.Moving;
         }
 
         void Start()
@@ -236,6 +268,8 @@ namespace OurTaiko
             Manager.FocusChanged -= OnFocusChanged;
             Manager.PhaseChanged -= OnPhaseChanged;
             Manager.UraToggled -= OnUraToggled;
+            if (rpgWheel != null) Manager.BattleSkillsRequested -= rpgWheel.OpenSkills;
+            rpgWheel?.Dispose();
             Manager.SecondJoined -= OnSecondJoined;
             Manager.OptionsOpened -= OnOptionsOpened;
             Manager.OptionChanged -= OnOptionChanged;
@@ -257,7 +291,7 @@ namespace OurTaiko
             if (!started) return;
             double now = Now;
             if (view.search != null) view.search.Tick();
-            if (view.search == null || !view.search.BlocksInput) Manager.HandleInput();
+            if ((view.search == null || !view.search.BlocksInput) && rpgWheel?.HandleSkillInput() != true) Manager.HandleInput();
             if (Manager.Phase == State.Decided && !voice.IsAudioPlaying() && !switcher.IsSwitching) Manager.StartSong();
             StepSwipe(now);
             UpdatePreview(now);
@@ -265,7 +299,7 @@ namespace OurTaiko
             var items = Manager.Items;
             for (int i = 0; i < items.Count; i++) DrawBoard(BoardOf(items[i]), i == Manager.Focused, now);
             if (restackBoards) RestackBoards();
-            if (Manager.Phase != State.Browsing) DrawCoursePanel(now);
+            if (rpgWheel == null && Manager.Phase != State.Browsing) DrawCoursePanel(now);
             if (optionPanel.Draw(now)) Manager.OptionsHidden(0);
             if (optionPanel2P != null && optionPanel2P.Draw(now)) Manager.OptionsHidden(1);
             DrawSecondPlayer(now);
