@@ -166,6 +166,45 @@ namespace OurTaiko.Tests
             Run(() => center.BrowserLoginAsync("1P", (url, _) => page = url, default));
             Assert.That(page, Does.Not.Contain("return"), "The page for a browser, and for the QR code.");
             Assert.That(AccountCenter.Returning(page), Is.EqualTo(page + "&return=app"));
+            Assert.That(AccountCenter.ReturningFromBrowser(page), Is.EqualTo(page + "&return=browser"));
+        }
+
+        [Test]
+        public void WindowsStartsTheGameForTheReturnAddressWithoutAWindow()
+        {
+            Assert.That(WindowsLoginReturn.Command(@"C:\Games\Our Taiko\OurTaikoPlay.exe"),
+                Is.EqualTo("\"C:\\Games\\Our Taiko\\OurTaikoPlay.exe\" -batchmode -nographics -nolog \"%1\""));
+            Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe", "-batchmode", "-nographics", "-nolog", "org.ourtaiko.play:/login" }), Is.True);
+            Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe", "ORG.OURTAIKO.PLAY:/login" }), Is.True, "Schemes have no case.");
+            Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe" }), Is.False);
+            Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe", "-screen-width", "1280", @"D:\org.ourtaiko.play\song.tja" }), Is.False);
+        }
+
+        [Test]
+        public void AndroidsGameActivityTakesTheReturnAddressOnce()
+        {
+            System.Xml.Linq.XNamespace android = "http://schemas.android.com/apk/res/android";
+            var manifest = System.Xml.Linq.XDocument.Parse(@"<manifest xmlns:android=""http://schemas.android.com/apk/res/android""><application>
+<activity android:name=""com.unity3d.player.UnityPlayerGameActivity"">
+  <intent-filter><action android:name=""android.intent.action.MAIN"" /><category android:name=""android.intent.category.LAUNCHER"" /></intent-filter>
+</activity>
+<activity android:name=""org.example.Other"" /></application></manifest>");
+            OurTaiko.Editor.AndroidLoginReturn.Register(manifest);
+            OurTaiko.Editor.AndroidLoginReturn.Register(manifest);
+            var filters = manifest.Descendants("intent-filter").Where(filter => filter.Elements("data").Any()).ToList();
+            Assert.That(filters.Count, Is.EqualTo(1));
+            Assert.That((string)filters[0].Parent.Attribute(android + "name"), Is.EqualTo("com.unity3d.player.UnityPlayerGameActivity"));
+            Assert.That((string)filters[0].Element("data").Attribute(android + "scheme"), Is.EqualTo(AccountCenter.ReturnScheme));
+            Assert.That(filters[0].Elements().Select(e => (string)e.Attribute(android + "name")).Where(name => name != null), Is.EquivalentTo(new[]
+            {
+                "android.intent.action.VIEW", "android.intent.category.DEFAULT", "android.intent.category.BROWSABLE",
+            }));
+            // Only a single-task activity is brought back with the tab above it closed.
+            Assert.That((string)filters[0].Parent.Attribute(android + "launchMode"), Is.EqualTo("singleTask"));
+            var none = System.Xml.Linq.XDocument.Parse("<manifest><application /></manifest>");
+            Assert.Throws<UnityEditor.Build.BuildFailedException>(() => OurTaiko.Editor.AndroidLoginReturn.Register(none));
+            filters[0].Parent.SetAttributeValue(android + "launchMode", "standard");
+            Assert.Throws<UnityEditor.Build.BuildFailedException>(() => OurTaiko.Editor.AndroidLoginReturn.Register(manifest));
         }
 
         [Test]

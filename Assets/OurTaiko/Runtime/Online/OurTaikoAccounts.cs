@@ -253,11 +253,15 @@ namespace OurTaiko.Online
             return ReadAccount(reply);
         }
 
-        // The authorization page for a window that closes at ReturnScheme: only what shows the
-        // page in such a window, on the device the game runs on, may open this address. A browser
-        // has nothing to open the return address with, and a phone that read the page as a QR
-        // code is not where the game is.
+        // The authorization page for a window that ends at ReturnScheme: only what shows the
+        // page in such a window, on the device the game runs on, may open this address. The page
+        // answers with a redirect there, which leaves a browser that cannot follow it on the form.
         public static string Returning(string page) => page + "&return=app";
+
+        // The authorization page for the player's browser on a device where ReturnScheme opens
+        // the game: the page shows the answer and opens the address from there. Neither is for
+        // a phone that read the page as a QR code, which is not where the game is.
+        public static string ReturningFromBrowser(string page) => page + "&return=browser";
 
         // Signs in by the player's approval on the account center's page. authorize is given the
         // page and the code the player checks on it, then the account center is asked every few
