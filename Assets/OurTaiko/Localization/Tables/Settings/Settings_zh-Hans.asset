@@ -30,10 +30,6 @@ MonoBehaviour:
     m_Localized: "\u672A\u7ED1\u5B9A"
     m_Metadata:
       m_Items: []
-  - m_Id: 133160963
-    m_Localized: "\u672A\u8BBE\u7F6E"
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160964
     m_Localized: "\u9ED8\u8BA4 {0}  \xB7  \u6B65\u957F {1}"
     m_Metadata:
@@ -639,27 +635,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161115
-    m_Localized: "1P \u4E0E 2P \u7684 OurTaiko \u8D26\u53F7"
+    m_Localized: "\u52A0\u5165\u65F6\u767B\u5F55\uFF1B\u8FD9\u91CC\u53EF\u4EE5\u9000\u51FA\u767B\u5F55"
     m_Metadata:
       m_Items: []
   - m_Id: 133161116
     m_Localized: "\u670D\u52A1\u5668"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161117
-    m_Localized: "\u7528\u6237\u540D"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161118
-    m_Localized: "{0} \u7684 OurTaiko \u8D26\u53F7\uFF08sso.ourtaiko.org\uFF09\u3002\u5728\u4E0B\u65B9\u8F93\u5165\u5BC6\u7801\u5373\u53EF\u767B\u5F55\u3002"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161119
-    m_Localized: "\u5BC6\u7801"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161120
-    m_Localized: "\u8F93\u5165\u540E\u7ACB\u5373\u767B\u5F55\u3002\u5BC6\u7801\u4E0D\u4F1A\u4FDD\u5B58\uFF1B\u53EA\u8981 {0} \u6BCF 30 \u5929\u81F3\u5C11\u6E38\u73A9\u4E00\u6B21\uFF0C\u767B\u5F55\u5C31\u4F1A\u4FDD\u6301\u3002"
     m_Metadata:
       m_Items: []
   - m_Id: 133161121
@@ -667,7 +647,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161122
-    m_Localized: "\u5728\u672C\u8BBE\u5907\u4E0A\u9000\u51FA {0} \u7684 OurTaiko \u8D26\u53F7\u3002"
+    m_Localized: "\u9000\u51FA {0} \u7684\u767B\u5F55\uFF0C\u5E76\u628A\u8BE5\u8D26\u53F7\u4ECE\u672C\u673A\u79FB\u9664\u3002"
     m_Metadata:
       m_Items: []
   - m_Id: 133161123
@@ -738,16 +718,8 @@ MonoBehaviour:
     m_Localized: "\u6267\u884C"
     m_Metadata:
       m_Items: []
-  - m_Id: 133161140
-    m_Localized: "\u8F93\u5165"
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161141
     m_Localized: "\u5173\u95ED\u65F6\u751F\u6548"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161142
-    m_Localized: "\u8F93\u5165\u4EE5\u767B\u5F55"
     m_Metadata:
       m_Items: []
   - m_Id: 133161143
@@ -760,14 +732,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 133161145
     m_Localized: "\u4EFB\u4F55\u6309\u952E\u90FD\u4F1A\u88AB\u6DFB\u52A0\uFF0C\u5305\u62EC Enter \u548C Escape\u3002\u70B9\u51FB\u5361\u7247\u5916\u90E8\u53EF\u53D6\u6D88\u3002"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161146
-    m_Localized: "\u6309 Enter \u767B\u5F55\u3002\u5BC6\u7801\u4E0D\u4F1A\u4FDD\u5B58\u3002  Esc\uFF1A\u53D6\u6D88"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161147
-    m_Localized: "Enter\uFF1A\u4FDD\u5B58   Esc\uFF1A\u53D6\u6D88"
     m_Metadata:
       m_Items: []
   - m_Id: 133161148
@@ -830,14 +794,6 @@ MonoBehaviour:
     m_Localized: "\u4E0A\u4E00\u4E2A\u8BF7\u6C42\u4ECD\u5728\u8FDB\u884C\u4E2D\u3002"
     m_Metadata:
       m_Items: []
-  - m_Id: 133161163
-    m_Localized: "\u8BF7\u5148\u8F93\u5165 {0}P \u7684\u7528\u6237\u540D\u3002"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161164
-    m_Localized: "{0}P \u5DF2\u4EE5 {1} \u767B\u5F55\u3002   \xB7   {2}"
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161165
     m_Localized: "{0}P \u5DF2\u9000\u51FA\u767B\u5F55\u3002"
     m_Metadata:
@@ -886,30 +842,6 @@ MonoBehaviour:
     m_Localized: "{0} \xB7 \u672A\u80FD\u72EC\u5360\uFF1A{1}"
     m_Metadata:
       m_Items: []
-  - m_Id: 2523232274997250
-    m_Localized: "浏览器登录"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997251
-    m_Localized: "在系统浏览器中授权 {0} 登录。"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997252
-    m_Localized: "请在浏览器核对验证码：{0}"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997253
-    m_Localized: "账号中心暂不支持网页登录，请使用密码登录。"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997254
-    m_Localized: "授权已过期，请重新发起网页登录。"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997255
-    m_Localized: "\u5DF2\u62D2\u7EDD\u672C\u6B21\u6388\u6743\u3002"
-    m_Metadata:
-      m_Items: []
   - m_Id: 2895769534193664
     m_Localized: "\u4FA7\u680F"
     m_Metadata:
@@ -923,11 +855,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3580288037806080
-    m_Localized: "统一歌曲音量"
+    m_Localized: "\u7EDF\u4E00\u6B4C\u66F2\u97F3\u91CF"
     m_Metadata:
       m_Items: []
   - m_Id: 3580288042000384
-    m_Localized: "让每首歌以相近的响度播放。关闭时，每首歌按文件允许的最大音量播放。"
+    m_Localized: "\u8BA9\u6BCF\u9996\u6B4C\u4EE5\u76F8\u8FD1\u7684\u54CD\u5EA6\u64AD\u653E\u3002\u5173\u95ED\u65F6\uFF0C\u6BCF\u9996\u6B4C\u6309\u6587\u4EF6\u5141\u8BB8\u7684\u6700\u5927\u97F3\u91CF\u64AD\u653E\u3002"
     m_Metadata:
       m_Items: []
   references:

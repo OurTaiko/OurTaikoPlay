@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using NUnit.Framework;
 using OurTaiko.Online;
-using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -12,8 +11,8 @@ using UnityEngine.TestTools;
 namespace OurTaiko.Tests
 {
     // Settings › OurTaiko Accounts against a built-in fixture server that is also the account
-    // center: each seat's username is saved, its password signs in at once and is never saved,
-    // and a sign-out row per seat. Entry says when a remembered sign-in has expired.
+    // center: a sign-out row per seat, which says who sits there. Entry says when a seated
+    // account's sign-in has expired.
     public sealed class AccountSettingsFlowTests
     {
         string directory;
@@ -81,96 +80,66 @@ namespace OurTaiko.Tests
         // Focuses row `index` of the open page from wherever the focus is among its rows.
         static void Select(SettingsOverlay overlay, int index) => overlay.Move(index - overlay.Navigator.RowIndex);
 
-        static IEnumerator Type(SettingsOverlay overlay, int index, string text)
-        {
-            Select(overlay, index);
-            overlay.Confirm();
-            Assert.That(overlay.Navigator.Zone, Is.EqualTo(SettingsZone.Typing));
-            yield return null;
-            overlay.View.Field.text = text;
-            overlay.View.Field.onSubmit.Invoke(text);
-            yield return null;
-        }
-
+        // The page has nothing to sign in with (players do that when they join): each seat's row
+        // says who sits there and signs them out, which also takes the account off the device.
         [UnityTest]
-        public IEnumerator EachSeatSignsInWithAPasswordThatIsNeverSaved()
+        public IEnumerator EachSeatsRowSaysWhoIsSignedInAndSignsThemOut()
         {
+            var load = online.LoadSongListAsync();
+            yield return WaitUntil(() => load.IsCompleted);
+            var first = online.SignInAsync(0, "don", "katsu");
+            yield return WaitUntil(() => first.IsCompleted && !online.IsBusy);
+            Assert.That(first.IsFaulted, Is.False, first.Exception?.ToString());
+            var other = online.SignInAsync(1, "ka", "don");
+            yield return WaitUntil(() => other.IsCompleted && !online.IsBusy);
+            Assert.That(other.IsFaulted, Is.False, other.Exception?.ToString());
+
             SettingsOverlay overlay = null;
             yield return OpenAccounts(o => overlay = o);
             var nav = overlay.Navigator;
             var rows = nav.Page.Rows;
-            Assert.That(rows.Take(4).Select(r => r.Label), Is.EqualTo(new[] { "username", "password", "signOut", "browser" }.Select(key => L10n.Get("Settings", "accounts." + key))));
             Assert.That(nav.Page.Groups.Select(g => g.Title), Is.EqualTo(new[] { "1P", "2P", L10n.Get("Settings", "accounts.group.servers") }));
-            Assert.That(rows[2].Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "status.notSignedIn")));
-
-            // The song list first: it names the account center the server takes accounts from.
-            Select(overlay, rows.ToList().FindIndex(row => row.ActionId == SettingsCatalog.RefreshSongList));
-            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "accounts.refreshSongList")));
-            overlay.Confirm();
-            yield return WaitUntil(() => nav.Row.Status == L10n.Get("Settings", "status.done"));
-            Assert.That(online.Songs.Count, Is.EqualTo(1));
-
-            // A password without a username asks for the username.
-            yield return Type(overlay, 1, "katsu");
-            Assert.That(overlay.Status, Is.EqualTo(L10n.Format("Settings", "status.enterUsername", 1)));
-            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/account/login"));
-
-            yield return Type(overlay, 0, "don");
-            Assert.That(rows[0].Display(nav.Settings), Is.EqualTo("don"));
-            Select(overlay, 1);
-            overlay.Confirm();
-            yield return null;
-            Assert.That(overlay.View.Field.contentType, Is.EqualTo(TMP_InputField.ContentType.Password));
-            Assert.That(overlay.View.Field.text, Is.Empty);
-            overlay.View.Field.text = "katsu";
-            overlay.View.Field.onSubmit.Invoke("katsu");
-            yield return WaitUntil(() => online.Accounts.Seats[0].IsSignedIn && !online.IsBusy && rows[2].Status == L10n.Format("Settings", "status.signedIn", "DON"));
-            yield return null;
-            Assert.That(overlay.Status, Does.StartWith(L10n.Format("Settings", "status.signedInAs", 1, "DON", "")));
-            Assert.That(rows[1].Display(nav.Settings), Is.Empty, "The password row keeps nothing.");
-            Assert.That(rows[2].Display(nav.Settings), Is.EqualTo(L10n.Format("Settings", "status.signedIn", "DON")));
+            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "signOut", "signOut", "refreshSongList", "refreshLogin" }
+                .Select(key => L10n.Get("Settings", "accounts." + key))));
+            Assert.That(rows[0].Display(nav.Settings), Is.EqualTo(L10n.Format("Settings", "status.signedIn", "DON")));
+            Assert.That(rows[1].Display(nav.Settings), Is.EqualTo(L10n.Format("Settings", "status.signedIn", "KA")));
             var plate = PlayerInfoController.Instance.Info;
             Assert.That(plate.name, Is.EqualTo("DON"), "The nickname goes on the nameplate.");
             Assert.That(plate.title, Is.EqualTo("Taiko Master"), "The title Profile says 1P wears, in the song language (English by default).");
             Assert.That(plate.profileBand, Is.EqualTo("gold"));
             Assert.That(plate.dan, Is.EqualTo(20));
             Assert.That(plate.gold, Is.True);
-            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
-            Assert.That(online.Client.Endpoints.Single().IsAuthenticated, Is.True);
-            var listed = online.ChartOf(online.Songs[0]);
-            Assert.That(online.Client.Best(listed, (int)Difficulty.Oni)?.Score, Is.EqualTo(1002540));
-            Assert.That(online.Client.Playlists.Select(p => p.Title), Is.EqualTo(new[] { "Mine" }));
-            string saved = File.ReadAllText(SettingManager.Instance.FilePath);
-            Assert.That(saved, Does.Not.Contain("katsu"), "The password is not in settings.json.");
-            Assert.That(GameSettings.FromJson(saved).accounts.p1Username, Is.EqualTo("don"));
-
-            // A wrong password says so and keeps the sign-in there is.
-            yield return Type(overlay, 1, "wrong");
-            yield return WaitUntil(() => overlay.Status.Contains(L10n.Get("Online", "error.wrongPassword")));
-            Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.True);
-
-            // 2P signs in with an account of its own; its plate shows its nickname.
-            yield return Type(overlay, rows.ToList().FindIndex(row => row.Id == "username-1"), "ka");
-            yield return Type(overlay, rows.ToList().FindIndex(row => row.ActionId == SettingsCatalog.SignIn + 1), "don");
-            yield return WaitUntil(() => online.Accounts.Seats[1].IsSignedIn && !online.IsBusy && rows.Single(row => row.ActionId == SettingsCatalog.SignOut + 1).Status == L10n.Format("Settings", "status.signedIn", "KA"));
             var second = PlayerInfoController.Instance.SecondInfo;
             Assert.That(second.name, Is.EqualTo("KA"));
             Assert.That(second.title, Is.EqualTo("虹"));
             Assert.That(second.profileBand, Is.EqualTo("rainbow"));
             Assert.That(second.dan, Is.EqualTo(-1), "No 段位 shown.");
+            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
+            Assert.That(online.Client.Endpoints.Single().IsAuthenticated, Is.True);
             Assert.That(online.Client.Endpoints.Single().Seats[1].IsAuthenticated, Is.True);
+            var listed = online.ChartOf(online.Songs[0]);
+            Assert.That(online.Client.Best(listed, (int)Difficulty.Oni)?.Score, Is.EqualTo(1002540));
             Assert.That(online.Client.Best(listed, (int)Difficulty.Oni, 1), Is.Null, "2P has none of 1P's scores.");
+            Assert.That(online.Client.Playlists.Select(p => p.Title), Is.EqualTo(new[] { "Mine" }));
+            Assert.That(online.Accounts.Saved.Select(a => a.Username), Is.EqualTo(new[] { "don", "ka" }));
+
+            // The song list can be read again from here.
+            Select(overlay, rows.ToList().FindIndex(row => row.ActionId == SettingsCatalog.RefreshSongList));
+            overlay.Confirm();
+            yield return WaitUntil(() => nav.Row.Status == L10n.Get("Settings", "status.done"));
+            Assert.That(online.Songs.Count, Is.EqualTo(1));
 
             // Signing 1P out forgets it here and at the account center; 2P stays.
-            Select(overlay, 2);
+            Select(overlay, 0);
             overlay.Confirm();
-            yield return WaitUntil(() => !online.Accounts.Seats[0].IsSignedIn && rows[2].Status == L10n.Get("Settings", "status.notSignedIn"));
+            yield return WaitUntil(() => !online.Accounts.Seats[0].IsSignedIn && rows[0].Status == L10n.Get("Settings", "status.notSignedIn"));
             Assert.That(overlay.Status, Is.EqualTo("1P signed out."));
             Assert.That(online.Client.Best(listed, (int)Difficulty.Oni), Is.Null, "A guest has no scores.");
             Assert.That(online.Client.Playlists, Is.Empty, "A guest has no playlists of its own.");
             Assert.That(PlayerInfoController.Instance.Info.name, Is.EqualTo(PlayerInfo.DefaultName));
             Assert.That(PlayerInfoController.Instance.Info.IsCoin, Is.True, "Signed out: the guest plate.");
             Assert.That(fixture.AccountTokens.Values, Is.EqualTo(new[] { "ka" }));
+            Assert.That(online.Accounts.Saved.Select(a => a.Username), Is.EqualTo(new[] { "ka" }), "The account is off the device.");
             Assert.That(online.Client.Endpoints.Single().Seats[1].IsAuthenticated, Is.True);
             Object.Destroy(overlay.gameObject);
         }

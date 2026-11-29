@@ -7,8 +7,8 @@ namespace OurTaiko
 {
     // How a settings row shows and edits its value. Toggle flips in place; Choice (a few short
     // options) and Number/Slider are adjusted in the row; List opens the side sheet; Keys opens a
-    // sheet of binding actions; Action runs; Text and Password are typed.
-    public enum SettingKind { Toggle, Choice, List, Number, Slider, Keys, Action, Text, Password }
+    // sheet of binding actions; Action runs.
+    public enum SettingKind { Toggle, Choice, List, Number, Slider, Keys, Action }
 
     // One row of the settings overlay. Toggle, Choice, List, Number and Slider rows read and write an
     // integer (a toggle is 0/1, a choice or list is the option's index).
@@ -37,8 +37,6 @@ namespace OurTaiko
         Func<GameSettings, int> get;
         Action<GameSettings, int> set;
         Func<int, string> format;
-        Func<GameSettings, string> getText;
-        Action<GameSettings, string> setText;
 
         SettingRow(string id, SettingKind kind, string label, string description)
         {
@@ -59,16 +57,12 @@ namespace OurTaiko
             SettingKind.Choice or SettingKind.List => value >= 0 && value < Options.Count ? Options[value] : "",
             _ => format != null ? format(value) : value.ToString(),
         };
-        public string GetText(GameSettings settings) => getText?.Invoke(settings) ?? "";
-        public void SetText(GameSettings settings, string text) => setText?.Invoke(settings, text ?? "");
 
         // The value as the row shows it.
         public string Display(GameSettings settings) => Kind switch
         {
             SettingKind.Keys => settings.general.keyboard.Get(Key).Count == 0 ? SettingsCatalog.T("value.unbound") : string.Join("  ", settings.general.keyboard.Get(Key)),
             SettingKind.Action => Status,
-            SettingKind.Text => GetText(settings).Length == 0 ? SettingsCatalog.T("value.notSet") : GetText(settings),
-            SettingKind.Password => "",
             _ => Format(Get(settings)),
         };
 
@@ -105,12 +99,6 @@ namespace OurTaiko
         public static SettingRow Action(string id, string label, string description, string actionLabel)
             => new SettingRow(id, SettingKind.Action, label, description) { ActionId = id, ActionLabel = actionLabel };
 
-        public static SettingRow Text(string id, string label, string description, Func<GameSettings, string> get, Action<GameSettings, string> set)
-            => new SettingRow(id, SettingKind.Text, label, description) { getText = get, setText = set };
-
-        // Typed and handed to the action at once, never kept (a password).
-        public static SettingRow Password(string id, string label, string description)
-            => new SettingRow(id, SettingKind.Password, label, description) { ActionId = id };
 
         public SettingRow OnClose() { AppliesOnClose = true; return this; }
         public SettingRow Previews(AudioGroup group) { Preview = group; return this; }
@@ -176,7 +164,7 @@ namespace OurTaiko
     {
         public const string RefreshSongList = "refresh-song-list", RefreshLogin = "refresh-login";
         // Followed by the seat: sign-in-0 is 1P's.
-        public const string SignIn = "sign-in-", SignOut = "sign-out-", BrowserLogin = "browser-login-";
+        public const string SignOut = "sign-out-";
 
         // The overlay's text: Assets/OurTaiko/Localization/Strings/Settings.csv.
         public const string Table = "Settings";
@@ -318,19 +306,12 @@ namespace OurTaiko
 
         static SettingRow[] Seat(int seat) => KeyboardBindings.SettingsOrder.Where(k => k.IsDrum() && k.Seat() == seat).Select(SettingRow.Keys).ToArray();
 
-        // The username is saved; the password signs in as soon as it is entered and is not saved.
+        // A player signs in when they join (LoginPanel); here a seat's account is signed out, which
+        // also takes it off this device.
         static SettingRow[] Account(int seat)
         {
             string player = (seat + 1) + "P";
-            return new[]
-            {
-                SettingRow.Text("username-" + seat, T("accounts.username"), T("accounts.usernameDesc", player),
-                    s => seat == 0 ? s.accounts.p1Username : s.accounts.p2Username,
-                    (s, text) => { if (seat == 0) s.accounts.p1Username = text.Trim(); else s.accounts.p2Username = text.Trim(); }),
-                SettingRow.Password(SignIn + seat, T("accounts.password"), T("accounts.passwordDesc", player)),
-                SettingRow.Action(SignOut + seat, T("accounts.signOut"), T("accounts.signOutDesc", player), T("accounts.signOut")),
-                SettingRow.Action(BrowserLogin + seat, T("accounts.browser"), T("accounts.browserHint", player), T("accounts.browser")),
-            };
+            return new[] { SettingRow.Action(SignOut + seat, T("accounts.signOut"), T("accounts.signOutDesc", player), T("accounts.signOut")) };
         }
 
         static SettingRow Volume(string id, string label, string description, Func<SoundVolumes, float> get, Action<SoundVolumes, float> set)

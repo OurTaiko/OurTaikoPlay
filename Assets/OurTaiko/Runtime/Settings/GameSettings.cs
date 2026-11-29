@@ -103,9 +103,10 @@ namespace OurTaiko
         }
     }
 
-    // The username of each player's OurTaiko account, filled in on the settings page. Passwords
-    // are not kept: the sign-in itself lives in account.dat (OnlineManager.Accounts). The password
-    // fields only carry what older versions saved, until it signs in once and is erased.
+    // What older versions kept of each player's OurTaiko account: the username typed on the
+    // settings page, and before 2026-10-21 the password too. Nothing writes them now (players
+    // sign in on the login panel and the sign-in lives in account.dat, OnlineManager.Accounts);
+    // a password still found here signs in once, its account is saved, and it is erased.
     [Serializable]
     public sealed class AccountSettings
     {

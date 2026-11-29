@@ -322,7 +322,7 @@ namespace OurTaiko.Tests
                 overlay.Back();
                 overlay.Move(1);
             }
-            // The language list's side sheet and the username's card.
+            // The language list's side sheet.
             overlay.Move(-10);
             overlay.Confirm();
             overlay.Confirm();
@@ -332,12 +332,6 @@ namespace OurTaiko.Tests
             Capture("SettingsOverlaySheet.png");
             overlay.Back();
             overlay.Back();
-            overlay.Move(5);
-            overlay.Confirm();
-            overlay.Confirm();
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Typing));
-            yield return Settle();
-            Capture("SettingsOverlayTyping.png");
         }
     }
 }

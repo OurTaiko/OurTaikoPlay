@@ -30,10 +30,6 @@ MonoBehaviour:
     m_Localized: Unbound
     m_Metadata:
       m_Items: []
-  - m_Id: 133160963
-    m_Localized: Not set
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160964
     m_Localized: "Default {0}  \xB7  Step {1}"
     m_Metadata:
@@ -639,27 +635,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161115
-    m_Localized: OurTaiko accounts for 1P and 2P
+    m_Localized: Players sign in when they join; sign a seat out here
     m_Metadata:
       m_Items: []
   - m_Id: 133161116
     m_Localized: Servers
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161117
-    m_Localized: Username
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161118
-    m_Localized: '{0}''s OurTaiko account (sso.ourtaiko.org). Enter the password below to sign in.'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161119
-    m_Localized: Password
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161120
-    m_Localized: Signs in as soon as it is entered. The password is not saved; the sign-in lasts while {0} plays at least once every 30 days.
     m_Metadata:
       m_Items: []
   - m_Id: 133161121
@@ -667,7 +647,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161122
-    m_Localized: Sign {0} out of its OurTaiko account on this device.
+    m_Localized: Sign {0} out and take its account off this device.
     m_Metadata:
       m_Items: []
   - m_Id: 133161123
@@ -738,16 +718,8 @@ MonoBehaviour:
     m_Localized: Run
     m_Metadata:
       m_Items: []
-  - m_Id: 133161140
-    m_Localized: Type
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161141
     m_Localized: On close
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161142
-    m_Localized: Type to sign in
     m_Metadata:
       m_Items: []
   - m_Id: 133161143
@@ -760,14 +732,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 133161145
     m_Localized: Any key is added, including Enter and Escape. Tap outside this card to cancel.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161146
-    m_Localized: 'Enter signs in. The password is not saved.  Esc: cancel'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161147
-    m_Localized: 'Enter: save   Esc: cancel'
     m_Metadata:
       m_Items: []
   - m_Id: 133161148
@@ -830,14 +794,6 @@ MonoBehaviour:
     m_Localized: Still busy with the previous request.
     m_Metadata:
       m_Items: []
-  - m_Id: 133161163
-    m_Localized: Enter {0}P's username first.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161164
-    m_Localized: "{0}P signed in as {1}.   \xB7   {2}"
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161165
     m_Localized: '{0}P signed out.'
     m_Metadata:
@@ -884,30 +840,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 2523232274997249
     m_Localized: "{0} \xB7 Not exclusive: {1}"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997250
-    m_Localized: "Sign in with browser"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997251
-    m_Localized: "Authorize {0} in your system browser."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997252
-    m_Localized: "Check this code in your browser: {0}"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997253
-    m_Localized: "Browser sign-in is unavailable. Use your password instead."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997254
-    m_Localized: "Authorization expired. Start browser sign-in again."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997255
-    m_Localized: Authorization declined.
     m_Metadata:
       m_Items: []
   - m_Id: 2895769534193664

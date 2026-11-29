@@ -277,6 +277,13 @@ namespace OurTaiko
         public void JoinSecond()
         {
             if (!CanJoinSecond) return;
+            // 2P is in once the login panel has seated them.
+            LoginPanel.Ask(1, joined => { if (joined) EnterSecond(); });
+        }
+
+        void EnterSecond()
+        {
+            if (this == null || Switcher.IsSeated(Side.P2) || Switcher.PracticeMode || Switcher.MultiPick || Phase == State.Decided) return;
             Switcher.Seat(Side.P2);
             if (Phase == State.CourseSelect) cursors[1] = NewCursor(1);
             VoiceRequested?.Invoke(Voice.SecondJoined);

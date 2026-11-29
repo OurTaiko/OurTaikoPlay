@@ -243,26 +243,13 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void TextIsKeptButAPasswordGoesToItsAction()
+        public void AnActionRowHandsItsActionToTheOverlay()
         {
             var nav = OnPage("accounts");
-            Assert.That(nav.Row.Id, Is.EqualTo("username-0"));
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Entered));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Typing));
-            Assert.That(nav.Move(1), Is.EqualTo(SettingsNavigator.Result.None), "Typing takes the keys.");
-            Assert.That(nav.SubmitText("  don  "), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Settings.accounts.p1Username, Is.EqualTo("don"));
-
-            nav.Move(1);
-            nav.Confirm();
-            Assert.That(nav.SubmitText("secret"), Is.EqualTo(SettingsNavigator.Result.Action));
-            Assert.That(nav.PendingAction, Is.EqualTo(SettingsCatalog.SignIn + 0));
-            Assert.That(nav.PendingText, Is.EqualTo("secret"));
-            Assert.That(nav.Settings.ToJson(), Does.Not.Contain("secret"));
-
-            nav.Move(1);
+            Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Action));
             Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Action));
             Assert.That(nav.PendingAction, Is.EqualTo(SettingsCatalog.SignOut + 0));
+            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows), "An action opens nothing.");
         }
 
         [Test]

@@ -155,27 +155,108 @@ namespace OurTaiko.Tests
             string path = Path.Combine(cache, AccountStore.FileName);
             var store = new AccountStore(path, "device-a");
             var account = Run(() => center.LoginAsync("don", "katsu", "Test"));
-            store.Seats[1] = account;
+            store.Remember(account);
+            store.Seat(1, account);
             store.Save();
             string raw = Encoding.UTF8.GetString(File.ReadAllBytes(path));
             Assert.That(raw, Does.Not.Contain(account.Token).And.Not.Contain("katsu").And.Not.Contain("don"));
 
             var again = new AccountStore(path, "device-a");
             again.Load();
-            Assert.That(again.Seats[0].IsSignedIn, Is.False);
-            Assert.That(again.Seats[1].Token, Is.EqualTo(account.Token));
-            Assert.That(again.Seats[1].UserId, Is.EqualTo(OnlineFixture.UserId("don")));
-            Assert.That(again.Seats[1].Nickname, Is.EqualTo("DON"));
+            Assert.That(again.Seats.All(s => !s.IsSignedIn), Is.True, "Nobody is seated by loading: a player picks an account when they join.");
+            Assert.That(again.Saved.Single().Token, Is.EqualTo(account.Token));
+            Assert.That(again.Saved[0].UserId, Is.EqualTo(OnlineFixture.UserId("don")));
+            Assert.That(again.Saved[0].Nickname, Is.EqualTo("DON"));
+            Assert.That(again.LastOf(1), Is.EqualTo(account.UserId), "2P is offered it first the next time.");
+            Assert.That(again.LastOf(0), Is.Empty);
 
             var elsewhere = new AccountStore(path, "device-b");
             elsewhere.Load();
-            Assert.That(elsewhere.Seats.All(s => !s.IsSignedIn), Is.True, "A copy on another device reads as no account.");
+            Assert.That(elsewhere.Saved, Is.Empty, "A copy on another device reads as no account.");
 
             var bytes = File.ReadAllBytes(path);
             bytes[20] ^= 1;
             File.WriteAllBytes(path, bytes);
             again.Load();
-            Assert.That(again.Seats.All(s => !s.IsSignedIn), Is.True, "A damaged file is no account.");
+            Assert.That(again.Saved, Is.Empty, "A damaged file is no account.");
+        }
+
+        static OurTaikoAccount Account(string name) => new OurTaikoAccount
+        {
+            Token = OnlineEndpoint.Sha256Hex(Encoding.UTF8.GetBytes("token of " + name)), UserId = OnlineFixture.UserId(name), Username = name, Nickname = name.ToUpperInvariant(),
+        };
+
+        [Test]
+        public void TheDeviceKeepsTheAccountsPlayersSavedAndWhomEachSeatLastPlayedAs()
+        {
+            var store = new AccountStore(null, "test");
+            var don = Account("don");
+            store.Seat(0, don);
+            Assert.That(store.Saved, Is.Empty, "Seating an account does not save it.");
+            Assert.That(store.LastOf(0), Is.Empty, "An account that is not saved cannot be offered again.");
+            store.Remember(don);
+            store.Seat(0, don);
+            Assert.That(store.IsSaved(don), Is.True);
+            Assert.That(store.LastOf(0), Is.EqualTo(don.UserId));
+
+            var again = Account("don");
+            again.Nickname = "Renamed";
+            store.Remember(again);
+            Assert.That(store.Saved.Single().Nickname, Is.EqualTo("Renamed"), "The same player is kept once.");
+
+            store.Seat(1, null);
+            Assert.That(store.Seats[1].IsSignedIn, Is.False);
+            Assert.That(store.LastOf(1), Is.EqualTo(AccountStore.Guest));
+
+            Assert.That(store.Forget(don.UserId), Is.True);
+            Assert.That(store.Saved, Is.Empty);
+            Assert.That(store.LastOf(0), Is.Empty, "A forgotten account is nobody's last.");
+
+            for (int i = 0; i < AccountStore.SavedLimit + 2; i++) store.Remember(Account("player" + i));
+            Assert.That(store.Saved.Count, Is.EqualTo(AccountStore.SavedLimit));
+            Assert.That(store.Saved[0].Username, Is.EqualTo("player2"), "The oldest go first.");
+        }
+
+        // What AccountStore writes, made here by itself: AES-CBC under a key of the device, then
+        // HMAC-SHA256 over the IV and the cipher text.
+        static byte[] Seal(string deviceSecret, string json)
+        {
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            byte[] key = sha.ComputeHash(Encoding.UTF8.GetBytes("OurTaikoPlay account encryption\n" + deviceSecret));
+            byte[] macKey = sha.ComputeHash(Encoding.UTF8.GetBytes("OurTaikoPlay account authentication\n" + deviceSecret));
+            using var aes = System.Security.Cryptography.Aes.Create();
+            aes.Key = key; aes.GenerateIV();
+            using var encryptor = aes.CreateEncryptor();
+            byte[] plain = Encoding.UTF8.GetBytes(json);
+            byte[] body = aes.IV.Concat(encryptor.TransformFinalBlock(plain, 0, plain.Length)).ToArray();
+            using var hmac = new System.Security.Cryptography.HMACSHA256(macKey);
+            return body.Concat(hmac.ComputeHash(body)).ToArray();
+        }
+
+        [Test]
+        public void AFileOfTheTwoSeatsAccountsBecomesTheSavedAccounts()
+        {
+            Directory.CreateDirectory(cache);
+            string path = Path.Combine(cache, AccountStore.FileName);
+            OurTaikoAccount don = Account("don"), ka = Account("ka");
+            // What versions before the login panel wrote: the accounts of 1P and 2P.
+            var old = new Newtonsoft.Json.Linq.JObject { ["seats"] = new Newtonsoft.Json.Linq.JArray(new OurTaikoAccount().ToJson(), ka.ToJson()) };
+            File.WriteAllBytes(path, Seal("device-a", old.ToString()));
+            var store = new AccountStore(path, "device-a");
+            store.Load();
+            Assert.That(store.Saved.Single().Token, Is.EqualTo(ka.Token));
+            Assert.That(store.LastOf(1), Is.EqualTo(ka.UserId), "2P's account is offered to 2P first.");
+            Assert.That(store.LastOf(0), Is.Empty);
+            Assert.That(store.Seats.All(s => !s.IsSignedIn), Is.True);
+
+            store.Remember(don);
+            store.Seat(0, null);
+            store.Save();
+            var again = new AccountStore(path, "device-a");
+            again.Load();
+            Assert.That(again.Saved.Select(a => a.Username), Is.EqualTo(new[] { "ka", "don" }));
+            Assert.That(again.LastOf(0), Is.EqualTo(AccountStore.Guest));
+            Assert.That(again.LastOf(1), Is.EqualTo(ka.UserId));
         }
 
         [Test]
