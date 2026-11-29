@@ -2,7 +2,6 @@ key,en,ja,zh-Hans,comment
 value.on,On,オン,开,Toggle row value
 value.off,Off,オフ,关,"Toggle row value; also an option meaning off (Input Delay 0, Timing Offset)"
 value.unbound,Unbound,未設定,未绑定,Key row with no key bound
-value.notSet,Not set,未入力,未设置,Text row (username) left empty
 hint.number,Default {0}  ·  Step {1},初期値 {0}  ·  刻み {1},默认 {0}  ·  步长 {1},"Footer hint of a number/slider row; {0} default value, {1} step"
 hint.keys,Mouse and touch work even when unbound,割り当てがなくてもマウスとタッチで操作できます,未绑定时也可以用鼠标和触摸操作,Footer hint of a key row
 keys.desc,A key moves here from any other action it was bound to.,ほかの操作に割り当て済みのキーは、ここに移ります。,已绑定到其他操作的按键会移到这里。,Description of every key row
@@ -164,14 +163,10 @@ sound.clockNote.autoSent,Sent on {0},{0} では送出した音,{0} 上为送出,
 sound.clockNote.heard,The music coming out of the speakers now. Autoplay drums start early to match.,いまスピーカーから出ている音楽。オートの太鼓音はそれに合わせて早めに鳴ります。,此刻从扬声器发出的音乐。自动演奏的鼓声会提前播放以对齐。,Note under Heard
 sound.clockNote.sent,The music handed to the device now. The picture runs ahead by the output latency.,いまデバイスに渡している音楽。表示は出力遅延の分だけ先に進みます。,此刻交给设备的音乐。画面会领先一个输出延迟。,Note under Sent
 accounts.title,Accounts,アカウント,账号,Settings page
-accounts.subtitle,OurTaiko accounts for 1P and 2P,1P と 2P の OurTaiko アカウント,1P 与 2P 的 OurTaiko 账号,Accounts page subtitle
+accounts.subtitle,Players sign in when they join; sign a seat out here,ログインは参加するときに行います。ここではログアウトできます,加入时登录；这里可以退出登录,Accounts page subtitle
 accounts.group.servers,Servers,サーバー,服务器,Accounts group
-accounts.username,Username,ユーザー名,用户名,Row; also the text field's placeholder
-accounts.usernameDesc,{0}'s OurTaiko account (sso.ourtaiko.org). Enter the password below to sign in.,{0} の OurTaiko アカウント（sso.ourtaiko.org）。下でパスワードを入力するとログインします。,{0} 的 OurTaiko 账号（sso.ourtaiko.org）。在下方输入密码即可登录。,Username description; {0} seat (1P/2P)
-accounts.password,Password,パスワード,密码,Row; also the text field's placeholder
-accounts.passwordDesc,Signs in as soon as it is entered. The password is not saved; the sign-in lasts while {0} plays at least once every 30 days.,入力するとすぐにログインします。パスワードは保存しません。{0} が 30 日に 1 回以上プレイしていればログインは続きます。,输入后立即登录。密码不会保存；只要 {0} 每 30 天至少游玩一次，登录就会保持。,Password description; {0} seat (1P/2P)
 accounts.signOut,Sign Out,ログアウト,退出登录,Row and its button
-accounts.signOutDesc,Sign {0} out of its OurTaiko account on this device.,このデバイスで {0} の OurTaiko アカウントからログアウトします。,在本设备上退出 {0} 的 OurTaiko 账号。,Sign Out description; {0} seat (1P/2P)
+accounts.signOutDesc,Sign {0} out and take its account off this device.,{0} をログアウトし、アカウントをこのデバイスから削除します。,退出 {0} 的登录，并把该账号从本机移除。,Sign Out row description; {0} = seat
 accounts.refreshSongList,Refresh Song List,曲リストを更新,刷新歌曲列表,Row
 accounts.refreshSongListDesc,Load the built-in servers' song lists again.,内蔵サーバーの曲リストを読み込み直します。,重新加载内置服务器的歌曲列表。,Refresh Song List description
 accounts.refreshLogin,Refresh Login,ログインを更新,刷新登录,Row
@@ -189,14 +184,10 @@ don.choose,Choose,えらぶ,选择,Footer Don hint in a sheet / list row
 don.flip,Flip,切りかえ,切换,Footer Don hint on a toggle
 don.adjust,Adjust,調整,调整,Footer Don hint on a choice/number row
 don.run,Run,実行,执行,Footer Don hint on an action row
-don.type,Type,入力,输入,Footer Don hint on a text row
 row.onClose,On close,閉じると反映,关闭时生效,Badge on device rows applied when the overlay closes
-row.typeToSignIn,Type to sign in,入力してログイン,输入以登录,Value shown on a password row
 sheet.appliesOnClose,Applies when you close Settings.,設定を閉じると反映されます。,关闭设置时生效。,Appended to a device row's description in the sheet
 modal.pressKey,Press a key for {0},{0} のキーを押してください,请按下 {0} 的按键,Key capture card title; {0} action name
 modal.captureHint,"Any key is added, including Enter and Escape. Tap outside this card to cancel.",Enter や Escape も含め、押したキーが追加されます。取り消すにはカードの外をタップします。,任何按键都会被添加，包括 Enter 和 Escape。点击卡片外部可取消。,Key capture card text
-modal.passwordHint,Enter signs in. The password is not saved.  Esc: cancel,Enter でログイン。パスワードは保存しません。  Esc：取り消し,按 Enter 登录。密码不会保存。  Esc：取消,Password card text
-modal.textHint,Enter: save   Esc: cancel,Enter：保存   Esc：取り消し,Enter：保存   Esc：取消,Text card text
 diagram.note,NOTE,音符,音符,Judgment window diagram: label over the note line
 diagram.early,EARLY  {0},はやい  {0},早  {0},"Diagram axis, left end; {0} ms"
 diagram.late,{0}  LATE,{0}  おそい,{0}  晚,"Diagram axis, right end; {0} ms"
@@ -214,15 +205,7 @@ status.notSignedIn,Not signed in,未ログイン,未登录,Sign Out row status a
 status.working,Working…,処理中…,处理中…,Action row status while running
 status.done,Done,完了,完成,Action row status when finished
 status.busy,Still busy with the previous request.,前の処理がまだ終わっていません。,上一个请求仍在进行中。,Footer message
-status.enterUsername,Enter {0}P's username first.,先に {0}P のユーザー名を入力してください。,请先输入 {0}P 的用户名。,Footer message; {0} seat number
-status.signedInAs,{0}P signed in as {1}.   ·   {2},{0}P が {1} でログインしました。   ·   {2},{0}P 已以 {1} 登录。   ·   {2},"Footer message; {0} seat number, {1} nickname, {2} login summary"
 status.signedOut,{0}P signed out.,{0}P がログアウトしました。,{0}P 已退出登录。,Footer message; {0} seat number
-accounts.browser,Sign in with browser,ブラウザーでログイン,浏览器登录,Browser authorization
-accounts.browserHint,Authorize {0} in your system browser.,ブラウザーで {0} のログインを許可します。,在系统浏览器中授权 {0} 登录。,Browser authorization
-accounts.browserCode,Check this code in your browser: {0},ブラウザーでこのコードを確認：{0},请在浏览器核对验证码：{0},Browser authorization
-accounts.browserUnavailable,Browser sign-in is unavailable. Use your password instead.,ブラウザーログインは利用できません。パスワードでログインしてください。,账号中心暂不支持网页登录，请使用密码登录。,Browser authorization
-accounts.browserExpired,Authorization expired. Start browser sign-in again.,有効期限切れです。もう一度ログインしてください。,授权已过期，请重新发起网页登录。,Browser authorization
-accounts.browserDenied,Authorization declined.,ログインが拒否されました。,已拒绝本次授权。,Browser authorization
 status.seatNotSignedIn,{0}P is not signed in.,{0}P はログインしていません。,{0}P 未登录。,Footer message; {0} seat number
 sidebar.title,Settings Sidebar,設定サイドバー,侧栏,Settings category title
 sidebar.subtitle,Choose which categories appear in the sidebar.,サイドバーに表示する項目を選びます。,选择要在侧栏中显示的分类。,Settings category subtitle

@@ -30,8 +30,6 @@ namespace OurTaiko
         public Action<int> TapPage, TapRow, OpenRow, TapSheet;
         public Action<int, int> SetRow, DragRow;
         public Action TapShade;
-        public Action<string> SubmitText;
-        public Action CancelText;
 
         CanvasGroup group;
         RectTransform railViewport, railEntries;
@@ -45,11 +43,7 @@ namespace OurTaiko
         readonly TextMeshProUGUI[] seatNames = new TextMeshProUGUI[2];
         readonly Image[] seatDots = new Image[2];
         RectTransform hints, sheetViewport, sheetList, card;
-        RectTransform textActions;
-        TextMeshProUGUI textCancel, textConfirm;
         float sheetBaseY, sheetScroll, sheetScrollTarget;
-        TMP_InputField field;
-        static bool UsesTouchTextActions => Application.platform == RuntimePlatform.Android;
         readonly List<(RectTransform root, Image box, TextMeshProUGUI label)> railItems = new();
         readonly List<RowView> rows = new();
         readonly List<(RectTransform root, Image box, Image radio, Image dot)> sheetItems = new();
@@ -70,8 +64,6 @@ namespace OurTaiko
         static Color Alpha(Color color, float alpha) { color.a = alpha; return color; }
 
         public bool IsShown => group != null && group.alpha > 0.001f;
-        // The card's text field for typed rows.
-        public TMP_InputField Field => field;
 
         // Builds the canvas and its hierarchy under this object.
         public void Build()
@@ -315,60 +307,8 @@ namespace OurTaiko
             modalText = Label("Text", card, "", 27, Muted, TextAlignmentOptions.TopLeft);
             modalText.textWrappingMode = TextWrappingModes.Normal;
             modalText.lineSpacing = WrappedSpacing;
-            Top(modalText.rectTransform, 54, 300, -54, 90);
-            BuildField();
-            if (UsesTouchTextActions)
-            {
-                textActions = Node("Text Actions", card);
-                Top(textActions, 54, 292, -54, 84);
-                var cancel = ButtonBox(textActions, "Cancel", Button, 210, 84, () => CancelText?.Invoke());
-                Pin(cancel.rectTransform, 0, 42, left: true, width: 210);
-                textCancel = Label("Label", cancel.transform, "", 32, Ink, TextAlignmentOptions.Center);
-                Stretch(textCancel.rectTransform, 0, 0, 0, 0);
-                var confirm = ButtonBox(textActions, "Confirm", Ink, 210, 84, () => SubmitText?.Invoke(field.text));
-                Pin(confirm.rectTransform, 0, 42, left: false);
-                textConfirm = Label("Label", confirm.transform, "", 32, Hex(0x0D1424), TextAlignmentOptions.Center);
-                Stretch(textConfirm.rectTransform, 0, 0, 0, 0);
-            }
+            Top(modalText.rectTransform, 54, 138, -54, 90);
             modal.gameObject.SetActive(false);
-        }
-
-        void BuildField()
-        {
-            var box = SettingsShapes.Box("Field", card, Hex(0x0D1424), 18);
-            box.raycastTarget = true;
-            Top(box.rectTransform, 54, 138, -54, 120);
-            box.gameObject.SetActive(false);
-            var area = Node("Text Area", box.transform);
-            Stretch(area, 30, 12, 30, 12);
-            area.gameObject.AddComponent<RectMask2D>();
-            var placeholder = Label("Placeholder", area, "", 39, Section, TextAlignmentOptions.MidlineLeft);
-            Stretch(placeholder.rectTransform, 0, 0, 0, 0);
-            var text = Label("Text", area, "", 39, Ink, TextAlignmentOptions.MidlineLeft);
-            text.richText = false;
-            Stretch(text.rectTransform, 0, 0, 0, 0);
-            field = box.gameObject.AddComponent<TMP_InputField>();
-            field.textViewport = area;
-            field.textComponent = text;
-            field.placeholder = placeholder;
-            field.fontAsset = UiFonts.Default;
-            field.pointSize = 39;
-            field.richText = false;
-            field.lineType = TMP_InputField.LineType.SingleLine;
-            field.caretColor = Cyan;
-            field.customCaretColor = true;
-            field.caretWidth = 3;
-            field.selectionColor = Alpha(Cyan, 0.35f);
-            field.onSubmit.AddListener(value => SubmitText?.Invoke(value));
-            if (UsesTouchTextActions)
-            {
-                // The IME can close or lose focus before the player taps a dialog button.
-                field.shouldHideSoftKeyboard = false;
-                field.shouldHideMobileInput = true;
-                field.restoreOriginalTextOnEscape = false;
-            }
-            else
-                field.onEndEdit.AddListener(_ => { if (modal.gameObject.activeSelf && field.gameObject.activeSelf) CancelText?.Invoke(); });
         }
 
         // -- Showing --------------------------------------------------------------------------
@@ -460,7 +400,6 @@ namespace OurTaiko
                     SettingKind.Toggle => T("don.flip"),
                     SettingKind.Choice or SettingKind.Number or SettingKind.Slider => T("don.adjust"),
                     SettingKind.Action => T("don.run"),
-                    SettingKind.Text or SettingKind.Password => T("don.type"),
                     _ => T("don.choose"),
                 },
             };
@@ -779,40 +718,11 @@ namespace OurTaiko
 
         void ShowModal(SettingsNavigator nav)
         {
-            bool typing = nav.Zone == SettingsZone.Typing, capture = nav.Zone == SettingsZone.Capture;
-            bool wasTyping = field.gameObject.activeSelf;
-            modal.gameObject.SetActive(typing || capture);
-            field.gameObject.SetActive(typing);
-            if (wasTyping && !typing) field.SetTextWithoutNotify("");
-            if (textActions != null)
-            {
-                card.anchorMin = card.anchorMax = card.pivot = typing ? new Vector2(.5f, 1) : new Vector2(.5f, .5f);
-                card.anchoredPosition = Vector2.zero;
-                textActions.gameObject.SetActive(typing);
-                modalText.gameObject.SetActive(capture);
-                if (typing)
-                {
-                    textCancel.text = L10n.Get("Common", "cancel");
-                    textConfirm.text = L10n.Get("Common", "ok");
-                }
-            }
-            if (!typing && !capture) return;
-            string group = nav.Page.Groups[nav.Page.GroupOf(nav.RowIndex)].Title;
-            modalTitle.text = capture ? T("modal.pressKey", nav.Row.Label) : (group.Length <= 2 ? group + "  ·  " : "") + nav.Row.Label;
-            modalText.text = capture
-                ? T("modal.captureHint")
-                : T(nav.Row.Kind == SettingKind.Password ? "modal.passwordHint" : "modal.textHint");
-            Top(modalText.rectTransform, 54, capture ? 138 : 300, -54, 90);
-            if (typing && !wasTyping)
-            {
-                field.contentType = nav.Row.Kind == SettingKind.Password ? TMP_InputField.ContentType.Password : TMP_InputField.ContentType.Standard;
-                ((TextMeshProUGUI)field.placeholder).text = T(nav.Row.Kind == SettingKind.Password ? "accounts.password" : "accounts.username");
-                field.SetTextWithoutNotify(nav.Row.GetText(nav.Settings));
-                field.ForceLabelUpdate();
-                field.Select();
-                field.ActivateInputField();
-                field.MoveTextEnd(false);
-            }
+            bool capture = nav.Zone == SettingsZone.Capture;
+            modal.gameObject.SetActive(capture);
+            if (!capture) return;
+            modalTitle.text = T("modal.pressKey", nav.Row.Label);
+            modalText.text = T("modal.captureHint");
         }
 
         // -- Animation ------------------------------------------------------------------------
@@ -1026,12 +936,7 @@ namespace OurTaiko
                 Index = index;
                 box = SettingsShapes.Box(row.Id, list, RowColor, 24);
                 box.raycastTarget = true;
-                bool opensText = UsesTouchTextActions && row.Kind is (SettingKind.Text or SettingKind.Password);
-                box.gameObject.AddComponent<PointerRelay>().Clicked = () =>
-                {
-                    if (opensText) view.OpenRow?.Invoke(index);
-                    else view.TapRow?.Invoke(index);
-                };
+                box.gameObject.AddComponent<PointerRelay>().Clicked = () => view.TapRow?.Invoke(index);
                 Root = box.rectTransform;
                 label = Label("Label", Root, row.Label, 36, Ink, TextAlignmentOptions.MidlineLeft);
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = new Vector2(0, 1);
@@ -1243,14 +1148,6 @@ namespace OurTaiko
                         break;
                     case SettingKind.Action:
                         value.text = row.Status;
-                        Recolor(value, Muted);
-                        break;
-                    case SettingKind.Text:
-                        value.text = row.Display(nav.Settings);
-                        Recolor(value, row.GetText(nav.Settings).Length == 0 ? Muted : Ink);
-                        break;
-                    case SettingKind.Password:
-                        value.text = T("row.typeToSignIn");
                         Recolor(value, Muted);
                         break;
                 }

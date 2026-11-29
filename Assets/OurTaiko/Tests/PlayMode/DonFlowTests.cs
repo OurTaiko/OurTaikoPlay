@@ -155,9 +155,9 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
         }
 
-        // A signed-in player's Don is downloaded on the Presented card, with a bar, before Entry.
+        // A player's Don is downloaded while the login panel signs them in, before they are in.
         [UnityTest]
-        public IEnumerator PresentedDownloadsTheSignedInPlayersDon()
+        public IEnumerator TheLoginPanelDownloadsTheJoiningPlayersDon()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -196,15 +196,27 @@ namespace OurTaiko.Tests
             };
             try
             {
-                var settings = new GameSettings();
-                settings.accounts.p1Username = "don"; settings.accounts.p1Password = "katsu";
-                manager.UseUnsaved(settings);
+                manager.UseUnsaved(new GameSettings());
                 site.Name = "Built-in";
                 TestData.UseServers(site);
                 DonDownloads.Forget(0);
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.PresentedScene);
-                var presented = Object.FindAnyObjectByType<PresentedScene>();
-                presented.minimumSeconds = 1;
+                var online = Online.OnlineManager.EnsureInstance();
+                var load = online.LoadSongListAsync();
+                while (!load.IsCompleted) yield return null;
+                var signIn = online.Center.LoginAsync("don", "katsu", "Test");
+                while (!signIn.IsCompleted) yield return null;
+                online.Accounts.Remember(signIn.Result);
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
+                yield return null;
+                var entry = Object.FindAnyObjectByType<EntryScene>();
+                while (!entry.Flow.CanJoin(entry.Now)) yield return null;
+                LoginPanel.Ask = LoginPanel.Open;
+                entry.Don();
+                yield return null;
+                yield return null;
+                var panel = LoginPanel.Instance;
+                Assert.That(panel.Flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Account));
+                panel.Don();
                 float deadline = Time.realtimeSinceStartup + 30;
                 while (!DonDownloads.Downloading || DonDownloads.Received == 0)
                 {
@@ -212,23 +224,24 @@ namespace OurTaiko.Tests
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "the download never started");
                 }
                 yield return null;
-                var bar = presented.progress.rectTransform.parent.Find("DonDownload");
-                Assert.That(bar != null && bar.gameObject.activeSelf, Is.True, "the bar shows");
-                Assert.That(presented.progress.text, Does.Contain("MB"));
-                TestCapture.Capture("PresentedDonDownload.png");
-                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.PresentedScene), "Entry waits for the Don");
-                while (SceneManager.GetActiveScene().name != SceneSwitcher.EntryScene || SceneSwitcher.Instance.IsSwitching)
+                Assert.That(LoginPanel.IsOpen, Is.True, "the panel waits for the Don");
+                Assert.That(entry.Joined1P, Is.False);
+                Assert.That(panel.GetComponentsInChildren<TMPro.TMP_Text>().Any(text => text.text.Contains("MB")), Is.True, "and says how far it is");
+                TestCapture.Capture("LoginPanelDonDownload.png", over: new[] { LoginPanel.Instance.GetComponent<Canvas>() });
+                while (LoginPanel.IsOpen)
                 {
                     yield return null;
-                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "Entry never came");
+                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "the panel never closed");
                 }
-                Assert.That(DonLooks.For(0).cos, Is.EqualTo(88), "worn on arriving at Entry");
+                Assert.That(entry.Joined1P, Is.True);
+                Assert.That(DonLooks.For(0).cos, Is.EqualTo(88), "worn on joining");
                 for (int i = 0; i < 90; i++) yield return null;
                 TestCapture.Capture("EntryDownloadedDon.png");
                 Assert.That(DonLibrary.Part("cos", 88), Is.Not.Null);
             }
             finally
             {
+                TestData.SkipLoginPanel();
                 DonDownloads.Forget(0);
                 PlayerInfoController.Instance.UseUnsaved(new PlayerInfo());
                 manager.UseUnsaved(new GameSettings());

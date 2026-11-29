@@ -447,6 +447,106 @@ MonoBehaviour:
     m_Key: loading.stageFile
     m_Metadata:
       m_Items: []
+  - m_Id: 6502803735306240
+    m_Key: login.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694848
+    m_Key: login.saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694849
+    m_Key: login.guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694850
+    m_Key: login.inUse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694851
+    m_Key: login.session
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694852
+    m_Key: login.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694853
+    m_Key: login.browser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694854
+    m_Key: login.browserHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694855
+    m_Key: login.qr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694856
+    m_Key: login.qrHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694857
+    m_Key: login.starting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694858
+    m_Key: login.waitBrowser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694859
+    m_Key: login.waitQr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694860
+    m_Key: login.keepTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694861
+    m_Key: login.keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694862
+    m_Key: login.dontKeep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694863
+    m_Key: login.keepHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694864
+    m_Key: login.signingIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694865
+    m_Key: login.expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694866
+    m_Key: login.timedOut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694867
+    m_Key: login.denied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694868
+    m_Key: login.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694869
+    m_Key: login.keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694870
+    m_Key: login.keysBrowser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694871
+    m_Key: login.keysQr
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -15,30 +15,6 @@ MonoBehaviour:
   m_TableCollectionName: Settings
   m_TableCollectionNameGuidString: 2a185a638057348dbbad39c7696cb86b
   m_Entries:
-  - m_Id: 2523232274997250
-    m_Key: accounts.browser
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997251
-    m_Key: accounts.browserHint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997252
-    m_Key: accounts.browserCode
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997253
-    m_Key: accounts.browserUnavailable
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997254
-    m_Key: accounts.browserExpired
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2523232274997255
-    m_Key: accounts.browserDenied
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160960
     m_Key: value.on
     m_Metadata:
@@ -49,10 +25,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 133160962
     m_Key: value.unbound
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160963
-    m_Key: value.notSet
     m_Metadata:
       m_Items: []
   - m_Id: 133160964
@@ -667,22 +639,6 @@ MonoBehaviour:
     m_Key: accounts.group.servers
     m_Metadata:
       m_Items: []
-  - m_Id: 133161117
-    m_Key: accounts.username
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161118
-    m_Key: accounts.usernameDesc
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161119
-    m_Key: accounts.password
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161120
-    m_Key: accounts.passwordDesc
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161121
     m_Key: accounts.signOut
     m_Metadata:
@@ -759,16 +715,8 @@ MonoBehaviour:
     m_Key: don.run
     m_Metadata:
       m_Items: []
-  - m_Id: 133161140
-    m_Key: don.type
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161141
     m_Key: row.onClose
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161142
-    m_Key: row.typeToSignIn
     m_Metadata:
       m_Items: []
   - m_Id: 133161143
@@ -781,14 +729,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 133161145
     m_Key: modal.captureHint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161146
-    m_Key: modal.passwordHint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161147
-    m_Key: modal.textHint
     m_Metadata:
       m_Items: []
   - m_Id: 133161148
@@ -849,14 +789,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 133161162
     m_Key: status.busy
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161163
-    m_Key: status.enterUsername
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161164
-    m_Key: status.signedInAs
     m_Metadata:
       m_Items: []
   - m_Id: 133161165

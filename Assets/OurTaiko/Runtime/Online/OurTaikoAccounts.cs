@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -46,16 +47,28 @@ namespace OurTaiko.Online
         }
     }
 
-    // The 1P and 2P accounts on this device, in one file beside settings.json. The file is
-    // encrypted with a key of this device (AES-CBC and HMAC-SHA256): a copy taken to another device
-    // is unreadable. It does not stop software running as the player on this device; the account
-    // center's 登录设备 page signs a device out.
+    // The OurTaiko accounts of this device. Saved are the ones players chose to keep here, in one
+    // file beside settings.json; Seats are who sits at 1P and 2P now, which is never written: a
+    // player picks an account each time they join (LoginPanel), a saved one or one signed in to
+    // for this sitting only. The file is encrypted with a key of this device (AES-CBC and
+    // HMAC-SHA256): a copy taken to another device is unreadable. It does not stop software
+    // running as the player on this device; the account center's 登录设备 page signs a device out.
     public sealed class AccountStore
     {
         public const string FileName = "account.dat";
+        // What Last holds for a seat that last played without an account.
+        public const string Guest = "guest";
+        // As many as the login panel lists.
+        public const int SavedLimit = 6;
         readonly string path;
         readonly byte[] encryptionKey, macKey;
         public readonly OurTaikoAccount[] Seats = { new OurTaikoAccount(), new OurTaikoAccount() };
+        readonly List<OurTaikoAccount> saved = new List<OurTaikoAccount>();
+        // Whom each seat last played as: a saved account's user id, Guest, or "" (nobody yet).
+        readonly string[] last = { "", "" };
+
+        public IReadOnlyList<OurTaikoAccount> Saved => saved;
+        public string LastOf(int seat) => last[seat];
 
         // path null: kept in memory only (tests).
         public AccountStore(string path, string deviceSecret)
@@ -66,26 +79,85 @@ namespace OurTaiko.Online
             macKey = sha.ComputeHash(Encoding.UTF8.GetBytes("OurTaikoPlay account authentication\n" + deviceSecret));
         }
 
+        public OurTaikoAccount Find(string userId) => saved.FirstOrDefault(a => a.UserId == userId);
+        public bool IsSaved(OurTaikoAccount account) => account != null && account.IsSignedIn && Find(account.UserId) != null;
+
+        // Keeps an account on this device, in place of what was kept of the same player. The oldest
+        // goes when there are more than SavedLimit.
+        public void Remember(OurTaikoAccount account)
+        {
+            if (account == null || !account.IsSignedIn) return;
+            int index = saved.FindIndex(a => a.UserId == account.UserId);
+            if (index >= 0) saved[index] = account;
+            else saved.Add(account);
+            if (saved.Count > SavedLimit) saved.RemoveAt(0);
+        }
+
+        public bool Forget(string userId)
+        {
+            for (int seat = 0; seat < last.Length; seat++)
+                if (last[seat] == userId) last[seat] = "";
+            return saved.RemoveAll(a => a.UserId == userId) > 0;
+        }
+
+        // Seats a player: an account (saved or not), or null for a guest. Whom the seat last
+        // played as follows, for the next time its player joins.
+        public void Seat(int seat, OurTaikoAccount account)
+        {
+            Seats[seat] = account ?? new OurTaikoAccount();
+            last[seat] = !Seats[seat].IsSignedIn ? Guest : IsSaved(Seats[seat]) ? Seats[seat].UserId : "";
+        }
+
+        // The saved account a seat's player is offered first when they next join, nobody seated.
+        public void Prefer(int seat, OurTaikoAccount account)
+        {
+            if (IsSaved(account)) last[seat] = account.UserId;
+        }
+
         // A missing, foreign or damaged file is no account: the player signs in again. An
-        // in-memory store keeps what it holds.
+        // in-memory store keeps what it holds. Nobody is seated by loading.
         public void Load()
         {
             if (path == null) return;
-            for (int i = 0; i < Seats.Length; i++) Seats[i] = new OurTaikoAccount();
+            for (int i = 0; i < Seats.Length; i++) { Seats[i] = new OurTaikoAccount(); last[i] = ""; }
+            saved.Clear();
             try
             {
                 if (!File.Exists(path)) return;
                 var data = JToken.Parse(Decrypt(File.ReadAllBytes(path)));
-                if (!(data["seats"] is JArray seats)) return;
-                for (int i = 0; i < Seats.Length && i < seats.Count; i++) Seats[i] = OurTaikoAccount.From(seats[i]);
+                // Before saved accounts the file held the two seats' accounts ("seats"): they
+                // become the saved ones, each the last of its seat.
+                bool seats = !(data["accounts"] is JArray) && data["seats"] is JArray;
+                var accounts = (seats ? data["seats"] : data["accounts"]) as JArray ?? new JArray();
+                for (int i = 0; i < accounts.Count; i++)
+                {
+                    var account = OurTaikoAccount.From(accounts[i]);
+                    if (account.IsSignedIn && Find(account.UserId) == null) saved.Add(account);
+                    if (seats && i < last.Length && account.IsSignedIn) last[i] = account.UserId;
+                }
+                if (!seats && data["last"] is JArray lasts)
+                    for (int i = 0; i < last.Length && i < lasts.Count; i++)
+                    {
+                        string value = lasts[i]?.Type == JTokenType.String ? (string)lasts[i] : "";
+                        last[i] = value == Guest || Find(value) != null ? value : "";
+                    }
+                while (saved.Count > SavedLimit) saved.RemoveAt(0);
             }
-            catch (Exception) { for (int i = 0; i < Seats.Length; i++) Seats[i] = new OurTaikoAccount(); }
+            catch (Exception)
+            {
+                saved.Clear();
+                for (int i = 0; i < last.Length; i++) last[i] = "";
+            }
         }
 
         public void Save()
         {
             if (path == null) return;
-            var json = new JObject { ["seats"] = new JArray(Seats.Select(s => (JToken)s.ToJson())) };
+            var json = new JObject
+            {
+                ["accounts"] = new JArray(saved.Select(s => (JToken)s.ToJson())),
+                ["last"] = new JArray(last.Select(l => (JToken)l)),
+            };
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             string temporary = path + ".tmp";
             File.WriteAllBytes(temporary, Encrypt(json.ToString(Newtonsoft.Json.Formatting.None)));

@@ -14,40 +14,19 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void AccountTextIsTypedAndSavedWithTheOtherSettings()
+        public void TheAccountsPageSignsSeatsOutAndAsksForNoPassword()
         {
             var nav = OnPage("accounts");
             Assert.That(nav.Page.Groups.Select(g => g.Title), Is.EqualTo(new[] { "1P", "2P", L10n.Get("Settings", "accounts.group.servers") }));
-            Assert.That(nav.Page.Rows.Select(r => r.Label), Is.EqualTo(new[]
-            {
-                "username", "password", "signOut", "browser", "username", "password", "signOut", "browser", "refreshSongList", "refreshLogin",
-            }.Select(key => L10n.Get("Settings", "accounts." + key))));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.notSet")));
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Entered));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Typing));
-            // The field owns the keys while typing; only its submit or a step back ends it.
-            Assert.That(nav.Move(1), Is.EqualTo(SettingsNavigator.Result.None));
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.None));
-            Assert.That(nav.Back(), Is.EqualTo(SettingsNavigator.Result.Returned));
-            Assert.That(nav.Settings.accounts.p1Username, Is.Empty);
-            nav.Confirm();
-            Assert.That(nav.SubmitText(" don "), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo("don"));
-            // The password signs in (the overlay runs its action with the text) and is never kept.
-            nav.Move(1); nav.Confirm();
-            Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Password));
-            Assert.That(nav.SubmitText("katsu"), Is.EqualTo(SettingsNavigator.Result.Action));
-            Assert.That(nav.PendingAction, Is.EqualTo(SettingsCatalog.SignIn + "0"));
-            Assert.That(nav.Settings.ToJson(), Does.Not.Contain("katsu"));
-            nav.Move(1);
+            // Players sign in when they join (the login panel): the page has nothing to type.
+            Assert.That(nav.Page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "signOut", "signOut", "refreshSongList", "refreshLogin" }
+                .Select(key => L10n.Get("Settings", "accounts." + key))));
+            Assert.That(nav.Page.Rows.Select(r => r.Kind), Is.All.EqualTo(SettingKind.Action));
             Assert.That(nav.Row.ActionId, Is.EqualTo(SettingsCatalog.SignOut + "0"));
-            nav.Move(4);
+            nav.Move(1);
             Assert.That(nav.Row.ActionId, Is.EqualTo(SettingsCatalog.SignOut + "1"));
 
             // The buttons open nothing: the overlay runs them and writes their status.
-            nav.Move(1);
-            Assert.That(nav.Row.ActionId, Is.EqualTo(SettingsCatalog.BrowserLogin + "1"));
             nav.Move(1);
             Assert.That(nav.Row.ActionId, Is.EqualTo(SettingsCatalog.RefreshSongList));
             Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Action));
@@ -55,13 +34,10 @@ namespace OurTaiko.Tests
             nav.Row.Status = "Done";
             Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo("Done"));
 
-            string json = nav.Settings.ToJson();
-            Assert.That(json, Does.Contain("p2Username"));
-            var restored = GameSettings.FromJson(json);
-            Assert.That(restored.accounts.p1Username, Is.EqualTo("don"));
-            Assert.That(restored.accounts.p1Password, Is.Empty);
-            // What an older version saved is still read, for the one sign-in that erases it.
-            Assert.That(GameSettings.FromJson("{\"accounts\":{\"p1Password\":\"old\"}}").accounts.p1Password, Is.EqualTo("old"));
+            // What an older version saved is still read, for the one sign-in that erases the password.
+            var old = GameSettings.FromJson("{\"accounts\":{\"p1Username\":\"don\",\"p1Password\":\"old\"}}");
+            Assert.That(old.accounts.p1Username, Is.EqualTo("don"));
+            Assert.That(old.accounts.p1Password, Is.EqualTo("old"));
             Assert.That(GameSettings.FromJson("{}").accounts.p1Username, Is.Empty);
         }
 

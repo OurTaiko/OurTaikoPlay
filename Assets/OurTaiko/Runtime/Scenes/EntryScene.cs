@@ -226,20 +226,30 @@ namespace OurTaiko
         }
 
         // 1P's don: 1P joins on the credit screen (or beside a lone 2P), then decides on the board.
+        // Joining first asks the player who they are (LoginPanel); they are in once it has seated
+        // them, and not at all if they turn back there.
         public void Don()
         {
             if (switcher.IsInputBlocked || HasLeft) return;
-            double now = Now;
             if (Flow.State == EntryFlow.Phase.SelectSide)
             {
-                if (!Flow.Join(now)) return;
-                joined1PAt = now;
-                Play(voice, entryStart);
+                if (!Flow.CanJoin(Now)) return;
                 Play(sfx, don, oneShot: true);
+                LoginPanel.Ask(0, joined => { if (joined) Enter1P(); });
                 return;
             }
             if (Lone2P) { Join1P(); return; }
             Decide();
+        }
+
+        void Enter1P()
+        {
+            if (this == null || HasLeft || Joined1P) return;
+            double now = Now;
+            if (Flow.State == EntryFlow.Phase.SelectSide && !Flow.Join(now)) return;
+            if (Flow.IsSelected) return;
+            joined1PAt = now;
+            Play(voice, entryStart);
         }
 
         // 2P's don: 2P joins (alone on the credit screen, or beside 1P); a lone 2P's picks the board.
@@ -267,10 +277,17 @@ namespace OurTaiko
         {
             // Once a board is picked the players are settled (段位道場 must not take a late 2P).
             if (switcher.IsInputBlocked || HasLeft || Joined2P || Flow.IsSelected) return;
+            if (Flow.State == EntryFlow.Phase.SelectSide && !Flow.CanJoin(Now)) return;
+            Play(sfx, don, oneShot: true);
+            LoginPanel.Ask(1, joined => { if (joined) Enter2P(); });
+        }
+
+        void Enter2P()
+        {
+            if (this == null || HasLeft || Joined2P || Flow.IsSelected) return;
             double now = Now;
             if (Flow.State == EntryFlow.Phase.SelectSide && !Flow.Join(now)) return;
             joined2PAt = now;
-            Play(sfx, don, oneShot: true);
             Play(voice, entryStart2P);
         }
 
@@ -278,9 +295,8 @@ namespace OurTaiko
         public void Join1P()
         {
             if (switcher.IsInputBlocked || HasLeft || !Lone2P || Flow.IsSelected) return;
-            joined1PAt = Now;
             Play(sfx, don, oneShot: true);
-            Play(voice, entryStart);
+            LoginPanel.Ask(0, joined => { if (joined) Enter1P(); });
         }
 
         // A rim hit on the mode list: left ka selects the board above, right ka the one below. The

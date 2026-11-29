@@ -60,7 +60,16 @@ namespace OurTaiko.Tests
             PlayerInfoController.EnsureInstance().UseUnsaved(new PlayerInfo());
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             UseServers();
+            SkipLoginPanel();
             TestSongs.Install();
+        }
+
+        // A player who joins is in at once, as whoever the test seated there (or a guest): the tests
+        // of the screens they join on are not about the login panel. Its own tests put it back
+        // (LoginPanel.Ask = LoginPanel.Open) and call this when they are done.
+        public static void SkipLoginPanel()
+        {
+            LoginPanel.Ask = (seat, done) => done(true);
         }
 
         // The fixtures stand in for the built-in servers (none: no server at all), over a fresh
@@ -117,6 +126,7 @@ namespace OurTaiko.Tests
             if (File.Exists(ScorePath)) File.Delete(ScorePath);
             if (Directory.Exists(OnlineCache)) Directory.Delete(OnlineCache, true);
             Distribution.Forget();
+            LoginPanel.Ask = LoginPanel.Open;
         }
     }
 }
