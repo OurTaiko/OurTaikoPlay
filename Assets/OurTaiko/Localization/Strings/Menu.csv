@@ -130,5 +130,5 @@ login.timedOut,The authorization expired. Try again.,有効期限が切れまし
 login.denied,The authorization was declined.,ログインが拒否されました。,已拒绝本次授权。,Login panel message
 login.unavailable,Signing in is unavailable right now.,現在ログインできません。,暂时无法登录。,Login panel message
 login.keys,Ka: move      Don: confirm,カッ：えらぶ      ドン：けってい,咔：切换      咚：确认,Login panel footer
-login.keysBrowser,Don: open the browser again      Ka: cancel,ドン：ブラウザーをもう一度開く      カッ：やめる,咚：重新打开浏览器      咔：取消,"Login panel footer while waiting, browser"
-login.keysQr,Ka: cancel,カッ：やめる,咔：取消,"Login panel footer while waiting, QR code"
+login.reopen,Don: open the browser again,ドン：ブラウザーをもう一度開く,咚：重新打开浏览器,"Login panel button while a browser sign-in waits; names the key that does the same"
+login.cancel,Ka: cancel,カッ：やめる,咔：取消,"Login panel button while a sign-in waits; names the key that does the same"

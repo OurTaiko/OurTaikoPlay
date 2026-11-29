@@ -539,12 +539,12 @@ MonoBehaviour:
     m_Key: login.keys
     m_Metadata:
       m_Items: []
-  - m_Id: 6502803743694870
-    m_Key: login.keysBrowser
+  - m_Id: 6577441676976128
+    m_Key: login.reopen
     m_Metadata:
       m_Items: []
-  - m_Id: 6502803743694871
-    m_Key: login.keysQr
+  - m_Id: 6577441685364736
+    m_Key: login.cancel
     m_Metadata:
       m_Items: []
   m_Metadata:

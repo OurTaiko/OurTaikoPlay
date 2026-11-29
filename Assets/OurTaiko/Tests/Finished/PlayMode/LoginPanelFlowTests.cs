@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using OurTaiko.Online;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -244,6 +245,64 @@ namespace OurTaiko.Tests
             Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
             Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.False);
             Assert.That(entry.Joined1P, Is.False);
+        }
+
+        // The control of that name on the plate; null when the plate shows none.
+        static Transform Control(string name) => LoginPanel.Instance.transform.Find("Stage/Content/" + name);
+
+        // A pointer's tap in the middle of a control, through whatever lies over it.
+        static void Tap(string name)
+        {
+            var target = Control(name);
+            Assert.That(target, Is.Not.Null, "The plate has no " + name + " to tap.");
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)target;
+            var data = new PointerEventData(EventSystem.current)
+            {
+                button = PointerEventData.InputButton.Left,
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)),
+            };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(data, hits);
+            Assert.That(hits.Count, Is.GreaterThan(0));
+            Assert.That(hits[0].gameObject.transform.IsChildOf(target), Is.True, name + " is under " + hits[0].gameObject.name);
+            data.pointerPressRaycast = hits[0];
+            ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
+        }
+
+        // A phone has no drum and no back key: whatever they do on the panel, a tap does too.
+        [UnityTest]
+        public IEnumerator ATapDoesWhatTheDrumAndTheBackKeyDo()
+        {
+            EntryScene entry = null;
+            yield return OpenEntry(e => entry = e);
+            yield return Strike(entry);
+            var panel = LoginPanel.Instance;
+            Tap("Browser");
+            Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Waiting));
+            yield return WaitUntil(() => opened.Count == 1, "the browser");
+            yield return null;
+            TestCapture.Capture("LoginPanelBrowser.png", over: new[] { LoginPanel.Instance.GetComponent<Canvas>() });
+            Tap("Reopen");
+            Assert.That(opened.Count, Is.EqualTo(2), "The page is opened again.");
+            Tap("Cancel");
+            Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose), "The wait is given up.");
+            Assert.That(LoginPanel.IsOpen, Is.True);
+            yield return null;
+
+            Tap("Qr");
+            yield return WaitUntil(() => panel.Code.Length > 0, "the account center's code");
+            yield return null;
+            Assert.That(Control("Reopen"), Is.Null, "A QR code has nothing to open again.");
+            Assert.That(Control("Close"), Is.Null, "While a sign-in waits, turning back is giving it up.");
+            Tap("Cancel");
+            Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
+            yield return null;
+
+            Tap("Close");
+            Assert.That(LoginPanel.IsOpen, Is.False);
+            Assert.That(entry.Joined1P, Is.False, "Closing the panel joins nobody.");
+            Assert.That(opened.Count, Is.EqualTo(2));
         }
 
         [UnityTest]

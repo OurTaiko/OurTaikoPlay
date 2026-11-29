@@ -542,11 +542,11 @@ MonoBehaviour:
     m_Localized: 'Ka: move      Don: confirm'
     m_Metadata:
       m_Items: []
-  - m_Id: 6502803743694870
-    m_Localized: 'Don: open the browser again      Ka: cancel'
+  - m_Id: 6577441676976128
+    m_Localized: 'Don: open the browser again'
     m_Metadata:
       m_Items: []
-  - m_Id: 6502803743694871
+  - m_Id: 6577441685364736
     m_Localized: 'Ka: cancel'
     m_Metadata:
       m_Items: []

@@ -14,9 +14,10 @@ namespace OurTaiko
     // its left are the accounts saved on this device and playing as a guest; on its right the two
     // ways to sign in to another account, in this device's browser or by a QR code for a phone
     // (both the account center's device authorization). The joining player's drum works it: ka
-    // moves, don takes (LoginPanelFlow); a pointer taps. A new account asks whether to keep it on
+    // moves, don takes (LoginPanelFlow). A pointer taps, and whatever the drum and the back key
+    // do has something to tap: a phone has neither. A new account asks whether to keep it on
     // this device before it signs in. The panel closes with the player seated (OnlineManager
-    // .SeatAsync or LeaveSeat) or with nobody joined (the back key).
+    // .SeatAsync or LeaveSeat) or with nobody joined (the back key, the cross in its corner).
     //
     // It is drawn in code on its own canvas and looks unlike the Nijiiro screens under it on
     // purpose: the first piece of a later interface. Scenes ask through Ask and learn nothing of
@@ -333,6 +334,7 @@ namespace OurTaiko
         const float PlateWidth = 1340, PlateHeight = 780, PlateLeft = (1920 - PlateWidth) / 2, PlateTop = (1080 - PlateHeight) / 2;
         const float LeftX = PlateLeft + 56, LeftWidth = 540, RightX = LeftX + LeftWidth + 64, RightWidth = PlateLeft + PlateWidth - 56 - RightX;
         const float ListTop = PlateTop + 178, RowHeight = 58, RowPitch = 66;
+        const float ButtonHeight = 64, ButtonGap = 14, ButtonsBottom = PlateTop + PlateHeight - 30;
 
         static string T(string key) => L10n.Get("Menu", key);
         static string Name(OurTaikoAccount account) => account.Nickname.Length > 0 ? account.Nickname : account.Username;
@@ -355,6 +357,7 @@ namespace OurTaiko
             divider.rectTransform.TopLeft(LeftX + LeftWidth + 31, PlateTop + 140);
 
             bool choosing = Flow.State == LoginPanelFlow.Phase.Choose;
+            if (choosing) DrawClose();
             int row = 0;
             for (int i = 0; i < Flow.Items.Count; i++)
             {
@@ -369,13 +372,9 @@ namespace OurTaiko
                 case LoginPanelFlow.Phase.AskSave: DrawQuestion(); break;
                 default: DrawWorking(); break;
             }
-            string keys = Flow.State switch
-            {
-                LoginPanelFlow.Phase.Waiting => T(Flow.Method == LoginPanelFlow.Kind.Browser ? "login.keysBrowser" : "login.keysQr"),
-                LoginPanelFlow.Phase.Working => "",
-                _ => T("login.keys"),
-            };
-            Label("Keys", keys, 26, Muted, LeftX, PlateTop + PlateHeight - 74, PlateWidth - 112, TextAlignmentOptions.Center);
+            // While a sign-in waits, its buttons say what the keys do.
+            bool keys = choosing || Flow.State == LoginPanelFlow.Phase.AskSave;
+            Label("Keys", keys ? T("login.keys") : "", 26, Muted, LeftX, PlateTop + PlateHeight - 74, PlateWidth - 112, TextAlignmentOptions.Center);
             foreach (var graphic in content.GetComponentsInChildren<Transform>(true)) graphic.gameObject.layer = gameObject.layer;
         }
 
@@ -411,6 +410,30 @@ namespace OurTaiko
                 box.gameObject.AddComponent<PointerRelay>().Clicked = onTap;
             }
             return box;
+        }
+
+        // What a key does, for a pointer to tap: the text names the key too.
+        void Button(string name, string text, float y, Action onTap)
+        {
+            var box = Choice(name, RightX, y, RightWidth, ButtonHeight, false, true, onTap);
+            const float size = 28;
+            Label("Name", text, size, Ink, 0, (ButtonHeight - size * 1.6f) / 2, RightWidth, TextAlignmentOptions.Center, box.transform).Squeeze(RightWidth - 48);
+        }
+
+        // The back key for a pointer, in the plate's corner: the panel closes with nobody joined.
+        void DrawClose()
+        {
+            const float size = 60;
+            var box = Choice("Close", PlateLeft + PlateWidth - 56 - size, PlateTop + 42, size, size, false, true, Back);
+            foreach (float angle in new[] { 45f, -45f })
+            {
+                var stroke = SkinUi.Image("Stroke", box.transform, null, 28, 3);
+                stroke.color = Muted;
+                stroke.raycastTarget = false;
+                stroke.rectTransform.anchorMin = stroke.rectTransform.anchorMax = stroke.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                stroke.rectTransform.anchoredPosition = Vector2.zero;
+                stroke.rectTransform.localRotation = Quaternion.Euler(0, 0, angle);
+            }
         }
 
         void DrawRow(int index, LoginPanelFlow.Item item, float y, bool selected, bool choosing)
@@ -482,6 +505,9 @@ namespace OurTaiko
         {
             bool qr = Flow.Method == LoginPanelFlow.Kind.Qr;
             Label("OtherHeader", T(qr ? "login.qr" : "login.browser"), 26, Muted, RightX, PlateTop + 132, RightWidth, TextAlignmentOptions.Left);
+            // The ka (and the back key) gives the wait up; the don opens the browser's page again.
+            Button("Cancel", T("login.cancel"), ButtonsBottom - ButtonHeight, Back);
+            if (!qr && Url.Length > 0) Button("Reopen", T("login.reopen"), ButtonsBottom - ButtonHeight * 2 - ButtonGap, Don);
             if (Code.Length == 0)
             {
                 Paragraph("Starting", T("login.starting"), 30, Ink, ListTop + 150);
@@ -490,7 +516,7 @@ namespace OurTaiko
             float y = ListTop;
             if (qr && Qr != null)
             {
-                const float side = 300;
+                const float side = 280;
                 var card = SettingsShapes.Box("QrCard", content, Color.white, 20);
                 card.rectTransform.sizeDelta = new Vector2(side + 28, side + 28);
                 card.rectTransform.TopLeft(RightX + (RightWidth - side - 28) / 2, y);
@@ -498,13 +524,13 @@ namespace OurTaiko
                 picture.rectTransform.TopLeft(14, 14);
                 picture.raycastTarget = false;
                 picture.texture = QrTexture(Qr);
-                y += side + 44;
+                y += side + 36;
             }
             else y += 70;
             // The code in pairs of four, as the page shows it.
             string code = Code.Length == 8 ? Code.Substring(0, 4) + " " + Code.Substring(4) : Code;
             Label("Code", code, 64, Ink, RightX, y, RightWidth, TextAlignmentOptions.Center).characterSpacing = 8;
-            Paragraph("Hint", T(qr ? "login.waitQr" : "login.waitBrowser"), 26, Muted, y + 112);
+            Paragraph("Hint", T(qr ? "login.waitQr" : "login.waitBrowser"), 24, Muted, y + (qr ? 96 : 112));
         }
 
         // One pixel per module would blur when scaled up: whole pixels per module, the four
