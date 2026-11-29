@@ -105,6 +105,8 @@ namespace OurTaiko.Tests
         public readonly ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>();
         string deviceCode;
         public string ApprovedDeviceUser;
+        // How many seconds apart the game is told to ask whether the device was approved.
+        public int DeviceInterval = 1;
         // The account center's user id of a fixture user.
         public static string UserId(string username) => OnlineEndpoint.Sha256Hex(System.Text.Encoding.UTF8.GetBytes(username)).Substring(0, 32);
         public Func<Chart, JObject> Manifest;
@@ -441,7 +443,7 @@ namespace OurTaiko.Tests
             {
                 case "/api/v1/game/account/device":
                     deviceCode = Hex(64);
-                    Reply(context, 200, new JObject { ["deviceCode"] = deviceCode, ["userCode"] = "TESTABCD", ["interval"] = 1, ["expiresIn"] = 10 });
+                    Reply(context, 200, new JObject { ["deviceCode"] = deviceCode, ["userCode"] = "TESTABCD", ["interval"] = DeviceInterval, ["expiresIn"] = 10 });
                     return;
                 case "/api/v1/game/account/device/token":
                     if (deviceCode == null || (string)JObject.Parse(body)["deviceCode"] != deviceCode) { Reply(context, 410, new JObject()); return; }

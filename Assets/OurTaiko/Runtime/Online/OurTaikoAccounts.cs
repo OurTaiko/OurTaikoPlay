@@ -193,6 +193,33 @@ namespace OurTaiko.Online
         }
     }
 
+    // The player's return from the account center's authorization page, told to the sign-in that
+    // waits for their answer there (AccountCenter.BrowserLoginAsync), which then asks the account
+    // center at once instead of at its next poll. From any thread.
+    public sealed class PageReturn
+    {
+        readonly object gate = new object();
+        TaskCompletionSource<bool> heard = Fresh();
+
+        static TaskCompletionSource<bool> Fresh() => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Signal()
+        {
+            lock (gate) heard.TrySetResult(true);
+        }
+
+        // Completes with the next return from now on: an earlier one is answered by the poll the
+        // caller is about to make.
+        internal Task Next()
+        {
+            lock (gate)
+            {
+                if (heard.Task.IsCompleted) heard = Fresh();
+                return heard.Task;
+            }
+        }
+    }
+
     // The account center's game account routes (sso.ourtaiko.org /api/v1/game/...: the account
     // center's own API, which has no version 2; the site's is ServerConfig.OwnRoot). The password
     // only ever goes here, never to a game server; the token it returns is traded here for a game
@@ -202,6 +229,14 @@ namespace OurTaiko.Online
         const string DeviceStart = "/api/v1/game/account/device";
         const string DeviceToken = DeviceStart + "/token";
         public const string DefaultIssuer = "https://sso.ourtaiko.org";
+        // Where the authorization page goes once the player has answered, when it was opened
+        // through Returning: an address of the game's own (RFC 8252, section 7.1), which the
+        // window showing the page takes as its end. It carries nothing and proves nothing: the
+        // account still comes only to the device code, which never leaves the game.
+        public const string ReturnScheme = "org.ourtaiko.play";
+        // A poll brought forward by the player's return, at most one in this long: the account
+        // center takes three polls in ten seconds, and the usual ones are five seconds apart.
+        static readonly TimeSpan EarlyPollEvery = TimeSpan.FromSeconds(10);
         public readonly string Issuer;
 
         public AccountCenter(string issuer = DefaultIssuer)
@@ -218,8 +253,17 @@ namespace OurTaiko.Online
             return ReadAccount(reply);
         }
 
+        // The authorization page for a window that closes at ReturnScheme: only what shows the
+        // page in such a window, on the device the game runs on, may open this address. A browser
+        // has nothing to open the return address with, and a phone that read the page as a QR
+        // code is not where the game is.
+        public static string Returning(string page) => page + "&return=app";
+
+        // Signs in by the player's approval on the account center's page. authorize is given the
+        // page and the code the player checks on it, then the account center is asked every few
+        // seconds until they have answered, and at once when returned says they are back.
         public async Task<OurTaikoAccount> BrowserLoginAsync(string deviceName, Action<string, string> authorize,
-            CancellationToken cancel)
+            CancellationToken cancel, PageReturn returned = null)
         {
             JObject grant;
             try
@@ -238,12 +282,21 @@ namespace OurTaiko.Online
             using var expires = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             expires.CancelAfter(TimeSpan.FromSeconds(seconds));
             cancel.ThrowIfCancellationRequested();
+            var back = returned?.Next();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            TimeSpan? early = null;
             authorize(Issuer + "/game/authorize/?code=" + code, code);
             try
             {
                 while (true)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(interval), expires.Token);
+                    var due = Task.Delay(TimeSpan.FromSeconds(interval), expires.Token);
+                    if (back != null && (early == null || clock.Elapsed - early.Value >= EarlyPollEvery)
+                        && await Task.WhenAny(due, back) == back)
+                        early = clock.Elapsed;
+                    else
+                        await due;
+                    back = returned?.Next();
                     try
                     {
                         var reply = await SendAsync(HttpMethod.Post, DeviceToken, null,
