@@ -200,8 +200,10 @@ namespace OurTaiko.Online
         // page to open (or show as a QR code) and the code the player checks there. The account
         // is the caller's to seat (SeatAsync); nothing of it is kept yet. Throws DEVICE_EXPIRED,
         // DEVICE_DENIED or DEVICE_UNAVAILABLE (OnlineException), or what the account center answered.
-        public Task<OurTaikoAccount> AuthorizeAsync(int seat, Action<string, string> authorize, CancellationToken cancel)
-            => Center.BrowserLoginAsync(DeviceName(seat), authorize, cancel);
+        // returned: told when the player comes back from the page, so that they are not kept waiting.
+        public Task<OurTaikoAccount> AuthorizeAsync(int seat, Action<string, string> authorize, CancellationToken cancel,
+            PageReturn returned = null)
+            => Center.BrowserLoginAsync(DeviceName(seat), authorize, cancel, returned);
 
         // Seats a player who joined as an account: a saved one, or one just signed in to, which
         // save keeps on this device. The seat is signed in to the built-in servers, with its

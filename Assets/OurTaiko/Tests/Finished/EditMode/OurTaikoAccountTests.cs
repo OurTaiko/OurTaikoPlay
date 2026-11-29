@@ -116,6 +116,59 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void ThePlayersReturnFromThePageBringsOnePollForward()
+        {
+            fixture.DeviceInterval = 3;
+            var returned = new PageReturn();
+            var clock = new System.Diagnostics.Stopwatch();
+            var polls = new System.Collections.Generic.List<long>();
+            fixture.CustomRequest = context =>
+            {
+                if (context.Request.Url.AbsolutePath != "/api/v1/game/account/device/token") return false;
+                polls.Add(clock.ElapsedMilliseconds);
+                // Back again at once, and this time having approved: the account center, which
+                // takes only so many polls, is asked at the usual time.
+                if (polls.Count == 1) { returned.Signal(); return false; }
+                fixture.ApprovedDeviceUser = "ka";
+                return false;
+            };
+            var account = Run(() => center.BrowserLoginAsync("1P", (_, _) => { clock.Start(); returned.Signal(); }, default, returned));
+            Assert.That(account.Username, Is.EqualTo("ka"));
+            Assert.That(polls.Count, Is.EqualTo(2));
+            Assert.That(polls[0], Is.LessThan(1500), "Asked when the player came back, not three seconds later.");
+            Assert.That(polls[1] - polls[0], Is.GreaterThanOrEqualTo(2900));
+        }
+
+        [Test]
+        public void ASignInNobodyCameBackToAsksAtTheUsualTimes()
+        {
+            var returned = new PageReturn();
+            var clock = new System.Diagnostics.Stopwatch();
+            var polls = new System.Collections.Generic.List<long>();
+            fixture.CustomRequest = context =>
+            {
+                if (context.Request.Url.AbsolutePath != "/api/v1/game/account/device/token") return false;
+                polls.Add(clock.ElapsedMilliseconds);
+                if (polls.Count == 2) fixture.ApprovedDeviceUser = "ka";
+                return false;
+            };
+            Run(() => center.BrowserLoginAsync("1P", (_, _) => clock.Start(), default, returned));
+            Assert.That(polls.Count, Is.EqualTo(2));
+            Assert.That(polls[0], Is.GreaterThanOrEqualTo(900));
+            Assert.That(polls[1] - polls[0], Is.GreaterThanOrEqualTo(900));
+        }
+
+        [Test]
+        public void OnlyAWindowOfTheGamesOwnIsGivenThePageThatComesBack()
+        {
+            string page = null;
+            fixture.ApprovedDeviceUser = "ka";
+            Run(() => center.BrowserLoginAsync("1P", (url, _) => page = url, default));
+            Assert.That(page, Does.Not.Contain("return"), "The page for a browser, and for the QR code.");
+            Assert.That(AccountCenter.Returning(page), Is.EqualTo(page + "&return=app"));
+        }
+
+        [Test]
         public void CancellingBrowserAuthorizationStopsBeforePolling()
         {
             using var cancel = new System.Threading.CancellationTokenSource();

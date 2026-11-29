@@ -39,7 +39,7 @@ namespace OurTaiko.Tests
             // A panel left open by a failed test must not answer the next one.
             if (LoginPanel.Instance != null) Object.Destroy(LoginPanel.Instance.gameObject);
             TestData.SkipLoginPanel();
-            LoginPanel.OpenBrowser = Application.OpenURL;
+            LoginPanel.OpenBrowser = LoginBrowser.Open;
             PlayerInfoController.Instance.UseUnsaved(new PlayerInfo());
             PlayerInfoController.Instance.SetSecond(null);
             TestData.UseServers();
@@ -225,6 +225,23 @@ namespace OurTaiko.Tests
             Assert.That(entry.Joined1P, Is.True);
             Assert.That(online.Accounts.Saved.Single().Username, Is.EqualTo("don"));
             Assert.That(online.Accounts.LastOf(0), Is.EqualTo(OnlineFixture.UserId("don")));
+        }
+
+        [UnityTest]
+        public IEnumerator ComingBackFromThePageAsksTheAccountCenterAtOnce()
+        {
+            // The account center is asked every five seconds: the player back from its page is
+            // not kept waiting for the next time.
+            fixture.DeviceInterval = 5;
+            EntryScene entry = null;
+            yield return OpenEntry(e => entry = e);
+            yield return Strike(entry);
+            var panel = LoginPanel.Instance;
+            panel.Don();
+            yield return WaitUntil(() => opened.Count == 1, "the browser");
+            fixture.ApprovedDeviceUser = "don";
+            panel.PlayerReturned();
+            yield return WaitUntil(() => panel.Flow.State == LoginPanelFlow.Phase.AskSave, "the account, at once", 2.5f);
         }
 
         [UnityTest]

@@ -33,8 +33,8 @@ namespace OurTaiko
         // when they turned back. The panel by default; tests of other screens seat players as they
         // are.
         public static Action<int, Action<bool>> Ask { get; set; } = Open;
-        // Opens the account center's page in the player's browser.
-        public static Action<string> OpenBrowser { get; set; } = Application.OpenURL;
+        // Shows the player the account center's page on this device.
+        public static Action<string> OpenBrowser { get; set; } = LoginBrowser.Open;
         public static bool IsOpen => Instance != null && Instance.open;
 
         // Dark glass with light inks. The text is drawn plain (Label): the black outline the
@@ -67,6 +67,8 @@ namespace OurTaiko
         OnlineManager online;
         SceneSwitcher switcher;
         CancellationTokenSource authorizing;
+        // The sign-in that waits for the player's answer on the page hears of their return here.
+        PageReturn returned;
         OurTaikoAccount authorized;
         Canvas canvas;
         CanvasGroup group;
@@ -80,7 +82,7 @@ namespace OurTaiko
         {
             Instance = null;
             Ask = Open;
-            OpenBrowser = Application.OpenURL;
+            OpenBrowser = LoginBrowser.Open;
         }
 
         public static LoginPanel EnsureInstance()
@@ -142,6 +144,7 @@ namespace OurTaiko
             MultiAvatars.Loaded -= OnAvatarLoaded;
             if (switcher != null) switcher.SceneChanging -= OnSceneChanging;
             authorizing?.Cancel();
+            LoginBrowser.Close();
             if (qrTexture != null) Destroy(qrTexture);
             if (Instance == this) Instance = null;
         }
@@ -191,8 +194,25 @@ namespace OurTaiko
             Rebuild();
         }
 
+        // The player is back from the account center's page, having answered there or not: the
+        // account center is asked now, not at the next poll.
+        public void PlayerReturned() => returned?.Signal();
+
+        // The page in the player's browser: coming back to the game is all that tells of it. The
+        // sign-in window never takes the player away, and says itself when it has closed.
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused && !LoginBrowser.IsUp) PlayerReturned();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused && !LoginBrowser.IsUp) PlayerReturned();
+        }
+
         void Update()
         {
+            if (returned != null && LoginBrowser.TakeReturn()) PlayerReturned();
             if (!open || Time.frameCount <= openFrame) return;
             canvas.enabled = true;
             group.alpha = Mathf.Clamp01((Time.unscaledTime - openedAt) / FadeSeconds);
@@ -239,8 +259,7 @@ namespace OurTaiko
                     SignIn(account, Flow.Save);
                     break;
                 case LoginPanelFlow.Act.Cancel:
-                    authorizing?.Cancel();
-                    authorizing = null;
+                    StopWaiting();
                     break;
                 case LoginPanelFlow.Act.Close:
                     Close(false);
@@ -254,6 +273,7 @@ namespace OurTaiko
         async void Authorize()
         {
             var cancel = authorizing = new CancellationTokenSource();
+            returned = new PageReturn();
             bool qr = Flow.Method == LoginPanelFlow.Kind.Qr;
             Url = Code = ""; Qr = null;
             try
@@ -265,17 +285,17 @@ namespace OurTaiko
                     if (qr) Qr = QrCode.Encode(url);
                     else OpenBrowser(url);
                     Rebuild();
-                }, cancel.Token);
+                }, cancel.Token, returned);
                 // Given up meanwhile: nobody will use the sign-in, so the account center forgets it.
                 if (this == null || authorizing != cancel || !open) { _ = online.ForgetAsync(account); return; }
-                authorizing = null;
+                StopWaiting();
                 authorized = account;
                 Flow.Authorized();
             }
             catch (Exception error)
             {
                 if (this == null || authorizing != cancel) return;
-                authorizing = null;
+                StopWaiting();
                 Message = error is OnlineException { Message: "DEVICE_EXPIRED" } ? T("login.timedOut")
                     : error is OnlineException { Message: "DEVICE_DENIED" } ? T("login.denied")
                     : error is OnlineException { Message: "DEVICE_UNAVAILABLE" } ? T("login.unavailable")
@@ -284,6 +304,17 @@ namespace OurTaiko
             }
             finally { cancel.Dispose(); }
             Rebuild();
+        }
+
+        // Nobody waits for an answer on the account center's page any more: it was given, refused
+        // or given up. The page's window, where it is still up (the answer came from elsewhere, or
+        // the time ran out), goes with it.
+        void StopWaiting()
+        {
+            authorizing?.Cancel();
+            authorizing = null;
+            returned = null;
+            LoginBrowser.Close();
         }
 
         // Seats the player as the account. One the account center refuses is gone from the list;
@@ -315,8 +346,7 @@ namespace OurTaiko
         {
             if (!open) return;
             open = false;
-            authorizing?.Cancel();
-            authorizing = null;
+            StopWaiting();
             // Authorized, and then the screen went away before the question was answered.
             if (authorized != null) { _ = online.ForgetAsync(authorized); authorized = null; }
             canvas.enabled = false;
