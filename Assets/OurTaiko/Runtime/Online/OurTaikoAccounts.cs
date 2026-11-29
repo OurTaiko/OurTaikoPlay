@@ -210,26 +210,30 @@ namespace OurTaiko.Online
             return account;
         }
 
-        // Checks a remembered account and moves its expiry forward; the nickname and avatar are
-        // refreshed. HTTP 401 means the sign-in expired or was revoked.
-        public async Task RefreshAsync(OurTaikoAccount account, CancellationToken cancel = default)
-        {
-            var reply = await SendAsync(HttpMethod.Get, "/api/v1/game/account/session", account.Token, null, cancel);
-            string token = account.Token;
-            account.SetUser(reply["user"]);
-            account.Token = token;
-        }
-
         public Task LogoutAsync(string token, CancellationToken cancel = default)
             => SendAsync(HttpMethod.Post, "/api/v1/game/account/logout", token, new JObject(), cancel);
 
         // A game session of one server (its catalog's sso.service), the same kind its own game/login gives.
+        // Every trade is a use of the account's token, which moves its expiry forward; HTTP 401
+        // means the sign-in expired or was revoked.
         public async Task<string> TradeAsync(string token, string service, CancellationToken cancel = default)
+            => (await TradeReplyAsync(token, service, cancel)).Session;
+
+        // The same for a remembered account, which the answer also checks: its nickname and avatar
+        // are refreshed from it.
+        public async Task<string> TradeAsync(OurTaikoAccount account, string service, CancellationToken cancel = default)
+        {
+            var (session, user) = await TradeReplyAsync(account.Token, service, cancel);
+            account.SetUser(user);
+            return session;
+        }
+
+        async Task<(string Session, JToken User)> TradeReplyAsync(string token, string service, CancellationToken cancel)
         {
             var reply = await SendAsync(HttpMethod.Post, "/api/v1/game/tokens", token, new JObject { ["service"] = service }, cancel);
             string session = Json.Str(reply, "accessToken");
             if (!Json.HexId(session, 64)) throw new OnlineException("API_TOKEN_INVALID");
-            return session;
+            return (session, reply["user"]);
         }
 
         async Task<JObject> SendAsync(HttpMethod method, string path, string token, JObject body, CancellationToken cancel)

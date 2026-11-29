@@ -462,10 +462,6 @@ namespace OurTaiko.Tests
                     Reply(context, 200, new JObject { ["token"] = token, ["expiresAt"] = "2099-01-01T00:00:00+00:00", ["user"] = User(name) });
                     return;
                 }
-                case "/api/v1/game/account/session":
-                    if (username == null) Reply(context, 401, new JObject { ["code"] = "UNAUTHORIZED" });
-                    else Reply(context, 200, new JObject { ["expiresAt"] = "2099-01-01T00:00:00+00:00", ["user"] = User(username) });
-                    return;
                 case "/api/v1/game/account/logout":
                     AccountTokens.TryRemove(bearer, out _);
                     Reply(context, 200, new JObject { ["ok"] = true });

@@ -239,6 +239,29 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void RequestsRefusedTogetherTradeForOneSession()
+        {
+            string first = new string('a', 64), second = new string('b', 64);
+            int trades = 0;
+            var session = new GameSession(first, async cancel =>
+            {
+                System.Threading.Interlocked.Increment(ref trades);
+                await Task.Delay(50, cancel);
+                return second;
+            });
+            Task<string> Send(string token) => token == first ? Task.FromException<string>(new HttpStatusException(401)) : Task.FromResult(token);
+            var answers = Run(() => Task.WhenAll(Enumerable.Range(0, 4).Select(_ => session.SendAsync(Send, default))));
+            Assert.That(answers, Is.All.EqualTo(second));
+            Assert.That(trades, Is.EqualTo(1), "The later ones take what the first got.");
+            Assert.That(session.Token, Is.EqualTo(second));
+
+            var fixedSession = new GameSession(first, null);
+            Assert.That(Assert.Catch<HttpStatusException>(() => Run(() => fixedSession.SendAsync(Send, default))).Status, Is.EqualTo(401),
+                "A session nothing can replace hands the refusal on.");
+            Assert.That(Assert.Catch<OnlineException>(() => new GameSession("not a session", null)).Message, Is.EqualTo("API_TOKEN_INVALID"));
+        }
+
+        [Test]
         public void BothSeatsOnOneAccountUploadItsScoresOnce()
         {
             var e = Catalog();
@@ -420,10 +443,11 @@ namespace OurTaiko.Tests
         {
             Assert.That(Assert.Catch<HttpStatusException>(() => Run(() => center.LoginAsync("don", "wrong", "Test"))).Status, Is.EqualTo(401));
             var account = Run(() => center.LoginAsync("don", "katsu", "Test"));
-            Run(() => center.RefreshAsync(account));
-            Assert.That(account.Username, Is.EqualTo("don"));
+            account.Username = "";
+            Assert.That(Run(() => center.TradeAsync(account, OnlineFixture.Service)), Has.Length.EqualTo(64));
+            Assert.That(account.Username, Is.EqualTo("don"), "A trade for a remembered account refreshes who it is.");
             Run(() => center.LogoutAsync(account.Token));
-            Assert.That(Assert.Catch<HttpStatusException>(() => Run(() => center.RefreshAsync(account))).Status, Is.EqualTo(401));
+            Assert.That(Assert.Catch<HttpStatusException>(() => Run(() => center.TradeAsync(account, OnlineFixture.Service))).Status, Is.EqualTo(401));
             Assert.That(Assert.Catch<HttpStatusException>(() => Run(() => center.TradeAsync(account.Token, OnlineFixture.Service))).Status, Is.EqualTo(401));
         }
     }

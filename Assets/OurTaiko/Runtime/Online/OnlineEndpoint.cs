@@ -17,17 +17,66 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // A player signed in to one server: 1P (seat 0) or 2P (seat 1). The bearer token lives only in
-    // memory: a game session traded for the seat's account at the OurTaiko account center (Renew
-    // trades again when it expires).
+    // A game session traded for a seat's account at the OurTaiko account center: the bearer token,
+    // which lives only in memory, and the trade that replaces it when a server refuses it. The
+    // servers that are sources of one site share one, so a trade by any of them serves them all.
+    public sealed class GameSession
+    {
+        readonly Func<CancellationToken, Task<string>> trade;
+        readonly SemaphoreSlim renewing = new SemaphoreSlim(1, 1);
+        volatile string token;
+
+        public string Token => token;
+        // False for a session nothing can replace: a refusal is then the caller's to handle.
+        public bool CanRenew => trade != null;
+
+        public GameSession(string token, Func<CancellationToken, Task<string>> trade)
+        {
+            if (!Json.HexId(token ?? "", 64)) throw new OnlineException("API_TOKEN_INVALID");
+            this.token = token;
+            this.trade = trade;
+        }
+
+        // Trades for a new session and returns it. refused is the token a server turned down:
+        // requests refused at the same time trade once, the later ones take what the first got.
+        // null trades regardless.
+        public async Task<string> RenewAsync(string refused, CancellationToken cancel)
+        {
+            if (trade == null) throw new OnlineException("API_TOKEN_INVALID");
+            await renewing.WaitAsync(cancel);
+            try
+            {
+                if (refused != null && token != refused) return token;
+                string renewed = await trade(cancel);
+                if (!Json.HexId(renewed ?? "", 64)) throw new OnlineException("API_TOKEN_INVALID");
+                return token = renewed;
+            }
+            finally { renewing.Release(); }
+        }
+
+        // Sends a request with the session. One the server refuses (HTTP 401) is sent once more
+        // with a session traded anew.
+        public async Task<T> SendAsync<T>(Func<string, Task<T>> send, CancellationToken cancel)
+        {
+            string used = token;
+            try { return await send(used); }
+            catch (HttpStatusException error) when (error.Status == 401 && CanRenew)
+            {
+                return await send(await RenewAsync(used, cancel));
+            }
+        }
+    }
+
+    // A player signed in to one server: 1P (seat 0) or 2P (seat 1), with the game session its
+    // requests are sent with.
     public sealed class OnlineSeat
     {
-        internal volatile string Token = "";
+        internal GameSession Session;
+        internal string Token => Session?.Token ?? "";
         public bool IsAuthenticated { get; internal set; }
         public string Nickname { get; internal set; } = "";
         // The account center's user id.
         public string UserId { get; internal set; } = "";
-        internal Func<CancellationToken, Task<string>> Renew;
         // Account scores from GET /game/scores, kept only while signed in.
         internal readonly List<OnlineScore> Scores = new List<OnlineScore>();
         internal readonly Dictionary<string, OnlineScore> Best = new Dictionary<string, OnlineScore>();
@@ -43,7 +92,7 @@ namespace OurTaiko.Online
 
         internal void SignOut()
         {
-            Token = ""; IsAuthenticated = false; Nickname = ""; UserId = ""; Renew = null;
+            Session = null; IsAuthenticated = false; Nickname = ""; UserId = "";
             Scores.Clear(); Best.Clear();
         }
     }
@@ -109,13 +158,13 @@ namespace OurTaiko.Online
         }
 
         // A seat signed in with a game session traded for its OurTaiko account (user id and
-        // nickname from the account center); renew trades again when the session expires.
-        internal void UseAccount(int seat, string token, string userId, string nickname, Func<CancellationToken, Task<string>> renew)
+        // nickname from the account center).
+        internal void UseAccount(int seat, GameSession session, string userId, string nickname)
         {
-            if (!Json.HexId(token ?? "", 64)) throw new OnlineException("API_TOKEN_INVALID");
             var s = Seats[seat];
             if (s.UserId != userId) { s.Scores.Clear(); s.Best.Clear(); }
-            s.Token = token; s.UserId = userId ?? ""; s.Nickname = nickname ?? ""; s.Renew = renew; s.IsAuthenticated = true;
+            s.Session = session ?? throw new ArgumentNullException(nameof(session));
+            s.UserId = userId ?? ""; s.Nickname = nickname ?? ""; s.IsAuthenticated = true;
         }
 
         // A request with a seat's token. An expired token is traded for once more and the request
@@ -123,15 +172,9 @@ namespace OurTaiko.Online
         public async Task<string> AuthorizedAsync(string path, string body = "", string key = "", CancellationToken cancel = default, int seat = 0,
             HttpMethod method = null)
         {
-            var s = Seats[seat];
-            try { return await RequestAsync(path, body, key, cancel: cancel, bearer: s.Token, method: method); }
-            catch (HttpStatusException error) when (error.Status == 401 && s.IsAuthenticated && s.Renew != null)
-            {
-                string renewed = await s.Renew(cancel);
-                if (!Json.HexId(renewed ?? "", 64)) throw new OnlineException("API_TOKEN_INVALID");
-                s.Token = renewed;
-                return await RequestAsync(path, body, key, cancel: cancel, bearer: s.Token, method: method);
-            }
+            Task<string> Send(string token) => RequestAsync(path, body, key, cancel: cancel, bearer: token, method: method);
+            var session = Seats[seat].Session;
+            return session == null ? await Send("") : await session.SendAsync(Send, cancel);
         }
 
         // bearer null: 1P's token (anonymous requests are unaffected by it).
@@ -148,6 +191,14 @@ namespace OurTaiko.Online
         // body: a POST with this JSON instead of a GET.
         public async Task<string> SiteRequestAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "")
             => new UTF8Encoding(false).GetString(await SendAsync(Config.site + path, path, body ?? "", "", DefaultLimit, cancel, null, bearer ?? "", 60));
+
+        // A request to the site with a seat's session, renewed like AuthorizedAsync's.
+        public async Task<string> AuthorizedSiteAsync(string path, int seat, CancellationToken cancel = default, string body = "")
+        {
+            Task<string> Send(string token) => SiteRequestAsync(path, cancel, token, body);
+            var session = Seats[seat].Session;
+            return session == null ? await Send("") : await session.SendAsync(Send, cancel);
+        }
 
         // The header of a site's every answer to a signed-in request: how many rewards that player
         // has not seen (OurTaikoNet's internal/rewards). See PendingRewardsHeard.

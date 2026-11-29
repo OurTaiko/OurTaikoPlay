@@ -146,14 +146,12 @@ namespace OurTaiko.Multi
             if (seat == null) throw new MultiException("SIGN_IN_REQUIRED");
             if (renew)
             {
-                if (seat.Renew == null) throw new MultiException("AUTH_REQUIRED");
-                string renewed;
-                try { renewed = await seat.Renew(cancel); }
+                // One session is good for every source of the site: they share it (GameSession).
+                var session = seat.Session;
+                if (session == null || !session.CanRenew) throw new MultiException("AUTH_REQUIRED");
+                try { return await session.RenewAsync(null, cancel); }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception error) { throw new MultiException("AUTH_REQUIRED", error); }
-                if (string.IsNullOrEmpty(renewed)) throw new MultiException("AUTH_REQUIRED");
-                // One session is good for every source of the site.
-                foreach (var e in site) if (e.Seats[index].IsAuthenticated) e.Seats[index].Token = renewed;
             }
             return seat.Token;
         }

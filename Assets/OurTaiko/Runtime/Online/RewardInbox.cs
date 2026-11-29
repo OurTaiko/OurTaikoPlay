@@ -94,12 +94,12 @@ namespace OurTaiko.Online
         public bool Current => endpoint.Seats[seat].IsAuthenticated && endpoint.Seats[seat].UserId == user;
         bool Site => endpoint.Config.site.Length > 0;
         public Task<string> FetchAsync(CancellationToken cancel) => Site
-            ? endpoint.SiteRequestAsync(Path, cancel, endpoint.Seats[seat].Token)
+            ? endpoint.AuthorizedSiteAsync(Path, seat, cancel)
             : endpoint.AuthorizedAsync(Path, cancel: cancel, seat: seat);
         public Task MarkSeenAsync(IReadOnlyList<long> ids, CancellationToken cancel)
         {
             string body = new JObject { ["ids"] = new JArray(ids) }.ToString(Newtonsoft.Json.Formatting.None);
-            return Site ? endpoint.SiteRequestAsync(Path + "/seen", cancel, endpoint.Seats[seat].Token, body)
+            return Site ? endpoint.AuthorizedSiteAsync(Path + "/seen", seat, cancel, body)
                 : endpoint.AuthorizedAsync(Path + "/seen", body, cancel: cancel, seat: seat);
         }
     }

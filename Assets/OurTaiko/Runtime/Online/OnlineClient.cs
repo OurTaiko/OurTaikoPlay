@@ -272,12 +272,13 @@ namespace OurTaiko.Online
         }
 
         // Signs a seat in to every endpoint of a site with one game session, and loads its scores
-        // (and 1P's playlists) on all of them in one request. A session the site refuses is
-        // traded for once more, like any request with a seat's session.
+        // (and 1P's playlists) on all of them in one request. renew trades again when the site
+        // refuses the session (GameSession).
         public async Task UseAccountAsync(IReadOnlyList<OnlineEndpoint> site, int seat, string token, string userId, string nickname,
             Func<CancellationToken, Task<string>> renew, CancellationToken cancel = default)
         {
             if (site.Count == 0) return;
+            var session = new GameSession(token, renew);
             var held = new List<OnlineEndpoint>();
             try
             {
@@ -285,23 +286,14 @@ namespace OurTaiko.Online
                 lock (sync)
                     foreach (var e in site)
                     {
-                        e.UseAccount(seat, token, userId, nickname, renew);
+                        e.UseAccount(seat, session, userId, nickname);
                         if (seat == 0) { personalPlaylists.Remove(e.Id); personalLists.Remove(e.Id); }
                     }
                 string path = "/api/v2/game/sources?parts=" + (seat == 0 ? "scores,playlists" : "scores");
                 JToken answer;
                 try
                 {
-                    string reply;
-                    try { reply = await site[0].SiteRequestAsync(path, cancel, token); }
-                    catch (HttpStatusException error) when (error.Status == 401 && renew != null)
-                    {
-                        string renewed = await renew(cancel);
-                        if (!Json.HexId(renewed ?? "", 64)) throw new OnlineException("API_TOKEN_INVALID");
-                        lock (sync) foreach (var e in site) e.Seats[seat].Token = renewed;
-                        reply = await site[0].SiteRequestAsync(path, cancel, renewed);
-                    }
-                    answer = Json.Parse(reply);
+                    answer = Json.Parse(await session.SendAsync(bearer => site[0].SiteRequestAsync(path, cancel, bearer), cancel));
                     // Read before anything is kept: every endpoint gets its scores, or none does.
                     var read = site.Select(e =>
                     {
@@ -326,12 +318,13 @@ namespace OurTaiko.Online
         public async Task UseAccountAsync(OnlineEndpoint e, int seat, string token, string userId, string nickname,
             Func<CancellationToken, Task<string>> renew, CancellationToken cancel = default)
         {
+            var session = new GameSession(token, renew);
             await e.Transport.WaitAsync(cancel);
             try
             {
                 lock (sync)
                 {
-                    e.UseAccount(seat, token, userId, nickname, renew);
+                    e.UseAccount(seat, session, userId, nickname);
                     if (seat == 0) { personalPlaylists.Remove(e.Id); personalLists.Remove(e.Id); }
                 }
                 await LoadAccountDataAsync(e, seat, cancel);

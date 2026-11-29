@@ -207,10 +207,9 @@ namespace OurTaiko.Online
             catch (Exception error) { Log.Warn("Online", "Account center sign-out failed: " + error.Message); }
         }
 
-        // Checks each remembered account at the account center and signs it in to every built-in
-        // server whose catalog names that account center; no song list is requested. A seat the
-        // account center refuses is signed out and marked expired; one that cannot be reached
-        // stays remembered and plays offline. True when some seat is signed in somewhere.
+        // Signs each remembered account in to every built-in server whose catalog names its account
+        // center, then reads what every screen shows of a player (ReadPresentationAsync); no song
+        // list is requested. True when some seat is signed in somewhere.
         public async Task<bool> LoginAsync(CancellationToken cancel = default, bool refresh = true)
         {
             if (IsBusy) return false;
@@ -220,89 +219,111 @@ namespace OurTaiko.Online
             try
             {
                 var endpoints = BuiltInEndpoints();
-                for (int seat = 0; seat < Accounts.Seats.Length; seat++)
-                {
-                    var account = Accounts.Seats[seat];
-                    string who = (seat + 1) + "P";
-                    if (!account.IsSignedIn)
-                    {
-                        foreach (var e in endpoints) Client.SignOut(e, seat);
-                        if (seat == 0) results.Add(Item(who, L10n.Get("Online", "summary.guest")));
-                        continue;
-                    }
-                    if (cancel.IsCancellationRequested) { results.Add(Item(who, L10n.Get("Online", "summary.cancelled"))); continue; }
-                    Activity = L10n.Format("Online", "activity.checkingAccount", who);
-                    try
-                    {
-                        await Center.RefreshAsync(account, cancel);
-                        SaveAccounts();
-                        ShowAccount(seat, await NameplateAsync(account, cancel));
-                    }
-                    catch (HttpStatusException error) when (error.Status == 401)
-                    {
-                        Expire(seat, endpoints);
-                        results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
-                        continue;
-                    }
-                    catch (Exception error)
-                    {
-                        Log.Warn("Online", $"{who}'s account check failed: {error.Message}");
-                        results.Add(Item(who, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : L10n.Format("Online", "summary.offline", error.Message)));
-                        continue;
-                    }
-                    // The sources of one site take one session: one trade, one request for the scores.
-                    // Every other server is signed in to by itself.
-                    var together = Together(endpoints).Where(e => e.SsoService.Length > 0 && e.SsoIssuer == Center.Issuer).ToArray();
-                    if (together.Length < 2 || together.Select(e => e.SsoService).Distinct().Count() != 1 || cancel.IsCancellationRequested)
-                        together = Array.Empty<OnlineEndpoint>();
-                    var groups = new List<OnlineEndpoint[]>();
-                    if (together.Length > 0) groups.Add(together);
-                    groups.AddRange(endpoints.Except(together).Select(e => new[] { e }));
-                    foreach (var group in groups)
-                    {
-                        var e = group[0];
-                        string name = group.Length > 1 ? SiteName(e) : e.Config.DisplayName;
-                        if (cancel.IsCancellationRequested) { results.Add(Item(who + " " + name, L10n.Get("Online", "summary.cancelled"))); continue; }
-                        if (e.SsoService.Length == 0 || e.SsoIssuer != Center.Issuer)
-                        {
-                            Client.SignOut(e, seat);
-                            results.Add(Item(who + " " + name, L10n.Get("Online", e.IsConnected ? "summary.noAccountSignIn" : "summary.songListNotLoaded")));
-                            continue;
-                        }
-                        Activity = L10n.Format("Online", "activity.signingIn", who, name);
-                        try
-                        {
-                            string service = e.SsoService, accountToken = account.Token;
-                            var center = Center;
-                            Func<CancellationToken, Task<string>> renew = c => center.TradeAsync(accountToken, service, c);
-                            string session = await renew(cancel);
-                            if (group.Length > 1) await Client.UseAccountAsync(group, seat, session, account.UserId, account.Nickname, renew, cancel);
-                            else await Client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname, renew, cancel);
-                            any = true;
-                            results.Add(Item(who + " " + name, L10n.Format("Online", "summary.signedInAs", account.Nickname)));
-                        }
-                        catch (HttpStatusException error) when (error.Status == 401)
-                        {
-                            // The account center refused the account itself: no server takes it.
-                            Expire(seat, endpoints);
-                            results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
-                            break;
-                        }
-                        catch (Exception error)
-                        {
-                            Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
-                            results.Add(Item(who + " " + name, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
-                        }
-                    }
-                }
+                for (int seat = 0; seat < Accounts.Seats.Length; seat++) any |= await ConnectAsync(seat, endpoints, results, cancel);
                 // The account's own playlists are folders too.
                 if (this != null && refresh) RefreshSongs();
-                await FetchNameplatesAsync(cancel);
-                await FetchStageCatalogAsync(cancel);
-                await FetchDonsAsync(cancel);
+                await ReadPresentationAsync(cancel);
             }
             finally { Activity = ""; LoginSummary = string.Join("   •   ", results); IsBusy = false; }
             return any;
+        }
+
+        // One seat's part of LoginAsync, its outcome on each server added to results. The trade for
+        // a server's game session is also the check of the account: a seat the account center
+        // refuses is signed out and marked expired; one whose account center cannot be reached
+        // stays remembered and plays offline. True when the seat is signed in somewhere.
+        async Task<bool> ConnectAsync(int seat, IReadOnlyList<OnlineEndpoint> endpoints, List<string> results, CancellationToken cancel)
+        {
+            var account = Accounts.Seats[seat];
+            string who = (seat + 1) + "P";
+            if (!account.IsSignedIn)
+            {
+                foreach (var e in endpoints) Client.SignOut(e, seat);
+                if (seat == 0) results.Add(Item(who, L10n.Get("Online", "summary.guest")));
+                return false;
+            }
+            // The sources of one site take one session: one trade, one request for the scores.
+            // Every other server is signed in to by itself.
+            var together = Together(endpoints).Where(e => e.SsoService.Length > 0 && e.SsoIssuer == Center.Issuer).ToArray();
+            if (together.Length < 2 || together.Select(e => e.SsoService).Distinct().Count() != 1 || cancel.IsCancellationRequested)
+                together = Array.Empty<OnlineEndpoint>();
+            var groups = new List<OnlineEndpoint[]>();
+            if (together.Length > 0) groups.Add(together);
+            groups.AddRange(endpoints.Except(together).Select(e => new[] { e }));
+            bool any = false;
+            foreach (var group in groups)
+            {
+                var e = group[0];
+                string name = group.Length > 1 ? SiteName(e) : e.Config.DisplayName;
+                if (cancel.IsCancellationRequested) { results.Add(Item(who + " " + name, L10n.Get("Online", "summary.cancelled"))); continue; }
+                if (e.SsoService.Length == 0 || e.SsoIssuer != Center.Issuer)
+                {
+                    Client.SignOut(e, seat);
+                    results.Add(Item(who + " " + name, L10n.Get("Online", e.IsConnected ? "summary.noAccountSignIn" : "summary.songListNotLoaded")));
+                    continue;
+                }
+                string service = e.SsoService, accountToken = account.Token, session;
+                var center = Center;
+                Activity = L10n.Format("Online", "activity.checkingAccount", who);
+                try
+                {
+                    session = await center.TradeAsync(account, service, cancel);
+                    SaveAccounts();
+                }
+                catch (HttpStatusException error) when (error.Status == 401)
+                {
+                    Expire(seat, endpoints);
+                    results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
+                    return false;
+                }
+                catch (HttpStatusException error)
+                {
+                    // The account center answered, for this service alone.
+                    Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
+                    results.Add(Item(who + " " + name, Describe(error)));
+                    continue;
+                }
+                catch (Exception error)
+                {
+                    // The account center did not answer: it would not for another server either.
+                    Log.Warn("Online", $"{who}'s account check failed: {error.Message}");
+                    results.Add(Item(who, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : L10n.Format("Online", "summary.offline", error.Message)));
+                    return any;
+                }
+                Activity = L10n.Format("Online", "activity.signingIn", who, name);
+                try
+                {
+                    Func<CancellationToken, Task<string>> renew = c => center.TradeAsync(accountToken, service, c);
+                    if (group.Length > 1) await Client.UseAccountAsync(group, seat, session, account.UserId, account.Nickname, renew, cancel);
+                    else await Client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname, renew, cancel);
+                    any = true;
+                    results.Add(Item(who + " " + name, L10n.Format("Online", "summary.signedInAs", account.Nickname)));
+                }
+                catch (HttpStatusException error) when (error.Status == 401)
+                {
+                    Expire(seat, endpoints);
+                    results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
+                    return false;
+                }
+                catch (Exception error)
+                {
+                    Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
+                    results.Add(Item(who + " " + name, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
+                }
+            }
+            // After the trades, which bring the nickname the plate shows.
+            ShowAccount(seat, cancel.IsCancellationRequested ? null : await NameplateAsync(account, cancel));
+            return any;
+        }
+
+        // What every screen shows of a player and the game does not carry: the nameplate set, the
+        // play backdrops' catalog and each seat's Don. Read with every sign-in, guest or not, so
+        // Presented waits for them and the first screen is drawn whole.
+        async Task ReadPresentationAsync(CancellationToken cancel)
+        {
+            await FetchNameplatesAsync(cancel);
+            await FetchStageCatalogAsync(cancel);
+            await FetchDonsAsync(cancel);
         }
 
         void Expire(int seat, IEnumerable<OnlineEndpoint> endpoints)
