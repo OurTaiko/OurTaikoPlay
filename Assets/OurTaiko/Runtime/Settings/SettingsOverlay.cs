@@ -36,6 +36,8 @@ namespace OurTaiko
         }
 
         public AudioClip don, ka, previewVoice;
+        [Tooltip("The play scenes' touch drum picture, shown over the overlay while the Drumpad Layout or Size row is focused.")]
+        public Sprite touchDrum;
 
         public SettingsNavigator Navigator { get; private set; }
         public SettingsOverlayView View { get; private set; }
@@ -86,6 +88,7 @@ namespace OurTaiko
             var canvas = new GameObject("Canvas", typeof(RectTransform));
             canvas.transform.SetParent(transform, false);
             View = canvas.AddComponent<SettingsOverlayView>();
+            View.TouchDrum = touchDrum;
             View.Build();
             View.TapPage = i => Run(() => Navigator.TapPage(i));
             View.TapRow = i => Run(() => Navigator.TapRow(i));

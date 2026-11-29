@@ -307,6 +307,62 @@ namespace OurTaiko.Tests
             Assert.That(Settings.Settings.play.practiceTimingReview, Is.True);
         }
 
+        // Issue #173: the touch drum is drawn over the overlay as play shows it, only on the rows that shape it.
+        [UnityTest]
+        public IEnumerator TouchDrumPreviewFollowsTheLayoutAndSizeRows()
+        {
+            yield return OpenEntrySettingsBoard(e => e.Don());
+            var overlay = SettingsOverlay.Instance;
+            overlay.Move(2); overlay.Confirm();
+            var nav = overlay.Navigator;
+            Assert.That(nav.Page.Id, Is.EqualTo("play"));
+            void Focus(string id) => overlay.Move(nav.Page.Rows.ToList().FindIndex(r => r.Id == id) - nav.RowIndex);
+            Transform Preview() => overlay.View.transform.Find("TouchDrumPreview");
+            RectTransform Drum(string name) => (RectTransform)Preview().Find(name);
+            StartCapture();
+
+            Focus("drum-pad");
+            yield return Settle();
+            Assert.That(Preview() == null || !Preview().gameObject.activeSelf, Is.True);
+
+            Focus("drum-pad-layout");
+            yield return Settle();
+            Assert.That(Preview().gameObject.activeInHierarchy, Is.True);
+            var area = (RectTransform)Preview();
+            Assert.That(area.rect.size, Is.EqualTo(new Vector2(1920, 1080)), "The play scenes' design area.");
+            Assert.That(Preview().GetSiblingIndex(), Is.EqualTo(Preview().parent.childCount - 1), "Over the panel.");
+            var left = Drum("LeftDrum").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(left.sprite, Is.SameAs(overlay.touchDrum));
+            Assert.That(left.sprite.name, Is.EqualTo("touch_drum"));
+            Assert.That(left.color.a, Is.EqualTo(0.5f));
+            Assert.That(left.raycastTarget, Is.False);
+            Assert.That(Drum("RightDrum").gameObject.activeSelf, Is.False);
+            Assert.That(Drum("LeftDrum").rect.size, Is.EqualTo(new Vector2(1920, 1080)));
+            Assert.That(Drum("LeftDrum").localPosition.x, Is.EqualTo(0).Within(0.01f));
+            Capture("SettingsTouchDrumCentre.png");
+
+            overlay.Side(1);
+            yield return Settle();
+            Assert.That(nav.Settings.play.DrumPadLayout, Is.EqualTo(DrumPadLayout.Sides));
+            Assert.That(Drum("RightDrum").gameObject.activeSelf, Is.True);
+            Assert.That(Drum("LeftDrum").localPosition.x, Is.EqualTo(-960).Within(0.01f));
+            Assert.That(Drum("RightDrum").localPosition.x, Is.EqualTo(960).Within(0.01f));
+
+            Focus("drum-pad-size");
+            overlay.Confirm();
+            for (int i = 0; i < 10; i++) overlay.Side(1);
+            yield return Settle();
+            Assert.That(Drum("LeftDrum").rect.size, Is.EqualTo(new Vector2(2880, 1620)), "The drum follows the slider before the value is kept.");
+            Assert.That(Drum("RightDrum").localPosition.x, Is.EqualTo(960).Within(0.01f));
+            Capture("SettingsTouchDrumSidesLarge.png");
+            overlay.Back();
+
+            Focus("timing-display");
+            yield return Settle();
+            Assert.That(Preview().gameObject.activeSelf, Is.False);
+            overlay.Back();
+        }
+
         [UnityTest]
         public IEnumerator EveryPageShows()
         {

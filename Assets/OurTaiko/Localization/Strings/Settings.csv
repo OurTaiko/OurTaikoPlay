@@ -66,6 +66,12 @@ play.inputDelay,Input Delay,入力遅延,输入延迟,Row
 play.inputDelayDesc,"Delay drum hits before judgment, sound and effects, like the arcade.",アーケードのように、太鼓の入力を判定・音・演出の前に遅らせます。,像街机一样，在判定、声音和效果之前延迟击鼓输入。,Input Delay description
 play.drumPad,Drumpad in Single Player,ひとりプレイのタッチ太鼓,单人游玩触屏鼓,Row
 play.drumPadDesc,Show the touch drum in single player mode and let touches and clicks hit it.,ひとりプレイでタッチ太鼓を表示し、タッチやクリックで叩けるようにします。,在单人模式中显示触屏鼓，可以用触摸和点击敲击。,Drumpad row description
+play.drumPadLayout,Drumpad Layout,タッチ太鼓の配置,触屏鼓布局,Row: where the touch drum sits
+play.drumPadLayoutDesc,"Centre: one drum at the bottom centre. Sides: a drum in each bottom corner, easier to reach with both thumbs on a wide screen. Inside a drum is DON, outside is KA.",中央：画面下の中央に太鼓ひとつ。左右：画面下の両すみに太鼓をひとつずつ置き、横長の画面でも両手の親指で叩きやすくします。太鼓の内側がドン、外側がカッです。,中央：屏幕底部中间一面鼓。左右两侧：屏幕底部两角各一面鼓，宽屏上双手拇指更容易够到。鼓面内是咚，鼓面外是咔。,Drumpad Layout description
+play.drumPadLayout.centre,Centre,中央,中央,Drumpad Layout option: one drum at the bottom centre
+play.drumPadLayout.sides,Sides,左右,左右两侧,Drumpad Layout option: a drum in each bottom corner
+play.drumPadSize,Drumpad Size,タッチ太鼓の大きさ,触屏鼓大小,Row: the touch drum's size in percent
+play.drumPadSizeDesc,How large the touch drum is. 100% is the original size; the drum grows and shrinks from its centre.,タッチ太鼓の大きさです。100% が元の大きさで、太鼓の中心から拡大・縮小します。,触屏鼓的大小。100% 是原始大小，以鼓心为中心放大或缩小。,Drumpad Size description
 play.timingDisplay,Timing Offset,タイミング表示,偏差显示,Row: when the early/late ms shows beside the lane
 play.timingDisplayDesc,"Which hits show how many ms early (blue) or late (red) they were, beside the lane. BAD never shows it.",どの判定で、何 ms はやい（青）かおそい（赤）かをレーンの横に表示するかを選びます。不可では表示しません。,选择哪些击打在轨道旁显示早（蓝）或晚（红）了多少毫秒。不可从不显示。,Timing Offset description
 play.timingDisplay.goodAndOk,GOOD + OK,良 + 可,良 + 可,Timing Offset option: shown for GOOD and OK

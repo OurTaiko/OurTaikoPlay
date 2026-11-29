@@ -859,6 +859,30 @@ MonoBehaviour:
     m_Key: sound.balanceDesc
     m_Metadata:
       m_Items: []
+  - m_Id: 6696438389006336
+    m_Key: play.drumPadLayout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394944
+    m_Key: play.drumPadLayoutDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394945
+    m_Key: play.drumPadLayout.centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394946
+    m_Key: play.drumPadLayout.sides
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6700625462026240
+    m_Key: play.drumPadSize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6700625466220544
+    m_Key: play.drumPadSizeDesc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

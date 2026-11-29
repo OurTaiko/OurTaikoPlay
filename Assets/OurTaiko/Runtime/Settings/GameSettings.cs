@@ -29,6 +29,8 @@ namespace OurTaiko
             settings.general.keyboard.Normalize();
             settings.play ??= new PlaySettings();
             settings.play.timingDisplay = settings.play.TimingDisplay;
+            settings.play.drumPadLayout = settings.play.DrumPadLayout;
+            settings.play.drumPadSizePercent = settings.play.DrumPadSizePercent;
             settings.display ??= new DisplaySettings();
             settings.audio ??= new AudioOptions();
             settings.audio.volume ??= new SoundVolumes();

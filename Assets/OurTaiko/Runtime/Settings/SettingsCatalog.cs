@@ -226,7 +226,13 @@ namespace OurTaiko
                         v => v == 0 ? T("value.off") : v + " ms", 0, PlaySettings.InputDelayMaxMs, stepText: "1 ms")),
                 new SettingGroup(T("play.group.touch"),
                     SettingRow.Toggle("drum-pad", T("play.drumPad"), T("play.drumPadDesc"),
-                        s => s.play.singlePlayerDrumPad, (s, on) => s.play.singlePlayerDrumPad = on)),
+                        s => s.play.singlePlayerDrumPad, (s, on) => s.play.singlePlayerDrumPad = on),
+                    SettingRow.Choice("drum-pad-layout", T("play.drumPadLayout"), T("play.drumPadLayoutDesc"),
+                        DrumPadLayoutNames(), s => (int)s.play.DrumPadLayout, (s, i) => s.play.drumPadLayout = (DrumPadLayout)i),
+                    SettingRow.Number("drum-pad-size", T("play.drumPadSize"), T("play.drumPadSizeDesc"),
+                        PlaySettings.DrumPadSizeDefault, PlaySettings.DrumPadSizeStep,
+                        s => s.play.DrumPadSizePercent, (s, v) => s.play.drumPadSizePercent = v, v => v + "%",
+                        PlaySettings.DrumPadSizeMin, PlaySettings.DrumPadSizeMax, slider: true, stepText: PlaySettings.DrumPadSizeStep + "%")),
                 new SettingGroup(T("play.group.hitFeedback"),
                     SettingRow.Choice("timing-display", T("play.timingDisplay"), T("play.timingDisplayDesc"),
                         TimingDisplayNames(), s => (int)s.play.TimingDisplay, (s, i) => s.play.timingDisplay = (TimingDisplay)i)),
@@ -270,6 +276,7 @@ namespace OurTaiko
         }
 
         // TimingDisplays.Names in the selected language, in TimingDisplay order.
+        public static string[] DrumPadLayoutNames() => new[] { T("play.drumPadLayout.centre"), T("play.drumPadLayout.sides") };
         public static string[] TimingDisplayNames() => new[] { T("play.timingDisplay.goodAndOk"), L10n.Get("Common", "judge.ok"), T("value.off") };
 
         // Offset A, Offset B and the judgment windows, which the diagram under them draws. The three
@@ -452,6 +459,33 @@ namespace OurTaiko
                     T("sound.clockNote.sent"),
                 });
             return new[] { volumes, new SettingGroup(T("sound.group.output"), output.ToArray()), new SettingGroup(T("sound.group.timing"), clock) };
+        }
+    }
+
+    // The touch drum preview over the settings overlay: the drum as the next play would show it,
+    // there only while the focus is on one of the rows that shape the drum.
+    public readonly struct DrumPadPreview
+    {
+        public static readonly string[] Rows = { "drum-pad-layout", "drum-pad-size" };
+        public readonly DrumPadLayout Layout;
+        public readonly int SizePercent;
+
+        DrumPadPreview(DrumPadLayout layout, int sizePercent) { Layout = layout; SizePercent = sizePercent; }
+
+        public static bool Shows(SettingsNavigator nav)
+            => (nav.Zone == SettingsZone.Rows || nav.Zone == SettingsZone.Adjust) && nav.Row != null && Array.IndexOf(Rows, nav.Row.Id) >= 0;
+
+        // With the value being adjusted (not kept yet) already applied, like JudgeDiagramState.
+        public static DrumPadPreview Previewed(SettingsNavigator nav)
+        {
+            var layout = nav.Settings.play.DrumPadLayout;
+            int size = nav.Settings.play.DrumPadSizePercent;
+            if (nav.Zone == SettingsZone.Adjust && nav.Row != null)
+            {
+                if (nav.Row.Id == "drum-pad-layout") layout = (DrumPadLayout)nav.AdjustValue;
+                else if (nav.Row.Id == "drum-pad-size") size = nav.AdjustValue;
+            }
+            return new DrumPadPreview(layout, size);
         }
     }
 

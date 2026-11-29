@@ -116,7 +116,11 @@ namespace OurTaiko
             resultRestart.onClick.AddListener(Restart);
             resultBack.onClick.AddListener(Back);
             pausePanel.SetActive(false); resultPanel.SetActive(false);
-            if (drumPad != null) drumPad.gameObject.SetActive(playSettings.singlePlayerDrumPad);
+            if (drumPad != null)
+            {
+                drumPad.Use(playSettings.DrumPadLayout, playSettings.DrumPadSizePercent);
+                drumPad.gameObject.SetActive(playSettings.singlePlayerDrumPad);
+            }
             hitAudio.PrepareAudioEffects(balloonPop, kusudamaPop, adLibHit, mineHit, danFailed, fusumaClose, fusumaOpen);
             betweenClip = betweenTimeline != null ? LumenClip.Parse(betweenTimeline.text) : LumenClip.Empty;
             try

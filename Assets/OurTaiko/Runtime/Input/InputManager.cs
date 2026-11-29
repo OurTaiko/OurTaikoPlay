@@ -299,7 +299,7 @@ namespace OurTaiko
                 if (!pad.TryHit(position, out var key)) continue;
                 key = key.OfSeat(Lead.Index());
                 held[(int)key] = true;
-                if (pressed) { pending.Add(new InputPress(key, time)); pad.Press(); InputLog.Pad(key, device, time); }
+                if (pressed) { pending.Add(new InputPress(key, time)); pad.Press(key); InputLog.Pad(key, device, time); }
                 return;
             }
         }
