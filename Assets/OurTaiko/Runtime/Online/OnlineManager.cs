@@ -251,37 +251,17 @@ namespace OurTaiko.Online
                         continue;
                     }
                     // The sources of one site take one session: one trade, one request for the scores.
+                    // Every other server is signed in to by itself.
                     var together = Together(endpoints).Where(e => e.SsoService.Length > 0 && e.SsoIssuer == Center.Issuer).ToArray();
-                    if (together.Length > 1 && together.Select(e => e.SsoService).Distinct().Count() == 1 && !cancel.IsCancellationRequested)
+                    if (together.Length < 2 || together.Select(e => e.SsoService).Distinct().Count() != 1 || cancel.IsCancellationRequested)
+                        together = Array.Empty<OnlineEndpoint>();
+                    var groups = new List<OnlineEndpoint[]>();
+                    if (together.Length > 0) groups.Add(together);
+                    groups.AddRange(endpoints.Except(together).Select(e => new[] { e }));
+                    foreach (var group in groups)
                     {
-                        string name = SiteName(together[0]);
-                        Activity = L10n.Format("Online", "activity.signingIn", who, name);
-                        try
-                        {
-                            string service = together[0].SsoService, accountToken = account.Token;
-                            var center = Center;
-                            string session = await center.TradeAsync(accountToken, service, cancel);
-                            await Client.UseAccountAsync(together, seat, session, account.UserId, account.Nickname,
-                                c => center.TradeAsync(accountToken, service, c), cancel);
-                            any = true;
-                            results.Add(Item(who + " " + name, L10n.Format("Online", "summary.signedInAs", account.Nickname)));
-                        }
-                        catch (HttpStatusException error) when (error.Status == 401)
-                        {
-                            Expire(seat, endpoints);
-                            results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
-                            continue;
-                        }
-                        catch (Exception error)
-                        {
-                            Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
-                            results.Add(Item(who + " " + name, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
-                        }
-                    }
-                    else together = Array.Empty<OnlineEndpoint>();
-                    foreach (var e in endpoints.Except(together))
-                    {
-                        string name = e.Config.DisplayName;
+                        var e = group[0];
+                        string name = group.Length > 1 ? SiteName(e) : e.Config.DisplayName;
                         if (cancel.IsCancellationRequested) { results.Add(Item(who + " " + name, L10n.Get("Online", "summary.cancelled"))); continue; }
                         if (e.SsoService.Length == 0 || e.SsoIssuer != Center.Issuer)
                         {
@@ -294,14 +274,16 @@ namespace OurTaiko.Online
                         {
                             string service = e.SsoService, accountToken = account.Token;
                             var center = Center;
-                            string session = await center.TradeAsync(accountToken, service, cancel);
-                            await Client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname,
-                                c => center.TradeAsync(accountToken, service, c), cancel);
+                            Func<CancellationToken, Task<string>> renew = c => center.TradeAsync(accountToken, service, c);
+                            string session = await renew(cancel);
+                            if (group.Length > 1) await Client.UseAccountAsync(group, seat, session, account.UserId, account.Nickname, renew, cancel);
+                            else await Client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname, renew, cancel);
                             any = true;
                             results.Add(Item(who + " " + name, L10n.Format("Online", "summary.signedInAs", account.Nickname)));
                         }
                         catch (HttpStatusException error) when (error.Status == 401)
                         {
+                            // The account center refused the account itself: no server takes it.
                             Expire(seat, endpoints);
                             results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
                             break;
