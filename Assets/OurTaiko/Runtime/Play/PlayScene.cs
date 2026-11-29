@@ -140,7 +140,12 @@ namespace OurTaiko
             // and pause/resume only re-enables the pads it disabled itself.
             // The touch drum is a single-player setting; two players use the keyboard. A ghost battle
             // has one player, whose side the touch drum strikes (InputManager.Lead).
-            if (drumPad != null) drumPad.gameObject.SetActive(SettingManager.EnsureInstance().Settings.play.singlePlayerDrumPad && switcher.Seated.Count < 2 && mode.TouchDrum);
+            var touch = SettingManager.EnsureInstance().Settings.play;
+            if (drumPad != null)
+            {
+                drumPad.Use(touch.DrumPadLayout, touch.DrumPadSizePercent);
+                drumPad.gameObject.SetActive(touch.singlePlayerDrumPad && switcher.Seated.Count < 2 && mode.TouchDrum);
+            }
             try
             {
                 if (kusudama != null) kusudama.ResetDisplay();

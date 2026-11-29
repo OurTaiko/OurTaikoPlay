@@ -65,6 +65,11 @@ namespace OurTaiko
 
         public bool IsShown => group != null && group.alpha > 0.001f;
 
+        // The play scenes' touch drum picture, for the preview; set before Build.
+        public Sprite TouchDrum { get; set; }
+        RectTransform drumPreview;
+        readonly Image[] previewDrums = new Image[2];
+
         // Builds the canvas and its hierarchy under this object.
         public void Build()
         {
@@ -388,6 +393,7 @@ namespace OurTaiko
             Layout(nav);
             ShowSheet(nav);
             ShowModal(nav);
+            ShowDrumPreview(nav);
 
             footerText.text = !string.IsNullOrEmpty(status) ? status : FooterHint(nav);
             donHint.text = nav.Zone switch
@@ -595,6 +601,37 @@ namespace OurTaiko
                     ? "<color=#" + ColorUtility.ToHtmlStringRGB(Amber) + ">" + T("diagram.custom") + "</color>"
                     : T("diagram.standard");
             });
+        }
+
+        // The touch drum as play draws it (DrumPadPreview), over the whole overlay while the focus is on
+        // a row that shapes it: the same picture at the same place, size and half opacity, inside the
+        // centred 1920x1080 area a play scene shows. It takes no clicks.
+        void ShowDrumPreview(SettingsNavigator nav)
+        {
+            bool shows = TouchDrum != null && DrumPadPreview.Shows(nav);
+            if (drumPreview == null)
+            {
+                if (!shows) return;
+                drumPreview = Node("TouchDrumPreview", transform);
+                drumPreview.anchorMin = drumPreview.anchorMax = drumPreview.pivot = new Vector2(0.5f, 0.5f);
+                drumPreview.sizeDelta = new Vector2(1920, 1080);
+                drumPreview.gameObject.AddComponent<RectMask2D>();
+                for (int i = 0; i < previewDrums.Length; i++)
+                {
+                    previewDrums[i] = SkinUi.Image(i == 0 ? "LeftDrum" : "RightDrum", drumPreview, TouchDrum, 0, 0);
+                    previewDrums[i].color = new Color(1, 1, 1, 0.5f);
+                    previewDrums[i].rectTransform.pivot = new Vector2(0.5f, 0);
+                    previewDrums[i].rectTransform.offsetMin = previewDrums[i].rectTransform.offsetMax = Vector2.zero;
+                }
+            }
+            drumPreview.gameObject.SetActive(shows);
+            if (!shows) return;
+            drumPreview.SetAsLastSibling();
+            var state = DrumPadPreview.Previewed(nav);
+            bool sides = state.Layout == DrumPadLayout.Sides;
+            previewDrums[1].gameObject.SetActive(sides);
+            DrumPad.Place(previewDrums[0].rectTransform, state.Layout, true, state.SizePercent);
+            if (sides) DrumPad.Place(previewDrums[1].rectTransform, state.Layout, false, state.SizePercent);
         }
 
         // A child spanning its parent's height at fraction x of its width (pivot px horizontally);

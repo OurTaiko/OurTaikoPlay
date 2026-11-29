@@ -16,6 +16,10 @@ namespace OurTaiko
         };
     }
 
+    // Where the touch drum sits. Centre is the original's half drum at the bottom centre; Sides puts a
+    // quarter drum in each bottom corner, under the thumbs of a wide phone held in both hands.
+    public enum DrumPadLayout { Centre, Sides }
+
     // settings.json's play section (GameSettings.play): what the play itself reads.
     [Serializable]
     public sealed class PlaySettings
@@ -28,6 +32,12 @@ namespace OurTaiko
 #else
         public bool singlePlayerDrumPad = false;
 #endif
+        public DrumPadLayout drumPadLayout = DrumPadLayout.Centre;
+        public DrumPadLayout DrumPadLayout => Enum.IsDefined(typeof(DrumPadLayout), drumPadLayout) ? drumPadLayout : DrumPadLayout.Centre;
+        public const int DrumPadSizeDefault = 100, DrumPadSizeMin = 50, DrumPadSizeMax = 150, DrumPadSizeStep = 5;
+        // The touch drum's size in percent of the original's; it grows from the drum's centre.
+        public int drumPadSizePercent = DrumPadSizeDefault;
+        public int DrumPadSizePercent => Math.Max(DrumPadSizeMin, Math.Min(DrumPadSizeMax, drumPadSizePercent));
         // Note offsets and misses when browsing a paused or finished practice attempt.
         public bool practiceTimingReview = true;
         // Which pressed judgments show their early/late offset (ms) beside the lane while playing.

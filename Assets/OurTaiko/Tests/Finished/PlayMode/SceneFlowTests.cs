@@ -206,7 +206,7 @@ namespace OurTaiko.Tests
             Assert.That(pad.TryHit(RectTransformUtility.WorldToScreenPoint(Camera.main, pause.TransformPoint(pause.rect.center)), out _), Is.False);
 
             Assert.That(pad.drum.localScale.x, Is.EqualTo(1f));
-            pad.Press();
+            pad.Press(InputKey.RightDon);
             double start = Time.realtimeSinceStartupAsDouble;
             while (Time.realtimeSinceStartupAsDouble - start < 0.035) yield return null;
             yield return null;
@@ -214,6 +214,64 @@ namespace OurTaiko.Tests
             while (Time.realtimeSinceStartupAsDouble - start < 0.2) yield return null;
             yield return null;
             Assert.That(pad.drum.localScale.x, Is.EqualTo(1f));
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+        }
+
+        // Issue #173: a drum in each bottom corner, each squeezing on its own.
+        [UnityTest, Category("SpriteRendering")]
+        public IEnumerator TouchDrumSidesLayoutPutsADrumInEachCorner()
+        {
+            var settings = SettingManager.EnsureInstance().Settings.Clone();
+            settings.play.singlePlayerDrumPad = true;
+            settings.play.drumPadLayout = DrumPadLayout.Sides;
+            SettingManager.EnsureInstance().UseUnsaved(settings);
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
+            TestSongs.Select();
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.GameScene);
+            yield return null;
+            var play = Object.FindAnyObjectByType<PlayScene>();
+            if (play.IsPaused) { play.Resume(); yield return WaitForResume(play); }
+            var pad = Object.FindObjectsByType<DrumPad>().Single();
+            var zone = (RectTransform)pad.transform;
+            Assert.That(pad.Layout, Is.EqualTo(DrumPadLayout.Sides));
+            Assert.That(pad.RightDrum, Is.Not.Null);
+            // Each picture's pivot, the drum's centre, sits on a bottom corner of the design area.
+            var corners = new Vector3[4];
+            zone.GetWorldCorners(corners);
+            Assert.That(Vector3.Distance(pad.drum.position, corners[0]), Is.LessThan(0.001f));
+            Assert.That(Vector3.Distance(pad.RightDrum.position, corners[3]), Is.LessThan(0.001f));
+            Assert.That(pad.RightDrum.GetComponent<UnityEngine.UI.Image>().raycastTarget, Is.False);
+            Vector2 At(float x, float y)
+            {
+                var area = zone.rect;
+                return RectTransformUtility.WorldToScreenPoint(Camera.main, zone.TransformPoint(new Vector3(area.xMin + area.width * x, area.yMin + area.height * y)));
+            }
+            InputKey Hit(Vector2 point) { Assert.That(pad.TryHit(point, out var key), Is.True); return key; }
+            Assert.That(Hit(At(0.05f, 0.05f)), Is.EqualTo(InputKey.LeftDon));
+            Assert.That(Hit(At(0.95f, 0.05f)), Is.EqualTo(InputKey.RightDon));
+            Assert.That(Hit(At(0.45f, 0.05f)), Is.EqualTo(InputKey.LeftKa));
+            Assert.That(Hit(At(0.55f, 0.05f)), Is.EqualTo(InputKey.RightKa));
+            Assert.That(Hit(At(0.05f, 0.75f)), Is.EqualTo(InputKey.LeftKa));
+
+            // The size setting scales the pictures and the don areas together, about the corners.
+            pad.Use(DrumPadLayout.Sides, 50);
+            Assert.That(pad.drum.rect.width, Is.EqualTo(zone.rect.width / 2).Within(0.01f));
+            Assert.That(pad.RightDrum.rect.height, Is.EqualTo(zone.rect.height / 2).Within(0.01f));
+            Assert.That(Vector3.Distance(pad.RightDrum.position, corners[3]), Is.LessThan(0.001f));
+            Assert.That(Hit(At(0.2f, 0.02f)), Is.EqualTo(InputKey.LeftKa));
+            Assert.That(Hit(At(0.1f, 0.02f)), Is.EqualTo(InputKey.LeftDon));
+            pad.Use(DrumPadLayout.Sides, 100);
+
+            pad.Press(InputKey.RightKa);
+            double start = Time.realtimeSinceStartupAsDouble;
+            while (Time.realtimeSinceStartupAsDouble - start < 0.035) yield return null;
+            yield return null;
+            Assert.That(pad.RightDrum.localScale.x, Is.LessThan(1f).And.GreaterThanOrEqualTo(0.95f));
+            Assert.That(pad.drum.localScale.x, Is.EqualTo(1f), "Only the struck side squeezes.");
+            while (Time.realtimeSinceStartupAsDouble - start < 0.2) yield return null;
+            yield return null;
+            Assert.That(pad.RightDrum.localScale.x, Is.EqualTo(1f));
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
         }
 

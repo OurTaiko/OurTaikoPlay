@@ -862,6 +862,30 @@ MonoBehaviour:
     m_Localized: 'Plays every song at a similar loudness. Off: each song plays as loud as its file allows.'
     m_Metadata:
       m_Items: []
+  - m_Id: 6696438389006336
+    m_Localized: Drumpad Layout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394944
+    m_Localized: 'Centre: one drum at the bottom centre. Sides: a drum in each bottom corner, easier to reach with both thumbs on a wide screen. Inside a drum is DON, outside is KA.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394945
+    m_Localized: Centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394946
+    m_Localized: Sides
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6700625462026240
+    m_Localized: Drumpad Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6700625466220544
+    m_Localized: How large the touch drum is. 100% is the original size; the drum grows and shrinks from its centre.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
