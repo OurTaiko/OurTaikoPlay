@@ -3,6 +3,7 @@
 # Refreshed 2026-11-22: the backdrop (header, scene, dancers, the dojo's band) is .otanim, whose graphics are made as it plays; its saved pictures are gone.
 # Refreshed 2026-11-25: the nameplate is built at run time (the complete Lumen composition), so its saved graphics are gone.
 # Refreshed 2026-11-25: the combo announce scroll draws over the judge counter panel (moved after it in LaneHud).
+# Refreshed 2026-11-28: the GOGO fire is added (Linear Dodge) over the player cover and the soul gauge, in LaneForeground under the hit ring.
 Viewport1920x1080/Backdrop
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
@@ -120,7 +121,6 @@ Viewport1920x1080/NoteLane/BranchIndicator/PreviousRoute
 Viewport1920x1080/NoteLane/BranchIndicator/CurrentRoute
 Viewport1920x1080/NoteLane/JudgeCircle
 Viewport1920x1080/NoteLane/GogoEffects/Lane
-Viewport1920x1080/NoteLane/GogoEffects/Fire
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst0
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst1
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst2
@@ -135,6 +135,7 @@ Viewport1920x1080/NoteLane/DanBetween/Doors/DoorLeft
 Viewport1920x1080/NoteLane/PlayerCover
 Viewport1920x1080/NoteLane/PlayerIcon
 Viewport1920x1080/NoteLane/Difficulty
+Viewport1920x1080/NoteLane/GogoFire/Fire
 Viewport1920x1080/NoteLane/HitRing
 Viewport1920x1080/NoteLane/Drum
 Viewport1920x1080/NoteLane/drum_don_l
