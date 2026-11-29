@@ -36,10 +36,13 @@ namespace OurTaiko
         public static Action<string> OpenBrowser { get; set; } = Application.OpenURL;
         public static bool IsOpen => Instance != null && Instance.open;
 
-        // The inks are dark enough to be drawn plain: UI text lighter than SkinUi.IsDark allows
-        // gets the Nijiiro screens' black outline, which this plate does not use.
-        static readonly Color Ink = Hex(0x18213A), Muted = Hex(0x3D475E), Accent = Hex(0x2D7BF4), Faint = new Color(1, 1, 1, 0.42f),
-            Lit = new Color(1, 1, 1, 0.92f), Warn = Hex(0xA82A20);
+        // Dark glass with light inks. The text is drawn plain (Label): the black outline the
+        // Nijiiro screens give light text is not this plate's look. The wash is nearly all of the
+        // plate: the project blends in linear light, where a bright screen behind stays bright
+        // through anything thinner.
+        static readonly Color Ink = Hex(0xF4F7FB), Muted = Hex(0xB4C0D6), Accent = Hex(0x5B9DFF), Faint = new Color(1, 1, 1, 0.06f),
+            Lit = new Color(1, 1, 1, 0.14f), Warn = Hex(0xFF9A8C), Glass = new Color(0.08f, 0.1f, 0.17f, 0.9f),
+            Rim = new Color(1, 1, 1, 0.22f), Line = new Color(1, 1, 1, 0.16f), Shade = new Color(0.01f, 0.02f, 0.05f, 0.34f);
 
         public LoginPanelFlow Flow { get; private set; }
         public int Seat { get; private set; }
@@ -109,7 +112,7 @@ namespace OurTaiko
             var shade = SkinUi.Image("Shade", transform, null, 0, 0);
             shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = Vector2.one;
             shade.rectTransform.sizeDelta = Vector2.zero; shade.rectTransform.anchoredPosition = Vector2.zero;
-            shade.color = new Color(0.03f, 0.05f, 0.1f, 0.22f);
+            shade.color = Shade;
             shade.raycastTarget = true;
 
             stage = SkinUi.Rect("Stage", transform, 1920, 1080);
@@ -119,8 +122,8 @@ namespace OurTaiko
             plate.rectTransform.sizeDelta = new Vector2(PlateWidth, PlateHeight);
             plate.rectTransform.TopLeft(PlateLeft, PlateTop);
             glass = plate.gameObject.AddComponent<GlassBackdrop>();
-            glass.Tint = new Color(0.97f, 0.98f, 1f, 0.58f);
-            var rim = SettingsShapes.Box("Rim", stage, new Color(1, 1, 1, 0.75f), 44, outlined: true);
+            glass.Tint = Glass;
+            var rim = SettingsShapes.Box("Rim", stage, Rim, 44, outlined: true);
             rim.rectTransform.sizeDelta = plate.rectTransform.sizeDelta;
             rim.rectTransform.TopLeft(PlateLeft, PlateTop);
             content = SkinUi.Rect("Content", stage, 1920, 1080);
@@ -348,7 +351,7 @@ namespace OurTaiko
             Label("Title", L10n.Format("Menu", "login.title", who), 48, Ink, LeftX, PlateTop + 48, PlateWidth - 112, TextAlignmentOptions.Left);
             Label("SavedHeader", T("login.saved"), 26, Muted, LeftX, PlateTop + 132, LeftWidth, TextAlignmentOptions.Left);
             var divider = SkinUi.Image("Divider", content, null, 2, PlateHeight - 250);
-            divider.color = new Color(1, 1, 1, 0.6f);
+            divider.color = Line;
             divider.rectTransform.TopLeft(LeftX + LeftWidth + 31, PlateTop + 140);
 
             bool choosing = Flow.State == LoginPanelFlow.Phase.Choose;
@@ -381,7 +384,8 @@ namespace OurTaiko
         {
             var label = SkinUi.Text(name, parent != null ? parent : content, size);
             label.color = color;
-            label.UseUiFont();
+            UiFonts.Use(label, outlined: false);
+            label.UpdateMeshPadding();
             label.alignment = alignment;
             label.rectTransform.sizeDelta = new Vector2(width, size * 1.6f);
             label.rectTransform.TopLeft(x, y);
