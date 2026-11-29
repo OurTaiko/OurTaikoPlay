@@ -4,11 +4,13 @@ namespace OurTaiko
 {
     // Nijiiro game/gogo_time: entry resize (24/76), fire cels (68), and fireworks (23).
     // All clips use time since the applicable START, including when practice seeks backwards.
+    // The lane tint stays under the notes; the fire is added (Linear Dodge) over the player cover
+    // and the soul gauge, so it lives in LaneForeground with its own entry sampler (fireEntry).
     public sealed class GogoView : MonoBehaviour
     {
         public UnityEngine.UI.Image lane, fire;
         public UnityEngine.UI.Image[] explosions;
-        public ClipSampler entry, fireLoop, explosion;
+        public ClipSampler entry, fireEntry, fireLoop, explosion;
 
         void Awake() => ResetDisplay();
 
@@ -26,6 +28,7 @@ namespace OurTaiko
             if (state.Active)
             {
                 entry.Sample(System.Math.Min(age, entry.clip.length));
+                fireEntry.Sample(System.Math.Min(age, fireEntry.clip.length));
                 fireLoop.SampleLoop(age);
             }
             // Like Fireworks in the reference, END removes the lane/fire but lets an entry
