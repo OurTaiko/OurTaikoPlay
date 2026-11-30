@@ -5,19 +5,25 @@ using OurTaiko.Multi;
 using OurTaiko.Online;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace OurTaiko
 {
     // The login panel: a plate of frosted glass over whatever screen a player joins on (Entry's
     // credit screen, 2P's late join on song select), asking who they are before they are in. On
-    // its left are the accounts saved on this device and playing as a guest; on its right the two
-    // ways to sign in to another account, in this device's browser or by a QR code for a phone
-    // (both the account center's device authorization). The joining player's drum works it: ka
-    // moves, don takes (LoginPanelFlow). A pointer taps, and whatever the drum and the back key
-    // do has something to tap: a phone has neither. A new account asks whether to keep it on
-    // this device before it signs in. The panel closes with the player seated (OnlineManager
-    // .SeatAsync or LeaveSeat) or with nobody joined (the back key, the cross in its corner).
+    // its left is a ring of pedestals the ka turns: playing as a guest, signing in to a new
+    // account, then the accounts of this device from the one used last on, each with its Don
+    // standing still in the look it had when it last signed in here (DonStill, DonDownloads
+    // .Remembered). On its right are the two ways to sign in to a new account, in this device's
+    // browser or by a QR code for a phone (both the account center's device authorization). The
+    // joining player's drum works it: ka moves, don takes (LoginPanelFlow). A pointer taps, and
+    // a finger dragged across the ring turns it under the finger; and
+    // whatever the drum and the back key do has something to tap: a phone has neither. A new
+    // account asks whether to keep it on this device before it signs in. The panel closes with
+    // the player seated (OnlineManager.SeatAsync or LeaveSeat), whose Don then leaps from its
+    // pedestal to the seat's place on the screen underneath (DonEntrance), or with nobody joined
+    // (the back key, the cross in its corner).
     //
     // It is drawn in code on its own canvas and looks unlike the Nijiiro screens under it on
     // purpose: the first piece of a later interface. Scenes ask through Ask and learn nothing of
@@ -47,8 +53,8 @@ namespace OurTaiko
 
         public LoginPanelFlow Flow { get; private set; }
         public int Seat { get; private set; }
-        // The accounts listed, in the flow's order: the saved ones, then the one the seat's player
-        // signed in to for this sitting only, if any.
+        // The accounts listed, in the flow's order, the one a player joined as last first: the
+        // saved ones, and the one the seat's player signed in to for this sitting only, if any.
         public IReadOnlyList<OurTaikoAccount> Accounts => accounts;
         // What went wrong last, "" when nothing.
         public string Message { get; private set; } = "";
@@ -76,6 +82,64 @@ namespace OurTaiko
         RectTransform stage, content;
         TMP_Text activity;
         Texture2D qrTexture;
+
+        // One choice of the ring as it is drawn: a pedestal with a still Don or an emblem on it.
+        sealed class Pedestal
+        {
+            public int Index;
+            public RectTransform Root;
+            public CanvasGroup Group;
+            public RawImage Don;
+            public string Key;
+            public float Depth;
+        }
+        readonly List<Pedestal> pedestals = new List<Pedestal>();
+        readonly List<Pedestal> byDepth = new List<Pedestal>();
+        // The stills made so far, by whose they are (a user id, GuestKey): kept while the panel is up.
+        readonly Dictionary<string, RenderTexture> stills = new Dictionary<string, RenderTexture>();
+        const string GuestKey = "guest";
+        Material stillMaterial;
+        // Which choice of the ring faces the player, on its way to the flow's (in choices, any turn).
+        float ringShown;
+        // The ring for a finger: a drag across it turns it under the finger, a tap takes the
+        // pedestal under it. It lies over the pedestals and outlives them (the plate's content is
+        // made again whenever the cursor moves, which would end a drag that began on a pedestal).
+        Image ringTouch;
+        // A finger is turning the ring: it stays where the finger has it instead of going to the
+        // cursor. ringSpeed: how fast, in choices a second (to the right positive), smoothed.
+        bool ringHeld;
+        float ringSpeed;
+
+        // What a pointer does on the ring: a drag (design pixels along x, each frame's share), its
+        // end, a tap that was not the end of a drag (where on the screen), a wheel's step.
+        sealed class RingTouch : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler, IScrollHandler
+        {
+            public Action Held, Released;
+            public Action<float> Dragged;
+            public Action<Vector2> Tapped;
+            public Action<int> Scrolled;
+
+            public void OnBeginDrag(PointerEventData eventData) => Held?.Invoke();
+
+            public void OnDrag(PointerEventData eventData)
+            {
+                var canvas = GetComponentInParent<Canvas>();
+                float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1;
+                Dragged?.Invoke(eventData.delta.x / Mathf.Max(0.0001f, scale));
+            }
+
+            public void OnEndDrag(PointerEventData eventData) => Released?.Invoke();
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (!eventData.dragging) Tapped?.Invoke(eventData.position);
+            }
+
+            public void OnScroll(PointerEventData eventData)
+            {
+                if (Mathf.Abs(eventData.scrollDelta.y) > 0.01f) Scrolled?.Invoke(eventData.scrollDelta.y > 0 ? -1 : 1);
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -131,6 +195,15 @@ namespace OurTaiko
             rim.rectTransform.TopLeft(PlateLeft, PlateTop);
             content = SkinUi.Rect("Content", stage, 1920, 1080);
             content.TopLeft(0, 0);
+            ringTouch = SkinUi.Image("RingTouch", stage, null, LeftWidth, FeetY + 36 - ListTop);
+            ringTouch.color = Color.clear;
+            ringTouch.rectTransform.TopLeft(LeftX, ListTop);
+            var touch = ringTouch.gameObject.AddComponent<RingTouch>();
+            touch.Held = HoldRing;
+            touch.Dragged = DragRing;
+            touch.Released = ReleaseRing;
+            touch.Tapped = TapRing;
+            touch.Scrolled = Turn;
 
             canvas.enabled = false;
             ModalLayers.Register(isUp);
@@ -146,6 +219,8 @@ namespace OurTaiko
             authorizing?.Cancel();
             LoginBrowser.Close();
             if (qrTexture != null) Destroy(qrTexture);
+            ReleaseStills();
+            if (stillMaterial != null) Destroy(stillMaterial);
             if (Instance == this) Instance = null;
         }
 
@@ -182,15 +257,19 @@ namespace OurTaiko
         {
             var store = online.Accounts;
             accounts.Clear();
-            accounts.AddRange(store.Saved);
+            accounts.AddRange(store.ByLastUse());
             var seated = store.Seats[Seat];
-            if (seated.IsSignedIn && !store.IsSaved(seated)) accounts.Add(seated);
+            if (seated.IsSignedIn && !store.IsSaved(seated))
+            {
+                int after = accounts.FindIndex(a => a.LastUsed <= seated.LastUsed);
+                accounts.Insert(after >= 0 ? after : accounts.Count, seated);
+            }
             var other = store.Seats[1 - Seat];
-            string last = store.LastOf(Seat);
-            // Whoever sits there now, else whom the seat last played as.
-            int index = accounts.FindIndex(a => a.UserId == (seated.IsSignedIn ? seated.UserId : last));
-            int preferred = index >= 0 ? index : !seated.IsSignedIn && last == AccountStore.Guest ? LoginPanelFlow.PreferGuest : LoginPanelFlow.PreferNone;
+            // Whoever sits there now; else the account used last, which the flow starts on by itself.
+            int index = seated.IsSignedIn ? accounts.FindIndex(a => a.UserId == seated.UserId) : -1;
+            int preferred = index >= 0 ? index : store.LastOf(Seat) == AccountStore.Guest ? LoginPanelFlow.PreferGuest : LoginPanelFlow.PreferNone;
             Flow = new LoginPanelFlow(accounts.Count, i => other.IsSignedIn && accounts[i].UserId == other.UserId, preferred);
+            ringShown = Flow.Front;
             Rebuild();
         }
 
@@ -217,6 +296,8 @@ namespace OurTaiko
             canvas.enabled = true;
             group.alpha = Mathf.Clamp01((Time.unscaledTime - openedAt) / FadeSeconds);
             if (activity != null && Flow.State == LoginPanelFlow.Phase.Working) activity.text = Activity();
+            MakeStill();
+            TurnRing(Time.unscaledDeltaTime);
             if (switcher.IsSwitching || switcher.IsCovered || SettingsOverlay.IsOpen) return;
             var drum = Seat == 0 ? InputManager.P1 : InputManager.P2;
             if (drum.DonDown || InputManager.GetKeyDown(InputKey.Confirm)) Don();
@@ -231,6 +312,66 @@ namespace OurTaiko
         // A tap on a choice of the ring, and on one of the two answers about keeping the account.
         public void Pick(int index) => Act(Flow.Pick(index), don: true);
         public void Answer(bool save) => Act(Flow.Answer(save), don: true);
+        // The ring one free choice to the left (-1) or to the right (1), from wherever the cursor
+        // is: a swipe across it, or one of the arrows beside it.
+        public void Turn(int step)
+        {
+            if (step == 0 || Flow.State != LoginPanelFlow.Phase.Choose) return;
+            int count = Flow.RingCount, to = Flow.Front;
+            do to = (to + (step < 0 ? -1 : 1) + count) % count;
+            while (!Flow.Items[to].Enabled);
+            Act(Flow.Pick(to), don: false);
+        }
+
+        // A finger has taken hold of the ring.
+        void HoldRing()
+        {
+            if (!open || Flow.State != LoginPanelFlow.Phase.Choose) return;
+            ringHeld = true;
+            ringSpeed = 0;
+        }
+
+        // The finger moved `pixels` design pixels along x: the ring turns with it, to the left
+        // bringing round what was on the right. The cursor follows the pedestal nearest the front
+        // as they pass, so the name under the ring is always the one facing the player.
+        void DragRing(float pixels)
+        {
+            if (!ringHeld) return;
+            if (!open || Flow.State != LoginPanelFlow.Phase.Choose) { ringHeld = false; return; }
+            int count = Flow.RingCount;
+            float turned = -pixels / SwipeStep;
+            ringShown = Mathf.Repeat(ringShown + turned, count);
+            float now = turned / Mathf.Max(Time.unscaledDeltaTime, 0.001f);
+            ringSpeed = Mathf.Lerp(ringSpeed, now, 0.5f);
+            int nearest = Mathf.RoundToInt(ringShown) % count;
+            if (nearest != Flow.Front && Flow.Items[nearest].Enabled) Act(Flow.Pick(nearest), don: false);
+            else PlaceRing();
+        }
+
+        // The finger let go: the ring settles on the cursor's pedestal, or, flicked on while it
+        // was already leaving that one, on the next.
+        void ReleaseRing()
+        {
+            if (!ringHeld) return;
+            ringHeld = false;
+            if (!open || Flow.State != LoginPanelFlow.Phase.Choose) return;
+            int count = Flow.RingCount;
+            float past = Mathf.Repeat(ringShown - Flow.Front + count * 0.5f, count) - count * 0.5f;
+            if (Mathf.Abs(ringSpeed) >= FlickSpeed && past * ringSpeed > 0) Turn(ringSpeed > 0 ? 1 : -1);
+        }
+
+        // A tap on the ring at a point of the screen: the nearest pedestal under it is picked.
+        void TapRing(Vector2 screen)
+        {
+            for (int i = byDepth.Count - 1; i >= 0; i--)
+            {
+                var pedestal = byDepth[i];
+                if (pedestal.Root == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(pedestal.Root, screen, null, out var local)) continue;
+                if (Mathf.Abs(local.x) > 100 || local.y < -30 || local.y > 300) continue;
+                Pick(pedestal.Index);
+                return;
+            }
+        }
 
         void Act(LoginPanelFlow.Act act, bool don)
         {
@@ -349,6 +490,9 @@ namespace OurTaiko
             StopWaiting();
             // Authorized, and then the screen went away before the question was answered.
             if (authorized != null) { _ = online.ForgetAsync(authorized); authorized = null; }
+            ringHeld = false;
+            if (joined) LeavePedestal();
+            ReleaseStills();
             canvas.enabled = false;
             glass.Release();
             Url = Code = ""; Qr = null;
@@ -363,7 +507,15 @@ namespace OurTaiko
 
         const float PlateWidth = 1340, PlateHeight = 780, PlateLeft = (1920 - PlateWidth) / 2, PlateTop = (1080 - PlateHeight) / 2;
         const float LeftX = PlateLeft + 56, LeftWidth = 540, RightX = LeftX + LeftWidth + 64, RightWidth = PlateLeft + PlateWidth - 56 - RightX;
-        const float ListTop = PlateTop + 178, RowHeight = 58, RowPitch = 66;
+        const float ListTop = PlateTop + 178;
+        // The ring: where its front pedestal's Don stands, how far the pedestals swing to the
+        // sides and how much higher the back one is, and the Dons' draw scale front and back.
+        // Design pixels a finger drags across the ring to turn it one choice, and how fast (choices
+        // a second) a finger that lets go has to be for the ring to go one further.
+        public const float SwipeStep = 110;
+        const float FlickSpeed = 2.5f;
+        const float RingX = LeftX + LeftWidth / 2, FeetY = PlateTop + 500, RingRadius = 200, RingRise = 124, BackScale = 0.44f;
+        public const float FrontScale = 0.72f;
         const float ButtonHeight = 64, ButtonGap = 14, ButtonsBottom = PlateTop + PlateHeight - 30;
 
         static string T(string key) => L10n.Get("Menu", key);
@@ -387,14 +539,9 @@ namespace OurTaiko
             divider.rectTransform.TopLeft(LeftX + LeftWidth + 31, PlateTop + 140);
 
             bool choosing = Flow.State == LoginPanelFlow.Phase.Choose;
+            ringTouch.raycastTarget = choosing;
             if (choosing) DrawClose();
-            int row = 0;
-            for (int i = 0; i < Flow.Items.Count; i++)
-            {
-                var item = Flow.Items[i];
-                if (item.Kind != LoginPanelFlow.Kind.Account && item.Kind != LoginPanelFlow.Kind.Guest) continue;
-                DrawRow(i, item, ListTop + RowPitch * row++, choosing && Flow.Cursor == i, choosing);
-            }
+            DrawRing(choosing);
             switch (Flow.State)
             {
                 case LoginPanelFlow.Phase.Choose: DrawMethods(); break;
@@ -466,27 +613,175 @@ namespace OurTaiko
             }
         }
 
-        void DrawRow(int index, LoginPanelFlow.Item item, float y, bool selected, bool choosing)
+        // The ring of pedestals and, under it, who the one facing the player is.
+        void DrawRing(bool choosing)
         {
-            var box = Choice("Row" + index, LeftX, y, LeftWidth, RowHeight, selected, choosing && item.Enabled, () => Pick(index));
-            Color ink = item.Enabled ? Ink : Muted;
-            if (item.Kind == LoginPanelFlow.Kind.Guest)
+            pedestals.Clear();
+            // The floor the pedestals stand on: a circle seen from the front and a little above.
+            var floor = SettingsShapes.Dot("RingFloor", content, Line, 0, ring: true);
+            floor.rectTransform.sizeDelta = new Vector2(RingRadius * 2 + 130, RingRise + 50);
+            floor.rectTransform.TopLeft(RingX - RingRadius - 65, FeetY - RingRise - 25);
+            var ring = SkinUi.Rect("Ring", content, 1920, 1080);
+            ring.TopLeft(0, 0);
+            bool dons = Chara.DonStage.Enabled;
+            if (dons && stillMaterial == null) stillMaterial = Chara.DonStill.Material();
+            for (int i = 0; i < Flow.RingCount; i++)
             {
-                Label("Name", T("login.guest"), 30, ink, 22, 5, LeftWidth - 44, TextAlignmentOptions.Left, box.transform);
-                return;
+                var item = Flow.Items[i];
+                bool front = Flow.Front == i;
+                var root = SkinUi.Rect("Item" + i, ring, 0, 0);
+                root.anchorMin = root.anchorMax = new Vector2(0, 1);
+                root.pivot = new Vector2(0.5f, 0.5f);
+                var pedestal = new Pedestal { Index = i, Root = root, Group = root.gameObject.AddComponent<CanvasGroup>() };
+                var stand = SettingsShapes.Dot("Stand", root, front ? Lit : Faint, 0);
+                stand.rectTransform.sizeDelta = new Vector2(190, 54);
+                stand.rectTransform.TopLeft(-95, -27);
+                if (front)
+                {
+                    var rim = SettingsShapes.Dot("Cursor", root, Accent, 0, ring: true);
+                    rim.rectTransform.sizeDelta = new Vector2(198, 60);
+                    rim.rectTransform.TopLeft(-99, -30);
+                }
+                if (item.Kind == LoginPanelFlow.Kind.New) DrawPlus(root);
+                else if (dons)
+                {
+                    pedestal.Key = item.Kind == LoginPanelFlow.Kind.Guest ? GuestKey : accounts[item.Account].UserId;
+                    pedestal.Don = Chara.DonStill.Image("Don", root, stillMaterial);
+                    pedestal.Don.rectTransform.anchoredPosition = Vector2.zero;
+                    pedestal.Don.enabled = stills.TryGetValue(pedestal.Key, out var still);
+                    pedestal.Don.texture = still;
+                }
+                else if (item.Kind == LoginPanelFlow.Kind.Account) Avatar(root, accounts[item.Account], -80, -200, 160);
+                else SettingsShapes.Dot("Emblem", root, Lit, 160).rectTransform.TopLeft(-80, -200);
+                pedestals.Add(pedestal);
             }
-            var account = accounts[item.Account];
-            Avatar(box.transform, account, 9, 7, 44);
-            var name = Label("Name", Name(account), 30, ink, 68, 5, 280, TextAlignmentOptions.Left, box.transform);
-            name.rectTransform.pivot = new Vector2(0, 0.5f);
-            name.rectTransform.TopLeft(68, 5);
-            name.Squeeze(280);
-            string note = !item.Enabled ? L10n.Format("Menu", "login.inUse", (2 - Seat) + "P")
-                : !online.Accounts.IsSaved(account) ? T("login.session") : "@" + account.Username;
-            var side = Label("Note", note, 22, Muted, LeftWidth - 190, 11, 170, TextAlignmentOptions.Right, box.transform);
-            side.rectTransform.pivot = new Vector2(1, 0.5f);
-            side.rectTransform.TopLeft(LeftWidth - 190, 11);
-            side.Squeeze(170);
+            PlaceRing();
+
+            var shown = Flow.Items[Flow.Front];
+            string name, note = "";
+            if (shown.Kind == LoginPanelFlow.Kind.Guest) name = T("login.guest");
+            else if (shown.Kind == LoginPanelFlow.Kind.New) name = T("login.other");
+            else
+            {
+                var account = accounts[shown.Account];
+                name = Name(account);
+                note = !online.Accounts.IsSaved(account) ? T("login.session") : "@" + account.Username;
+            }
+            Label("Name", name, 36, Ink, LeftX, FeetY + 44, LeftWidth, TextAlignmentOptions.Center).Squeeze(LeftWidth - 170);
+            Label("Note", note, 22, Muted, LeftX, FeetY + 102, LeftWidth, TextAlignmentOptions.Center).Squeeze(LeftWidth - 40);
+            if (!choosing) return;
+            // The two ka for a pointer: the ring turns a choice to the left or to the right.
+            DrawTurn("Prev", LeftX + 8, -1);
+            DrawTurn("Next", LeftX + LeftWidth - 64, 1);
+        }
+
+        // The new account's pedestal: a plus where the others have a Don.
+        void DrawPlus(Transform root)
+        {
+            var disc = SettingsShapes.Dot("Emblem", root, Faint, 150);
+            disc.rectTransform.TopLeft(-75, -195);
+            var rim = SettingsShapes.Dot("Rim", disc.transform, Accent, 150, ring: true);
+            rim.rectTransform.TopLeft(0, 0);
+            foreach (float angle in new[] { 0f, 90f })
+            {
+                var stroke = SkinUi.Image("Stroke", disc.transform, null, 64, 8);
+                stroke.color = Ink;
+                stroke.raycastTarget = false;
+                stroke.rectTransform.anchorMin = stroke.rectTransform.anchorMax = stroke.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                stroke.rectTransform.anchoredPosition = Vector2.zero;
+                stroke.rectTransform.localRotation = Quaternion.Euler(0, 0, angle);
+            }
+        }
+
+        // An arrow beside the ring that turns it one free choice that way (step -1 or 1).
+        void DrawTurn(string name, float x, int step)
+        {
+            const float size = 56;
+            var box = Choice(name, x, FeetY + 46, size, size, false, true, () => Turn(step));
+            foreach (float angle in new[] { 45f, -45f })
+            {
+                var stroke = SkinUi.Image("Stroke", box.transform, null, 20, 3);
+                stroke.color = Muted;
+                stroke.raycastTarget = false;
+                stroke.rectTransform.anchorMin = stroke.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                // Two strokes from the arrow's point, which is on the side it turns to.
+                stroke.rectTransform.pivot = new Vector2(step < 0 ? 0 : 1, 0.5f);
+                stroke.rectTransform.anchoredPosition = new Vector2(step * 7, 0);
+                stroke.rectTransform.localRotation = Quaternion.Euler(0, 0, angle * step);
+            }
+        }
+
+        // The ring a little further on its way to where the flow has it.
+        void TurnRing(float seconds)
+        {
+            // Under a finger the ring is where the finger has it.
+            if (ringHeld) return;
+            int count = Flow.RingCount;
+            float left = Mathf.Repeat(Flow.Front - ringShown + count * 0.5f, count) - count * 0.5f;
+            if (left == 0) return;
+            ringShown = Mathf.Abs(left) < 0.002f ? Flow.Front : Mathf.Repeat(ringShown + left * (1 - Mathf.Exp(-14 * seconds)), count);
+            PlaceRing();
+        }
+
+        // Each pedestal at its place on the ring as it is turned now: the one facing the player
+        // nearest and largest, the others smaller, higher and fainter the further round they are,
+        // the nearer drawn over the further. An account the other seat plays as is fainter still.
+        void PlaceRing()
+        {
+            int count = Flow.RingCount;
+            byDepth.Clear();
+            foreach (var pedestal in pedestals)
+            {
+                float turn = (pedestal.Index - ringShown) * 2 * Mathf.PI / count;
+                pedestal.Depth = Mathf.Cos(turn);
+                float near = (pedestal.Depth + 1) * 0.5f;
+                pedestal.Root.anchoredPosition = new Vector2(RingX + RingRadius * Mathf.Sin(turn), -(FeetY - RingRise * (1 - near)));
+                float scale = Mathf.Lerp(BackScale, FrontScale, near);
+                pedestal.Root.localScale = new Vector3(scale, scale, 1);
+                pedestal.Group.alpha = Mathf.Lerp(0.4f, 1, near) * (Flow.Items[pedestal.Index].Enabled ? 1 : 0.45f);
+                byDepth.Add(pedestal);
+            }
+            byDepth.Sort((a, b) => a.Depth.CompareTo(b.Depth));
+            for (int i = 0; i < byDepth.Count; i++) byDepth[i].Root.SetSiblingIndex(i);
+        }
+
+        // Makes one Don's picture a frame, the nearest to the player first: a ring of them at once
+        // would hold the panel's first frame up.
+        void MakeStill()
+        {
+            Pedestal next = null;
+            foreach (var pedestal in pedestals)
+                if (pedestal.Don != null && !stills.ContainsKey(pedestal.Key) && (next == null || pedestal.Depth > next.Depth)) next = pedestal;
+            if (next == null) return;
+            var item = Flow.Items[next.Index];
+            // The look the account had when it last signed in here; the plain Don for a guest and
+            // for an account whose look is not on this device.
+            var look = item.Kind == LoginPanelFlow.Kind.Account
+                ? Chara.DonDownloads.Remembered(online.Client.CacheRoot, next.Key, Seat) ?? Chara.DonLook.Default(Seat)
+                : Chara.DonLook.Default(Seat);
+            var still = Chara.DonStill.Render(look, mirror: Seat == 1);
+            stills[next.Key] = still;
+            foreach (var pedestal in pedestals)
+                if (pedestal.Don != null && pedestal.Key == next.Key) { pedestal.Don.texture = still; pedestal.Don.enabled = true; }
+        }
+
+        void ReleaseStills()
+        {
+            foreach (var pedestal in pedestals)
+                if (pedestal.Don != null) { pedestal.Don.texture = null; pedestal.Don.enabled = false; }
+            foreach (var still in stills.Values) Chara.DonStill.Release(still);
+            stills.Clear();
+        }
+
+        // The player is in as the choice facing them: its Don leaves the pedestal for the seat's
+        // place on the screen underneath, which brings it on from here (DonEntrance).
+        void LeavePedestal()
+        {
+            if (!Flow.OnRing) return;
+            var pedestal = pedestals.Find(p => p.Index == Flow.Cursor);
+            if (pedestal == null || pedestal.Don == null || !pedestal.Don.enabled) return;
+            // The panel's canvas is an overlay: its world is the screen.
+            Chara.DonEntrance.Leave(Seat, pedestal.Root.position, pedestal.Root.lossyScale.y);
         }
 
         // The account's picture as a disc, or its initial on the accent until (or without) one.

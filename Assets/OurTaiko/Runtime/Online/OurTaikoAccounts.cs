@@ -14,16 +14,20 @@ namespace OurTaiko.Online
 {
     // A player's OurTaiko account as this device remembers it: the account center's token (never
     // the password) and who it belongs to. The token slides forward on each use; the center
-    // forgets it after 30 days without use.
+    // forgets it after 30 days without use. LastUsed is when a player last joined as it on this
+    // device (Unix seconds; 0 for one kept before that was noted): the login panel lists the
+    // accounts by it.
     public sealed class OurTaikoAccount
     {
         public string Token = "", UserId = "", Username = "", Nickname = "", AvatarUrl = "";
+        public long LastUsed;
 
         public bool IsSignedIn => Token.Length > 0;
 
         public JObject ToJson() => new JObject
         {
             ["token"] = Token, ["userId"] = UserId, ["username"] = Username, ["nickname"] = Nickname, ["avatarUrl"] = AvatarUrl,
+            ["lastUsed"] = LastUsed,
         };
 
         public static OurTaikoAccount From(JToken value)
@@ -32,6 +36,7 @@ namespace OurTaiko.Online
             var account = new OurTaikoAccount
             {
                 Token = Text("token"), UserId = Text("userId"), Username = Text("username"), Nickname = Text("nickname"), AvatarUrl = Text("avatarUrl"),
+                LastUsed = value?["lastUsed"]?.Type == JTokenType.Integer ? Math.Max(0, (long)value["lastUsed"]) : 0,
             };
             return Json.HexId(account.Token, 64) && Json.HexId(account.UserId, 32) ? account : new OurTaikoAccount();
         }
@@ -67,8 +72,17 @@ namespace OurTaiko.Online
         // Whom each seat last played as: a saved account's user id, Guest, or "" (nobody yet).
         readonly string[] last = { "", "" };
 
+        // The time a player joining as an account is noted to have done so (tests set it).
+        public Func<DateTimeOffset> Now = () => DateTimeOffset.UtcNow;
+
         public IReadOnlyList<OurTaikoAccount> Saved => saved;
         public string LastOf(int seat) => last[seat];
+
+        // The saved accounts from the one a player joined as last to the one longest ago; among
+        // those never noted (LastUsed 0), the one kept later first.
+        public List<OurTaikoAccount> ByLastUse()
+            => saved.Select((account, index) => (account, index)).OrderByDescending(a => a.account.LastUsed).ThenByDescending(a => a.index)
+                .Select(a => a.account).ToList();
 
         // path null: kept in memory only (tests).
         public AccountStore(string path, string deviceSecret)
@@ -101,10 +115,17 @@ namespace OurTaiko.Online
         }
 
         // Seats a player: an account (saved or not), or null for a guest. Whom the seat last
-        // played as follows, for the next time its player joins.
+        // played as follows, for the next time its player joins, and when the account was last
+        // used.
         public void Seat(int seat, OurTaikoAccount account)
         {
             Seats[seat] = account ?? new OurTaikoAccount();
+            if (Seats[seat].IsSignedIn)
+            {
+                Seats[seat].LastUsed = Now().ToUnixTimeSeconds();
+                var kept = Find(Seats[seat].UserId);
+                if (kept != null) kept.LastUsed = Seats[seat].LastUsed;
+            }
             last[seat] = !Seats[seat].IsSignedIn ? Guest : IsSaved(Seats[seat]) ? Seats[seat].UserId : "";
         }
 

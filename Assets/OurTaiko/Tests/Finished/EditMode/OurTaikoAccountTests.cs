@@ -279,6 +279,37 @@ namespace OurTaiko.Tests
         };
 
         [Test]
+        public void TheDeviceNotesWhenEachAccountWasLastPlayedAs()
+        {
+            Directory.CreateDirectory(cache);
+            string path = Path.Combine(cache, AccountStore.FileName);
+            var store = new AccountStore(path, "test");
+            var time = new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
+            store.Now = () => time;
+            OurTaikoAccount don = Account("don"), ka = Account("ka"), bachi = Account("bachi");
+            store.Remember(don); store.Remember(ka); store.Remember(bachi);
+            Assert.That(store.ByLastUse().Select(a => a.Username), Is.EqualTo(new[] { "bachi", "ka", "don" }),
+                "Accounts nobody has played as since they were kept: the one kept last first.");
+
+            store.Seat(0, ka);
+            time = time.AddMinutes(5);
+            store.Seat(1, don);
+            Assert.That(ka.LastUsed, Is.EqualTo(new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds()));
+            Assert.That(store.ByLastUse().Select(a => a.Username), Is.EqualTo(new[] { "don", "ka", "bachi" }), "The one played as last first.");
+            Assert.That(store.Saved.Select(a => a.Username), Is.EqualTo(new[] { "don", "ka", "bachi" }), "The saved list itself keeps its order.");
+
+            // A sign-in of the same player that is not kept still counts for the kept one.
+            time = time.AddMinutes(5);
+            store.Seat(0, Account("bachi"));
+            Assert.That(store.ByLastUse()[0].Username, Is.EqualTo("bachi"));
+
+            store.Save();
+            var again = new AccountStore(path, "test");
+            again.Load();
+            Assert.That(again.ByLastUse().Select(a => a.Username), Is.EqualTo(new[] { "bachi", "don", "ka" }), "The times are kept with the accounts.");
+        }
+
+        [Test]
         public void TheDeviceKeepsTheAccountsPlayersSavedAndWhomEachSeatLastPlayedAs()
         {
             var store = new AccountStore(null, "test");

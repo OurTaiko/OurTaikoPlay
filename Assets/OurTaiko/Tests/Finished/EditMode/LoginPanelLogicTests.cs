@@ -3,49 +3,90 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // The login panel as a drum works it (LoginPanelFlow): one ring of choices for the ka, the don
-    // taking the one under the cursor, and what each key asks the panel to do.
+    // The login panel as a drum works it (LoginPanelFlow): a ring of choices for the ka on the
+    // left, the two ways to sign in on the right, the don taking the one under the cursor, and
+    // what each key asks the panel to do.
     public sealed class LoginPanelLogicTests
     {
         static LoginPanelFlow.Kind[] Kinds(LoginPanelFlow flow) => flow.Items.Select(item => item.Kind).ToArray();
 
         [Test]
-        public void TheRingIsTheSavedAccountsThenAGuestThenTheTwoWaysToSignIn()
+        public void TheRingIsAGuestThenANewAccountThenTheAccountsFromTheOneUsedLast()
         {
-            var flow = new LoginPanelFlow(2, null, LoginPanelFlow.PreferNone);
+            var flow = new LoginPanelFlow(3, null, LoginPanelFlow.PreferNone);
             Assert.That(Kinds(flow), Is.EqualTo(new[]
             {
-                LoginPanelFlow.Kind.Account, LoginPanelFlow.Kind.Account, LoginPanelFlow.Kind.Guest, LoginPanelFlow.Kind.Browser, LoginPanelFlow.Kind.Qr,
+                LoginPanelFlow.Kind.Guest, LoginPanelFlow.Kind.New, LoginPanelFlow.Kind.Account, LoginPanelFlow.Kind.Account, LoginPanelFlow.Kind.Account,
+                LoginPanelFlow.Kind.Browser, LoginPanelFlow.Kind.Qr,
             }));
-            Assert.That(flow.Cursor, Is.EqualTo(0), "the first saved account");
+            Assert.That(flow.RingCount, Is.EqualTo(5));
+            Assert.That(flow.Current.Account, Is.EqualTo(0), "It starts on the account used last.");
+            Assert.That(flow.Front, Is.EqualTo(flow.Cursor));
+
             Assert.That(flow.Move(-1), Is.EqualTo(LoginPanelFlow.Act.Moved));
-            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Qr), "the left ka goes round");
-            Assert.That(flow.Move(1), Is.EqualTo(LoginPanelFlow.Act.Moved));
-            Assert.That(flow.Cursor, Is.EqualTo(0));
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.New), "A new account is one ka to the left");
+            flow.Move(-1);
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Guest), "and the guest one more.");
+            flow.Move(-1);
+            Assert.That(flow.Current.Account, Is.EqualTo(2), "The ring closes on the account used longest ago.");
+
+            flow.Move(1); flow.Move(1); flow.Move(1);
+            Assert.That(flow.Current.Account, Is.EqualTo(0));
+            flow.Move(1);
+            Assert.That(flow.Current.Account, Is.EqualTo(1), "To the right the accounts get older.");
+            flow.Move(1); flow.Move(1);
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Guest), "The ka never leaves the ring by itself.");
         }
 
         [Test]
-        public void TheCursorStartsOnWhomTheSeatLastPlayedAs()
+        public void TheDonOnTheNewAccountGoesToTheWaysToSignInAndAKaPastThemComesBack()
         {
-            Assert.That(new LoginPanelFlow(3, null, 2).Cursor, Is.EqualTo(2));
-            Assert.That(new LoginPanelFlow(3, null, LoginPanelFlow.PreferGuest).Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Guest));
-            Assert.That(new LoginPanelFlow(0, null, LoginPanelFlow.PreferNone).Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Browser),
-                "With nothing saved the panel offers signing in.");
-            Assert.That(new LoginPanelFlow(3, null, 7).Cursor, Is.EqualTo(0), "An account that is gone falls to the first.");
+            var flow = new LoginPanelFlow(1, null, LoginPanelFlow.PreferNone);
+            flow.Move(-1);
+            Assert.That(flow.Confirm(), Is.EqualTo(LoginPanelFlow.Act.Moved));
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Browser));
+            Assert.That(flow.OnRing, Is.False);
+            Assert.That(flow.Front, Is.EqualTo(LoginPanelFlow.NewIndex), "The new account still faces the player.");
+            Assert.That(flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
+
+            flow.Move(1);
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Qr));
+            flow.Move(-1);
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Browser));
+            Assert.That(flow.Move(-1), Is.EqualTo(LoginPanelFlow.Act.Moved));
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.New), "Past the first way is back on the ring");
+
+            flow.Confirm(); flow.Move(1);
+            Assert.That(flow.Move(1), Is.EqualTo(LoginPanelFlow.Act.Moved));
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.New), "and so is past the last.");
+            flow.Move(1);
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Account), "From there the ring turns as before.");
+        }
+
+        [Test]
+        public void TheCursorStartsOnWhoeverSitsThereElseOnTheAccountUsedLast()
+        {
+            Assert.That(new LoginPanelFlow(3, null, 2).Current.Account, Is.EqualTo(2), "the seat's own player, back from a credit");
+            Assert.That(new LoginPanelFlow(3, null, LoginPanelFlow.PreferGuest).Current.Account, Is.EqualTo(0),
+                "The account used last, whatever the seat last played as.");
+            Assert.That(new LoginPanelFlow(0, null, LoginPanelFlow.PreferGuest).Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Guest));
+            Assert.That(new LoginPanelFlow(0, null, LoginPanelFlow.PreferNone).Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.New),
+                "With no account here the panel offers signing in.");
+            Assert.That(new LoginPanelFlow(3, null, 7).Current.Account, Is.EqualTo(0), "An account that is gone falls to the first.");
         }
 
         [Test]
         public void AnAccountTheOtherSeatPlaysAsIsPassedOver()
         {
             var flow = new LoginPanelFlow(2, index => index == 0, 0);
-            Assert.That(flow.Items[0].Enabled, Is.False);
-            Assert.That(flow.Cursor, Is.EqualTo(1), "not on the taken one, though it was the last");
+            Assert.That(flow.Items[LoginPanelFlow.FirstAccount].Enabled, Is.False);
+            Assert.That(flow.Current.Account, Is.EqualTo(1), "not on the taken one, though it was used last");
             flow.Move(-1);
-            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Qr), "the ka steps over it");
-            Assert.That(flow.Pick(0), Is.EqualTo(LoginPanelFlow.Act.None), "and a tap does not take it");
+            Assert.That(flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.New), "the ka steps over it");
+            Assert.That(flow.Pick(LoginPanelFlow.FirstAccount), Is.EqualTo(LoginPanelFlow.Act.None), "and a tap does not take it");
 
             var alone = new LoginPanelFlow(1, index => true, 0);
-            Assert.That(alone.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Browser));
+            Assert.That(alone.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.New));
         }
 
         [Test]
@@ -64,12 +105,15 @@ namespace OurTaiko.Tests
 
             var back = new LoginPanelFlow(0, null, LoginPanelFlow.PreferNone);
             Assert.That(back.Back(), Is.EqualTo(LoginPanelFlow.Act.Close));
+            back.Confirm();
+            Assert.That(back.Back(), Is.EqualTo(LoginPanelFlow.Act.Close), "From the ways to sign in too.");
         }
 
         [Test]
         public void ANewAccountWaitsThenAsksWhetherToKeepItThenSignsIn()
         {
             var flow = new LoginPanelFlow(0, null, LoginPanelFlow.PreferNone);
+            flow.Confirm();
             Assert.That(flow.Confirm(), Is.EqualTo(LoginPanelFlow.Act.Authorize));
             Assert.That(flow.State, Is.EqualTo(LoginPanelFlow.Phase.Waiting));
             Assert.That(flow.Method, Is.EqualTo(LoginPanelFlow.Kind.Browser));
@@ -89,6 +133,7 @@ namespace OurTaiko.Tests
         public void AKaGivesUpTheWaitForAnAuthorization()
         {
             var flow = new LoginPanelFlow(0, null, LoginPanelFlow.PreferNone);
+            flow.Confirm();
             flow.Move(1);
             Assert.That(flow.Confirm(), Is.EqualTo(LoginPanelFlow.Act.Authorize));
             Assert.That(flow.Method, Is.EqualTo(LoginPanelFlow.Kind.Qr));
@@ -106,9 +151,13 @@ namespace OurTaiko.Tests
         public void ATapTakesAChoiceOrAnAnswerDirectly()
         {
             var flow = new LoginPanelFlow(2, null, 0);
-            Assert.That(flow.Pick(4), Is.EqualTo(LoginPanelFlow.Act.Authorize));
+            Assert.That(flow.Pick(LoginPanelFlow.FirstAccount + 1), Is.EqualTo(LoginPanelFlow.Act.Moved), "A choice of the ring first turns to the player");
+            Assert.That(flow.Current.Account, Is.EqualTo(1));
+            Assert.That(flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
+            Assert.That(new LoginPanelFlow(2, null, 0).Pick(LoginPanelFlow.FirstAccount), Is.EqualTo(LoginPanelFlow.Act.UseAccount), "and the one facing them is taken.");
+            Assert.That(flow.Pick(flow.QrIndex), Is.EqualTo(LoginPanelFlow.Act.Authorize));
             Assert.That(flow.Method, Is.EqualTo(LoginPanelFlow.Kind.Qr));
-            Assert.That(flow.Pick(0), Is.EqualTo(LoginPanelFlow.Act.None), "Nothing is picked while waiting.");
+            Assert.That(flow.Pick(LoginPanelFlow.GuestIndex), Is.EqualTo(LoginPanelFlow.Act.None), "Nothing is picked while waiting.");
             Assert.That(flow.Answer(false), Is.EqualTo(LoginPanelFlow.Act.None));
             flow.Authorized();
             Assert.That(flow.Answer(false), Is.EqualTo(LoginPanelFlow.Act.SignIn));

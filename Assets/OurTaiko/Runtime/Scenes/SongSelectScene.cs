@@ -152,6 +152,8 @@ namespace OurTaiko
         OptionPanel optionPanel, optionPanel2P;
         // Each seat's 3D Don beside its nameplate (YataiDON SongSelectPlayer's chara).
         Chara.DonView don1P, don2P;
+        Chara.DonEntrance.Arrival arrival2P;
+        bool secondLeapt;
         // When 2P joined on this screen (its plate fades in); -inf when it came in already joined.
         double secondJoinedAt = double.NegativeInfinity;
         Vector2 frame2PPosition, balloon2PPosition, glow2PPosition;
@@ -432,7 +434,12 @@ namespace OurTaiko
             DonOf(seat)?.Chara?.SetAnim(Chara.DonAnim.SelectPanelDown);
         }
 
-        void OnSecondJoined() => secondJoinedAt = Now;
+        void OnSecondJoined()
+        {
+            secondJoinedAt = Now;
+            // From the login panel's pedestal, when 2P picked their Don there.
+            arrival2P = Chara.DonEntrance.Arrival.Begin(don2P, 1, Chara.DonStage.SongSelect2P, secondJoinedAt);
+        }
 
         // 2P's plate (fading in like Entry's when 2P joins here).
         void DrawSecondPlayer(double now)
@@ -440,7 +447,10 @@ namespace OurTaiko
             if (view.nameplateGroup2P == null) return;
             view.nameplateGroup2P.alpha = switcher.Seated.Count < 2 ? 0
                 : (float)Clamp01((now - secondJoinedAt) / EntryFlow.NameplateFadeMs);
-            if (don2P != null) don2P.Alpha = view.nameplateGroup2P.alpha;
+            if (don2P == null) return;
+            // A Don that leaps in is there from the start; one that does not fades in with the plate.
+            if (arrival2P != null && !arrival2P.Update(now)) { arrival2P = null; secondLeapt = true; }
+            don2P.Alpha = arrival2P != null || (secondLeapt && switcher.Seated.Count >= 2) ? 1 : view.nameplateGroup2P.alpha;
         }
 
         // ---------------------------------------------------------------- wheel animation

@@ -204,6 +204,24 @@ namespace OurTaiko.Chara
 
         static JObject Recall(string cacheRoot, string userId) => ReadState(cacheRoot)[userId] as JObject;
 
+        // The look an account had when it last signed in on this device, as `seat` would wear it,
+        // for showing it before it signs in (the login panel); null when none is remembered or
+        // its files are no longer in the cache. Nobody's seat wears it by this.
+        public static DonLook? Remembered(string cacheRoot, string userId, int seat)
+        {
+            try
+            {
+                var remembered = Recall(cacheRoot, userId);
+                if (remembered == null || !TryUseCached(remembered, cacheRoot)) return null;
+                return LookFrom(remembered["look"] as JObject, Math.Clamp(seat, 0, 1));
+            }
+            catch (Exception error)
+            {
+                Log.Warn("Don", "Remembered look of " + userId + " unreadable: " + error.Message);
+                return null;
+            }
+        }
+
         static bool TryUseCached(JObject answer, string cacheRoot)
         {
             var files = (JArray)answer["files"] ?? new JArray();

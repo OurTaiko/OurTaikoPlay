@@ -135,6 +135,14 @@ namespace OurTaiko.Tests
                 yield return Wait(DonDownloads.FetchAsync(0, Player, site.BaseUrl, cache));
                 Assert.That(DonLooks.For(0).cos, Is.EqualTo(77), "remembered");
 
+                // The login panel shows an account's Don before it signs in: the look it last
+                // had here, in the colours of the seat that asks, and nobody wears it by that.
+                DonDownloads.Forget(0);
+                var shown = DonDownloads.Remembered(cache, Player, 1);
+                Assert.That(shown.HasValue && shown.Value.cos == 77, Is.True);
+                Assert.That(DonLooks.For(0).cos, Is.EqualTo(0), "Showing a look seats nobody in it.");
+                Assert.That(DonDownloads.Remembered(cache, "0123456789abcdef0123456789abcdef", 0), Is.Null, "An account that never signed in here has none.");
+
                 // Nothing remembered and nothing cached: the plain Don in the seat's colours.
                 Directory.Delete(cache, true);
                 yield return Wait(DonDownloads.FetchAsync(0, Player, site.BaseUrl, cache));
