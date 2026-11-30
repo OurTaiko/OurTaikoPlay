@@ -146,7 +146,7 @@ namespace OurTaiko.Tests
                 {
                     if (auto && time >= practiceStart)
                     {
-                        int expected = (int)(Math.Max(0, Math.Min(time, note.EndTime) - Math.Max(note.Time, practiceStart)) * 15) + 1;
+                        int expected = PlaySession.AutoLongHits(note, time, practiceStart);
                         while (!Resolved[i] && LongHits[i] < expected) HitLong(i);
                     }
                     if (time > note.EndTime) Resolved[i] = true;
