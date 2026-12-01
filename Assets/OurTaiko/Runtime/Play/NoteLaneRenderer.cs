@@ -370,7 +370,7 @@ namespace OurTaiko
                 bool alive = note.Display && NoteScroll.Appeared(note, time) && !(hideSkipped && Session.Skipped[i]) && (preview ? Session.IsPracticePreviewActive(note) : Session.IsShown(note)) && (scrollsOn || Session.Missed[i] || !Session.Resolved[i])
                     && !Struck(i);
                 bool visible = alive && InLane(pos.x, Reach(note, view, length));
-                if (mojiLayer != null) mojiEntered |= RenderMoji(i, note, pos, length, alive);
+                if (mojiLayer != null) mojiEntered |= RenderMoji(i, note, pos, length, rise, alive);
                 if (!visible)
                 {
                     if (view != null) ReleaseNote(i);
@@ -389,9 +389,7 @@ namespace OurTaiko
                     // OpenTaiko DisplayRoll turns the body and tail toward the tail; the head stays
                     // upright. Mirroring keeps a leftward roll as before; the turn adds the rise.
                     float overlap = view.Root.rect.height / 128f;
-                    float direction = length < 0 ? -1 : 1;
-                    float span = Mathf.Sqrt(length * length + rise * rise);
-                    var turn = Quaternion.Euler(0, 0, Mathf.Atan2(direction * rise, Mathf.Abs(length)) * Mathf.Rad2Deg);
+                    var turn = RollTurn(length, rise, out float direction, out float span);
                     view.Body.sizeDelta = new Vector2(span + overlap, 0);
                     view.Body.localScale = new Vector3(direction, 1, 1);
                     view.Body.localRotation = turn;
@@ -432,12 +430,21 @@ namespace OurTaiko
             return true;
         }
 
+        // A roll from its head to a tail `length` across and `rise` up the lane: the turn that lays a
+        // strip drawn rightward (mirrored by `direction` for a leftward roll) along it, and its span.
+        static Quaternion RollTurn(float length, float rise, out float direction, out float span)
+        {
+            direction = length < 0 ? -1 : 1;
+            span = Mathf.Sqrt(length * length + rise * rise);
+            return Quaternion.Euler(0, 0, Mathf.Atan2(direction * rise, Mathf.Abs(length)) * Mathf.Rad2Deg);
+        }
+
         // skip_note: a kusudama whose ball is up (hit by either seat) draws neither the note nor its text.
         bool Struck(int index) => Session.KusudamaOf(index) is Kusudama ball && ball.Hits > 0;
 
         // The text follows its note's lifetime and is culled by its own extent.
         // Returns whether a pooled view was taken for it this frame.
-        bool RenderMoji(int index, ChartNote note, Vector2 pos, float length, bool alive)
+        bool RenderMoji(int index, ChartNote note, Vector2 pos, float length, float rise, bool alive)
         {
             // skip_note: a balloon whose counter is up draws neither the note nor its text.
             // A note without text (a mine) has none to draw.
@@ -460,10 +467,16 @@ namespace OurTaiko
             view.Root.anchoredPosition = at;
             if (!roll) return entered;
             // The strip is drawn native width + length wide from the head, like t_moji_drumroll_mid's x2.
-            float width = view.Root.rect.height * view.MidAspect + length;
+            // It turns with the roll's body (a vertical SCROLL); the head text stays upright, and the
+            // tail text sits under the roll's tail, turned with the strip so the two stay joined.
+            // Along the roll the native width points the way it always did, rightward on the lane.
+            var turn = RollTurn(length, rise, out float direction, out float span);
+            float width = span + direction * view.Root.rect.height * view.MidAspect;
             view.Mid.sizeDelta = new Vector2(Mathf.Abs(width), 0);
-            view.Mid.localScale = new Vector3(width < 0 ? -1 : 1, 1, 1);
-            view.Tail.anchoredPosition = new Vector2(length, 0);
+            view.Mid.localScale = new Vector3(width < 0 ? -direction : direction, 1, 1);
+            view.Mid.localRotation = turn;
+            view.Tail.anchoredPosition = new Vector2(length, rise);
+            view.Tail.localRotation = turn;
             return entered;
         }
 

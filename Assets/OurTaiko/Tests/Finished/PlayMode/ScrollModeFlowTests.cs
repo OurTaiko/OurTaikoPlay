@@ -68,7 +68,7 @@ namespace OurTaiko.Tests
 
         // OpenTaiko DisplayRoll: a roll with a vertical SCROLL (here 0.5+0.5i, coming up from the
         // lower right) turns its body and tail toward the tail, keeps its head upright, and its
-        // text follows the head.
+        // text follows the head with its line and tail text turned parallel to the body.
         [UnityTest] public IEnumerator AVerticalRollTurnsTowardItsTail()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
@@ -104,6 +104,12 @@ namespace OurTaiko.Tests
                 Assert.That(body.sizeDelta.x, Is.EqualTo(Mathf.Sqrt(length * length + rise * rise) + root.rect.height / 128f).Within(0.01));
                 var moji = play.MojiRoot(0);
                 Assert.That(moji.anchoredPosition.y, Is.EqualTo(root.anchoredPosition.y - 123).Within(0.01), "Roll text follows its head.");
+                // The text's 連打 line and its tail stay parallel to the yellow body; its head text stays upright.
+                var mid = (RectTransform)moji.Find("Mid"); var mojiTail = (RectTransform)moji.Find("Tail");
+                Assert.That(Mathf.DeltaAngle(mid.localEulerAngles.z, angle), Is.EqualTo(0).Within(0.01));
+                Assert.That(Mathf.DeltaAngle(mojiTail.localEulerAngles.z, angle), Is.EqualTo(0).Within(0.01));
+                Assert.That(moji.Find("Head").localEulerAngles.z, Is.EqualTo(0));
+                Assert.That(mojiTail.anchoredPosition, Is.EqualTo(new Vector2(length, rise)));
             }
             finally
             {
