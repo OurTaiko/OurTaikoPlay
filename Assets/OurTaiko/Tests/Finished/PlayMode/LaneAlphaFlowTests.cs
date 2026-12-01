@@ -37,7 +37,6 @@ namespace OurTaiko.Tests
                 if (!play.IsPaused) play.TogglePause();
                 play.enabled = false; // Keep the clock still while exercising the actual scene rendering path.
                 play.pausePanel.SetActive(false);
-                if (practice) play.practiceView.panel.SetActive(false);
                 var render = typeof(PlayScene).GetMethod("RenderNotes", BindingFlags.NonPublic | BindingFlags.Instance);
                 var lane = play.firstLane;
                 var expected = new[] { lane.transform.Find("LaneBackground").gameObject, lane.branchLane.background.gameObject, lane.gogo.lane.gameObject };

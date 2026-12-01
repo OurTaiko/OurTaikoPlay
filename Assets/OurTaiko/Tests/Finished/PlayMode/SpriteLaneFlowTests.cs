@@ -34,7 +34,6 @@ namespace OurTaiko.Tests
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
-                if (practice) play.practiceView.panel.SetActive(false);
                 var canvas = play.firstLane.noteLayer.GetComponentInParent<Canvas>().rootCanvas;
                 Assert.That(canvas.renderMode, Is.EqualTo(RenderMode.ScreenSpaceCamera));
                 // No UI graphics: a practice timing label (PracticeTimingReview) is a world-space

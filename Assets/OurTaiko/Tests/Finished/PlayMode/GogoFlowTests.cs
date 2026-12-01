@@ -33,7 +33,6 @@ namespace OurTaiko.Tests
                 if (!play.IsPaused) play.TogglePause();
                 play.enabled = false; // Keep the clock still while exercising the actual scene rendering path.
                 play.pausePanel.SetActive(false);
-                if (practice) play.practiceView.panel.SetActive(false);
                 var render = typeof(PlayScene).GetMethod("RenderNotes", BindingFlags.NonPublic | BindingFlags.Instance);
                 foreach (double time in new[] { 0.5, 1.04, 1.2, 1.6, 3.0, 1.04, 0.5 })
                 {

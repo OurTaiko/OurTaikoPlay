@@ -30,7 +30,7 @@ namespace OurTaiko
         public TMP_Text title, subtitle, resultText;
         public GameObject pausePanel, resultPanel;
         public PauseMenuView pauseMenu;
-        public Button pauseButton, restartButton, backButton, resumeButton, resultRestart, resultBack;
+        public Button pauseButton, resultRestart, resultBack;
         public AudioClip danFailed, fusumaClose, fusumaOpen;
         [Tooltip("anim/dani_between (Nijiiro): the doors' and the title's clip.")]
         public TextAsset betweenTimeline;
@@ -110,9 +110,11 @@ namespace OurTaiko
             judgeWindows = playSettings.CustomJudgeWindows;
             InputManager.DrumDelay = Math.Min(Math.Max(0, playSettings.inputDelayMs), PlaySettings.InputDelayMaxMs) / 1000.0;
             pauseButton.onClick.AddListener(TogglePause);
-            resumeButton.onClick.AddListener(Resume);
-            restartButton.onClick.AddListener(Restart);
-            backButton.onClick.AddListener(Back);
+            pauseMenu.resume.onClick.AddListener(Resume);
+            pauseMenu.restart.onClick.AddListener(Restart);
+            pauseMenu.back.onClick.AddListener(Back);
+            // Back leaves for the course select, not the song select.
+            pauseMenu.LabelBack("Common", "back");
             resultRestart.onClick.AddListener(Restart);
             resultBack.onClick.AddListener(Back);
             pausePanel.SetActive(false); resultPanel.SetActive(false);
@@ -169,6 +171,7 @@ namespace OurTaiko
             don = Lane.Don; ka = Lane.Ka;
             displayInfo = song.ReadDisplayInfo();
             title.text = displayInfo.Title;
+            pauseMenu.ShowSong(displayInfo.Title);
             subtitle.text = displayInfo.Subtitle;
             music.StopAudio();
             var audio = Run.TakeAudio(index);
@@ -487,7 +490,7 @@ namespace OurTaiko
         {
             if (IsFinished || Session == null || !songClock.Started || switcher.IsInputBlocked || closingPauseMenu) return;
             // The pause key chooses Resume like the menu's own button, so it sounds the same don.
-            if (IsPaused) { resumeButton.onClick.Invoke(); return; }
+            if (IsPaused) { pauseMenu.resume.onClick.Invoke(); return; }
             songClock.Pause();
             IsPaused = true;
             pausedAt = GameTimeline.FrameTime;

@@ -88,13 +88,12 @@ namespace OurTaiko.Tests
                 Assert.That(movie.HasMovie, Is.True);
                 yield return Wait(() => play.Practice?.Progress != null && play.IsPaused && movie.player.IsPrepared);
                 // Measure 3 starts at 4 s (BPM 120): 3 s into the movie, followed while paused.
-                play.Practice.Move(1); play.Practice.Move(1);
+                play.Practice.MoveMeasure(1); play.Practice.MoveMeasure(1);
                 yield return Wait(() => !movie.player.IsSeeking && System.Math.Abs(movie.player.Position - (play.SongTime - 1)) < .05);
                 Assert.That(movie.player.IsPlaying, Is.False);
                 Assert.That(movie.IsShowing, Is.True);
-                // The measure, then the speed (kept at 1): practice plays from just before the measure.
-                play.Practice.Confirm(); yield return null;
-                play.Practice.Confirm();
+                // The speed is kept at 1: practice plays from just before the measure.
+                play.Practice.StartAttempt();
                 yield return Wait(() => !play.IsPaused);
                 yield return new WaitForSecondsRealtime(1.5f);
                 Assert.That(movie.player.IsPlaying, Is.True);

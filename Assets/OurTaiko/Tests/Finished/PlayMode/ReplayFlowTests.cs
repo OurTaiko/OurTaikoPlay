@@ -55,14 +55,12 @@ namespace OurTaiko.Tests
             Assert.That(play.Practice, Is.InstanceOf<ReplayMode>());
             Assert.That(play.Session.Chart.Notes.Select(n => n.IsKa), Is.EqualTo(notes.Select(n => !n.IsKa)), "The record's options rebuilt the chart.");
             Assert.That(play.Session.ForcedBranch, Is.Null);
-            Assert.That(play.Practice.Stage, Is.EqualTo(PracticeStage.Measure));
+            Assert.That(play.pauseMenu.routes[0].gameObject.activeInHierarchy, Is.False, "A replay takes the play's routes: no route row.");
             Assert.That(play.drumPad == null || !play.drumPad.gameObject.activeSelf, Is.True, "Nobody plays a replay.");
 
             PlaySession ended = null;
             play.Practice.AttemptStopped += attempt => ended = attempt;
-            play.Practice.Confirm(); yield return null; yield return null;
-            Assert.That(play.Practice.ChoosingSpeed, Is.True);
-            play.Practice.Confirm();
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             int sounds = play.DrumSounds;
             yield return Waits.Until(() => ended != null, seconds: 40);
@@ -72,11 +70,10 @@ namespace OurTaiko.Tests
             Assert.That(play.DrumSounds - sounds, Is.EqualTo(15), "One drum sound a recorded press.");
 
             // Back at the first measure, paused. The third measure opens with the measures before it judged.
-            yield return Waits.Until(() => play.IsPaused && play.Practice.Stage == PracticeStage.Measure);
+            yield return Waits.Until(() => play.IsPaused && play.pausePanel.activeSelf);
             yield return null;
-            play.Practice.Move(1); yield return null; play.Practice.Move(1); yield return null;
-            play.Practice.Confirm(); yield return null; yield return null;
-            play.Practice.Confirm();
+            play.Practice.MoveMeasure(1); yield return null; play.Practice.MoveMeasure(1); yield return null;
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             // Playback starts in the lead-in before that measure, with what the play had there.
             Assert.That(play.Session.Good, Is.InRange(1, 7));

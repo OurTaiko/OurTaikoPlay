@@ -39,34 +39,6 @@ MonoBehaviour:
     m_Key: pause.backToSelect
     m_Metadata:
       m_Items: []
-  - m_Id: 133160966
-    m_Key: pause.hint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160967
-    m_Key: practice.branch.heading
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160968
-    m_Key: practice.branch.hint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160969
-    m_Key: practice.speed.heading
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160970
-    m_Key: practice.speed.hint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160971
-    m_Key: practice.measure.heading
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160972
-    m_Key: practice.measure.hint
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160973
     m_Key: practice.branch.normal
     m_Metadata:
@@ -77,10 +49,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 133160975
     m_Key: practice.branch.master
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160976
-    m_Key: practice.confirm
     m_Metadata:
       m_Items: []
   - m_Id: 133160977
@@ -185,6 +153,70 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1290220925345797
     m_Key: ghostResult.draw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829423161344
+    m_Key: pause.section.play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549952
+    m_Key: pause.hint.move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549953
+    m_Key: pause.hint.select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549954
+    m_Key: pause.hint.adjust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549955
+    m_Key: pause.hint.change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549956
+    m_Key: pause.hint.keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549957
+    m_Key: pause.hint.revert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549958
+    m_Key: pause.hint.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549959
+    m_Key: practice.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549960
+    m_Key: practice.section.setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549961
+    m_Key: practice.measure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549962
+    m_Key: practice.speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549963
+    m_Key: practice.branch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549964
+    m_Key: practice.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549965
+    m_Key: practice.start.detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549966
+    m_Key: practice.hint.start
     m_Metadata:
       m_Items: []
   m_Metadata:

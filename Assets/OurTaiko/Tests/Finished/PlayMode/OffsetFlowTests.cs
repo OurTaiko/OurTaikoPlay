@@ -101,13 +101,12 @@ namespace OurTaiko.Tests
                 {
                     Assert.That(play.BarRoot(0).anchoredPosition.x, Is.EqualTo(120).Within(.1));
                     Assert.That(play.SongTime, Is.EqualTo(a / 1000.0).Within(1e-6), "B must not move the bar cursor or audio seek.");
-                    play.Practice.Move(1); yield return new WaitForSecondsRealtime(.25f);
+                    play.Practice.MoveMeasure(1); yield return new WaitForSecondsRealtime(.25f);
                     Assert.That(play.BarRoot(1).anchoredPosition.x, Is.EqualTo(120).Within(.1));
                     Assert.That(play.SongTime, Is.EqualTo(2 + a / 1000.0).Within(1e-6));
-                    play.Practice.Move(-1); yield return new WaitForSecondsRealtime(.25f);
-                    play.Practice.Confirm(); yield return null;
-                    play.Practice.Move(-1); play.Practice.Move(-1);
-                    play.Practice.Confirm(); yield return null;
+                    play.Practice.MoveMeasure(-1); yield return new WaitForSecondsRealtime(.25f);
+                    play.Practice.StepSpeed(-1); play.Practice.StepSpeed(-1);
+                    yield return TestPlay.StartPracticeAttempt(play);
                     Assert.That(play.Practice.Progress.Speed, Is.EqualTo(.8));
                 }
                 // A and B are real milliseconds: in chart time they shrink with the practice speed.

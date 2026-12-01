@@ -1,43 +1,121 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using V = OurTaiko.SettingsOverlayView;
 
 namespace OurTaiko
 {
-    // A modal menu: only its own buttons and logical keyboard inputs are active while shown.
+    // A setup row's value between its two arrows.
+    public sealed class PauseStepper
+    {
+        public Button previous, next;
+        public TMP_Text value;
+    }
+
+    // The pause menu: a drawer that slides in from the left over the HUD column and is as wide as it,
+    // so the lane, the judge circle and the soul gauge stay in view. It is drawn in code with the
+    // settings overlay's shapes, colours and focus ring. A modal menu: only its own buttons and
+    // logical keyboard inputs are active while shown.
+    //
+    // Rows from the top: in practice the setup rows (measure, speed and, for a chart with branches,
+    // the route), then the actions Resume, Restart, the mode switch and, at the bottom, Back. Practice
+    // names its Resume "Start Practice": it is what leaves the menu for the play there.
+    //
+    // Ka moves the focus and don chooses. On a setup row don starts adjusting (the ring turns amber):
+    // ka changes the value, don keeps it and goes on to the next row (adjusting it too, if it is a
+    // setup row; after the last of them comes Resume), the pause key puts the old value back.
+    // The arrow keys change a setup row's value directly and move the focus on the other rows.
     public sealed class PauseMenuView : MonoBehaviour
     {
+        // Closing takes this long before the play goes on, so the player has time to get ready.
         public const float FadeDuration = 0.5f;
+        // Opening, and the drawer's slide either way.
+        public const float OpenDuration = 0.18f;
+        // The HUD column's width in the 1920x1080 stage.
+        public const float Width = 498;
+        // The band practice leaves unshaded: the soul gauge, the lane and the practice strip under it.
+        const float BandTop = 240, BandBottom = 588;
+        const float HeaderHeight = 108, FooterHeight = 90, Pad = 30, RowGap = 12, SectionHeight = 34;
+
         public CanvasGroup group;
-        // Resume, Restart, the mode switch and Back, in the prefab's order; `modeSwitch` is the third.
-        public Button[] buttons;
-        public Button modeSwitch;
         // The menu sounds every other menu uses: ka when the selection moves, don when an action is taken.
         public AudioClip don, ka;
+
+        // The actions, in drawn order; `buttons` is all four.
+        public Button resume => Built.resumeRow.Button;
+        public Button restart => Built.restartRow.Button;
+        public Button modeSwitch => Built.modeRow.Button;
+        public Button back => Built.backRow.Button;
+        public Button[] buttons => Built.actionButtons;
+        // Practice's setup rows.
+        public PauseStepper measure => Built.measureStepper;
+        public PauseStepper speed => Built.speedStepper;
+        public Button[] routes => Built.routeButtons;
+
+        // The focused row among the rows shown, from the top.
         public int SelectedIndex { get; private set; }
         public bool IsClosing { get; private set; }
+        // A setup row is being changed by ka.
+        public bool Adjusting { get; private set; }
+        // Adjusting began on the focused row (its owner notes the values) / was given up (it puts them back).
+        public event Action AdjustBegan, AdjustCancelled;
+
         // The menu's sounds live on their own scene object: Hide deactivates this panel, which would cut a
         // don still ringing (AudioBus.OnDisable stops everything), and the scene's hitAudio stays silent under pause.
-        // Made on first use: the practice panel sounds these before this inactive panel receives Awake.
+        // Made on first use: the scene may sound these before this inactive panel receives Awake.
         public AudioSource Sfx => sfx != null ? sfx : sfx = NewSfx();
         AudioSource sfx;
-        Coroutine opening;
+
+        sealed class Row
+        {
+            public RectTransform Root;
+            public Image Box;
+            // An action row's own button; null on a setup row.
+            public Button Button;
+            public TextMeshProUGUI Label, Detail;
+            // A setup row's change by one step.
+            public Action<int> Step;
+            public float Height;
+            public Color Rest;
+            public bool Shown = true;
+            public bool Enabled => Button == null || Button.interactable;
+        }
+
+        bool built, practice, routeShown;
         // Whether the mode switch leads back to a normal play (it is offered in practice).
         bool switchesToNormal;
+        int shownRoute = -1;
+        float slide, bumpAt = -10, bumpDirection;
+        bool ringPlaced;
+        Rect ringRect;
+        Coroutine opening;
+        RectTransform drawer, ring, glow, footer;
+        Image shadeAbove, shadeBelow, ringImage, glowImage;
+        TextMeshProUGUI heading, songLabel, setupTitle, playTitle, moveHint, donHint, backHint;
+        RectTransform moveIcon, donIcon, backIcon;
+        Row measureRow, speedRow, routeRow, resumeRow, restartRow, modeRow, backRow;
+        PauseStepper measureStepper, speedStepper;
+        Button[] actionButtons, routeButtons;
+        TextMeshProUGUI[] routeLabels;
+        readonly List<Row> rows = new List<Row>();
+        readonly List<Row> shown = new List<Row>();
+        string song = "";
+        // Where Back leads, as its label says: the song select, unless the scene names another place.
+        (string table, string key) backLabel = ("Play", "pause.backToSelect");
 
-        // The selection moved / an action was chosen; the practice panel shares them.
+        PauseMenuView Built { get { if (!built) Build(); return this; } }
+
+        static string T(string key) => L10n.Get("Play", key);
+        static Color Alpha(Color color, float alpha) { color.a = alpha; return color; }
+
+        // The selection moved / an action was chosen.
         public void PlayMove() => Sfx.PlayAudioOneShot(ka);
         public void PlayConfirm() => Sfx.PlayAudioOneShot(don);
-
-        void Awake()
-        {
-            if (sfx == null) sfx = NewSfx();
-            // Keyboard/drum confirmation invokes onClick too, so every way of choosing an action sounds once.
-            foreach (var button in buttons) button.onClick.AddListener(PlayConfirm);
-        }
 
         AudioSource NewSfx()
         {
@@ -48,29 +126,349 @@ namespace OurTaiko
             return source;
         }
 
+        void Awake()
+        {
+            if (!built) Build();
+            if (sfx == null) sfx = NewSfx();
+        }
+
         void OnDestroy()
         {
             if (sfx != null) Destroy(sfx.gameObject);
         }
 
-        // The play scene offers the switch to the other single-player mode; the button stays greyed where
-        // it is not offered (段位道場, two players, a practice chart missing #E/#M).
-        public void OfferModeSwitch(bool practice)
+        // -- Building ---------------------------------------------------------------------------
+
+        void Build()
         {
-            switchesToNormal = practice;
-            ShowModeSwitchLabel();
-            modeSwitch.interactable = true;
+            built = true;
+            var root = (RectTransform)transform;
+            // Everything under the menu is out of reach, the unshaded lane too.
+            var blocker = SkinUi.Image("Blocker", root, null, 0, 0);
+            blocker.color = Color.clear;
+            blocker.raycastTarget = true;
+            V.Stretch(blocker.rectTransform, 0, 0, 0, 0);
+
+            var viewport = V.Node(PlayfieldMask.ViewportName, root);
+            viewport.anchorMin = viewport.anchorMax = viewport.pivot = new Vector2(0.5f, 0.5f);
+            viewport.sizeDelta = new Vector2(1920, 1080);
+            // The project blends in linear space, where a dark layer hides less than its alpha suggests.
+            var shadeColor = new Color(0.027f, 0.047f, 0.094f, 0.8f);
+            shadeAbove = SkinUi.Image("ShadeAbove", viewport, null, 0, 0);
+            shadeBelow = SkinUi.Image("ShadeBelow", viewport, null, 0, 0);
+            shadeAbove.color = shadeBelow.color = shadeColor;
+
+            drawer = V.Node("Drawer", viewport);
+            drawer.anchorMin = Vector2.zero; drawer.anchorMax = new Vector2(0, 1); drawer.pivot = new Vector2(0, 0.5f);
+            drawer.sizeDelta = new Vector2(Width, 0);
+            // Only the right corners are round: the box runs on past the stage's left edge. It is
+            // opaque, as the HUD it covers would otherwise show through its rows.
+            var box = SettingsShapes.Box("Box", drawer, new Color(0.051f, 0.078f, 0.141f, 1), 36);
+            V.Stretch(box.rectTransform, -36, 0, 0, 0);
+            box.raycastTarget = true;
+
+            heading = V.Label("Title", drawer, "", 40, V.Ink, TextAlignmentOptions.MidlineLeft);
+            V.Top(heading.rectTransform, 36, 16, -36, 52);
+            songLabel = V.Label("Song", drawer, "", 22, V.Muted, TextAlignmentOptions.MidlineLeft);
+            V.Top(songLabel.rectTransform, 36, 66, -36, 30);
+            songLabel.overflowMode = TextOverflowModes.Ellipsis;
+            Line("HeaderLine", drawer, HeaderHeight - 2);
+
+            setupTitle = Section("Setup");
+            measureRow = AddRow("Measure", 96);
+            measureStepper = AddStepper(measureRow);
+            speedRow = AddRow("Speed", 96);
+            speedStepper = AddStepper(speedRow);
+            routeRow = AddRow("Route", 96);
+            AddRoutes(routeRow);
+            playTitle = Section("Play");
+            resumeRow = AddAction("Resume");
+            resumeRow.Detail = V.Label("Detail", resumeRow.Root, "", 22, V.Muted, TextAlignmentOptions.MidlineLeft);
+            resumeRow.Detail.overflowMode = TextOverflowModes.Ellipsis;
+            restartRow = AddAction("Restart");
+            modeRow = AddAction("ModeSwitch");
+            // Greyed until the play scene offers it.
+            modeRow.Button.interactable = false;
+            backRow = AddAction("Back");
+            backRow.Rest = Color.clear;
+            backRow.Label.color = V.Muted;
+            actionButtons = new[] { resumeRow.Button, restartRow.Button, modeRow.Button, backRow.Button };
+
+            BuildFooter();
+            glow = SettingsShapes.Box("FocusGlow", drawer, Alpha(V.Cyan, 0.25f), 30, true).rectTransform;
+            glowImage = glow.GetComponent<Image>();
+            ring = SettingsShapes.Box("Focus", drawer, V.Cyan, 30, true).rectTransform;
+            ringImage = ring.GetComponent<Image>();
+            foreach (var r in new[] { ring, glow }) r.anchorMin = r.anchorMax = new Vector2(0, 0.5f);
+
+            foreach (var child in GetComponentsInChildren<Transform>(true)) child.gameObject.layer = gameObject.layer;
+            Relabel();
+            Layout();
+            SetSlide(0);
         }
 
-        // Set in code, not by a LocalizedText: enabling the panel would put back the prefab's label.
-        void ShowModeSwitchLabel()
+        static void Line(string name, Transform parent, float top)
         {
-            var label = modeSwitch != null ? modeSwitch.GetComponentInChildren<TMP_Text>(true) : null;
-            if (label != null) label.text = L10n.Get("Play", switchesToNormal ? "pause.switchToNormal" : "pause.switchToPractice");
+            var line = SkinUi.Image(name, parent, null, 0, 0);
+            line.color = new Color(1, 1, 1, 0.07f);
+            V.Top(line.rectTransform, 0, top, 0, 2);
         }
+
+        TextMeshProUGUI Section(string name)
+        {
+            var title = V.Label("Section " + name, drawer, "", 22, V.Section, TextAlignmentOptions.MidlineLeft);
+            title.fontStyle = FontStyles.UpperCase;
+            title.characterSpacing = 6;
+            return title;
+        }
+
+        Row AddRow(string name, float height)
+        {
+            var box = SettingsShapes.Box(name, drawer, V.RowColor, 24);
+            box.raycastTarget = true;
+            var row = new Row { Root = box.rectTransform, Box = box, Height = height, Rest = V.RowColor };
+            row.Label = V.Label("Label", box.transform, "", 34, V.Ink, TextAlignmentOptions.MidlineLeft);
+            // A long word in a narrow row is drawn smaller, never cut.
+            row.Label.enableAutoSizing = true;
+            row.Label.fontSizeMin = 18; row.Label.fontSizeMax = 34;
+            V.Stretch(row.Label.rectTransform, Pad, 0, 16, 0);
+            rows.Add(row);
+            return row;
+        }
+
+        Row AddAction(string name)
+        {
+            var row = AddRow(name, 102);
+            row.Button = MakeButton(row.Box);
+            // Keyboard and drum confirmation invoke onClick too, so every way of choosing an action sounds once.
+            row.Button.onClick.AddListener(PlayConfirm);
+            return row;
+        }
+
+        // InputManager owns navigation, so uGUI must not move a selection of its own.
+        static Button MakeButton(Image target)
+        {
+            var button = target.gameObject.AddComponent<Button>();
+            button.targetGraphic = target;
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            return button;
+        }
+
+        const float Arrow = 64, ValueWidth = 150, Inner = 6, Edge = 16;
+
+        PauseStepper AddStepper(Row row)
+        {
+            var stepper = new PauseStepper
+            {
+                next = ArrowButton(row, "Next", "›", Edge, 1),
+                previous = ArrowButton(row, "Previous", "‹", Edge + Arrow + Inner + ValueWidth + Inner, -1),
+            };
+            var value = V.Label("Value", row.Root, "", 32, V.Ink, TextAlignmentOptions.Center);
+            Right(value.rectTransform, Edge + Arrow + Inner, ValueWidth, Arrow);
+            value.enableAutoSizing = true;
+            value.fontSizeMin = 18; value.fontSizeMax = 32;
+            stepper.value = value;
+            V.Stretch(row.Label.rectTransform, Pad, 0, Edge + Arrow * 2 + Inner * 2 + ValueWidth + 10, 0);
+            return stepper;
+        }
+
+        Button ArrowButton(Row row, string name, string glyph, float right, int direction)
+        {
+            var box = SettingsShapes.Box(name, row.Root, V.Button, 16);
+            box.raycastTarget = true;
+            Right(box.rectTransform, right, Arrow, Arrow);
+            var text = V.Label("Glyph", box.transform, glyph, 44, V.Ink, TextAlignmentOptions.Center);
+            V.Stretch(text.rectTransform, 0, 0, 0, 0);
+            var button = MakeButton(box);
+            button.onClick.AddListener(() => Tap(row, direction));
+            return button;
+        }
+
+        const float RouteWidth = 88, RouteHeight = 56, RouteGap = 4;
+
+        void AddRoutes(Row row)
+        {
+            float width = RouteWidth * 3 + RouteGap * 2 + Inner * 2;
+            var groove = SettingsShapes.Box("Routes", row.Root, V.Groove, 18);
+            Right(groove.rectTransform, Edge, width, RouteHeight + Inner * 2);
+            routeButtons = new Button[3];
+            routeLabels = new TextMeshProUGUI[3];
+            for (int i = 0; i < 3; i++)
+            {
+                int route = i;
+                var box = SettingsShapes.Box("Route" + i, groove.transform, Color.clear, 12);
+                box.raycastTarget = true;
+                box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0, 0.5f);
+                box.rectTransform.sizeDelta = new Vector2(RouteWidth, RouteHeight);
+                box.rectTransform.anchoredPosition = new Vector2(Inner + i * (RouteWidth + RouteGap), 0);
+                routeLabels[i] = V.Label("Text", box.transform, "", 24, V.Muted, TextAlignmentOptions.Center);
+                routeLabels[i].enableAutoSizing = true;
+                routeLabels[i].fontSizeMin = 14; routeLabels[i].fontSizeMax = 24;
+                V.Stretch(routeLabels[i].rectTransform, 4, 0, 4, 0);
+                routeButtons[i] = MakeButton(box);
+                routeButtons[i].onClick.AddListener(() => Tap(row, route - shownRoute));
+            }
+            V.Stretch(row.Label.rectTransform, Pad, 0, Edge + width + 10, 0);
+        }
+
+        // A box `width` wide whose right edge is `right` from its parent's, centred vertically.
+        static void Right(RectTransform rect, float right, float width, float height)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, 0.5f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(-right, 0);
+        }
+
+        void BuildFooter()
+        {
+            footer = V.Node("Footer", drawer);
+            footer.anchorMin = Vector2.zero; footer.anchorMax = new Vector2(1, 0); footer.pivot = new Vector2(0.5f, 0);
+            footer.sizeDelta = new Vector2(0, FooterHeight);
+            var line = SkinUi.Image("FooterLine", footer, null, 0, 0);
+            line.color = new Color(1, 1, 1, 0.07f);
+            V.Top(line.rectTransform, 0, 0, 0, 2);
+            moveIcon = SettingsShapes.Dot("Ka", footer, V.Cyan, 28, ring: true).rectTransform;
+            donIcon = SettingsShapes.Dot("Don", footer, V.Don, 28).rectTransform;
+            var cap = SettingsShapes.Box("Key Esc", footer, V.Ink, 10);
+            var capText = V.Label("Text", cap.transform, "Esc", 19, V.Dark, TextAlignmentOptions.Center);
+            cap.rectTransform.sizeDelta = new Vector2(Mathf.Max(48, capText.GetPreferredValues("Esc").x + 22), 38);
+            V.Stretch(capText.rectTransform, 0, 0, 0, 0);
+            backIcon = cap.rectTransform;
+            moveHint = V.Label("Hint Move", footer, "", 22, V.Ink, TextAlignmentOptions.MidlineLeft);
+            donHint = V.Label("Hint Don", footer, "", 22, V.Ink, TextAlignmentOptions.MidlineLeft);
+            backHint = V.Label("Hint Back", footer, "", 22, V.Ink, TextAlignmentOptions.MidlineLeft);
+            // Phones and tablets are touched; their drums are on screen.
+            footer.gameObject.SetActive(!Application.isMobilePlatform);
+        }
+
+        // -- What the play scene sets -----------------------------------------------------------
+
+        // The song under the menu's title.
+        public void ShowSong(string title)
+        {
+            song = title ?? "";
+            if (built) songLabel.text = song;
+        }
+
+        // Back's label where it does not lead to the song select (段位道場: the course select).
+        public void LabelBack(string table, string key)
+        {
+            backLabel = (table, key);
+            if (built) Relabel();
+        }
+
+        // The play scene offers the switch to the other single-player mode; the row stays greyed where
+        // it is not offered (段位道場, two players, a practice chart missing #E/#M).
+        public void OfferModeSwitch(bool fromPractice)
+        {
+            switchesToNormal = fromPractice;
+            modeSwitch.interactable = true;
+            Relabel();
+        }
+
+        // Practice: the setup rows above the actions, each changed through its callback, and Resume as
+        // "Start Practice". The menu opens adjusting the measure. The lane band stays unshaded, as
+        // moving the measure previews it.
+        public void UsePractice(bool route, Action<int> stepMeasure, Action<int> stepSpeed, Action<int> stepRoute)
+        {
+            if (!built) Build();
+            practice = true;
+            routeShown = route;
+            measureRow.Step = stepMeasure;
+            speedRow.Step = stepSpeed;
+            routeRow.Step = stepRoute;
+            Relabel();
+            Layout();
+        }
+
+        // Practice's values: the measure and speed as written, the route 0-2, and the line under Start.
+        public void ShowPractice(string measureText, string speedText, int route, string detail)
+        {
+            measureStepper.value.text = measureText;
+            speedStepper.value.text = speedText;
+            resumeRow.Detail.text = detail;
+            if (route == shownRoute) return;
+            shownRoute = route;
+            for (int i = 0; i < 3; i++)
+            {
+                routeButtons[i].targetGraphic.color = i == route ? V.Cyan : Color.clear;
+                V.Recolor(routeLabels[i], i == route ? V.Dark : V.Muted);
+            }
+        }
+
+        // Set in code, not by LocalizedText components: the drawer is built at run time.
+        void Relabel()
+        {
+            heading.text = T(practice ? "practice.title" : "pause.title");
+            songLabel.text = song;
+            setupTitle.text = T("practice.section.setup");
+            playTitle.text = T("pause.section.play");
+            measureRow.Label.text = T("practice.measure");
+            speedRow.Label.text = T("practice.speed");
+            routeRow.Label.text = T("practice.branch");
+            routeLabels[0].text = T("practice.branch.normal");
+            routeLabels[1].text = T("practice.branch.expert");
+            routeLabels[2].text = T("practice.branch.master");
+            resumeRow.Label.text = T(practice ? "practice.start" : "pause.resume");
+            restartRow.Label.text = T("pause.restart");
+            modeRow.Label.text = T(switchesToNormal ? "pause.switchToNormal" : "pause.switchToPractice");
+            backRow.Label.text = L10n.Get(backLabel.table, backLabel.key);
+        }
+
+        // Stacks the rows this play shows from under the header; Back sits above the footer.
+        void Layout()
+        {
+            measureRow.Shown = speedRow.Shown = practice;
+            routeRow.Shown = practice && routeShown;
+            setupTitle.gameObject.SetActive(practice);
+            // Practice's seven rows share the height the four actions have alone.
+            resumeRow.Height = practice ? 96 : 102;
+            restartRow.Height = modeRow.Height = backRow.Height = practice ? 84 : 102;
+            resumeRow.Detail.gameObject.SetActive(practice);
+            if (practice)
+            {
+                V.Stretch(resumeRow.Label.rectTransform, Pad, 10, 16, 40);
+                V.Stretch(resumeRow.Detail.rectTransform, Pad, 54, 16, 10);
+            }
+            else V.Stretch(resumeRow.Label.rectTransform, Pad, 0, 16, 0);
+
+            shown.Clear();
+            float y = HeaderHeight + 24;
+            if (practice)
+            {
+                V.Top(setupTitle.rectTransform, Pad + 12, y, -Pad, SectionHeight);
+                y += SectionHeight + RowGap;
+            }
+            // Outside practice the setup rows are not shown, so Place only hides them.
+            foreach (var row in new[] { measureRow, speedRow, routeRow }) Place(row, ref y);
+            if (practice) y += 22;
+            V.Top(playTitle.rectTransform, Pad + 12, y, -Pad, SectionHeight);
+            y += SectionHeight + RowGap;
+            foreach (var row in new[] { resumeRow, restartRow, modeRow }) Place(row, ref y);
+            float bottom = 1080 - FooterHeight - Pad - backRow.Height;
+            Place(backRow, ref bottom);
+
+            // The whole stage is shaded, or all of it but the lane band.
+            V.Stretch(shadeAbove.rectTransform, 0, 0, 0, practice ? 1080 - BandTop : 0);
+            V.Stretch(shadeBelow.rectTransform, 0, BandBottom, 0, 0);
+            shadeBelow.gameObject.SetActive(practice);
+        }
+
+        void Place(Row row, ref float y)
+        {
+            row.Root.gameObject.SetActive(row.Shown);
+            if (!row.Shown) return;
+            V.Top(row.Root, Pad, y, -Pad, row.Height);
+            y += row.Height + RowGap;
+            shown.Add(row);
+        }
+
+        // -- Showing ----------------------------------------------------------------------------
 
         public void Show()
         {
+            if (!built) Build();
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             IsClosing = false;
@@ -80,38 +478,63 @@ namespace OurTaiko
             // Navigation and submit are handled once through InputManager; the UI input module
             // remains responsible for mouse/touch clicks, without a second keyboard submit.
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-            ShowModeSwitchLabel();
-            // A button that cannot be chosen keeps its place in the list and shows greyed with its label.
-            foreach (var button in buttons) button.GetComponentInChildren<TMP_Text>(true).alpha = button.interactable ? 1 : .5f;
-            Select(0);
-            opening = StartCoroutine(Fade(1));
+            Relabel();
+            Layout();
+            // A row that cannot be chosen keeps its place in the list and shows greyed with its label.
+            foreach (var row in rows) row.Label.alpha = row.Enabled ? 1 : .5f;
+            FocusFirst();
+            if (opening != null) StopCoroutine(opening);
+            opening = StartCoroutine(Animate(1, OpenDuration));
         }
 
-        public IEnumerator Hide()
+        // Where the menu opens: on Resume, or in practice adjusting the measure.
+        public void FocusFirst()
+        {
+            ringPlaced = false;
+            Adjusting = false;
+            Select(shown.IndexOf(practice ? measureRow : resumeRow));
+            if (practice) BeginAdjust();
+        }
+
+        // The drawer slides away at once; the shade takes `seconds` to lift.
+        public IEnumerator Hide(float seconds = FadeDuration)
         {
             if (opening != null) { StopCoroutine(opening); opening = null; }
             IsClosing = true;
+            Adjusting = false;
             group.interactable = false;
             // Keep the blocker until the last frame of the fade, including transparent areas.
             group.blocksRaycasts = true;
-            yield return Fade(0);
+            yield return Animate(0, seconds);
             group.blocksRaycasts = false;
             gameObject.SetActive(false);
             IsClosing = false;
         }
 
-        IEnumerator Fade(float target)
+        IEnumerator Animate(float target, float seconds)
         {
-            float from = group.alpha;
+            float alphaFrom = group.alpha, slideFrom = slide;
             double began = GameTimeline.FrameTime;
-            while (GameTimeline.FrameTime - began < FadeDuration)
+            while (true)
             {
-                group.alpha = Mathf.Lerp(from, target,
-                    (float)((GameTimeline.FrameTime - began) / FadeDuration));
+                float elapsed = (float)(GameTimeline.FrameTime - began);
+                if (elapsed >= seconds && elapsed >= OpenDuration) break;
+                group.alpha = Mathf.Lerp(alphaFrom, target, Mathf.Clamp01(elapsed / seconds));
+                SetSlide(Mathf.Lerp(slideFrom, target, Mathf.Clamp01(elapsed / OpenDuration)));
                 yield return null;
             }
             group.alpha = target;
+            SetSlide(target);
         }
+
+        // 0: out of sight past the left edge; 1: in place.
+        void SetSlide(float open)
+        {
+            slide = open;
+            drawer.anchoredPosition = new Vector2(-(Width + 36) * (1 - (float)SkinUi.CubicOut(open)), 0);
+        }
+
+        // -- Input ------------------------------------------------------------------------------
 
         public void HandleInput()
         {
@@ -121,35 +544,164 @@ namespace OurTaiko
             {
                 switch (press.Key)
                 {
-                    case InputKey.MenuUp:
-                    case InputKey.MenuLeft:
-                    case InputKey.LeftKa:
-                        Select((SelectedIndex + buttons.Length - 1) % buttons.Length, true);
-                        return;
-                    case InputKey.MenuDown:
-                    case InputKey.MenuRight:
-                    case InputKey.RightKa:
-                        Select((SelectedIndex + 1) % buttons.Length, true);
-                        return;
+                    case InputKey.LeftKa: Ka(-1); return;
+                    case InputKey.RightKa: Ka(1); return;
+                    case InputKey.MenuUp: Adjusting = false; Move(-1); return;
+                    case InputKey.MenuDown: Adjusting = false; Move(1); return;
+                    case InputKey.MenuLeft: Side(-1); return;
+                    case InputKey.MenuRight: Side(1); return;
                     case InputKey.Confirm:
                     case InputKey.LeftDon:
                     case InputKey.RightDon:
-                        if (buttons[SelectedIndex].IsInteractable()) buttons[SelectedIndex].onClick.Invoke();
+                        Confirm();
                         return;
                 }
             }
         }
 
-        void Select(int index, bool playSound = false)
+        Row Focused => SelectedIndex >= 0 && SelectedIndex < shown.Count ? shown[SelectedIndex] : null;
+
+        void Ka(int direction)
         {
-            bool moved = SelectedIndex != index;
-            SelectedIndex = index;
-            for (int i = 0; i < buttons.Length; i++)
+            if (Adjusting) Focused.Step(direction);
+            else Move(direction);
+        }
+
+        // The arrow keys change a setup row's value where it stands.
+        void Side(int direction)
+        {
+            if (Focused?.Step != null) Focused.Step(direction);
+            else Move(direction);
+        }
+
+        void Confirm()
+        {
+            var row = Focused;
+            if (row == null) return;
+            if (row.Step == null)
             {
-                var selection = buttons[i].transform.Find("Selection");
-                if (selection != null) selection.gameObject.SetActive(i == index);
+                if (row.Enabled) row.Button.onClick.Invoke();
+                return;
             }
-            if (playSound && moved) PlayMove();
+            PlayConfirm();
+            if (!Adjusting) { BeginAdjust(); return; }
+            // The value is kept, and the next row follows: the next value to set, or after the last
+            // of them the action that starts the play.
+            Adjusting = false;
+            Select(SelectedIndex + 1);
+            if (Focused.Step != null) BeginAdjust();
+        }
+
+        void BeginAdjust()
+        {
+            Adjusting = true;
+            AdjustBegan?.Invoke();
+        }
+
+        // The pause key on a row being adjusted puts its old value back instead of leaving the menu.
+        public bool CancelAdjust()
+        {
+            if (!Adjusting || IsClosing) return false;
+            Adjusting = false;
+            PlayMove();
+            AdjustCancelled?.Invoke();
+            return true;
+        }
+
+        // A tap on a setup row's arrow or route: the row takes the focus and changes at once.
+        void Tap(Row row, int direction)
+        {
+            if (IsClosing || !group.interactable || row.Step == null || direction == 0) return;
+            Adjusting = false;
+            Select(shown.IndexOf(row));
+            row.Step(direction);
+        }
+
+        // To the next row that can be chosen; the list stops at either end, where the ring bumps.
+        void Move(int direction)
+        {
+            int next = SelectedIndex + direction;
+            while (next >= 0 && next < shown.Count && !shown[next].Enabled) next += direction;
+            if (next < 0 || next >= shown.Count)
+            {
+                bumpAt = Time.unscaledTime;
+                bumpDirection = direction;
+                return;
+            }
+            Select(next);
+            PlayMove();
+        }
+
+        void Select(int index)
+        {
+            SelectedIndex = Mathf.Clamp(index, 0, Mathf.Max(0, shown.Count - 1));
+        }
+
+        // -- Focus ring and hints ---------------------------------------------------------------
+
+        void LateUpdate()
+        {
+            if (!built) return;
+            var focused = Focused;
+            foreach (var row in shown)
+                row.Box.color = row != focused ? row.Rest : Adjusting ? Alpha(V.Amber, 0.14f) : V.RowFocus;
+            PlaceRing(focused, Time.unscaledTime, Time.unscaledDeltaTime);
+            ShowHints(focused);
+        }
+
+        // The settings overlay's ring: it runs to the focused row, breathes, and bumps at a list's end.
+        void PlaceRing(Row focused, float now, float dt)
+        {
+            ring.gameObject.SetActive(focused != null);
+            glow.gameObject.SetActive(focused != null);
+            if (focused == null) return;
+            var corners = new Vector3[4];
+            focused.Root.GetWorldCorners(corners);
+            Vector2 min = drawer.InverseTransformPoint(corners[0]), max = drawer.InverseTransformPoint(corners[2]);
+            var goal = Rect.MinMaxRect(min.x - 6, min.y - 6, max.x + 6, max.y + 6);
+            float k = ringPlaced ? 1 - Mathf.Exp(-dt * 30) : 1;
+            ringPlaced = true;
+            ringRect = new Rect(Vector2.Lerp(ringRect.position, goal.position, k), Vector2.Lerp(ringRect.size, goal.size, k));
+            float since = now - bumpAt;
+            float bump = since < 0.2f ? bumpDirection * 14 * Mathf.Sin(since / 0.2f * Mathf.PI) * (1 - since / 0.2f) : 0;
+            var center = ringRect.center + new Vector2(0, -bump);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(now * Mathf.PI * 2 / 1.3f);
+            var color = Adjusting ? V.Amber : V.Cyan;
+            ringImage.color = Color.Lerp(color, Color.white, 0.35f * pulse);
+            ring.anchoredPosition = center; ring.sizeDelta = ringRect.size;
+            float spread = 6 + 9 * (1 - pulse);
+            glow.anchoredPosition = center; glow.sizeDelta = ringRect.size + Vector2.one * spread * 2;
+            glowImage.color = Alpha(color, 0.28f * (1 - pulse));
+            ringImage.pixelsPerUnitMultiplier = 64f / 30;
+            glowImage.pixelsPerUnitMultiplier = 64f / (30 + spread);
+        }
+
+        string hintState;
+
+        // What ka, don and the pause key do on the focused row.
+        void ShowHints(Row focused)
+        {
+            if (!footer.gameObject.activeSelf) return;
+            bool setup = focused?.Step != null;
+            string state = (Adjusting ? "a" : setup ? "s" : "r") + (practice ? "p" : "n") + L10n.Language;
+            if (state == hintState) return;
+            hintState = state;
+            moveHint.text = T(Adjusting ? "pause.hint.change" : "pause.hint.move");
+            donHint.text = T(Adjusting ? "pause.hint.keep" : setup ? "pause.hint.adjust" : "pause.hint.select");
+            backHint.text = T(Adjusting ? "pause.hint.revert" : practice ? "practice.hint.start" : "pause.hint.resume");
+            float x = 36;
+            foreach (var (icon, label) in new[] { (moveIcon, moveHint), (donIcon, donHint), (backIcon, backHint) })
+            {
+                icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0, 0.5f);
+                icon.anchoredPosition = new Vector2(x, 0);
+                x += icon.sizeDelta.x + 10;
+                float width = label.GetPreferredValues(label.text).x;
+                var rect = label.rectTransform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 0.5f);
+                rect.sizeDelta = new Vector2(width, 40);
+                rect.anchoredPosition = new Vector2(x, 0);
+                x += width + 24;
+            }
         }
     }
 }

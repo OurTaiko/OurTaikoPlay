@@ -76,6 +76,7 @@ namespace OurTaiko.Tests
             Assert.That(play.music.IsAudioPlaying(), Is.True);
             Assert.That(pad.enabled, Is.True);
             play.TogglePause();
+            float openingAt = Time.realtimeSinceStartup;
             double frozenTime = play.SongTime;
             double renderedTime = play.RenderedTime;
             Vector3 notePosition = play.NoteRoot(0).localPosition;
@@ -85,14 +86,22 @@ namespace OurTaiko.Tests
             Assert.That(play.pausePanel.activeInHierarchy, Is.True);
             Assert.That(play.pauseMenu.group.alpha, Is.LessThan(0.01f));
 
-            yield return new WaitForSecondsRealtime(0.16f);
-            Assert.That(play.pauseMenu.group.alpha, Is.InRange(0.05f, 0.95f), "Opening must visibly fade over 0.5 seconds.");
             yield return Press(Key.K);
             var background = ScreenPoint((RectTransform)play.pausePanel.transform, new Vector2(0.05f, 0.85f));
             AssertMenuReceivesPointer(background);
             yield return Click(background);
             yield return Tap(background);
             yield return WaitUntil(() => play.pauseMenu.group.alpha >= 1, "Pause menu did not finish fading in.");
+            Assert.That(Time.realtimeSinceStartup - openingAt, Is.GreaterThanOrEqualTo(PauseMenuView.OpenDuration - .02f),
+                "The drawer slides in over its opening time.");
+            var drawer = (RectTransform)play.pauseMenu.resume.transform.parent;
+            var corners = new Vector3[4];
+            drawer.GetWorldCorners(corners);
+            var viewport = (RectTransform)drawer.parent;
+            Assert.That(viewport.InverseTransformPoint(corners[0]).x - viewport.rect.xMin, Is.EqualTo(0).Within(.5f),
+                "Open, the drawer stands at the stage's left edge.");
+            Assert.That(viewport.InverseTransformPoint(corners[2]).x - viewport.rect.xMin, Is.EqualTo(PauseMenuView.Width).Within(.5f),
+                "It is as wide as the HUD column, so the lane stays in view.");
             Assert.That(play.SongTime, Is.EqualTo(frozenTime));
             Assert.That(play.RenderedTime, Is.EqualTo(renderedTime));
             Assert.That(play.NoteRoot(0).localPosition, Is.EqualTo(notePosition));
@@ -134,7 +143,7 @@ namespace OurTaiko.Tests
             yield return WaitForOpen();
             var menu = play.pausePanel.transform;
             Assert.That(menu.GetSiblingIndex(), Is.EqualTo(menu.parent.childCount - 1), "The pause menu must draw over all gameplay UI.");
-            var buttons = new[] { play.resumeButton, play.restartButton, play.pauseMenu.modeSwitch, play.backButton };
+            var buttons = new[] { play.pauseMenu.resume, play.pauseMenu.restart, play.pauseMenu.modeSwitch, play.pauseMenu.back };
             var labels = new[] { "pause.resume", "pause.restart", "pause.switchToPractice", "pause.backToSelect" }.Select(key => L10n.Get("Play", key)).ToArray();
             Assert.That(play.pauseMenu.buttons, Is.EqualTo(buttons), "Keyboard navigation follows the drawn order.");
             float previousY = float.PositiveInfinity;
@@ -149,6 +158,8 @@ namespace OurTaiko.Tests
                 AssertMenuReceivesPointer(point, buttons[i]);
             }
             Assert.That(play.pauseMenu.SelectedIndex, Is.Zero);
+            Assert.That(play.pauseMenu.measure.previous.gameObject.activeInHierarchy || play.pauseMenu.routes[0].gameObject.activeInHierarchy,
+                Is.False, "Practice's setup rows are not drawn in a normal play.");
             Assert.That(play.pauseMenu.Sfx, Is.Not.Null);
             Assert.That(play.pauseMenu.Sfx.transform.IsChildOf(play.pausePanel.transform), Is.False,
                 "The menu's sounds live outside the panel, which Hide deactivates while a don may still ring.");
@@ -204,7 +215,7 @@ namespace OurTaiko.Tests
             Assert.That(pad.enabled, Is.False);
             var menuAudio = play.pauseMenu.Sfx.GetComponent<AudioBus>();
             Assert.That(menuAudio.EffectPlays, Is.Zero);
-            yield return Click(ScreenPoint((RectTransform)play.resumeButton.transform));
+            yield return Click(ScreenPoint((RectTransform)play.pauseMenu.resume.transform));
             Assert.That(play.pauseMenu.IsClosing, Is.True);
             Assert.That(menuAudio.EffectPlays, Is.EqualTo(1), "A mouse click on an action plays don.");
             yield return WaitUntil(() => !play.IsPaused, "Mouse click did not resume.");
@@ -213,7 +224,7 @@ namespace OurTaiko.Tests
             yield return Tap(ScreenPoint((RectTransform)play.pauseButton.transform));
             yield return WaitForOpen();
             Assert.That(pad.enabled, Is.False);
-            yield return Tap(ScreenPoint((RectTransform)play.resumeButton.transform));
+            yield return Tap(ScreenPoint((RectTransform)play.pauseMenu.resume.transform));
             Assert.That(play.pauseMenu.IsClosing, Is.True);
             Assert.That(menuAudio.EffectPlays, Is.EqualTo(2), "A touch tap on an action plays don.");
             yield return WaitUntil(() => !play.IsPaused, "Touch tap did not resume.");
@@ -247,7 +258,7 @@ namespace OurTaiko.Tests
 
             yield return Press(Key.Escape);
             yield return WaitForOpen();
-            yield return Tap(ScreenPoint((RectTransform)play.backButton.transform));
+            yield return Tap(ScreenPoint((RectTransform)play.pauseMenu.back.transform));
             Assert.That(play.pauseMenu.IsClosing, Is.True);
             yield return new WaitForSecondsRealtime(0.16f);
             Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False, "Back must wait for the menu to fade away.");
@@ -336,11 +347,11 @@ namespace OurTaiko.Tests
             foreach (var layer in menuCanvas.rootCanvas.GetComponentsInChildren<LaneSpriteLayer>(true))
                 Assert.That(menuCanvas.sortingOrder,
                     Is.GreaterThan(layer.GetComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder));
-            AssertMenuReceivesPointer(ScreenPoint((RectTransform)play.resumeButton.transform), play.resumeButton);
+            AssertMenuReceivesPointer(ScreenPoint((RectTransform)play.pauseMenu.resume.transform), play.pauseMenu.resume);
             TestCapture.Capture(practice ? "PracticePauseFront.png" : "SinglePlayPauseFront.png");
-            yield return Click(ScreenPoint((RectTransform)play.resumeButton.transform));
+            yield return Click(ScreenPoint((RectTransform)play.pauseMenu.resume.transform));
             yield return WaitUntil(() => !play.pausePanel.activeSelf, "Pause menu did not close.");
-            Assert.That(play.IsPaused, Is.EqualTo(practice), "Practice returns to its adjustment pause.");
+            Assert.That(play.IsPaused, Is.EqualTo(practice), "Practice scrolls back to its lead-in before it plays.");
         }
 
         IEnumerator StartPlay(bool practice = false, bool waitForPlayback = true)

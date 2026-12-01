@@ -4,6 +4,7 @@
 # Refreshed 2026-11-25: the nameplate is built at run time (the complete Lumen composition), so its saved graphics are gone.
 # Refreshed 2026-11-25: the combo announce scroll draws over the judge counter panel (moved after it in LaneHud).
 # Refreshed 2026-11-28: the GOGO fire is added (Linear Dodge) over the player cover and the soul gauge, in LaneForeground under the hit ring.
+# Refreshed 2026-12-01: the pause menu is a drawer drawn in code (PauseMenuView), so PausePanel holds no saved graphics.
 Viewport1920x1080/Backdrop
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
@@ -254,25 +255,3 @@ Viewport1920x1080/NoteLane/TimingFeedback/Offset
 Viewport1920x1080/NoteLane/ScoreCounter/PlayScoreRank/ScoreRank
 Viewport1920x1080/Kusudama/Ball
 Viewport1920x1080/Kusudama/Renda
-PausePanel
-PausePanel/Back
-PausePanel/Back/Label
-PausePanel/Viewport1920x1080/Board
-PausePanel/Viewport1920x1080/Board/Title
-PausePanel/Viewport1920x1080/Board/ResumeButton
-PausePanel/Viewport1920x1080/Board/ResumeButton/Outline
-PausePanel/Viewport1920x1080/Board/ResumeButton/Selection
-PausePanel/Viewport1920x1080/Board/ResumeButton/Label
-PausePanel/Viewport1920x1080/Board/RestartButton
-PausePanel/Viewport1920x1080/Board/RestartButton/Outline
-PausePanel/Viewport1920x1080/Board/RestartButton/Selection
-PausePanel/Viewport1920x1080/Board/RestartButton/Label
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Outline
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Selection
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Label
-PausePanel/Viewport1920x1080/Board/BackButton
-PausePanel/Viewport1920x1080/Board/BackButton/Outline
-PausePanel/Viewport1920x1080/Board/BackButton/Selection
-PausePanel/Viewport1920x1080/Board/BackButton/Label
-PausePanel/Viewport1920x1080/Board/Hint

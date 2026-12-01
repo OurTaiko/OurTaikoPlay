@@ -38,7 +38,6 @@ namespace OurTaiko.Tests
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
-                if (practice) play.practiceView.panel.SetActive(false);
                 var view = play.firstLane.balloonCounter;
                 var lane = (RectTransform)play.firstLane.noteLayer.parent.parent;
                 view.RecordHit(0, 100, 99, 10, 0);

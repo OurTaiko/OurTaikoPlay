@@ -24,18 +24,15 @@ namespace OurTaiko.Tests
             yield return null;
         }
 
-        // Practice: starts the next attempt from where the paused lane was moved to, confirming each
-        // stage of the menu as a player does. Moving the lane (PracticeMode.Move) only previews;
-        // the attempt, and the score and effects of the last one, are reset when it starts. A confirm
-        // opens the next stage in the same frame, so each waits a frame.
+        // Practice: starts the next attempt from where the paused lane was moved to, as the menu's
+        // Start Practice does. Moving the lane (PracticeMode.MoveMeasure) only previews; the attempt,
+        // and the score and effects of the last one, are reset once the drawer has slid away, which
+        // this waits for: the attempt is a new session.
         public static IEnumerator StartPracticeAttempt(PlayScene play)
         {
-            while (!play.Practice.ChoosingSpeed)
-            {
-                play.Practice.Confirm();
-                yield return null;
-            }
-            play.Practice.Confirm();
+            var last = play.Session;
+            play.Practice.StartAttempt();
+            yield return Waits.Until(() => play.Session != last, "Practice did not start the attempt.");
         }
     }
 }
