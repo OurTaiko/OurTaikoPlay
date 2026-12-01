@@ -30,6 +30,9 @@ namespace OurTaiko
     // ka changes the value, don keeps it (the focus stays on the row), the pause key puts the old
     // value back. Ka never changes a value that don has not opened.
     // The arrow keys change a setup row's value directly and move the focus on the other rows.
+    // A mouse or finger tap first gives a row the focus; on the focused row a tap acts like don
+    // (an action is chosen, a setup row opens) and the arrows and routes change the value at once.
+    // An arrow held on the focused row keeps stepping, faster the longer it is held.
     public sealed class PauseMenuView : MonoBehaviour
     {
         // Closing takes this long before the play goes on, so the player has time to get ready.
@@ -239,16 +242,18 @@ namespace OurTaiko
         Row AddAction(string name)
         {
             var row = AddRow(name, 102);
-            row.Button = MakeButton(row.Box);
+            row.Button = MakeButton(row.Box, row);
             // Keyboard and drum confirmation invoke onClick too, so every way of choosing an action sounds once.
             row.Button.onClick.AddListener(PlayConfirm);
             return row;
         }
 
         // InputManager owns navigation, so uGUI must not move a selection of its own.
-        static Button MakeButton(Image target)
+        Button MakeButton(Image target, Row row, bool repeats = false)
         {
-            var button = target.gameObject.AddComponent<Button>();
+            var button = target.gameObject.AddComponent<PauseMenuButton>();
+            button.Focus = () => TapFocus(row);
+            button.Repeats = repeats;
             button.targetGraphic = target;
             button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -259,6 +264,7 @@ namespace OurTaiko
 
         PauseStepper AddStepper(Row row)
         {
+            TapToConfirm(row);
             var stepper = new PauseStepper
             {
                 next = ArrowButton(row, "Next", "›", Edge, 1),
@@ -280,7 +286,7 @@ namespace OurTaiko
             Right(box.rectTransform, right, Arrow, Arrow);
             var text = V.Label("Glyph", box.transform, glyph, 44, V.Ink, TextAlignmentOptions.Center);
             V.Stretch(text.rectTransform, 0, 0, 0, 0);
-            var button = MakeButton(box);
+            var button = MakeButton(box, row, true);
             button.onClick.AddListener(() => Tap(row, direction));
             return button;
         }
@@ -289,6 +295,7 @@ namespace OurTaiko
 
         void AddRoutes(Row row)
         {
+            TapToConfirm(row);
             float width = RouteWidth * 3 + RouteGap * 2 + Inner * 2;
             var groove = SettingsShapes.Box("Routes", row.Root, V.Groove, 18);
             Right(groove.rectTransform, Edge, width, RouteHeight + Inner * 2);
@@ -306,7 +313,7 @@ namespace OurTaiko
                 routeLabels[i].enableAutoSizing = true;
                 routeLabels[i].fontSizeMin = 14; routeLabels[i].fontSizeMax = 24;
                 V.Stretch(routeLabels[i].rectTransform, 4, 0, 4, 0);
-                routeButtons[i] = MakeButton(box);
+                routeButtons[i] = MakeButton(box, row);
                 routeButtons[i].onClick.AddListener(() => Tap(row, route - shownRoute));
             }
             V.Stretch(row.Label.rectTransform, Pad, 0, Edge + width + 10, 0);
@@ -598,12 +605,31 @@ namespace OurTaiko
             return true;
         }
 
-        // A tap on a setup row's arrow or route: the row takes the focus and changes at once.
+        // A tap on a setup row's body: the first gives it the focus, the next opens it like don.
+        void TapToConfirm(Row row)
+        {
+            row.Box.gameObject.AddComponent<PointerRelay>().Clicked = () => { if (TapFocus(row)) Confirm(); };
+        }
+
+        // A tap on a row gives it the focus, keeping a value being adjusted elsewhere; it says whether
+        // the row had the focus already, so the tap may act on it.
+        bool TapFocus(Row row)
+        {
+            if (IsClosing || !group.interactable || !row.Enabled) return false;
+            if (Focused == row) return true;
+            int index = shown.IndexOf(row);
+            if (index < 0) return false;
+            Adjusting = false;
+            Select(index);
+            PlayMove();
+            return false;
+        }
+
+        // A tap on the focused setup row's arrow or route changes it at once.
         void Tap(Row row, int direction)
         {
-            if (IsClosing || !group.interactable || row.Step == null || direction == 0) return;
+            if (IsClosing || !group.interactable || row.Step == null || direction == 0 || Focused != row) return;
             Adjusting = false;
-            Select(shown.IndexOf(row));
             row.Step(direction);
         }
 
