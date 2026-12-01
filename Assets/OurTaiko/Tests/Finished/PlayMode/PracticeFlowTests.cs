@@ -77,33 +77,39 @@ namespace OurTaiko.Tests
             Assert.That(menuAudio.PreparedEffects, Is.EqualTo(2));
             Assert.That(menuAudio.EffectPlays, Is.Zero);
             yield return Press(Key.D);
-            Assert.That(menuAudio.EffectPlays, Is.Zero, "The first-measure boundary is silent.");
+            Assert.That(play.pauseMenu.SelectedIndex, Is.Zero);
+            Assert.That(menuAudio.EffectPlays, Is.Zero, "The top of the list is silent.");
+            yield return Press(Key.F);
+            Assert.That(play.pauseMenu.Adjusting, Is.True, "Don opens the measure for ka to change.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(1), "Opening the row plays one don.");
+            yield return Press(Key.D);
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(1), "The first-measure boundary is silent.");
             yield return Press(Key.K);
-            Assert.That(play.Practice.Progress.Measure, Is.EqualTo(1));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(1), "One keyboard move plays one ka.");
+            Assert.That(play.Practice.Progress.Measure, Is.EqualTo(1), "Ka changes the measure being adjusted.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(2), "One keyboard move plays one ka.");
             yield return Click(play.pauseMenu.measure.previous);
             Assert.That(play.Practice.Progress.Measure, Is.Zero);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(2), "One mouse move plays one ka.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(3), "One mouse move plays one ka.");
             Assert.That(play.pauseMenu.Adjusting, Is.False, "A tap changes the row at once, without adjusting it by ka.");
             yield return Tap(play.pauseMenu.measure.next);
             Assert.That(play.Practice.Progress.Measure, Is.EqualTo(1));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(3), "One touch move plays one ka.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(4), "One touch move plays one ka.");
             play.Practice.MoveMeasure(1);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(4));
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(5));
             play.Practice.MoveMeasure(1);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(4), "The last-measure boundary is silent.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(5), "The last-measure boundary is silent.");
             double bar = play.Practice.Progress.Target;
             play.Practice.Progress.PauseAt(bar + .5, GameTimeline.FrameTime);
             play.Practice.MoveMeasure(-1);
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(bar));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(5), "Returning from mid-measure to its bar also plays ka.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(6), "Returning from mid-measure to its bar also plays ka.");
             Assert.That(play.hitAudio.IsAudioPlaying(), Is.False, "Browsing must not use the gameplay drum bus.");
             play.TogglePause();
             Assert.That(play.pauseMenu.IsClosing, Is.True, "With nothing being adjusted, the pause key chooses Start Practice.");
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(6), "Choosing it plays don once.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(7), "Choosing it plays don once.");
             play.Practice.MoveMeasure(-1); play.Practice.StartAttempt();
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(bar));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(6), "The closing menu takes no more practice input.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(7), "The closing menu takes no more practice input.");
             yield return Waits.Until(() => !play.pausePanel.activeSelf);
             Assert.That(play.pauseMenu.Sfx.gameObject.activeInHierarchy, Is.True);
         }
@@ -114,43 +120,46 @@ namespace OurTaiko.Tests
             yield return StartPractice(AudioBackend.BassSimple, false, Branched);
             var menu = play.pauseMenu;
             var menuAudio = menu.Sfx.GetComponent<AudioBus>();
-            Assert.That(menu.Adjusting && menu.SelectedIndex == 0, Is.True, "The menu opens adjusting the measure.");
+            Assert.That(!menu.Adjusting && menu.SelectedIndex == 0, Is.True, "The menu opens on the measure, changing nothing yet.");
             yield return Press(Key.F);
-            Assert.That(menu.SelectedIndex == 1 && menu.Adjusting, Is.True, "Keeping the measure goes on to adjust the speed.");
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(1), "Keeping the measure plays one don.");
+            Assert.That(menu.Adjusting, Is.True);
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(1), "Opening a row plays one don.");
             yield return Press(Key.F);
-            Assert.That(menu.SelectedIndex == 2 && menu.Adjusting, Is.True, "Keeping the speed goes on to adjust the route.");
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(2));
+            Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "Keeping the value leaves the focus on its row.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(2), "Keeping the measure plays one don.");
+            yield return Press(Key.K); yield return Press(Key.K);
+            Assert.That(menu.SelectedIndex, Is.EqualTo(2), "Ka moves between the rows.");
+            Assert.That(play.Practice.Progress.Measure, Is.Zero, "Ka changes nothing that don has not opened.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(4), "Moving the focus plays one ka.");
+            yield return Press(Key.F);
+            Assert.That(menu.Adjusting, Is.True);
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(5), "Starting to adjust the route plays one don.");
             yield return Press(Key.K);
             Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Expert));
             yield return Press(Key.Escape);
             Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Normal), "The pause key puts the old value back.");
             Assert.That(menu.Adjusting || menu.IsClosing, Is.False, "Giving a change up neither keeps adjusting nor leaves the menu.");
             Assert.That(menu.SelectedIndex, Is.EqualTo(2));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(4), "One ka for the change and one for giving it up.");
-            yield return Press(Key.F);
-            Assert.That(menu.Adjusting, Is.True);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(5), "Starting to adjust the route plays one don.");
-            yield return Press(Key.F);
-            Assert.That(menu.SelectedIndex == 3 && !menu.Adjusting, Is.True, "After the last setup row comes Start Practice.");
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(6));
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(7), "One ka for the change and one for giving it up.");
+            yield return Press(Key.K);
+            Assert.That(menu.SelectedIndex, Is.EqualTo(3), "Under the three setup rows is Start Practice.");
             yield return Tap(menu.resume);
             Assert.That(menu.IsClosing, Is.True);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(7), "A tap on Start Practice plays one don.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(9), "A tap on Start Practice plays one don.");
             Assert.That(menu.Sfx.gameObject.activeInHierarchy, Is.True);
             play.Practice.MoveMeasure(1); play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.pausePanel.activeSelf);
             play.Practice.MoveMeasure(1); play.Practice.StartAttempt();
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(7), "Closing and rewinding ignore practice actions without sound.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(9), "Closing and rewinding ignore practice actions without sound.");
             Assert.That(menu.Sfx.gameObject.activeInHierarchy, Is.True, "Hiding the drawer must not silence the don it just played.");
             yield return Waits.Until(() => !play.IsPaused);
             Assert.That(play.Practice.Progress.Measure, Is.Zero);
             play.Practice.MoveMeasure(1); play.Practice.StartAttempt();
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(7), "Playback ignores practice actions without sound.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(9), "Playback ignores practice actions without sound.");
             play.TogglePause();
             play.Practice.StartAttempt();
             Assert.That(menu.IsClosing, Is.False, "The opening frame cannot start the next attempt.");
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(7), "The opening-frame input lock is silent.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(9), "The opening-frame input lock is silent.");
         }
 
         [UnityTest]
@@ -184,12 +193,13 @@ namespace OurTaiko.Tests
         {
             yield return StartPractice(backend, true, throughEntry: true);
             var menu = play.pauseMenu;
-            Assert.That(play.pausePanel.activeSelf && menu.Adjusting, Is.True, "Practice opens on the drawer, adjusting the measure.");
+            Assert.That(play.pausePanel.activeSelf && menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "Practice opens on the drawer, on the measure.");
             Assert.That(menu.routes[0].gameObject.activeInHierarchy, Is.False, "A chart without branches has no route row.");
             Assert.That(menu.resume.GetComponentInChildren<TMP_Text>().text, Is.EqualTo(L10n.Get("Play", "practice.start")));
             Assert.That(play.drumPad.enabled, Is.False);
             Assert.That(play.BarRoot(0).anchoredPosition.x, Is.EqualTo(120).Within(0.1));
             double before = play.RenderedTime;
+            yield return Press(Key.F);
             yield return Press(Key.K);
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(2));
             Assert.That(play.RenderedTime, Is.InRange(before, 1.99), "Measure skip must animate, not teleport.");
@@ -214,7 +224,9 @@ namespace OurTaiko.Tests
             Assert.That(menu.measure.value.text, Is.EqualTo("2 / 3"));
             TestCapture.Capture("PracticeSpeed-" + backend + ".png");
             yield return Press(Key.J);
-            Assert.That(menu.SelectedIndex, Is.EqualTo(2), "Keeping the speed leads to Start Practice.");
+            Assert.That(menu.SelectedIndex == 1 && !menu.Adjusting, Is.True, "Keeping the speed leaves the focus on it.");
+            yield return Press(Key.K);
+            Assert.That(menu.SelectedIndex, Is.EqualTo(2));
             yield return Press(Key.J);
             Assert.That(menu.IsClosing, Is.True);
             yield return Waits.Until(() => !play.pausePanel.activeSelf);
@@ -260,7 +272,7 @@ namespace OurTaiko.Tests
             Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False);
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(0));
             Assert.That(play.IsPaused && play.pausePanel.activeSelf && !menu.IsClosing, Is.True);
-            Assert.That(menu.SelectedIndex == 0 && menu.Adjusting, Is.True, "After a restart the menu is where it opens.");
+            Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "After a restart the menu is where it opens.");
             Assert.That(play.music.IsAudioPlaying(), Is.False);
             menu.back.onClick.Invoke();
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene && !SceneSwitcher.Instance.IsInputBlocked);
@@ -279,7 +291,7 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => play.IsPaused);
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(0));
             Assert.That(play.IsFinished, Is.False);
-            Assert.That(play.pausePanel.activeSelf && play.pauseMenu.Adjusting, Is.True, "The drawer comes back adjusting the measure.");
+            Assert.That(play.pausePanel.activeSelf && play.pauseMenu.SelectedIndex == 0, Is.True, "The drawer comes back on the measure.");
             Assert.That(play.Lane1.Shown.Good + play.Lane1.Shown.Bad, Is.Zero);
             Assert.That(SceneSwitcher.Instance.ResultOf(0), Is.Null);
             Assert.That(SceneSwitcher.Instance.SongsPlayed, Is.Zero);
@@ -290,7 +302,7 @@ namespace OurTaiko.Tests
         public IEnumerator FinishedPracticePreservesTimingReviewUntilTheNextAttempt()
         {
             yield return StartPractice(AudioBackend.BassSimple, false, Plain.Replace("#START", "#START\n#SCROLL 0.3"));
-            yield return Press(Key.F); yield return Press(Key.F); yield return Press(Key.F);
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             var completed = play.Session;
             completed.Hit(false, completed.Chart.Notes[0].Time - .008);
@@ -321,7 +333,7 @@ namespace OurTaiko.Tests
             Assert.That(missed.text, Is.EqualTo("×"));
             Assert.That(missed.color, Is.EqualTo((Color)new Color32(200, 200, 200, 255)));
             TestCapture.Capture("PracticeTimingReviewAfterFinish.png");
-            yield return Press(Key.F); yield return Press(Key.F); yield return Press(Key.F);
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
                 .Where(t => t.name == "PracticeTiming").All(t => !t.gameObject.activeInHierarchy), Is.True,
@@ -425,7 +437,7 @@ namespace OurTaiko.Tests
                 "TITLE:Timing Review\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n#SCROLL 0.3\n1111111111111111,\n1111,\n1111,\n#END");
             Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
                 .Any(t => t.name == "PracticeTiming" && t.gameObject.activeInHierarchy), Is.False);
-            yield return Press(Key.F); yield return Press(Key.F); yield return Press(Key.F);
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             var attempt = play.Session;
             var hitIndices = Enumerable.Range(0, 12).Where(i => i != 3 && i != 8).ToArray();
@@ -434,7 +446,7 @@ namespace OurTaiko.Tests
             Assert.That(attempt.HitTimings.Count, Is.EqualTo(hitIndices.Length));
             yield return Press(Key.Escape);
             Assert.That(play.IsPaused, Is.True);
-            Assert.That(play.pausePanel.activeSelf && play.pauseMenu.Adjusting, Is.True, "Escape stops the attempt on the drawer, adjusting the measure.");
+            Assert.That(play.pausePanel.activeSelf && play.pauseMenu.SelectedIndex == 0, Is.True, "Escape stops the attempt on the drawer, on the measure.");
             Assert.That(play.Lane1.Shown.HitTimings.Count, Is.Zero, "Review must not carry judgments into the browsing session.");
             // The synthetic judgments were seeded during preparation; browse to their measure.
             var browsingSession = play.Lane1.Shown;
@@ -474,7 +486,7 @@ namespace OurTaiko.Tests
                 Is.EqualTo(72), "Returning to an earlier measure preserves the above/below assignment.");
             Assert.That(play.NoteRoot(1).Find("PracticeTiming").GetComponent<TMP_Text>().rectTransform.anchoredPosition.y,
                 Is.EqualTo(-72));
-            yield return Press(Key.F); yield return Press(Key.F); yield return Press(Key.F);
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
                 .Where(t => t.name == "PracticeTiming").All(t => !t.gameObject.activeInHierarchy), Is.True,
@@ -489,7 +501,7 @@ namespace OurTaiko.Tests
         {
             yield return StartPractice(AudioBackend.BassSimple, false,
                 "TITLE:Timing Review\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n#SCROLL 0.3+1i\n1111111111111111,\n1111,\n1111,\n#END");
-            yield return Press(Key.F); yield return Press(Key.F); yield return Press(Key.F);
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             var attempt = play.Session;
             double[] offsets = { -.008, -.0002, 0, .0002, .012, -.008 };
@@ -511,7 +523,7 @@ namespace OurTaiko.Tests
         {
             yield return StartPractice(AudioBackend.BassSimple, false,
                 "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n#SCROLL 0.3\n1110,\n5008,\n1111,\n#END");
-            yield return Press(Key.F); yield return Press(Key.F); yield return Press(Key.F);
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             var attempt = play.Session;
             var notes = attempt.Chart.Notes;
@@ -545,11 +557,7 @@ namespace OurTaiko.Tests
             yield return null;
             AssertAttemptShown();
 
-            yield return Press(Key.F);
-            AssertAttemptShown();
-            yield return Press(Key.F);
-            AssertAttemptShown();
-            yield return Press(Key.F);
+            play.Practice.StartAttempt();
             AssertAttemptShown();
             yield return Waits.Until(() => !play.pausePanel.activeSelf);
             Assert.That(play.Session, Is.Not.SameAs(attempt));
@@ -657,7 +665,7 @@ namespace OurTaiko.Tests
         {
             yield return StartPractice(AudioBackend.BassSimple, false,
                 Plain.Replace("#START", "#START\n#SCROLL 0.3"), timingReview: false);
-            yield return Press(Key.F); yield return Press(Key.F); yield return Press(Key.F);
+            play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             var attempt = play.Session;
             attempt.Hit(false, attempt.Chart.Notes[0].Time + .012);
@@ -738,7 +746,7 @@ namespace OurTaiko.Tests
             Assert.That(play.Session.CurrentBranch, Is.EqualTo(BranchRoute.Expert));
             // A new pause opens on the measure again and keeps the chosen route.
             play.TogglePause(); yield return null;
-            Assert.That(menu.SelectedIndex == 0 && menu.Adjusting, Is.True);
+            Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True);
             Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Expert));
         }
         // A normal play refuses an s branch and an omitted #M; practice plays them on the menu's route.
@@ -818,7 +826,8 @@ namespace OurTaiko.Tests
         }
         IEnumerator Tap(UnityEngine.UI.Button button)
         {
-            if (touchscreen == null) touchscreen = InputSystem.AddDevice<Touchscreen>();
+            // A device added this frame does not deliver this frame's events in the Editor.
+            if (touchscreen == null) { touchscreen = InputSystem.AddDevice<Touchscreen>(); yield return null; }
             var rect = (RectTransform)button.transform;
             var screen = RectTransformUtility.WorldToScreenPoint(rect.GetComponentInParent<Canvas>().rootCanvas.worldCamera, rect.TransformPoint(rect.rect.center));
             InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, phase = UnityEngine.InputSystem.TouchPhase.Began, position = screen, pressure = 1 });

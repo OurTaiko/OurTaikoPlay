@@ -27,8 +27,8 @@ namespace OurTaiko
     // names its Resume "Start Practice": it is what leaves the menu for the play there.
     //
     // Ka moves the focus and don chooses. On a setup row don starts adjusting (the ring turns amber):
-    // ka changes the value, don keeps it and goes on to the next row (adjusting it too, if it is a
-    // setup row; after the last of them comes Resume), the pause key puts the old value back.
+    // ka changes the value, don keeps it (the focus stays on the row), the pause key puts the old
+    // value back. Ka never changes a value that don has not opened.
     // The arrow keys change a setup row's value directly and move the focus on the other rows.
     public sealed class PauseMenuView : MonoBehaviour
     {
@@ -368,8 +368,8 @@ namespace OurTaiko
         }
 
         // Practice: the setup rows above the actions, each changed through its callback, and Resume as
-        // "Start Practice". The menu opens adjusting the measure. The lane band stays unshaded, as
-        // moving the measure previews it.
+        // "Start Practice". The menu opens on the measure. The lane band stays unshaded, as moving
+        // the measure previews it.
         public void UsePractice(bool route, Action<int> stepMeasure, Action<int> stepSpeed, Action<int> stepRoute)
         {
             if (!built) Build();
@@ -487,13 +487,12 @@ namespace OurTaiko
             opening = StartCoroutine(Animate(1, OpenDuration));
         }
 
-        // Where the menu opens: on Resume, or in practice adjusting the measure.
+        // Where the menu opens: on Resume, or in practice on the measure, its first row.
         public void FocusFirst()
         {
             ringPlaced = false;
             Adjusting = false;
             Select(shown.IndexOf(practice ? measureRow : resumeRow));
-            if (practice) BeginAdjust();
         }
 
         // The drawer slides away at once; the shade takes `seconds` to lift.
@@ -584,18 +583,9 @@ namespace OurTaiko
                 return;
             }
             PlayConfirm();
-            if (!Adjusting) { BeginAdjust(); return; }
-            // The value is kept, and the next row follows: the next value to set, or after the last
-            // of them the action that starts the play.
-            Adjusting = false;
-            Select(SelectedIndex + 1);
-            if (Focused.Step != null) BeginAdjust();
-        }
-
-        void BeginAdjust()
-        {
-            Adjusting = true;
-            AdjustBegan?.Invoke();
+            // Don opens the row for ka to change, and don again keeps the value where the focus is.
+            Adjusting = !Adjusting;
+            if (Adjusting) AdjustBegan?.Invoke();
         }
 
         // The pause key on a row being adjusted puts its old value back instead of leaving the menu.
