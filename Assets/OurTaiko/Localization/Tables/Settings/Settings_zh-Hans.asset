@@ -311,7 +311,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161034
-    m_Localized: "\u5E27\u7387\u4E0E\u80CC\u666F\u89C6\u9891"
+    m_Localized: "\u7A97\u53E3\u3001\u5E27\u7387\u4E0E\u80CC\u666F\u89C6\u9891"
     m_Metadata:
       m_Items: []
   - m_Id: 133161035
@@ -884,6 +884,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 6700625466220544
     m_Localized: "\u89E6\u5C4F\u9F13\u7684\u5927\u5C0F\u3002100% \u662F\u539F\u59CB\u5927\u5C0F\uFF0C\u4EE5\u9F13\u5FC3\u4E3A\u4E2D\u5FC3\u653E\u5927\u6216\u7F29\u5C0F\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262330212352
+    m_Localized: "\u7A97\u53E3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795264
+    m_Localized: "\u663E\u793A\u6A21\u5F0F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795265
+    m_Localized: "\u5728\u7A97\u53E3\u4E2D\u663E\u793A\u6E38\u620F\uFF0C\u6216\u4EE5\u5C4F\u5E55\u81EA\u8EAB\u7684\u5206\u8FA8\u7387\u94FA\u6EE1\u6574\u4E2A\u5C4F\u5E55\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795266
+    m_Localized: "\u5728\u7A97\u53E3\u4E2D\u663E\u793A\u6E38\u620F\uFF0C\u6216\u4EE5\u5C4F\u5E55\u81EA\u8EAB\u7684\u5206\u8FA8\u7387\u94FA\u6EE1\u6574\u4E2A\u5C4F\u5E55\u3002\u72EC\u5360\u5168\u5C4F\u8BA9\u6E38\u620F\u5355\u72EC\u5360\u7528\u5C4F\u5E55\uFF0C\u53EF\u80FD\u964D\u4F4E\u5EF6\u8FDF\uFF0C\u4F46\u5207\u6362\u5230\u5176\u4ED6\u7A97\u53E3\u4F1A\u53D8\u6162\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795267
+    m_Localized: "\u7A97\u53E3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795268
+    m_Localized: "\u5168\u5C4F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795269
+    m_Localized: "\u72EC\u5360\u5168\u5C4F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795270
+    m_Localized: "\u7A97\u53E3\u5927\u5C0F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795271
+    m_Localized: "\u6E38\u620F\u7A97\u53E3\u7684\u5927\u5C0F\u3002\u53EA\u5217\u51FA\u80FD\u653E\u8FDB\u8FD9\u5757\u5C4F\u5E55\u7684\u5C3A\u5BF8\uFF1B\u62D6\u52A8\u7A97\u53E3\u8FB9\u7F18\u4E5F\u53EF\u4EE5\u8C03\u6574\u3002"
     m_Metadata:
       m_Items: []
   references:

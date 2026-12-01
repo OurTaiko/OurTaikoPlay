@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace OurTaiko.Tests
 {
@@ -119,11 +120,75 @@ namespace OurTaiko.Tests
             nav.Move(1);
             Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.vsync")));
             Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Toggle));
-            Assert.That(nav.Page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "frameRate", "vsync", "chara3D", "movie", "laneOpacity" }.Select(key => L10n.Get("Settings", "display." + key))));
+            Assert.That(nav.Page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "frameRate", "vsync", "chara3D", "windowMode", "windowSize", "movie", "laneOpacity" }.Select(key => L10n.Get("Settings", "display." + key))));
             Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.off")), "Off is the default.");
             nav.Confirm();
             Assert.That(nav.Settings.display.vSync, Is.True);
             Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).display.vSync, Is.True);
+        }
+
+        [Test]
+        public void DesktopWindowIsA1080pWindowByDefaultAndCanGoFullscreen()
+        {
+            var nav = OnPage("display");
+            nav.Move(3);
+            Assert.That(nav.Row.Id, Is.EqualTo("window-mode"));
+            Assert.That(nav.Row.Options, Is.EqualTo(new[] { "windowed", "fullscreen" }.Select(key => L10n.Get("Settings", "display." + key))),
+                "Exclusive fullscreen is Windows only.");
+            Assert.That(nav.Row.Get(nav.Settings), Is.Zero, "A window by default.");
+            Assert.That(nav.Settings.display.WindowSize, Is.EqualTo(new Vector2Int(1920, 1080)));
+
+            nav.Move(1);
+            Assert.That(nav.Row.Id, Is.EqualTo("window-size"));
+            Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.List));
+            var sizes = DisplayWindow.Available;
+            Assert.That(nav.Row.Options, Is.EqualTo(sizes.Select(size => size.x + " × " + size.y)));
+            nav.Row.Set(nav.Settings, 0);
+            Assert.That(nav.Settings.display.WindowSize, Is.EqualTo(sizes[0]));
+            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).display.WindowSize, Is.EqualTo(sizes[0]));
+
+            // Fullscreen has no window size.
+            nav.Move(-1);
+            nav.Side(1);
+            Assert.That(nav.Settings.display.windowMode, Is.EqualTo(WindowMode.Fullscreen));
+            Assert.That(nav.Page.Rows.Select(row => row.Id), Does.Not.Contain("window-size"));
+            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).display.WindowMode, Is.EqualTo(WindowMode.Fullscreen));
+
+            // An unknown mode is a window.
+            Assert.That(GameSettings.FromJson("{\"display\":{\"windowMode\":9}}").display.WindowMode, Is.EqualTo(WindowMode.Windowed));
+        }
+
+        [Test]
+        public void WindowsAlsoOffersExclusiveFullscreen()
+        {
+            var display = SettingsCatalog.Pages(SoundPlatform.Windows).Single(page => page.Id == "display");
+            display.Refresh(new GameSettings());
+            var mode = display.Rows.Single(row => row.Id == "window-mode");
+            Assert.That(mode.Options.Last(), Is.EqualTo(L10n.Get("Settings", "display.exclusiveFullscreen")));
+
+            // A Windows player's exclusive fullscreen is the borderless one elsewhere.
+            var exclusive = new GameSettings { display = new DisplaySettings { windowMode = WindowMode.ExclusiveFullscreen } };
+            Assert.That(mode.Get(exclusive), Is.EqualTo(2));
+            var mac = SettingsCatalog.Pages(SoundPlatform.Desktop).Single(page => page.Id == "display");
+            mac.Refresh(exclusive);
+            Assert.That(mac.Rows.Single(row => row.Id == "window-mode").Get(exclusive), Is.EqualTo(1));
+            Assert.That(DisplayWindow.Supported(WindowMode.ExclusiveFullscreen, false), Is.EqualTo(WindowMode.Fullscreen));
+        }
+
+        [Test]
+        public void WindowSizesAreTheOnesThatFitTheDisplay()
+        {
+            Vector2Int[] Fitting(int w, int h) => DisplayWindow.SizesFitting(new Vector2Int(w, h)).ToArray();
+            Assert.That(Fitting(1920, 1040), Is.EqualTo(new[] { new Vector2Int(1280, 720), new Vector2Int(1600, 900) }), "1080p less a taskbar.");
+            Assert.That(Fitting(1440, 875), Is.EqualTo(new[] { new Vector2Int(1280, 720) }), "A 1440 × 900 Mac less its menu bar.");
+            Assert.That(Fitting(1024, 600), Is.EqualTo(new[] { new Vector2Int(1280, 720) }), "The smallest when none fits.");
+            Assert.That(Fitting(0, 0), Is.EqualTo(DisplayWindow.Sizes), "Every size when the display is unknown.");
+
+            // A saved size the display cannot hold shrinks to the largest that fits.
+            var small = Fitting(1920, 1040);
+            Assert.That(DisplayWindow.Fit(new Vector2Int(3840, 2160), small), Is.EqualTo(new Vector2Int(1600, 900)));
+            Assert.That(DisplayWindow.Fit(new Vector2Int(1600, 900), small), Is.EqualTo(new Vector2Int(1600, 900)));
+            Assert.That(DisplayWindow.Fit(new Vector2Int(800, 600), small), Is.EqualTo(new Vector2Int(1280, 720)));
         }
 
         [Test]
@@ -133,7 +198,7 @@ namespace OurTaiko.Tests
             nav.Move(2);
             Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.chara3D")));
             Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.on")), "The 3D Don is on by default.");
-            nav.Move(1);
+            nav.Move(3);
             Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.movie")));
             Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.on")), "On is the default.");
             nav.Confirm();

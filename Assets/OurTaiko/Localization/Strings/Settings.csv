@@ -78,7 +78,16 @@ play.timingDisplay.goodAndOk,GOOD + OK,良 + 可,良 + 可,Timing Offset option:
 play.practiceReview,Practice Timing Review,練習のタイミング確認,练习偏差回顾,Row
 play.practiceReviewDesc,Show note timing offsets and missed-note marks while browsing a paused or finished practice attempt.,一時停止中や終了後の練習を見返すとき、音符ごとのタイミングと見逃しの印を表示します。,回看暂停或结束的练习时，显示每个音符的偏差和漏打标记。,Practice Timing Review description
 display.title,Display,画面,画面,Settings page
-display.subtitle,Frame rate and background movies,フレームレートと背景ムービー,帧率与背景视频,Display page subtitle
+display.subtitle,"Window, frame rate and background movies",ウィンドウ・フレームレート・背景ムービー,窗口、帧率与背景视频,Display page subtitle
+display.group.window,Window,ウィンドウ,窗口,Display group
+display.windowMode,Display Mode,表示モード,显示模式,Row
+display.windowModeDesc,"Show the game in a window, or over the whole display at its own resolution.",ゲームをウィンドウで表示するか、画面全体に画面の解像度で表示します。,在窗口中显示游戏，或以屏幕自身的分辨率铺满整个屏幕。,Display Mode description (macOS and Linux)
+display.windowModeDesc.windows,"Show the game in a window, or over the whole display at its own resolution. Exclusive Fullscreen gives the display to the game alone, which can lower latency; switching to other windows is slower.",ゲームをウィンドウで表示するか、画面全体に画面の解像度で表示します。排他的フルスクリーンは画面をゲームだけで使い、遅延が減ることがありますが、ほかのウィンドウへの切り替えは遅くなります。,在窗口中显示游戏，或以屏幕自身的分辨率铺满整个屏幕。独占全屏让游戏单独占用屏幕，可能降低延迟，但切换到其他窗口会变慢。,Display Mode description (Windows)
+display.windowed,Windowed,ウィンドウ,窗口,Display Mode option
+display.fullscreen,Fullscreen,フルスクリーン,全屏,Display Mode option
+display.exclusiveFullscreen,Exclusive Fullscreen,排他的フルスクリーン,独占全屏,Display Mode option (Windows only)
+display.windowSize,Window Size,ウィンドウサイズ,窗口大小,Row
+display.windowSizeDesc,The size of the game's window. Only sizes that fit this display are listed; dragging the window's edge also resizes it.,ゲームのウィンドウの大きさです。この画面に収まる大きさだけを表示します。ウィンドウの端をドラッグしても変えられます。,游戏窗口的大小。只列出能放进这块屏幕的尺寸；拖动窗口边缘也可以调整。,Window Size description
 display.group.rendering,Rendering,描画,渲染,Display group
 display.frameRate,Frame Rate,フレームレート,帧率,Row
 display.frameRateDesc,The highest frame rate the game renders at.,ゲームを描画する最大のフレームレートです。,游戏渲染的最高帧率。,Frame Rate description

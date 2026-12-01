@@ -311,7 +311,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161034
-    m_Localized: Frame rate and background movies
+    m_Localized: Window, frame rate and background movies
     m_Metadata:
       m_Items: []
   - m_Id: 133161035
@@ -884,6 +884,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 6700625466220544
     m_Localized: How large the touch drum is. 100% is the original size; the drum grows and shrinks from its centre.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262330212352
+    m_Localized: Window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795264
+    m_Localized: Display Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795265
+    m_Localized: Show the game in a window, or over the whole display at its own resolution.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795266
+    m_Localized: Show the game in a window, or over the whole display at its own resolution. Exclusive Fullscreen gives the display to the game alone, which can lower latency; switching to other windows is slower.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795267
+    m_Localized: Windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795268
+    m_Localized: Fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795269
+    m_Localized: Exclusive Fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795270
+    m_Localized: Window Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795271
+    m_Localized: The size of the game's window. Only sizes that fit this display are listed; dragging the window's edge also resizes it.
     m_Metadata:
       m_Items: []
   references:
