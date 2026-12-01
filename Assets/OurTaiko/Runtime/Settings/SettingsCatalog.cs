@@ -240,16 +240,7 @@ namespace OurTaiko
                     SettingRow.Toggle("practice-timing-review", T("play.practiceReview"), T("play.practiceReviewDesc"),
                         s => s.play.practiceTimingReview, (s, on) => s.play.practiceTimingReview = on)),
             }),
-            new SettingPage("display", () => T("display.title"), () => T("display.subtitle"), _ => new[]
-            {
-                new SettingGroup(T("display.group.rendering"), Rendering(platform).ToArray()),
-                new SettingGroup(T("display.group.movie"),
-                    SettingRow.Toggle("movie", T("display.movie"), T("display.movieDesc"),
-                        s => s.display.backgroundMovie, (s, on) => s.display.backgroundMovie = on),
-                    SettingRow.Number("lane-opacity", T("display.laneOpacity"), T("display.laneOpacityDesc"),
-                        DisplaySettings.MovieLaneOpacityDefault, DisplaySettings.MovieLaneOpacityStep,
-                        s => s.display.movieLaneOpacity, (s, v) => s.display.movieLaneOpacity = v, v => v + "%", 0, 100, slider: true, stepText: DisplaySettings.MovieLaneOpacityStep + "%")),
-            }),
+            new SettingPage("display", () => T("display.title"), () => T("display.subtitle"), s => Display(platform, s.display)),
             new SettingPage("sound", () => T("sound.title"), () => T("sound.subtitle"), s => Sound(platform, s.audio.Backend, s.audio.linuxAlsaDevice), audioOutput: true),
             new SettingPage("accounts", () => T("accounts.title"), () => T("accounts.subtitle"), _ => new[]
             {
@@ -261,6 +252,53 @@ namespace OurTaiko
             }),
         };
 
+        static IReadOnlyList<SettingGroup> Display(SoundPlatform platform, DisplaySettings display)
+        {
+            var groups = new List<SettingGroup>();
+            groups.Add(new SettingGroup(T("display.group.rendering"), Rendering(platform).ToArray()));
+            if (IsDesktop(platform)) groups.Add(new SettingGroup(T("display.group.window"), Window(platform, display).ToArray()));
+            groups.Add(new SettingGroup(T("display.group.movie"),
+                SettingRow.Toggle("movie", T("display.movie"), T("display.movieDesc"),
+                    s => s.display.backgroundMovie, (s, on) => s.display.backgroundMovie = on),
+                SettingRow.Number("lane-opacity", T("display.laneOpacity"), T("display.laneOpacityDesc"),
+                    DisplaySettings.MovieLaneOpacityDefault, DisplaySettings.MovieLaneOpacityStep,
+                    s => s.display.movieLaneOpacity, (s, v) => s.display.movieLaneOpacity = v, v => v + "%", 0, 100, slider: true, stepText: DisplaySettings.MovieLaneOpacityStep + "%")));
+            return groups;
+        }
+
+        static bool IsDesktop(SoundPlatform platform) => platform != SoundPlatform.Android && platform != SoundPlatform.IOS;
+
+        // The window's mode, and its size while it is a window: the sizes that fit this display.
+        // Exclusive fullscreen is offered on Windows only (DisplayWindow).
+        static IEnumerable<SettingRow> Window(SoundPlatform platform, DisplaySettings display)
+        {
+            bool windows = platform == SoundPlatform.Windows;
+            var modes = windows
+                ? new[] { WindowMode.Windowed, WindowMode.Fullscreen, WindowMode.ExclusiveFullscreen }
+                : new[] { WindowMode.Windowed, WindowMode.Fullscreen };
+            yield return SettingRow.Choice("window-mode", T("display.windowMode"), T(windows ? "display.windowModeDesc.windows" : "display.windowModeDesc"),
+                modes.Select(mode => T(mode switch
+                {
+                    WindowMode.Fullscreen => "display.fullscreen",
+                    WindowMode.ExclusiveFullscreen => "display.exclusiveFullscreen",
+                    _ => "display.windowed",
+                })).ToArray(),
+                s => Array.IndexOf(modes, DisplayWindow.Supported(s.display.WindowMode, windows)),
+                (s, i) => s.display.windowMode = modes[i]);
+            if (display.WindowMode != WindowMode.Windowed) yield break;
+            var sizes = DisplayWindow.Available;
+            yield return SettingRow.Choice("window-size", T("display.windowSize"), T("display.windowSizeDesc"),
+                sizes.Select(size => size.x + " × " + size.y).ToArray(),
+                s => IndexOf(sizes, DisplayWindow.Fit(s.display.WindowSize, sizes)),
+                (s, i) => { s.display.windowWidth = sizes[i].x; s.display.windowHeight = sizes[i].y; }, list: true);
+        }
+
+        static int IndexOf(IReadOnlyList<Vector2Int> sizes, Vector2Int size)
+        {
+            for (int i = 0; i < sizes.Count; i++) if (sizes[i] == size) return i;
+            return 0;
+        }
+
         static IEnumerable<SettingRow> Rendering(SoundPlatform platform)
         {
             yield return SettingRow.Choice("frame-rate", T("display.frameRate"), T("display.frameRateDesc"),
@@ -268,7 +306,7 @@ namespace OurTaiko
                 s => Array.IndexOf(DisplaySettings.FrameRates, s.display.targetFrameRate),
                 (s, i) => s.display.targetFrameRate = DisplaySettings.FrameRates[i]);
             // Phones ignore vSyncCount; they always wait for the display.
-            if (platform != SoundPlatform.Android && platform != SoundPlatform.IOS)
+            if (IsDesktop(platform))
                 yield return SettingRow.Toggle("vsync", T("display.vsync"), T("display.vsyncDesc"),
                     s => s.display.vSync, (s, on) => s.display.vSync = on);
             yield return SettingRow.Toggle("chara-3d", T("display.chara3D"), T("display.chara3DDesc"),

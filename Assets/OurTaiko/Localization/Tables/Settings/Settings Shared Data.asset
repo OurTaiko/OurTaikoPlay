@@ -883,6 +883,42 @@ MonoBehaviour:
     m_Key: play.drumPadSizeDesc
     m_Metadata:
       m_Items: []
+  - m_Id: 7400262330212352
+    m_Key: display.group.window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795264
+    m_Key: display.windowMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795265
+    m_Key: display.windowModeDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795266
+    m_Key: display.windowModeDesc.windows
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795267
+    m_Key: display.windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795268
+    m_Key: display.fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795269
+    m_Key: display.exclusiveFullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795270
+    m_Key: display.windowSize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795271
+    m_Key: display.windowSizeDesc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

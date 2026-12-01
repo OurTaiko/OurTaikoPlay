@@ -137,10 +137,19 @@ namespace OurTaiko
         public const int MovieLaneOpacityDefault = 40, MovieLaneOpacityStep = 5;
         public int movieLaneOpacity = MovieLaneOpacityDefault;
         public float MovieLaneAlpha => Mathf.Clamp(movieLaneOpacity, 0, 100) / 100f;
+        // The desktop window (DisplayWindow): windowed at windowWidth × windowHeight, or fullscreen
+        // at the display's resolution. Phones ignore them.
+        public WindowMode windowMode = WindowMode.Windowed;
+        public int windowWidth = 1920, windowHeight = 1080;
+
+        // An unknown mode in settings.json is a window.
+        public WindowMode WindowMode => Enum.IsDefined(typeof(WindowMode), windowMode) ? windowMode : WindowMode.Windowed;
+        public Vector2Int WindowSize => new(windowWidth, windowHeight);
 
         // Applies these settings to the running player; render every frame (no frame skipping).
         public void Apply()
         {
+            DisplayWindow.Apply(WindowMode, WindowSize);
             QualitySettings.vSyncCount = !Application.isMobilePlatform && vSync ? 1 : 0;
             UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1;
             // Android gives a game 60 Hz until it asks for more, and the game then draws at the
