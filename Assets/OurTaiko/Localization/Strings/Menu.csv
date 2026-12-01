@@ -26,8 +26,7 @@ entry.seatsAnd,{0} and {1},{0}と{1},{0} 和 {1},"Joins two seats in entry.accou
 overlay.freePlay,Free Play,フリープレイ,自由游玩,Credit line at the bottom of Entry and results
 overlay.invitePlayer,2 Players,2人プレイ,双人游玩,"2P invite bubble, first line"
 overlay.inviteMessage,Hit the drum to start!,太鼓をたたいてスタート!,敲击太鼓开始！,"2P invite bubble, second line"
-presented.skipHint,Click / Tap: Skip,クリック / タップ：スキップ,点击 / 轻触：跳过,Startup title card hint
-presented.cancelling,Cancelling…,キャンセル中…,正在取消…,Startup title card status after a skip
+presented.contributors,Contributors,コントリビューター,贡献者,Startup credits card heading above the contributor names
 select.local,Local,ローカル,本地谱面,Song select folder of the local songs
 select.searchTitle,Search / Sort,検索・並べ替え,搜索／排序,Song select search board title
 select.searchDescription,Keyword · Difficulty · Stars · FC / AP,Keyword・むずかしさ・★・FC / AP,Keyword · 难度 · 星级 · FC / AP,Song select search board subline

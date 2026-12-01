@@ -308,7 +308,8 @@ namespace OurTaiko.Tests
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.PresentedScene);
                 yield return null;
                 var presented = Object.FindAnyObjectByType<PresentedScene>();
-                presented.minimumSeconds = 1;
+                presented.cardSeconds = 1;
+                presented.creditsSeconds = 1;
                 yield return null;
                 TestCapture.Capture("Presented.png");
                 yield return WaitForScene(SceneSwitcher.EntryScene);
@@ -339,24 +340,36 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A click or tap interrupts the startup requests and goes on to Entry with what arrived.
+        // The title card crossfades to the contributors read from Contributors.txt, and a click
+        // does not cut either short.
         [UnityTest]
-        public IEnumerator PresentedCanBeSkippedBeforeTheServersAnswer()
+        public IEnumerator PresentedShowsTheContributorsAfterTheCardAndCannotBeSkipped()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
-            var online = OnlineManager.EnsureInstance();
             fixture.Name = "Built-in";
             TestData.UseServers(fixture);
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.PresentedScene);
             var presented = Object.FindAnyObjectByType<PresentedScene>();
-            presented.minimumSeconds = 60;
-            presented.Skip();
-            Assert.That(presented.Skipped, Is.True);
+            presented.fadeSeconds = .2f;
+            presented.cardSeconds = .6f;
+            presented.creditsSeconds = 1.5f;
+            var names = PresentedScene.ReadContributors(presented.contributors.text);
+            Assert.That(names, Is.Not.Empty);
+            Assert.That(presented.names.text, Is.EqualTo(string.Join("\n", names)));
+            Assert.That(presented.gameObject.scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PointerRelay>(true)),
+                Is.Empty, "Nothing on the card takes a click.");
+
+            yield return new WaitForSecondsRealtime(.45f);
+            Assert.That(presented.card.alpha, Is.EqualTo(1).Within(.01f));
+            Assert.That(presented.credits.alpha, Is.Zero);
+
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That(presented.card.alpha, Is.Zero);
+            Assert.That(presented.credits.alpha, Is.EqualTo(1).Within(.01f));
+            TestCapture.Capture("PresentedContributors.png");
+            Assert.That(presented.HasLeft, Is.False, "The contributors stay for creditsSeconds.");
             yield return WaitForScene(SceneSwitcher.EntryScene, 5);
-            Assert.That(online.IsBusy, Is.False);
-            Assert.That(online.SongListSummary, Is.EqualTo(L10n.Format("Online", "summary.item", "Built-in", L10n.Get("Online", "summary.cancelled")))
-                .Or.EqualTo(L10n.Format("Online", "summary.item", "Built-in", L10n.Format("Online", "summary.songs", 1))));
         }
 
         [UnityTest]

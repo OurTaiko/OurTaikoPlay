@@ -1,0 +1,7 @@
+# Shown on the Presented scene after "Presented by OurTaiko", one contributor per line.
+# Blank lines and lines starting with # are left out.
+Barry a.k.a. 香草
+yzj
+Sigaer a.k.a. Sakura
+恨星星不堪重记
+Taichenko
