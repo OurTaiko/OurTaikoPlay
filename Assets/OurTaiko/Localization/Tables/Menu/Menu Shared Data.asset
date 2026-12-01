@@ -111,14 +111,6 @@ MonoBehaviour:
     m_Key: overlay.inviteMessage
     m_Metadata:
       m_Items: []
-  - m_Id: 154132504
-    m_Key: presented.skipHint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 154132505
-    m_Key: presented.cancelling
-    m_Metadata:
-      m_Items: []
   - m_Id: 154132506
     m_Key: select.local
     m_Metadata:
@@ -545,6 +537,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 6577441685364736
     m_Key: login.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7477590213255168
+    m_Key: presented.contributors
     m_Metadata:
       m_Items: []
   m_Metadata:
