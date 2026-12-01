@@ -54,5 +54,14 @@ namespace OurTaiko.Tests
             menu.ConfirmAll();
             Assert.That(menu.Move(+1), Is.False, "A closed panel ignores the arrows.");
         }
+
+        // The settings steppers and the pause drawer's arrows: a pause, then steps that quicken.
+        [Test]
+        public void HeldStepperStepsQuicken()
+        {
+            Assert.That(SettingsOverlay.RepeatDelay, Is.GreaterThan(SettingsOverlay.RepeatInterval(0)));
+            Assert.That(SettingsOverlay.RepeatInterval(0.4f), Is.GreaterThan(SettingsOverlay.RepeatInterval(1f)));
+            Assert.That(SettingsOverlay.RepeatInterval(1f), Is.GreaterThan(SettingsOverlay.RepeatInterval(2f)));
+        }
     }
 }

@@ -259,6 +259,8 @@ namespace OurTaiko.Tests
             yield return Press(Key.Escape);
             yield return WaitForOpen();
             yield return Tap(ScreenPoint((RectTransform)play.pauseMenu.back.transform));
+            Assert.That(play.pauseMenu.IsClosing, Is.False, "The first tap on Back only gives it the focus.");
+            yield return Tap(ScreenPoint((RectTransform)play.pauseMenu.back.transform));
             Assert.That(play.pauseMenu.IsClosing, Is.True);
             yield return new WaitForSecondsRealtime(0.16f);
             Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False, "Back must wait for the menu to fade away.");
@@ -349,6 +351,8 @@ namespace OurTaiko.Tests
                     Is.GreaterThan(layer.GetComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder));
             AssertMenuReceivesPointer(ScreenPoint((RectTransform)play.pauseMenu.resume.transform), play.pauseMenu.resume);
             TestCapture.Capture(practice ? "PracticePauseFront.png" : "SinglePlayPauseFront.png");
+            // Practice opens on the measure, so its first tap only gives Start Practice the focus.
+            if (practice) yield return Click(ScreenPoint((RectTransform)play.pauseMenu.resume.transform));
             yield return Click(ScreenPoint((RectTransform)play.pauseMenu.resume.transform));
             yield return WaitUntil(() => !play.pausePanel.activeSelf, "Pause menu did not close.");
             Assert.That(play.IsPaused, Is.EqualTo(practice), "Practice scrolls back to its lead-in before it plays.");

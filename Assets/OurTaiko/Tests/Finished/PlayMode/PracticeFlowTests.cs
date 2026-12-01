@@ -47,7 +47,7 @@ namespace OurTaiko.Tests
         public IEnumerator FirstAndSelectedMeasureBothHavePreparation()
         {
             yield return StartPractice(AudioBackend.BassSimple, true);
-            yield return Click(play.pauseMenu.resume);
+            yield return Click(play.pauseMenu.resume); yield return Click(play.pauseMenu.resume);
             yield return Waits.Until(() => !play.IsPaused);
             Assert.That(play.SongTime, Is.LessThan(-1.8));
             Assert.That(play.Session.Good + play.Session.Bad + play.Session.Rolls, Is.Zero);
@@ -57,10 +57,9 @@ namespace OurTaiko.Tests
             play.TogglePause(); yield return MenuOpen();
             play.Practice.MoveMeasure(1); yield return new WaitForSecondsRealtime(0.25f);
             double target = play.Practice.Progress.Target;
-            yield return Click(play.pauseMenu.speed.previous);
-            yield return Click(play.pauseMenu.speed.previous);
+            for (int i = 0; i < 3; i++) yield return Click(play.pauseMenu.speed.previous);
             Assert.That(play.Practice.Progress.Speed, Is.EqualTo(0.8));
-            yield return Click(play.pauseMenu.resume);
+            yield return Click(play.pauseMenu.resume); yield return Click(play.pauseMenu.resume);
             yield return Waits.Until(() => !play.IsPaused);
             Assert.That(play.SongTime, Is.LessThan(target - 1.4));
             yield return new WaitForSecondsRealtime(1);
@@ -257,9 +256,10 @@ namespace OurTaiko.Tests
             Assert.That(play.music.IsAudioPlaying(), Is.False);
             Assert.That(play.drumPad.enabled, Is.False);
             yield return MenuOpen();
-            for (int i = 0; i < 4; i++) yield return Click(menu.speed.next);
+            // The first tap gives the speed row the focus; the next four change it.
+            for (int i = 0; i < 5; i++) yield return Click(menu.speed.next);
             Assert.That(play.Practice.Progress.Speed, Is.EqualTo(1.2));
-            yield return Click(menu.resume);
+            yield return Click(menu.resume); yield return Click(menu.resume);
             yield return new WaitForSecondsRealtime(2.5f);
             songStart = play.SongTime; audioStart = play.music.AudioPosition(); realStart = GameTimeline.AudioNow;
             yield return new WaitForSecondsRealtime(0.5f);
@@ -712,6 +712,51 @@ namespace OurTaiko.Tests
             AssertShownStats("0", "0", "0", "0", "0");
         }
 
+        [UnityTest]
+        public IEnumerator AFirstTapOnlyGivesARowTheFocus()
+        {
+            yield return StartPractice(AudioBackend.BassSimple, false);
+            var menu = play.pauseMenu;
+            var menuAudio = menu.Sfx.GetComponent<AudioBus>();
+            Assert.That(menu.SelectedIndex, Is.Zero);
+            yield return Click(menu.resume);
+            Assert.That(menu.IsClosing, Is.False, "A tap on a row without the focus does not choose it.");
+            Assert.That(menu.SelectedIndex, Is.EqualTo(2), "Under measure and speed is Start Practice.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(1), "Taking the focus plays one ka.");
+            yield return Click(menu.speed.next);
+            Assert.That(menu.SelectedIndex == 1 && play.Practice.Progress.Speed == 1.0, Is.True, "The first tap on an arrow only focuses its row.");
+            yield return Click(menu.speed.next);
+            Assert.That(play.Practice.Progress.Speed, Is.EqualTo(1.1), "On the focused row an arrow changes the value.");
+            Assert.That(menuAudio.EffectPlays, Is.EqualTo(3));
+            var measureRow = menu.measure.value.transform.parent;
+            yield return Click(measureRow, 0.15f);
+            Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "A tap on a setup row's name focuses it.");
+            yield return Click(measureRow, 0.15f);
+            Assert.That(menu.Adjusting, Is.True, "A tap on the focused setup row opens it, like don.");
+            yield return Click(menu.back);
+            Assert.That(menu.SelectedIndex == 5 && !menu.Adjusting, Is.True, "Tapping elsewhere keeps the value and moves the focus.");
+            Assert.That(SceneSwitcher.Instance.IsSwitching || menu.IsClosing, Is.False);
+            yield return Click(menu.resume); yield return Click(menu.resume);
+            Assert.That(menu.IsClosing, Is.True, "A tap on the focused action chooses it.");
+        }
+
+        [UnityTest]
+        public IEnumerator HoldingAnArrowKeepsStepping()
+        {
+            yield return StartPractice(AudioBackend.BassSimple, false);
+            var menu = play.pauseMenu;
+            yield return Hold(menu.speed.next, 0.6f);
+            Assert.That(play.Practice.Progress.Speed, Is.EqualTo(1.0), "Holding an arrow on a row without the focus only focuses it.");
+            yield return Hold(menu.speed.next, 0.2f);
+            Assert.That(play.Practice.Progress.SpeedTenths, Is.EqualTo(11), "A short press steps once.");
+            yield return Hold(menu.speed.next, 1.0f);
+            int held = play.Practice.Progress.SpeedTenths - 11;
+            Assert.That(held, Is.InRange(6, 13), "A held arrow repeats after a pause, faster as it is held.");
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.That(play.Practice.Progress.SpeedTenths, Is.EqualTo(11 + held), "Letting go stops the steps.");
+            Assert.That(menu.Adjusting, Is.False);
+        }
+
         // Misses would select 普通 at both branches; practice must keep the menu's route instead.
         const string Branched = "TITLE:Practice Test\nBPM:240\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n1111,\n#BRANCHSTART p,10,20\n#N\n1111,\n#E\n2222,\n#M\n3333,\n#BRANCHEND\n#BRANCHSTART p,10,20\n#N\n1111,\n#E\n2222,\n#M\n#MEASURE 2/4\n33,\n33,\n#MEASURE 4/4\n#BRANCHEND\n1111,\n#END";
         [UnityTest]
@@ -726,6 +771,8 @@ namespace OurTaiko.Tests
             int bars = play.Practice.Progress.Count;
             play.Practice.StepBranch(-1);
             Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Normal), "The route list stops at 普通.");
+            yield return Click(menu.routes[2]);
+            Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Normal), "The first tap only gives the route row the focus.");
             yield return Click(menu.routes[2]);
             Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Master), "A tap takes its route, past the one between.");
             play.Practice.StepBranch(1);
@@ -810,12 +857,16 @@ namespace OurTaiko.Tests
             SceneSwitcher.Instance.Play(new PlayRequest(song, "Oni", false));
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.PracticeScene && !SceneSwitcher.Instance.IsInputBlocked);
         }
-        IEnumerator Click(UnityEngine.UI.Button button)
+        IEnumerator Click(Component target, float x = 0.5f) => Hold(target, 0, x);
+        // Presses the mouse on `target` (x across it, 0 to 1) and lets go after `seconds`.
+        IEnumerator Hold(Component target, float seconds, float x = 0.5f)
         {
-            var rect = (RectTransform)button.transform;
-            var screen = RectTransformUtility.WorldToScreenPoint(rect.GetComponentInParent<Canvas>().rootCanvas.worldCamera, rect.TransformPoint(rect.rect.center));
+            var rect = (RectTransform)target.transform;
+            var point = new Vector2(Mathf.Lerp(rect.rect.xMin, rect.rect.xMax, x), rect.rect.center.y);
+            var screen = RectTransformUtility.WorldToScreenPoint(rect.GetComponentInParent<Canvas>().rootCanvas.worldCamera, rect.TransformPoint(point));
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }); yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }.WithButton(MouseButton.Left)); yield return null;
+            if (seconds > 0) yield return new WaitForSecondsRealtime(seconds);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }); yield return null;
             yield return null;
         }
