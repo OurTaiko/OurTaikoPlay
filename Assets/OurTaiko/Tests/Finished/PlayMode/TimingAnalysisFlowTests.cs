@@ -248,9 +248,8 @@ namespace OurTaiko.Tests
                 if (practice)
                 {
                     // Browsing measures only moves the preview; the attempt starts over when practice starts.
-                    play.Practice.Move(1);
-                    while (play.Practice.Stage != PracticeStage.Speed) { yield return null; play.Practice.Confirm(); }
-                    yield return null; play.Practice.Confirm();
+                    play.Practice.MoveMeasure(1);
+                    yield return TestPlay.StartPracticeAttempt(play);
                     Assert.That(feedback.label.alpha, Is.Zero);
                     Assert.That(play.Session.HitTimings, Is.Empty);
                 }

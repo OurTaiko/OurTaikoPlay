@@ -19,7 +19,7 @@ namespace OurTaiko
         public LaneViews secondLane;
         public GameObject pausePanel, resultPanel;
         public PauseMenuView pauseMenu;
-        public UnityEngine.UI.Button pauseButton, restartButton, backButton, resumeButton, resultRestart, resultBack;
+        public UnityEngine.UI.Button pauseButton, resultRestart, resultBack;
         [Tooltip("The backdrop: the sets the chart's #SCENEPRESET asks for or a draw, following the players' gauges, misses and drumrolls.")]
         public StageView stage;
         [Tooltip("The chart's background movie behind the lanes; practice moves it with the measure.")]
@@ -130,9 +130,9 @@ namespace OurTaiko
             if (mode.StandardRules) autoPlay = false;
             InputManager.DrumDelay = Math.Min(Math.Max(0, playSettings.inputDelayMs), PlaySettings.InputDelayMaxMs) / 1000.0;
             pauseButton.onClick.AddListener(TogglePause);
-            resumeButton.onClick.AddListener(Resume);
-            restartButton.onClick.AddListener(Restart);
-            backButton.onClick.AddListener(Back);
+            pauseMenu.resume.onClick.AddListener(Resume);
+            pauseMenu.restart.onClick.AddListener(Restart);
+            pauseMenu.back.onClick.AddListener(Back);
             resultRestart.onClick.AddListener(Restart);
             resultBack.onClick.AddListener(Back);
             pausePanel.SetActive(false); resultPanel.SetActive(false);
@@ -159,6 +159,7 @@ namespace OurTaiko
                 don = Lane1.Don; ka = Lane1.Ka;
                 displayInfo = song.ReadDisplayInfo();
                 title.text = displayInfo.Title;
+                pauseMenu.ShowSong(displayInfo.Title);
                 ShowSubtitleLines(displayInfo);
                 if (stage != null)
                 {
@@ -341,8 +342,13 @@ namespace OurTaiko
         {
             if (IsFinished || Session == null || !songClock.Started || switcher.IsInputBlocked || closingPauseMenu || !mode.Pauses) return;
             if (mode.TogglePause()) return;
-            // The pause key chooses Resume like the menu's own button, so it sounds the same don.
-            if (IsPaused) { resumeButton.onClick.Invoke(); return; }
+            // The pause key gives up a change being made in the menu; otherwise it chooses Resume like
+            // the menu's own button, so it sounds the same don.
+            if (IsPaused)
+            {
+                if (!pauseMenu.CancelAdjust()) pauseMenu.resume.onClick.Invoke();
+                return;
+            }
             HaltPlayback();
             OpenPauseMenu();
         }
@@ -367,10 +373,10 @@ namespace OurTaiko
             }));
         }
 
-        IEnumerator ClosePauseMenu(Action completed)
+        IEnumerator ClosePauseMenu(Action completed, float seconds = PauseMenuView.FadeDuration)
         {
             closingPauseMenu = true;
-            yield return pauseMenu.Hide();
+            yield return pauseMenu.Hide(seconds);
             completed();
             closingPauseMenu = false;
         }
@@ -511,7 +517,8 @@ namespace OurTaiko
             pausedPads.Clear();
             pauseButton.interactable = true;
         }
-        internal void CloseMenuThen(Action completed) => StartCoroutine(ClosePauseMenu(completed));
+        internal void CloseMenuThen(Action completed, float seconds = PauseMenuView.FadeDuration) =>
+            StartCoroutine(ClosePauseMenu(completed, seconds));
 
         internal void RenderNotes(double time)
         {

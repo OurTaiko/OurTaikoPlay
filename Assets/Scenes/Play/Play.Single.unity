@@ -2343,17 +2343,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.Chara.OtanimView
   asset: {fileID: 0}
   clip: rig
---- !u!114 &788585272 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4383536494795732921, guid: 472d703c8282249b7879486733fc8845, type: 3}
-  m_PrefabInstance: {fileID: 3322557209083554266}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1 &849856367
 GameObject:
   m_ObjectHideFlags: 0
@@ -3351,7 +3340,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: fd54fd7b1ecbd4d10aa17deda202c010, type: 3}
   - {fileID: 21300000, guid: b3ae8d7d1bef640d6a6d141425d7c455, type: 3}
   kusudama: {fileID: 936603232}
-  practiceView: {fileID: 0}
   drumPad: {fileID: 615905268}
   title: {fileID: 1640940736}
   subtitle: {fileID: 849856370}
@@ -3361,13 +3349,11 @@ MonoBehaviour:
   resultPanel: {fileID: 1894955777}
   pauseMenu: {fileID: 1901229532}
   pauseButton: {fileID: 87008135}
-  restartButton: {fileID: 1425845165}
-  backButton: {fileID: 788585272}
-  resumeButton: {fileID: 2117086428}
   resultRestart: {fileID: 2145013472}
   resultBack: {fileID: 1428418808}
   stage: {fileID: 1415223209}
   movie: {fileID: 1531500538}
+  practiceView: {fileID: 0}
 --- !u!4 &1415223208
 Transform:
   m_ObjectHideFlags: 0
@@ -3407,17 +3393,6 @@ MonoBehaviour:
   dancers: {fileID: 1765590681}
   renda:
   - {fileID: 167910060}
---- !u!114 &1425845165 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6475903549511443175, guid: 472d703c8282249b7879486733fc8845, type: 3}
-  m_PrefabInstance: {fileID: 3322557209083554266}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1 &1428418804
 GameObject:
   m_ObjectHideFlags: 0
@@ -4620,17 +4595,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2117086428 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6745153577738635511, guid: 472d703c8282249b7879486733fc8845, type: 3}
-  m_PrefabInstance: {fileID: 3322557209083554266}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1 &2136523416
 GameObject:
   m_ObjectHideFlags: 0

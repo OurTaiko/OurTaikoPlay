@@ -5,17 +5,25 @@ pause.restart,Restart,はじめから,重新开始,Pause menu: play the song aga
 pause.switchToPractice,Switch to Practice,練習モードにする,切换到练习模式,Pause menu: restart this song in Practice Mode
 pause.switchToNormal,Switch to Normal Play,通常プレイにする,切换到普通演奏,Pause menu (in Practice Mode): restart this song as a normal play
 pause.backToSelect,Back to Song Select,曲えらびにもどる,返回选曲,Pause menu: leave the song
-pause.hint,↑ / ↓ · Enter   Space / Esc · Resume,↑ / ↓ · Enter   Space / Esc · つづける,↑ / ↓ · Enter   Space / Esc · 继续,Pause menu key hint (keyboard key names stay)
-practice.branch.heading,Chart Branch,譜面分岐,谱面分支,Practice Mode setup: choosing the branch
-practice.branch.hint,Ka: change branch    Don: choose measure,カッ：分岐を切りかえ    ドン：小節をえらぶ,咔：切换分支    咚：选择小节,Practice Mode setup hint on the branch step
-practice.speed.heading,Playback Speed,再生速度,播放速度,Practice Mode setup: choosing the speed
-practice.speed.hint,Ka: change speed    Don: start practice,カッ：速度を変える    ドン：練習スタート,咔：调整速度    咚：开始练习,Practice Mode setup hint on the speed step
-practice.measure.heading,Measure,小節,小节进度,Practice Mode setup: choosing the starting measure
-practice.measure.hint,Ka: previous / next measure    Don: set speed,カッ：前後の小節    ドン：再生速度を決める,咔：前后小节    咚：调整播放速度,Practice Mode setup hint on the measure step
-practice.branch.normal,Normal Branch,普通譜面,普通谱面,Branch name (normal path)
-practice.branch.expert,Expert Branch,玄人譜面,玄人谱面,Branch name (expert path)
-practice.branch.master,Master Branch,達人譜面,达人谱面,Branch name (master path)
-practice.confirm,Confirm,決定,决定,Practice Mode setup: confirm button
+pause.section.play,Play,演奏,演奏,Pause menu: heading over the actions (resume / restart / switch / back)
+pause.hint.move,Move,えらぶ,移动,Pause menu key hint for ka: move the focus
+pause.hint.select,Select,決定,决定,Pause menu key hint for don: choose the focused action
+pause.hint.adjust,Adjust,かえる,调整,Pause menu key hint for don on a value row: start changing it
+pause.hint.change,Change,かえる,改值,Pause menu key hint for ka while a value is being changed
+pause.hint.keep,OK,決定,确定,Pause menu key hint for don while a value is being changed: keep it
+pause.hint.revert,Undo,もどす,还原,Pause menu key hint for Esc while a value is being changed: put the old value back
+pause.hint.resume,Resume,つづける,继续,Pause menu key hint for Esc: go back to the song
+practice.title,Practice,練習モード,练习模式,Pause menu title in Practice Mode
+practice.section.setup,Practice Setup,練習設定,练习设定,Practice Mode: heading over the measure / speed / branch rows
+practice.measure,Measure,小節,小节,Practice Mode row: the starting measure
+practice.speed,Speed,速度,速度,Practice Mode row: the playback speed
+practice.branch,Branch,分岐,分支,Practice Mode row: the chart branch to practise
+practice.branch.normal,Normal,普通,普通,Branch name in the three-way choice (normal path; keep it short)
+practice.branch.expert,Expert,玄人,玄人,Branch name in the three-way choice (expert path; keep it short)
+practice.branch.master,Master,達人,达人,Branch name in the three-way choice (master path; keep it short)
+practice.start,Start Practice,練習スタート,开始练习,Practice Mode: the action that starts playing (stands where Resume does)
+practice.start.detail,From measure {0} · {1} · 2 s lead-in,{0} 小節から · {1} · 準備 2 秒,从第 {0} 小节 · {1} · 2 秒准备,Under Start Practice: {0} the measure number and {1} the speed such as 1.0×
+practice.hint.start,Start,スタート,开始,Practice Mode key hint for Esc: start practising
 play.chartLoadFailed,CHART COULD NOT LOAD,譜面を読み込めませんでした,谱面加载失败,Play screen panel when the chart fails to load (the error follows below)
 play.restart,RESTART,もういちど,重新开始,Button on the play screen panel shown when the chart fails to load
 ghost.defaultName,Ghost,ゴースト,幽灵,Nameplate of a recorded rival without a nickname
