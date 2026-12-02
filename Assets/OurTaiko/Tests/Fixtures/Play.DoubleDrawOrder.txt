@@ -7,6 +7,7 @@
 # Refreshed 2026-11-25: the combo announce scroll draws over the judge counter panel (moved after it in LaneHud).
 # Refreshed 2026-11-28: the GOGO fire is added (Linear Dodge) over the player cover and the soul gauge, in LaneForeground under the hit ring.
 # Refreshed 2026-12-01: the pause menu is a drawer drawn in code (PauseMenuView), so PausePanel holds no saved graphics.
+# Refreshed 2026-12-02: the GOGO fire is under the notes (order -10); the hit face is added over them, under the hit ring.
 Viewport1920x1080/Backdrop
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
@@ -25,7 +26,6 @@ Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst2
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst3
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst4
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst5
-Viewport1920x1080/NoteLane/HitFace
 Viewport1920x1080/NoteLane2P/LaneBackground
 Viewport1920x1080/NoteLane2P/BranchIndicator/RouteBackground
 Viewport1920x1080/NoteLane2P/BranchIndicator/LevelChange
@@ -39,11 +39,12 @@ Viewport1920x1080/NoteLane2P/GogoEffects/Explosions/Burst2
 Viewport1920x1080/NoteLane2P/GogoEffects/Explosions/Burst3
 Viewport1920x1080/NoteLane2P/GogoEffects/Explosions/Burst4
 Viewport1920x1080/NoteLane2P/GogoEffects/Explosions/Burst5
-Viewport1920x1080/NoteLane2P/HitFace
+Viewport1920x1080/NoteLane/GogoFire/Fire
+Viewport1920x1080/NoteLane2P/GogoFire/Fire
 Viewport1920x1080/NoteLane/PlayerCover
 Viewport1920x1080/NoteLane/PlayerIcon
 Viewport1920x1080/NoteLane/Difficulty
-Viewport1920x1080/NoteLane/GogoFire/Fire
+Viewport1920x1080/NoteLane/HitFace
 Viewport1920x1080/NoteLane/HitRing
 Viewport1920x1080/NoteLane/Drum
 Viewport1920x1080/NoteLane/drum_don_l
@@ -94,7 +95,7 @@ Viewport1920x1080/NoteLane/Ending/Layer25
 Viewport1920x1080/NoteLane2P/PlayerCover
 Viewport1920x1080/NoteLane2P/PlayerIcon
 Viewport1920x1080/NoteLane2P/Difficulty
-Viewport1920x1080/NoteLane2P/GogoFire/Fire
+Viewport1920x1080/NoteLane2P/HitFace
 Viewport1920x1080/NoteLane2P/HitRing
 Viewport1920x1080/NoteLane2P/Drum
 Viewport1920x1080/NoteLane2P/drum_don_l

@@ -47,13 +47,13 @@ namespace OurTaiko.Tests
                 Assert.That(PrefabUtility.GetCorrespondingObjectFromOriginalSource(face.gameObject),
                     Is.SameAs(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath)));
                 var rect = (RectTransform)face.transform;
-                Assert.That(rect.parent, Is.SameAs(play.firstLane.noteLayer.parent.parent));
+                Assert.That(rect.parent, Is.SameAs(play.firstLane.judgment.transform.parent));
                 Assert.That(rect.anchoredPosition, Is.EqualTo(new Vector2(510, -2)));
                 Assert.That(rect.sizeDelta, Is.EqualTo(new Vector2(216, 216)));
                 Assert.That(rect.parent.Find("HitFlash"), Is.Null);
-                // Player::draw: face under the notes; ring over the notes and lane cover, under the drum.
-                Assert.That(rect.GetSiblingIndex() + 1, Is.EqualTo(play.firstLane.noteLayer.parent.GetSiblingIndex()));
+                // Face and ring are added over the notes and lane cover, the ring on the face, under the drum.
                 var ring = (RectTransform)play.firstLane.hitRing.transform;
+                Assert.That(rect.GetSiblingIndex() + 1, Is.EqualTo(ring.GetSiblingIndex()));
                 Assert.That(PrefabUtility.GetCorrespondingObjectFromOriginalSource(ring.gameObject),
                     Is.SameAs(AssetDatabase.LoadAssetAtPath<GameObject>(RingPrefabPath)));
                 Assert.That(ring.parent, Is.SameAs(play.firstLane.judgment.transform.parent));

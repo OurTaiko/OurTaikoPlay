@@ -2149,7 +2149,7 @@ RectTransform:
   - {fileID: 6976366266447425738}
   - {fileID: 1126974777289661357}
   - {fileID: 568310949466873412}
-  - {fileID: 4634899357630246826}
+  - {fileID: 3599045145466700013}
   - {fileID: 2419982212228932965}
   - {fileID: 6881228307299619547}
   - {fileID: 2547007985224204938}
@@ -4807,6 +4807,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4634899357630246826}
+  - component: {fileID: 2963017448205517731}
   - component: {fileID: 1327984013050850847}
   - component: {fileID: 6235682175427556194}
   m_Layer: 0
@@ -4829,13 +4830,37 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 539021059728341209}
-  m_Father: {fileID: 8797724709606764172}
+  m_Father: {fileID: 1295947369962302414}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
+--- !u!223 &2963017448205517731
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7284675600110577489}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 2
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 1
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: -10
+  m_TargetDisplay: 0
 --- !u!95 &1327984013050850847
 Animator:
   serializedVersion: 7
@@ -5804,7 +5829,7 @@ RectTransform:
   - {fileID: 5812402187682252294}
   - {fileID: 197348672923123818}
   - {fileID: 6429322581161154902}
-  - {fileID: 3599045145466700013}
+  - {fileID: 4634899357630246826}
   - {fileID: 1299092972988221672}
   - {fileID: 5884232002343935469}
   - {fileID: 8797724709606764172}
@@ -6317,7 +6342,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1295947369962302414}
+    m_TransformParent: {fileID: 8797724709606764172}
     m_Modifications:
     - target: {fileID: 508947111796523419, guid: 90475fc90da4842cb815e8409c66bf6c, type: 3}
       propertyPath: m_Pivot.x
