@@ -41,7 +41,7 @@ namespace OurTaiko.Tests
                 int notes = play.firstLane.noteLayer.GetComponent<SortingGroup>().sortingOrder;
                 int moji = play.firstLane.mojiLayer.GetComponent<SortingGroup>().sortingOrder;
                 Assert.That(Order(play.firstLane.gogo.fire.transform), Is.LessThan(bars));
-                Assert.That(Order(play.firstLane.gogo.fire.transform), Is.GreaterThan(PlayScene.SoulGaugeOrder));
+                Assert.That(Order(play.firstLane.gogo.fire.transform), Is.InRange(Order(play.firstLane.gogo.lane.transform) + 1, PlayScene.SoulGaugeOrder - 1));
                 Assert.That(bars, Is.LessThan(notes));
                 Assert.That(notes, Is.LessThan(moji));
                 Assert.That(moji, Is.LessThan(Order(play.firstLane.hitFace.transform)));
