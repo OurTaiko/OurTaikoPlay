@@ -7,7 +7,8 @@ namespace OurTaiko
     // does not do. Android 15 holds an app whose category is "game" at 60 Hz until its surface asks
     // for more, and several vendors' systems leave the display at 60 Hz for an app that states no
     // preference; Plugins/Android/RefreshRate.java asks both ways and keeps asking as the surface
-    // is recreated. The system may still refuse (power saving, heat, a vendor's list of games):
+    // is recreated; Optimized Frame Pacing (Swappy) is off so that nothing else asks (see there).
+    // The system may still refuse (power saving, heat, a vendor's list of games):
     // the log lines here say what the display did. On iOS it only reads the fastest rate the screen
     // has, for Unlimited (Plugins/iOS/OurTaikoDisplay.mm). Does nothing elsewhere.
     public static class DisplayRefreshRate
