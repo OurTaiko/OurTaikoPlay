@@ -30,6 +30,11 @@ import java.util.Locale;
 // in front, in case PowerKeeper restarted. It is undocumented and may stop working with an update.
 //
 // The system may still refuse any of these: power saving, heat, or a vendor's own list of games.
+//
+// This must be the only code asking. Unity's Optimized Frame Pacing (Swappy, androidUseSwappy)
+// sets the same window display mode and surface frame rate from its own swap interval, which it
+// lowers to 60 FPS after a run of slow frames: the display then stayed at 60 Hz until the next
+// request here. It is off in Player Settings; do not turn it back on.
 public final class RefreshRate implements SurfaceHolder.Callback, Application.ActivityLifecycleCallbacks {
     private static final String TAG = "OurTaikoRefreshRate";
     private static final String MIUI_ACTION = "com.xiaomi.joyose.OVERRIDE_GAME_FRESHRATE";
