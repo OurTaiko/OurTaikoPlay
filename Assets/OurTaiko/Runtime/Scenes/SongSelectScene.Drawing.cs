@@ -161,7 +161,11 @@ namespace OurTaiko
             board.Glow.rectTransform.sizeDelta = board.GlowSize + expansion;
             double pulse = glowClip.Get("#12@0", now * 0.06 % Math.Max(1, glowClip.Last - glowClip.First + 1), "a", 1);
             board.Glow.Alpha((float)(pb * pulse));
-            board.Title.rectTransform.anchoredPosition = board.TitlePosition + board.View.titleOpenOffset * (float)pb;
+            var origin = board.View.originTitle;
+            var titleOffset = board.View.titleOpenOffset * (float)pb;
+            if (origin.text.Length > 0) titleOffset += board.View.originClosedOffset * (float)(1 - pb);
+            board.Title.rectTransform.anchoredPosition = board.TitlePosition + titleOffset;
+            origin.rectTransform.anchoredPosition = board.Slot.OriginPosition + titleOffset;
             board.Contents.alpha = (float)ia;
             board.Subtitle.Alpha((float)ia);
             DrawPlates(board, now);
@@ -348,6 +352,7 @@ namespace OurTaiko
             backboard.sprite = backboards[board.Genre];
             header.text = board.Info.Title;
             header.Squeeze(1000);
+            headerOrigin.ShowOrigin(board.Info, 1000);
             headerSub.text = board.Info.Subtitle;
             headerSub.Squeeze(1000);
         }

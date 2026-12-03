@@ -29,7 +29,7 @@ namespace OurTaiko.Tests
                 foreach (var board in view.songBoards)
                 {
                     Assert.That(board.gameObject.scene, Is.EqualTo(scene));
-                    AssertReferences(new SerializedObject(board), "group", "contents", "glow", "panel", "crown", "title", "subtitle", "click");
+                    AssertReferences(new SerializedObject(board), "group", "contents", "glow", "panel", "crown", "title", "originTitle", "subtitle", "click");
                     Assert.That(board.plates.Select(plate => plate.difficulty), Is.EquivalentTo(new[]
                     {
                         Difficulty.Easy, Difficulty.Normal, Difficulty.Hard, Difficulty.Oni, Difficulty.Ura,

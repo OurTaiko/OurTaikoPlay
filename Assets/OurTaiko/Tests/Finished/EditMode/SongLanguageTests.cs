@@ -39,6 +39,31 @@ namespace OurTaiko.Tests
             Assert.That(SongInfo.Read("TITLECN:简体\nTITLETW:繁體", "zh_tw").Title, Is.EqualTo("繁體"));
         }
 
+        [TestCase("zh", "Base title")]
+        [TestCase("ja", "Base title")]
+        [TestCase("en", "")]
+        [TestCase("ko", "")]
+        public void TheOriginalTitleIsShownOnlyBesideATranslation(string language, string expected)
+        {
+            Assert.That(SongInfo.Read(Chart, language).OriginTitle(), Is.EqualTo(expected));
+            Assert.That(SongInfo.Read("TITLEZH:中文", "zh").OriginTitle(), Is.Empty, "Without TITLE there is no original.");
+            Assert.That(SongInfo.Read("TITLE:Same\nTITLEZH:Same", "zh").OriginTitle(), Is.Empty);
+        }
+
+        [TestCase("TITLE:さくら", TextScript.Japanese)]
+        [TestCase("TITLE:我们的歌", TextScript.SimplifiedChinese)]
+        [TestCase("TITLE:我們的歌", TextScript.TraditionalChinese)]
+        [TestCase("TITLE:Hello 123!", TextScript.Latin)]
+        [TestCase("TITLE:六兆年", TextScript.Japanese)]
+        [TestCase("TITLE:六兆年\nTITLEJA:六兆年\nTITLEZH:六兆年", TextScript.Japanese)]
+        [TestCase("TITLE:千年\nTITLEJA:せんねん", TextScript.SimplifiedChinese)]
+        [TestCase("TITLE:千年\nSUBTITLE:--我们", TextScript.SimplifiedChinese)]
+        public void TheOriginalTitlesScriptIsItsOwn(string chart, TextScript expected)
+        {
+            foreach (string language in new[] { "en", "ja", "zh" })
+                Assert.That(SongInfo.Read(chart, language).OriginScript(), Is.EqualTo(expected), language);
+        }
+
         [Test]
         public void OnlineMetadataUsesTheChosenTranslationThenTheOriginal()
         {

@@ -43,6 +43,7 @@ namespace OurTaiko
             View = item, Saved = saved,
             PanelSize = item.panel.rectTransform.sizeDelta, GlowSize = item.glow.rectTransform.sizeDelta,
             TitlePosition = item.title.rectTransform.anchoredPosition,
+            OriginPosition = item.originTitle.rectTransform.anchoredPosition,
             CrownPosition = item.crown.rectTransform.anchoredPosition, CrownSize = item.crown.rectTransform.sizeDelta,
             RankPosition = item.scoreRank != null ? ((RectTransform)item.scoreRank.transform).anchoredPosition : Vector2.zero,
             RootOffset = saved ? item.Root.anchoredPosition - item.authoredWheelPosition : Vector2.zero,
@@ -133,6 +134,7 @@ namespace OurTaiko
             board.Panel.sprite = boards[board.Genre];
             board.Title.text = board.Info.Title;
             board.Title.Squeeze(860);
+            item.originTitle.ShowOrigin(board.Info, 760);
             board.Subtitle.text = board.Info.Subtitle;
             board.Subtitle.Squeeze(860, 0.75f);
             board.Plates.Clear();
@@ -164,7 +166,7 @@ namespace OurTaiko
         {
             mark = view.mark; backboard = view.backboard; back = view.back; option = view.option;
             auto = view.auto; frame = view.frame; glow = view.glow; balloon = view.balloon; uraChange = view.uraChange;
-            header = view.header; headerSub = view.headerSub;
+            header = view.header; headerSub = view.headerSub; headerOrigin = view.headerOrigin;
             framePosition = frame.rectTransform.anchoredPosition;
             glowPosition = glow.rectTransform.anchoredPosition;
             balloonPosition = balloon.rectTransform.anchoredPosition;
