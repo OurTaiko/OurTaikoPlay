@@ -43,13 +43,10 @@ namespace OurTaiko
         public static Action<string> OpenBrowser { get; set; } = LoginBrowser.Open;
         public static bool IsOpen => Instance != null && Instance.open;
 
-        // Dark glass with light inks. The text is drawn plain (Label): the black outline the
-        // Nijiiro screens give light text is not this plate's look. The wash is nearly all of the
-        // plate: the project blends in linear light, where a bright screen behind stays bright
-        // through anything thinner.
-        static readonly Color Ink = Hex(0xF4F7FB), Muted = Hex(0xB4C0D6), Accent = Hex(0x5B9DFF), Faint = new Color(1, 1, 1, 0.06f),
-            Lit = new Color(1, 1, 1, 0.14f), Warn = Hex(0xFF9A8C), Glass = new Color(0.08f, 0.1f, 0.17f, 0.9f),
-            Rim = new Color(1, 1, 1, 0.22f), Line = new Color(1, 1, 1, 0.16f), Shade = new Color(0.01f, 0.02f, 0.05f, 0.34f);
+        // Dark glass with light inks (GlassPalette); the text is drawn plain (Label).
+        static readonly Color Ink = GlassPalette.Ink, Muted = GlassPalette.Muted, Accent = GlassPalette.Accent, Faint = GlassPalette.Faint,
+            Lit = GlassPalette.Lit, Warn = GlassPalette.Warn, Glass = GlassPalette.Glass,
+            Rim = GlassPalette.Rim, Line = GlassPalette.Line, Shade = GlassPalette.Shade;
 
         public LoginPanelFlow Flow { get; private set; }
         public int Seat { get; private set; }
@@ -520,7 +517,6 @@ namespace OurTaiko
 
         static string T(string key) => L10n.Get("Menu", key);
         static string Name(OurTaikoAccount account) => account.Nickname.Length > 0 ? account.Nickname : account.Username;
-        static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1);
 
         void Rebuild()
         {

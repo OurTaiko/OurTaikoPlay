@@ -4,16 +4,22 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace OurTaiko
 {
     // Saved uGUI dialog; the manager owns results so a played song returns to the same search.
+    // The scene holds its layout; its look is a plate of frosted glass like the login panel's
+    // (GlassBackdrop, GlassPalette), put on in Dress: the shapes are drawn at runtime.
     public sealed class SongSearchView : MonoBehaviour, IPointerClickHandler
     {
         public GameObject panel;
+        // The dim over the song select, the plate, and the three filters' boxes (Keyword's is the field's own).
+        public Image shade, plate;
+        public Image[] boxes;
         public TMP_InputField keyword;
-        public UnityEngine.UI.Button apply, close;
-        public UnityEngine.UI.Button[] previous, next;
+        public Button apply, close;
+        public Button[] previous, next;
         public TextMeshProUGUI[] values, labels;
         public TextMeshProUGUI title, status, summary, hint;
         public RectTransform cursor;
@@ -23,6 +29,10 @@ namespace OurTaiko
         bool busy, editingKeyword, outsidePressHeld, hardwareHint;
         string composition = "";
         Keyboard keyboard;
+        GlassBackdrop glass;
+        CanvasGroup group;
+        float openedAt;
+        const float FadeSeconds = 0.16f;
         void OnEnable() { keyboard = Keyboard.current; if (keyboard != null) keyboard.onIMECompositionChange += OnComposition; }
         void OnComposition(UnityEngine.InputSystem.LowLevel.IMECompositionString value) { composition = value.ToString(); compositionFrame = Time.frameCount; }
         public bool IsOpen => panel.activeSelf;
@@ -52,8 +62,48 @@ namespace OurTaiko
             keyword.onValueChanged.AddListener(_ => { if (busy) { Cancel(); status.text = ""; Draw(); } });
             keyword.shouldActivateOnSelect = false;
             keyword.enabled = false;
+            Dress();
             panel.SetActive(false);
             RefreshSummary();
+        }
+        // Dark glass with light, plain text: rounded shapes in place of the scene's bare rectangles.
+        void Dress()
+        {
+            group = panel.AddComponent<CanvasGroup>();
+            shade.color = GlassPalette.Shade;
+            SettingsShapes.Shape(plate, Color.white, GlassPalette.Corner);
+            glass = plate.gameObject.AddComponent<GlassBackdrop>();
+            glass.Tint = GlassPalette.Glass;
+            Stretch(SettingsShapes.Box("Rim", plate.transform, GlassPalette.Rim, GlassPalette.Corner, outlined: true));
+
+            SettingsShapes.Shape(cursor.GetComponent<Image>(), GlassPalette.Lit, 24);
+            Stretch(SettingsShapes.Box("Rim", cursor, GlassPalette.Accent, 24, outlined: true));
+            foreach (var box in boxes) SettingsShapes.Shape(box, GlassPalette.Faint, box.rectTransform.sizeDelta.y / 2);
+            // The field is a well in the plate, darker than the filters' boxes.
+            var field = (Image)keyword.targetGraphic;
+            SettingsShapes.Shape(field, new Color(0, 0, 0, 0.3f), field.rectTransform.sizeDelta.y / 2);
+            foreach (var arrow in previous) Disc(arrow);
+            foreach (var arrow in next) Disc(arrow);
+            SettingsShapes.Shape((Image)apply.targetGraphic, Color.white, 38);
+            SettingsShapes.Shape((Image)close.targetGraphic, Color.white, 38);
+
+            foreach (var text in panel.GetComponentsInChildren<TMP_Text>(true)) { UiFonts.Use(text, outlined: false); text.color = GlassPalette.Ink; }
+            status.color = hint.color = GlassPalette.Muted;
+            keyword.placeholder.color = new Color(GlassPalette.Muted.r, GlassPalette.Muted.g, GlassPalette.Muted.b, 0.7f);
+            keyword.customCaretColor = true; keyword.caretColor = GlassPalette.Ink;
+            keyword.selectionColor = new Color(GlassPalette.Accent.r, GlassPalette.Accent.g, GlassPalette.Accent.b, 0.45f);
+        }
+        static void Disc(Button arrow)
+        {
+            var image = (Image)arrow.targetGraphic;
+            image.sprite = SettingsShapes.Circle; image.color = GlassPalette.Lit;
+        }
+        static Image Stretch(Image image)
+        {
+            image.rectTransform.anchorMin = Vector2.zero; image.rectTransform.anchorMax = Vector2.one;
+            image.rectTransform.sizeDelta = Vector2.zero; image.rectTransform.anchoredPosition = Vector2.zero;
+            image.raycastTarget = false;
+            return image;
         }
         void OnDisable() { editingKeyword = false; if (keyboard != null) keyboard.onIMECompositionChange -= OnComposition; Cancel(); if (manager != null) manager.SearchDialogOpen = false; }
         void Cancel() { manager?.CancelSearch(); request?.Cancel(); request?.Dispose(); request = null; busy = false; }
@@ -66,9 +116,12 @@ namespace OurTaiko
             editingKeyword = outsidePressHeld = false; composition = ""; keyword.enabled = false;
             EventSystem.current?.SetSelectedGameObject(null);
             keyword.SetTextWithoutNotify(query.Keyword);
-            openedFrame = Time.frameCount;
+            openedFrame = Time.frameCount; openedAt = Time.unscaledTime;
             manager.SearchDialogOpen = true;
+            // Drawn from the next frame: this one's end is the picture behind the glass.
+            group.alpha = 0;
             panel.SetActive(true);
+            glass.Capture();
             status.text = "";
             Draw();
         }
@@ -79,6 +132,7 @@ namespace OurTaiko
             if (playSound) manager.PlaySearchSound(SongSelectManager.Sound.Don);
             Cancel(); keyword.DeactivateInputField();
             EventSystem.current?.SetSelectedGameObject(null);
+            glass.Release();
             panel.SetActive(false); manager.SearchDialogOpen = false; closedFrame = Time.frameCount;
             RefreshSummary();
         }
@@ -174,6 +228,7 @@ namespace OurTaiko
         public void Tick()
         {
             summary.gameObject.SetActive(manager.Phase == SongSelectManager.State.Browsing && !IsOpen);
+            if (IsOpen && Time.frameCount > openedFrame) group.alpha = Mathf.Clamp01((Time.unscaledTime - openedAt) / FadeSeconds);
             if (SceneSwitcher.EnsureInstance().IsInputBlocked) return;
             if (!IsOpen || Time.frameCount == openedFrame) return;
             if (outsidePressHeld)
@@ -273,8 +328,10 @@ namespace OurTaiko
             close.interactable = !editingKeyword;
             foreach (var button in previous) button.interactable = !editingKeyword;
             foreach (var button in next) button.interactable = !editingKeyword;
-            apply.targetGraphic.color = row == 4 ? new Color(1, .82f, .15f) : new Color(1, .92f, .45f);
-            close.targetGraphic.color = row == 5 ? new Color(1, .85f, .35f) : Color.white;
+            // The two buttons have no cursor: the one the keys are on is lit.
+            var accent = GlassPalette.Accent;
+            apply.targetGraphic.color = row == 4 ? accent : new Color(accent.r, accent.g, accent.b, 0.5f);
+            close.targetGraphic.color = row == 5 ? new Color(1, 1, 1, 0.36f) : GlassPalette.Lit;
         }
         public void RefreshSummary()
         {

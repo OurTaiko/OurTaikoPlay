@@ -65,7 +65,7 @@ namespace OurTaiko.Tests
             Assert.That(view.FocusedRow, Is.EqualTo(1));
             Assert.That(view.keyword.isFocused, Is.False);
             Assert.That(view.panel.transform.Find("ClearSearch"), Is.Null);
-            var bounds = view.panel.transform.Find("NijiiroPanel").GetComponent<RectTransform>();
+            var bounds = view.plate.rectTransform;
             foreach (var control in new Component[] { view.keyword, view.labels[0], view.labels[1], view.labels[2], view.apply, view.close, view.hint })
             {
                 var corners = new Vector3[4]; ((RectTransform)control.transform).GetWorldCorners(corners);
@@ -465,6 +465,45 @@ namespace OurTaiko.Tests
                 InputSystem.settings.backgroundBehavior = originalBackground;
                 InputSystem.settings.editorInputBehaviorInPlayMode = originalEditor;
             }
+        }
+
+        // The dialog is a plate of frosted glass: the song select as it was when the dialog opened,
+        // blurred, shows through it. The picture is taken at a frame's end, which batch mode does
+        // not have (the plate is then its tint alone), so this runs in an Editor with a window only.
+        // It leaves the screen as a player sees it in TestResults/SearchGlass.png, and while typing
+        // in TestResults/SearchGlassTyping.png.
+        [UnityTest]
+        public IEnumerator ThePlateShowsTheBlurredSongSelectBehindIt()
+        {
+            TestData.UseServers(); TestSongs.Install();
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
+            // After the scene is loaded: the teardown unloads it.
+            if (Application.isBatchMode) Assert.Ignore("A frame has no end in batch mode: run this in an Editor with a window.");
+            var view = Object.FindAnyObjectByType<SongSelectScene>().view.search;
+            var glass = view.GetComponentInChildren<GlassBackdrop>(true);
+            var group = view.panel.GetComponent<CanvasGroup>();
+            view.Open();
+            Assert.That(group.alpha, Is.Zero, "The dialog is not in the picture behind its own glass.");
+            float end = Time.realtimeSinceStartup + 10;
+            while ((!glass.HasPicture || group.alpha < 1) && Time.realtimeSinceStartup < end) yield return null;
+            Assert.That(glass.HasPicture, Is.True); Assert.That(group.alpha, Is.EqualTo(1));
+            yield return Shoot("TestResults/SearchGlass.png");
+            ClickKeyword(view); yield return null;
+            ClickKeyword(view); yield return null;
+            view.keyword.text = "さいたま2000"; view.keyword.MoveTextEnd(false); yield return null;
+            yield return Shoot("TestResults/SearchGlassTyping.png");
+            view.keyword.onSubmit.Invoke(view.keyword.text); yield return null;
+            view.Close(); yield return null;
+            Assert.That(glass.HasPicture, Is.False, "The picture is freed when the dialog closes.");
+        }
+
+        static IEnumerator Shoot(string path)
+        {
+            yield return new WaitForEndOfFrame();
+            var screen = ScreenCapture.CaptureScreenshotAsTexture();
+            Directory.CreateDirectory("TestResults");
+            File.WriteAllBytes(path, screen.EncodeToPNG());
+            Object.Destroy(screen);
         }
 
         sealed class ConnectedKeyboard : IKeyboardSource
