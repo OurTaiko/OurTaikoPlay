@@ -27,7 +27,7 @@ namespace OurTaiko
         public Image frame2P, balloon2P;
         [Tooltip("2P's glow on もどる / オプション, like 1P's glow.")]
         public Image glow2P;
-        public TextMeshProUGUI header, headerSub;
+        public TextMeshProUGUI header, headerSub, headerOrigin;
         public CourseCardView[] cards;
         public OptionPanelView options;
         [Tooltip("2P's 演奏オプション board: the same panel at option_p2 (1490 to the right) with the 2p badge.")]

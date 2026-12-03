@@ -52,6 +52,14 @@ namespace OurTaiko
         static bool IsKana(char c) =>
             (c >= 0x3041 && c <= 0x30FF && c != 0x30FB) || (c >= 0x31F0 && c <= 0x31FF) || c == 0x3005 || (c >= 0xFF66 && c <= 0xFF9D);
 
+        public static bool HasIdeograph(string text)
+        {
+            if (text == null) return false;
+            foreach (char c in text)
+                if ((c >= 0x3400 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF)) return true;
+            return false;
+        }
+
         static void LoadTable()
         {
             var asset = Resources.Load<TextAsset>(TablePath)

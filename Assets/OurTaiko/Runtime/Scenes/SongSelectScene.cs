@@ -89,7 +89,7 @@ namespace OurTaiko
         sealed class Slot
         {
             public SongBoardView View;
-            public Vector2 PanelSize, GlowSize, TitlePosition, CrownPosition, CrownSize, RankPosition, RootOffset;
+            public Vector2 PanelSize, GlowSize, TitlePosition, OriginPosition, CrownPosition, CrownSize, RankPosition, RootOffset;
             public Vector2[] PlateBase;
             public bool Saved;
         }
@@ -148,7 +148,7 @@ namespace OurTaiko
         bool uraChangeToUraSide, started;
         Sprite[] uraToUraCells, uraToOniCells;
         Image mark, backboard, back, option, auto, frame, glow, balloon, uraChange;
-        TextMeshProUGUI header, headerSub;
+        TextMeshProUGUI header, headerSub, headerOrigin;
         OptionPanel optionPanel, optionPanel2P;
         // Each seat's 3D Don beside its nameplate (YataiDON SongSelectPlayer's chara).
         Chara.DonView don1P, don2P;
