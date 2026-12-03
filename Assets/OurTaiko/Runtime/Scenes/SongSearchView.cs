@@ -20,7 +20,7 @@ namespace OurTaiko
         SongSelectManager manager;
         CancellationTokenSource request;
         int difficulty, level, order, row, closedFrame = -1, fieldSubmitFrame = -1, openedFrame = -1, editingFrame = -1, compositionFrame = -1;
-        bool busy, editingKeyword;
+        bool busy, editingKeyword, outsidePressHeld, hardwareHint;
         string composition = "";
         Keyboard keyboard;
         void OnEnable() { keyboard = Keyboard.current; if (keyboard != null) keyboard.onIMECompositionChange += OnComposition; }
@@ -28,6 +28,9 @@ namespace OurTaiko
         public bool IsOpen => panel.activeSelf;
         public bool EditingKeyword => editingKeyword;
         public int FocusedRow => row;
+        // The frame typing ended in, and the rest of an outside press that ended it: what ended typing
+        // does not also operate the menu.
+        bool Settling => Time.frameCount <= fieldSubmitFrame;
         public bool BlocksInput => IsOpen || Time.frameCount == closedFrame;
         static string Words(string key) => L10n.Get("Menu", key);
         // The difficulty filter's values, from Easy.
@@ -60,7 +63,7 @@ namespace OurTaiko
             var query = manager.SearchQuery;
             difficulty = query.Difficulty.HasValue ? (int)query.Difficulty.Value + 1 : 0;
             level = query.Level; order = (int)query.Order; row = 1;
-            editingKeyword = false; composition = ""; keyword.enabled = false;
+            editingKeyword = outsidePressHeld = false; composition = ""; keyword.enabled = false;
             EventSystem.current?.SetSelectedGameObject(null);
             keyword.SetTextWithoutNotify(query.Keyword);
             openedFrame = Time.frameCount;
@@ -72,7 +75,7 @@ namespace OurTaiko
         public void Close() => CloseDialog(true);
         void CloseDialog(bool playSound)
         {
-            if (editingKeyword || Time.frameCount == fieldSubmitFrame) return;
+            if (editingKeyword || Settling) return;
             if (playSound) manager.PlaySearchSound(SongSelectManager.Sound.Don);
             Cancel(); keyword.DeactivateInputField();
             EventSystem.current?.SetSelectedGameObject(null);
@@ -84,7 +87,7 @@ namespace OurTaiko
         public void OnPointerClick(PointerEventData eventData)
         {
             var hit = eventData.pointerPressRaycast.gameObject;
-            if (!IsOpen || editingKeyword || Time.frameCount == fieldSubmitFrame || eventData.button != PointerEventData.InputButton.Left
+            if (!IsOpen || editingKeyword || Settling || eventData.button != PointerEventData.InputButton.Left
                 || hit == null || !hit.transform.IsChildOf(keyword.transform)) return;
             if (row == 0) BeginKeyword();
             else { MoveRow(-row, SongSelectManager.Sound.Ka); Draw(); }
@@ -119,7 +122,7 @@ namespace OurTaiko
         }
         void Change(int index, int delta)
         {
-            if (editingKeyword || Time.frameCount == fieldSubmitFrame) return;
+            if (editingKeyword || Settling) return;
             manager.PlaySearchSound(SongSelectManager.Sound.Ka);
             Cancel(); row = index + 1;
             keyword.DeactivateInputField(); EventSystem.current?.SetSelectedGameObject(null);
@@ -134,7 +137,7 @@ namespace OurTaiko
         // `seat`: the side whose don confirmed; its account's plays order the result.
         public async void Submit(int seat)
         {
-            if (!IsOpen || busy || editingKeyword || Time.frameCount == fieldSubmitFrame || Time.frameCount == openedFrame) return;
+            if (!IsOpen || busy || editingKeyword || Settling || Time.frameCount == openedFrame) return;
             SongSearchQuery query;
             try { query = new SongSearchQuery(keyword.text, difficulty == 0 ? (Difficulty?)null : (Difficulty)(difficulty - 1), level, (SongSearchOrder)order, seat); }
             catch (ArgumentException) { status.text = Words("search.keywordTooLong"); return; }
@@ -173,13 +176,22 @@ namespace OurTaiko
             summary.gameObject.SetActive(manager.Phase == SongSelectManager.State.Browsing && !IsOpen);
             if (SceneSwitcher.EnsureInstance().IsInputBlocked) return;
             if (!IsOpen || Time.frameCount == openedFrame) return;
-            if (Time.frameCount == fieldSubmitFrame) return;
-            // Confirmation or native keyboard dismissal releases text entry. TMP owns typing, arrows and IME;
-            // escape, Tab, drum bindings and outside clicks never operate the menu here.
+            if (outsidePressHeld)
+            {
+                // Through the frame after it is let go, so its click reaches no button either.
+                if (PointerHeld()) fieldSubmitFrame = Time.frameCount + 1; else outsidePressHeld = false;
+            }
+            if (Settling) return;
+            // Confirmation, native keyboard dismissal or a press outside the field releases text entry.
+            // TMP owns typing, arrows and IME; escape, Tab, drum bindings and that press never operate the menu here.
             if (editingKeyword)
             {
                 if (InputManager.GetKeyDown(InputKey.Confirm)) FinishKeyword();
+                // The way out that needs neither Enter nor an on-screen keyboard to dismiss: with a hardware
+                // keyboard connected iOS shows none, and a drum on keyboard keys has no Enter.
+                else if (PressedOutsideKeyword()) { composition = ""; compositionFrame = -1; EndKeywordEditing(); outsidePressHeld = true; fieldSubmitFrame = Time.frameCount + 1; }
                 if (editingKeyword && !keyword.isFocused) { keyword.Select(); keyword.ActivateInputField(); }
+                if (editingKeyword && hardwareHint != InputManager.HardwareKeyboardConnected) Draw();
                 return;
             }
             if (InputManager.GetKeyDown(InputKey.Back)) { Close(); return; }
@@ -204,6 +216,31 @@ namespace OurTaiko
             }
             Draw();
         }
+        // A mouse button or finger that went down this frame somewhere other than on the field.
+        bool PressedOutsideKeyword()
+        {
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !OnKeyword(mouse.position.ReadValue())) return true;
+            var touchscreen = Touchscreen.current;
+            if (touchscreen == null) return false;
+            foreach (var touch in touchscreen.touches)
+                if (touch.press.wasPressedThisFrame && !OnKeyword(touch.position.ReadValue())) return true;
+            return false;
+        }
+        bool OnKeyword(Vector2 screen)
+        {
+            var canvas = keyword.GetComponentInParent<Canvas>().rootCanvas;
+            return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)keyword.transform, screen,
+                canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera);
+        }
+        static bool PointerHeld()
+        {
+            if (Mouse.current?.leftButton.isPressed == true) return true;
+            var touchscreen = Touchscreen.current;
+            if (touchscreen == null) return false;
+            foreach (var touch in touchscreen.touches) if (touch.press.isPressed) return true;
+            return false;
+        }
         void Draw()
         {
             title.text = Words("search.title");
@@ -216,7 +253,10 @@ namespace OurTaiko
             values[2].text = order == 0 ? Words("search.order.default") : order == 1 ? Words("search.order.notFc") : Words("search.order.notAp");
             apply.GetComponentInChildren<TMP_Text>().text = busy ? Words("search.searching") : Words("search.search");
             close.GetComponentInChildren<TMP_Text>().text = Words("search.back");
-            hint.text = Application.isMobilePlatform
+            hardwareHint = InputManager.HardwareKeyboardConnected;
+            hint.text = editingKeyword && hardwareHint
+                ? Words("search.hint.hardwareTyping")
+                : Application.isMobilePlatform
                 ? editingKeyword
                     ? Words("search.hint.touchTyping")
                     : row == 0

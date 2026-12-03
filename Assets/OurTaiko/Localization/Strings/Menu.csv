@@ -52,6 +52,7 @@ search.keywordTooLong,Keyword is too long (200 bytes).,Keyword が長すぎま�
 search.failed,Search failed: {0},検索失敗: {0},搜索失败：{0},Search dialog error; {0} = reason
 search.results,Results: {0},検索結果: {0},搜索结果：{0},Song select search summary; {0} = count
 search.hint.touchTyping,Close the keyboard to finish typing,キーボードを閉じて入力を終了,收起键盘，结束输入,Search dialog hint on phones while typing
+search.hint.hardwareTyping,A keyboard or controller is connected: no on-screen keyboard · Tap outside Keyword to finish,キーボード／コントローラー接続中は画面キーボードが出ません・キーワードの外をタップで終了,已连接外接键盘或控制器，屏幕键盘不会弹出 · 点按关键词以外的位置结束输入,Search dialog hint while typing with a hardware keyboard connected (iOS)
 search.hint.touchKeyword,Tap Keyword again to type,キーワードをもう一度タップして入力,再次点按关键词，开始输入,"Search dialog hint on phones, keyword row"
 search.hint.touchRows,Tap Keyword to select · Tap arrows to change filters,キーワードをタップして選択・矢印で条件を変更,点按选中关键词 · 点按箭头调整筛选,Search dialog hint on phones
 search.hint.keysTyping,Enter: finish typing,Enter：入力を終了,回车：结束输入,Search dialog hint while typing

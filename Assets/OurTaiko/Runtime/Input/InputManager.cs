@@ -82,6 +82,9 @@ namespace OurTaiko
         // is not read, so no key counts twice; without one (or with no keyboard connected) it is.
         public static IKeyboardSource KeyboardSource { get; set; }
         static bool SourceActive => KeyboardSource != null && KeyboardSource.Active;
+        // A hardware keyboard on a device that has such a source (iOS). The system then shows no
+        // on-screen keyboard for a text field, whatever the keyboard is: a drum on keyboard keys too.
+        public static bool HardwareKeyboardConnected => SourceActive;
 
         public static IReadOnlyList<PlayerInput> Players => players;
         public static PlayerInput P1 => players[0];
