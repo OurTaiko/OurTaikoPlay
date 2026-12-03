@@ -32,6 +32,7 @@ namespace OurTaiko.Tests
             first?.Dispose(); second?.Dispose(); TestData.UseServers();
             TestSongs.Install();
             if (root != null) Directory.Delete(root, true);
+            root = null;
         }
 
         [UnityTest]
@@ -64,7 +65,7 @@ namespace OurTaiko.Tests
             Assert.That(view.FocusedRow, Is.EqualTo(1));
             Assert.That(view.keyword.isFocused, Is.False);
             Assert.That(view.panel.transform.Find("ClearSearch"), Is.Null);
-            var bounds = view.panel.transform.Find("NijiiroPanel").GetComponent<RectTransform>();
+            var bounds = view.plate.rectTransform;
             foreach (var control in new Component[] { view.keyword, view.labels[0], view.labels[1], view.labels[2], view.apply, view.close, view.hint })
             {
                 var corners = new Vector3[4]; ((RectTransform)control.transform).GetWorldCorners(corners);
@@ -407,6 +408,132 @@ namespace OurTaiko.Tests
             while (view.IsOpen && Time.realtimeSinceStartup < end) yield return null;
             Assert.That(view.IsOpen, Is.False);
             Assert.That(scene.Manager.SearchQuery.Keyword, Is.EqualTo("保留关键词"));
+        }
+
+        // No on-screen keyboard appears to dismiss while a hardware keyboard is connected (iOS), and a
+        // drum on keyboard keys has no Enter: a press outside the field is the way out of typing.
+        [UnityTest]
+        public IEnumerator PressingOutsideKeywordEndsTypingWithoutOperatingTheMenu()
+        {
+            TestData.UseServers(); TestSongs.Install();
+            var originalBackground = InputSystem.settings.backgroundBehavior;
+            var originalEditor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var mouse = InputSystem.AddDevice<Mouse>("SearchMouse"); mouse.MakeCurrent();
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
+                var scene = Object.FindAnyObjectByType<SongSelectScene>(); var view = scene.view.search;
+                view.Open(); yield return null;
+                ClickKeyword(view); yield return null;
+                ClickKeyword(view); yield return null;
+                Assert.That(view.EditingKeyword, Is.True);
+                view.keyword.text = "Keep this";
+                Canvas.ForceUpdateCanvases();
+                var rect = (RectTransform)view.keyword.transform;
+                Vector2 inside = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)), outside = new Vector2(2, 2);
+                Assert.That(RectTransformUtility.RectangleContainsScreenPoint(rect, outside, null), Is.False);
+
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = inside }); yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = inside }.WithButton(MouseButton.Left)); yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = inside }); yield return null; yield return null;
+                Assert.That(view.EditingKeyword, Is.True, "A press on the field itself keeps typing.");
+
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = outside }); yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = outside }.WithButton(MouseButton.Left)); yield return null;
+                Assert.That(view.EditingKeyword, Is.False, "A press outside the field ends typing.");
+                Assert.That(view.keyword.enabled, Is.False); Assert.That(view.keyword.text, Is.EqualTo("Keep this"));
+                view.Close(); view.Submit();
+                Assert.That(view.IsOpen, Is.True, "The press that ends typing must not also operate the menu.");
+                yield return null;
+                view.Close();
+                Assert.That(view.IsOpen, Is.True, "Nor while it is still held.");
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = outside }); yield return null;
+                view.Close(); view.Submit();
+                Assert.That(view.IsOpen, Is.True, "Nor when it is let go.");
+                Assert.That(scene.Manager.SearchActive, Is.False);
+                yield return null; yield return null;
+                Assert.That(view.EditingKeyword, Is.False); Assert.That(view.keyword.isFocused, Is.False);
+                Assert.That(view.apply.interactable && view.close.interactable, Is.True);
+                view.Close(); yield return null;
+                Assert.That(view.IsOpen, Is.False);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.settings.backgroundBehavior = originalBackground;
+                InputSystem.settings.editorInputBehaviorInPlayMode = originalEditor;
+            }
+        }
+
+        // The dialog is a plate of frosted glass: the song select as it was when the dialog opened,
+        // blurred, shows through it. The picture is taken at a frame's end, which batch mode does
+        // not have (the plate is then its tint alone), so this runs in an Editor with a window only.
+        // It leaves the screen as a player sees it in TestResults/SearchGlass.png, and while typing
+        // in TestResults/SearchGlassTyping.png.
+        [UnityTest]
+        public IEnumerator ThePlateShowsTheBlurredSongSelectBehindIt()
+        {
+            TestData.UseServers(); TestSongs.Install();
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
+            // After the scene is loaded: the teardown unloads it.
+            if (Application.isBatchMode) Assert.Ignore("A frame has no end in batch mode: run this in an Editor with a window.");
+            var view = Object.FindAnyObjectByType<SongSelectScene>().view.search;
+            var glass = view.GetComponentInChildren<GlassBackdrop>(true);
+            var group = view.panel.GetComponent<CanvasGroup>();
+            view.Open();
+            Assert.That(group.alpha, Is.Zero, "The dialog is not in the picture behind its own glass.");
+            float end = Time.realtimeSinceStartup + 10;
+            while ((!glass.HasPicture || group.alpha < 1) && Time.realtimeSinceStartup < end) yield return null;
+            Assert.That(glass.HasPicture, Is.True); Assert.That(group.alpha, Is.EqualTo(1));
+            yield return Shoot("TestResults/SearchGlass.png");
+            ClickKeyword(view); yield return null;
+            ClickKeyword(view); yield return null;
+            view.keyword.text = "さいたま2000"; view.keyword.MoveTextEnd(false); yield return null;
+            yield return Shoot("TestResults/SearchGlassTyping.png");
+            view.keyword.onSubmit.Invoke(view.keyword.text); yield return null;
+            view.Close(); yield return null;
+            Assert.That(glass.HasPicture, Is.False, "The picture is freed when the dialog closes.");
+        }
+
+        static IEnumerator Shoot(string path)
+        {
+            yield return new WaitForEndOfFrame();
+            var screen = ScreenCapture.CaptureScreenshotAsTexture();
+            Directory.CreateDirectory("TestResults");
+            File.WriteAllBytes(path, screen.EncodeToPNG());
+            Object.Destroy(screen);
+        }
+
+        sealed class ConnectedKeyboard : IKeyboardSource
+        {
+            public bool Active { get; set; } = true;
+            public double Now => 0;
+            public void Drain(List<KeyChange> into) { }
+        }
+
+        [UnityTest]
+        public IEnumerator TypingHintSaysWhenAHardwareKeyboardKeepsTheOnScreenOneAway()
+        {
+            TestData.UseServers(); TestSongs.Install();
+            var original = InputManager.KeyboardSource; var source = new ConnectedKeyboard();
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
+                var view = Object.FindAnyObjectByType<SongSelectScene>().view.search;
+                InputManager.KeyboardSource = source;
+                view.Open(); yield return null;
+                ClickKeyword(view); yield return null;
+                ClickKeyword(view); yield return null;
+                Assert.That(view.EditingKeyword, Is.True);
+                Assert.That(view.hint.text, Is.EqualTo(L10n.Get("Menu", "search.hint.hardwareTyping")));
+                // Unplugged while typing: the on-screen keyboard is back, and so is its hint.
+                source.Active = false; yield return null;
+                Assert.That(view.EditingKeyword, Is.True);
+                Assert.That(view.hint.text, Is.EqualTo(L10n.Get("Menu", Application.isMobilePlatform ? "search.hint.touchTyping" : "search.hint.keysTyping")));
+            }
+            finally { InputManager.KeyboardSource = original; }
         }
 
         static IEnumerator Press(Keyboard keyboard, Key key)
