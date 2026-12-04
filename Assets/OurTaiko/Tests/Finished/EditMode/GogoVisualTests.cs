@@ -25,13 +25,6 @@ namespace OurTaiko.Tests
                 Assert.That(view.transform.parent.Find("GogoTint"), Is.Null);
                 Assert.That(view.transform.GetSiblingIndex(), Is.GreaterThan(view.transform.parent.Find("JudgeCircle").GetSiblingIndex()));
                 Assert.That(view.transform.GetSiblingIndex(), Is.LessThan(play.firstLane.noteLayer.parent.GetSiblingIndex()));
-                // The fire is added (Linear Dodge) over the lane, under the soul gauge and the notes
-                // (its place among the sorted layers: PlayDrawOrderTests).
-                var fireHost = view.fire.transform.parent;
-                Assert.That(fireHost.parent, Is.SameAs(view.transform.parent));
-                Assert.That(view.fire.GetComponentInParent<Canvas>().sortingOrder, Is.LessThan(PlayScene.SoulGaugeOrder));
-                Assert.That(view.fire.material.shader.name, Is.EqualTo("Mobile/Particles/Additive"));
-                Assert.That(view.fireEntry.transform, Is.SameAs(fireHost));
                 Assert.That(view.fire.sprite.rect.size, Is.EqualTo(new Vector2(440, 440)));
                 Assert.That(view.fire.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(626, -109)));
                 Assert.That(view.lane.rectTransform.sizeDelta, Is.EqualTo(new Vector2(1424, 195)));

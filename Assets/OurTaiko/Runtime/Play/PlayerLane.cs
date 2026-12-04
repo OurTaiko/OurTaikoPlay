@@ -543,7 +543,7 @@ namespace OurTaiko
         // OpenTaiko draws the soul gauge after the lane and before the notes (t進行描画_ゲージ, then
         // t進行描画_チップ), so notes a vertical SCROLL or #JPOSSCROLL carries up pass over it. The
         // rest of the HUD (combo, score, flying notes…) stays above them. The note sprites sort at
-        // -1 (bar lines) to 10 (text); the lane's canvas is at -50, the GOGO fire's at -30 and the hit face's at -10.
+        // -1 (bar lines) to 10 (text); the lane's canvas is at -50.
         void PutSoulGaugeUnderNotes()
         {
             var gauge = Views.soulGauge;

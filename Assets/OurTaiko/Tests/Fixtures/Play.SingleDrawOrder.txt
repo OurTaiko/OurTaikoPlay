@@ -5,10 +5,8 @@
 # Refreshed 2026-11-22: the backdrop (header, scene, dancers, the dojo's band) is .otanim, whose graphics are made as it plays; its saved pictures are gone.
 # Refreshed 2026-11-25: the nameplate is built at run time (the complete Lumen composition), so its saved graphics are gone.
 # Refreshed 2026-11-25: the combo announce scroll draws over the judge counter panel (moved after it in LaneHud).
-# Refreshed 2026-11-28: the GOGO fire is added (Linear Dodge) over the player cover and the soul gauge, in LaneForeground under the hit ring.
 # Refreshed 2026-12-01: the pause menu is a drawer drawn in code (PauseMenuView), so PausePanel holds no saved graphics.
-# Refreshed 2026-12-02: the GOGO fire is under the soul gauge and the notes (order -30); the hit face is added over them, under the hit ring.
-# Refreshed 2026-12-03: the hit face is its own canvas (order -10), under the notes and over the soul gauge; the hit ring stays over the notes.
+# Refreshed 2026-12-04: back to before PR #171: the GOGO fire and the hit face are in the lane canvas again (fire under the explosions, face under the notes), normal blending.
 Viewport1920x1080/Backdrop
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
@@ -21,13 +19,13 @@ Viewport1920x1080/NoteLane/BranchIndicator/PreviousRoute
 Viewport1920x1080/NoteLane/BranchIndicator/CurrentRoute
 Viewport1920x1080/NoteLane/JudgeCircle
 Viewport1920x1080/NoteLane/GogoEffects/Lane
+Viewport1920x1080/NoteLane/GogoEffects/Fire
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst0
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst1
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst2
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst3
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst4
 Viewport1920x1080/NoteLane/GogoEffects/Explosions/Burst5
-Viewport1920x1080/NoteLane/GogoFire/Fire
 Viewport1920x1080/NoteLane/HitFace
 Viewport1920x1080/NoteLane/PlayerCover
 Viewport1920x1080/NoteLane/PlayerIcon

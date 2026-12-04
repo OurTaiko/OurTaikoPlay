@@ -40,14 +40,10 @@ namespace OurTaiko.Tests
                 int bars = play.firstLane.barLayer.GetComponent<SortingGroup>().sortingOrder;
                 int notes = play.firstLane.noteLayer.GetComponent<SortingGroup>().sortingOrder;
                 int moji = play.firstLane.mojiLayer.GetComponent<SortingGroup>().sortingOrder;
-                Assert.That(Order(play.firstLane.gogo.fire.transform), Is.LessThan(bars));
-                Assert.That(Order(play.firstLane.gogo.fire.transform), Is.InRange(Order(play.firstLane.gogo.lane.transform) + 1, PlayScene.SoulGaugeOrder - 1));
+                Assert.That(Order(play.firstLane.hitFace.transform), Is.LessThan(bars));
                 Assert.That(bars, Is.LessThan(notes));
                 Assert.That(notes, Is.LessThan(moji));
-                Assert.That(Order(play.firstLane.hitFace.transform), Is.InRange(PlayScene.SoulGaugeOrder + 1, bars - 1));
                 Assert.That(moji, Is.LessThan(Order(play.firstLane.hitRing.transform)));
-                foreach (var effect in new[] { play.firstLane.gogo.fire, play.firstLane.hitFace.image, play.firstLane.hitRing.image })
-                    Assert.That(effect.material.name, Is.EqualTo("UI Additive"), effect.name);
                 Assert.That(moji, Is.LessThan(Order(play.firstLane.judgment.transform.parent.Find("PlayerCover"))));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
