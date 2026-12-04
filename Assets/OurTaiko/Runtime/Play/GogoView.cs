@@ -6,7 +6,7 @@ namespace OurTaiko
     // All clips use time since the applicable START, including when practice seeks backwards.
     // All of it stays under the notes. The fire is added (Linear Dodge) over the lane and
     // under the soul gauge, so GogoFire is its own canvas between the two, with its own entry
-    // sampler (fireEntry); the gauge, the notes and the hit effects (HitFace, HitRing) draw over it.
+    // sampler (fireEntry); the gauge, the hit face, the notes and the hit ring draw over it.
     public sealed class GogoView : MonoBehaviour
     {
         public UnityEngine.UI.Image lane, fire;

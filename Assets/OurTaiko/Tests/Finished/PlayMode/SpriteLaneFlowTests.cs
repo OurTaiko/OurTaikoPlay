@@ -43,7 +43,7 @@ namespace OurTaiko.Tests
                 Assert.That(play.firstLane.mojiLayer.GetComponentsInChildren<CanvasRenderer>(true), Is.Empty);
                 var pass = play.firstLane.noteLayer.GetComponent<LaneSpriteLayer>();
                 Assert.That(play.firstLane.hitFace.GetComponentInParent<Canvas>().sortingOrder,
-                    Is.GreaterThan(play.firstLane.mojiLayer.GetComponent<SortingGroup>().sortingOrder));
+                    Is.LessThan(play.firstLane.barLayer.GetComponent<SortingGroup>().sortingOrder));
                 Assert.That(play.firstLane.gogo.fire.GetComponentInParent<Canvas>().sortingOrder,
                     Is.LessThan(play.firstLane.barLayer.GetComponent<SortingGroup>().sortingOrder));
                 Assert.That(play.firstLane.hitRing.GetComponentInParent<Canvas>().sortingOrder,

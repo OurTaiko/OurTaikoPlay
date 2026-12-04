@@ -44,7 +44,7 @@ namespace OurTaiko.Tests
                 Assert.That(Order(play.firstLane.gogo.fire.transform), Is.InRange(Order(play.firstLane.gogo.lane.transform) + 1, PlayScene.SoulGaugeOrder - 1));
                 Assert.That(bars, Is.LessThan(notes));
                 Assert.That(notes, Is.LessThan(moji));
-                Assert.That(moji, Is.LessThan(Order(play.firstLane.hitFace.transform)));
+                Assert.That(Order(play.firstLane.hitFace.transform), Is.InRange(PlayScene.SoulGaugeOrder + 1, bars - 1));
                 Assert.That(moji, Is.LessThan(Order(play.firstLane.hitRing.transform)));
                 foreach (var effect in new[] { play.firstLane.gogo.fire, play.firstLane.hitFace.image, play.firstLane.hitRing.image })
                     Assert.That(effect.material.name, Is.EqualTo("UI Additive"), effect.name);
