@@ -455,6 +455,34 @@ MonoBehaviour:
     m_Key: error.LEFT_BEHIND
     m_Metadata:
       m_Items: []
+  - m_Id: 7428476150734848
+    m_Key: play.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153662619648
+    m_Key: code.paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008256
+    m_Key: code.pasteNothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008257
+    m_Key: room.kickConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008258
+    m_Key: room.openConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008259
+    m_Key: room.copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008260
+    m_Key: room.copied
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

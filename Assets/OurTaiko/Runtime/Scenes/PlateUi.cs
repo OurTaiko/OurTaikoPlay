@@ -14,8 +14,10 @@ namespace OurTaiko
     // skin pixels from the top left, from the MultiArt sprites and the one UI font; it is drawn again
     // whenever what it shows changes (Begin, the screen's own drawing, Settle).
     //
-    // What the player can press is a control. One control has the focus: ka moves it, don presses
-    // it, and a tap or click focuses and presses a control directly. Across a redraw the focus stays
+    // What the player can press is a control. One control has the focus: ka moves it through the
+    // controls in the order they were drawn, the up and down keys move it to the row above or
+    // below where a screen lets them (MoveRow), don presses it, and a tap or click focuses and
+    // presses a control directly. Across a redraw the focus stays
     // on the control it was on when the player has moved it in this context (the screen's view and
     // state); until then it is on the control the screen prefers there.
     public sealed class PlateUi
@@ -83,6 +85,43 @@ namespace OurTaiko
             focusMoved = true;
             ShowFocus();
             return true;
+        }
+
+        // The focus goes to the nearest row of controls above (-1) or below (1) the focused one,
+        // and in that row to the control nearest across. False when there is no such row: the focus
+        // stays. Rows are told by where the controls are on the stage, so a grid of keys or stamps
+        // is walked as it looks.
+        public bool MoveRow(int direction)
+        {
+            var from = Focused;
+            if (from == null) return false;
+            Vector2 here = Place(from);
+            int best = -1;
+            float bestDown = 0, bestAcross = 0;
+            for (int i = 0; i < controls.Count; i++)
+            {
+                Vector2 there = Place(controls[i]);
+                // Stage pixels grow downwards.
+                float down = (there.y - here.y) * direction, across = Mathf.Abs(there.x - here.x);
+                if (down < RowTolerance) continue;
+                bool sameRow = best >= 0 && Mathf.Abs(down - bestDown) < RowTolerance;
+                if (best < 0 || (sameRow ? across < bestAcross : down < bestDown)) { best = i; bestDown = sameRow ? bestDown : down; bestAcross = across; }
+            }
+            if (best < 0) return false;
+            focus = best; focusKey = controls[best].Key;
+            focusMoved = true;
+            ShowFocus();
+            return true;
+        }
+
+        // Controls whose centres are this near in height are one row.
+        const float RowTolerance = 12;
+
+        // A control's centre on the stage, in skin pixels from the top left.
+        Vector2 Place(Control control)
+        {
+            Vector3 local = stage.InverseTransformPoint(control.Root.position);
+            return new Vector2(local.x + stage.rect.width * stage.pivot.x, stage.rect.height * (1 - stage.pivot.y) - local.y);
         }
 
         // The focus goes to a control by its key. False when there is none.

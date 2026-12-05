@@ -190,8 +190,9 @@ namespace OurTaiko.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
         }
 
-        // The fixture as a site with two sources, 1P signed in, and the room server in place of gRPC.
-        IEnumerator Connect()
+        // The fixture as a site with two sources, 1P signed in (or a guest), and the room server in
+        // place of gRPC.
+        IEnumerator Connect(bool signedIn = true)
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -201,7 +202,7 @@ namespace OurTaiko.Tests
                 ("Fanmade", "https://fanmade.example", "fanmade"), ("Database", "https://database.example", "official"));
             online.UseAccounts(new AccountStore(null, "test"), new AccountCenter(fixture.BaseUrl));
             online.UseProfiles(new ProfileCenter(fixture.BaseUrl));
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(signedIn ? "don" : null);
             MultiSession.ResolveAddress = _ => Task.FromResult("http://room.test");
             MultiTransport.Open = (address, token, cancel) => { server.Token = token; return server; };
         }
@@ -310,6 +311,34 @@ namespace OurTaiko.Tests
             Assert.That(screen.AllText.Split('\n'), Does.Contain("D").And.Not.Contain("K"));
             Assert.That(screen.Controls.Select(c => c.Key), Does.Contain("kick:" + FakeRoomServer.Rival));
             Assert.That(screen.Focused.Key, Is.EqualTo("start"), "The host's focus starts on the start plate.");
+            Assert.That(screen.LastSound, Is.SameAs(MultiArt.Load().joined).And.Not.Null, "Someone coming into the lobby is heard.");
+            // Up and down go by rows, as the screen looks: the bottom row is under the start plate.
+            screen.MoveRow(1);
+            Assert.That(screen.Focused.Key, Is.EqualTo("copy"), "The nearest of the bottom row.");
+            screen.MoveRow(1);
+            Assert.That(screen.Focused.Key, Is.EqualTo("copy"), "Nothing is below it.");
+            screen.MoveRow(-1);
+            Assert.That(screen.Focused.Key, Is.EqualTo("start"));
+            // What cannot be taken back is asked twice: removing a member, opening the room.
+            string kick = "kick:" + FakeRoomServer.Rival;
+            screen.Press(kick);
+            yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Format("room.kickConfirm", "Katsu"), seconds: 3);
+            screen.Press("open");
+            yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Get("room.openConfirm"), seconds: 3);
+            screen.Press(kick);
+            yield return null;
+            Assert.That(server.Got(m => m.Kick), Is.Empty, "Asking for something else in between starts over.");
+            Assert.That(server.Got(m => m.OpenRoom), Is.Empty);
+            screen.Press(kick);
+            yield return null;
+            Assert.That(server.Got(m => m.Kick).Single().UserId, Is.EqualTo(FakeRoomServer.Rival));
+            // The room's number goes to the clipboard, for a friend.
+            string copied = null;
+            screen.WriteClipboard = text => copied = text;
+            screen.Press("copy");
+            yield return null;
+            Assert.That(copied, Is.EqualTo("48213"));
+            yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Format("room.copied", "48213"), seconds: 3);
 
             // A stamp from the other player shows over their card; the player sends one back.
             server.Push(new ServerMessage { Stamp = new StampSent { UserId = FakeRoomServer.Rival, StampId = 3 } });
@@ -320,6 +349,9 @@ namespace OurTaiko.Tests
             yield return null; yield return null;
             Assert.That(screen.StampsOpen, Is.True);
             Assert.That(screen.Controls.Count(c => c.Key.StartsWith("stamp:")), Is.EqualTo(MultiSession.StampCount));
+            Assert.That(screen.Focused.Key, Is.EqualTo("stamp:0"));
+            screen.MoveRow(1);
+            Assert.That(screen.Focused.Key, Is.EqualTo("stamp:8"), "The stamps are two rows of eight.");
             TestCapture.Capture("MultiStamps.png");
             screen.Press("stamp:12");
             yield return null; yield return null;
@@ -333,6 +365,7 @@ namespace OurTaiko.Tests
             server.Room.Phase = Phase.SongSelect; server.Room.Round = 1;
             server.Snapshot(90);
             yield return Waits.Until(() => screen.Controls.Any(c => c.Key == "choose"), seconds: 5);
+            Assert.That(screen.LastSound, Is.SameAs(MultiArt.Load().started).And.Not.Null, "The round starting is heard.");
             Assert.That(screen.Controls.Select(c => c.Key), Does.Contain("chance"));
             Assert.That(screen.AllText, Does.Contain(MultiText.Get("phase.songSelect")));
             yield return null;
@@ -396,6 +429,11 @@ namespace OurTaiko.Tests
             Assert.That(screen.AllText, Does.Not.Contain(MultiText.Course("Oni")).And.Not.Contain(MultiText.Course("Normal")).And.Contain("★8").And.Contain("★4"));
             yield return null;
             TestCapture.Capture("MultiCourse.png");
+            // The last seconds of a choice still to make: the clock turns urgent and ticks.
+            Assert.That(screen.ClockUrgent, Is.False);
+            server.Snapshot(MultiRoomScene.UrgentSeconds - 1);
+            yield return Waits.Until(() => screen.ClockUrgent, seconds: 5);
+            Assert.That(screen.LastSound, Is.SameAs(MultiArt.Load().ka));
             screen.Move(-1);
             Assert.That(screen.Focused.Key, Is.EqualTo("course:Normal"));
             screen.Confirm();
@@ -422,6 +460,14 @@ namespace OurTaiko.Tests
             Assert.That(play.Multi.Hud.CardCount, Is.EqualTo(2));
             Assert.That(play.Multi.Hud.CardOf(FakeRoomServer.Rival).Rank, Is.EqualTo("1"), "Equal scores share a place.");
             Assert.That(play.pauseButton.gameObject.activeSelf, Is.False, "A round cannot be paused.");
+            // In its place is the way out of the room, which asks before it leaves.
+            Assert.That(play.Multi.Hud.Leave.gameObject.activeInHierarchy, Is.True);
+            play.Multi.Hud.Leave.onClick.Invoke();
+            yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Get("play.leaveConfirm"), seconds: 5);
+            Assert.That(server.Got(m => m.Leave), Is.Empty, "One press only asks.");
+            Assert.That(play.Multi.IsWaiting, Is.True);
+            // The question lapses: a press later on is the first again.
+            yield return new WaitForSecondsRealtime(3.2f);
             yield return new WaitForSecondsRealtime(.5f);
             Assert.That(server.Got(m => m.Status), Is.Empty, "The song has not started.");
             TestCapture.Capture("MultiPlayWaiting.png");
@@ -551,8 +597,12 @@ namespace OurTaiko.Tests
             screen.Back();
             yield return null; yield return null;
 
-            // Leaving: back to the menu, and from there to Entry.
+            // Leaving, by the plate as by Back, is asked twice: back to the menu, and from there to Entry.
             screen.Press("leave");
+            yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Get("room.leaveConfirm"), seconds: 3);
+            Assert.That(server.Got(m => m.Leave), Is.Empty);
+            Assert.That(screen.Shown, Is.EqualTo(MultiRoomScene.View.Room));
+            screen.Back();
             yield return Waits.Until(() => screen.Shown == MultiRoomScene.View.Menu, seconds: 5);
             Assert.That(server.Got(m => m.Leave).Count(), Is.EqualTo(1));
             Assert.That(MultiSession.InRoom, Is.False);
@@ -573,6 +623,26 @@ namespace OurTaiko.Tests
             screen.Press("join");
             yield return null; yield return null;
             Assert.That(screen.Shown, Is.EqualTo(MultiRoomScene.View.Code));
+            // The keys are a grid: up and down stay in their column, and stop at its ends.
+            screen.Press("key:5");
+            yield return null; yield return null;
+            Assert.That(screen.Code, Is.EqualTo("5"));
+            screen.MoveRow(1);
+            Assert.That(screen.Focused.Key, Is.EqualTo("key:8"));
+            screen.MoveRow(-1); screen.MoveRow(-1); screen.MoveRow(-1);
+            Assert.That(screen.Focused.Key, Is.EqualTo("key:2"));
+            // A number a friend sent is pasted: the clipboard's digits, five of them.
+            screen.ReadClipboard = () => "nothing here";
+            screen.Press("paste");
+            yield return null; yield return null;
+            Assert.That(screen.Code, Is.EqualTo("5"));
+            yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Get("code.pasteNothing"), seconds: 3);
+            screen.ReadClipboard = () => "Room 48213, come! 99";
+            screen.Press("paste");
+            yield return null; yield return null;
+            Assert.That(screen.Code, Is.EqualTo("48213"));
+            for (int i = 0; i < 5; i++) screen.DeleteDigit();
+            yield return null; yield return null;
             foreach (int digit in new[] { 1, 2, 3 }) screen.Press("key:" + digit);
             yield return null; yield return null;
             Assert.That(screen.Code, Is.EqualTo("123"));
@@ -601,7 +671,7 @@ namespace OurTaiko.Tests
             screen.Press("key:ok");
             yield return Waits.Until(() => screen.Shown == MultiRoomScene.View.Room, () => screen.Message, 10);
             Assert.That(MultiSession.IsHost, Is.False);
-            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "stamps", "leave" }), "A guest waits for the host.");
+            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "stamps", "copy", "leave" }), "A guest waits for the host.");
             Assert.That(screen.AllText, Does.Contain(MultiText.Get("room.public")).And.Contain(MultiText.Get("room.waitingHost")), "A public room is started by its host too.");
             Assert.That(MultiText.Describe("LEFT_BEHIND"), Is.EqualTo(MultiText.Get("error.LEFT_BEHIND")), "Being left out of the room has words of its own.");
             // A refused action is a notice; the room goes on.
@@ -615,6 +685,116 @@ namespace OurTaiko.Tests
             Assert.That(server.Disposed, Is.True);
             yield return null;
             TestCapture.Capture("MultiMenuKicked.png");
+        }
+
+        // A room needs an account, and players sign in where they join (LoginPanel): a guest who
+        // picks a room is asked there, and so is a player whose sign-in the room server refuses.
+        [UnityTest]
+        public IEnumerator AGuestIsAskedWhoTheyAreBeforeARoom()
+        {
+            yield return Connect(signedIn: false);
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MultiRoomScene);
+            yield return Waits.Until(() => RoomScreen != null && !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
+            var screen = RoomScreen;
+            Assert.That(MultiSession.IsSignedIn, Is.False);
+            var asked = new List<int>();
+            Action<bool> answer = null;
+            try
+            {
+                // Turned away at the panel: no room, and the menu says what a room needs.
+                LoginPanel.Ask = (seat, done) => { asked.Add(seat); done(false); };
+                screen.Press("quick");
+                yield return null; yield return null;
+                Assert.That(asked, Is.EqualTo(new[] { 0 }));
+                Assert.That(screen.Message, Is.EqualTo(MultiText.Describe("SIGN_IN_REQUIRED")));
+                Assert.That(screen.Message, Does.Not.Contain("Settings"), "Nobody signs in on the settings.");
+                Assert.That(screen.IsBusy, Is.False);
+                Assert.That(server.Received, Is.Empty);
+
+                // Signed in at the panel: the room the player picked is joined.
+                LoginPanel.Ask = (seat, done) => { asked.Add(seat); answer = done; };
+                screen.Press("quick");
+                yield return null;
+                Assert.That(asked, Is.EqualTo(new[] { 0, 0 }));
+                Assert.That(server.Received, Is.Empty, "Nothing is joined before the player has signed in.");
+                yield return TestData.Connect("don");
+                answer(true);
+                yield return Waits.Until(() => screen.Shown == MultiRoomScene.View.Room, () => "Not in the room: " + screen.Message, 10);
+                Assert.That(server.Received[0].Join.TargetCase, Is.EqualTo(Join.TargetOneofCase.QuickMatch));
+                Assert.That(fixture.SessionUser(server.Token), Is.EqualTo("don"));
+
+                // A sign-in the room server no longer takes, even traded for anew: asked again, once.
+                screen.LeaveRoom();
+                yield return Waits.Until(() => screen.Shown == MultiRoomScene.View.Menu && !MultiSession.IsConnected, seconds: 5);
+                server = new FakeRoomServer { RefuseSession = true };
+                var refused = server;
+                LoginPanel.Ask = (seat, done) => { asked.Add(seat); refused.RefuseSession = false; done(true); };
+                screen.Press("create");
+                yield return Waits.Until(() => screen.Shown == MultiRoomScene.View.Room, () => "Not in the room: " + screen.Message, 10);
+                Assert.That(asked, Is.EqualTo(new[] { 0, 0, 0 }));
+
+                // Still refused after that, it is said and not asked a third time.
+                screen.LeaveRoom();
+                yield return Waits.Until(() => screen.Shown == MultiRoomScene.View.Menu && !MultiSession.IsConnected, seconds: 5);
+                server = new FakeRoomServer { RefuseSession = true };
+                LoginPanel.Ask = (seat, done) => { asked.Add(seat); done(true); };
+                screen.Press("create");
+                yield return Waits.Until(() => !screen.IsBusy && screen.Message.Length > 0, seconds: 10);
+                Assert.That(asked, Has.Count.EqualTo(4));
+                Assert.That(screen.Message, Is.EqualTo(MultiText.Describe("AUTH_REQUIRED")));
+            }
+            finally { TestData.SkipLoginPanel(); }
+        }
+
+        // A round on a touch screen, which has no Back key: the plate in the corner leaves the
+        // room, asked twice. Before that, the other player's gauge is the colour of a clear from
+        // their own course's line, not Oni's.
+        [UnityTest]
+        public IEnumerator ARoundIsLeftByItsPlateAndEachGaugeClearsAtItsOwnCoursesLine()
+        {
+            yield return Connect();
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MultiRoomScene);
+            yield return Waits.Until(() => RoomScreen != null && !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
+            RoomScreen.Press("create");
+            yield return Waits.Until(() => RoomScreen.Shown == MultiRoomScene.View.Room, () => "Not in the room: " + RoomScreen.Message, 10);
+
+            // The room loads a round: this player on Oni, the other on Normal.
+            var song = new Song { Source = "fanmade", ChartId = chart.Id, Title = "Room Song", ChartJson = ByteString.CopyFromUtf8(chart.ToJson().ToString()) };
+            song.Courses.Add(new Course { Course_ = "Normal", Level = 4 });
+            song.Courses.Add(new Course { Course_ = "Oni", Level = 8 });
+            server.Room.Members.Add(new Member { UserId = FakeRoomServer.Rival, Nickname = "Katsu", Slot = 1, Connected = true, Course = "Normal" });
+            server.Member(FakeRoomServer.Me).Course = "Oni";
+            foreach (var member in server.Room.Members) { member.Picked = member.Ready = member.Playing = true; }
+            server.Room.Song = song; server.Room.Round = 1; server.Room.Phase = Phase.Loading;
+            server.Snapshot(90);
+            yield return WaitForScene(SceneSwitcher.GameScene, 40);
+            var play = Object.FindAnyObjectByType<PlayScene>();
+            yield return Waits.Until(() => play.Multi != null && play.Multi.IsWaiting, seconds: 10);
+            var hud = play.Multi.Hud;
+
+            // Normal clears at 7000 of 10000 points, Oni at 8000.
+            IEnumerator Gauge(int points)
+            {
+                var statuses = new PlayStatuses();
+                statuses.Members.Add(new MemberStatus { UserId = FakeRoomServer.Rival, Connected = true, Status = new PlayerStatus { Score = points, Gauge = points } });
+                server.Push(new ServerMessage { Statuses = statuses });
+                yield return Waits.Until(() => hud.CardOf(FakeRoomServer.Rival).Score == points.ToString("N0", System.Globalization.CultureInfo.InvariantCulture), seconds: 5);
+                yield return null;
+            }
+            yield return Gauge(6900);
+            Assert.That(hud.ClearedOf(FakeRoomServer.Rival), Is.False);
+            yield return Gauge(7200);
+            Assert.That(hud.ClearedOf(FakeRoomServer.Rival), Is.True, "Cleared on Normal, short of Oni's line.");
+
+            // The plate: once asks, twice leaves, back at the menu.
+            hud.Leave.onClick.Invoke();
+            yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Get("play.leaveConfirm"), seconds: 5);
+            Assert.That(server.Got(m => m.Leave), Is.Empty);
+            hud.Leave.onClick.Invoke();
+            yield return Waits.Until(() => server.Got(m => m.Leave).Any(), seconds: 5);
+            yield return WaitForScene(SceneSwitcher.MultiRoomScene);
+            Assert.That(RoomScreen.Shown, Is.EqualTo(MultiRoomScene.View.Menu));
+            Assert.That(MultiSession.InRoom, Is.False);
         }
 
         static IEnumerator Await(Task task, float seconds = 10)

@@ -28,7 +28,7 @@ namespace OurTaiko
             var mark = SkinUi.Image("Mark", stage, art.mark, 104, 104);
             mark.rectTransform.Center(92, 76);
             Label(stage, MultiText.Get("title"), 58, 160, 74, 0, false, -1);
-            Label(stage, MultiText.Get("hint"), 28, 960, 1048);
+            hint = Label(stage, MultiText.Get("hint"), 28, 960, 1048);
         }
 
         void Rebuild()
@@ -53,11 +53,28 @@ namespace OurTaiko
 
         void ShowClock()
         {
-            if (clockText == null) return;
+            if (clockText == null) { ClockUrgent = false; tickedSecond = -1; return; }
             long left = MultiSession.RemainingMs;
             bool shown = left >= 0;
             clockText.enabled = clockIcon.enabled = shown;
-            if (shown) clockText.text = ((left + 999) / 1000).ToString(CultureInfo.InvariantCulture);
+            long seconds = (left + 999) / 1000;
+            if (shown) clockText.text = seconds.ToString(CultureInfo.InvariantCulture);
+            // The last seconds of a choice the player has not made: red, and a tick a second.
+            ClockUrgent = shown && seconds > 0 && seconds <= UrgentSeconds && OwesChoice();
+            clockText.color = ClockUrgent ? UrgentColor : Color.white;
+            if (!ClockUrgent) { tickedSecond = -1; return; }
+            if (tickedSecond == seconds) return;
+            tickedSecond = (int)seconds;
+            Play(art.ka);
+        }
+
+        // The room waits for this player: a song to pick, or a course of the song drawn.
+        static bool OwesChoice()
+        {
+            var room = MultiSession.Room;
+            var me = MultiSession.Me;
+            if (room == null || me == null) return false;
+            return room.Phase == Phase.SongSelect ? !me.Picked : room.Phase == Phase.Course && !me.Ready;
         }
 
         // ---------------------------------------------------------------- pieces (PlateUi's)
@@ -127,6 +144,7 @@ namespace OurTaiko
                     TextButton("key:" + key, content, 170, 96, x, y, Paper, key, 52, () => TypeDigit(digit), !IsBusy);
                 }
             }
+            TextButton("paste", content, 356, 76, 960, 874, Teal, MultiText.Get("code.paste"), 34, Paste, !IsBusy);
             TextButton("back", content, 300, 92, 210, 950, Slate, L10n.Get("Common", "back"), 38, Back, !IsBusy);
             if (Message.Length > 0) Label(content, Message, 34, 960, 968, 1100);
         }
@@ -160,7 +178,9 @@ namespace OurTaiko
             TextButton("stamps", content, 300, 92, 210, 950, Violet, MultiText.Get("room.stamps"), 36, () => { StampsOpen = true; dirty = true; });
             if (MultiSession.LastResult != null && room.Phase == Phase.Lobby)
                 TextButton("lastResult", content, 340, 92, 560, 950, Slate, MultiText.Get("room.lastResult"), 34, ShowLastResult);
-            TextButton("leave", content, 300, 92, 1710, 950, Rose, MultiText.Get("room.leave"), 36, LeaveRoom);
+            // The number is for telling friends while the room waits for them.
+            if (room.Phase == Phase.Lobby) TextButton("copy", content, 360, 92, 1340, 950, Teal, MultiText.Get("room.copy"), 34, CopyCode);
+            TextButton("leave", content, 300, 92, 1710, 950, Rose, MultiText.Get("room.leave"), 36, AskLeave);
             return preferred;
         }
 
@@ -186,8 +206,9 @@ namespace OurTaiko
             if (host && !mine && room.Phase == Phase.Lobby && !StampsOpen)
             {
                 string id = member.UserId;
-                var kick = Button("kick:" + id, root, 56, 56, width - 36, 36, Rose, () => MultiSession.Kick(id));
-                Label(kick, "X", 30, 28, 26, 0, true);
+                // Big enough for a finger on a phone.
+                var kick = Button("kick:" + id, root, 76, 76, width - 44, 44, Rose, () => AskKick(id));
+                Label(kick, "X", 38, 38, 35, 0, true);
             }
             if (stamps.TryGetValue(member.UserId, out var sent) && sent.Stamp >= 0 && sent.Stamp < art.stamps.Length)
             {
@@ -247,7 +268,7 @@ namespace OurTaiko
                     {
                         if (!room.Public && !StampsOpen)
                         {
-                            var open = Button("open", content, 420, 150, 480, 716, Teal, MultiSession.OpenRoom);
+                            var open = Button("open", content, 420, 150, 480, 716, Teal, AskOpen);
                             Label(open, MultiText.Get("room.open"), 36, 210, 54, 380, true);
                             Label(open, MultiText.Get("room.openInfo"), 22, 210, 104, 380, true);
                         }
