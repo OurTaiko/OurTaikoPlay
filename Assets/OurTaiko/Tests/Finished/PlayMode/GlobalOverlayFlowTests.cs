@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
     public sealed class GlobalOverlayFlowTests
     {
         [UnityTest]
-        public IEnumerator SongSelectShowsChipAndInviteWithoutATimer()
+        public IEnumerator SongSelectShowsTheInviteWithoutAChipOrATimer()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -21,7 +21,7 @@ namespace OurTaiko.Tests
             // draw_overlays comes after the player's course and option panels.
             Assert.That(overlays.GetSiblingIndex(), Is.EqualTo(select.coursePanel.GetSiblingIndex() + 1));
             Assert.That(select.Coins.FreePlay, Is.Null, "Song select shows no credit line.");
-            Assert.That(select.Coins.QrChip.enabled, Is.True);
+            Assert.That(GameObject.Find("QrChip"), Is.Null, "Song select shows no QR chip.");
             Assert.That(select.Coins.HasInvite, Is.True);
 
             Assert.That(overlays.Find("Timer"), Is.Null, "Song select shows no timer.");
@@ -46,7 +46,6 @@ namespace OurTaiko.Tests
             var result = Object.FindAnyObjectByType<ResultScene>();
             Assert.That(result.Coins, Is.Not.Null);
             Assert.That(result.Coins.FreePlay.text, Is.EqualTo(L10n.Get("Menu", "overlay.freePlay")));
-            Assert.That(result.Coins.QrChip, Is.Null);
             Assert.That(result.Coins.HasInvite, Is.False);
             var line = result.Coins.FreePlay.transform.parent;
             Assert.That(line.GetSiblingIndex(), Is.GreaterThan(result.stage.Find("FadeIn").GetSiblingIndex()));

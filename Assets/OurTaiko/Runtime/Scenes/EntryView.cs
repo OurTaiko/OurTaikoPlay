@@ -54,7 +54,7 @@ namespace OurTaiko
         public NameplateView nameplate2P;
         public CanvasGroup nameplateGroup2P;
         public TextMeshProUGUI freePlay;
-        public Image qrChip, inviteBubble;
+        public Image inviteBubble;
         public TextMeshProUGUI invitePlayer, inviteMessage;
 
         [Header("Touch")]

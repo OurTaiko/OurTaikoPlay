@@ -23,6 +23,7 @@ entry.credit.twoPlayers,2 Players,２人プレイ,双人游玩,Entry credit row 
 entry.credit.start,Hit the drum to start!,太鼓をたたいてスタート！,敲击太鼓开始！,Entry credit row message
 entry.accountExpired,{0}'s OurTaiko sign-in has expired. Sign in again when you join.,{0}のOurTaikoのログインが切れました。参加するときにもう一度ログインしてください。,{0} 的 OurTaiko 登录已过期，请在加入时重新登录。,"Entry top bar; {0} = seat(s), e.g. 1P"
 entry.seatsAnd,{0} and {1},{0}と{1},{0} 和 {1},"Joins two seats in entry.accountExpired, e.g. 1P and 2P"
+entry.about.star,Like it? Give us a Star!,気に入ったら Star をお願い！,喜欢的话，点个 Star 吧！,"Entry top right, beside the GitHub star count: asks for a star"
 overlay.freePlay,Free Play,フリープレイ,自由游玩,Credit line at the bottom of Entry and results
 overlay.invitePlayer,2 Players,2人プレイ,双人游玩,"2P invite bubble, first line"
 overlay.inviteMessage,Hit the drum to start!,太鼓をたたいてスタート!,敲击太鼓开始！,"2P invite bubble, second line"

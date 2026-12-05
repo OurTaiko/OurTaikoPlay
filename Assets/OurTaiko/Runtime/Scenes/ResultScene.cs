@@ -391,7 +391,7 @@ namespace OurTaiko
             view.songNumber.text = L10n.Format("Result", "result.songNumber", Math.Max(1, switcher.SongsPlayed));
 
             // ResultScreen::draw_overlay: coin_overlay's credit line (result shows no chip or invite), over the wipe.
-            if (overlay != null) Coins = new CoinOverlayView(overlay, view.freePlay, null, null, null, null);
+            if (overlay != null) Coins = new CoinOverlayView(overlay, view.freePlay, null, null, null);
             if (view.analysis != null) BindAnalysis(view.analysis, Result, 0);
         }
 
