@@ -15,13 +15,14 @@ namespace OurTaiko
     public sealed partial class SongSelectManager : MonoBehaviour
     {
         public enum State { Browsing, CourseSelect, Decided }
-        public enum ItemKind { Song, Folder, Back, Search }
+        public enum ItemKind { Song, Folder, Back, Search, Random }
         public enum Sound { Don, Ka, UraSwitch, Skip }
         public enum Voice { StartSong, Options, StartSong2P, Options2P, SecondJoined }
         public enum FocusReason { Navigate, FolderOpened, FolderClosed }
 
         // One board on the wheel. Folder is the folders[] index of a folder board, of the folder a
-        // もどる board closes (-1: the root もどる), or of the folder a song was opened from.
+        // もどる board closes (-1: the root もどる), of the folder a song was opened from, or of the
+        // folder a ランダム board draws from.
         public sealed class WheelItem
         {
             public ItemKind Kind;
@@ -43,6 +44,12 @@ namespace OurTaiko
         // every seventh board after it.
         const int BackEvery = 7;
         public static string BackLabel => L10n.Get("Common", "back");
+        public static string RandomLabel => L10n.Get("Menu", "select.random");
+        // A ランダム board draws one of its folder's songs: a number below the count it is given.
+        // Tests put their own in its place.
+        public Func<int, int> Draw = count => UnityEngine.Random.Range(0, count);
+        // The wheel is on its way to the song a ランダム board drew; its courses open when it is there.
+        public bool IsDrawing { get; private set; }
 
         public static SongSelectManager Instance { get; private set; }
 
@@ -156,6 +163,7 @@ namespace OurTaiko
         public void Load(int hitSounds)
         {
             hitSoundCount = hitSounds;
+            IsDrawing = false;
             Phase = State.Browsing;
             Array.Clear(cursors, 0, cursors.Length);
             Array.Clear(menus, 0, menus.Length);
@@ -234,6 +242,7 @@ namespace OurTaiko
 
         public void HandleInput(double nowMs)
         {
+            if (IsDrawing) { if (WheelScrolling?.Invoke() != true) EndDraw(); return; }
             if (Switcher.IsInputBlocked || SearchDialogOpen) return;
             // song_select.cpp: the back key leaves for Entry from any state (an open option panel closes first).
             if (InputManager.GetKeyDown(InputKey.Back)) { Back(); return; }
@@ -292,7 +301,7 @@ namespace OurTaiko
 
         public bool AcceptsInput()
         {
-            if (Switcher.IsInputBlocked || SearchDialogOpen || Phase == State.Decided) return false;
+            if (Switcher.IsInputBlocked || SearchDialogOpen || Phase == State.Decided || IsDrawing) return false;
             // The course panel ignores input while it is still fading in.
             return Phase != State.CourseSelect || CourseReady == null || CourseReady();
         }
@@ -352,6 +361,7 @@ namespace OurTaiko
             {
                 var focused = items[Focused];
                 if (focused.Kind == ItemKind.Search) RequestSearch(focused);
+                else if (focused.Kind == ItemKind.Random) DrawSong(focused);
                 else if (focused.Kind == ItemKind.Folder) OpenFolderAt(Focused);
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && SearchActive) ClearSearch();
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0) Switcher.SwitchScene(Switcher.SongSelectExit);
@@ -483,6 +493,34 @@ namespace OurTaiko
             FocusChanged?.Invoke(previous, FocusReason.Navigate);
         }
 
+        // ---------------------------------------------------------------- ランダム
+
+        // A folder that holds songs and no folders (an innermost one) has a ランダム board ahead of
+        // its songs once it is open, when there is more than one song to draw from.
+        bool HasRandom(int folder) => folders[folder].Songs.Length > 1 && !parents.Contains(folder);
+
+        // The ランダム board draws one of its folder's songs: the wheel goes on to that song's board
+        // (the songs come after the ランダム board) and its courses open as if the player had
+        // chosen it. Nothing is taken while the wheel is on its way.
+        void DrawSong(WheelItem board)
+        {
+            var songs = folders[board.Folder].Songs;
+            var drawn = songs[Mathf.Clamp(Draw(songs.Length), 0, songs.Length - 1)];
+            int target = items.FindIndex(item => item.Kind == ItemKind.Song && item.Folder == board.Folder && item.Song == drawn);
+            if (target < 0) return;
+            Play(Sound.Skip);
+            Navigate(target - Focused);
+            IsDrawing = true;
+            // Without a view there is no wheel to wait for.
+            if (WheelScrolling == null) EndDraw();
+        }
+
+        void EndDraw()
+        {
+            IsDrawing = false;
+            if (Phase == State.Browsing && items[Focused].Kind == ItemKind.Song) EnterCourseSelect();
+        }
+
         // ---------------------------------------------------------------- folders
 
         // As in OpenTaiko's song list (CActSelect曲リスト, tOpenBOX/tCloseBOX), an open folder's boards
@@ -552,6 +590,8 @@ namespace OurTaiko
                 if (parents[folder] < 0 && !SearchActive)
                     boards.Add(Take(ItemKind.Search, folder, 0, null, () => new WheelItem { Kind = ItemKind.Search, Folder = folder, Genre = folders[folder].Genre }));
                 for (int f = 0; f < folders.Length; f++) if (parents[f] == folder) AddFolder(boards, f);
+                if (HasRandom(folder) && open[open.Count - 1] == folder)
+                    boards.Add(Take(ItemKind.Random, folder, 0, null, () => new WheelItem { Kind = ItemKind.Random, Folder = folder, Genre = folders[folder].Genre }));
                 foreach (var song in folders[folder].Songs) boards.Add(Take(ItemKind.Song, folder, 0, song, () => SongItem(song, folder)));
                 if (open[open.Count - 1] != folder) { list.AddRange(boards); return; }
                 int back = 0;

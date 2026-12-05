@@ -42,6 +42,73 @@ namespace OurTaiko.Tests
         static string Chart(string title, string genre = "") =>
             $"TITLE:{title}\nGENRE:{genre}\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n";
 
+        // ランダム: a folder that holds songs and no folders has it ahead of its songs once it is open,
+        // when there is more than one song. It draws one of them: the wheel goes to that song and its
+        // courses open.
+        [UnityTest]
+        public IEnumerator AnInnermostFolderDrawsOneOfItsSongs()
+        {
+            TestData.UseServers();
+            root = Path.Combine(Application.temporaryCachePath, "random-songs-" + Guid.NewGuid().ToString("N"));
+            Write("Flat/box.def", "#TITLE:Flat\n#GENRE:GAME\n");
+            for (int i = 1; i <= 3; i++) Write($"Flat/f{i}.tja", Chart("Flat " + i));
+            Write("Solo/box.def", "#TITLE:Solo\n");
+            Write("Solo/s.tja", Chart("Solo song"));
+            LocalSongLibrary.EnsureInstance().UseRoot(root);
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
+            yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
+            var scene = Object.FindAnyObjectByType<SongSelectScene>();
+            var manager = scene.Manager;
+            int FolderBoard(string title) => manager.Items.ToList().FindIndex(i => i.Kind == ItemKind.Folder && manager.Folders[i.Folder].Title == title);
+
+            // Local holds folders: no ランダム of its own.
+            manager.OpenFolderAt(0);
+            yield return null;
+            Assert.That(manager.Items.Select(i => i.Kind), Has.No.Member(ItemKind.Random));
+
+            // One song is nothing to draw from.
+            manager.OpenFolderAt(FolderBoard("Solo"));
+            yield return null;
+            Assert.That(manager.OpenFolder, Is.EqualTo("local/Solo"));
+            Assert.That(manager.Items.Select(i => i.Kind), Has.No.Member(ItemKind.Random));
+
+            // Flat: もどる, ランダム, its three songs.
+            manager.OpenFolderAt(FolderBoard("Flat"));
+            yield return null;
+            int back = manager.Focused;
+            Assert.That(manager.FocusedKind, Is.EqualTo(ItemKind.Back));
+            Assert.That(manager.Items.Skip(back).Take(5).Select(i => i.Kind), Is.EqualTo(new[] { ItemKind.Back, ItemKind.Random, ItemKind.Song, ItemKind.Song, ItemKind.Song }));
+            Assert.That(manager.Items[back + 1].Genre, Is.EqualTo(3), "It wears its folder's genre.");
+            manager.Navigate(1);
+            Assert.That(manager.FocusedKind, Is.EqualTo(ItemKind.Random));
+            Assert.That(manager.FocusedSong, Is.Null);
+            yield return new WaitForSecondsRealtime(1f);
+            TestCapture.Capture("SongSelectRandom.png");
+
+            // The draw: the third of three. The wheel goes there, then the song's courses open.
+            var asked = new List<int>();
+            manager.Draw = count => { asked.Add(count); return 2; };
+            manager.Confirm();
+            Assert.That(asked, Is.EqualTo(new[] { 3 }));
+            Assert.That(manager.IsDrawing, Is.True);
+            Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
+            Assert.That(manager.FocusedSong.ReadDisplayInfo().Title, Is.EqualTo("Flat 3"));
+            manager.Confirm();
+            Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing), "Nothing is taken while the wheel is on its way.");
+            yield return Waits.Until(() => manager.Phase == SongSelectManager.State.CourseSelect, seconds: 5);
+            Assert.That(manager.IsDrawing, Is.False);
+            Assert.That(manager.FocusedSong.ReadDisplayInfo().Title, Is.EqualTo("Flat 3"));
+
+            // Back at the wheel, the board is still there; closed, the folder takes it along.
+            yield return Waits.Until(() => manager.AcceptsInput(), seconds: 5);
+            manager.SelectCourse(Difficulty.Back);
+            yield return Waits.Until(() => manager.Phase == SongSelectManager.State.Browsing && manager.AcceptsInput(), seconds: 5);
+            Assert.That(manager.Items.Count(i => i.Kind == ItemKind.Random), Is.EqualTo(1));
+            manager.CloseFolder();
+            yield return null;
+            Assert.That(manager.Items.Select(i => i.Kind), Has.No.Member(ItemKind.Random));
+        }
+
         [UnityTest]
         public IEnumerator SubFoldersOpenInsideTheirFolderAndCloseFromTheInside()
         {

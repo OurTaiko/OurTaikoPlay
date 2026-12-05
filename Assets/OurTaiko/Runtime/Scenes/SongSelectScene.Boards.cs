@@ -93,23 +93,24 @@ namespace OurTaiko
             board.Slot = null; board.View = null;
         }
 
-        // A folder board shows its category and server; a もどる board only its label.
+        // A folder board shows its category and server; a もどる board only its label; a ランダム
+        // board its label and, open, how many songs it draws from.
         void BindFolder(Board board, FolderSlot slot)
         {
             var item = slot.View;
             restackBoards = true;
             board.FolderSlot = slot; board.Root = item.Root; board.Group = item.group; board.RootOffset = Vector2.zero;
             item.click.Clicked = () => Manager.SelectItem(board.Item);
-            bool back = board.Kind == ItemKind.Back, search = board.Kind == ItemKind.Search;
+            bool back = board.Kind == ItemKind.Back, search = board.Kind == ItemKind.Search, random = board.Kind == ItemKind.Random;
             var folder = board.Folder >= 0 ? Manager.Folders[board.Folder] : null;
-            item.panelClosed.sprite = back ? backBoard : boards[board.Genre];
+            item.panelClosed.sprite = back ? backBoard : random ? randomBoard : boards[board.Genre];
             item.panelClosed.Alpha(1);
             item.panelOpen.enabled = false;
             item.charaLeft.enabled = item.charaRight.enabled = false;
-            item.title.text = back ? SongSelectManager.BackLabel : search ? Manager.SearchFolderTitle : folder.Title;
+            item.title.text = back ? SongSelectManager.BackLabel : random ? SongSelectManager.RandomLabel : search ? Manager.SearchFolderTitle : folder.Title;
             item.title.Squeeze(860);
-            item.count.text = back ? "" : search ? Manager.SearchDescription(board.Item) : L10n.Format("Menu", "select.folderSongs", folder.SongCount, folder.ServerName);
-            if (!back)
+            item.count.text = back ? "" : random ? L10n.Format("Menu", "select.randomSongs", folder.Songs.Length) : search ? Manager.SearchDescription(board.Item) : L10n.Format("Menu", "select.folderSongs", folder.SongCount, folder.ServerName);
+            if (!back && !random)
             {
                 item.panelOpen.sprite = folderBoards[board.Genre];
                 int chara = Mathf.Clamp(board.Genre, 0, charaLeft.Length - 1);

@@ -74,7 +74,7 @@ namespace OurTaiko.Tests
             yield return null;
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             // The local songs are in the Local folder: open it on the first one.
-            select.Manager.OpenFolderAt(0); select.Manager.Navigate(2);
+            select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
             yield return new WaitForSecondsRealtime(2);
             var back = select.wheel.GetComponentsInChildren<FolderBoardView>().Single(b => b.title.text == SongSelectManager.BackLabel);
             var song = select.view.songBoards[0];

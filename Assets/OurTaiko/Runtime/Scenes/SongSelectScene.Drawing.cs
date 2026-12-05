@@ -203,6 +203,15 @@ namespace OurTaiko
                 item.title.rectTransform.anchoredPosition = slot.TitlePosition;
                 return;
             }
+            // ランダム grows as もどる does, on its one board; open, its label rises over the count
+            // of the songs it draws from.
+            if (board.Kind == ItemKind.Random)
+            {
+                item.title.rectTransform.anchoredPosition = slot.TitlePosition + item.titleOpenOffset * (float)pb;
+                item.count.rectTransform.anchoredPosition = slot.CountPosition + item.countOpenOffset * (float)pb;
+                item.count.Alpha((float)introAlpha);
+                return;
+            }
             // Closed: bar_genre; growing: folder_graphic with the closed look fading out over it.
             item.panelOpen.Alpha(pb > 0 ? 1 : 0);
             item.panelClosed.Alpha((float)(1 - pb));

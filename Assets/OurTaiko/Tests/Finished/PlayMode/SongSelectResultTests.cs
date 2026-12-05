@@ -26,7 +26,7 @@ namespace OurTaiko.Tests
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             Assert.That(select.Manager.Songs.Length, Is.EqualTo(3));
             // The local songs are in the Local folder: open it on the first one.
-            select.Manager.OpenFolderAt(0); select.Manager.Navigate(2);
+            select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
             Assert.That(select.Manager.FocusedSong.name, Is.EqualTo(TestSongs.TestPulse));
             Assert.That(select.Manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
             yield return new WaitForSecondsRealtime(1f);

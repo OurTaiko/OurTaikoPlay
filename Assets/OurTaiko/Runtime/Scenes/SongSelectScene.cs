@@ -42,6 +42,8 @@ namespace OurTaiko
         [Tooltip("box_chara 0..9, left and right 960x480 halves.")]
         public Sprite[] charaLeft, charaRight;
         public Sprite backBoard;
+        // ランダム's board: the もどる board's shape in a rainbow (Documentation/random-board-art.swift).
+        public Sprite randomBoard;
 
         [Header("Course select art")]
         public Sprite[] backboards, courseBoards, courseMarks, smallCrowns, smallStars;

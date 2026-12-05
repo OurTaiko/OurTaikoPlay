@@ -120,7 +120,7 @@ namespace OurTaiko.Tests
             yield return new WaitForSecondsRealtime(0.25f);
             Assert.That(select.view.nameplateGroup2P.alpha, Is.EqualTo(1));
 
-            manager.OpenFolderAt(0); manager.Navigate(2);
+            manager.OpenFolderAt(0); manager.Navigate(3);
             Assert.That(manager.FocusedSong.name, Is.EqualTo(TestSongs.TestPulse));
             yield return new WaitForSecondsRealtime(0.6f);
             manager.Confirm(1);

@@ -24,7 +24,7 @@ namespace OurTaiko.Tests
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
                 var select = Object.FindAnyObjectByType<SongSelectScene>();
-                select.Manager.OpenFolderAt(0); select.Manager.Navigate(2);
+                select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
                 yield return new WaitForSecondsRealtime(1f);
                 song = select.Manager.FocusedSong; original = song.chart; song.chart = chart;
                 var board = select.view.songBoards[System.Array.IndexOf(select.Manager.Songs, song)].scoreRank;
@@ -82,7 +82,7 @@ namespace OurTaiko.Tests
             yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
             var select = Object.FindAnyObjectByType<SongSelectScene>();
-            select.Manager.OpenFolderAt(0); select.Manager.Navigate(2);
+            select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
             yield return new WaitForSecondsRealtime(1f);
             var song = select.Manager.FocusedSong;
             // Saved board i shows local song i.
