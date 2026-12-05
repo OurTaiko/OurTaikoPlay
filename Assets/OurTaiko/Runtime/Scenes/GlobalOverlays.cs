@@ -15,9 +15,8 @@ namespace OurTaiko
         [Tooltip("ControlGuide.anim: global/indicator/background cells 210-324 (both sticks + 決定, the decide loop) at 30 fps.")]
         public AnimationClip guideClip;
 
-        [Header("Chips and 2P invite")]
-        public Sprite qrChip;
-        public Sprite cardChip, stageChip, danChip, inviteBubble;
+        [Header("2P invite")]
+        public Sprite inviteBubble;
         public TextAsset creditSideTimeline;
     }
 
@@ -61,10 +60,11 @@ namespace OurTaiko
         }
     }
 
-    // CoinOverlay:draw: 「フリープレイ」 centred at (960,1046), the QR chip (always NG) and, while only
-    // 1P is in, the 2P invite cloud on the right seat, blinking on anim/credit_side (2 s shown, 1 s
-    // blink, 3 s period) after a 133 ms pop-in. Each screen shows its own subset (coin_overlay.lua):
-    // Entry all three, song select the chip and the cloud, result the credit line only.
+    // CoinOverlay:draw: 「フリープレイ」 centred at (960,1046) and, while only 1P is in, the 2P invite
+    // cloud on the right seat, blinking on anim/credit_side (2 s shown, 1 s blink, 3 s period) after
+    // a 133 ms pop-in. Each screen shows its own subset (coin_overlay.lua): Entry both, song select
+    // the cloud, result the credit line only. The arcade's status chips (QR, IC card, stage count,
+    // 段位道場) are not shown (user decision: they only ever said NG here).
     public sealed class CoinOverlayView
     {
         const float BubbleWidth = 416, SeatX = 1700, PlayerY = 749, MessageY = 802;
@@ -74,11 +74,10 @@ namespace OurTaiko
 
         public float BubbleAlpha { get; private set; }
         public TMP_Text FreePlay { get; }
-        public Image QrChip { get; }
         public bool HasInvite => bubble != null;
 
         public CoinOverlayView(Transform parent, ArcadeOverlayArt art,
-            bool freePlay = true, bool qrChip = true, bool invite = true)
+            bool freePlay = true, bool invite = true)
         {
             clip = art.creditSideTimeline != null ? LumenClip.Parse(art.creditSideTimeline.text) : LumenClip.Empty;
             var root = SkinUi.Rect("CoinOverlay", parent);
@@ -87,11 +86,6 @@ namespace OurTaiko
                 // credit: size 40, white
                 FreePlay = Text(root, "FreePlay", L10n.Get("Menu", "overlay.freePlay"));
                 FreePlay.rectTransform.Center(960, 1046);
-            }
-            if (qrChip)
-            {
-                QrChip = SkinUi.Image("QrChip", root, art.qrChip);
-                QrChip.rectTransform.TopLeft(1570, 38);
             }
             if (!invite) return;
             bubble = SkinUi.Image("InviteBubble", root, art.inviteBubble);
@@ -106,15 +100,14 @@ namespace OurTaiko
         }
 
         public CoinOverlayView(SongSelectOverlayView view, ArcadeOverlayArt art)
-            : this(art, null, view.qrChip, view.inviteBubble, view.invitePlayer, view.inviteMessage) { }
+            : this(art, null, view.inviteBubble, view.invitePlayer, view.inviteMessage) { }
 
         // Binds saved objects; a null part is a part this screen does not show.
-        public CoinOverlayView(ArcadeOverlayArt art, TMP_Text freePlay, Image qrChip,
+        public CoinOverlayView(ArcadeOverlayArt art, TMP_Text freePlay,
             Image inviteBubble, TextMeshProUGUI invitePlayer, TextMeshProUGUI inviteMessage)
         {
             clip = art.creditSideTimeline != null ? LumenClip.Parse(art.creditSideTimeline.text) : LumenClip.Empty;
             FreePlay = freePlay;
-            QrChip = qrChip;
             bubble = inviteBubble;
             player = invitePlayer;
             message = inviteMessage;

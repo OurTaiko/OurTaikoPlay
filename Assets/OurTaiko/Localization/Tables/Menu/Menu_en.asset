@@ -550,6 +550,10 @@ MonoBehaviour:
     m_Localized: "A keyboard or controller is connected: no on-screen keyboard \xB7 Tap outside Keyword to finish"
     m_Metadata:
       m_Items: []
+  - m_Id: 8669968466960384
+    m_Localized: Like it? Give us a Star!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

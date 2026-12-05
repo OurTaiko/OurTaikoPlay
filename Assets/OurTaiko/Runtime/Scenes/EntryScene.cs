@@ -21,7 +21,8 @@ namespace OurTaiko
     // joins (EntryDons). Not ported: the join cloud (neither drawn nor its sound: the original's
     // cloud.ogg is a second drum boom that made one hit sound like two), the other
     // boards (特訓モード / きせかえ), the costume menu and the ALL.Net indicator. The screen is saved
-    // in the scene (EntryView); Awake only binds it.
+    // in the scene (EntryView); Awake only binds it. Not the arcade's: the game's version and the
+    // links to its GitHub project in the top corners (EntryAbout).
     public sealed class EntryScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
@@ -47,6 +48,7 @@ namespace OurTaiko
         public ControlGuideView Guide { get; private set; }
         public CoinOverlayView Coins { get; private set; }
         public NameplateView Nameplate { get; private set; }
+        public EntryAbout About { get; private set; }
         public bool HasLeft { get; private set; }
         public bool Joined2P => joined2PAt.HasValue;
         public bool Joined1P => joined1PAt.HasValue;
@@ -86,6 +88,7 @@ namespace OurTaiko
             Bind();
             Flow = new EntryFlow(now, Modes.Length);
             dons = new EntryDons(view);
+            About = new EntryAbout(stage, () => !switcher.IsInputBlocked && !HasLeft);
             switcher.SceneChanging += OnSceneChanging;
             ShowExpiredAccounts(now);
             Show(now);
@@ -147,7 +150,7 @@ namespace OurTaiko
             if (nameplateGroup != null) nameplateGroup.alpha = 0;
             nameplateGroup2P = view.nameplateGroup2P;
             if (nameplateGroup2P != null) nameplateGroup2P.alpha = 0;
-            Coins = new CoinOverlayView(overlay, view.freePlay, view.qrChip, view.inviteBubble, view.invitePlayer, view.inviteMessage);
+            Coins = new CoinOverlayView(overlay, view.freePlay, view.inviteBubble, view.invitePlayer, view.inviteMessage);
             // Touch: on the credit screen a tap anywhere joins (the drum's face). On the mode list taps
             // work like CourseSelect.Enso's boards: tap another board to move to it, tap the open board to
             // pick it; elsewhere a tap does nothing. Vertical swipes move through the boards. The

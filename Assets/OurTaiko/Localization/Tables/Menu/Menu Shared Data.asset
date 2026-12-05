@@ -547,6 +547,10 @@ MonoBehaviour:
     m_Key: search.hint.hardwareTyping
     m_Metadata:
       m_Items: []
+  - m_Id: 8669968466960384
+    m_Key: entry.about.star
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

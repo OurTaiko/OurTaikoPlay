@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 742196edc53f54ae9a110d7d58c7afec
+guid: 394bc9acc2f1476e8e5bfb6ddd39424c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6447237009751141073
-    second: banapass_no_0
+      213: 5971393271974778297
+    second: feedback_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: banapass_no_0
+      name: feedback_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 124
-        height: 66
+        x: 12
+        y: 11
+        width: 169
+        height: 169
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1dae7f4c6ef297950800000000000000
-      internalID: 6447237009751141073
+      spriteID: 9b5d6360b86aed250800000000000000
+      internalID: 5971393271974778297
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      banapass_no_0: 6447237009751141073
+      feedback_0: 5971393271974778297
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
