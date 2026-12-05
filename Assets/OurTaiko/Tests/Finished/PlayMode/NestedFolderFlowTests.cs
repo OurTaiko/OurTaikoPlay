@@ -42,9 +42,9 @@ namespace OurTaiko.Tests
         static string Chart(string title, string genre = "") =>
             $"TITLE:{title}\nGENRE:{genre}\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n";
 
-        // ランダム: a folder that holds songs and no folders has it ahead of its songs once it is open,
-        // when there is more than one song. It draws one of them: the wheel goes to that song and its
-        // courses open.
+        // ランダム: a folder that holds songs and no folders has it after each of its もどる once it is
+        // open, when there is more than one song. It draws one of them: the wheel goes to that song
+        // and its courses open.
         [UnityTest]
         public IEnumerator AnInnermostFolderDrawsOneOfItsSongs()
         {
@@ -52,6 +52,8 @@ namespace OurTaiko.Tests
             root = Path.Combine(Application.temporaryCachePath, "random-songs-" + Guid.NewGuid().ToString("N"));
             Write("Flat/box.def", "#TITLE:Flat\n#GENRE:GAME\n");
             for (int i = 1; i <= 3; i++) Write($"Flat/f{i}.tja", Chart("Flat " + i));
+            Write("Many/box.def", "#TITLE:Many\n");
+            for (int i = 1; i <= 9; i++) Write($"Many/m{i}.tja", Chart("Many " + i));
             Write("Solo/box.def", "#TITLE:Solo\n");
             Write("Solo/s.tja", Chart("Solo song"));
             LocalSongLibrary.EnsureInstance().UseRoot(root);
@@ -107,6 +109,30 @@ namespace OurTaiko.Tests
             manager.CloseFolder();
             yield return null;
             Assert.That(manager.Items.Select(i => i.Kind), Has.No.Member(ItemKind.Random));
+
+            // Many, nine songs: ランダム comes again with each もどる, the pair before every seven songs.
+            manager.OpenFolderAt(FolderBoard("Many"));
+            yield return null;
+            back = manager.Focused;
+            Assert.That(manager.Items.Skip(back).Take(13).Select(i => i.Kind), Is.EqualTo(new[]
+            {
+                ItemKind.Back, ItemKind.Random, ItemKind.Song, ItemKind.Song, ItemKind.Song, ItemKind.Song, ItemKind.Song, ItemKind.Song, ItemKind.Song,
+                ItemKind.Back, ItemKind.Random, ItemKind.Song, ItemKind.Song,
+            }));
+            Assert.That(manager.Items.Count(i => i.Kind == ItemKind.Random), Is.EqualTo(2));
+            // The second one draws from the whole folder: the first song, behind it on the wheel.
+            yield return Waits.Until(() => manager.AcceptsInput(), seconds: 5);
+            manager.Navigate(10);
+            Assert.That(manager.FocusedKind, Is.EqualTo(ItemKind.Random));
+            var second = manager.Items[manager.Focused];
+            asked.Clear();
+            manager.Draw = count => { asked.Add(count); return 0; };
+            manager.Confirm();
+            Assert.That(asked, Is.EqualTo(new[] { 9 }));
+            Assert.That(manager.FocusedSong.ReadDisplayInfo().Title, Is.EqualTo("Many 1"));
+            yield return Waits.Until(() => manager.Phase == SongSelectManager.State.CourseSelect, seconds: 5);
+            Assert.That(manager.FocusedSong.ReadDisplayInfo().Title, Is.EqualTo("Many 1"));
+            Assert.That(manager.Items[back + 10], Is.SameAs(second), "The boards keep their items.");
         }
 
         [UnityTest]

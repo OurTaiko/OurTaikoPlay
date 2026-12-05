@@ -529,23 +529,24 @@ namespace OurTaiko.Tests
             select.Manager.Confirm();
             yield return Focus(select, 4);
             select.Manager.Confirm();
-            // Pop holds the 1500 odd charts: もどる, ランダム (it holds songs only), then one more もどる
-            // after every seven boards (OpenTaiko).
+            // Pop holds the 1500 odd charts: もどる and ランダム (it holds songs only), then the two again
+            // after every seven songs (OpenTaiko's もどる).
             // Before it: Local, the server's search and Game (its もどる hidden while Pop is open); no
             // root search after, the server's own standing in for it.
-            Assert.That(select.Manager.BoardCount, Is.EqualTo(3 + 1 + 1 + 1500 + 214));
+            Assert.That(select.Manager.BoardCount, Is.EqualTo(3 + 1500 + 2 * 215));
             Assert.That(select.Manager.KindAt(3), Is.EqualTo(SongSelectManager.ItemKind.Back));
             Assert.That(select.Manager.KindAt(4), Is.EqualTo(SongSelectManager.ItemKind.Random));
             Assert.That(select.Manager.SongAt(5).ReadDisplayInfo().Title, Is.EqualTo("Bulk 1"));
-            Assert.That(select.Manager.KindAt(11), Is.EqualTo(SongSelectManager.ItemKind.Back));
-            Assert.That(select.Manager.SongAt(13).ReadDisplayInfo().Title, Is.EqualTo("Bulk 15"));
-            Assert.That(select.Manager.SongAt(16).ReadDisplayInfo().Title, Is.EqualTo("Bulk 21"));
+            Assert.That(select.Manager.KindAt(12), Is.EqualTo(SongSelectManager.ItemKind.Back));
+            Assert.That(select.Manager.KindAt(13), Is.EqualTo(SongSelectManager.ItemKind.Random));
+            Assert.That(select.Manager.SongAt(14).ReadDisplayInfo().Title, Is.EqualTo("Bulk 15"));
+            Assert.That(select.Manager.SongAt(17).ReadDisplayInfo().Title, Is.EqualTo("Bulk 21"));
             float started = Time.realtimeSinceStartup;
             int frames = 0;
             while (Time.realtimeSinceStartup - started < 1) { frames++; yield return null; }
             Debug.Log($"SongSelect with a 1500-song folder open: {frames} frames in 1 s");
             // Step through the open folder: views are reused, not added per song.
-            for (int i = 0; i < 13; i++) { select.Manager.Right(); yield return new WaitForSecondsRealtime(0.2f); }
+            for (int i = 0; i < 14; i++) { select.Manager.Right(); yield return new WaitForSecondsRealtime(0.2f); }
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(select.Manager.FocusedSong.ReadDisplayInfo().Title, Is.EqualTo("Bulk 21"));
             int views = select.wheel.GetComponentsInChildren<SongBoardView>(true).Length

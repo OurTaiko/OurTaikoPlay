@@ -43,7 +43,7 @@ namespace OurTaiko
         }
 
         // CSongDict.tReinsertBackButtons: an open folder starts with もどる, and another comes before
-        // every seventh board after it.
+        // every seventh board after it. A folder's ランダム board follows each of them.
         const int BackEvery = 7;
         public static string BackLabel => L10n.Get("Common", "back");
         public static string RandomLabel => L10n.Get("Menu", "select.random");
@@ -510,13 +510,13 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- ランダム
 
-        // A folder that holds songs and no folders (an innermost one) has a ランダム board ahead of
-        // its songs once it is open, when there is more than one song to draw from.
+        // A folder that holds songs and no folders (an innermost one) has a ランダム board after
+        // each of its もどる boards once it is open, when there is more than one song to draw from.
         bool HasRandom(int folder) => folders[folder].Songs.Length > 1 && !parents.Contains(folder);
 
-        // The ランダム board draws one of its folder's songs: the wheel goes on to that song's board
-        // (the songs come after the ランダム board) and its courses open as if the player had
-        // chosen it. Nothing is taken while the wheel is on its way.
+        // The ランダム board draws one of its folder's songs: the wheel goes to that song's board
+        // and its courses open as if the player had chosen it. Nothing is taken while the wheel is
+        // on its way.
         void DrawSong(WheelItem board)
         {
             var songs = folders[board.Folder].Songs;
@@ -588,11 +588,12 @@ namespace OurTaiko
         void Rebuild()
         {
             var reuse = new Dictionary<(ItemKind kind, int folder, int ordinal, SongDefinition song), WheelItem>();
-            var backs = new Dictionary<int, int>();
+            // もどる and ランダム repeat through a folder: each is told apart by its place among its kind.
+            var repeats = new Dictionary<(ItemKind kind, int folder), int>();
             foreach (var item in items)
             {
                 int ordinal = 0;
-                if (item.Kind == ItemKind.Back) { backs.TryGetValue(item.Folder, out ordinal); backs[item.Folder] = ordinal + 1; }
+                if (item.Kind == ItemKind.Back || item.Kind == ItemKind.Random) { repeats.TryGetValue((item.Kind, item.Folder), out ordinal); repeats[(item.Kind, item.Folder)] = ordinal + 1; }
                 reuse.TryAdd((item.Kind, item.Folder, ordinal, item.Song), item);
             }
             WheelItem Take(ItemKind kind, int folder, int ordinal, SongDefinition song, Func<WheelItem> create) =>
@@ -605,14 +606,17 @@ namespace OurTaiko
                 if (parents[folder] < 0 && !SearchActive)
                     boards.Add(Take(ItemKind.Search, folder, 0, null, () => new WheelItem { Kind = ItemKind.Search, Folder = folder, Genre = folders[folder].Genre }));
                 for (int f = 0; f < folders.Length; f++) if (parents[f] == folder) AddFolder(boards, f);
-                if (HasRandom(folder) && open[open.Count - 1] == folder)
-                    boards.Add(Take(ItemKind.Random, folder, 0, null, () => new WheelItem { Kind = ItemKind.Random, Folder = folder, Genre = folders[folder].Genre }));
                 foreach (var song in folders[folder].Songs) boards.Add(Take(ItemKind.Song, folder, 0, song, () => SongItem(song, folder)));
                 if (open[open.Count - 1] != folder) { list.AddRange(boards); return; }
-                int back = 0;
+                bool random = HasRandom(folder);
                 for (int i = 0; i <= boards.Count; i++)
                 {
-                    if (i % BackEvery == 0) list.Add(Take(ItemKind.Back, folder, back++, null, () => NewBack(folder)));
+                    if (i % BackEvery == 0)
+                    {
+                        int ordinal = i / BackEvery;
+                        list.Add(Take(ItemKind.Back, folder, ordinal, null, () => NewBack(folder)));
+                        if (random) list.Add(Take(ItemKind.Random, folder, ordinal, null, () => new WheelItem { Kind = ItemKind.Random, Folder = folder, Genre = folders[folder].Genre }));
+                    }
                     if (i < boards.Count) list.Add(boards[i]);
                 }
             }
