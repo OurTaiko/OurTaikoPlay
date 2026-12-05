@@ -13,9 +13,9 @@ namespace OurTaiko
 {
     // Multi.Room, マルチ演奏's screen (issue #38), reached from Entry's board. Out of a room it is a
     // menu: join a public room, make a private one, or enter a room's 5-digit number. In a room it
-    // shows the members and what the room is doing, and offers what the player can do in that phase:
-    // start (the host), pick a song (song select, or leave it to chance), pick a course of the song
-    // drawn. The round itself is loaded by MultiDirector and played in Play.Single; afterwards this
+    // is the lobby: the members, what the room is doing, the host's start. A round's choices are
+    // made in song select (the song, then a course of the song drawn; MultiDirector takes the
+    // player there when the round begins), the round is played in Play.Single, and afterwards this
     // screen shows the room's ranking of the round.
     //
     // The screen is drawn in code (MultiRoomScene.Build.cs): it is rebuilt whenever the room
@@ -25,8 +25,7 @@ namespace OurTaiko
     // What cannot be taken back is asked twice (Sure): leaving the room, by Back or by its plate,
     // removing a member, opening a private room to anyone.
     //
-    // The room is heard too: someone coming into the lobby, the host starting a round, and the
-    // last seconds of a choice the player still has to make (the clock turns red as well).
+    // The room is heard too: someone coming into the lobby, the host starting a round.
     public sealed partial class MultiRoomScene : MonoBehaviour
     {
         public RectTransform stage;
@@ -47,17 +46,12 @@ namespace OurTaiko
         public bool HasLeft { get; private set; }
 
         const double ConfirmSeconds = 3, StampSeconds = 3, ReturnedSeconds = 1;
-        // The clock is red and ticks through this many last seconds of the player's own choice.
-        public const int UrgentSeconds = 5;
-        static readonly Color UrgentColor = new Color(1f, 0.45f, 0.4f);
 
         // The system clipboard; tests put their own in its place.
         public Func<string> ReadClipboard = () => GUIUtility.systemCopyBuffer;
         public Action<string> WriteClipboard = text => GUIUtility.systemCopyBuffer = text;
         // The sound played last, for tests.
         public AudioClip LastSound { get; private set; }
-        // The clock is in the last seconds of a choice the player has not made.
-        public bool ClockUrgent { get; private set; }
 
         SceneSwitcher switcher;
         MultiArt art;
@@ -71,7 +65,6 @@ namespace OurTaiko
         // Who was in the room and what it was doing at its last change (null: no room seen yet).
         HashSet<string> heardMembers;
         Phase heardPhase;
-        int tickedSecond = -1;
         TMPro.TextMeshProUGUI hint;
         CancellationTokenSource cancel;
         // The stamp each member last sent, and until when it shows.
@@ -417,34 +410,6 @@ namespace OurTaiko
         public void AskOpen()
         {
             if (Sure("open", MultiText.Get("room.openConfirm"))) MultiSession.OpenRoom();
-        }
-
-        public void ChooseSong()
-        {
-            if (!director.OpenSongSelect()) return;
-            HasLeft = true;
-        }
-
-        // おまかせ: any song, on the course the player last chose.
-        public void LeaveToChance() => MultiSession.PickSong("", "", PreferredCourse());
-
-        string PreferredCourse()
-        {
-            switch (switcher.LastDifficulty[0])
-            {
-                case (int)Difficulty.Easy: return "Easy";
-                case (int)Difficulty.Normal: return "Normal";
-                case (int)Difficulty.Hard: return "Hard";
-                case (int)Difficulty.Ura: return "Edit";
-                default: return "Oni";
-            }
-        }
-
-        // A course of the drawn song: it is taken and the player is ready.
-        public void TakeCourse(string course)
-        {
-            MultiSession.PickCourse(course);
-            MultiSession.SetReady(true);
         }
 
         public void SendStamp(int id)

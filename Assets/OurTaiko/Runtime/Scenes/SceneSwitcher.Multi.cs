@@ -4,8 +4,9 @@ namespace OurTaiko
     {
         public const string MultiRoomScene = "Multi.Room";
 
-        // Song select is open for the player to pick the room's song: deciding on a song tells the
-        // room instead of playing it, and every way out leads back to the room.
+        // Song select is open for a room's round: the player picks a song for the room and then a
+        // course of the song the room drew (SongSelectManager.Multi); nothing is played from it,
+        // and its ways out ask to leave the room.
         public bool MultiPick { get; set; }
         // Where song select's own exits lead.
         public string SongSelectExit => MultiPick ? MultiRoomScene : EntryScene;

@@ -31,6 +31,8 @@ namespace OurTaiko
             public int Folder = -1;
             // A song wears its folder's genre (the box.def or category it came from), else its own.
             public int Genre;
+            // In a room's draw: whose pick this board is.
+            public RoomPick Pick;
         }
 
         // Boards a folder open/close took off the wheel and put on it; Added start on Anchor's slot.
@@ -164,6 +166,7 @@ namespace OurTaiko
         {
             hitSoundCount = hitSounds;
             IsDrawing = false;
+            ResetRoom();
             Phase = State.Browsing;
             Array.Clear(cursors, 0, cursors.Length);
             Array.Clear(menus, 0, menus.Length);
@@ -242,6 +245,7 @@ namespace OurTaiko
 
         public void HandleInput(double nowMs)
         {
+            if (RoomDraw) TickDraw(nowMs);
             if (IsDrawing) { if (WheelScrolling?.Invoke() != true) EndDraw(); return; }
             if (Switcher.IsInputBlocked || SearchDialogOpen) return;
             // song_select.cpp: the back key leaves for Entry from any state (an open option panel closes first).
@@ -301,7 +305,7 @@ namespace OurTaiko
 
         public bool AcceptsInput()
         {
-            if (Switcher.IsInputBlocked || SearchDialogOpen || Phase == State.Decided || IsDrawing) return false;
+            if (Switcher.IsInputBlocked || SearchDialogOpen || Phase == State.Decided || IsDrawing || RoomWaiting) return false;
             // The course panel ignores input while it is still fading in.
             return Phase != State.CourseSelect || CourseReady == null || CourseReady();
         }
@@ -309,10 +313,17 @@ namespace OurTaiko
         public void Back()
         {
             if (SearchDialogOpen) return;
+            // In a room the back key closes what is open on the way, then asks to leave the room.
+            if (Switcher.MultiPick && (RoomWaiting || RoomCourse && !IsOptionPanelOpen || Phase == State.Browsing && open.Count == 0 && !SearchActive))
+            {
+                Multi.MultiDirector.Ensure().AskLeave();
+                return;
+            }
             if (Phase == State.Browsing && SearchActive && open.Count == 0) { ClearSearch(); return; }
             if (IsOptionPanelOpen) CloseOptions();
             else if (Phase == State.CourseSelect && Switcher.Seated.Count == 2 && IsOptionPanelOpenFor(1)) CloseOptions(1);
             else if (Phase == State.Browsing && open.Count > 0) { if (AcceptsInput()) { Play(Sound.Don); CloseFolder(); } }
+            else if (Switcher.MultiPick) Multi.MultiDirector.Ensure().AskLeave();
             else Switcher.SwitchScene(Switcher.SongSelectExit);
         }
 
@@ -361,9 +372,11 @@ namespace OurTaiko
             {
                 var focused = items[Focused];
                 if (focused.Kind == ItemKind.Search) RequestSearch(focused);
+                else if (focused.Kind == ItemKind.Random && Switcher.MultiPick) LeaveToChance();
                 else if (focused.Kind == ItemKind.Random) DrawSong(focused);
                 else if (focused.Kind == ItemKind.Folder) OpenFolderAt(Focused);
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && SearchActive) ClearSearch();
+                else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && Switcher.MultiPick) Multi.MultiDirector.Ensure().AskLeave();
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0) Switcher.SwitchScene(Switcher.SongSelectExit);
                 else if (focused.Kind == ItemKind.Back) CloseFolder();
                 // A room's song is one every player can download: a song of the site's sources.
@@ -373,6 +386,8 @@ namespace OurTaiko
             }
             switch (cursors[seat].Selected)
             {
+                // The drawn song's courses have no wheel to go back to: back is out of the room.
+                case Difficulty.Back when RoomCourse: Multi.MultiDirector.Ensure().AskLeave(); break;
                 case Difficulty.Back: ExitCourseSelect(); break;
                 case Difficulty.Modifier: OpenOptions(seat); break;
                 default:
@@ -393,8 +408,7 @@ namespace OurTaiko
             // Picking for a room: the song and the course go to the room, which plays the song drawn.
             if (Switcher.MultiPick)
             {
-                if (!Multi.MultiDirector.Pick(FocusedSong, info.Course(cursors[0].Selected).Course)) Multi.MultiDirector.Ensure().Toast(Multi.MultiText.Get("pick.notShareable"));
-                Switcher.SwitchScene(Switcher.SongSelectExit);
+                if (!RoomWaiting) DecideForRoom(info);
                 return;
             }
             // 2P plays 1P's course when it is not seated (PlayRequest).

@@ -53,28 +53,11 @@ namespace OurTaiko
 
         void ShowClock()
         {
-            if (clockText == null) { ClockUrgent = false; tickedSecond = -1; return; }
+            if (clockText == null) return;
             long left = MultiSession.RemainingMs;
             bool shown = left >= 0;
             clockText.enabled = clockIcon.enabled = shown;
-            long seconds = (left + 999) / 1000;
-            if (shown) clockText.text = seconds.ToString(CultureInfo.InvariantCulture);
-            // The last seconds of a choice the player has not made: red, and a tick a second.
-            ClockUrgent = shown && seconds > 0 && seconds <= UrgentSeconds && OwesChoice();
-            clockText.color = ClockUrgent ? UrgentColor : Color.white;
-            if (!ClockUrgent) { tickedSecond = -1; return; }
-            if (tickedSecond == seconds) return;
-            tickedSecond = (int)seconds;
-            Play(art.ka);
-        }
-
-        // The room waits for this player: a song to pick, or a course of the song drawn.
-        static bool OwesChoice()
-        {
-            var room = MultiSession.Room;
-            var me = MultiSession.Me;
-            if (room == null || me == null) return false;
-            return room.Phase == Phase.SongSelect ? !me.Picked : room.Phase == Phase.Course && !me.Ready;
+            if (shown) clockText.text = ((left + 999) / 1000).ToString(CultureInfo.InvariantCulture);
         }
 
         // ---------------------------------------------------------------- pieces (PlateUi's)
@@ -287,39 +270,12 @@ namespace OurTaiko
                     Label(content, MultiText.Get("room.waitingHost"), 38, 960, 714, 1040);
                     return "stamps";
                 case Phase.SongSelect:
-                    if (me != null && !me.Picked && !StampsOpen)
-                    {
-                        var choose = Button("choose", content, 480, 160, 690, 716, Orange, ChooseSong);
-                        Label(choose, MultiText.Get("pick.choose"), 46, 240, 56, 440, true);
-                        Label(choose, MultiText.Get("pick.chooseInfo"), 23, 240, 112, 440, true);
-                        var chance = Button("chance", content, 480, 160, 1230, 716, Teal, LeaveToChance);
-                        Label(chance, MultiText.Get("pick.chance"), 46, 240, 56, 440, true);
-                        Label(chance, MultiText.Get("pick.chanceInfo"), 23, 240, 112, 440, true);
-                        return "choose";
-                    }
-                    Picture(content, art.panel, 1100, 110, 960, 716);
-                    Label(content, MultiText.Get("pick.done"), 38, 960, 714, 1040);
-                    return "stamps";
                 case Phase.SongDraw:
-                    SongPanel(room, 716);
-                    return "stamps";
                 case Phase.Course:
-                    SongPanel(room, 650, 150);
-                    if (room.Song == null || me == null) return "stamps";
-                    int count = room.Song.Courses.Count;
-                    for (int i = 0; i < count && !StampsOpen; i++)
-                    {
-                        var course = room.Song.Courses[i];
-                        string name = course.Course_;
-                        float x = 960 + (i - (count - 1) / 2f) * 290;
-                        bool taken = me.Course == name;
-                        var plate = Button("course:" + name, content, 270, 116, x, 830, Paper, () => TakeCourse(name), !me.Ready);
-                        // The course the player has now is lit; once ready, it is ticked.
-                        if (taken) Picture(plate, art.inset, 240, 84, 135, 55, new Color(1f, 0.9f, 0.45f, 0.9f));
-                        CourseIcon(plate, name, course.Level, 84, 135, 53);
-                        if (taken && me.Ready) Picture(plate, art.check, 48, 48, 248, 14);
-                    }
-                    return "course:" + me.Course;
+                    // The round's choices are made in song select: this screen is only passed through.
+                    Picture(content, art.panel, 1100, 110, 960, 716);
+                    Label(content, MultiDirector.PhaseText(room), 38, 960, 714, 1040);
+                    return "stamps";
                 case Phase.Loading:
                     Picture(content, art.panel, 1100, 110, 960, 716);
                     Label(content, MultiText.Get(me != null && me.Playing ? "phase.loading" : "play.sittingOut"), 38, 960, 714, 1040);
@@ -333,19 +289,6 @@ namespace OurTaiko
                     Label(content, MultiText.Get("result.backSoon"), 38, 960, 714, 1040);
                     return "stamps";
             }
-        }
-
-        // The drawn song: its title, subtitle and whose pick it was.
-        void SongPanel(Room room, float y, float height = 230)
-        {
-            if (room.Song == null) return;
-            Picture(content, art.panel, 1300, height, 960, y);
-            bool tall = height > 200;
-            Label(content, room.Song.Title, tall ? 52 : 44, 960, y - (tall ? 48 : 22), 1220);
-            if (tall && room.Song.Subtitle.Length > 0) Label(content, room.Song.Subtitle, 28, 960, y + 8, 1220);
-            var picker = MultiSession.Find(room.SongPickedBy);
-            string by = picker != null ? MultiText.Format("draw.pickedBy", MultiText.Name(picker.Nickname)) : MultiText.Get("draw.chance");
-            Label(content, by, 28, 960, y + (tall ? 64 : 34), 1220).color = new Color(1f, 0.9f, 0.5f);
         }
 
         void BuildStamps()

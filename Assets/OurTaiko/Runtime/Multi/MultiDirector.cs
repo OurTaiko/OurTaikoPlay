@@ -10,15 +10,24 @@ namespace OurTaiko.Multi
 {
     // What a マルチ演奏 room asks of the game wherever the player is. It is made when the room screen
     // first opens and stays for the rest of the run:
+    //  - a round's choices are made in song select (SongSelectManager.Multi): when the room asks
+    //    for songs it takes the player there from the room screen, shows who has chosen
+    //    (MultiRosterView), has the wheel show the room's draw and then the drawn song's courses,
+    //    and brings the player back to the room screen when the round is off;
     //  - when the room starts loading a round, it loads the room's song for this player from
-    //    whichever screen is up (the room, song select, the last round's result);
-    //  - it brings the player back from song select once their pick is in or picking is over;
+    //    whichever screen is up (song select, the room, the last round's result);
     //  - over song select and the result screen it shows the room's number, what the room is doing
-    //    and the time left, and anywhere it shows the room's notices for a few seconds.
+    //    and the time left (red, with a tick, in the last seconds of a choice the player still has
+    //    to make), and anywhere it shows the room's notices for a few seconds;
+    //  - leaving the room from those screens is asked twice here (AskLeave).
     public sealed class MultiDirector : MonoBehaviour
     {
         public const int SortingOrder = 30500;
         public const float ToastSeconds = 3.5f;
+        const double LeaveConfirmSeconds = 3;
+        // The banner is red and ticks through this many last seconds of the player's own choice.
+        public const int UrgentSeconds = 5;
+        static readonly Color UrgentColor = new Color(1f, 0.45f, 0.4f);
 
         public static MultiDirector Instance { get; private set; }
 
@@ -27,6 +36,16 @@ namespace OurTaiko.Multi
         Image banner, toastPlate;
         TextMeshProUGUI bannerText, toastText;
         float toastUntil;
+        AudioSource sfx;
+        MultiArt art;
+        double leaveAskedAt = double.NegativeInfinity;
+        int tickedSecond = -1;
+        // The rounds whose draw and whose drawn song song select was last given.
+        int drawRound = -1, courseRound = -1;
+
+        public MultiRosterView Roster { get; private set; }
+        // The banner is in the last seconds of a choice the player has not made.
+        public bool BannerUrgent { get; private set; }
         // Song select has been opened for a pick since the room screen was entered from Entry.
         bool selectPrepared;
 
@@ -78,6 +97,55 @@ namespace OurTaiko.Multi
         // A new visit from Entry: song select starts from its top again.
         public void BeginVisit() => selectPrepared = false;
 
+        // Leaving the room from song select: asked twice, as on the room screen. The room being
+        // gone then takes the player back to the room screen's menu (Update).
+        public void AskLeave()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now - leaveAskedAt <= LeaveConfirmSeconds)
+            {
+                leaveAskedAt = double.NegativeInfinity;
+                _ = MultiSession.LeaveAsync();
+                return;
+            }
+            leaveAskedAt = now;
+            Toast(MultiText.Get("room.leaveConfirm"));
+        }
+
+        // The course the player last chose, as the room names courses: what おまかせ asks for.
+        public static string PreferredCourse()
+        {
+            switch (SceneSwitcher.EnsureInstance().LastDifficulty[0])
+            {
+                case (int)Difficulty.Easy: return "Easy";
+                case (int)Difficulty.Normal: return "Normal";
+                case (int)Difficulty.Hard: return "Hard";
+                case (int)Difficulty.Ura: return "Edit";
+                default: return "Oni";
+            }
+        }
+
+        // A room's course name as song select's difficulty, -1 for one it does not know.
+        public static int DifficultyOf(string course)
+        {
+            switch (course)
+            {
+                case "Easy": return (int)Difficulty.Easy;
+                case "Normal": return (int)Difficulty.Normal;
+                case "Hard": return (int)Difficulty.Hard;
+                case "Oni": return (int)Difficulty.Oni;
+                case "Edit": return (int)Difficulty.Ura;
+                default: return -1;
+            }
+        }
+
+        // The room is choosing: songs, the draw, courses.
+        static bool IsChoosing(Room room) => room != null && (room.Phase == Phase.SongSelect || room.Phase == Phase.SongDraw || room.Phase == Phase.Course);
+
+        // The room waits for this player's choice.
+        static bool OwesChoice(Room room, Member me)
+            => room != null && me != null && (room.Phase == Phase.SongSelect ? !me.Picked : room.Phase == Phase.Course && !me.Ready);
+
         // Whether a song can be the room's: one of the site's sources has it.
         public static bool CanShare(SongDefinition song)
         {
@@ -119,13 +187,87 @@ namespace OurTaiko.Multi
             var me = MultiSession.Me;
             if (!switcher.IsSwitching)
             {
-                if (scene != SceneSwitcher.SongSelectScene) switcher.MultiPick = false;
-                // Out of song select once the pick is in, picking is over, or the room is gone.
-                else if (switcher.MultiPick && (room == null || room.Phase != Phase.SongSelect || me == null || me.Picked))
-                    switcher.SwitchScene(SceneSwitcher.MultiRoomScene);
+                bool mine = me != null && IsChoosing(room);
+                if (scene != SceneSwitcher.SongSelectScene)
+                {
+                    switcher.MultiPick = false;
+                    // The round's choices are made in song select.
+                    if (scene == SceneSwitcher.MultiRoomScene && mine && me.Connected) OpenSongSelect();
+                }
+                else if (switcher.MultiPick)
+                {
+                    // Out of song select when the round is off or the room is gone; while the room
+                    // loads the round this player is in, the play is launched from here.
+                    bool loading = room != null && room.Phase == Phase.Loading && me != null && me.Playing;
+                    if (!mine && !loading) switcher.SwitchScene(SceneSwitcher.MultiRoomScene);
+                    else if (mine && !switcher.IsInputBlocked) FollowRoom(room, me);
+                }
             }
             if (room != null && room.Phase == Phase.Loading && MultiSession.LaunchedRound != room.Round) TryLaunch(room, me, scene);
             Show(room, scene);
+        }
+
+        // Song select follows the room: a choice the room already has is not asked for again, the
+        // wheel shows the draw once the room has drawn, and after it the drawn song's courses open.
+        void FollowRoom(Room room, Member me)
+        {
+            var select = SongSelectManager.Instance;
+            if (select == null) return;
+            if (room.Phase == Phase.SongSelect && me.Picked && !select.RoomWaiting) select.HoldForRoom();
+            if (room.Song == null) return;
+            if (room.Phase == Phase.SongDraw && drawRound != room.Round)
+            {
+                drawRound = room.Round;
+                try { ShowDraw(select, room); }
+                catch (Exception error) { Log.Warn("Multi", "Could not show the room's draw: " + error.Message, this); }
+                return;
+            }
+            if (room.Phase != Phase.Course) return;
+            if (courseRound != room.Round)
+            {
+                // The draw is seen out first, when it had begun.
+                if (select.RoomDraw && !select.RoomDrawSettled) return;
+                courseRound = room.Round;
+                try { select.ShowRoomSong(SongOf(room.Song), me.Course); }
+                catch (Exception error)
+                {
+                    // The play is not loaded from here either: the room hears of it when it loads.
+                    Log.Warn("Multi", "Could not show the room's song: " + error.Message, this);
+                    Toast(MultiText.Describe(error is MultiException known ? known.Code : "CHART_NOT_FOUND"));
+                }
+            }
+            else if (me.Ready && !select.RoomWaiting) select.HoldForRoom();
+        }
+
+        // The members' picks as the wheel's boards, in the members' order (five at most), and which
+        // of them the room drew. The drawn song is known by the room's own word; another member's
+        // pick only when it is in the song lists this game has loaded.
+        void ShowDraw(SongSelectManager select, Room room)
+        {
+            var online = OnlineManager.EnsureInstance();
+            var drawn = SongOf(room.Song);
+            var picks = new System.Collections.Generic.List<SongSelectManager.RoomPick>();
+            int winner = -1;
+            foreach (var member in room.Members.OrderBy(m => m.Slot).Take(5))
+            {
+                var pick = new SongSelectManager.RoomPick { UserId = member.UserId, Nickname = member.Nickname, AvatarUrl = member.AvatarUrl, Slot = member.Slot };
+                if (member.UserId == room.SongPickedBy) { pick.Song = drawn; winner = picks.Count; }
+                else if (member.PickedChartId.Length == 0) pick.Label = MultiText.Get("pick.chance");
+                else
+                {
+                    var endpoint = MultiSession.EndpointOf(member.PickedSource);
+                    var chart = endpoint != null ? online.Client?.Chart(endpoint.Id, member.PickedChartId) : null;
+                    pick.Song = chart != null && chart.IsPlayable ? online.SearchSong(chart) : null;
+                    if (pick.Song == null) pick.Label = MultiText.Get("draw.unknown");
+                }
+                picks.Add(pick);
+            }
+            if (picks.Count == 0) return;
+            // Nobody's pick (all left it to chance): the roll rests on one of them all the same,
+            // and that board turns into the song.
+            bool chance = winner < 0;
+            if (chance) winner = Math.Abs(room.Round) % picks.Count;
+            select.ShowRoomDraw(picks, winner, chance ? drawn : null);
         }
 
         // The room is loading a round this player is in: the room's song, on this player's course.
@@ -180,7 +322,13 @@ namespace OurTaiko.Multi
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
             stage.sizeDelta = new Vector2(1920, 1080);
 
-            var art = MultiArt.Load();
+            art = MultiArt.Load();
+            // Under the banner and the toast.
+            Roster = new MultiRosterView(stage, art);
+            sfx = gameObject.AddComponent<AudioSource>();
+            sfx.playOnAwake = false;
+            sfx.SetAudioGroup(AudioGroup.Effects);
+            sfx.PrepareAudioEffects(art.ka);
             banner = SkinUi.Image("Banner", stage, art.panel, 980, 84);
             banner.rectTransform.Center(960, 52);
             bannerText = SkinUi.Text("Text", banner.transform, 36);
@@ -202,14 +350,33 @@ namespace OurTaiko.Multi
         {
             bool overOtherScreens = room != null && (scene == SceneSwitcher.SongSelectScene && switcher.MultiPick || scene == SceneSwitcher.ResultScene);
             if (banner.gameObject.activeSelf != overOtherScreens) banner.gameObject.SetActive(overOtherScreens);
+            bool picking = room != null && scene == SceneSwitcher.SongSelectScene && switcher.MultiPick && !switcher.IsSwitching;
+            var me = MultiSession.Me;
+            var select = SongSelectManager.Instance;
+            bool drawing = picking && select != null && select.RoomDraw;
+            // The wheel is the draw: nothing stands beside it.
+            if (picking && !drawing && (room.Phase == Phase.SongSelect || room.Phase == Phase.Course))
+                Roster.Show(room, MultiSession.MyUserId, switcher.Lead == Side.P1);
+            else Roster.Hide();
+            BannerUrgent = false;
             if (overOtherScreens)
             {
                 long left = MultiSession.RemainingMs;
-                string text = MultiText.Format("banner.room", room.Code) + "　" + PhaseText(room);
-                if (left >= 0) text += "　" + MultiText.Format("banner.left", (left + 999) / 1000);
+                long seconds = (left + 999) / 1000;
+                bool owes = picking && OwesChoice(room, me);
+                // Once the roll has come to rest: whose pick it was.
+                string phase = drawing && select.RoomDrawSettled ? DrawnBy(room)
+                    : picking && !owes && !drawing && room.Phase != Phase.SongDraw ? MultiText.Get("pick.waiting") : PhaseText(room);
+                string text = MultiText.Format("banner.room", room.Code) + "　" + phase;
+                if (left >= 0) text += "　" + MultiText.Format("banner.left", seconds);
                 bannerText.text = text;
                 bannerText.Squeeze(920);
+                // The last seconds of a choice the player has not made: red, and a tick a second.
+                BannerUrgent = owes && left >= 0 && seconds > 0 && seconds <= UrgentSeconds;
+                bannerText.color = BannerUrgent ? UrgentColor : Color.white;
+                if (BannerUrgent && tickedSecond != seconds) { tickedSecond = (int)seconds; sfx.PlayAudioOneShot(art.ka); }
             }
+            if (!BannerUrgent) tickedSecond = -1;
             bool toast = Time.unscaledTime < toastUntil;
             if (toastPlate.gameObject.activeSelf != toast) toastPlate.gameObject.SetActive(toast);
             if (toast)
@@ -218,6 +385,12 @@ namespace OurTaiko.Multi
                 toastPlate.rectTransform.Center(960, SceneSwitcher.IsPlayScene(scene) ? 640 : 160);
                 toastText.Squeeze(1040);
             }
+        }
+
+        static string DrawnBy(Room room)
+        {
+            var picker = MultiSession.Find(room.SongPickedBy);
+            return picker != null ? MultiText.Format("draw.pickedBy", MultiText.Name(picker.Nickname)) : MultiText.Get("draw.chance");
         }
 
         // What the room is doing, as the banner and the room screen head it.

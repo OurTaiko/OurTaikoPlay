@@ -107,9 +107,9 @@ namespace OurTaiko
             item.panelClosed.Alpha(1);
             item.panelOpen.enabled = false;
             item.charaLeft.enabled = item.charaRight.enabled = false;
-            item.title.text = back ? SongSelectManager.BackLabel : random ? SongSelectManager.RandomLabel : search ? Manager.SearchFolderTitle : folder.Title;
+            item.title.text = back ? SongSelectManager.BackLabel : random ? (board.Item.Pick != null ? board.Item.Pick.Label : switcher.MultiPick ? Multi.MultiText.Get("pick.chance") : SongSelectManager.RandomLabel) : search ? Manager.SearchFolderTitle : folder.Title;
             item.title.Squeeze(860);
-            item.count.text = back ? "" : random ? L10n.Format("Menu", "select.randomSongs", folder.Songs.Length) : search ? Manager.SearchDescription(board.Item) : L10n.Format("Menu", "select.folderSongs", folder.SongCount, folder.ServerName);
+            item.count.text = back ? "" : random ? (folder == null ? "" : switcher.MultiPick ? Multi.MultiText.Get("pick.chanceInfo") : L10n.Format("Menu", "select.randomSongs", folder.Songs.Length)) : search ? Manager.SearchDescription(board.Item) : L10n.Format("Menu", "select.folderSongs", folder.SongCount, folder.ServerName);
             if (!back && !random)
             {
                 item.panelOpen.sprite = folderBoards[board.Genre];
@@ -120,6 +120,7 @@ namespace OurTaiko
             item.count.Squeeze(860);
             item.count.enabled = false;
             item.coverMask.gameObject.SetActive(false);
+            ShowPick(item.Root, item.title, board.Item.Pick);
         }
 
         void Bind(Board board, Slot slot)
@@ -135,6 +136,7 @@ namespace OurTaiko
             board.Panel.sprite = boards[board.Genre];
             board.Title.text = board.Info.Title;
             board.Title.Squeeze(860);
+            ShowPick(item.Root, board.Title, board.Item.Pick);
             item.originTitle.ShowOrigin(board.Info, 760);
             board.Subtitle.text = board.Info.Subtitle;
             board.Subtitle.Squeeze(860, 0.75f);
@@ -193,8 +195,9 @@ namespace OurTaiko
         void DrawOverlays(double now)
         {
             if (Coins == null) return;
-            // coin_overlay: the invite shows while a 2P join would still be allowed (songs played < 2).
-            Coins.ShowInvite(switcher.SongsPlayed < 2 && !switcher.IsSeated(Side.P2) && !switcher.PracticeMode, now);
+            // coin_overlay: the invite shows while a 2P join would still be allowed (songs played < 2);
+            // a room has one player of this game.
+            Coins.ShowInvite(switcher.SongsPlayed < 2 && !switcher.IsSeated(Side.P2) && !switcher.PracticeMode && !switcher.MultiPick, now);
         }
 
         void AddClick(Image image, Difficulty difficulty)

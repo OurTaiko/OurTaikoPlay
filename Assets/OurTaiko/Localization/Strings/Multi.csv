@@ -21,6 +21,7 @@ room.private,Private,プライベート,私人,Room header: a private room
 room.stamps,Stamps,スタンプ,贴图,Button that opens the stamp list
 room.lastResult,Last Result,前回の結果,上一局结果,Button that shows the last round's ranking again
 room.leave,Leave,退出する,退出房间,Button that leaves the room
+pick.waiting,Waiting for the others…,ほかの人を待っています…,等待其他玩家…,Banner over song select once the player's choice is in
 room.leaveConfirm,Press again to leave the room.,もう一度押すと退出します。,再按一次退出房间。,Asked when Back or the leave button is pressed in a room
 room.kickConfirm,Press again to remove {0} from the room.,もう一度押すと {0} さんをルームから外します。,再按一次将 {0} 移出房间。,Asked when the host presses a member's remove button; {0} = nickname
 room.openConfirm,Press again to open the room to anyone. This cannot be undone.,もう一度押すとルームを公開します（もどせません）。,再按一次公开房间，之后不能改回。,Asked when the host presses the open-room button
@@ -46,12 +47,10 @@ phase.playing,Playing,演奏中,演奏中,Room phase
 phase.result,Results,結果発表,结果发表,Room phase
 banner.room,Room {0},ルーム {0},房间 {0},Banner over other screens; {0} = room number
 banner.left,{0} s left,のこり {0} 秒,剩余 {0} 秒,Banner: seconds left in the phase
-pick.choose,Choose a Song,曲をえらぶ,选曲,Button: open song select to pick the room's song
-pick.chooseInfo,One of everyone's picks is drawn.,みんなの選曲から 1 曲がえらばれます,会从大家选的歌里抽一首,Under the choose button
 pick.chance,Surprise Me,おまかせ,随机,Button: leave the song to chance
 pick.chanceInfo,Any song may come up.,どの曲になるかはおたのしみ,抽到哪首全看运气,Under the surprise button
-pick.done,Picked. Waiting for the others…,えらびました。ほかの人を待っています…,已选好，等待其他玩家…,Shown after the player has picked
 pick.notShareable,Only songs of the online servers can be picked in a room.,ルームではオンラインサーバーの曲だけえらべます。,房间里只能选在线服务器上的歌曲。,Toast in song select when a local song is chosen for a room
+draw.unknown,???,？？？,？？？,A member's pick the game cannot name (not in the loaded song lists)
 draw.pickedBy,Picked by {0},{0} さんの選曲,{0} 选的歌,Under the drawn song; {0} = nickname
 draw.chance,Surprise pick,おまかせでえらばれた曲,随机抽中的歌,Under the drawn song when it came from chance
 play.waiting,Waiting for the other players…,ほかのプレイヤーを待っています…,等待其他玩家…,"Play scene, before the room starts the round"

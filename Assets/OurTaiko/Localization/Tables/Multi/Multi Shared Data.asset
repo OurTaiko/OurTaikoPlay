@@ -171,24 +171,12 @@ MonoBehaviour:
     m_Key: banner.left
     m_Metadata:
       m_Items: []
-  - m_Id: 653254695
-    m_Key: pick.choose
-    m_Metadata:
-      m_Items: []
-  - m_Id: 653254696
-    m_Key: pick.chooseInfo
-    m_Metadata:
-      m_Items: []
   - m_Id: 653254697
     m_Key: pick.chance
     m_Metadata:
       m_Items: []
   - m_Id: 653254698
     m_Key: pick.chanceInfo
-    m_Metadata:
-      m_Items: []
-  - m_Id: 653254699
-    m_Key: pick.done
     m_Metadata:
       m_Items: []
   - m_Id: 653254700
@@ -481,6 +469,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7430153671008260
     m_Key: room.copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7452717814374400
+    m_Key: pick.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7452717822763009
+    m_Key: draw.unknown
     m_Metadata:
       m_Items: []
   m_Metadata:
