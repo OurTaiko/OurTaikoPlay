@@ -479,6 +479,18 @@ MonoBehaviour:
     m_Key: draw.unknown
     m_Metadata:
       m_Items: []
+  - m_Id: 7464327836590080
+    m_Key: stamp.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784384
+    m_Key: stamp.from
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784385
+    m_Key: notice.reconnecting
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

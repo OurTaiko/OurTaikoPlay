@@ -183,7 +183,8 @@ namespace OurTaiko
                 all.Add(folder); holders.Add(parent);
                 foreach (var sub in folder.Folders) AddFolder(sub, index);
             }
-            foreach (var source in Sources(library, online)) AddFolder(source, -1);
+            // A room's song is one every player can download: the Local folder is not offered.
+            foreach (var source in Sources(library, online, !Switcher.MultiPick)) AddFolder(source, -1);
             folders = all.ToArray();
             parents = holders.ToArray();
             items.Clear();
@@ -202,11 +203,11 @@ namespace OurTaiko
             if (SearchActive) BuildSearchWheel(selected);
         }
 
-        static IEnumerable<SongFolder> Sources(LocalSongLibrary library, Online.OnlineManager online)
+        static IEnumerable<SongFolder> Sources(LocalSongLibrary library, Online.OnlineManager online, bool local)
         {
             // Read first: a pending cache scan rebuilds the online folders too.
             var offline = online.OfflineFolders.ToArray();
-            if (library.Songs.Count > 0 || library.Folders.Count > 0)
+            if (local && (library.Songs.Count > 0 || library.Folders.Count > 0))
                 yield return new SongFolder { Key = LocalKey, Title = LocalTitle, Songs = library.Songs.ToArray(), Folders = library.Folders.ToArray() };
             foreach (var server in online.Folders.Where(f => f.Server != null).GroupBy(f => f.Server))
                 yield return new SongFolder

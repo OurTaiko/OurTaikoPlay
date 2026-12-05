@@ -45,6 +45,7 @@ namespace OurTaiko
                 case View.Result: BuildResult(MultiSession.LastResult); break;
                 default: preferred = BuildRoom(MultiSession.Room); break;
             }
+            if (Shown == View.Result) preferred = StampsOpen ? "stamp:0" : "ok";
             // The focus stays where the player put it; until they move it in this view and phase, it
             // is on the control that matters most there (the host's start plate once it appears).
             ui.Settle(Shown + "/" + (MultiSession.Room?.Phase.ToString() ?? "") + "/" + StampsOpen, preferred);
@@ -318,7 +319,10 @@ namespace OurTaiko
             int count = Math.Max(1, result.Players.Count);
             float rowHeight = Math.Min(118, 590f / count);
             for (int i = 0; i < result.Players.Count; i++) ResultRow(result.Players[i], 290 + i * rowHeight + rowHeight / 2 - 30, rowHeight);
+            if (StampsOpen) { BuildStamps(); return; }
             TextButton("ok", content, 320, 92, 960, 930, Orange, L10n.Get("Common", "ok"), 40, DismissResult);
+            // The ranking is where a round is talked over.
+            if (MultiSession.InRoom) TextButton("stamps", content, 300, 92, 330, 930, Violet, MultiText.Get("room.stamps"), 36, () => { StampsOpen = true; dirty = true; });
         }
 
         void ResultRow(PlayerResult player, float y, float rowHeight)
@@ -331,6 +335,13 @@ namespace OurTaiko
             Label(content, player.Rank.ToString(CultureInfo.InvariantCulture), disc * 0.52f, 200, y - 2, 0, true);
             Avatar(content, player.Slot, player.Nickname, disc, 290, y, player.AvatarUrl);
             Label(content, MultiText.Name(player.Nickname), 34, 344, y - 2, 300, false, -1);
+            // The stamp they sent just now.
+            if (stamps.TryGetValue(player.UserId, out var sent) && sent.Stamp >= 0 && sent.Stamp < art.stamps.Length)
+            {
+                float size = Math.Min(72, bar - 4);
+                Picture(content, art.plate, size + 20, size + 8, 672, y, Paper);
+                Picture(content, art.stamps[sent.Stamp], size, size, 672, y - 2);
+            }
             CourseIcon(content, player.Course, player.Level, Math.Min(72, bar - 8), 770, y);
             var status = player.Status ?? new PlayerStatus();
             Label(content, Number(status.Score), 46, 1120, y - 2, 230, false, 1);

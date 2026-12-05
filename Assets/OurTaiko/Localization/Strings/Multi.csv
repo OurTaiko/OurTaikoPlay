@@ -18,6 +18,8 @@ code.pasteNothing,There is no room number on the clipboard.,クリップボー�
 room.number,Room {0},ルーム {0},房间 {0},Room header; {0} = 5-digit room number
 room.public,Open to anyone,公開,公开,Room header: a public room
 room.private,Private,プライベート,私人,Room header: a private room
+stamp.hint,Stamps (↑),スタンプ（↑）,贴图（↑）,Button over song select in a room that opens the stamp list; the up key opens it too
+stamp.from,{0}: {1},{0}：{1},{0}：{1},Toast for a stamp received while the members are not on screen; {0} = nickname {1} = the stamp's words
 room.stamps,Stamps,スタンプ,贴图,Button that opens the stamp list
 room.lastResult,Last Result,前回の結果,上一局结果,Button that shows the last round's ranking again
 room.leave,Leave,退出する,退出房间,Button that leaves the room
@@ -95,6 +97,7 @@ error.SERVER_ERROR,The server had a problem. Try again.,サーバーでエラー
 error.KICKED,The host removed you from the room.,ホストによってルームから退出しました。,你被房主移出了房间。,Room ended for this player
 error.REPLACED,This account joined the room from somewhere else.,このアカウントが別の場所からルームに入りました。,这个账号在别处进入了房间。,Room ended for this player
 error.NOT_IN_ROOM,You are no longer in the room.,もうルームにいません。,你已经不在房间里了。,Room ended for this player
+notice.reconnecting,Connection lost. Reconnecting…,接続が切れました。再接続しています…,连接中断，正在重连…,Shown on every screen while the room is being joined again after the connection dropped
 error.RECONNECTED,Reconnected to the room.,ルームに再接続しました。,已重新连上房间。,Notice after an automatic reconnect
 error.SOURCE_UNKNOWN,This version cannot play that song. Update the game.,このバージョンではその曲を演奏できません。,当前版本无法演奏这首歌，请更新游戏。,The room's song is from a source this game does not know
 error.COURSE_MISSING,The song has no such difficulty.,その曲にはこのむずかしさがありません。,这首歌没有这个难度。,Loading failed

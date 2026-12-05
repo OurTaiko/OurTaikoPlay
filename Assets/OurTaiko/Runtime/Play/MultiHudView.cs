@@ -100,6 +100,21 @@ namespace OurTaiko
 
         public void SetWaiting(bool waiting) => waitingPlate.gameObject.SetActive(waiting);
 
+        // Who has loaded the round, while it waits to start: the others' cards say who is waited for.
+        readonly HashSet<string> loaded = new HashSet<string>();
+        public void SetLoaded(IEnumerable<string> userIds)
+        {
+            loaded.Clear();
+            foreach (string id in userIds) loaded.Add(id);
+        }
+        // The waiting plate's words and each card's mark while waiting, for tests.
+        public string WaitingText => waitingText.text;
+        public bool? LoadedMarkOf(string userId)
+        {
+            var card = cards.FirstOrDefault(c => c.UserId == userId);
+            return card == null || !card.Mark.enabled ? (bool?)null : card.Mark.sprite == art.check;
+        }
+
         // The round's players, in the room's order, and the song they play: each on a course of
         // their own, which has its own clear line. Called when the room changes.
         public void SetPlayers(IEnumerable<Member> members, string myId, Song song)
@@ -209,9 +224,17 @@ namespace OurTaiko
                 bool clear = card.UserId == myId ? cleared : gauge >= card.ClearPoints;
                 card.Gauge.color = clear ? ClearColor : ShortColor;
                 card.Gauge.enabled = filled > 0.01f;
-                card.Mark.enabled = !connected || finished;
-                if (card.Mark.enabled) card.Mark.sprite = connected ? art.check : art.offline;
+                // Waiting for the start: a tick on who has loaded, the waiting mark on who has not.
+                bool ready = IsWaiting && loaded.Contains(card.UserId);
+                card.Mark.enabled = !connected || finished || IsWaiting;
+                if (card.Mark.enabled) card.Mark.sprite = !connected ? art.offline : IsWaiting && !ready ? art.wait : art.check;
             }
+            if (!IsWaiting) return;
+            // How long the room still waits for everyone to load.
+            long left = MultiSession.RemainingMs;
+            string words = MultiText.Get("play.waiting");
+            if (left >= 0) words += "　" + MultiText.Format("banner.left", (left + 999) / 1000);
+            if (waitingText.text != words) { waitingText.text = words; waitingText.Squeeze(920); }
         }
 
         // Gold, silver, bronze, then plain.

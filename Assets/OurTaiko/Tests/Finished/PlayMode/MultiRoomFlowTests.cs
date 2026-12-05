@@ -381,6 +381,20 @@ namespace OurTaiko.Tests
             Assert.That(director.Roster.CentreX, Is.GreaterThan(960), "1P's plate is on the left, so the members stand on the right.");
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             Assert.That(select.Manager.CanJoinSecond, Is.False, "A room has one player of this game.");
+            Assert.That(select.Manager.Folders.Select(f => f.Key), Has.No.Member(SongSelectManager.LocalKey), "Local songs cannot be a room's: their folder is not offered.");
+            // Stamps are sent from here too: the plate under the members opens the list, which takes
+            // the keys while it is up; a member's stamp shows beside their row.
+            director.Roster.StampsPressed();
+            Assert.That(director.Stamps.IsOpen, Is.True);
+            Assert.That(select.Manager.AcceptsInput(), Is.False);
+            Assert.That(director.Stamps.Focused.Key, Is.EqualTo("stamp:0"));
+            director.Stamps.MoveRow(1);
+            Assert.That(director.Stamps.Focused.Key, Is.EqualTo("stamp:8"));
+            director.Stamps.Press();
+            Assert.That(director.Stamps.IsOpen, Is.False);
+            Assert.That(server.Got(m => m.Stamp).Select(m => m.StampId), Is.EqualTo(new[] { 12, 8 }));
+            server.Push(new ServerMessage { Stamp = new StampSent { UserId = FakeRoomServer.Rival, StampId = 1 } });
+            yield return Waits.Until(() => director.Roster.Stamped.Contains(FakeRoomServer.Rival), seconds: 5);
             // The last seconds of a choice still to make: the banner turns urgent.
             Assert.That(director.BannerUrgent, Is.False);
             server.Snapshot(MultiDirector.UrgentSeconds - 1);
@@ -487,6 +501,10 @@ namespace OurTaiko.Tests
             Assert.That(server.Got(m => m.Loaded).Single().Ok, Is.True);
             Assert.That(play.Multi.Hud.IsWaiting, Is.True);
             Assert.That(play.Multi.Hud.CardCount, Is.EqualTo(2));
+            // Waiting says how long the room still waits, and each card who has loaded.
+            yield return null;
+            Assert.That(play.Multi.Hud.WaitingText, Does.StartWith(MultiText.Get("play.waiting")).And.Contain(MultiText.Format("banner.left", "").Trim()));
+            Assert.That(play.Multi.Hud.LoadedMarkOf(FakeRoomServer.Rival), Is.False, "The other player has not loaded yet.");
             Assert.That(play.Multi.Hud.CardOf(FakeRoomServer.Rival).Rank, Is.EqualTo("1"), "Equal scores share a place.");
             Assert.That(play.pauseButton.gameObject.activeSelf, Is.False, "A round cannot be paused.");
             // In its place is the way out of the room, which asks before it leaves.
@@ -623,6 +641,16 @@ namespace OurTaiko.Tests
             screen.Press("lastResult");
             yield return null; yield return null;
             Assert.That(screen.Shown, Is.EqualTo(MultiRoomScene.View.Result), "The last ranking can be looked at again.");
+            // The ranking is where a round is talked over: stamps are sent from it too.
+            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "ok", "stamps" }));
+            int sentBefore = server.Got(m => m.Stamp).Count();
+            screen.Press("stamps");
+            yield return null; yield return null;
+            Assert.That(screen.StampsOpen, Is.True);
+            screen.Press("stamp:4");
+            yield return null; yield return null;
+            Assert.That(server.Got(m => m.Stamp).Count(), Is.EqualTo(sentBefore + 1));
+            Assert.That(screen.Shown, Is.EqualTo(MultiRoomScene.View.Result));
             screen.Back();
             yield return null; yield return null;
 
@@ -853,7 +881,10 @@ namespace OurTaiko.Tests
                 Assert.That(links.Single().Received[0].Join.TargetCase, Is.EqualTo(Join.TargetOneofCase.QuickMatch));
 
                 links[0].Push(null);
+                yield return null; yield return null;
+                Assert.That(MultiSession.IsReconnecting, Is.True, "The screens can say so meanwhile.");
                 yield return Waits.Until(() => notices.Contains("RECONNECTED"), seconds: 10);
+                Assert.That(MultiSession.IsReconnecting, Is.False);
                 Assert.That(links, Has.Count.EqualTo(2));
                 Assert.That(links[0].Disposed, Is.True);
                 Assert.That(links[1].Received[0].Join.RoomCode, Is.EqualTo("48213"), "The same room, by its number.");

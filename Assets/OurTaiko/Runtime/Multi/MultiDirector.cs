@@ -44,6 +44,11 @@ namespace OurTaiko.Multi
         int drawRound = -1, courseRound = -1;
 
         public MultiRosterView Roster { get; private set; }
+        public MultiStampView Stamps { get; private set; }
+        const double StampSeconds = 3;
+        // The stamp each member sent lately, and until when it shows beside their row.
+        readonly System.Collections.Generic.Dictionary<string, (int Stamp, double Until)> stamps = new System.Collections.Generic.Dictionary<string, (int, double)>();
+        readonly System.Collections.Generic.Dictionary<string, int> shownStamps = new System.Collections.Generic.Dictionary<string, int>();
         // The banner is in the last seconds of a choice the player has not made.
         public bool BannerUrgent { get; private set; }
         // Song select has been opened for a pick since the room screen was entered from Entry.
@@ -70,12 +75,45 @@ namespace OurTaiko.Multi
             Build();
             MultiSession.NoticeReceived += OnNotice;
             MultiSession.Closed += OnClosed;
+            MultiSession.StampReceived += OnStamp;
+        }
+
+        // A stamp from a member: beside their row where the members are on screen, else in words.
+        // The room screen shows the stamps it is sent itself.
+        void OnStamp(StampSent sent)
+        {
+            if (SceneSwitcher.CurrentScene != SceneSwitcher.SongSelectScene || !switcher.MultiPick) return;
+            stamps[sent.UserId] = (sent.StampId, Time.realtimeSinceStartupAsDouble + StampSeconds);
+            if (Roster.IsShown) return;
+            var member = MultiSession.Find(sent.UserId);
+            if (member != null) Toast(MultiText.Format("stamp.from", MultiText.Name(member.Nickname), MultiText.Stamp(sent.StampId)));
+        }
+
+        // The keys of the stamp list while it is up, and the key that opens it over song select.
+        void HandleStamps(bool canOpen)
+        {
+            if (Stamps.IsOpen)
+            {
+                if (switcher.IsSwitching || !canOpen) { Stamps.Close(); return; }
+                if (InputManager.GetKeyDown(InputKey.Back)) Stamps.Close();
+                else if (InputManager.PlayerKeyDown(InputKey.LeftDon) || InputManager.PlayerKeyDown(InputKey.RightDon) || InputManager.GetKeyDown(InputKey.Confirm)) Stamps.Press();
+                else if (InputManager.GetKeyDown(InputKey.MenuUp)) Stamps.MoveRow(-1);
+                else if (InputManager.GetKeyDown(InputKey.MenuDown)) Stamps.MoveRow(1);
+                else if (InputManager.PlayerKeyDown(InputKey.LeftKa) || InputManager.GetKeyDown(InputKey.MenuLeft)) Stamps.Move(-1);
+                else if (InputManager.PlayerKeyDown(InputKey.RightKa) || InputManager.GetKeyDown(InputKey.MenuRight)) Stamps.Move(1);
+                return;
+            }
+            // The up key is the play options' while their panel is open.
+            var select = SongSelectManager.Instance;
+            if (canOpen && !switcher.IsInputBlocked && select != null && !select.IsOptionPanelOpen && InputManager.GetKeyDown(InputKey.MenuUp)) Stamps.Open();
         }
 
         void OnDestroy()
         {
             MultiSession.NoticeReceived -= OnNotice;
             MultiSession.Closed -= OnClosed;
+            MultiSession.StampReceived -= OnStamp;
+            Stamps?.Dispose();
             if (Instance == this) Instance = null;
         }
 
@@ -323,8 +361,13 @@ namespace OurTaiko.Multi
             stage.sizeDelta = new Vector2(1920, 1080);
 
             art = MultiArt.Load();
+            // Taps on the stamp plate and the stamp list.
+            gameObject.AddComponent<GraphicRaycaster>();
             // Under the banner and the toast.
             Roster = new MultiRosterView(stage, art);
+            Stamps = new MultiStampView(stage, art);
+            Roster.StampsPressed = () => { if (!switcher.IsInputBlocked) Stamps.Open(); };
+            Stamps.Chosen = MultiSession.SendStamp;
             sfx = gameObject.AddComponent<AudioSource>();
             sfx.playOnAwake = false;
             sfx.SetAudioGroup(AudioGroup.Effects);
@@ -355,9 +398,14 @@ namespace OurTaiko.Multi
             var select = SongSelectManager.Instance;
             bool drawing = picking && select != null && select.RoomDraw;
             // The wheel is the draw: nothing stands beside it.
-            if (picking && !drawing && (room.Phase == Phase.SongSelect || room.Phase == Phase.Course))
-                Roster.Show(room, MultiSession.MyUserId, switcher.Lead == Side.P1);
+            double clock = Time.realtimeSinceStartupAsDouble;
+            shownStamps.Clear();
+            foreach (var sent in stamps.Where(s => s.Value.Until <= clock).Select(s => s.Key).ToList()) stamps.Remove(sent);
+            foreach (var sent in stamps) shownStamps[sent.Key] = sent.Value.Stamp;
+            bool roster = picking && !drawing && (room.Phase == Phase.SongSelect || room.Phase == Phase.Course);
+            if (roster) Roster.Show(room, MultiSession.MyUserId, switcher.Lead == Side.P1, shownStamps);
             else Roster.Hide();
+            HandleStamps(roster);
             BannerUrgent = false;
             if (overOtherScreens)
             {
@@ -377,6 +425,8 @@ namespace OurTaiko.Multi
                 if (BannerUrgent && tickedSecond != seconds) { tickedSecond = (int)seconds; sfx.PlayAudioOneShot(art.ka); }
             }
             if (!BannerUrgent) tickedSecond = -1;
+            // While the room is being joined again after the connection dropped, every screen says so.
+            if (MultiSession.IsReconnecting) { toastText.text = MultiText.Get("notice.reconnecting"); toastUntil = Time.unscaledTime + 0.5f; }
             bool toast = Time.unscaledTime < toastUntil;
             if (toastPlate.gameObject.activeSelf != toast) toastPlate.gameObject.SetActive(toast);
             if (toast)

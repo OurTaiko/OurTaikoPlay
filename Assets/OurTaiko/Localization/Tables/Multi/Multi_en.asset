@@ -482,6 +482,18 @@ MonoBehaviour:
     m_Localized: ???
     m_Metadata:
       m_Items: []
+  - m_Id: 7464327836590080
+    m_Localized: "Stamps (\u2191)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784384
+    m_Localized: '{0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784385
+    m_Localized: "Connection lost. Reconnecting\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

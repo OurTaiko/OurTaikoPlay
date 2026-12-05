@@ -21,13 +21,15 @@ namespace OurTaiko.Multi
         // The rows' texts, and whose choice is marked as in, for tests.
         public string AllText => ui.Content != null && ui.Content.gameObject.activeSelf ? ui.AllText : "";
         public IReadOnlyList<string> Done { get; private set; } = Array.Empty<string>();
+        // Whose stamp is shown beside their row, for tests.
+        public IReadOnlyList<string> Stamped { get; private set; } = Array.Empty<string>();
         public bool IsShown => ui.Content != null && ui.Content.gameObject.activeSelf;
         // The middle of the rows, in stage pixels from the left.
         public float CentreX { get; private set; }
 
         public MultiRosterView(RectTransform stage, MultiArt art)
         {
-            ui = new PlateUi(stage, art, null);
+            ui = new PlateUi(stage, art, key => ui.Controls.FirstOrDefault(c => c.Key == key)?.Press?.Invoke());
             MultiAvatars.Loaded += () => shown = "";
         }
 
@@ -36,12 +38,17 @@ namespace OurTaiko.Multi
             if (ui.Content != null) ui.Content.gameObject.SetActive(false);
         }
 
-        // right: the rows stand on the right of the screen.
-        public void Show(Room room, string myId, bool right)
+        // The plate under the rows that opens the stamp list (a tap; the up key does the same).
+        public Action StampsPressed;
+
+        // right: the rows stand on the right of the screen. stamps: the stamp each member sent
+        // lately, shown beside their row.
+        public void Show(Room room, string myId, bool right, IReadOnlyDictionary<string, int> stamps)
         {
             bool course = room.Phase == Phase.Course;
             var members = room.Members.OrderBy(m => m.Slot).ToList();
-            string state = right + "/" + room.Phase + "/" + string.Join(",", members.Select(m => m.UserId + ":" + (course ? m.Ready : m.Picked) + ":" + m.Connected + ":" + m.Nickname));
+            string state = right + "/" + room.Phase + "/" + string.Join(",", members.Select(m => m.UserId + ":" + (course ? m.Ready : m.Picked) + ":" + m.Connected + ":" + m.Nickname
+                + ":" + (stamps.TryGetValue(m.UserId, out int sent) ? sent : -1)));
             if (state == shown && ui.Content != null) { ui.Content.gameObject.SetActive(true); return; }
             shown = state;
             ui.Begin();
@@ -62,8 +69,78 @@ namespace OurTaiko.Multi
                 bool isDone = course ? member.Ready : member.Picked;
                 if (isDone) done.Add(member.UserId);
                 ui.Picture(row, !member.Connected ? ui.Art.offline : isDone ? ui.Art.check : ui.Art.wait, 44, 44, RowWidth - 40, RowHeight / 2 - 2);
+                // Their stamp, towards the middle of the screen.
+                if (stamps.TryGetValue(member.UserId, out int stamp) && stamp >= 0 && stamp < ui.Art.stamps.Length)
+                {
+                    float x = right ? -64 : RowWidth + 64;
+                    ui.Picture(row, ui.Art.plate, 112, 100, x, RowHeight / 2, PlateUi.Paper);
+                    ui.Picture(row, ui.Art.stamps[stamp], 80, 80, x, RowHeight / 2 - 2);
+                }
             }
             Done = done;
+            Stamped = members.Where(m => stamps.ContainsKey(m.UserId)).Select(m => m.UserId).ToList();
+            ui.TextButton("stamps", ui.Content, RowWidth, 72, CentreX, Top + 5 * Pitch + 6, PlateUi.Violet, MultiText.Get("stamp.hint"), 30, () => StampsPressed?.Invoke());
         }
+    }
+
+    // The stamp list over a screen that is not the room's own (song select while the room picks):
+    // the sixteen stamps in two rows, chosen with the drum (ka moves, the up and down keys change
+    // row, don sends) or a tap. While it is up it takes the keys from the screen under it.
+    public sealed class MultiStampView
+    {
+        readonly PlateUi ui;
+        readonly Func<bool> isUp;
+        public bool IsOpen { get; private set; }
+        public PlateUi.Control Focused => ui.Focused;
+        // A stamp was chosen (its number); the list closes by itself.
+        public Action<int> Chosen;
+
+        public MultiStampView(RectTransform stage, MultiArt art)
+        {
+            ui = new PlateUi(stage, art, key => { if (ui.Focus(key)) Press(); });
+            isUp = () => IsOpen;
+            ModalLayers.Register(isUp);
+        }
+
+        public void Dispose() => ModalLayers.Unregister(isUp);
+
+        public void Open()
+        {
+            if (IsOpen) return;
+            IsOpen = true;
+            ui.Begin();
+            ui.Picture(ui.Content, null, 1920, 1080, 960, 540, new Color(0, 0, 0, 0.5f)).raycastTarget = true;
+            ui.Picture(ui.Content, ui.Art.panel, 1560, 520, 960, 560);
+            int count = Math.Min(MultiSession.StampCount, ui.Art.stamps.Length);
+            for (int i = 0; i < count; i++)
+            {
+                int id = i;
+                float x = 960 + (i % 8 - 3.5f) * 184, y = 440 + i / 8 * 196;
+                var stamp = ui.Button("stamp:" + i, ui.Content, 172, 190, x, y, PlateUi.Paper, () => Choose(id));
+                ui.Picture(stamp, ui.Art.stamps[i], 112, 112, 86, 70);
+                ui.Label(stamp, MultiText.Stamp(i), 21, 86, 148, 150, true);
+            }
+            ui.TextButton("close", ui.Content, 300, 70, 960, 772, PlateUi.Slate, L10n.Get("Common", "close"), 34, Close);
+            ui.Settle("stamps", "stamp:0");
+        }
+
+        public void Close()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            // The key that closed it is not the screen's underneath.
+            ModalLayers.Released();
+            if (ui.Content != null) ui.Content.gameObject.SetActive(false);
+        }
+
+        void Choose(int id)
+        {
+            Close();
+            Chosen?.Invoke(id);
+        }
+
+        public void Move(int delta) => ui.Move(delta);
+        public void MoveRow(int direction) => ui.MoveRow(direction);
+        public void Press() => ui.Focused?.Press?.Invoke();
     }
 }

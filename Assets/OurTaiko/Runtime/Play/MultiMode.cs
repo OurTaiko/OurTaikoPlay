@@ -77,6 +77,7 @@ namespace OurTaiko
             // The players of the round; before the round is under way, everyone present.
             var players = room.Members.Where(m => m.Playing).ToList();
             if (players.Count > 0) Hud.SetPlayers(players, MultiSession.MyUserId, room.Song);
+            Hud.SetLoaded(room.Members.Where(m => m.Loaded).Select(m => m.UserId));
         }
 
         // The chart could not be read: this player sits the round out, back in the room.
