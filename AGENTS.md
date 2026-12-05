@@ -2,7 +2,7 @@
 
 本文件写给在这个仓库里工作的 AI 编程助手（AI Agent）。完整的贡献规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，这里列出 Agent 必须遵守的要点；两者冲突时以更严格的一方为准。
 
-**这个仓库推送到 `main` 即由 CI 构建全部平台并发给玩家**：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道（Windows、macOS）和 TestFlight（iOS）；推送 `v*` 标签发布正式版。不要直接推送 `main`，一律通过分支和 PR；只在用户明确要求时提交、推送、打标签或开 PR。
+**这个仓库推送到 `main` 即由 CI 构建全部平台并发给玩家**：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道（Windows、macOS）和 TestFlight（iOS）；推送 `v*` 标签发布正式版。只在用户（仓库所有者）明确要求时提交、推送、打标签或开 PR。大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `main` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。直接推 `main` 之前同样要完成第 3 节的回归测试，并在回复里说明这次推送会触发构建发布。
 
 ## 0. AOCI：只读使用，PR 不修改索引
 
@@ -30,7 +30,7 @@ AOCI 的 MCP 在各人机器上配置（推荐用户级的全局配置，从工�
 
 PR 描述中必须写明本次工作所使用的 AI 模型名称（尽量写到具体型号或模型 ID，例如 `claude-opus-5-5`；多个模型都列出），供审批者参考。按 [.github/pull_request_template.md](.github/pull_request_template.md) 填写。
 
-## 3. 开 PR 之前完成回归测试
+## 3. 开 PR 或推送 `main` 之前完成回归测试
 
 PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（排除 `AudioDevice` 类别），而且只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过；只改文档或 AOCI 索引的 PR 也不跑。它只是 PR 页面上的信号，不是合并的必要条件，构建也不等测试；PlayMode 和其他套件仍只能手动触发。所以本地测试仍是合并前的关口，PlayMode 也要在本地跑。开 PR 之前按改动范围运行并通过（命令见 CONTRIBUTING.md「开 PR 前完成回归测试」）：
 

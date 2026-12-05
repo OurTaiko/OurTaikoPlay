@@ -44,7 +44,7 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 ## 2. 提交与 Pull Request
 
-- 从 `main` 拉出分支开发，通过 PR 合并。**不要直接推送 `main`**，那会立即构建并发给玩家。
+- 大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `main` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。推送到 `main` 会立即构建并发给玩家。
 - 提交信息沿用仓库的格式：`type(scope): 说明`，例如 `feat(online): …`、`fix(audio): …`。一个提交做一件事。
 - 不提交 AOCI 文件（`aoci*.txt`、`.aoci/`），AOCI 维护 PR 除外（见第 0 节）。
 - 只改文档或 AOCI 索引的推送不会触发构建，见下面「不触发构建的提交」。
