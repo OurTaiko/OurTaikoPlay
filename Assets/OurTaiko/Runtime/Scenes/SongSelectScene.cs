@@ -42,6 +42,8 @@ namespace OurTaiko
         [Tooltip("box_chara 0..9, left and right 960x480 halves.")]
         public Sprite[] charaLeft, charaRight;
         public Sprite backBoard;
+        // ランダム's board: the もどる board's shape in a rainbow (Documentation/random-board-art.swift).
+        public Sprite randomBoard;
 
         [Header("Course select art")]
         public Sprite[] backboards, courseBoards, courseMarks, smallCrowns, smallStars;
@@ -481,7 +483,10 @@ namespace OurTaiko
                 double position = view.wheelCentre.y + offset * view.rowPitch;
                 double cross = view.wheelCentre.x + offset * view.rowCurve;
                 var board = BoardOf(items[i]);
-                if (snap || Math.Abs(position - board.Position) >= 1080) { board.Position = position; board.Cross = cross; board.MoveStart = -1; }
+                // A board that goes round the wheel (more than half of it in one move) appears at
+                // the other end; it does not slide across the boards between.
+                double moved = Math.Abs(position - board.Position);
+                if (snap || moved >= 1080 || moved > count * view.rowPitch / 2) { board.Position = position; board.Cross = cross; board.MoveStart = -1; }
                 else MoveBoard(board, position, cross, duration);
             }
         }

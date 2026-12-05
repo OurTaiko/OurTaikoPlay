@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using OurTaiko.Multi;
+using UnityEngine;
+
+namespace OurTaiko
+{
+    // Song select in a マルチ演奏 room (SceneSwitcher.MultiPick). The room's round is spent here: the
+    // players pick their songs on the wheel as they would for themselves, the room draws one (the
+    // wheel becomes the players' picks and rolls to the one drawn), and the drawn song's courses
+    // open here for each player to take one, with the play options beside them as always.
+    //
+    //  - Deciding on a song sends it to the room (StartSong), ランダム leaves the song to the room
+    //    (おまかせ); either way the player then waits (RoomWaiting): nothing more is taken.
+    //  - ShowRoomDraw puts every member's pick on the wheel, a board each, and rolls it by its
+    //    own sliding to the pick the room drew (the room has drawn already: the roll tells it).
+    //  - ShowRoomSong puts the drawn song alone on the wheel with its courses open (RoomCourse);
+    //    deciding there takes the course and says the player is ready.
+    //  - Every way out of the screen is the way out of the room, asked twice (MultiDirector.AskLeave).
+    public sealed partial class SongSelectManager
+    {
+        // The player's choice is with the room: the song they picked, or the course they took.
+        public bool RoomWaiting { get; private set; }
+        // The wheel is the room's drawn song alone, its courses open.
+        public bool RoomCourse { get; private set; }
+
+        // A member's pick, on its board in the draw: whose it is, and the song (null: left to
+        // chance, or a song this game cannot name, with Label to say which).
+        public sealed class RoomPick
+        {
+            public string UserId = "", Nickname = "", AvatarUrl = "", Label = "";
+            public int Slot;
+            public SongDefinition Song;
+        }
+
+        // The wheel is the members' picks; it rolls to the one the room drew, then rests.
+        public bool RoomDraw { get; private set; }
+        public bool RoomDrawSettled => RoomDraw && rollDone >= rollSteps;
+        // How long the roll takes, and the fewest boards that pass.
+        public const double RollMs = 2600;
+        const int RollBoards = 10;
+        int rollSteps, rollDone;
+        double rollStart;
+        SongDefinition rollReveal;
+
+        void ResetRoom()
+        {
+            RoomWaiting = RoomCourse = RoomDraw = false;
+            rollSteps = rollDone = 0;
+            rollReveal = null;
+        }
+
+        // The room has drawn: the wheel becomes the picks, a board each in the members' order, and
+        // rolls from the first to `winner`, fast at first and slowing to rest as a thrown wheel
+        // does. reveal: the song drawn when it was nobody's pick (all left it to chance); the
+        // board the roll rests on then turns into it.
+        public void ShowRoomDraw(IReadOnlyList<RoomPick> picks, int winner, SongDefinition reveal)
+        {
+            if (picks.Count == 0) return;
+            if (Phase != State.Browsing) ExitCourseSelect();
+            ClearSearchState();
+            IsDrawing = false;
+            RoomWaiting = true;
+            RoomCourse = false;
+            RoomDraw = true;
+            folders = Array.Empty<SongFolder>();
+            parents = Array.Empty<int>();
+            open.Clear();
+            items.Clear();
+            foreach (var pick in picks)
+            {
+                var item = pick.Song != null ? SongItem(pick.Song, -1) : new WheelItem { Kind = ItemKind.Random };
+                item.Pick = pick;
+                items.Add(item);
+            }
+            Focused = 0;
+            winner = Mathf.Clamp(winner, 0, items.Count - 1);
+            // Whole turns of the wheel, then on to the winner; a single pick has nowhere to roll.
+            rollSteps = items.Count < 2 ? 0 : (RollBoards + items.Count - 1) / items.Count * items.Count + winner;
+            rollDone = 0;
+            rollStart = -1;
+            rollReveal = reveal;
+            WheelRebuilt?.Invoke();
+            if (rollSteps == 0) SettleDraw();
+        }
+
+        // Each frame of the roll: the boards that should have passed by now do, one slide each.
+        void TickDraw(double nowMs)
+        {
+            if (rollDone >= rollSteps) return;
+            if (rollStart < 0) rollStart = nowMs;
+            double u = Math.Min(1, (nowMs - rollStart) / RollMs);
+            int due = u >= 1 ? rollSteps : (int)Math.Floor(rollSteps * (1 - (1 - u) * (1 - u) * (1 - u)));
+            if (due <= rollDone) return;
+            // One board a frame keeps every slide seen; a slow frame catches up over the next ones.
+            rollDone++;
+            Play(Sound.Ka);
+            Navigate(1);
+            if (rollDone >= rollSteps) SettleDraw();
+        }
+
+        void SettleDraw()
+        {
+            Play(Sound.Don);
+            if (rollReveal == null || items[Focused].Song == rollReveal) return;
+            var pick = items[Focused].Pick;
+            items[Focused] = SongItem(rollReveal, -1);
+            items[Focused].Pick = pick;
+            WheelRebuilt?.Invoke();
+        }
+
+        // The room already has this player's choice (a reconnect, a screen opened late).
+        public void HoldForRoom() => RoomWaiting = true;
+
+        // The song and course decided on go to the room.
+        void DecideForRoom(SongInfo info)
+        {
+            string course = info.Course(cursors[0].Selected).Course;
+            if (RoomCourse)
+            {
+                MultiSession.PickCourse(course);
+                MultiSession.SetReady(true);
+                RoomWaiting = true;
+                return;
+            }
+            if (MultiDirector.Pick(FocusedSong, course)) { RoomWaiting = true; return; }
+            MultiDirector.Ensure().Toast(MultiText.Get("pick.notShareable"));
+            ExitCourseSelect();
+        }
+
+        // ランダム in a room: any song, on the course the player last chose.
+        void LeaveToChance()
+        {
+            MultiSession.PickSong("", "", MultiDirector.PreferredCourse());
+            RoomWaiting = true;
+        }
+
+        // The room has drawn its song: it alone is on the wheel, with its courses open on the one
+        // the room gave this player. The folders come back with the next visit (Load).
+        public void ShowRoomSong(SongDefinition song, string course)
+        {
+            if (Phase != State.Browsing) ExitCourseSelect();
+            ClearSearchState();
+            IsDrawing = false;
+            RoomWaiting = false;
+            RoomDraw = false;
+            RoomCourse = true;
+            folders = Array.Empty<SongFolder>();
+            parents = Array.Empty<int>();
+            open.Clear();
+            items.Clear();
+            items.Add(SongItem(song, -1));
+            Focused = 0;
+            WheelRebuilt?.Invoke();
+            int difficulty = MultiDirector.DifficultyOf(course);
+            if (difficulty >= 0) Switcher.LastDifficulty[0] = difficulty;
+            EnterCourseSelect();
+        }
+    }
+}

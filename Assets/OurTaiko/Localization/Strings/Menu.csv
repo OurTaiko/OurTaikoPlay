@@ -31,6 +31,8 @@ presented.contributors,Contributors,コントリビューター,贡献者,Startu
 select.local,Local,ローカル,本地谱面,Song select folder of the local songs
 select.searchTitle,Search / Sort,検索・並べ替え,搜索／排序,Song select search board title
 select.searchDescription,Keyword · Difficulty · Stars · FC / AP,Keyword・むずかしさ・★・FC / AP,Keyword · 难度 · 星级 · FC / AP,Song select search board subline
+select.random,Random,ランダム,随机选曲,Song select board in a folder of songs: draws one of them
+select.randomSongs,One of these {0} songs,この {0} 曲から 1 曲,从这 {0} 首里随机一首,Under the open random board; {0} = how many songs it draws from
 select.folderSongs,{0} songs　{1},{0}曲　{1},{0} 首　{1},"Folder board subline; {0} = song count, {1} = server note (may be empty)"
 select.serverOffline,{0}: offline,{0}: オフライン,{0}：离线,Search status for a built-in server that is not connected; {0} = server name
 select.courseUra,Extreme (Ura),おに(裏),里魔王,Course card / song board plate of the Ura Oni chart

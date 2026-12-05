@@ -13,13 +13,22 @@ menu.join.title,Enter Number,ルーム番号で参加,输入房间号,Menu board
 menu.join.info0,Join a friend's room,5けたの番号で,用 5 位房间号,"Menu board description, line 1 of 2"
 menu.join.info1,with its 5-digit number.,友だちのルームに入る,加入朋友的房间,"Menu board description, line 2 of 2"
 code.heading,Enter the room number,ルーム番号を入力,输入房间号,Heading of the room number entry
+code.paste,Paste,貼り付け,粘贴,Button of the room number entry: take the number from the clipboard
+code.pasteNothing,There is no room number on the clipboard.,クリップボードにルーム番号がありません。,剪贴板里没有房间号。,Toast when the clipboard has no digits
 room.number,Room {0},ルーム {0},房间 {0},Room header; {0} = 5-digit room number
 room.public,Open to anyone,公開,公开,Room header: a public room
 room.private,Private,プライベート,私人,Room header: a private room
+stamp.hint,Stamps (↑),スタンプ（↑）,贴图（↑）,Button over song select in a room that opens the stamp list; the up key opens it too
+stamp.from,{0}: {1},{0}：{1},{0}：{1},Toast for a stamp received while the members are not on screen; {0} = nickname {1} = the stamp's words
 room.stamps,Stamps,スタンプ,贴图,Button that opens the stamp list
 room.lastResult,Last Result,前回の結果,上一局结果,Button that shows the last round's ranking again
 room.leave,Leave,退出する,退出房间,Button that leaves the room
-room.leaveConfirm,Press Back again to leave the room.,もう一度「もどる」で退出します。,再按一次返回键退出房间。,Asked when Back is pressed in a room
+pick.waiting,Waiting for the others…,ほかの人を待っています…,等待其他玩家…,Banner over song select once the player's choice is in
+room.leaveConfirm,Press again to leave the room.,もう一度押すと退出します。,再按一次退出房间。,Asked when Back or the leave button is pressed in a room
+room.kickConfirm,Press again to remove {0} from the room.,もう一度押すと {0} さんをルームから外します。,再按一次将 {0} 移出房间。,Asked when the host presses a member's remove button; {0} = nickname
+room.openConfirm,Press again to open the room to anyone. This cannot be undone.,もう一度押すとルームを公開します（もどせません）。,再按一次公开房间，之后不能改回。,Asked when the host presses the open-room button
+room.copy,Copy Number,番号をコピー,复制房间号,Lobby button: copy the room number to the clipboard
+room.copied,Room number {0} copied.,ルーム番号 {0} をコピーしました。,已复制房间号 {0}。,Toast after copying; {0} = room number
 room.empty,Open seat,あき,空位,An empty member slot
 room.open,Open the Room,ルームを公開,公开房间,Host button: make a private room public
 room.openInfo,Anyone can then join. Cannot be undone.,だれでも入れるようになります（もどせません）,之后任何人都能加入，不能改回,Under the open-room button
@@ -40,17 +49,16 @@ phase.playing,Playing,演奏中,演奏中,Room phase
 phase.result,Results,結果発表,结果发表,Room phase
 banner.room,Room {0},ルーム {0},房间 {0},Banner over other screens; {0} = room number
 banner.left,{0} s left,のこり {0} 秒,剩余 {0} 秒,Banner: seconds left in the phase
-pick.choose,Choose a Song,曲をえらぶ,选曲,Button: open song select to pick the room's song
-pick.chooseInfo,One of everyone's picks is drawn.,みんなの選曲から 1 曲がえらばれます,会从大家选的歌里抽一首,Under the choose button
 pick.chance,Surprise Me,おまかせ,随机,Button: leave the song to chance
 pick.chanceInfo,Any song may come up.,どの曲になるかはおたのしみ,抽到哪首全看运气,Under the surprise button
-pick.done,Picked. Waiting for the others…,えらびました。ほかの人を待っています…,已选好，等待其他玩家…,Shown after the player has picked
 pick.notShareable,Only songs of the online servers can be picked in a room.,ルームではオンラインサーバーの曲だけえらべます。,房间里只能选在线服务器上的歌曲。,Toast in song select when a local song is chosen for a room
+draw.unknown,???,？？？,？？？,A member's pick the game cannot name (not in the loaded song lists)
 draw.pickedBy,Picked by {0},{0} さんの選曲,{0} 选的歌,Under the drawn song; {0} = nickname
 draw.chance,Surprise pick,おまかせでえらばれた曲,随机抽中的歌,Under the drawn song when it came from chance
 play.waiting,Waiting for the other players…,ほかのプレイヤーを待っています…,等待其他玩家…,"Play scene, before the room starts the round"
 play.combo,{0} combo,{0} コンボ,{0} 连击,Scoreboard card; {0} = combo count
-play.leaveConfirm,Press Back again to leave the room.,もう一度「もどる」でルームから退出します。,再按一次返回键退出房间。,Asked when Back is pressed during a round
+play.leave,Leave,退出,退出,Plate in the corner of a round that leaves the room (where the pause button is in other plays)
+play.leaveConfirm,Press again to leave the room.,もう一度押すとルームから退出します。,再按一次退出房间。,Asked when Back or the leave plate is pressed during a round
 play.sittingOut,A round is being played. Please wait for it to end.,演奏中です。おわるまでお待ちください。,本局正在进行，请等待结束。,Room screen for a member who is not in the round
 result.heading,Results,結果発表,结果发表,Heading of the round's ranking
 result.team,Team score {0},チームスコア {0},团队分数 {0},Ranking header; {0} = sum of scores
@@ -60,8 +68,8 @@ result.mvp,MVP,MVP,MVP,Ranking ribbon: top score
 result.superStar,SUPER STAR,SUPER STAR,SUPER STAR,Ranking ribbon: top score far ahead of the second
 result.backSoon,Back to the lobby in a moment…,まもなくロビーにもどります…,即将回到大厅…,Room text during the result phase after the ranking is closed
 error.unknown,Something went wrong ({0}).,エラーが発生しました（{0}）。,出错了（{0}）。,Unknown room error; {0} = code
-error.SIGN_IN_REQUIRED,Sign in to your OurTaiko account first (Settings > Accounts).,先に OurTaiko アカウントでログインしてください（ゲーム設定 › アカウント）。,请先登录 OurTaiko 账号（游戏设置 › 账号）。,Rooms need an account
-error.AUTH_REQUIRED,Your sign-in has expired. Sign in again in Settings.,ログインの有効期限が切れました。ゲーム設定でログインし直してください。,登录已过期，请在游戏设置里重新登录。,The room server refused the session
+error.SIGN_IN_REQUIRED,Online rooms need an OurTaiko account. Pick a room again to sign in.,ルームには OurTaiko アカウントが必要です。もう一度ルームを選ぶとログインできます。,联机房间需要 OurTaiko 账号。再选一次房间即可登录。,Rooms need an account; shown when the player turned the login panel away
+error.AUTH_REQUIRED,Your sign-in has expired. Pick a room again to sign in.,ログインの有効期限が切れました。もう一度ルームを選ぶとログインできます。,登录已过期。再选一次房间即可重新登录。,The room server refused the session
 error.AUTH_UNAVAILABLE,The account center cannot be reached. Try again later.,アカウントセンターに接続できません。しばらくしてからお試しください。,无法连接账号中心，请稍后再试。,Room server could not check the session
 error.BANNED,This account cannot use online rooms.,このアカウントはルームを利用できません。,该账号无法使用联机房间。,Account refused
 error.TOO_MANY_MESSAGES,Disconnected: too many requests.,リクエストが多すぎるため切断されました。,请求过多，连接已断开。,Rate limited
@@ -89,6 +97,7 @@ error.SERVER_ERROR,The server had a problem. Try again.,サーバーでエラー
 error.KICKED,The host removed you from the room.,ホストによってルームから退出しました。,你被房主移出了房间。,Room ended for this player
 error.REPLACED,This account joined the room from somewhere else.,このアカウントが別の場所からルームに入りました。,这个账号在别处进入了房间。,Room ended for this player
 error.NOT_IN_ROOM,You are no longer in the room.,もうルームにいません。,你已经不在房间里了。,Room ended for this player
+notice.reconnecting,Connection lost. Reconnecting…,接続が切れました。再接続しています…,连接中断，正在重连…,Shown on every screen while the room is being joined again after the connection dropped
 error.RECONNECTED,Reconnected to the room.,ルームに再接続しました。,已重新连上房间。,Notice after an automatic reconnect
 error.SOURCE_UNKNOWN,This version cannot play that song. Update the game.,このバージョンではその曲を演奏できません。,当前版本无法演奏这首歌，请更新游戏。,The room's song is from a source this game does not know
 error.COURSE_MISSING,The song has no such difficulty.,その曲にはこのむずかしさがありません。,这首歌没有这个难度。,Loading failed

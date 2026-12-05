@@ -554,6 +554,14 @@ MonoBehaviour:
     m_Localized: "\u559C\u6B22\u7684\u8BDD\uFF0C\u70B9\u4E2A Star \u5427\uFF01"
     m_Metadata:
       m_Items: []
+  - m_Id: 8707966235566080
+    m_Localized: "\u968F\u673A\u9009\u66F2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8707966243954688
+    m_Localized: "\u4ECE\u8FD9 {0} \u9996\u91CC\u968F\u673A\u4E00\u9996"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

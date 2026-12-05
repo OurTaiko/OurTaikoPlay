@@ -32,6 +32,9 @@ namespace OurTaiko.Multi
         [Header("Sounds")]
         public AudioClip don;
         public AudioClip ka, bgm;
+        [Tooltip("The room screen: someone came into the lobby; the host started a round.")]
+        public AudioClip joined;
+        public AudioClip started;
 
         static MultiArt loaded;
         public static MultiArt Load() => loaded != null ? loaded : loaded = Resources.Load<MultiArt>(ResourceName)

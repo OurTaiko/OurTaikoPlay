@@ -554,6 +554,14 @@ MonoBehaviour:
     m_Localized: Like it? Give us a Star!
     m_Metadata:
       m_Items: []
+  - m_Id: 8707966235566080
+    m_Localized: Random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8707966243954688
+    m_Localized: One of these {0} songs
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

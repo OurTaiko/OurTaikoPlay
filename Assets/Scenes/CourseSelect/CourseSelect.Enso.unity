@@ -10033,6 +10033,7 @@ MonoBehaviour:
   - {fileID: 1211153049, guid: ca90bcbcf25284301b820fc68185325c, type: 3}
   - {fileID: 947331646, guid: 50255c3ce3ad34fabacb297bbfa5711b, type: 3}
   backBoard: {fileID: 21300000, guid: 175c085a653d2483882acbc5945dce47, type: 3}
+  randomBoard: {fileID: 21300000, guid: a6a99079e929473d95af3c11bd218fe6, type: 3}
   backboards:
   - {fileID: 21300000, guid: 6ef597e41a53f4826ade768be438579d, type: 3}
   - {fileID: 21300000, guid: f0175a97b1f65404a8b42769303afee5, type: 3}

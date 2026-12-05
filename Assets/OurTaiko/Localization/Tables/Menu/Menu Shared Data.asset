@@ -551,6 +551,14 @@ MonoBehaviour:
     m_Key: entry.about.star
     m_Metadata:
       m_Items: []
+  - m_Id: 8707966235566080
+    m_Key: select.random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8707966243954688
+    m_Key: select.randomSongs
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

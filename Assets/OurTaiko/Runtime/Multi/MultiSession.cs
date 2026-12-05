@@ -273,7 +273,17 @@ namespace OurTaiko.Multi
         }
 
         // The stream dropped: the server keeps the player's place for 10 s, so join the room again.
+        // The stream dropped and the room is being joined again: the screens say so meanwhile.
+        public static bool IsReconnecting { get; private set; }
+
         static async Task ReconnectAsync()
+        {
+            IsReconnecting = true;
+            try { await RejoinAsync(); }
+            finally { IsReconnecting = false; }
+        }
+
+        static async Task RejoinAsync()
         {
             string code = Room?.Code;
             CloseLink();

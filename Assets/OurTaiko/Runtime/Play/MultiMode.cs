@@ -22,7 +22,8 @@ namespace OurTaiko
     // standard judge windows, no オート) and its score is saved and uploaded as after any play. What
     // differs: it starts when the room says every player has loaded, it cannot be paused or
     // restarted, it reports its score to the room as it goes and its result when it ends, and Back
-    // and the result screen return to the room.
+    // and the result screen return to the room. Where the pause button would be is the scoreboard's
+    // leave plate, which does what Back does: a touch screen has no Back key.
     public sealed class MultiMode : PlayMode
     {
         const double StatusSeconds = 0.2, LeaveConfirmSeconds = 3;
@@ -38,6 +39,8 @@ namespace OurTaiko
         double statusSentAt = double.NegativeInfinity, leaveAskedAt = double.NegativeInfinity;
         PlayerStatus lastSent;
         bool finishSent;
+        // The leave plate was pressed since the last frame's look.
+        bool leavePressed;
 
         internal MultiMode(PlayScene scene, SceneSwitcher switcher, MultiMatch match)
         {
@@ -53,12 +56,13 @@ namespace OurTaiko
         internal override bool Restart() => true;
         internal override bool Abandoned => Aborted;
 
-        // Once the lanes exist: the scoreboard, and no pause button.
+        // Once the lanes exist: the scoreboard with its leave plate, and no pause button.
         internal override void Attach()
         {
             var viewport = PlayfieldMask.FindViewport(scene.gameObject.scene);
             if (viewport == null) return;
             Hud = new MultiHudView(viewport);
+            Hud.Leave.onClick.AddListener(() => leavePressed = true);
             ShowPlayers();
             MultiSession.RoomChanged += OnRoomChanged;
             if (scene.pauseButton != null) scene.pauseButton.gameObject.SetActive(false);
@@ -72,7 +76,8 @@ namespace OurTaiko
             if (Hud == null || room == null || room.Round != match.Round) return;
             // The players of the round; before the round is under way, everyone present.
             var players = room.Members.Where(m => m.Playing).ToList();
-            if (players.Count > 0) Hud.SetPlayers(players, MultiSession.MyUserId);
+            if (players.Count > 0) Hud.SetPlayers(players, MultiSession.MyUserId, room.Song);
+            Hud.SetLoaded(room.Members.Where(m => m.Loaded).Select(m => m.UserId));
         }
 
         // The chart could not be read: this player sits the round out, back in the room.
@@ -117,10 +122,13 @@ namespace OurTaiko
             if (Hud != null) Hud.SetWaiting(false);
         }
 
-        // Back twice within a few seconds leaves the room; the first press says so.
+        // Back, or the leave plate, twice within a few seconds leaves the room; the first press
+        // says so.
         bool LeaveAsked()
         {
-            if (!InputManager.GetKeyDown(InputKey.Back)) return false;
+            bool pressed = leavePressed || InputManager.GetKeyDown(InputKey.Back);
+            leavePressed = false;
+            if (!pressed) return false;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now - leaveAskedAt <= LeaveConfirmSeconds)
             {
@@ -137,7 +145,10 @@ namespace OurTaiko
         {
             var session = scene.Session;
             if (Aborted || session == null) return;
-            if (!IsWaiting && !scene.IsFinished && scene.Clock.Started && !switcher.IsInputBlocked && LeaveAsked())
+            // While waiting for the room's start, Ready looks for the leave itself.
+            bool canLeave = !scene.IsFinished && scene.Clock.Started && !switcher.IsInputBlocked;
+            if (!IsWaiting && !canLeave) leavePressed = false;
+            if (!IsWaiting && canLeave && LeaveAsked())
             {
                 Aborted = true;
                 scene.LeavePlay(() => switcher.SwitchScene(SceneSwitcher.MultiRoomScene));

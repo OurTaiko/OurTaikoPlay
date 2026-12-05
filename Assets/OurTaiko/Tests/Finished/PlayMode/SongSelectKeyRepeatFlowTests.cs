@@ -92,7 +92,7 @@ namespace OurTaiko.Tests
             SongSelectScene select = null;
             yield return OpenSongSelect(s => select = s);
             var manager = select.Manager;
-            manager.Navigate(2);
+            manager.Navigate(3);
             Assert.That(manager.FocusedSong, Is.Not.Null);
             yield return new WaitForSecondsRealtime(0.6f);
             manager.Confirm();
