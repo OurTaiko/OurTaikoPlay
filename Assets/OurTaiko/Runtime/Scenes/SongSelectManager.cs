@@ -93,7 +93,8 @@ namespace OurTaiko
         public bool IsOptionPanelOpenFor(int seat) => menus[seat] != null;
         public bool IsOptionsClosing => menus[0] != null && menus[0].IsConfirmed;
         public bool IsReady(int seat) => ready[seat];
-        public bool AutoPlay => PlayOptions.Shared.auto;
+        // 演奏バトル is played for progress: no オート there.
+        public bool AutoPlay => PlayOptions.Shared.auto && !Switcher.BattlePick;
         // 2P has joined (on Entry or here) for a play; practice is single-player.
         int Seats => Switcher.Seated.Count;
         // The view: whether the course panel has faded in (it ignores input until then).
@@ -747,7 +748,7 @@ namespace OurTaiko
 
         void OpenOptions(int seat)
         {
-            menus[seat] = new OptionMenu(PlayOptions.ForSeat(SideOf(seat)), hitSoundCount);
+            menus[seat] = new OptionMenu(PlayOptions.ForSeat(SideOf(seat)), hitSoundCount, !Switcher.BattlePick);
             OptionsOpened?.Invoke(seat, menus[seat]);
             VoiceRequested?.Invoke(seat == 0 ? Voice.Options : Voice.Options2P);
         }

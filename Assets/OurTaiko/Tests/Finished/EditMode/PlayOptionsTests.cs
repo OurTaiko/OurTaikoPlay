@@ -10,6 +10,19 @@ namespace OurTaiko.Tests
         static TaikoChart Parse(string body) => TjaParser.Parse("TITLE:Test\nBPM:120\nCOURSE:Oni\n#START\n" + body + "\n#END");
 
         [Test]
+        public void AMenuThatDoesNotOfferAutoGreysItsRowAndLeavesTheOptionAlone()
+        {
+            var options = new PlayOptions { auto = true };
+            var menu = new OptionMenu(options, 1, autoOffered: false);
+            Assert.That(menu.Current, Is.EqualTo(OptionRow.Auto));
+            Assert.That(menu.IsGreyed(OptionRow.Auto), Is.True);
+            Assert.That(menu.IsChanged(OptionRow.Auto), Is.False, "Shown as off");
+            Assert.That(menu.Right(), Is.False);
+            Assert.That(options.auto, Is.True, "The player's own setting is kept for other modes");
+            Assert.That(new OptionMenu(options, 1).IsGreyed(OptionRow.Auto), Is.False);
+        }
+
+        [Test]
         public void SpeedStepsMatchModifierCpp()
         {
             Assert.That(PlayOptions.StepSpeed(10, +1), Is.EqualTo(11));

@@ -95,6 +95,23 @@ namespace OurTaiko.Tests
                 if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
                     TestCapture.Capture("RpgSupportLevels.png");
                 Assert.That(select.coursePanel.GetComponent<CanvasGroup>().alpha, Is.Zero, "The regular difficulty panel must stay hidden in RPG.");
+                // A battle is played for progress: the options grey オート, and the player's own setting does not carry in.
+                bool auto = PlayOptions.Shared.auto;
+                PlayOptions.Shared.auto = true;
+                try
+                {
+                    manager.SelectCourse(Difficulty.Modifier);
+                    yield return null;
+                    Assert.That(manager.IsOptionPanelOpen, Is.True);
+                    Assert.That(manager.OptionMenu.IsGreyed(OptionRow.Auto), Is.True);
+                    Assert.That(manager.AutoPlay, Is.False);
+                    yield return new WaitForSecondsRealtime(.5f);
+                    if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                        TestCapture.Capture("RpgOptions.png");
+                    manager.CloseOptions();
+                    yield return Waits.Until(() => !manager.IsOptionPanelOpen, seconds: 3);
+                }
+                finally { PlayOptions.Shared.auto = auto; }
                 manager.SelectCourse(Difficulty.Neiro);
                 yield return null;
                 Assert.That(selectViewport.Find("RPG Special Moves").gameObject.activeSelf, Is.True);
@@ -177,6 +194,9 @@ namespace OurTaiko.Tests
             });
             StoryService.Load = (_, _) => System.Threading.Tasks.Task.FromResult(pack);
             StoryService.MarkSeen = (_, _) => System.Threading.Tasks.Task.CompletedTask;
+            // Whatever the tests before left seated or selected does not come along.
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
             try
             {
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.StoryRoomScene);

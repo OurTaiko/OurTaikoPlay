@@ -114,11 +114,28 @@ namespace OurTaiko
             return false;
         }
 
+        // A greyed row's 50 % black scrim. The saved panel has one on the row that is always greyed;
+        // a row greyed only in some menus gets a copy of it the first time it is.
+        UnityEngine.UI.Image Scrim(int index, bool wanted)
+        {
+            var view = rows[index];
+            if (view.scrim != null || !wanted) return view.scrim;
+            var saved = Array.Find(rows, row => row.scrim != null)?.scrim;
+            if (saved == null) return null;
+            view.scrim = UnityEngine.Object.Instantiate(saved, saved.transform.parent);
+            view.scrim.name = saved.name;
+            view.scrim.rectTransform.anchoredPosition = view.row.rectTransform.anchoredPosition;
+            view.scrim.transform.SetSiblingIndex(view.rightArrow.transform.GetSiblingIndex() + 1);
+            return view.scrim;
+        }
+
         void DrawRow(int index, double pulse, float nudge)
         {
             var view = rows[index];
             var row = OptionMenu.Rows[index];
-            bool greyed = OptionMenu.IsGreyed(row);
+            bool greyed = Menu.IsGreyed(row);
+            var scrim = Scrim(index, greyed);
+            if (scrim != null) scrim.enabled = greyed;
             bool current = !Menu.IsConfirmed && Menu.Index == index;
             view.highlight.enabled = greyed || current;
             view.highlight.color = greyed ? Grey : new Color(1, 1, 1, (float)pulse);
@@ -167,7 +184,7 @@ namespace OurTaiko
                     return badge >= 0 && art.speed != null && badge < art.speed.Length ? art.speed[badge] : null;
                 case OptionRow.Random:
                     return options.random == RandomMode.Detarame ? art.detarame : options.random == RandomMode.Kimagure ? art.kimagure : null;
-                case OptionRow.Auto: return options.auto ? art.auto : null;
+                case OptionRow.Auto: return Menu.IsChanged(row) ? art.auto : null;
                 case OptionRow.Display: return options.display ? art.doron : null;
                 case OptionRow.Inverse: return options.inverse ? art.abekobe : null;
                 default: return null;
