@@ -441,6 +441,34 @@ class Importer:
                 self.place(root / "sound" / (key + ".bytes"), lambda target, path=path: copy_sound(path, target))
             (root / "scripts" / (name + ".json")).write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n")
 
+    # The result board's damage box has a window beside the boss's life where the original game
+    # shows the boss; the skin has no picture for it and leaves it black. These are this game's
+    # own: each boss's battle picture, cut to the window (121x70 on the 720p board, kept at twice
+    # that) over a dark ground of its stage's colour. Per stage: the picture, how wide its trimmed
+    # drawing is scaled to, where its middle sits from the window's, and the ground's two colours.
+    BOSS_PORTRAITS = {
+        2: ("boss_ghost_wood", 250, 0, -45, "#1d3a16", "#07120a"),
+        4: ("boss_basilisk", 300, 50, -125, "#3a2f12", "#120d05"),
+        6: ("boss_scylla", 230, 0, -10, "#15264a", "#060a16"),
+        8: ("boss_phoenix", 300, 60, -35, "#4a1f0c", "#160804"),
+        10: ("boss_dragon_king", 330, -10, -50, "#2a0f33", "#0a040e"),
+        11: ("boss_maou_head", 180, 0, 4, "#3a1238", "#100510"),
+    }
+
+    def boss_portraits(self, root, out):
+        width, height = 242, 140
+        made = {}
+        for stage, (key, scaled, dx, dy, top, bottom) in self.BOSS_PORTRAITS.items():
+            name = "boss_portrait_%d" % stage
+            subprocess.run(["magick", "-size", "%dx%d" % (width, height), "gradient:%s-%s" % (top, bottom),
+                "(", str(self.battle / (key + ".png")), "-trim", "+repage", "-resize", "%dx" % scaled, "-background", "none", ")",
+                "-gravity", "center", "-geometry", "%+d%+d" % (dx, dy), "-composite",
+                "(", "-size", "%dx%d" % (width, height), "xc:none", "-fill", "white",
+                "-draw", "roundrectangle 0,0 %d,%d 6,6" % (width - 1, height - 1), ")",
+                "-alpha", "set", "-compose", "DstIn", "-composite", "-depth", "8", "-strip", str(out / (name + ".png"))], check=True)
+            made[name] = {}
+        return made
+
     def battle_assets(self, root):
         for folder, group, prefixes in [
             ("stage", self.stage, ("stage_",)),
@@ -457,6 +485,8 @@ class Importer:
             selected = {name: info for name, info in metadata.items() if name.startswith(prefixes)}
             for name in selected:
                 shutil.copyfile(group / (name + ".png"), out / (name + ".png"))
+            if folder == "result":
+                selected.update(self.boss_portraits(root, out))
             (out / "layout.json").write_text(json.dumps(selected, indent=2) + "\n")
         self.arc_assets(root)
         self.select_assets(root)

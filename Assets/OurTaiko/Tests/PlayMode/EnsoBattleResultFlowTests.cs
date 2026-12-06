@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -208,6 +209,9 @@ namespace OurTaiko.Tests
             Assert.That(result.Ready, Is.True);
             yield return new WaitForSecondsRealtime(.4f);
             Capture("RpgResultBoss.png");
+            // The damage box's window shows the stage's boss.
+            Assert.That(Object.FindObjectsByType<UnityEngine.UI.RawImage>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                .Any(image => image.enabled && image.texture != null && image.texture.name == "boss_portrait_2"), Is.True);
             // オート does not count: the boss still has its point of life.
             Assert.That(PlayerPrefs.GetInt(Key + "hp"), Is.EqualTo(1));
         }

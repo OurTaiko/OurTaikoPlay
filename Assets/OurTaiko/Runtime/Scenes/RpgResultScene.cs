@@ -87,6 +87,8 @@ namespace OurTaiko
         BattlePrizeClaim claim;
         RectTransform wordsRoot;
         const float PrizeFrames = 120;
+        // The middle of the damage box's window for the boss's picture (121x70, drawn from twice that).
+        const float PortraitX = 602.5f, PortraitY = 502;
         static readonly Dictionary<string, string> PrizeKinds = new()
         {
             [BattlePrize.Song] = "ai_reward_song", [BattlePrize.Costume] = "battle_reward_costume", [BattlePrize.Title] = "ai_reward_title",
@@ -513,6 +515,10 @@ namespace OurTaiko
                 return;
             }
             o.Spr("damage_box", 491, 527, fade: fade);
+            // The box's window beside the life bar shows the stage's boss, as the original game
+            // does (boss_portrait_<stage>, this game's own pictures; YataiDON's skin leaves the
+            // window black). A series without one keeps the window as the box draws it.
+            o.Spr("boss_portrait_" + round.Stage, PortraitX, PortraitY, .5f, fade: fade);
             Number("damage_digits", Mathf.FloorToInt(round.Damage * u), 645, 562, 20, fade);
             float max = Mathf.Max(1, round.BossMax);
             float before = round.InitialBossHp / max, now = Blend(round.InitialBossHp, round.BossHp, u) / max;
