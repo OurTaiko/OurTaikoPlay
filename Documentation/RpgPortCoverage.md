@@ -1,6 +1,16 @@
 # YataiDON RPG 移植覆盖核对
 
-核对日期：2026-11-15。对照本机 YataiDON 的 PyTaikoGreen 与 C++ 逻辑；运行端使用 C#、Unity Shader 和导出的 JSON/图片，不执行 Lua。检查对象是当前工作区，尚未提交。
+首次核对：2026-11-15；此后各节标有对齐日期。对照本机 YataiDON 的 PyTaikoGreen 与 C++ 逻辑；运行端使用 C#、Unity Shader 和导出的 JSON/图片，不执行 Lua。
+
+**对照的是绿版皮肤 PyTaikoGreen，不是 Nijiiro。** 演奏バトル在上游只存在于 PyTaikoGreen：上游的 Nijiiro 皮肤在 `Graphics/skin_config.json` 里写着 `disable_enso_battle: true`，也没有对战和剧情的脚本（上游提交 `9fd762a4`「gate enso battle」）。所以这个模式是把绿版的一整套（选曲、演奏叠加、结算、剧情）嵌进我们 Nijiiro 风格的游戏里，「上游 Nijiiro 怎么做」在这里没有答案。
+
+## 有意保留的结构差异
+
+以下不是待办，是定下来的做法（2026-12-05 与仓库所有者确认）：
+
+- **剧情入口**：上游的剧情是对战选曲界面里的覆盖层，只播放待看的剧情。我们从 Entry 的剧情牌进独立场景 `Story.Room`，再进对战选曲 `CourseSelect.RPG`。保留的理由：`Story.Room` 还承担剧情列表（可回看）、进入对战的入口和开头的来源声明（来自 Yonokid/YataiDON、遵循 GPL），覆盖层放不下这些；剧情的内容和演出两种结构下相同。
+- **曲库**：沿用 OurTaiko 的本地／服务器／分类结构，不做上游的「收藏」「推荐」「最近游玩」合集。
+- **演奏选项的 Auto 行**：上游拿掉这一行，我们保留并置灰。
 
 ## 选曲视觉
 
@@ -102,7 +112,7 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 | Boss | 阶段 2、4、6、8、10、11，共 6 个 | 有绘制分支；未逐 Boss 战斗验收 |
 | 子难度 | 基于同一谱面运行时简化 | 有密集音符简化用例和 UI 流程；尚未穷举分歧/特殊音符 |
 | 剧情演出 | JSON 图层播放器、对话、介绍、揭示 | 导入器对部分动态演出作了通用化，不是原脚本逐帧翻译 |
-| 剧情入口 | Story.Room → CourseSelect.RPG | 原版是选曲内部的剧情覆盖层；当前入口存在结构差异 |
+| 剧情入口 | Story.Room → CourseSelect.RPG | 有意保留的结构差异，见文首 |
 | 成长进度 | 本地 PlayerPrefs；本地经验/Boss HP 计算 | 尚未对接原版服务端 battle status/submit 语义 |
 | 奖励 | 普通宝箱/石头及结算展示 | 活动 orb 宝箱、奖励解锁与活动进度尚不完整 |
 
