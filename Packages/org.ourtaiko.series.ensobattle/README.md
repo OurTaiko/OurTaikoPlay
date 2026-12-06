@@ -4,7 +4,7 @@
 
 代码（`Runtime/*.cs`）在游戏的公开仓库里；**内容**（`Runtime/Resources/EnsoBattle/` 整个文件夹：图、声音、烘焙的图样、剧情脚本）是一个单独的私有仓库，作为 git submodule 挂在这个位置：
 
-> 内容仓库：**（待填：私有仓库地址）**
+> 内容仓库：<https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle>（私有，git submodule，地址写在根目录 `.gitmodules`）。普通的克隆和 `git submodule update --init --recursive` 不取它（`.gitmodules` 里它是 `update = none`），所以没有权限的人照常克隆不会出错；有权限时用 `git submodule update --init --checkout Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle` 取，之后更新也用这条命令
 
 ## 没有内容时
 
@@ -68,7 +68,7 @@
 游戏这边与包的路径有关的设置：
 
 - `Assets/OurTaiko/Editor/BattleSceneAssets.cs` 的 `BattleTextureImport`：`Runtime/Resources/EnsoBattle/` 下贴图的导入选项（不压缩、无 mip map）；剧情图片除外，它们由同一文件里的 `StoryPictureImport` 导入成 Sprite，那条规则认的是任何 `Resources/…/story/art/`，不写这个包的路径。这些规则只在导入贴图时起作用，文件夹是空的时候什么也不做，Editor 也不会往这个文件夹里写任何东西。
-- 根目录 `.gitattributes`：`Runtime/Resources/EnsoBattle/sound/*.bytes` 和 `Runtime/Resources/EnsoBattle/story/sound/*.bytes` 走 Git LFS（PNG 按全局的 `*.png` 规则）。
+- 内容仓库不用 Git LFS，图片和声音都是普通的 git 对象；游戏仓库根目录的 `.gitattributes` 管不到 submodule 里面。
 
 ## 来源与许可
 

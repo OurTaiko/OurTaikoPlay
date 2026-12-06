@@ -77,7 +77,7 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 
 名牌的素材 `Tools/nameplate-samples/lumen/set` 不在仓库里。没有它时，要看名牌图的测试会被忽略（Ignored），不算通过；改到名牌时先取线上的那套（`python3 -I Tools/nameplate-samples/lumen/fetch.py Tools/nameplate-samples/lumen/set`，见该目录的 README）。PR 上的 `Test` 工作流会先取这套再跑。
 
-演奏バトル（对战模式的系列 `Packages/org.ourtaiko.series.ensobattle`）的内容是单独的私有仓库，以 submodule 挂在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/`；没有访问权限时这个文件夹是空的，这是受支持的状态（见该包的 `README.md`）：
+演奏バトル（对战模式的系列 `Packages/org.ourtaiko.series.ensobattle`）的内容是单独的私有仓库，以 submodule 挂在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/`；普通的克隆和 `git submodule update --init --recursive` 不取它（`.gitmodules` 里是 `update = none`），有权限的人用 `git submodule update --init --checkout Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle` 取。没有访问权限时这个文件夹是空的，这是受支持的状态（见该包的 `README.md`）：
 
 - 游戏照常构建和运行，只是没有对战模式：Entry 上没有「ストーリー」的牌子，其余牌子依次接上；启动日志里有一行 Info 说这个系列没有装上，没有错误。
 - 要用这个系列的测试报告为忽略（Ignored），原因写着 `The 演奏バトル content is not installed (private submodule)`（`Tests/Shared/EnsoBattleContent.cs` 的 `[RequiresEnsoBattle]` 和 `EnsoBattleContent.Require()`）。EditMode 里是 `EnsoBattleTests` 中用到这个系列的 11 条和 `StoryScriptTests` 检查全部剧情的一条；`OurTaiko.FinishedPlayModeTests` 里是 `AudioLoopTests` 读这个系列音乐的 7 个用例；`OurTaiko.PlayModeTests` 里是 `EnsoBattle*FlowTests`（`EnsoBattleFlowTests` 中检查支援难度的一条除外）、`StoryRevealFlowTests`，以及 `StoryFlowTests` 中用这个系列的两条。只用测试自己的系列（`PocketSeries`、`LittleSeries`）的测试照常运行，忽略的不算通过。
