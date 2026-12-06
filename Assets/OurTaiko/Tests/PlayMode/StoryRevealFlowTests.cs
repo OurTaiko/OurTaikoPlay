@@ -11,6 +11,7 @@ namespace OurTaiko.Tests
     // boss's reveal to the point where the drum's face ends them, and the talks and explanations
     // the rim walks through. Each is the one story due for a guest who has reached them all and
     // watched every other.
+    [RequiresEnsoBattle]
     public sealed class StoryRevealFlowTests
     {
         KeptProgress kept;

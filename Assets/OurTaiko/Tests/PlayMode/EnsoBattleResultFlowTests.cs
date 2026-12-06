@@ -6,6 +6,7 @@ using UnityEngine.TestTools;
 namespace OurTaiko.Tests
 {
     // The battle's result board shows what the song earned: levels, a new special move, a beaten boss.
+    [RequiresEnsoBattle]
     public sealed class EnsoBattleResultFlowTests
     {
         // The guest P1's progress in the series being played.

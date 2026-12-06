@@ -30,7 +30,7 @@ namespace OurTaiko.Tests
             Assert.That(entry.Flow.JoinedAt.HasValue, Is.True);
             yield return new WaitForSecondsRealtime(2);
             int count = entry.Board.Boards.Count;
-            Assert.That(count, Is.EqualTo(7));
+            Assert.That(count, Is.EqualTo(Battle.BattleSeriesCatalog.Any ? 7 : 6), "ストーリー only with a battle series.");
             float? openY = null;
             for (int selected = 0; selected < count; selected++)
             {

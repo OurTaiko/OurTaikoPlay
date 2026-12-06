@@ -13,6 +13,7 @@ namespace OurTaiko.Tests
 {
     // A signed-in player's 演奏バトル progress is kept by the site as well: the two are brought
     // together when the mode opens, whichever device was played on last. Each series' is its own.
+    [RequiresEnsoBattle]
     public sealed class EnsoBattleSaveFlowTests
     {
         static readonly string[] Saved =

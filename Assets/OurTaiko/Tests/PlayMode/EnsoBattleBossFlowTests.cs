@@ -8,6 +8,7 @@ using UnityEngine.UI;
 namespace OurTaiko.Tests
 {
     // Each boss throws its own things across the lane, one set in normal time and another in GOGO time.
+    [RequiresEnsoBattle]
     public sealed class EnsoBattleBossFlowTests
     {
         // The guest P1's progress in the series being played.

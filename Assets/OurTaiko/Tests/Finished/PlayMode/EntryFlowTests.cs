@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
+using OurTaiko.Battle;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -73,6 +75,65 @@ namespace OurTaiko.Tests
             while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.SongSelectScene);
             // Song select follows Entry directly.
             Assert.That(SceneSwitcher.LastScene, Is.EqualTo(SceneSwitcher.EntryScene));
+        }
+
+        // Without a battle series (its content not installed) the game has no battle mode: Entry has
+        // no ストーリー board, and the boards after it close up as if it had never been there. Each
+        // board in turn opens at the same place in the centre with the next one in the slot below,
+        // ゲーム設定 is last and opens the settings, and the story room cannot be switched to.
+        [UnityTest]
+        public IEnumerator WithNoBattleSeriesTheStoryBoardIsLeftOut()
+        {
+            var before = BattleSeriesCatalog.All.ToList();
+            foreach (var series in before) BattleSeriesCatalog.Unregister(series);
+            try
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
+                yield return null;
+                var entry = Object.FindAnyObjectByType<EntryScene>();
+                Assert.That(entry.Modes.Select(m => m.Title), Is.EqualTo(new[] { "enso", "dan", "practice", "ghost", "multi", "settings" }
+                    .Select(m => L10n.Get("Menu", "entry." + m + ".title"))));
+                var story = entry.view.boards.Single(board => board.scene == SceneSwitcher.StoryRoomScene);
+                Assert.That(entry.Board.Boards.Select(board => board.View), Has.None.SameAs(story));
+                var refused = SceneSwitcher.Instance.SwitchSceneAsync(SceneSwitcher.StoryRoomScene);
+                Assert.That(refused.IsFaulted, Is.True, "No way into the story room");
+                Assert.That(refused.Exception.InnerException, Is.TypeOf<System.InvalidOperationException>());
+                Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False);
+
+                yield return new WaitForSecondsRealtime(0.3f);
+                entry.Don();
+                yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3);
+                yield return new WaitForSecondsRealtime(1f);
+                Vector2? openAt = null;
+                for (int selected = 0; selected < entry.Modes.Length; selected++)
+                {
+                    if (selected > 0) entry.Ka(1);
+                    yield return new WaitForSecondsRealtime(0.7f);
+                    Assert.That(entry.Flow.SelectedMode, Is.EqualTo(selected));
+                    var open = entry.Board.Boards[selected];
+                    Assert.That(open.Openness, Is.EqualTo(1).Within(1e-3), open.Mode.Title);
+                    openAt ??= open.Root.anchoredPosition;
+                    Assert.That(Vector2.Distance(open.Root.anchoredPosition, openAt.Value), Is.LessThan(0.5f), "Each opens where the first did: " + open.Mode.Title);
+                    if (selected + 1 < entry.Modes.Length)
+                        Assert.That(entry.Board.Boards[selected + 1].Position, Is.EqualTo(new Vector2(50, 305)), "The next board one slot below");
+                    Assert.That(story.root.gameObject.activeSelf, Is.False, "ストーリー is never shown");
+                }
+                Assert.That(entry.Modes[entry.Flow.SelectedMode].Scene, Is.EqualTo(SceneSwitcher.SettingScene));
+                entry.Ka(1);
+                Assert.That(entry.Flow.SelectedMode, Is.EqualTo(entry.Modes.Length - 1), "Nothing past ゲーム設定");
+                TestCapture.Capture("EntryWithoutStory.png");
+
+                // The saved ゲーム設定 board's tap picks it in its new place.
+                entry.view.boards.Single(board => board.scene == SceneSwitcher.SettingScene).hitRelay.Clicked();
+                Assert.That(SettingsOverlay.IsOpen, Is.True);
+                SettingsOverlay.Instance.Close();
+            }
+            finally
+            {
+                foreach (var series in before) BattleSeriesCatalog.Register(series);
+            }
         }
 
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)

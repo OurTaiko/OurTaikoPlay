@@ -306,7 +306,7 @@ namespace OurTaiko.Tests
         // A guest with no site has the game's own series' stories: those it has reached, played
         // from the series' resources. With one series there is nothing to choose: its stories are
         // listed behind the card, and the list has no way to another series.
-        [UnityTest]
+        [UnityTest, RequiresEnsoBattle]
         public IEnumerator AGuestOfflineHasTheSeriesStoriesAndOneSeriesIsNeverChosen()
         {
             Assert.That(BattleSeriesCatalog.All, Has.Count.EqualTo(1));
@@ -369,7 +369,7 @@ namespace OurTaiko.Tests
         // With two, the player picks one after the card; only then are its stories listed, and they
         // are its own: each series has its stories, and what was watched in one is its progress
         // alone. The choice is kept for the next time and can be changed from the list.
-        [UnityTest]
+        [UnityTest, RequiresEnsoBattle]
         public IEnumerator WithTwoSeriesThePlayerChoosesOneAndEachHasItsOwnStories()
         {
             yield return Offline();

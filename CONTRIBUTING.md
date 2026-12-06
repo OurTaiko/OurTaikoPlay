@@ -77,6 +77,12 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 
 名牌的素材 `Tools/nameplate-samples/lumen/set` 不在仓库里。没有它时，要看名牌图的测试会被忽略（Ignored），不算通过；改到名牌时先取线上的那套（`python3 -I Tools/nameplate-samples/lumen/fetch.py Tools/nameplate-samples/lumen/set`，见该目录的 README）。PR 上的 `Test` 工作流会先取这套再跑。
 
+演奏バトル（对战模式的系列 `Packages/org.ourtaiko.series.ensobattle`）的内容是单独的私有仓库，以 submodule 挂在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/`；没有访问权限时这个文件夹是空的，这是受支持的状态（见该包的 `README.md`）：
+
+- 游戏照常构建和运行，只是没有对战模式：Entry 上没有「ストーリー」的牌子，其余牌子依次接上；启动日志里有一行 Info 说这个系列没有装上，没有错误。
+- 要用这个系列的测试报告为忽略（Ignored），原因写着 `The 演奏バトル content is not installed (private submodule)`（`Tests/Shared/EnsoBattleContent.cs` 的 `[RequiresEnsoBattle]` 和 `EnsoBattleContent.Require()`）。EditMode 里是 `EnsoBattleTests` 中用到这个系列的 11 条和 `StoryScriptTests` 检查全部剧情的一条；`OurTaiko.FinishedPlayModeTests` 里是 `AudioLoopTests` 读这个系列音乐的 7 个用例；`OurTaiko.PlayModeTests` 里是 `EnsoBattle*FlowTests`（`EnsoBattleFlowTests` 中检查支援难度的一条除外）、`StoryRevealFlowTests`，以及 `StoryFlowTests` 中用这个系列的两条。只用测试自己的系列（`PocketSeries`、`LittleSeries`）的测试照常运行，忽略的不算通过。
+- 改到对战、剧情或系列的代码时，没有内容就测不到这个系列本身；在 PR 里写明，由有权限的人补跑。
+
 两个必过套件在本机（Apple Silicon，batchmode）的规模：`OurTaiko.FinishedTests` 约 1000 条、1.5 分钟，`OurTaiko.FinishedPlayModeTests` 约 240 条、20 分钟。
 
 新测试直接写进 `Finished/`。EditMode 没有「未完成」的程序集；PlayMode 的 `OurTaiko.PlayModeTests` 只留下面这些，每个类开头写着原因，原因消除后搬进 `Finished/PlayMode`（连同 `.meta`）：

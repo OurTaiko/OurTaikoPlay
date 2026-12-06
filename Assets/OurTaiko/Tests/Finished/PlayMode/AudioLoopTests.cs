@@ -12,14 +12,16 @@ namespace OurTaiko.Tests
     // a looping play goes round that part, never back through the lead-in.
     public sealed class AudioLoopTests
     {
-        const string Audio = "Assets/OurTaiko/Audio/", Stories = "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/story/sound/";
+        // The series' music is in the game only with its content (EnsoBattleContent).
+        const string Audio = "Assets/OurTaiko/Audio/", Series = "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/",
+            Stories = Series + "story/sound/";
 
         static readonly object[] Tagged =
         {
             new object[] { Audio + "entry/bgm.ogg", 177332, 826860 },
             new object[] { Audio + "song_select/bgm.ogg", 135888, 182480 },
             new object[] { Audio + "result/bgm.ogg", 197627, 1344000 },
-            new object[] { "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/result_sound/battle_bgm.bytes", 214556, 715107 },
+            new object[] { Series + "result_sound/battle_bgm.bytes", 214556, 715107 },
             new object[] { Stories + "bgm.bytes", 121122, 705621 },
             new object[] { Stories + "bgm_info2.bytes", 88188, 705585 },
             new object[] { Stories + "bgm_info3.bytes", 111982, 445640 },
@@ -40,6 +42,7 @@ namespace OurTaiko.Tests
         [TestCaseSource(nameof(Tagged))]
         public void TheNamedPartMeetsItself(string path, int start, int length)
         {
+            if (path.StartsWith(Series, StringComparison.Ordinal)) EnsoBattleContent.Require();
             var engine = Engine();
             using (var sample = new NativeAudioSample(File.ReadAllBytes(path), engine, false))
             {

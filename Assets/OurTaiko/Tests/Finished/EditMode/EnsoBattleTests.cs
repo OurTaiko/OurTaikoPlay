@@ -12,7 +12,7 @@ namespace OurTaiko.Tests
         // The ids of the series' own stories.
         static string[] Stories => StoryService.Catalog(Enso).Select(story => story.Id).ToArray();
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void SkillChargesOnNotesAndLandsOnTheSongClock()
         {
             var round = new BattleRound(1, 1, 0, 0, 0, new System.Random(42));
@@ -32,7 +32,7 @@ namespace OurTaiko.Tests
             Assert.That(round.SkillFill, Is.Zero);
         }
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void SetSlotsTakeTurnsAndARandomSlotDrawsFromWhatIsUnlocked()
         {
             Assert.That(BattleMoves.SlotItems(Enso, 1, false), Is.EqualTo(new[] { 0, 10, 11 }));
@@ -49,7 +49,7 @@ namespace OurTaiko.Tests
             Assert.That(drawn, Is.EquivalentTo(new[] { 0, 1, 2, 3 }));
         }
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void ARoundFiresTheSlotsInTurnAndNoneWithoutASetSlot()
         {
             var round = new BattleRound(1, 1, 0, 0, 0, new System.Random(1), new[] { 2, 8, BattleMoves.None }, 9);
@@ -80,7 +80,7 @@ namespace OurTaiko.Tests
         static void Save(string player, string key, int value, BattleSeries series = null) =>
             UnityEngine.PlayerPrefs.SetInt(BattleProgress.Prefix(series ?? Enso, player) + key, value);
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void WhiteChestsDropOnlyDuringTheEventAndTheirOrbsPayForItsRewards()
         {
             const string player = "EnsoBattleTests.Orbs";
@@ -121,7 +121,7 @@ namespace OurTaiko.Tests
             finally { Forget(player); }
         }
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void TheExStageOpensOnlyWithTheEventsSecondReward()
         {
             const string player = "EnsoBattleTests.Ex";
@@ -164,7 +164,7 @@ namespace OurTaiko.Tests
             finally { Forget(player); }
         }
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void StonesFromChestsUnlockTheNextMoves()
         {
             const string player = "EnsoBattleTests.Unlock";
@@ -197,7 +197,7 @@ namespace OurTaiko.Tests
             finally { Forget(); }
         }
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void BossTakesDamageWithoutSpawningAnEnemy()
         {
             var round = new BattleRound(2, 13, 3, 10, 100, new System.Random(0));
@@ -212,7 +212,7 @@ namespace OurTaiko.Tests
 
         // Which series a player plays is theirs to choose, kept on this device; while they have
         // chosen none, or theirs is gone, they play the first.
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void EachPlayerPlaysTheSeriesTheyChose()
         {
             var series = new LittleSeries();
@@ -250,25 +250,106 @@ namespace OurTaiko.Tests
             Assert.That(BattleSeriesCatalog.All, Is.EqualTo(new[] { Enso }));
         }
 
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void ASeriesIsShownByItsNameInTheInterfaceLanguage()
         {
             Assert.That((Enso.Name("ja"), Enso.Name("en"), Enso.Name("zh")), Is.EqualTo(("演奏バトル", "Enso Battle", "演奏对战")));
             Assert.That(Enso.Name("fr"), Is.EqualTo("Enso Battle"), "A language it has no name in: English");
             Assert.That(Enso.Card, Is.Not.Null);
+        }
+
+        [Test]
+        public void ASeriesWithoutNamesOrPictureIsShownByItsId()
+        {
             var nameless = new LittleSeries();
             Assert.That(nameless.Name("ja"), Is.EqualTo("little"), "Without names: its id");
             Assert.That(nameless.Card, Is.Null, "Without a picture: none");
         }
 
+        // With no series in the game (its content not installed) there is no current series and no
+        // battle mode: its scenes are not offered and cannot be switched to; the other scenes are as
+        // always. Progress and rounds exist only within a series and refuse to be made without one.
+        [Test]
+        public void WithNoSeriesThereIsNoneCurrentAndNoBattleMode()
+        {
+            var before = BattleSeriesCatalog.All.ToList();
+            foreach (var series in before) BattleSeriesCatalog.Unregister(series);
+            try
+            {
+                Assert.That(BattleSeriesCatalog.Any, Is.False);
+                Assert.That(BattleSeriesCatalog.All, Is.Empty);
+                Assert.That(BattleSeriesCatalog.Current, Is.Null);
+                Assert.That(BattleSeriesCatalog.CurrentFor("EnsoBattleTests.None"), Is.Null);
+                foreach (string scene in new[] { SceneSwitcher.StoryRoomScene, SceneSwitcher.RpgSelectScene, SceneSwitcher.RpgPlayScene, SceneSwitcher.RpgResultScene })
+                    Assert.That(SceneSwitcher.Offers(scene), Is.False, scene);
+                foreach (string scene in new[] { SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.DanSelectScene, SceneSwitcher.MultiRoomScene })
+                    Assert.That(SceneSwitcher.Offers(scene), Is.True, scene);
+                Assert.Throws<System.InvalidOperationException>(() => new BattleProgress("EnsoBattleTests.None"));
+                Assert.Throws<System.InvalidOperationException>(() => new BattleRound(1, 1, 0, 0, 0));
+
+                var little = new LittleSeries();
+                BattleSeriesCatalog.Register(little);
+                Assert.That(BattleSeriesCatalog.Any, Is.True);
+                Assert.That(BattleSeriesCatalog.CurrentFor("EnsoBattleTests.None"), Is.SameAs(little), "Any series brings the mode back");
+                Assert.That(SceneSwitcher.Offers(SceneSwitcher.StoryRoomScene), Is.True);
+                BattleSeriesCatalog.Unregister(little);
+            }
+            finally
+            {
+                foreach (var series in before) BattleSeriesCatalog.Register(series);
+            }
+        }
+
+        // A series whose content is kept apart registers only with that content installed, of the
+        // version its code names (the manifest content.json: the tests' own is ContentBattle's, at
+        // version 2). Missing content is normal and no error; another version is, and keeps it out.
+        [Test]
+        public void ASeriesIsInTheGameOnlyWithItsContentOfTheVersionItsCodeNames()
+        {
+            var missing = new LittleSeries("content_battle", "Nowhere/");
+            var series = new LittleSeries("content_battle", "ContentBattle/");
+            var stranger = new LittleSeries("stranger", "ContentBattle/");
+            try
+            {
+                Assert.That(BattleSeriesContent.Check(missing, 2, out _), Is.EqualTo(BattleSeriesContent.State.Missing));
+                Assert.That(BattleSeriesCatalog.RegisterWithContent(missing, 2), Is.False);
+                Assert.That(BattleSeriesCatalog.Get("content_battle"), Is.Null, "Not installed: not in the game, and no error");
+
+                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error,
+                    new System.Text.RegularExpressions.Regex("content_battle is left out: its code was written for content version 1, but ContentBattle/content.json says series \"content_battle\" version 2"));
+                Assert.That(BattleSeriesCatalog.RegisterWithContent(series, 1), Is.False);
+                Assert.That(BattleSeriesCatalog.Get("content_battle"), Is.Null, "Another version: not in the game");
+
+                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("stranger is left out"));
+                Assert.That(BattleSeriesCatalog.RegisterWithContent(stranger, 2), Is.False, "Content of another series");
+                Assert.That(BattleSeriesCatalog.Get("stranger"), Is.Null);
+
+                Assert.That(BattleSeriesCatalog.RegisterWithContent(series, 2), Is.True);
+                Assert.That(BattleSeriesCatalog.Get("content_battle"), Is.SameAs(series), "Its version: in the game");
+            }
+            finally
+            {
+                BattleSeriesCatalog.Unregister(series);
+                BattleSeriesCatalog.Unregister(stranger);
+            }
+        }
+
         // A series of three stages, the second a boss's, with two moves and no event. Its boss (in the
         // fight and in its reveal), cut-in, partner and story player are its own and draw nothing:
-        // they note what the engine asks of them. It has no pictures of its own and borrows the first
-        // series'.
+        // they note what the engine asks of them. It has no pictures of its own: it keeps Pocket's
+        // resources (the tests' Tests/Fixtures/Editor/Resources/PocketBattle), three stories and the
+        // pictures they show, so it needs no series' content to be installed.
         sealed class LittleSeries : BattleSeries
         {
-            public override string Id => "little";
-            public override string ResourceRoot => "EnsoBattle/";
+            readonly string id, root;
+            public LittleSeries(string id = "little", string root = "PocketBattle/")
+            {
+                this.id = id;
+                this.root = root;
+                Players["lantern"] = Lantern;
+            }
+            public override string Id => id;
+            public override string ResourceRoot => root;
             public override int LastStage => 3;
             public override bool IsBoss(int stage) => stage == 2;
             public override int StageBond(int stage) => new[] { 1, 3, 5 }[stage - 1];
@@ -317,7 +398,6 @@ namespace OurTaiko.Tests
             // give it the kind of another.
             public readonly Dictionary<string, StoryRevealFactory> Players = new();
             public override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => Players;
-            public LittleSeries() => Players["lantern"] = Lantern;
             public StoryReveal Lantern(UnityEngine.RectTransform parent, StoryPack pack, string language, BattleSeries series)
             {
                 Asked.Add("lantern " + pack.Script.Id + " " + (series == this));
@@ -452,7 +532,9 @@ namespace OurTaiko.Tests
             Assert.That(clamped.OrbChests, Is.Zero);
 
             const string player = "EnsoBattleTests.Series";
+            var other = new LittleSeries("other");
             Forget(player, series);
+            Forget(player, other);
             try
             {
                 var progress = new BattleProgress(player, series);
@@ -488,14 +570,14 @@ namespace OurTaiko.Tests
                 Assert.That(progress.MoveCost, Is.EqualTo(-1), "Both moves are unlocked");
                 Assert.That(BattleMoves.SlotItems(series, progress.Moves, false), Is.EqualTo(new[] { 1, 0, BattleMoves.Random, BattleMoves.None }));
                 Assert.That(new BattleProgress(player, series).Stage, Is.EqualTo(3), "Kept");
-                Assert.That(new BattleProgress(player, Enso).Stage, Is.EqualTo(1), "Another series' progress is its own");
+                Assert.That(new BattleProgress(player, other).Stage, Is.EqualTo(1), "Another series' progress is its own");
             }
-            finally { Forget(player, series); }
+            finally { Forget(player, series); Forget(player, other); }
         }
 
         // Every imported story has its pages, pictures and sounds, from the series' own (which
         // StoryScriptTests checks are there).
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void EveryImportedStoryHasPagesPicturesAndAudio()
         {
             var ids = Stories;
@@ -517,7 +599,7 @@ namespace OurTaiko.Tests
 
         // The stories this series opens and their order, as the engine worked them out before the
         // series said them itself (recorded from that code): moving them must change nothing.
-        [Test]
+        [Test, RequiresEnsoBattle]
         public void TheSeriesOpensItsStoriesAndOrdersThemAsItAlwaysHas()
         {
             var ids = Stories;
@@ -594,7 +676,7 @@ namespace OurTaiko.Tests
                 var last = Listed(new BattleProgress(player, series));
                 Assert.That(last.Stories.Select(story => story.Id), Is.EqualTo(new[] { "dusk", "dawn" }));
                 Assert.That(last.Due, Is.EqualTo(new[] { "dawn" }), "What was seen is not due");
-                // It keeps the first series' resources, stories and all, and opens none of them.
+                // It keeps Pocket's resources, stories and all, and opens none of them.
                 Assert.That(StoryService.Catalog(series), Is.Not.Empty);
                 Assert.That(StoryService.List(new BattleProgress(player, series)).Stories, Is.Empty, "Another series' stories mean nothing here");
             }

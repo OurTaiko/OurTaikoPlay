@@ -95,6 +95,22 @@ namespace OurTaiko.Editor
         }
     }
 
+    // A series' content checked out or removed while the Editor is open takes the series in or out
+    // of the game at once, without waiting for the next domain reload; so does content imported
+    // only after the reload that registered its series, as on a project's first import
+    // (BattleSeriesCatalog.CheckContent).
+    sealed class BattleSeriesContentImport : AssetPostprocessor
+    {
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom, bool didDomainReload)
+        {
+            if (didDomainReload || imported.Concat(deleted).Concat(moved).Concat(movedFrom).Any(IsManifest))
+                Battle.BattleSeriesCatalog.CheckContent();
+        }
+
+        static bool IsManifest(string assetPath)
+            => Regex.IsMatch(assetPath.Replace('\\', '/'), @"/Resources/(?:[^/]+/)*" + Battle.BattleSeriesContent.Manifest + @"\.json\z");
+    }
+
     // A series' story pictures (<its ResourceRoot>story/art, StoryPack) are sprites as the story
     // players draw them: one sprite per file, no mip maps, the file's own pixels. The rule knows no
     // series: it takes the folder wherever a series keeps its resources.

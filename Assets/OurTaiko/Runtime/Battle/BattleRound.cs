@@ -54,11 +54,12 @@ namespace OurTaiko.Battle
 
         // slots: the player's three move slots (null: the series' first move alone); moves and
         // eventMove: what is unlocked, for a Random slot to draw from; orbs: white chests can drop;
-        // series: BattleSeriesCatalog.Current when null.
+        // series: BattleSeriesCatalog.Current when null; without a series in the game this throws.
         public BattleRound(int stage, int bond, int difficulty, int bossHp, int bossMax, System.Random random = null,
             IReadOnlyList<int> slots = null, int moves = 1, bool eventMove = false, bool orbs = false, BattleSeries series = null)
         {
-            Series = series ?? BattleSeriesCatalog.Current;
+            Series = series ?? BattleSeriesCatalog.Current
+                ?? throw new InvalidOperationException("No battle series is installed: there is no battle to fight");
             this.orbs = orbs;
             Stage = Math.Clamp(stage, 1, Series.StageCount); Bond = Math.Clamp(bond, 1, Series.MostBond);
             this.slots = slots ?? new[] { Series.StartMove, BattleMoves.None, BattleMoves.None };

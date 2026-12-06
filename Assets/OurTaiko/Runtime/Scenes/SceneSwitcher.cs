@@ -398,6 +398,8 @@ namespace OurTaiko
             if (preparation == null) return Task.FromException(new ArgumentNullException(nameof(preparation)));
             if (string.IsNullOrWhiteSpace(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName))
                 return Task.FromException(new ArgumentException("Scene is not enabled in Build Settings: " + sceneName, nameof(sceneName)));
+            if (!Offers(sceneName))
+                return Task.FromException(new InvalidOperationException("No battle series is installed, so there is no " + sceneName));
             IsSwitching = true;
             var completion = new TaskCompletionSource<bool>();
             switchTask = completion.Task;

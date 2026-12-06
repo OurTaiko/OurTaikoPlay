@@ -12,12 +12,18 @@ namespace OurTaiko.Battle
     [Preserve]
     internal sealed class EnsoBattleSeries : BattleSeries
     {
+        // The version of the content (Resources/EnsoBattle, a private repository of its own: see the
+        // package's README) this code is written for; content.json there must say the same. Raise
+        // both together when a change needs code and content to move as one.
+        public const int ContentVersion = 1;
+
+        // In the game only while its content is installed (BattleSeriesContent).
         [Preserve]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
 #endif
-        static void Register() => BattleSeriesCatalog.Register(new EnsoBattleSeries());
+        static void Register() => BattleSeriesCatalog.RegisterWithContent(new EnsoBattleSeries(), ContentVersion);
 
         public override string Id => "enso_battle";
         public override string ResourceRoot => "EnsoBattle/";

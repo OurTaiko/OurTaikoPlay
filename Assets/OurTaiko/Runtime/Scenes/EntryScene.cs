@@ -136,11 +136,14 @@ namespace OurTaiko
         }
 
         // The boards (box_manager.cpp's order: 演奏ゲーム first, ゲーム設定 last), their texts and the
-        // touch areas are saved in the scene; here they only get their clips and callbacks.
+        // touch areas are saved in the scene; here they only get their clips and callbacks. A board
+        // whose mode the game does not have is left out, and the others close up behind it: ストーリー
+        // without a battle series, whose content is not installed (SceneSwitcher.Offers).
         void Bind()
         {
             backdrop = new EntryBackground(view, Clip(backgroundTimeline));
-            Board = new EntryModeList(view, Clip(modeBoardTimeline), Clip(cursorGlowTimeline), Clip(modeListTimeline));
+            var shown = view.boards.Where(board => SceneSwitcher.Offers(board.scene)).ToArray();
+            Board = new EntryModeList(view, shown, Clip(modeBoardTimeline), Clip(cursorGlowTimeline), Clip(modeListTimeline));
             Modes = new EntryMode[Board.Boards.Count];
             for (int i = 0; i < Modes.Length; i++) Modes[i] = Board.Boards[i].Mode;
             Credit = new EntryCredit(view, Clip(creditRowTimeline), Clip(creditFadeTimeline));
@@ -159,10 +162,10 @@ namespace OurTaiko
             view.touchRelay.Clicked = TapBackground;
             view.touchSwipe.Swiped = SwipeBoards;
             view.boardSwipe.Swiped = SwipeBoards;
-            for (int i = 0; i < view.boards.Length; i++)
+            for (int i = 0; i < Modes.Length; i++)
             {
                 int index = i;
-                view.boards[i].hitRelay.Clicked = () => TapBoard(index);
+                Board.Boards[i].View.hitRelay.Clicked = () => TapBoard(index);
             }
         }
 
@@ -211,7 +214,7 @@ namespace OurTaiko
             if (Flow.IsFinished(now) && !HasLeft)
             {
                 HasLeft = true;
-                switcher.PracticeMode = view.boards[Flow.SelectedMode].practice;
+                switcher.PracticeMode = Modes[Flow.SelectedMode].Practice;
                 if (TwoJoined) switcher.SetSeats(Side.P1, Side.P2);
                 else switcher.SetSeats(Lone2P ? Side.P2 : Side.P1);
                 string scene = Modes[Flow.SelectedMode].Scene;
@@ -318,7 +321,7 @@ namespace OurTaiko
         // 段位道場, 練習モード, ゴーストバトル (one player against a recording), マルチ演奏 (one
         // player of this game in an online room) and ストーリー (one account's stories) take one player.
         public bool IsSinglePlayerOnly(int mode) => Modes[mode].Scene == SceneSwitcher.DanSelectScene || Modes[mode].Scene == SceneSwitcher.GhostSelectScene
-            || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene || view.boards[mode].practice;
+            || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene || Modes[mode].Practice;
 
         static void Grey(EntryView.BoardView board, bool grey)
         {
@@ -348,8 +351,8 @@ namespace OurTaiko
             if (modeReady)
                 Board.Show(now, now - modeShownAt, Flow.SelectedMode, Flow.BoardFade(now), Flow.SelectedAt.HasValue ? now - Flow.SelectedAt.Value : -1);
             // With 2P in, the single-player boards stay greyed and cannot be picked.
-            for (int i = 0; i < view.boards.Length; i++)
-                if (IsSinglePlayerOnly(i)) Grey(view.boards[i], TwoJoined);
+            for (int i = 0; i < Modes.Length; i++)
+                if (IsSinglePlayerOnly(i)) Grey(Board.Boards[i].View, TwoJoined);
 
             if (Flow.State == EntryFlow.Phase.SelectSide) Credit.ShowWaiting(now - Flow.StartedAt, now - Flow.StartedAt);
             else if (!creditGone) creditGone = !Credit.ShowDecided(now - Flow.JoinedAt.Value, 0);

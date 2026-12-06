@@ -28,7 +28,7 @@ namespace OurTaiko.Tests
                 Is.EqualTo(supported.Notes.Count));
         }
 
-        [UnityTest]
+        [UnityTest, RequiresEnsoBattle]
         public IEnumerator SongSelectLoadsBattleAndFinishesWithItsOwnBoard()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
@@ -176,7 +176,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        [UnityTest]
+        [UnityTest, RequiresEnsoBattle]
         public IEnumerator ImportedChatRendersItsOwnRouteAndDialogue()
         {
             var series = OurTaiko.Battle.BattleSeriesCatalog.Current;

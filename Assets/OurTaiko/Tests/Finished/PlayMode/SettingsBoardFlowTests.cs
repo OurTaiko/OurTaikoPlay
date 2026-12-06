@@ -32,11 +32,13 @@ namespace OurTaiko.Tests
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
                 yield return null;
                 var entry = Object.FindAnyObjectByType<EntryScene>();
-                Assert.That(entry.Modes.Length, Is.EqualTo(7));
+                // ストーリー is there only with a battle series (its content installed); ゲーム設定 is last either way.
+                bool story = Battle.BattleSeriesCatalog.Any;
+                Assert.That(entry.Modes.Length, Is.EqualTo(story ? 7 : 6));
                 Assert.That(entry.Modes[3].Title, Is.EqualTo(L10n.Get("Menu", "entry.ghost.title")));
                 Assert.That(entry.Modes[4].Title, Is.EqualTo(L10n.Get("Menu", "entry.multi.title")));
-                Assert.That(entry.Modes[5].Title, Is.EqualTo(L10n.Get("Menu", "entry.story.title")));
-                Assert.That(entry.Modes[6].Title, Is.EqualTo(L10n.Get("Menu", "entry.settings.title")));
+                if (story) Assert.That(entry.Modes[5].Title, Is.EqualTo(L10n.Get("Menu", "entry.story.title")));
+                Assert.That(entry.Modes[^1].Title, Is.EqualTo(L10n.Get("Menu", "entry.settings.title")));
                 yield return new WaitForSecondsRealtime(0.2f);
                 entry.Don();
                 yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3);

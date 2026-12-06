@@ -14,6 +14,7 @@ namespace OurTaiko.Tests
     // What a boss gives a signed-in player who beats it for the first time comes from the site: the
     // save goes there when the song ends, the site's rule gives the prize, and the result board
     // shows it in its own window; one that comes too late is shown as any other reward.
+    [RequiresEnsoBattle]
     public sealed class EnsoBattlePrizeFlowTests
     {
         static readonly string[] Saved =

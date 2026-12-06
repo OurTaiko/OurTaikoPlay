@@ -13,6 +13,11 @@ import sys
 import tempfile
 
 LOOP_POINTS = Path(__file__).resolve().parent.parent / "Tools/audio-loop/loop_points.py"
+# The content's manifest (content.json, BattleSeriesContent): the series it is and the version of the
+# content. The series' code (EnsoBattleSeries.ContentVersion) names the version it was written for and
+# leaves the series out of the game on any other: raise both together.
+SERIES = "enso_battle"
+CONTENT_VERSION = 1
 
 
 def copy_sound(source, target):
@@ -551,8 +556,10 @@ def main():
     parser.add_argument("skin", type=Path)
     args = parser.parse_args()
     importer = Importer(args.skin)
-    importer.run(Path("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/story"))
-    importer.battle_assets(Path("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle"))
+    root = Path("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle")
+    importer.run(root / "story")
+    importer.battle_assets(root)
+    (root / "content.json").write_text(json.dumps({"series": SERIES, "version": CONTENT_VERSION}) + "\n")
 
 
 if __name__ == "__main__":

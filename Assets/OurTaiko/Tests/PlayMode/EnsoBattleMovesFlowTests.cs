@@ -8,6 +8,7 @@ using UnityEngine.UI;
 namespace OurTaiko.Tests
 {
     // Each special move set in the first slot fires in a real battle and draws its own effect.
+    [RequiresEnsoBattle]
     public sealed class EnsoBattleMovesFlowTests
     {
         // The guest P1's progress in the series being played.

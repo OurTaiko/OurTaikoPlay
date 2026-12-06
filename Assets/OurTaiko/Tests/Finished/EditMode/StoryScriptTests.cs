@@ -68,8 +68,8 @@ namespace OurTaiko.Tests
 
         // Every series' stories can be played: each script reads, says its own id, and names only
         // pictures and sounds the series keeps; and every picture and sound the series keeps for its
-        // stories is one a script names.
-        [Test]
+        // stories is one a script names. The 54 are 演奏バトル's.
+        [Test, RequiresEnsoBattle]
         public void EveryStoryOfEverySeriesNamesOnlyPicturesAndSoundsItsSeriesHas()
         {
             int stories = 0;

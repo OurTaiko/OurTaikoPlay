@@ -64,10 +64,12 @@ namespace OurTaiko.Battle
         public int NextExperience => Bond >= Series.MostBond ? 0 : Series.NextExperience(Bond);
         public int BossMax => Series.IsBoss(Stage) ? Series.BossLife(Stage) : 0;
 
-        // series: the one `player` plays (BattleSeriesCatalog.CurrentFor) when null.
+        // series: the one `player` plays (BattleSeriesCatalog.CurrentFor) when null. There is no
+        // progress outside a series: without one in the game this throws.
         public BattleProgress(string player, BattleSeries series = null)
         {
-            Series = series ?? BattleSeriesCatalog.CurrentFor(player);
+            Series = series ?? BattleSeriesCatalog.CurrentFor(player)
+                ?? throw new InvalidOperationException("No battle series is installed: there is no progress to keep");
             prefix = Prefix(Series, player);
             Stage = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "stage", 1), 1, Series.StageCount);
             Bond = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "bond", 1), 1, Series.MostBond);
