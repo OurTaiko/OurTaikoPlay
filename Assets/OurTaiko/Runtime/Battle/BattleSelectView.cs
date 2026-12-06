@@ -81,7 +81,7 @@ namespace OurTaiko.Battle
             info.Begin();
             info.Put(art, "stage_box" + (boss ? "_boss" : ""), 640, 653);
             info.Put(art, "stage_thumb", 732, 652, frame: progress.Stage - 1);
-            if (progress.Stage == 11) info.Put(art, "stage_ex", 531, 658);
+            if (progress.Stage == progress.Series.ExStage) info.Put(art, "stage_ex", 531, 658);
             else info.Number(art, "stage_digits", progress.Stage, progress.Stage < 10 ? 532 : 541, 658, 19);
             if (boss)
             {

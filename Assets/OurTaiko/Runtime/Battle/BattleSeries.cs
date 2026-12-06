@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+
+namespace OurTaiko.Battle
+{
+    // What a series of 演奏バトル is to the engine: its campaign, its figures, its moves and the
+    // names its pictures go by. The rules that use them (damage, chests, levelling, what a win
+    // opens, the save) are the engine's; a series only says what it has, so that the engine never
+    // names a series' stage, move or boss.
+    public abstract class BattleSeries
+    {
+        // Stable: it will name the series in saves and packages.
+        public abstract string Id { get; }
+
+        // The campaign runs from stage 1 to LastStage; an EX stage, if the series has one, comes
+        // after it and opens only as its event says (BattleEvent.ExReward).
+        public abstract int LastStage { get; }
+        public virtual bool HasExStage => false;
+        // 0: none.
+        public int ExStage => HasExStage ? LastStage + 1 : 0;
+        public int StageCount => HasExStage ? LastStage + 1 : LastStage;
+        public abstract bool IsBoss(int stage);
+        // The bond a player has at least on reaching the stage; a field stage is passed once the
+        // bond reaches the next stage's.
+        public abstract int StageBond(int stage);
+        public abstract int MostBond { get; }
+        // The experience from `bond` to the next, below MostBond.
+        public abstract int NextExperience(int bond);
+        // A boss stage's boss at full life.
+        public abstract int BossLife(int stage);
+
+        // Attack against bond, as (bond, attack) points in rising order, at least two: a straight
+        // line between two points, and past the last the line of the last two.
+        protected abstract IReadOnlyList<(int Bond, int Attack)> AttackCurve { get; }
+
+        public int Attack(int bond)
+        {
+            var curve = AttackCurve;
+            bond = Math.Clamp(bond, 1, MostBond);
+            int upper = 1;
+            while (upper < curve.Count - 1 && bond > curve[upper].Bond) upper++;
+            var (fromBond, from) = curve[upper - 1];
+            var (toBond, to) = curve[upper];
+            return from + (to - from) * (bond - fromBond) / (toBond - fromBond);
+        }
+
+        // Per difficulty (Easy first; the harder ones take the last row), the notes the 1st, 2nd…
+        // special asks for, at least two; past the last each asks for the last step again.
+        protected abstract IReadOnlyList<IReadOnlyList<int>> SkillThresholds { get; }
+
+        public int SkillThreshold(int difficulty, int fired)
+        {
+            var row = SkillThresholds[Math.Clamp(difficulty, 0, SkillThresholds.Count - 1)];
+            int last = row.Count - 1;
+            return fired <= last ? row[fired] : row[last] + (row[last] - row[last - 1]) * (fired - last);
+        }
+
+        // A field stage's enemies: how many kinds, of which the last BigEnemyKinds take double
+        // life, and the bond whose attack is the life of one.
+        public abstract int EnemyKinds(int stage);
+        public abstract int BigEnemyKinds(int stage);
+        public abstract int EnemyBond(int stage);
+
+        // The special moves, 0..MoveCount-1. Slots also hold BattleMoves.Random and None, whose
+        // values follow the moves in saves and on the site, so a series has no more than that.
+        public abstract int MoveCount { get; }
+        // The moves in the order stones unlock them; the first is every player's from the start.
+        public abstract IReadOnlyList<int> UnlockOrder { get; }
+        public int StartMove => UnlockOrder[0];
+        // A move outside the unlock order that the event gives (BattleEvent.MoveReward); -1: none.
+        public virtual int EventMove => -1;
+        // The まほう石 each next move asks for.
+        public abstract int MoveStones { get; }
+
+        // The series' event, or null without one.
+        public virtual BattleEvent Event => null;
+
+        // The names of the stage's pictures (BattleView): its backdrop, what is laid over that,
+        // and its enemies by kind.
+        public abstract string Backdrop(int stage);
+        public virtual IReadOnlyList<BackdropPart> BackdropParts(int stage) => Array.Empty<BackdropPart>();
+        public abstract IReadOnlyList<string> Enemies(int stage);
+
+        // A picture laid over a backdrop, its top-left at (X, Y).
+        public readonly struct BackdropPart
+        {
+            public readonly string Name;
+            public readonly float X, Y;
+            public BackdropPart(string name, float x, float y) { Name = name; X = x; Y = y; }
+        }
+    }
+
+    // An event of white chests: their ふしぎ玉 pay for a run of rewards, each costing Goal. One
+    // reward gives the series' event move, one opens its EX stage (0: no reward does).
+    public sealed class BattleEvent
+    {
+        public int Goal { get; }
+        public int ChestOrbs { get; }
+        public int Rewards { get; }
+        public int MoveReward { get; }
+        public int ExReward { get; }
+
+        public BattleEvent(int goal, int chestOrbs, int rewards, int moveReward, int exReward)
+        {
+            Goal = goal; ChestOrbs = chestOrbs; Rewards = rewards; MoveReward = moveReward; ExReward = exReward;
+        }
+    }
+}

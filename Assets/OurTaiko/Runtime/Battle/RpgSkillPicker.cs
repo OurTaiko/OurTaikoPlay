@@ -44,7 +44,7 @@ namespace OurTaiko.Battle
         public void Open()
         {
             active = 0;
-            choices = BattleMoves.SlotItems(progress.Moves, progress.Hacchake);
+            choices = BattleMoves.SlotItems(progress.Series, progress.Moves, progress.EventMoveGiven);
             for (int i = 0; i < slots.Length; i++) slots[i] = progress.SkillAt(i);
             openedAt = Time.unscaledTime;
             layer.Root.gameObject.SetActive(true);

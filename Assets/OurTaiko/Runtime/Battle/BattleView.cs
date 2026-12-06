@@ -10,15 +10,6 @@ namespace OurTaiko.Battle
     // PyTaikoGreen source coordinates are 1280x720. Reuse the skin's texture cels and atlas crops.
     internal sealed class BattleView : IDisposable
     {
-        static readonly string[] Stages = { "plains", "forest", "rocky", "rocky_night", "seaside", "undersea", "volcano", "lava", "lands_end", "final", "maou" };
-        static readonly string[][] Enemies =
-        {
-            new[] { "sprout", "moth", "turtle", "chameleon", "wolf" },
-            new[] { "pebble", "cactus", "bandit", "fang_bird", "golem" },
-            new[] { "jellyfish", "starfish", "shell_turtle", "crab", "spout_fish", "robo_fish", "seaweed_eye", "wave_croc" },
-            new[] { "magma_slime", "hermit", "fire_bird", "fire_bee", "miner_snake", "volcano_bull", "fire_bear" },
-            new[] { "poison_slime", "crystal_drop", "shadow_bird", "dark_robo_fish", "dark_beast", "red_golem" },
-        };
         const string Root = "EnsoBattle/";
         readonly BattleRound round;
         readonly Art hud = new("hud"), stages = new("stage");
@@ -66,11 +57,11 @@ namespace OurTaiko.Battle
                 boss = new BattleBoss(onField, round.Stage);
                 intercept = BattleIntercept.Load(round.Stage, hud, additive, audio);
             }
-            enemies = new BattleEnemies(onField, hud, random,
-                Enemies[Math.Min((round.Stage - 1) / 2, Enemies.Length - 1)].Select(name => "enemy_" + name).ToArray());
+            var series = round.Series;
+            enemies = new BattleEnemies(onField, hud, random, series.Enemies(round.Stage).Select(name => "enemy_" + name).ToArray());
             enemies.Open(0, round.Field);
-            back.Put(stages, "stage_" + Stages[round.Stage - 1]);
-            if (round.Stage == 4) back.Put(stages, "stage_rocky_spires", 463, -159, center: false);
+            back.Put(stages, "stage_" + series.Backdrop(round.Stage));
+            foreach (var part in series.BackdropParts(round.Stage)) back.Put(stages, "stage_" + part.Name, part.X, part.Y, center: false);
             back.End();
             Draw(0);
         }

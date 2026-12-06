@@ -20,64 +20,64 @@ namespace OurTaiko.Battle
             return account != null && account.IsSignedIn && account.UserId.Length > 0 ? "account." + account.UserId : side.ToString();
         }
 
-        public static BattleProgress For(Side side) => new BattleProgress(KeyFor(side));
+        public static BattleProgress For(Side side, BattleSeries series = null) => new BattleProgress(KeyFor(side), series);
 
-        static readonly int[] StageBonds = { 1, 13, 14, 28, 29, 40, 41, 52, 53, 64, 65 };
         readonly string key;
+        public BattleSeries Series { get; }
         public int Stage { get; private set; }
         public int Bond { get; private set; }
         public int Experience { get; private set; }
         public int BestPower { get; private set; }
         public int BossHp { get; private set; }
         public int Stones { get; private set; }
-        // How many of the special moves are unlocked, in BattleMoves' order (the first always is).
+        // How many of the special moves are unlocked, in the series' order (the first always is).
         public int Moves { get; private set; }
-        // マオウ's event: the ふしぎ玉 held towards the next of its two rewards, and how many of the
-        // rewards were given: the first is ハッチャケファイヤー, the second opens the EX stage.
+        // The series' event (BattleEvent): the ふしぎ玉 held towards its next reward, and how many
+        // of its rewards were given.
         public int Orbs { get; private set; }
         public int OrbRewards { get; private set; }
-        public bool Hacchake => OrbRewards >= 1;
-        public bool OrbsDone => OrbRewards >= OrbRewardCount;
-        // ふしぎ玉 the next reward asks for; -1 once both are given, when white chests stop dropping.
-        public int OrbCost => OrbsDone ? -1 : OrbGoal;
+        public bool EventMoveGiven => Series.Event is { MoveReward: > 0 } run && OrbRewards >= run.MoveReward;
+        // Without an event there is nothing to be done, nor anything to show done.
+        public bool OrbsDone => Series.Event != null && OrbRewards >= Series.Event.Rewards;
+        // ふしぎ玉 the next reward asks for; -1 once all are given (or without an event), when
+        // white chests stop dropping.
+        public int OrbCost => Series.Event == null || OrbsDone ? -1 : Series.Event.Goal;
+        int OrbRewardCount => Series.Event?.Rewards ?? 0;
+        // The EX stage opens past the last stage once the event's reward for it was given.
+        bool ExOpen => Series.HasExStage && (Series.Event is not { ExReward: > 0 } run || OrbRewards >= run.ExReward);
         // The ふしぎ玉 each white chest of the last completed song held (not saved).
         public IReadOnlyList<int> OrbsFound { get; private set; } = Array.Empty<int>();
         // The reward the last completed song's ふしぎ玉 paid for: 1 or 2, 0 when none (not saved).
         public int OrbRewardGiven { get; private set; }
-        public const int OrbRewardCount = 2, ExStage = 11, LastStage = 10;
-        // YataiDON's event asks for 100 ふしぎ玉 a reward (its event story says so). What a white
-        // chest holds is its server's and not published; this figure is ours.
-        public const int OrbGoal = 100, ChestOrbs = 10;
         // まほう石 the next move asks for; -1 once all are unlocked.
-        public int MoveCost => Moves >= BattleMoves.MostUnlocked ? -1 : MoveStones;
-        // YataiDON's server sets this figure and does not publish it; this one is ours.
-        const int MoveStones = 5;
+        public int MoveCost => Moves >= Series.UnlockOrder.Count ? -1 : Series.MoveStones;
         // Bit n: stage n's boss was beaten. A beaten boss of the stage the player is on (the last
         // stage's while the EX stage is shut, the EX stage's) is fought again at full life.
         int beaten;
         public bool Beaten(int stage) => (beaten >> stage & 1) != 0;
         public bool Replays => Beaten(Stage);
-        public bool Cleared => Beaten(ExStage);
-        public int NextExperience => Bond >= 65 ? 0 : 35 + Bond * 5;
-        public int BossMax => BossLife(Stage);
-        public static bool IsBoss(int stage) => stage % 2 == 0 || stage == 11;
+        public bool Cleared => Beaten(Series.StageCount);
+        public int NextExperience => Bond >= Series.MostBond ? 0 : Series.NextExperience(Bond);
+        public int BossMax => Series.IsBoss(Stage) ? Series.BossLife(Stage) : 0;
 
-        public BattleProgress(string player)
+        // series: BattleSeriesCatalog.Current when null.
+        public BattleProgress(string player, BattleSeries series = null)
         {
+            Series = series ?? BattleSeriesCatalog.Current;
             key = "EnsoBattle.v1." + player;
-            Stage = Mathf.Clamp(PlayerPrefs.GetInt(key + ".stage", 1), 1, 11);
-            Bond = Mathf.Clamp(PlayerPrefs.GetInt(key + ".bond", 1), 1, 65);
+            Stage = Mathf.Clamp(PlayerPrefs.GetInt(key + ".stage", 1), 1, Series.StageCount);
+            Bond = Mathf.Clamp(PlayerPrefs.GetInt(key + ".bond", 1), 1, Series.MostBond);
             Experience = Mathf.Max(0, PlayerPrefs.GetInt(key + ".exp"));
             BestPower = Mathf.Max(0, PlayerPrefs.GetInt(key + ".power"));
             BossHp = Mathf.Clamp(PlayerPrefs.GetInt(key + ".hp", BossMax), 0, BossMax);
             Stones = Mathf.Max(0, PlayerPrefs.GetInt(key + ".stones"));
-            Moves = Mathf.Clamp(PlayerPrefs.GetInt(key + ".moves", 1), 1, BattleMoves.MostUnlocked);
+            Moves = Mathf.Clamp(PlayerPrefs.GetInt(key + ".moves", 1), 1, Series.UnlockOrder.Count);
             Orbs = Mathf.Max(0, PlayerPrefs.GetInt(key + ".orbs"));
             OrbRewards = Mathf.Clamp(PlayerPrefs.GetInt(key + ".orbRewards"), 0, OrbRewardCount);
             beaten = PlayerPrefs.GetInt(key + ".beaten");
             // The bosses behind the player were beaten, whatever was saved.
             for (int stage = 1; stage < Stage; stage++)
-                if (IsBoss(stage)) beaten |= 1 << stage;
+                if (Series.IsBoss(stage)) beaten |= 1 << stage;
             foreach (string id in PlayerPrefs.GetString(key + ".seen").Split(',', StringSplitOptions.RemoveEmptyEntries)) seen.Add(id);
         }
 
@@ -113,7 +113,7 @@ namespace OurTaiko.Battle
         {
             if (kept == null) return true;
             int Read(string name, int least, int most) => Mathf.Clamp((int?)kept[name] ?? least, least, most);
-            int stage = Read("stage", 1, ExStage), bond = Read("bond", 1, 65), exp = Read("exp", 0, int.MaxValue);
+            int stage = Read("stage", 1, Series.StageCount), bond = Read("bond", 1, Series.MostBond), exp = Read("exp", 0, int.MaxValue);
             bool theirs = stage != Stage ? stage > Stage : bond != Bond ? bond > Bond : exp > Experience;
             if (theirs)
             {
@@ -126,9 +126,9 @@ namespace OurTaiko.Battle
                         PlayerPrefs.SetInt(key + ".skill." + slot, (int?)skills[slot] ?? BattleMoves.None);
             }
             BestPower = Math.Max(BestPower, Read("bestPower", 0, int.MaxValue));
-            Moves = Math.Max(Moves, Read("moves", 1, BattleMoves.MostUnlocked));
+            Moves = Math.Max(Moves, Read("moves", 1, Series.UnlockOrder.Count));
             OrbRewards = Math.Max(OrbRewards, Read("orbRewards", 0, OrbRewardCount));
-            beaten |= Read("beaten", 0, (1 << (ExStage + 1)) - 1);
+            beaten |= Read("beaten", 0, (1 << (Series.StageCount + 1)) - 1);
             int known = seen.Count;
             foreach (var id in kept["seenStories"] as JArray ?? new JArray())
                 if ((string)id is { Length: > 0 } story) seen.Add(story);
@@ -146,12 +146,12 @@ namespace OurTaiko.Battle
         }
 
         // A slot's move; one that is not unlocked reads as the slot's default (the first slot holds
-        // 剣のひっさつ, the others nothing).
+        // the series' first move, the others nothing).
         public int SkillAt(int slot)
         {
-            int unset = slot == 0 ? BattleMoves.SpiritSaber : BattleMoves.None;
+            int unset = slot == 0 ? Series.StartMove : BattleMoves.None;
             int stored = PlayerPrefs.GetInt(key + ".skill." + slot, unset);
-            return BattleMoves.SlotItems(Moves, Hacchake).Contains(stored) ? stored : unset;
+            return BattleMoves.SlotItems(Series, Moves, EventMoveGiven).Contains(stored) ? stored : unset;
         }
 
         public int[] Slots()
@@ -169,22 +169,21 @@ namespace OurTaiko.Battle
 
         internal BattleProgress Snapshot() => (BattleProgress)MemberwiseClone();
 
-        static int BossLife(int stage) => IsBoss(stage) ? BattleRound.BaseAttack(StageBonds[stage - 1]) * 240 : 0;
-
         public void Complete(BattleRound round)
         {
             if (round.Stage != Stage) return;
             BestPower = Math.Max(BestPower, round.Power);
             Stones += round.Chests;
             var found = new int[round.OrbChests];
-            for (int i = 0; i < found.Length; i++) { found[i] = ChestOrbs; Orbs += ChestOrbs; }
+            int chestOrbs = Series.Event?.ChestOrbs ?? 0;
+            for (int i = 0; i < found.Length; i++) { found[i] = chestOrbs; Orbs += chestOrbs; }
             OrbsFound = found;
             OrbRewardGiven = 0;
             // One reward a song, as the board shows one: what is left over stays for the next.
             if (OrbCost > 0 && Orbs >= OrbCost) { Orbs -= OrbCost; OrbRewardGiven = ++OrbRewards; }
             // The stones pay for the next moves as soon as there are enough.
             while (MoveCost > 0 && Stones >= MoveCost) { Stones -= MoveCost; Moves++; }
-            Experience += round.IsBoss ? (round.InitialBossHp - round.BossHp) / Math.Max(1, BattleRound.BaseAttack(Bond)) : round.Kills;
+            Experience += round.IsBoss ? (round.InitialBossHp - round.BossHp) / Math.Max(1, Series.Attack(Bond)) : round.Kills;
             while (NextExperience > 0 && Experience >= NextExperience)
             {
                 Experience -= NextExperience;
@@ -196,9 +195,9 @@ namespace OurTaiko.Battle
                 if (BossHp == 0) beaten |= 1 << Stage;
             }
             // On from a beaten boss or a field whose bond is reached; past the last stage only
-            // once the event's second reward opened the EX stage.
-            bool open = Stage < LastStage || (Stage == LastStage && OrbsDone);
-            if (open && (IsBoss(Stage) ? Beaten(Stage) : Bond >= StageBonds[Stage])) NextStage();
+            // into an EX stage that is open.
+            bool open = Stage < Series.LastStage || (Stage == Series.LastStage && ExOpen);
+            if (open && (Series.IsBoss(Stage) ? Beaten(Stage) : Bond >= Series.StageBond(Stage + 1))) NextStage();
             Save();
         }
 
@@ -220,7 +219,7 @@ namespace OurTaiko.Battle
         void NextStage()
         {
             Stage++;
-            Bond = Math.Max(Bond, StageBonds[Stage - 1]);
+            Bond = Math.Max(Bond, Series.StageBond(Stage));
             BossHp = BossMax;
         }
     }

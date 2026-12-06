@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -9,6 +10,8 @@ namespace OurTaiko.Tests
 {
     public sealed class EnsoBattleTests
     {
+        static BattleSeries Enso => BattleSeriesCatalog.Get("enso_battle");
+
         [Test]
         public void SkillChargesOnNotesAndLandsOnTheSongClock()
         {
@@ -32,17 +35,17 @@ namespace OurTaiko.Tests
         [Test]
         public void SetSlotsTakeTurnsAndARandomSlotDrawsFromWhatIsUnlocked()
         {
-            Assert.That(BattleMoves.SlotItems(1, false), Is.EqualTo(new[] { 0, 10, 11 }));
-            Assert.That(BattleMoves.SlotItems(5, false), Is.EqualTo(new[] { 0, 1, 2, 3, 5, 10, 11 }));
+            Assert.That(BattleMoves.SlotItems(Enso, 1, false), Is.EqualTo(new[] { 0, 10, 11 }));
+            Assert.That(BattleMoves.SlotItems(Enso, 5, false), Is.EqualTo(new[] { 0, 1, 2, 3, 5, 10, 11 }));
             // The event's move stands in its own place, wherever the unlocks have got to.
-            Assert.That(BattleMoves.SlotItems(3, true), Is.EqualTo(new[] { 0, 1, 2, 4, 10, 11 }));
-            Assert.That(BattleMoves.SlotItems(99, true), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }));
+            Assert.That(BattleMoves.SlotItems(Enso, 3, true), Is.EqualTo(new[] { 0, 1, 2, 4, 10, 11 }));
+            Assert.That(BattleMoves.SlotItems(Enso, 99, true), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }));
             var random = new System.Random(7);
             var slots = new[] { 3, BattleMoves.None, 6 };
-            Assert.That(Enumerable.Range(0, 5).Select(fired => BattleMoves.SlotMove(slots, 9, false, fired, random)),
+            Assert.That(Enumerable.Range(0, 5).Select(fired => BattleMoves.SlotMove(Enso, slots, 9, false, fired, random)),
                 Is.EqualTo(new[] { 3, 6, 3, 6, 3 }));
-            Assert.That(BattleMoves.SlotMove(new[] { BattleMoves.None, BattleMoves.None, BattleMoves.None }, 9, true, 0, random), Is.EqualTo(-1));
-            var drawn = Enumerable.Range(0, 200).Select(_ => BattleMoves.SlotMove(new[] { BattleMoves.Random }, 4, false, 0, random)).Distinct();
+            Assert.That(BattleMoves.SlotMove(Enso, new[] { BattleMoves.None, BattleMoves.None, BattleMoves.None }, 9, true, 0, random), Is.EqualTo(-1));
+            var drawn = Enumerable.Range(0, 200).Select(_ => BattleMoves.SlotMove(Enso, new[] { BattleMoves.Random }, 4, false, 0, random)).Distinct();
             Assert.That(drawn, Is.EquivalentTo(new[] { 0, 1, 2, 3 }));
         }
 
@@ -83,8 +86,8 @@ namespace OurTaiko.Tests
             try
             {
                 var progress = new BattleProgress(player);
-                Assert.That(progress.OrbCost, Is.EqualTo(BattleProgress.OrbGoal), "The event runs until both rewards are given");
-                Assert.That(progress.Hacchake, Is.False);
+                Assert.That(progress.OrbCost, Is.EqualTo(Enso.Event.Goal), "The event runs until both rewards are given");
+                Assert.That(progress.EventMoveGiven, Is.False);
                 int found = 0, songs = 0;
                 for (; songs < 400 && progress.OrbRewards == 0; songs++)
                 {
@@ -93,15 +96,15 @@ namespace OurTaiko.Tests
                     for (int i = 0; i < 600; i++) { round.Hit(Judgment.Ok, i); round.Advance(i + 2); }
                     Assert.That(round.OrbChests, Is.LessThanOrEqualTo(BattleRound.MostChests));
                     Assert.That(round.Chests, Is.LessThanOrEqualTo(BattleRound.MostChests));
-                    found += round.OrbChests * BattleProgress.ChestOrbs;
+                    found += round.OrbChests * Enso.Event.ChestOrbs;
                     progress.Complete(round);
                     Assert.That(progress.OrbsFound.Count, Is.EqualTo(round.OrbChests));
                 }
                 Assert.That(progress.OrbRewards, Is.EqualTo(1));
                 Assert.That(progress.OrbRewardGiven, Is.EqualTo(1), "The song that reached the goal gave the reward");
-                Assert.That(progress.Orbs, Is.EqualTo(found - BattleProgress.OrbGoal), "What is left over counts towards the next");
-                Assert.That(progress.Hacchake, Is.True, "The first reward is ハッチャケファイヤー");
-                Assert.That(BattleMoves.SlotItems(progress.Moves, progress.Hacchake), Does.Contain(BattleMoves.Hacchake));
+                Assert.That(progress.Orbs, Is.EqualTo(found - Enso.Event.Goal), "What is left over counts towards the next");
+                Assert.That(progress.EventMoveGiven, Is.True, "The first reward is ハッチャケファイヤー");
+                Assert.That(BattleMoves.SlotItems(Enso, progress.Moves, progress.EventMoveGiven), Does.Contain(Enso.EventMove));
                 Assert.That(new BattleProgress(player).OrbRewards, Is.EqualTo(1), "Kept");
 
                 var without = new BattleRound(1, 1, 0, 0, 0, new System.Random(3));
@@ -139,14 +142,14 @@ namespace OurTaiko.Tests
 
                 // The second reward comes during a replay: the next stage opens with it.
                 Save(player, "orbRewards", 1);
-                Save(player, "orbs", BattleProgress.OrbGoal);
+                Save(player, "orbs", Enso.Event.Goal);
                 progress = new BattleProgress(player);
                 Assert.That(progress.Beaten(10), Is.True, "Kept");
                 round = new BattleRound(10, progress.Bond, 0, progress.BossMax, progress.BossMax, new System.Random(1));
                 round.Hit(Judgment.Ok, 1);
                 progress.Complete(round);
                 Assert.That(progress.OrbRewardGiven, Is.EqualTo(2));
-                Assert.That(progress.Stage, Is.EqualTo(BattleProgress.ExStage));
+                Assert.That(progress.Stage, Is.EqualTo(Enso.ExStage));
                 Assert.That(progress.BossHp, Is.EqualTo(progress.BossMax));
                 Assert.That(progress.Replays, Is.False);
 
@@ -154,7 +157,7 @@ namespace OurTaiko.Tests
                 round.Hit(Judgment.Ok, 1);
                 progress.Complete(round);
                 Assert.That(progress.Cleared, Is.True);
-                Assert.That(progress.Stage, Is.EqualTo(BattleProgress.ExStage), "There is no stage after it");
+                Assert.That(progress.Stage, Is.EqualTo(Enso.ExStage), "There is no stage after it");
             }
             finally { Forget(player); }
         }
@@ -201,8 +204,85 @@ namespace OurTaiko.Tests
             round.Hit(Judgment.Good, 0);
             Assert.That(round.BossHp, Is.Zero);
             Assert.That(round.Kills, Is.Zero);
-            Assert.That(BattleRound.BaseAttack(29), Is.EqualTo(572));
-            Assert.That(BattleRound.BaseAttack(65), Is.EqualTo(1700));
+            Assert.That(Enso.Attack(29), Is.EqualTo(572));
+            Assert.That(Enso.Attack(65), Is.EqualTo(1700));
+        }
+
+        // A series of three stages, the second a boss's, with two moves and no event.
+        sealed class LittleSeries : BattleSeries
+        {
+            public override string Id => "little";
+            public override int LastStage => 3;
+            public override bool IsBoss(int stage) => stage == 2;
+            public override int StageBond(int stage) => new[] { 1, 3, 5 }[stage - 1];
+            public override int MostBond => 6;
+            public override int NextExperience(int bond) => 1;
+            public override int BossLife(int stage) => 50;
+            protected override IReadOnlyList<(int Bond, int Attack)> AttackCurve => new[] { (1, 10), (6, 60) };
+            protected override IReadOnlyList<IReadOnlyList<int>> SkillThresholds => new[] { new[] { 2, 4 } };
+            public override int EnemyKinds(int stage) => 2;
+            public override int BigEnemyKinds(int stage) => 1;
+            public override int EnemyBond(int stage) => 1;
+            public override int MoveCount => 2;
+            public override IReadOnlyList<int> UnlockOrder => new[] { 1, 0 };
+            public override int MoveStones => 1;
+            public override string Backdrop(int stage) => "little";
+            public override IReadOnlyList<string> Enemies(int stage) => new[] { "a", "b" };
+        }
+
+        [Test]
+        public void TheEngineFollowsTheCampaignAndFiguresItsSeriesGives()
+        {
+            var series = new LittleSeries();
+            var clamped = new BattleRound(11, 99, 4, 0, 0, new System.Random(5), series: series);
+            Assert.That(clamped.Stage, Is.EqualTo(3), "No stage past the series' last");
+            Assert.That(clamped.Bond, Is.EqualTo(6));
+            Assert.That(clamped.Field.All(kind => kind < 2), Is.True, "The stage's enemy kinds");
+            Assert.That(clamped.Hit(Judgment.Ok, 0).Damage, Is.InRange(60, 72), "The series' attack");
+            clamped.Hit(Judgment.Ok, 0);
+            Assert.That(clamped.SkillsFired, Is.EqualTo(1), "The series' threshold, its last row for the hardest");
+            Assert.That(clamped.LastMove, Is.EqualTo(1), "The first slot holds the series' first move");
+            Assert.That(clamped.OrbChests, Is.Zero);
+
+            const string player = "EnsoBattleTests.Series";
+            Forget(player);
+            try
+            {
+                var progress = new BattleProgress(player, series);
+                Assert.That(progress.Series, Is.SameAs(series));
+                Assert.That(progress.Slots(), Is.EqualTo(new[] { 1, BattleMoves.None, BattleMoves.None }));
+                Assert.That(progress.OrbCost, Is.EqualTo(-1), "No event");
+                Assert.That(progress.OrbsDone, Is.False, "Nor anything to show done");
+                Assert.That(progress.BossMax, Is.Zero);
+                BattleRound Play(int seed)
+                {
+                    var round = new BattleRound(progress.Stage, progress.Bond, 0, progress.BossHp, progress.BossMax,
+                        new System.Random(seed), progress.Slots(), progress.Moves, progress.EventMoveGiven, progress.OrbCost > 0, series);
+                    for (int i = 0; i < 40; i++) { round.Hit(Judgment.Ok, i); round.Advance(i + 2); }
+                    progress.Complete(round);
+                    return round;
+                }
+
+                Play(1);
+                Assert.That(progress.Bond, Is.EqualTo(6), "Levelled to the series' most");
+                Assert.That(progress.NextExperience, Is.Zero);
+                Assert.That(progress.Stage, Is.EqualTo(2), "On once the next stage's bond is reached");
+                Assert.That(progress.BossMax, Is.EqualTo(50));
+                Assert.That(progress.BossHp, Is.EqualTo(50));
+                Play(2);
+                Assert.That(progress.Beaten(2), Is.True);
+                Assert.That(progress.Stage, Is.EqualTo(3));
+                for (int seed = 3; seed < 200 && progress.Moves < 2; seed++)
+                {
+                    Assert.That(Play(seed).OrbChests, Is.Zero, "No white chests without an event");
+                    Assert.That(progress.Stage, Is.EqualTo(3), "The last stage has none after it");
+                }
+                Assert.That(progress.Moves, Is.EqualTo(2));
+                Assert.That(progress.MoveCost, Is.EqualTo(-1), "Both moves are unlocked");
+                Assert.That(BattleMoves.SlotItems(series, progress.Moves, false), Is.EqualTo(new[] { 1, 0, BattleMoves.Random, BattleMoves.None }));
+                Assert.That(new BattleProgress(player, series).Stage, Is.EqualTo(3), "Kept");
+            }
+            finally { Forget(player); }
         }
 
         [Test]

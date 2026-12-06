@@ -74,8 +74,8 @@ namespace OurTaiko.Story
 
         static bool Unlocked(string id, BattleProgress progress)
         {
-            if (id == "epilogue") return progress.Beaten(BattleProgress.LastStage);
-            if (id == "bond_max") return progress.Bond >= 65 && progress.Cleared;
+            if (id == "epilogue") return progress.Beaten(progress.Series.LastStage);
+            if (id == "bond_max") return progress.Bond >= progress.Series.MostBond && progress.Cleared;
             if (id == "boss_rules") return progress.Stage >= 2;
             if (id is "battle_power" or "stones") return progress.Bond >= 3;
             // マオウ's event is explained once chests and their stones have been, while it runs.

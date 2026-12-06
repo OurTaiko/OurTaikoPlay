@@ -115,7 +115,7 @@ namespace OurTaiko.Tests
             Capture("RpgResultOrbEx.png");
         }
 
-        const int BattleProgressGoal = OurTaiko.Battle.BattleProgress.OrbGoal;
+        static int BattleProgressGoal => OurTaiko.Battle.BattleSeriesCatalog.Get("enso_battle").Event.Goal;
 
         [UnityTest]
         public IEnumerator ABosssPrizeHasItsWindowOnceSomethingGivesOne()

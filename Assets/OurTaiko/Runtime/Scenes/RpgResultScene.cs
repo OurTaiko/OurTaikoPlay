@@ -165,7 +165,7 @@ namespace OurTaiko
                 {
                     moveAt = t;
                     moveComplete = after.MoveCost < 0;
-                    moveId = BattleMoves.SlotItems(after.Moves, false)[after.Moves - 1];
+                    moveId = BattleMoves.SlotItems(after.Series, after.Moves, false)[after.Moves - 1];
                     moveLength = moveComplete ? CompleteFrames : MoveFrames;
                     t += moveLength;
                     moveWords = MakeWords(words, "battle_reward_move", null, "battle_tip_move");
@@ -198,7 +198,7 @@ namespace OurTaiko
             if (!tracked) return;
             // outcome_of: the jingle and Don's line after the last count-up.
             string outcome = round.IsBoss && round.InitialBossHp > 0 && round.BossHp == 0
-                ? round.Stage == 11 ? "maou" : round.Stage >= 10 ? "lastboss" : "boss"
+                ? round.Stage == round.Series.ExStage ? "maou" : round.Stage >= round.Series.LastStage ? "lastboss" : "boss"
                 : after.Stage > before.Stage ? "stage" : best ? "update" : null;
             if (outcome == null) return;
             jingle = "jingle_" + (outcome == "maou" ? "boss_maou" : outcome);
@@ -276,7 +276,7 @@ namespace OurTaiko
                 {
                     bool won = round.BossHp == 0;
                     Play(won ? "se_boss_win" : "vo_boss_fail");
-                    if (won) { Play("vo_boss_win"); audio.Jingle(round.Stage == 11 ? "jingle_win_maou" : "jingle_win"); }
+                    if (won) { Play("vo_boss_win"); audio.Jingle(round.Stage == round.Series.ExStage ? "jingle_win_maou" : "jingle_win"); }
                 }
             }
             if (tracked)
@@ -368,7 +368,7 @@ namespace OurTaiko
             {
                 o.Spr("song_count", 323, 44, frame: Mathf.Clamp(summary.SongNumber - 1, 0, 3));
                 o.Spr("stage_plate", 110, 115);
-                if (stageNumber == 11) o.Spr("stage_ex", 133, 107);
+                if (stageNumber == round.Series.ExStage) o.Spr("stage_ex", 133, 107);
                 else Number("stage_digits", stageNumber, 138, 107, 10);
             }
             if (Ready) o.Spr("skip_hint", 1082, 688, fade: .6f + .4f * Mathf.Cos(frames / 20));
@@ -385,7 +385,7 @@ namespace OurTaiko
                 if (prizeAt >= 0 && frames >= prizeAt)
                     DrawWindow(fade, frames - prizeAt, round.IsBoss, prizeWords, false, 0);
                 else if (orbPrizeAt >= 0 && frames >= orbPrizeAt)
-                    DrawWindow(fade, frames - orbPrizeAt, round.IsBoss, orbWords, false, BattleMoves.Hacchake);
+                    DrawWindow(fade, frames - orbPrizeAt, round.IsBoss, orbWords, false, round.Series.EventMove);
                 else if (moveAt >= 0 && frames >= moveAt && frames < moveAt + moveLength)
                     DrawWindow(fade, frames - moveAt, round.IsBoss, moveWords, moveComplete, moveId);
                 else if (orbSwapAt >= 0 && frames >= orbSwapAt)

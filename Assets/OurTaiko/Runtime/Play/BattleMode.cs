@@ -67,7 +67,8 @@ namespace OurTaiko
             before = progress.Snapshot();
             Round = new BattleRound(progress.Stage, progress.Bond, difficulty,
                 progress.Replays ? progress.BossMax : progress.BossHp, progress.BossMax,
-                slots: progress.Slots(), moves: progress.Moves, hacchake: progress.Hacchake, orbs: progress.OrbCost > 0);
+                slots: progress.Slots(), moves: progress.Moves, eventMove: progress.EventMoveGiven, orbs: progress.OrbCost > 0,
+                series: progress.Series);
 
             foreach (Transform root in viewport)
                 if (root.name is "Backdrop" or "Dancers" or "BackgroundMovie" || root.name.StartsWith("Stage", StringComparison.Ordinal))
