@@ -24,6 +24,7 @@ namespace OurTaiko.Battle
         readonly Art hud = new("hud"), stages = new("stage");
         readonly Layer back, field, front;
         readonly BattleHitEffects hits;
+        readonly BattleCutin cutin;
         readonly Material additive;
         readonly PackAudio audio = new(key => Resources.Load<TextAsset>(Root + "sound/" + key));
         readonly System.Random random = new();
@@ -54,6 +55,7 @@ namespace OurTaiko.Battle
             front = new Layer(foreground, "Battle HUD");
             front.Root.SetAsFirstSibling();
             hits = new BattleHitEffects(foreground, judge, additive, hud, random);
+            cutin = new BattleCutin(field, hud, additive, audio);
             enemyNames = Enemies[Math.Min((round.Stage - 1) / 2, Enemies.Length - 1)];
             // Space out the opening line, then recycle positions in attack order.
             for (int depth = 0; depth < 2; depth++)
@@ -100,7 +102,7 @@ namespace OurTaiko.Battle
                 playedSkill = round.SkillsFired;
                 chestDrop = round.Chests > skillChests;
                 skillChests = round.Chests;
-                audio.Effect("se_cutin"); audio.Effect("vo_skill");
+                cutin.Start(round.LastMove);
             }
             UpdateEnemies(time);
             float hitAge = time - hitAt;
@@ -207,32 +209,13 @@ namespace OurTaiko.Battle
             }
         }
 
+        // The cut-in, and the chest a special may leave behind.
         void DrawSkill(float age)
         {
-            if (age < .45f || age >= 2.42f) return;
-            float t = age - .45f;
-            float fade = 1 - Mathf.Clamp01((age - 2.117f) / .303f);
-            float bandX = Mathf.Lerp(-1021, -279, t / .1f);
-            float bandScale = Mathf.Lerp(.859f, 1, 1 - fade);
-            float flash = .5f + .5f * Mathf.Sin(age * 2 * Mathf.PI / 1.2f);
-            field.Put(hud, "cutin_band", bandX, 350, center: false, opacity: fade, scaleX: bandScale);
-            field.Put(hud, "cutin_band_alt", bandX, 350, center: false, opacity: fade * flash, scaleX: bandScale);
-            if (age >= .517f)
-            {
-                float x = Mathf.Lerp(-651, -241, (age - .517f) / .067f);
-                field.Put(hud, (int)(age * 20) % 2 == 0 ? "cutin_lines" : "cutin_lines_alt", x, 350,
-                    center: false, opacity: .5f * fade);
-            }
-            float amitie = -289 - 15 * (1 - Mathf.Clamp01(t / 1.617f)) - 797 * Mathf.Exp(-t / .068f);
-            field.Put(hud, "cutin_amitie", amitie, 350, center: false, opacity: fade);
-            if (age >= 1.08f)
-            {
-                field.Put(hud, age < BattleRound.SkillImpact ? "slash_start" : "slash", -314, -75,
-                    center: false, scale: .873f, opacity: fade);
-                if (chestDrop && age >= BattleRound.SkillImpact)
-                    field.Put(hud, "chest", 672, 660 - 67 * Mathf.Sin(Mathf.PI * Mathf.Clamp01((age - 1.167f) / .5f)),
-                        bottom: true, opacity: fade);
-            }
+            cutin.Draw(age * 1000);
+            if (!chestDrop || age < BattleRound.SkillImpact || age >= BattleCutin.Length / 1000) return;
+            float fade = 1 - Mathf.Clamp01((age - BattleCutin.Out / 1000) / .303f);
+            field.Put(hud, "chest", 672, 660 - 67 * Mathf.Sin(Mathf.PI * Mathf.Clamp01((age - 1.167f) / .5f)), bottom: true, opacity: fade);
         }
 
         void DrawBoss(float time, float hitAge)
@@ -318,6 +301,34 @@ namespace OurTaiko.Battle
                 for (int i = used; i < images.Count; i++) images[i].enabled = false;
             }
 
+            // A plain rectangle (top-left x, y) in one colour.
+            public void Fill(Texture texture, float x, float y, float width, float height, Color color)
+            {
+                if (color.a <= 0) return;
+                var cell = Next("Fill");
+                cell.texture = texture;
+                cell.material = null;
+                cell.uvRect = new Rect(0, 0, 1, 1);
+                var rect = cell.rectTransform;
+                rect.sizeDelta = new Vector2(width, height);
+                rect.localRotation = Quaternion.identity;
+                rect.localScale = Vector3.one;
+                rect.TopLeft(x, y);
+                cell.color = color;
+                cell.enabled = true;
+            }
+
+            RawImage Next(string name)
+            {
+                if (used == images.Count)
+                {
+                    var image = SkinUi.Rect(name, Root).gameObject.AddComponent<RawImage>();
+                    image.raycastTarget = false;
+                    images.Add(image);
+                }
+                return images[used++];
+            }
+
             public void Number(Art art, string key, int value, float right, float y, float step, float opacity = 1, float scale = 1)
             {
                 do
@@ -334,13 +345,8 @@ namespace OurTaiko.Battle
                 if (fill <= 0 || opacity <= 0) return;
                 var (texture, crop, baseX, baseY) = art.Read(key, frame);
                 if (texture == null) return;
-                if (used == images.Count)
-                {
-                    var image = SkinUi.Rect(key, Root).gameObject.AddComponent<RawImage>();
-                    image.raycastTarget = false;
-                    images.Add(image);
-                }
-                var cell = images[used++];
+                var cell = Next(key);
+                cell.color = Color.white;
                 cell.texture = texture;
                 cell.material = material;
                 cell.uvRect = new Rect((crop.x + crop.width * sourceX) / texture.width, 1 - crop.yMax / texture.height,

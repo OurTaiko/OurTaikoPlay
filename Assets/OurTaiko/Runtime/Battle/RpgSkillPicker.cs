@@ -6,7 +6,8 @@ namespace OurTaiko.Battle
     // The three move slots from PyTaikoGreen's battle-specific course selector.
     internal sealed class RpgSkillPicker
     {
-        static readonly int[] Choices = { BattleProgress.SpiritSaber, BattleProgress.RandomSkill, BattleProgress.EmptySkill };
+        // What a slot can be set to: the unlocked moves, Random, None.
+        System.Collections.Generic.List<int> choices;
         readonly BattleProgress progress;
         readonly BattleView.Art art = new("select");
         readonly BattleView.Layer layer;
@@ -43,6 +44,7 @@ namespace OurTaiko.Battle
         public void Open()
         {
             active = 0;
+            choices = BattleMoves.SlotItems(progress.Moves, progress.Hacchake);
             for (int i = 0; i < slots.Length; i++) slots[i] = progress.SkillAt(i);
             openedAt = Time.unscaledTime;
             layer.Root.gameObject.SetActive(true);
@@ -63,8 +65,8 @@ namespace OurTaiko.Battle
 
         void Move(int delta)
         {
-            int current = System.Array.IndexOf(Choices, slots[active]);
-            slots[active] = Choices[(current + delta + Choices.Length) % Choices.Length];
+            int current = Mathf.Max(0, choices.IndexOf(slots[active]));
+            slots[active] = choices[(current + delta + choices.Count) % choices.Count];
         }
 
         void Confirm()
@@ -89,9 +91,17 @@ namespace OurTaiko.Battle
             layer.Put(art, "skill_panel_body", x + 213, y + 544, scaleY: 57.75f);
             layer.Put(art, "skill_title", x + 212, y + 330);
             layer.Put(art, "skill_badge", x + 70, y + 330, frame: second ? 1 : 0);
-            layer.Put(art, "skill_digits", x + 198, y + 363.5f, frame: System.Array.IndexOf(Choices, slots[active]) + 1);
+            // skill_picker.lua draw_counter: the chosen item's number over how many there are.
+            int number = choices.IndexOf(slots[active]) + 1, total = choices.Count;
+            layer.Put(art, "skill_digits", x + 198, y + 363.5f, frame: number % 10);
+            if (number >= 10) layer.Put(art, "skill_digits", x + 184, y + 363.5f, frame: number / 10);
             layer.Put(art, "skill_slash", x + 214.5f, y + 363.5f);
-            layer.Put(art, "skill_digits", x + 228.5f, y + 363.5f, frame: Choices.Length);
+            if (total >= 10)
+            {
+                layer.Put(art, "skill_digits", x + 228.5f, y + 363.5f, frame: total / 10);
+                layer.Put(art, "skill_digits", x + 242.5f, y + 363.5f, frame: total % 10);
+            }
+            else layer.Put(art, "skill_digits", x + 228.5f, y + 363.5f, frame: total);
             layer.Put(art, "skill_preview", x + 213, y + 464, frame: slots[active]);
             for (int i = 0; i < slots.Length; i++)
             {

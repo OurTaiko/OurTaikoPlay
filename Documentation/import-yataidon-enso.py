@@ -8,6 +8,21 @@ import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
+import sys
+
+LOOP_POINTS = Path(__file__).resolve().parent.parent / "Tools/audio-loop/loop_points.py"
+
+
+def copy_sound(source, target):
+    """Music the skin keeps as NAME_start.ogg (played once) and NAME.ogg (repeated) becomes one file
+    that names its repeating part (Tools/audio-loop); any other sound is copied as it is."""
+    lead_in = source.with_name(source.stem + "_start" + source.suffix)
+    if lead_in.is_file():
+        subprocess.run([sys.executable, str(LOOP_POINTS), "join", str(lead_in), str(source), str(target)], check=True)
+    else:
+        shutil.copyfile(source, target)
+
 
 TOKEN = re.compile(r'\s+|--[^\n]*|"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?|[A-Za-z_]\w*|[{},;=]')
 
@@ -337,13 +352,14 @@ class Importer:
             for key, path in self.pictures.items():
                 shutil.copyfile(path, out / (key + ".png"))
             for key, path in self.sounds.items():
-                shutil.copyfile(path, out / (key + ".bytes"))
+                copy_sound(path, out / (key + ".bytes"))
             (out / "story.json").write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n")
 
     def battle_assets(self, root):
         for folder, group, prefixes in [
             ("stage", self.stage, ("stage_",)),
-            ("hud", self.battle, ("enemy_", "boss_", "skill_gauge", "kill_", "power_", "hit_", "cutin_", "amitie", "chest", "orb_chest", "good_digits", "ok_digits", "critical_digits", "battle_end_banner", "slash", "defeat_flash", "fc_text", "roll_burst")),
+            # Everything the battle overlay draws: enemies, bosses and what they throw, the special moves.
+            ("hud", self.battle, ("",)),
             ("result", self.result, ("panel_", "partner", "header_band", "title", "stage", "bond_", "power_box", "kills_box", "damage_", "exp_gauge", "difficulty", "boss_", "chest_", "stone_", "reward_back", "skip_hint", "song_count", "count_digits", "best_", "levelup_")),
             ("select", self.skin / "Graphics/song_select/enso_battle",
              ("sky", "card", "partner_", "stage_", "exp_", "boss_life_", "stone_token", "footer", "skill_", "token_slash", "token_digits")),
@@ -365,14 +381,15 @@ class Importer:
         (root / "select/labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=2) + "\n")
         out = root / "sound"
         out.mkdir(parents=True, exist_ok=True)
-        for folder, names in [
-            ("game/enso_battle", ["se_defeat", "se_cutin", "se_battle_end_banner", "vo_skill", "se_battle_end", "se_critical"]),
-            ("battle_result", ["battle_bgm", "vo_call", "se_kime", "se_treasure", "se_boss_win"]),
-        ]:
-            for name in names:
-                source = self.skin / "Sounds" / folder / (name + ".ogg")
-                if source.is_file():
-                    shutil.copyfile(source, out / (name + ".bytes"))
+        battle = self.skin / "Sounds/game/enso_battle"
+        result = self.skin / "Sounds/battle_result"
+        sources = sorted(battle.glob("*.ogg"))
+        sources += [result / (name + ".ogg") for name in ("battle_bgm", "vo_call", "se_kime", "se_treasure", "se_boss_win")]
+        for source in sources:
+            # NAME_start.ogg beside NAME.ogg is that sound's lead-in, joined into it by copy_sound.
+            whole = source.with_name(source.stem.removesuffix("_start") + ".ogg")
+            if source.is_file() and not (source.stem.endswith("_start") and whole.is_file()):
+                copy_sound(source, out / (source.stem + ".bytes"))
 
 
     def support_assets(self, root):

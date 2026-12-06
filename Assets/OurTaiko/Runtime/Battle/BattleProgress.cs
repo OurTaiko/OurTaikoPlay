@@ -14,6 +14,14 @@ namespace OurTaiko.Battle
         public int BestPower { get; private set; }
         public int BossHp { get; private set; }
         public int Stones { get; private set; }
+        // How many of the special moves are unlocked, in BattleMoves' order (the first always is).
+        public int Moves { get; private set; }
+        // ハッチャケファイヤー, which an event gives; no event is held yet, so nothing sets it.
+        public bool Hacchake { get; private set; }
+        // まほう石 the next move asks for; -1 once all are unlocked.
+        public int MoveCost => Moves >= BattleMoves.MostUnlocked ? -1 : MoveStones;
+        // YataiDON's server sets this figure and does not publish it; this one is ours.
+        const int MoveStones = 5;
         public bool Cleared { get; private set; }
         public int NextExperience => Bond >= 65 ? 0 : 35 + Bond * 5;
         public int BossMax => BossLife(Stage);
@@ -28,17 +36,28 @@ namespace OurTaiko.Battle
             BestPower = Mathf.Max(0, PlayerPrefs.GetInt(key + ".power"));
             BossHp = Mathf.Clamp(PlayerPrefs.GetInt(key + ".hp", BossMax), 0, BossMax);
             Stones = Mathf.Max(0, PlayerPrefs.GetInt(key + ".stones"));
+            Moves = Mathf.Clamp(PlayerPrefs.GetInt(key + ".moves", 1), 1, BattleMoves.MostUnlocked);
+            Hacchake = PlayerPrefs.GetInt(key + ".hacchake") != 0;
             Cleared = PlayerPrefs.GetInt(key + ".cleared") != 0;
         }
 
-        internal const int SpiritSaber = 0, RandomSkill = 10, EmptySkill = 11;
-        internal int SkillAt(int slot)
+        // A slot's move; one that is not unlocked reads as the slot's default (the first slot holds
+        // 剣のひっさつ, the others nothing).
+        public int SkillAt(int slot)
         {
-            int stored = PlayerPrefs.GetInt(key + ".skill." + slot, slot == 0 ? SpiritSaber : EmptySkill);
-            return stored is SpiritSaber or RandomSkill or EmptySkill ? stored : SpiritSaber;
+            int unset = slot == 0 ? BattleMoves.SpiritSaber : BattleMoves.None;
+            int stored = PlayerPrefs.GetInt(key + ".skill." + slot, unset);
+            return BattleMoves.SlotItems(Moves, Hacchake).Contains(stored) ? stored : unset;
         }
 
-        internal void SetSkill(int slot, int skill)
+        public int[] Slots()
+        {
+            var slots = new int[BattleMoves.SlotCount];
+            for (int i = 0; i < slots.Length; i++) slots[i] = SkillAt(i);
+            return slots;
+        }
+
+        public void SetSkill(int slot, int skill)
         {
             PlayerPrefs.SetInt(key + ".skill." + slot, skill);
             PlayerPrefs.Save();
@@ -53,6 +72,8 @@ namespace OurTaiko.Battle
             if (round.Stage != Stage) return;
             BestPower = Math.Max(BestPower, round.Power);
             Stones += round.Chests;
+            // The stones pay for the next moves as soon as there are enough.
+            while (MoveCost > 0 && Stones >= MoveCost) { Stones -= MoveCost; Moves++; }
             Experience += round.IsBoss ? (round.InitialBossHp - round.BossHp) / Math.Max(1, BattleRound.BaseAttack(Bond)) : round.Kills;
             while (NextExperience > 0 && Experience >= NextExperience)
             {
@@ -72,6 +93,7 @@ namespace OurTaiko.Battle
             PlayerPrefs.SetInt(key + ".power", BestPower);
             PlayerPrefs.SetInt(key + ".hp", BossHp);
             PlayerPrefs.SetInt(key + ".stones", Stones);
+            PlayerPrefs.SetInt(key + ".moves", Moves);
             PlayerPrefs.SetInt(key + ".cleared", Cleared ? 1 : 0);
             PlayerPrefs.Save();
         }

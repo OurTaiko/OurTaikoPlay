@@ -17,17 +17,20 @@
 
 ## 技能
 
+2026-12-05 对齐（`BattleMoves.cs`、`BattleCutin.cs`、`BattleRound`、`BattleProgress`、`RpgSkillPicker`）。
+
 | 项目 | 原版 | 当前实现 | 结论 |
 | --- | --- | --- | --- |
-| 普通技能 | 10 种，ID 0–9 | 默认 Spirit Saber 的演出和伤害流程 | 缺少其余 9 种的独立演出、声音与派发 |
-| 三个技能槽 | 按非空槽轮流释放 | 有三槽选择 UI；战斗仅判断是否启用技能 | 缺少按槽顺序派发 |
-| 随机 | 从已解锁技能中随机选择 | 选择器能显示 Random，但战斗未按解锁集合随机 | 未完成 |
-| 解锁 | 9 项常规解锁序列，Hacchake 由活动奖励解锁 | 只允许 0、10、11；其余保存值会归回 0 | 未完成 |
-| 伤害 | `attack × 20`，切入 1300 ms 后结算 | 已采用统一伤害和延迟 | 统一伤害本身不是缺陷；缺的是具体技能派发和演出 |
+| 普通技能 | 10 种，ID 0–9 | 10 种各自的切入色带、立绘、演出和音效，照 `enso_skills.lua` 与 `draw_cutin`／`draw_slash` 移植 | 已对齐；没有和原版逐帧对照，只核对了自己的截图 |
+| 三个技能槽 | 按非空槽轮流释放 | `BattleMoves.SlotMove`，全空则不蓄力 | 已对齐 |
+| 随机 | 从已解锁技能中随机选择 | 同上 | 已对齐 |
+| 解锁 | 服务器按まほう石扣费解锁 9 项，Hacchake 由活动的 orb 解锁 | 本地：每 5 颗石头解锁下一项（数值是我们自己定的，原版的在它的服务器上）；Hacchake 有存档位但没有获得途径 | 规则对齐，数值待定 |
+| 伤害 | `attack × 20`，切入 1300 ms 后结算 | 已采用统一伤害和延迟 | 已对齐 |
+| 技能击杀数加算（`kill_skill_digits`） | 有 | 没有 | 未完成 |
 
-原版新增演出可直接对照 `Scripts/game/enso_skills.lua`：Leaf Storm、Thunderbolt、Earthquake、Hacchake、Bubble Launcher、Energy Cannon、Bloody Faust、Holy Ray、True Saber。当前导入器的 HUD 前缀只覆盖默认斩击相关素材，不能用技能预览图已导入来声称所有技能已实现。
+## 音乐
 
-证据：`Runtime/Battle/BattleProgress.cs` 的 `SkillAt`，`RpgSkillPicker.cs` 的 `Choices`，`BattleRound.cs` 的 `skillsEnabled`，`BattleView.cs` 的固定技能演出；上游 `src/objects/game/battle_match.h`、`src/scenes/battle.cpp`。
+BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg` 加 `NAME.ogg`）。这里是一个文件加两条 Vorbis 注释 `LOOPSTART`、`LOOPLENGTH`（单位是采样），`NativeAudioSample` 循环播放时只在这一段里转；工具和写法见 `Tools/audio-loop/loop_points.py`。对战和剧情的音乐已写入；`bgm_boss` 原版也没有前奏，整首循环。
 
 ## 剧情和战斗内容
 
@@ -51,4 +54,4 @@
 
 Unity Editor PlayMode 选择以下测试组：EnsoBattleFlowTests、HitFaceFlowTests、NoteArcFlowTests。截图保存在 `TestResults/RpgCourseSelect.png`、`RpgSongBrowse.png`、`RpgDifficultySelect.png`、`RpgSupportLevels.png`、`RpgSpecialMoves.png`。最终回归 5/5 通过，结果见 `TestResults/Rpg-Visual-PlayMode.xml`。另有断言保证普通难度面板在 RPG 场景持续隐藏。它们验证核心流程和指定图层关系，不能替代所有语言、目录、Boss 和技能的覆盖验收。
 
-后续优先顺序：完成剩余选曲差异及多状态视觉验收 → 10 技能/三槽/随机/解锁 → 服务端成长与 orb 奖励 → 全部剧情、Boss 和独立 bundle 生命周期验收。
+后续优先顺序：Boss 拦截演出（`enso_intercepts.lua`，贴图和音效已导入）与 Boss 战的击退、终结演出 → 完成剩余选曲差异及多状态视觉验收 → 服务端成长与 orb 奖励 → 全部剧情、Boss 和独立 bundle 生命周期验收。

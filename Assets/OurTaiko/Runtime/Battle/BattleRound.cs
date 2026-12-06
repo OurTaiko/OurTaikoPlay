@@ -21,7 +21,9 @@ namespace OurTaiko.Battle
 
         readonly System.Random random;
         readonly int difficulty, zone, attack;
-        readonly bool skillsEnabled;
+        readonly IReadOnlyList<int> slots;
+        readonly int moves;
+        readonly bool hacchake, skillsEnabled;
         readonly Queue<int> field = new Queue<int>();
         double? skillAt;
         int enemyHp, skillNotes, fired;
@@ -39,6 +41,8 @@ namespace OurTaiko.Battle
         public int Chests { get; private set; }
         public int SkillsFired => fired;
         public double? LastSkillStarted { get; private set; }
+        // The move of the special fired last (BattleMoves), -1 before the first.
+        public int LastMove { get; private set; } = -1;
         public IEnumerable<int> Field => field;
         public float SkillFill
         {
@@ -51,10 +55,15 @@ namespace OurTaiko.Battle
             }
         }
 
-        public BattleRound(int stage, int bond, int difficulty, int bossHp, int bossMax, System.Random random = null, bool skillsEnabled = true)
+        // slots: the player's three move slots (null: 剣のひっさつ alone); moves and hacchake: what is
+        // unlocked, for a Random slot to draw from.
+        public BattleRound(int stage, int bond, int difficulty, int bossHp, int bossMax, System.Random random = null,
+            IReadOnlyList<int> slots = null, int moves = 1, bool hacchake = false)
         {
             Stage = Math.Clamp(stage, 1, 11); Bond = Math.Clamp(bond, 1, 65);
-            this.skillsEnabled = skillsEnabled;
+            this.slots = slots ?? new[] { BattleMoves.SpiritSaber, BattleMoves.None, BattleMoves.None };
+            this.moves = moves; this.hacchake = hacchake;
+            skillsEnabled = BattleMoves.SlotMove(this.slots, moves, hacchake, 0, new System.Random(0)) >= 0;
             Difficulty = Math.Clamp(difficulty, 0, 4);
             this.difficulty = Math.Min(Difficulty, 3);
             this.random = random ?? new System.Random();
@@ -98,6 +107,7 @@ namespace OurTaiko.Battle
             skillNotes++;
             if (skillsEnabled && !skillAt.HasValue && skillNotes >= Threshold(fired))
             {
+                LastMove = BattleMoves.SlotMove(slots, moves, hacchake, fired, random);
                 skillAt = LastSkillStarted = time;
                 fired++;
                 if (Chests < 3 && random.NextDouble() < 0.25) Chests++;
