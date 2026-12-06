@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
-using Art = OurTaiko.Battle.BattleView.Art;
-using Layer = OurTaiko.Battle.BattleView.Layer;
+using static OurTaiko.Battle.BattleMath;
 
 namespace OurTaiko.Battle
 {
@@ -11,23 +10,13 @@ namespace OurTaiko.Battle
     internal sealed class BattleCutin
     {
         public const float Length = 2420, In = 450, SlashAt = 1167, Out = 2117;
-        const float Frame = 1000f / 60;
-        readonly Layer layer;
-        readonly Art art;
-        readonly Material additive;
-        readonly PackAudio audio;
-        readonly Texture2D white = Texture2D.whiteTexture;
+        const float Frame = FrameMs;
+        readonly BattlePainter painter;
         int move = -1;
         bool swung, slashed;
         readonly bool[] cued = new bool[2];
 
-        public BattleCutin(Layer layer, Art art, Material additive, PackAudio audio)
-        {
-            this.layer = layer;
-            this.art = art;
-            this.additive = additive;
-            this.audio = audio;
-        }
+        public BattleCutin(BattlePainter painter) => this.painter = painter;
 
         // A special has fired: its move (BattleMoves, 0-based).
         public void Start(int fired)
@@ -35,40 +24,22 @@ namespace OurTaiko.Battle
             move = fired;
             swung = slashed = false;
             cued[0] = cued[1] = false;
-            audio.Effect(move == 9 ? "se_cutin_10" : "se_cutin");
-            audio.Effect("vo_skill");
+            painter.Play(move == 9 ? "se_cutin_10" : "se_cutin");
+            painter.Play("vo_skill");
         }
 
-        // ---------------------------------------------------------------- helpers (enso_skills.lua)
-
-        static float Clamp01(float v) => Mathf.Clamp01(v);
-        static float Lerp(float a, float b, float q) => a + (b - a) * Clamp01(q);
-        static float Span(float f, float a, float b) => Clamp01((f - a) / (b - a));
-        static float EaseOut(float q) => 1 - (1 - q) * (1 - q);
-        // 0 -> 1 over [a, b], then 1 -> 0 over [c, d]
-        static float Window(float f, float a, float b, float c, float d)
-            => f < a || f >= d ? 0 : f < b ? (f - a) / (b - a) : f < c ? 1 : 1 - (f - c) / (d - c);
-        // A fixed pseudo-random value in [0, 1) per particle i and property k.
-        static float Rnd(int i, int k)
-        {
-            double v = Math.Sin(i * 12.9898 + k * 78.233) * 43758.5453;
-            return (float)(v - Math.Floor(v));
-        }
         // Everything leaves with the band.
         static float Leave(float f) => 1 - Span(f, 139, 148);
 
-        // enso_battle.lua spr: drawn about (ax, ay) of the scaled cel, the centre unless given.
         void Spr(string key, float x, float y, float s = 1, float sx = float.NaN, float sy = float.NaN, float rot = 0,
             float fade = 1, int frame = 0, bool add = false, float ax = .5f, float ay = .5f)
-        {
-            layer.Sprite(art, key, x, y, float.IsNaN(sx) ? s : sx, float.IsNaN(sy) ? s : sy, rot, fade, add ? additive : null, ax, ay, frame);
-        }
+            => painter.Spr(key, x, y, s, sx, sy, rot, fade, frame, add, ax, ay);
 
         void Cue(int index, float f, float at, string sound)
         {
             if (f < at || cued[index]) return;
             cued[index] = true;
-            audio.Effect(sound);
+            painter.Play(sound);
         }
 
         // ---------------------------------------------------------------- the cut-in (draw_cutin)
@@ -80,14 +51,14 @@ namespace OurTaiko.Battle
             float f = t / Frame + 4;
             if (move == 0)
             {
-                if (t >= In && !swung) { swung = true; audio.Effect("se_slash"); }
-                if (t >= SlashAt && !slashed) { slashed = true; audio.Effect("se_slash_hit"); }
+                if (t >= In && !swung) { swung = true; painter.Play("se_slash"); }
+                if (t >= SlashAt && !slashed) { slashed = true; painter.Play("se_slash_hit"); }
             }
             Sounds(f);
             if (t < In + 100)
             {
                 float veil = Mathf.Min(t / 300, 1) * (1 - Clamp01((t - In) / 100));
-                layer.Fill(white, 0, 360, 1280, 360, new Color(1, 1, 1, 90 / 255f * veil));
+                painter.Fill(0, 360, 1280, 360, new Color(1, 1, 1, 90 / 255f * veil));
                 Spr("cutin_band", 0, 350, ax: 0, ay: 0, sx: Lerp(.05f, .2f, t / In), fade: veil, add: true);
             }
             float leaving = Clamp01((t - Out) / 300);

@@ -136,7 +136,7 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => Shown(flights, "firework") != null, "Big-note flight should emit sparks.", seconds: 2);
                 yield return Waits.Until(() => Shown(hud, "roll_burst") != null, "Drumroll damage should use its own burst.", seconds: 2);
                 yield return Waits.Until(() => SceneSwitcher.CurrentScene == SceneSwitcher.RpgResultScene
-                    && !switcher.IsInputBlocked, seconds: 12);
+                    && !switcher.IsInputBlocked, seconds: 25);
                 var result = Object.FindAnyObjectByType<RpgResultScene>();
                 Assert.That(result.Damage, Is.GreaterThan(0));
                 Assert.That(Object.FindAnyObjectByType<ResultScene>(), Is.Null);

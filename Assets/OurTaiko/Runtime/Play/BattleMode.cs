@@ -22,8 +22,9 @@ namespace OurTaiko
     {
         // YataiDON draws the battle HUD and flights after the lane and its counters, before pause.
         const int HudOrder = 140;
-        // The music fades out under the end banner for this long before the result.
-        const float EndSeconds = 2.1f;
+        // After the song the fight's ending plays for as long as YataiDON waits before its result
+        // (the banner, or a beaten boss's finish); the music fades out at its start.
+        const float EndSeconds = 8.533f, FadeSeconds = 2.1f;
         readonly PlayScene scene;
         readonly SceneSwitcher switcher;
         readonly BattleMatch match;
@@ -128,7 +129,7 @@ namespace OurTaiko
             float elapsed = Time.unscaledTime - endedAt;
             scene.TickSong();
             Draw();
-            scene.music.SetAudioFade(1 - Mathf.Clamp01(elapsed / EndSeconds));
+            scene.music.SetAudioFade(1 - Mathf.Clamp01(elapsed / FadeSeconds));
             if (elapsed < EndSeconds) return;
             scene.music.StopAudio();
             resultShown = true;

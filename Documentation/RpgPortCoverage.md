@@ -34,7 +34,22 @@
 
 原版的图样是皮肤里的 Lua 代码（`enso_intercepts.lua`）。这里不在游戏里跑 Lua，而是导入时用 `Documentation/bake-enso-intercepts.lua` 把每个图样逐帧（60 帧每秒）画进记录器，写成 `Resources/EnsoBattle/intercept/intercept_<阶段>.json`（格式写在脚本开头，需要本机有 `lua`）；游戏只照 `draw_intercept` 的调度播放。所以画面与原版 60 帧时逐帧相同，原版改了脚本重新导入即可。Boss 出场语音（`vo_*_begin`）一并加上。
 
-没做：Boss 被技能击退（`BOSS_KNOCK`）、被打倒的终结演出（`draw_finish`）、曲终的 Boss 笑声与全连语音。
+## Boss 本体与曲终
+
+2026-12-05 对齐（`BattleBoss.cs`、`BattleEnding.cs`，共用的换算在 `BattleDraw.cs`）。
+
+| 项目 | 原版 | 当前实现 |
+| --- | --- | --- |
+| 六个 Boss 的出场、待机、受击 | `enso_stages.lua` 各自的 `draw` | 逐个移植（树妖的小鸡与发光、巴西利斯克的鼻息、斯库拉的泡泡与受击表情、凤凰的悬浮、龙王的头翼爪骨架与吐息、魔王的拇指／转头／手指循环与哭泣姿态） |
+| 被技能击退 | `boss_knock`：飞出画面、落回、落地压扁，配音效和 Boss 的受击语音 | 已对齐；击退期间不画打击火花 |
+| 被打倒 | `draw_boss_dead`：曲终后抖动、爆散、发光 | 已对齐 |
+| 终结演出 | `draw_finish`：封印、两道斩击、封印碎裂、胜利横幅 | 已对齐 |
+| 曲终横幅 | `draw_end_banner`：横带、「バトル終了！」，没打倒的 Boss 发笑 | 已对齐，非 Boss 战也用它 |
+| フルコンボ | `draw_fc_text`，代替两种横幅上的字 | 已对齐 |
+| Boss 血条 | `draw_boss_gauge`：剩余量靠右、此前已损失的部分、低于三分之一和十分之一时的警示、受击时跳动 | 已对齐（原先画的是靠左的一段） |
+| 曲终到结算 | 8533 ms | 同（原先 2.1 秒，演出放不完） |
+
+没验证：打倒 Boss 但没有全连时的胜利横幅字样（自动演奏必然全连，流程测试只走到了フルコンボ那一支）。
 
 ## 音乐
 
@@ -62,4 +77,4 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 
 Unity Editor PlayMode 选择以下测试组：EnsoBattleFlowTests、HitFaceFlowTests、NoteArcFlowTests。截图保存在 `TestResults/RpgCourseSelect.png`、`RpgSongBrowse.png`、`RpgDifficultySelect.png`、`RpgSupportLevels.png`、`RpgSpecialMoves.png`。最终回归 5/5 通过，结果见 `TestResults/Rpg-Visual-PlayMode.xml`。另有断言保证普通难度面板在 RPG 场景持续隐藏。它们验证核心流程和指定图层关系，不能替代所有语言、目录、Boss 和技能的覆盖验收。
 
-后续优先顺序：Boss 战的击退、终结演出 → 完成剩余选曲差异及多状态视觉验收 → 服务端成长与 orb 奖励 → 全部剧情、Boss 和独立 bundle 生命周期验收。
+后续优先顺序： 完成剩余选曲差异及多状态视觉验收 → 服务端成长与 orb 奖励 → 全部剧情、Boss 和独立 bundle 生命周期验收。

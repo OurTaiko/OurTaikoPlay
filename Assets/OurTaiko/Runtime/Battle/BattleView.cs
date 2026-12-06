@@ -20,13 +20,14 @@ namespace OurTaiko.Battle
             new[] { "poison_slime", "crystal_drop", "shadow_bird", "dark_robo_fish", "dark_beast", "red_golem" },
         };
         const string Root = "EnsoBattle/";
-        // The bosses that speak (enso_stages.lua), by stage.
-        static readonly Dictionary<int, string> BossVoices = new() { [6] = "scylla", [8] = "phoenix", [10] = "dragon", [11] = "maou" };
         readonly BattleRound round;
         readonly Art hud = new("hud"), stages = new("stage");
         readonly Layer back, field, front;
         readonly BattleHitEffects hits;
         readonly BattleCutin cutin;
+        readonly BattleEnding ending;
+        // The stage's boss; null outside a boss fight.
+        readonly BattleBoss boss;
         // What the stage's boss throws across the lane; null outside a boss fight.
         readonly BattleIntercept intercept;
         readonly Material additive;
@@ -39,7 +40,8 @@ namespace OurTaiko.Battle
         float lastSpawn, hitAt = -100, endAt = float.PositiveInfinity;
         int drawnKills, playedSkill, skillChests;
         bool chestDrop;
-        bool fullCombo;
+        int shownBossHp;
+        float gaugeBumped = float.NegativeInfinity;
 
         sealed class Enemy
         {
@@ -59,11 +61,13 @@ namespace OurTaiko.Battle
             front = new Layer(foreground, "Battle HUD");
             front.Root.SetAsFirstSibling();
             hits = new BattleHitEffects(foreground, judge, additive, hud, random);
-            cutin = new BattleCutin(field, hud, additive, audio);
+            var onField = new BattlePainter(field, hud, additive, audio);
+            cutin = new BattleCutin(onField);
+            ending = new BattleEnding(new BattlePainter(front, hud, additive, audio));
             if (round.IsBoss)
             {
+                boss = new BattleBoss(onField, round.Stage);
                 intercept = BattleIntercept.Load(round.Stage, hud, additive, audio);
-                if (BossVoices.TryGetValue(round.Stage, out string voice)) audio.Effect("vo_" + voice + "_begin");
             }
             enemyNames = Enemies[Math.Min((round.Stage - 1) / 2, Enemies.Length - 1)];
             // Space out the opening line, then recycle positions in attack order.
@@ -98,6 +102,7 @@ namespace OurTaiko.Battle
             hitAt = now;
             if (alive.TryPeek(out var enemy)) enemy.Impact = now;
             hits.Hit(now, value, judgment, critical, ka, big, round.IsBoss);
+            boss?.Hit(now * 1000.0);
             if (critical) audio.Effect("se_critical");
             UpdateEnemies(now);
         }
@@ -114,6 +119,7 @@ namespace OurTaiko.Battle
                 chestDrop = round.Chests > skillChests;
                 skillChests = round.Chests;
                 cutin.Start(round.LastMove);
+                boss?.Special(round.LastSkillStarted.Value * 1000);
             }
             UpdateEnemies(time);
             float hitAge = time - hitAt;
@@ -122,8 +128,9 @@ namespace OurTaiko.Battle
             field.Put(hud, "amitie", dy: Mathf.Sin(time * 2.5f) * 2, frame: skillAge < BattleRound.SkillImpact ? 2 : skillAge < 2.42f ? 3 : 0);
             if (round.IsBoss)
             {
-                DrawBoss(time, hitAge);
-                hits.DrawBoss(field, time, round.Stage is 6 or 8 or 10 or 11);
+                boss.Draw(time * 1000.0);
+                // The strikes are not drawn on a boss a special is throwing about.
+                if (!boss.Knocked) hits.DrawBoss(field, time, BattleBoss.Voices.ContainsKey(round.Stage));
             }
             else
             {
@@ -165,18 +172,14 @@ namespace OurTaiko.Battle
             hits.DrawFront(front, time, judgeShift);
             if (round.IsBoss)
             {
-                front.Put(hud, "boss_gauge_back");
-                front.Put(hud, "boss_gauge_lost");
-                float hp = round.BossHp / (float)round.BossMax;
-                front.Put(hud, hp > 0.66f ? "boss_gauge_high" : hp > 0.33f ? "boss_gauge_mid" : "boss_gauge_low", fill: hp);
-                front.Put(hud, "boss_gauge_frame");
-                front.Put(hud, "boss_gauge_needle", dx: 440 * (1 - hp));
+                DrawBossGauge(time);
             }
             else
             {
                 front.Put(hud, "kill_panel");
                 front.Number(hud, "kill_digits", round.Kills, 413, 90, 48);
             }
+            ending.Draw(time * 1000.0);
             front.Put(hud, "power_panel");
             front.Number(hud, "power_digits", round.Power, 94, 208, 22);
             front.Put(hud, "skill_gauge_bubble");
@@ -188,13 +191,6 @@ namespace OurTaiko.Battle
                 front.Put(hud, "chest_count_icon", 172, 260);
                 front.Put(hud, "chest_count_badge", 193, 234);
                 front.Number(hud, "chest_count_digits", round.Chests, 192, 234, 13);
-            }
-            if (time > endAt + .3f)
-            {
-                float t = time - endAt - .3f;
-                front.Put(hud, round.IsBoss && round.BossHp == 0 ? "boss_win_banner" : "battle_end_banner",
-                    640, 489 + 74 * (1 - (float)SkinUi.CubicOut(t * 4)), opacity: Mathf.Clamp01(t * 4));
-                if (fullCombo) front.Put(hud, "fc_text", 640, 405, opacity: Mathf.Clamp01(t * 2));
             }
             front.End();
             hits.DrawArcs(time);
@@ -230,36 +226,35 @@ namespace OurTaiko.Battle
             field.Put(hud, "chest", 672, 660 - 67 * Mathf.Sin(Mathf.PI * Mathf.Clamp01((age - 1.167f) / .5f)), bottom: true, opacity: fade);
         }
 
-        void DrawBoss(float time, float hitAge)
+        // draw_boss_gauge: what is left of the boss's life stands at the right of the bar, over the
+        // part lost in earlier songs; it warns under a third and under a tenth.
+        void DrawBossGauge(float time)
         {
-            float fade = 1 - Mathf.Clamp01((time - endAt - .25f) * 2) * (round.BossHp == 0 ? 1 : 0);
-            float dx = hitAge < .12f ? 20 * (1 - hitAge / .12f) : 0;
-            float bob = Mathf.Sin(time * 4) * 3;
-            switch (round.Stage)
+            if (round.BossHp < shownBossHp) gaugeBumped = time;
+            shownBossHp = round.BossHp;
+            float dy = time - gaugeBumped < .033f ? -2 : 0;
+            float left = round.BossHp / (float)round.BossMax, from = round.InitialBossHp / (float)round.BossMax;
+            void Bar(string key, float part) => front.Put(hud, key, fill: part, sourceX: 1 - part, dx: hud.Read(key, 0).Crop.width * (1 - part), dy: dy);
+            front.Put(hud, "boss_gauge_back", dy: dy);
+            Bar("boss_gauge_lost", from);
+            if (left > 0) Bar(left > 2 / 3f ? "boss_gauge_high" : left > 1 / 3f ? "boss_gauge_mid" : "boss_gauge_low", left);
+            front.Put(hud, "boss_gauge_frame", dy: dy);
+            if (left < .1f)
             {
-                case 2:
-                    field.Put(hud, "boss_ghost_wood", 902 + dx, 782, bottom: true, opacity: fade);
-                    field.Put(hud, "boss_ghost_wood_glow", 902 + dx, 782, bottom: true, opacity: fade * (.6f + bob / 10));
-                    field.Put(hud, "boss_ghost_wood_leaves", 902 + dx, 782, bottom: true, opacity: fade);
-                    field.Put(hud, "boss_chick", 731, 57 + bob, opacity: fade);
-                    break;
-                case 4: field.Put(hud, "boss_basilisk", 902 + dx, 285 + bob, opacity: fade); break;
-                case 6: field.Put(hud, "boss_scylla", 902 + dx, 285 + bob, opacity: fade); break;
-                case 8: field.Put(hud, "boss_phoenix", 902 + dx, 339 + 25 * Mathf.Cos(time * 3), opacity: fade); break;
-                case 10: field.Put(hud, "boss_dragon_king", 857 + dx, 359 + bob, opacity: fade); break;
-                case 11:
-                    field.Put(hud, "boss_maou_legs", 852 + dx, 596, opacity: fade);
-                    field.Put(hud, "boss_maou_thumb", 733 + dx, 541, opacity: fade);
-                    field.Put(hud, "boss_maou_head", 833 + dx, 425 + bob, opacity: fade);
-                    field.Put(hud, "boss_maou_finger", 967 + dx, 498, opacity: fade);
-                    break;
+                front.Put(hud, "boss_gauge_warn", dy: dy);
+                front.Put(hud, "boss_gauge_warn_glow", dy: dy, opacity: .5f + .5f * Mathf.Cos(time / .583f * 2 * Mathf.PI));
             }
+            else if (left < 1 / 3f) front.Put(hud, "boss_gauge_warn", dy: dy, opacity: .5f + .5f * Mathf.Cos(time / .85f * 2 * Mathf.PI));
+            if (from < 1) front.Put(hud, "boss_gauge_needle", dx: 440 * (1 - from), dy: dy);
         }
 
+        // song_end: the banner, or over a beaten boss its finish, a moment after the song.
         public void EndRound(float chartTime, bool fc)
         {
-            fullCombo = fc; endAt = chartTime;
-            audio.Effect("se_battle_end_banner");
+            endAt = chartTime;
+            bool beaten = round.IsBoss && round.BossHp == 0;
+            ending.Begin(chartTime * 1000.0, fc, beaten, boss?.Voice);
+            if (beaten) boss.Die(chartTime * 1000.0 + BattleEnding.Delay);
         }
 
         public void Dispose() => audio.Dispose();
