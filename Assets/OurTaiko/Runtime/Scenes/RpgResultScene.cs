@@ -12,8 +12,9 @@ namespace OurTaiko
     // window for a special move they unlocked, マオウ's event (the white chests opening into ふしぎ玉
     // and the window of the reward those paid for), and the jingle and Don's line for what the song
     // achieved. Ported from PyTaikoGreen's battle_result.lua, GPL-3.0, in its 1280x720 pixels and
-    // 60 fps frames. The window for a boss's first-defeat prize (a song, a costume or a title) is here,
-    // but nothing gives a prize yet (BattlePrizes): YataiDON's server does, and OurTaikoNet is to.
+    // 60 fps frames. A boss's first-defeat prize (a costume or a title) is the site's to give, and its
+    // word comes some time after the song (BattlePrizeClaim): its window is the board's last, and
+    // opens only if the prize has come by then.
     public sealed class RpgResultScene : MonoBehaviour
     {
         const float PanelIn = 10, StartAt = 30, LevelFrames = 30, CountFrames = 40, StepWait = 20, ChestStep = 25, PlayerWait = 600;
@@ -79,8 +80,12 @@ namespace OurTaiko
         // マオウ's event: when the stones' panel gives way to the ふしぎ玉's, when its chests open, and
         // when the window of the reward they paid for comes (-1: none).
         float orbSwapAt = -1, orbAt, orbPrizeAt = -1;
-        // When the window of what the boss gave on its first defeat comes (-1: it gave nothing).
-        float prizeAt = -1;
+        // When the window of what the boss gave on its first defeat comes (-1: none). It is the
+        // board's last part, and is only added when its time (prizeSlot) is reached with a prize
+        // there; `claim` is the prize still to be decided.
+        float prizeAt = -1, prizeSlot = -1;
+        BattlePrizeClaim claim;
+        RectTransform wordsRoot;
         const float PrizeFrames = 120;
         static readonly Dictionary<string, string> PrizeKinds = new()
         {
@@ -193,9 +198,9 @@ namespace OurTaiko
             }
             if (tracked && summary.Prize != null)
             {
-                prizeAt = t;
-                t += PrizeFrames;
-                prizeWords = MakeWords(words, PrizeKinds[summary.Prize.Kind], null, null, summary.Prize.Name);
+                claim = summary.Prize;
+                prizeSlot = t;
+                wordsRoot = words;
             }
             endAt = t;
             best = tracked && round.Power > before.BestPower;
@@ -207,6 +212,23 @@ namespace OurTaiko
             var fanfare = series.Fanfare(outcome);
             jingle = fanfare.Jingle;
             line = fanfare.Line;
+        }
+
+        // The prize's window opens at its time if the site's word has come; a prize that comes
+        // later is no longer the board's, and is shown as any other reward.
+        void DecidePrize()
+        {
+            if (claim == null || frames < prizeSlot) return;
+            var prize = claim.Prize;
+            if (prize != null)
+            {
+                prizeAt = prizeSlot;
+                endAt += PrizeFrames;
+                prizeWords = MakeWords(wordsRoot, PrizeKinds[prize.Kind], null, null, prize.Name);
+                claim.Shown();
+            }
+            else claim.Close();
+            claim = null;
         }
 
         // Which boss the round's stage has: the EX stage's, the last stage's or another.
@@ -223,6 +245,7 @@ namespace OurTaiko
                 if (summary != null) audio.Effect("vo_call");
             }
             frames += Time.unscaledDeltaTime * 60;
+            DecidePrize();
             if (summary != null) Sounds();
             Draw();
             if (InputManager.GetKeyDown(InputKey.Back) || frames >= endAt + PlayerWait) Leave();
@@ -315,18 +338,38 @@ namespace OurTaiko
         public void Confirm()
         {
             if (leaving || switcher.IsInputBlocked || !started) return;
-            if (!Ready) { frames = endAt; skipped = true; Draw(); }
+            if (!Ready)
+            {
+                // The prize's window is decided where the skip passes it, and is then skipped too.
+                frames = endAt;
+                DecidePrize();
+                frames = endAt;
+                skipped = true;
+                Draw();
+            }
             else Leave();
         }
 
         void Leave()
         {
             leaving = true;
+            LetPrizeGo();
             audio.Dispose();
             switcher.SwitchScene(summary == null ? SceneSwitcher.RpgSelectScene : SceneSwitcher.StoryRoomScene);
         }
 
-        void OnDestroy() => audio.Dispose();
+        void OnDestroy()
+        {
+            LetPrizeGo();
+            audio.Dispose();
+        }
+
+        // Left before the prize's window: it is shown as any other reward.
+        void LetPrizeGo()
+        {
+            claim?.Close();
+            claim = null;
+        }
 
         static float Ramp(float t, float at, float length) => Mathf.Clamp01((t - at) / length);
         static float Blend(float a, float b, float u) => a + (b - a) * u;

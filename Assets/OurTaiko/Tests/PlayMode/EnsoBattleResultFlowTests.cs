@@ -33,7 +33,8 @@ namespace OurTaiko.Tests
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) TestCapture.Capture(name);
         }
 
-        IEnumerator PlayToResult(bool autoPlay)
+        // strike: the player lands one hit on the stage's boss, which a boss with 1 life falls to.
+        IEnumerator PlayToResult(bool autoPlay, bool strike = false)
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Enso Battle Result\nBPM:240\nCOURSE:Easy\nLEVEL:1\n#START\n1000,\n#END");
@@ -45,6 +46,11 @@ namespace OurTaiko.Tests
             switcher.Play(PlayRequest.EnsoBattle(song, "Easy", autoPlay, 0));
             yield return Waits.Until(() => SceneSwitcher.CurrentScene == SceneSwitcher.RpgPlayScene && !switcher.IsInputBlocked, seconds: 15);
             var battle = Object.FindAnyObjectByType<PlayScene>();
+            if (strike)
+            {
+                yield return Waits.Until(() => battle.Battle != null && battle.Battle.Round != null);
+                battle.Battle.Round.Hit(Judgment.Good, 0);
+            }
             yield return Waits.Until(() => { if (battle != null && battle.IsPaused) battle.TogglePause(); return SceneSwitcher.CurrentScene == SceneSwitcher.RpgResultScene
                 && !switcher.IsInputBlocked; }, seconds: 30);
         }
@@ -118,8 +124,7 @@ namespace OurTaiko.Tests
 
         static int BattleProgressGoal => OurTaiko.Battle.BattleSeriesCatalog.Get("enso_battle").Event.Goal;
 
-        [UnityTest]
-        public IEnumerator ABosssPrizeHasItsWindowOnceSomethingGivesOne()
+        void FaceBoss()
         {
             PlayerPrefs.SetInt(Key + "stage", 2);
             PlayerPrefs.SetInt(Key + "bond", 13);
@@ -127,21 +132,60 @@ namespace OurTaiko.Tests
             PlayerPrefs.SetInt(Key + "beaten", 0);
             PlayerPrefs.SetInt(Key + "orbs", 0);
             PlayerPrefs.SetInt(Key + "orbRewards", 0);
-            PlayerPrefs.SetInt(Key + "hp", int.MaxValue);
-            // Nothing gives a prize yet: the board has no window for one.
-            yield return PlayToResult(false);
-            Assert.That(Object.FindAnyObjectByType<RpgResultScene>().HasPrize, Is.False);
+            PlayerPrefs.SetInt(Key + "hp", 1);
+        }
 
-            OurTaiko.Battle.BattlePrizes.Of = (_, _, _) => new OurTaiko.Battle.BattlePrize(OurTaiko.Battle.BattlePrize.Costume, "Ghost Wood Hat");
+        // What a boss gives on its first defeat is the site's to say, some time after the song: the
+        // board's last window opens for it only if it has come by then.
+        [UnityTest]
+        public IEnumerator ABosssPrizeHasItsWindowWhenItHasComeInTime()
+        {
+            int asked = 0, shown = 0, closed = 0;
             try
             {
-                yield return PlayToResult(false);
+                // A guest: nothing can give a prize, and the board has no window for one.
+                FaceBoss();
+                yield return PlayToResult(false, strike: true);
                 var result = Object.FindAnyObjectByType<RpgResultScene>();
-                Assert.That(result.HasPrize, Is.True);
+                Assert.That(PlayerPrefs.GetInt(Key + "beaten") & 1 << 2, Is.Not.Zero, "The boss fell");
                 yield return Waits.Until(() => result.Ready, seconds: 12);
+                Assert.That(result.HasPrize, Is.False);
+
+                // The prize is there when the board comes to its window.
+                OurTaiko.Online.BossPrizes.Ask = (_, series, stage) =>
+                {
+                    asked++;
+                    Assert.That((series.Id, stage), Is.EqualTo(("enso_battle", 2)));
+                    var claim = new OurTaiko.Battle.BattlePrizeClaim(() => shown++, () => closed++);
+                    claim.Give(new OurTaiko.Battle.BattlePrize(OurTaiko.Battle.BattlePrize.Costume, "Ghost Wood Hat"));
+                    return claim;
+                };
+                FaceBoss();
+                yield return PlayToResult(false, strike: true);
+                result = Object.FindAnyObjectByType<RpgResultScene>();
+                Assert.That(asked, Is.EqualTo(1));
+                Assert.That(result.HasPrize, Is.False, "Decided only where the window would open");
+                yield return Waits.Until(() => result.HasPrize, seconds: 12);
+                Assert.That(result.Ready, Is.False, "The window is the board's last part");
+                Assert.That((shown, closed), Is.EqualTo((1, 0)));
+                yield return Waits.Until(() => result.Ready, seconds: 6);
                 Capture("RpgResultPrize.png");
+
+                // Beaten before: nothing is asked for a second defeat.
+                PlayerPrefs.SetInt(Key + "hp", 1);
+                yield return PlayToResult(false, strike: true);
+                Assert.That(asked, Is.EqualTo(1));
+
+                // No word by the window's time: the board ends without one and lets the prize go.
+                OurTaiko.Online.BossPrizes.Ask = (_, _, _) => new OurTaiko.Battle.BattlePrizeClaim(() => shown++, () => closed++);
+                FaceBoss();
+                yield return PlayToResult(false, strike: true);
+                result = Object.FindAnyObjectByType<RpgResultScene>();
+                yield return Waits.Until(() => result.Ready, seconds: 12);
+                Assert.That(result.HasPrize, Is.False);
+                Assert.That((shown, closed), Is.EqualTo((1, 1)));
             }
-            finally { OurTaiko.Battle.BattlePrizes.Reset(); }
+            finally { OurTaiko.Online.BossPrizes.Reset(); }
         }
 
         [UnityTest]

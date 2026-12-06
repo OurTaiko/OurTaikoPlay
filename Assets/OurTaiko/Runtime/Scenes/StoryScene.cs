@@ -30,7 +30,7 @@ namespace OurTaiko
     //
     // Don (Enter) goes on; ka (← →) moves in the list; Back skips a story (it stays unwatched) or
     // leaves the list (or the choice of series).
-    public sealed class StoryScene : MonoBehaviour
+    public sealed class StoryScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
         public AudioSource bgm, sfx;
@@ -154,6 +154,9 @@ namespace OurTaiko
 
         // The screens drawn as plates, which ka, don and taps work through.
         bool Plates => Shown == Phase.List || Shown == Phase.Series;
+        // Rewards (a boss's prize that came after its result board) wait for the list: never over
+        // the credits, the choice of a series or a story being played.
+        public bool IsSettled => Shown == Phase.List;
 
         // Where the mode comes from, and under which license.
         public static string Credits() => string.Join("\n", Enumerable.Range(0, 4).Select(i => StoryText.Get("credits." + i)));

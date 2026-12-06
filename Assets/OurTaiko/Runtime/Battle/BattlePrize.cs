@@ -17,21 +17,47 @@ namespace OurTaiko.Battle
         }
     }
 
-    public static class BattlePrizes
+    // A boss's first defeat waiting to hear what it gave. The game settles a battle by itself, but
+    // prizes are the site's to give (OurTaikoNet's reward rules, asked by Online.BossPrizes), and
+    // its word comes some time after the song: whoever asked gives the prize here when it comes
+    // (Give), and the result board, at the moment its window would open, either shows what is here
+    // (Shown) or goes on without one (Close). A prize that comes after that is not the board's any
+    // more: the one who asked hears of it (closed) and it is shown as any other reward.
+    public sealed class BattlePrizeClaim
     {
-        // The prize a completed song earned, null for none. A field, so a test can stand in.
-        public static Func<BattleProgress, BattleProgress, BattleRound, BattlePrize> Of = FirstDefeat;
-        public static void Reset() => Of = FirstDefeat;
+        readonly Action shown, closed;
+        bool done;
+        // What the boss gave, null while nothing has come.
+        public BattlePrize Prize { get; private set; }
 
-        static BattlePrize FirstDefeat(BattleProgress before, BattleProgress after, BattleRound round)
+        public BattlePrizeClaim(Action shown = null, Action closed = null)
         {
-            if (!round.IsBoss || before.Beaten(round.Stage) || !after.Beaten(round.Stage)) return null;
-            return ForBoss(round.Stage);
+            this.shown = shown;
+            this.closed = closed;
         }
 
-        // TODO: YataiDON's server gives these (its /battle answer names "reward": kind and name on a
-        // boss's first defeat). This game has no prizes to give yet: once OurTaikoNet does, the
-        // battle's save there should answer with the prize and this should return it.
-        static BattlePrize ForBoss(int stage) => null;
+        // Whether a prize may still be given: none has come, and the board has not gone on.
+        public bool Waits => !done && Prize == null;
+
+        public void Give(BattlePrize prize)
+        {
+            if (Waits) Prize = prize;
+        }
+
+        // The board showed the prize in its window.
+        public void Shown()
+        {
+            if (done || Prize == null) return;
+            done = true;
+            shown?.Invoke();
+        }
+
+        // The board goes on without showing a prize, or the player left it before the window.
+        public void Close()
+        {
+            if (done) return;
+            done = true;
+            closed?.Invoke();
+        }
     }
 }

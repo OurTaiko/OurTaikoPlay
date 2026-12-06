@@ -27,13 +27,22 @@ namespace OurTaiko.Online
         public static Func<Side, BattleSeries, CancellationToken, Task<bool>> Sync = SyncAsync;
         public static void Reset() => Sync = SyncAsync;
 
+        // The server a seat's signed-in player keeps progress on; null for a guest or with none connected.
+        static OnlineEndpoint EndpointOf(int seat)
+        {
+            var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
+            return client?.Endpoints.FirstOrDefault(e => e.IsConnected && e.Seats[seat].IsAuthenticated);
+        }
+
+        // Whether the side's player has an account whose progress the site can keep.
+        public static bool SignedIn(Side side) => EndpointOf(side.Index()) != null;
+
         // Whether the device and the site now hold the same progress in `series`.
         static async Task<bool> SyncAsync(Side side, BattleSeries series, CancellationToken cancel)
         {
             if (series == null) throw new ArgumentNullException(nameof(series));
             int seat = side.Index();
-            var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
-            var endpoint = client?.Endpoints.FirstOrDefault(e => e.IsConnected && e.Seats[seat].IsAuthenticated);
+            var endpoint = EndpointOf(seat);
             if (endpoint == null) return false;
             string path = Path + series.Id;
             try

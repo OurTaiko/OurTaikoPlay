@@ -29,7 +29,8 @@ namespace OurTaiko
         readonly SceneSwitcher switcher;
         readonly BattleMatch match;
         BattleProgress progress, before;
-        BattlePrize prize;
+        // The beaten boss's prize, asked for when the song ends; null when nothing can come.
+        BattlePrizeClaim prize;
         BattleView view;
         Sprite laneCover;
         float endedAt;
@@ -125,7 +126,9 @@ namespace OurTaiko
             if (tracked)
             {
                 progress.Complete(Round);
-                prize = BattlePrizes.Of(before, progress, Round);
+                // A boss beaten for the first time may give something: the site says what.
+                if (Round.IsBoss && !before.Beaten(Round.Stage) && progress.Beaten(Round.Stage))
+                    prize = Online.BossPrizes.Ask(switcher.Lead, progress.Series, Round.Stage);
             }
             view.EndRound((float)scene.ChartTime, scene.Session.Bad == 0 && scene.Session.MinesHit == 0);
         }
@@ -153,6 +156,8 @@ namespace OurTaiko
         internal override void Release()
         {
             if (scene.Session != null) scene.Session.Judged -= Judged;
+            // Left before the result: its board will not show the prize.
+            if (!resultShown) prize?.Close();
             view?.Dispose();
             if (laneCover != null) UnityEngine.Object.Destroy(laneCover);
         }
