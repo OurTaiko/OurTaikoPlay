@@ -44,6 +44,16 @@ namespace OurTaiko.Tests
             Assert.Throws<FormatException>(() => StoryScript.Parse(json));
         }
 
+        // Which kinds have players of their own is a series' to say; any other plays as its pages.
+        [Test]
+        public void APresentationOfAnyKindIsReadButItMustNameOne()
+        {
+            const string Presentation = @"{ ""id"": ""s"", ""kind"": ""KIND"", ""visual"": ""pytaiko-green"", ""pages"": [ { ""hold"": 5 } ] }";
+            var script = StoryScript.Parse(Presentation.Replace("KIND", "lantern"));
+            Assert.That((script.Kind, script.Presentation.Pages.Count), Is.EqualTo(("lantern", 1)));
+            Assert.Throws<FormatException>(() => StoryScript.Parse(Presentation.Replace("KIND", "")));
+        }
+
         [Test]
         public void TheSitesListingIsRead()
         {

@@ -11,9 +11,6 @@ namespace OurTaiko.Story
         public List<StoryLayer> Layers = new();
         public List<StoryPage> Pages = new();
         public string Music = "";
-        public int Stage, Node, NextBond;
-        public string Half = "";
-        public bool Epilogue;
 
         public IEnumerable<StoryLayer> AllLayers => Layers.Concat(Pages.SelectMany(page => page.Layers));
         public IEnumerable<string> Sounds => Pages.SelectMany(page => page.Sounds.Append(page.Music))
@@ -25,11 +22,6 @@ namespace OurTaiko.Story
             {
                 Layers = ReadLayers(root["layers"]),
                 Music = (string)root["music"] ?? "",
-                Stage = (int?)root["stage"] ?? 1,
-                Node = (int?)root["node"] ?? 0,
-                NextBond = (int?)root["nextBond"] ?? 0,
-                Half = (string)root["half"] ?? "",
-                Epilogue = (bool?)root["epilogue"] ?? false,
             };
             if (root["pages"] is not JArray pages || pages.Count == 0) throw new FormatException("story.json has no pages");
             foreach (var page in pages)

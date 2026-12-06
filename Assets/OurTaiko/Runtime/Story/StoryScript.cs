@@ -5,13 +5,15 @@ using Newtonsoft.Json.Linq;
 namespace OurTaiko.Story
 {
     // A story as its folder's story.json says it: data only. What a story can do is what the
-    // players in this folder (ChatPlayer) know how to show; a story carries no code.
+    // players in this folder (ChatPlayer) and its series' players know how to show; a story
+    // carries no code.
     //
     // The story mode is a port of the story part of YataiDON's Enso Battle
     // (https://github.com/Yonokid/YataiDON, GPL-3.0): there a scene is a Lua table with a `kind`
     // that picks its player; here it is JSON, and the players are C#.
     public sealed class StoryScript
     {
+        // The kind of a story of lines, which ChatPlayer types out itself.
         public const string ChatKind = "chat";
 
         public string Id = "", Kind = "";
@@ -20,7 +22,7 @@ namespace OurTaiko.Story
         // Names of pictures in the story's folder; empty: none.
         public string Backdrop = "", Bubble = "";
         public StoryPresentation Presentation;
-        // A stage's or a boss's reveal as the skin's scene table says it, for StoryReveal; null otherwise.
+        // The scene a series' own player (StoryReveal) plays, as the skin's scene table says it; null without one.
         public JObject Scene;
         // The whole of story.json, for what a scene's own player reads beside its scene.
         public JObject Raw;
@@ -40,8 +42,9 @@ namespace OurTaiko.Story
             if (script.Id.Length == 0) throw new FormatException("story.json has no id");
             if ((string)root["visual"] == "pytaiko-green")
             {
-                if (script.Kind is not ("chat" or "intro" or "stage" or "boss" or "reward"))
-                    throw new FormatException("story.json: unknown presentation kind");
+                // Of any kind: which kinds have players of their own is the series' to say
+                // (BattleSeries.StoryPlayers), and every other plays as its pages.
+                if (script.Kind.Length == 0) throw new FormatException("story.json: a presentation names its kind");
                 script.Scene = root["scene"] as JObject;
                 script.Raw = root;
                 try { script.Presentation = StoryPresentation.Parse(root); }

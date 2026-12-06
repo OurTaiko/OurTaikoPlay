@@ -44,7 +44,6 @@ namespace OurTaiko.Story
                         if (!Regex.IsMatch(story.Id, @"\A[a-z0-9][a-z0-9_-]*\z")) continue;
                         string bundle = Path.Combine(root, story.Id, platform + ".bundle");
                         if (!File.Exists(bundle) || !seenIds.Add(story.Id)) continue;
-                        if (!Unlocked(story.Id, progress)) continue;
                         story.LocalBundle = bundle;
                         story.Seen = progress.HasSeen(story.Id);
                         listing.Stories.Add(story);
@@ -52,59 +51,32 @@ namespace OurTaiko.Story
                 }
                 catch (Exception error) { Log.Warn("Story", "Could not read the local catalog: " + error.Message); }
             }
+            Arrange(listing, progress);
+            return listing;
+        }
+
+        // Keeps the stories the series has opened at `progress`, in its order, and makes the unseen due.
+        internal static void Arrange(StoryListing listing, BattleProgress progress)
+        {
+            var series = progress.Series;
+            listing.Stories.RemoveAll(story => !series.StoryUnlocked(story.Id, progress));
             listing.Stories.Sort((a, b) =>
             {
-                int comparison = Order(a.Id).CompareTo(Order(b.Id));
+                int comparison = series.StoryOrder(a.Id).CompareTo(series.StoryOrder(b.Id));
                 return comparison != 0 ? comparison : StringComparer.Ordinal.Compare(a.Id, b.Id);
             });
             foreach (var story in listing.Stories.Where(story => !story.Seen))
                 listing.Due.Add(story.Id);
-            return listing;
         }
 
         internal static void ApplyProgress(StoryListing listing)
         {
             var progress = Progress();
-            listing.Stories.RemoveAll(story => !Unlocked(story.Id, progress));
+            listing.Stories.RemoveAll(story => !progress.Series.StoryUnlocked(story.Id, progress));
             var playable = new HashSet<string>(listing.Stories
                 .Where(story => story.HasBundle && !story.Seen)
                 .Select(story => story.Id), StringComparer.Ordinal);
             listing.Due.RemoveAll(id => !playable.Contains(id));
-        }
-
-        static bool Unlocked(string id, BattleProgress progress)
-        {
-            if (id == "epilogue") return progress.Beaten(progress.Series.LastStage);
-            if (id == "bond_max") return progress.Bond >= progress.Series.MostBond && progress.Cleared;
-            if (id == "boss_rules") return progress.Stage >= 2;
-            if (id is "battle_power" or "stones") return progress.Bond >= 3;
-            // マオウ's event is explained once chests and their stones have been, while it runs.
-            if (id == "event") return progress.Bond >= 3 && (progress.OrbCost > 0 || progress.OrbsDone);
-            string[] parts = id.Split('_');
-            if (parts.Length < 2 || !int.TryParse(parts[1], out int stage)) return true;
-            if (parts[0] == "reward") return progress.Beaten(stage);
-            if (parts[0] is "stage" or "boss") return progress.Stage >= stage;
-            if (parts[0] != "chat") return true;
-            if (progress.Stage > stage) return true;
-            if (progress.Stage < stage || parts.Length < 3 || !int.TryParse(parts[2].TrimEnd('a', 'b'), out int node)) return false;
-            int startingBond = stage switch { 1 => 1, 3 => 14, 5 => 29, 7 => 41, 9 => 53, _ => 1 };
-            return progress.Bond >= startingBond + (node - 1) * 2 + (parts[2].EndsWith("b", StringComparison.Ordinal) ? 1 : 0);
-        }
-
-        static int Order(string id)
-        {
-            string[] parts = id.Split('_');
-            if (id == "prologue") return 0;
-            if (id == "boss_rules") return 200;
-            if (id == "battle_power") return 114;
-            if (id == "stones") return 115;
-            if (id == "event") return 116;
-            if (id == "epilogue") return 1099;
-            if (id == "bond_max") return 1199;
-            if (parts.Length < 2 || !int.TryParse(parts[1], out int stage)) return 2000;
-            if (parts[0] == "reward") return stage * 100 + 99;
-            if (parts[0] != "chat" || parts.Length < 3 || !int.TryParse(parts[2].TrimEnd('a', 'b'), out int node)) return stage * 100 + 1;
-            return stage * 100 + node * 10 + (parts[2].EndsWith("b", StringComparison.Ordinal) ? 1 : 0);
         }
 
         public static void MarkSeen(string id)

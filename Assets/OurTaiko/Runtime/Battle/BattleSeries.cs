@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using OurTaiko.Story;
 
 namespace OurTaiko.Battle
 {
-    // What a series of 演奏バトル is to the engine: its campaign, its figures, its moves and the
-    // names its pictures go by. The rules that use them (damage, chests, levelling, what a win
-    // opens, the save) are the engine's; a series only says what it has, so that the engine never
-    // names a series' stage, move or boss.
+    // What a series of 演奏バトル is to the engine: its campaign, its figures, its moves, its
+    // stories and the names its pictures go by. The rules that use them (damage, chests,
+    // levelling, what a win opens, the save) are the engine's; a series only says what it has, so
+    // that the engine never names a series' stage, move, boss or story.
     public abstract class BattleSeries
     {
         // Stable: it will name the series in saves and packages.
@@ -87,6 +88,16 @@ namespace OurTaiko.Battle
         // What its specials play.
         public abstract IBattleCutin CreateCutin(BattlePainter field);
         public abstract IBattlePartner Partner { get; }
+
+        // The series' stories (Runtime/Story), by the id each story.json gives: whether one has
+        // been reached at `progress`, and where it comes among the rest, lowest first (ties go by
+        // id). The engine lists and plays them in that order; it knows none of their ids.
+        public abstract bool StoryUnlocked(string id, BattleProgress progress);
+        public abstract int StoryOrder(string id);
+        // The kinds of story the series plays with players of its own, by the kind story.json
+        // names; a story of any other kind plays as its pages (StoryPresentationPlayer).
+        internal virtual IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => NoStoryPlayers;
+        static readonly Dictionary<string, StoryRevealFactory> NoStoryPlayers = new();
 
         // A picture laid over a backdrop, its top-left at (X, Y).
         public readonly struct BackdropPart

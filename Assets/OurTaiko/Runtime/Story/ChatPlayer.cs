@@ -1,4 +1,5 @@
 using System;
+using OurTaiko.Battle;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,7 +41,8 @@ namespace OurTaiko.Story
         int characters;
         bool revealLine;
 
-        public ChatPlayer(RectTransform parent, StoryPack pack, string language, Sprite fallbackBubble)
+        // series: whose players play the kinds it registers.
+        public ChatPlayer(RectTransform parent, StoryPack pack, string language, Sprite fallbackBubble, BattleSeries series)
         {
             Pack = pack ?? throw new ArgumentNullException(nameof(pack));
             this.language = language;
@@ -48,7 +50,7 @@ namespace OurTaiko.Story
             Root.TopLeft(0, 0);
             if (pack.Script.Presentation != null)
             {
-                presentation = StoryReveal.For(Root, pack, language) ?? new StoryPresentationPlayer(Root, pack, language);
+                presentation = (IStoryPresenter)StoryReveal.For(Root, pack, language, series) ?? new StoryPresentationPlayer(Root, pack, language);
                 return;
             }
             var backdrop = pack.Picture(pack.Script.Backdrop);
@@ -124,7 +126,7 @@ namespace OurTaiko.Story
 
         public void Move(int delta)
         {
-            if (presentation is StoryReveal || Pack.Script.Kind == "intro") presentation?.Advance(delta);
+            if (presentation is StoryReveal) presentation.Advance(delta);
             else if (presentation != null && delta > 0) presentation.Advance();
         }
 

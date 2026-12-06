@@ -242,6 +242,15 @@ namespace OurTaiko.Tests
                 return new LittleCutin(Asked);
             }
             public override IBattlePartner Partner => new LittlePartner(Asked);
+
+            // Two stories of its own: dusk opens once the boss is beaten, and comes first.
+            public override bool StoryUnlocked(string id, BattleProgress progress) => id switch
+            {
+                "dawn" => true,
+                "dusk" => progress.Beaten(2),
+                _ => false,
+            };
+            public override int StoryOrder(string id) => id == "dusk" ? 0 : 1;
         }
 
         sealed class LittleBoss : IBattleBoss
@@ -405,6 +414,89 @@ namespace OurTaiko.Tests
                 Assert.That(script.Pictures(), Is.Not.Empty, id);
                 Assert.That(script.Presentation.Sounds, Is.Not.Empty, id);
             }
+        }
+
+        // The stories this series opens and their order, as LocalStoryPacks worked them out before
+        // the series said them itself (recorded from that code): moving them must change nothing.
+        [Test]
+        public void TheSeriesOpensItsStoriesAndOrdersThemAsItAlwaysHas()
+        {
+            var ids = StoryBundles.StoryIds().ToArray();
+            Assert.That(ids.Length, Is.EqualTo(54));
+            var order = new Dictionary<string, int>
+            {
+                ["battle_power"] = 114, ["bond_max"] = 1199, ["boss_10"] = 1001, ["boss_11"] = 1101, ["boss_2"] = 201, ["boss_4"] = 401,
+                ["boss_6"] = 601, ["boss_8"] = 801, ["boss_rules"] = 200, ["chat_1_1"] = 110, ["chat_1_2"] = 120, ["chat_1_3"] = 130,
+                ["chat_1_4"] = 140, ["chat_1_5"] = 150, ["chat_3_1"] = 310, ["chat_3_2"] = 320, ["chat_3_3"] = 330, ["chat_3_4"] = 340,
+                ["chat_3_5"] = 350, ["chat_5_1a"] = 510, ["chat_5_1b"] = 511, ["chat_5_2a"] = 520, ["chat_5_2b"] = 521, ["chat_5_3a"] = 530,
+                ["chat_5_3b"] = 531, ["chat_5_4a"] = 540, ["chat_5_4b"] = 541, ["chat_5_5"] = 550, ["chat_7_1a"] = 710, ["chat_7_1b"] = 711,
+                ["chat_7_2a"] = 720, ["chat_7_2b"] = 721, ["chat_7_3a"] = 730, ["chat_7_3b"] = 731, ["chat_7_4a"] = 740, ["chat_7_4b"] = 741,
+                ["chat_7_5"] = 750, ["chat_9_1"] = 910, ["chat_9_2"] = 920, ["chat_9_3"] = 930, ["chat_9_4"] = 940, ["chat_9_5"] = 950,
+                ["epilogue"] = 1099, ["event"] = 116, ["prologue"] = 0, ["reward_10"] = 1099, ["reward_11"] = 1199, ["reward_6"] = 699,
+                ["reward_8"] = 899, ["stage_3"] = 301, ["stage_5"] = 501, ["stage_7"] = 701, ["stage_9"] = 901, ["stones"] = 115,
+            };
+            Assert.That(ids.ToDictionary(id => id, Enso.StoryOrder), Is.EqualTo(order));
+            var points = new (string Name, int Stage, int Bond, int Beaten, int OrbRewards, string Opened)[]
+            {
+                ("Just begun", 1, 1, 0, 0,
+                    "chat_1_1 prologue"),
+                ("Bond 3", 1, 3, 0, 0,
+                    "battle_power chat_1_1 chat_1_2 event prologue stones"),
+                ("On stage 2", 2, 13, 0, 0,
+                    "battle_power boss_2 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 event prologue stones"),
+                ("Stage 5 at bond 30", 5, 30, 0, 0,
+                    "battle_power boss_2 boss_4 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b event prologue stage_3 stage_5 stones"),
+                ("Stage 5 at bond 30, the event's rewards all given", 5, 30, 0, 2,
+                    "battle_power boss_2 boss_4 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b event prologue stage_3 stage_5 stones"),
+                ("Stage 7 at bond 44", 7, 44, 0, 1,
+                    "battle_power boss_2 boss_4 boss_6 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b chat_5_2a chat_5_2b chat_5_3a chat_5_3b chat_5_4a chat_5_4b chat_5_5 chat_7_1a chat_7_1b chat_7_2a chat_7_2b event prologue reward_6 stage_3 stage_5 stage_7 stones"),
+                ("Stage 10's boss beaten", 10, 64, 1 << 10, 1,
+                    "battle_power boss_10 boss_2 boss_4 boss_6 boss_8 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b chat_5_2a chat_5_2b chat_5_3a chat_5_3b chat_5_4a chat_5_4b chat_5_5 chat_7_1a chat_7_1b chat_7_2a chat_7_2b chat_7_3a chat_7_3b chat_7_4a chat_7_4b chat_7_5 chat_9_1 chat_9_2 chat_9_3 chat_9_4 chat_9_5 epilogue event prologue reward_10 reward_6 reward_8 stage_3 stage_5 stage_7 stage_9 stones"),
+                ("The EX stage cleared at bond 65", 11, 65, 1 << 11, 2,
+                    "battle_power bond_max boss_10 boss_11 boss_2 boss_4 boss_6 boss_8 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b chat_5_2a chat_5_2b chat_5_3a chat_5_3b chat_5_4a chat_5_4b chat_5_5 chat_7_1a chat_7_1b chat_7_2a chat_7_2b chat_7_3a chat_7_3b chat_7_4a chat_7_4b chat_7_5 chat_9_1 chat_9_2 chat_9_3 chat_9_4 chat_9_5 epilogue event prologue reward_10 reward_11 reward_6 reward_8 stage_3 stage_5 stage_7 stage_9 stones"),
+            };
+            const string player = "EnsoBattleTests.Stories";
+            try
+            {
+                foreach (var point in points)
+                {
+                    Forget(player);
+                    Save(player, "stage", point.Stage); Save(player, "bond", point.Bond);
+                    Save(player, "beaten", point.Beaten); Save(player, "orbRewards", point.OrbRewards);
+                    var progress = new BattleProgress(player, Enso);
+                    Assert.That(string.Join(" ", ids.Where(id => Enso.StoryUnlocked(id, progress))), Is.EqualTo(point.Opened), point.Name);
+                }
+            }
+            finally { Forget(player); }
+        }
+
+        // The engine lists a series' stories by that series' rules, whatever its stories are called.
+        [Test]
+        public void TheEngineAsksTheSeriesWhichStoriesAreOpenAndInWhatOrder()
+        {
+            var series = new LittleSeries();
+            var arrange = typeof(StoryPack).Assembly.GetType("OurTaiko.Story.LocalStoryPacks", true)
+                .GetMethod("Arrange", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            StoryListing Listed(BattleProgress progress)
+            {
+                var listing = new StoryListing();
+                foreach (string id in new[] { "dawn", "dusk", "stage_2" })
+                    listing.Stories.Add(new StoryEntry { Id = id, Seen = id == "dusk" });
+                arrange.Invoke(null, new object[] { listing, progress });
+                return listing;
+            }
+            const string player = "EnsoBattleTests.LittleStories";
+            Forget(player);
+            try
+            {
+                var first = Listed(new BattleProgress(player, series));
+                Assert.That(first.Stories.Select(story => story.Id), Is.EqualTo(new[] { "dawn" }), "Another series' ids mean nothing here");
+                Save(player, "stage", 3);
+                var last = Listed(new BattleProgress(player, series));
+                Assert.That(last.Stories.Select(story => story.Id), Is.EqualTo(new[] { "dusk", "dawn" }));
+                Assert.That(last.Due, Is.EqualTo(new[] { "dawn" }), "What was seen is not due");
+            }
+            finally { Forget(player); }
         }
     }
 }

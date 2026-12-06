@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OurTaiko.Story;
 using UnityEngine;
 
 namespace OurTaiko.Battle
@@ -82,5 +83,53 @@ namespace OurTaiko.Battle
         public override IBattleCutin CreateCutin(BattlePainter field) => new BattleCutin(field);
         static readonly Amitie Amitie = new();
         public override IBattlePartner Partner => Amitie;
+
+        // The stories go by YataiDON's scene names: a stage's are stage_S, boss_S and reward_S, and
+        // a field stage's talks chat_S_N, of which some come in two halves (chat_S_Na, chat_S_Nb).
+        public override bool StoryUnlocked(string id, BattleProgress progress)
+        {
+            if (id == "epilogue") return progress.Beaten(LastStage);
+            if (id == "bond_max") return progress.Bond >= MostBond && progress.Cleared;
+            if (id == "boss_rules") return progress.Stage >= 2;
+            if (id is "battle_power" or "stones") return progress.Bond >= 3;
+            // マオウ's event is explained once chests and their stones have been, while it runs.
+            if (id == "event") return progress.Bond >= 3 && (progress.OrbCost > 0 || progress.OrbsDone);
+            string[] parts = id.Split('_');
+            if (parts.Length < 2 || !int.TryParse(parts[1], out int stage)) return true;
+            if (parts[0] == "reward") return progress.Beaten(stage);
+            if (parts[0] is "stage" or "boss") return progress.Stage >= stage;
+            if (parts[0] != "chat") return true;
+            if (progress.Stage > stage) return true;
+            if (progress.Stage < stage || parts.Length < 3 || !int.TryParse(parts[2].TrimEnd('a', 'b'), out int node)) return false;
+            // A field stage's talks open one every two bonds from the stage's own, a second half one after the first.
+            return progress.Bond >= StageBond(stage) + (node - 1) * 2 + (parts[2].EndsWith("b", StringComparison.Ordinal) ? 1 : 0);
+        }
+
+        public override int StoryOrder(string id)
+        {
+            string[] parts = id.Split('_');
+            if (id == "prologue") return 0;
+            if (id == "boss_rules") return 200;
+            if (id == "battle_power") return 114;
+            if (id == "stones") return 115;
+            if (id == "event") return 116;
+            if (id == "epilogue") return 1099;
+            if (id == "bond_max") return 1199;
+            if (parts.Length < 2 || !int.TryParse(parts[1], out int stage)) return 2000;
+            if (parts[0] == "reward") return stage * 100 + 99;
+            if (parts[0] != "chat" || parts.Length < 3 || !int.TryParse(parts[2].TrimEnd('a', 'b'), out int node)) return stage * 100 + 1;
+            return stage * 100 + node * 10 + (parts[2].EndsWith("b", StringComparison.Ordinal) ? 1 : 0);
+        }
+
+        // Each as PyTaikoGreen's skin plays its scenes of that kind.
+        static readonly Dictionary<string, StoryRevealFactory> StoryScenes = new()
+        {
+            ["stage"] = (parent, pack, language) => new StoryStageReveal(parent, pack, language),
+            ["boss"] = (parent, pack, language) => new StoryBossReveal(parent, pack, language),
+            ["intro"] = (parent, pack, language) => new StoryIntro(parent, pack, language),
+            ["reward"] = (parent, pack, language) => new StoryReward(parent, pack, language),
+            ["chat"] = (parent, pack, language) => new StoryChat(parent, pack, language),
+        };
+        internal override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => StoryScenes;
     }
 }

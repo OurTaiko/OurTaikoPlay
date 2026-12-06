@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using OurTaiko.Battle;
 using OurTaiko.Multi;
 using OurTaiko.Story;
 using TMPro;
@@ -248,7 +249,7 @@ namespace OurTaiko
             var pack = loading.Result;
             loading = null;
             storyLayer.gameObject.SetActive(true);
-            Player = new ChatPlayer(storyLayer, pack, L10n.Language, art.bubble);
+            Player = new ChatPlayer(storyLayer, pack, L10n.Language, art.bubble, BattleProgress.For(switcher.Lead).Series);
             Show(Phase.Playing);
         }
 
