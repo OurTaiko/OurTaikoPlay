@@ -21,6 +21,10 @@ namespace OurTaiko.Story
         void Dispose();
     }
 
+    // The one fallback for a script with a presentation ("visual"): it plays the script's pages of
+    // layers when the script has no scene, or is of a kind that neither its series nor the game has a
+    // player for (StoryReveal.For). Every story of the game's own series has a scene of a kind the
+    // game plays, so none of them comes here.
     internal sealed class StoryPresentationPlayer : IStoryPresenter
     {
         readonly StoryPack pack;

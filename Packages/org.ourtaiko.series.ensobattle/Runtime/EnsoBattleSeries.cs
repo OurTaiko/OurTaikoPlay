@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using OurTaiko.Story;
 using UnityEngine;
 using UnityEngine.Scripting;
 
@@ -92,6 +91,7 @@ namespace OurTaiko.Battle
         public override IReadOnlyList<string> Enemies(int stage) => Fields[Zone(stage)];
 
         public override IBattleBoss CreateBoss(BattlePainter field, int stage) => new BattleBoss(field, stage);
+        public override IBattleBossEntrance CreateBossEntrance(BattlePainter painter, int stage) => new BattleBossEntrance(painter, stage);
         public override IBattleCutin CreateCutin(BattlePainter field) => new BattleCutin(field);
         static readonly Amitie Amitie = new();
         public override IBattlePartner Partner => Amitie;
@@ -132,17 +132,6 @@ namespace OurTaiko.Battle
             if (parts[0] != "chat" || parts.Length < 3 || !int.TryParse(parts[2].TrimEnd('a', 'b'), out int node)) return stage * 100 + 1;
             return stage * 100 + node * 10 + (parts[2].EndsWith("b", StringComparison.Ordinal) ? 1 : 0);
         }
-
-        // Each as PyTaikoGreen's skin plays its scenes of that kind.
-        static readonly Dictionary<string, StoryRevealFactory> StoryScenes = new()
-        {
-            ["stage"] = (parent, pack, language, series) => new StoryStageReveal(parent, pack, language, series),
-            ["boss"] = (parent, pack, language, series) => new StoryBossReveal(parent, pack, language, series),
-            ["intro"] = (parent, pack, language, series) => new StoryIntro(parent, pack, language, series),
-            ["reward"] = (parent, pack, language, series) => new StoryReward(parent, pack, language, series),
-            ["chat"] = (parent, pack, language, series) => new StoryChat(parent, pack, language, series),
-        };
-        public override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => StoryScenes;
 
         // A frame a stage, as battle_result.lua picks it: a field stage on an even number (this
         // series has none) would show the frame of the stage before it.

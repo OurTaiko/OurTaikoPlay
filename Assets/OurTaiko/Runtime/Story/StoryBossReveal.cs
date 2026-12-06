@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using OurTaiko.Battle;
 using TMPro;
 using UnityEngine;
@@ -5,14 +6,19 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // A boss appears: a headline over speed lines, the stage darkening, the boss itself (the fight's
-    // own rig, BattleBoss) making its entrance, then its name and what it guards. boss.lua.
+    // A boss appears: a headline over speed lines, the stage darkening, the boss itself making its
+    // entrance (as its series has it come in: BattleSeries.CreateBossEntrance, drawn with the fight's
+    // own pictures), then its name and what it guards. boss.lua.
+    // The script says the rest: the backdrops, where the boss stands, its name, emblem and colours;
+    // the sounds on the reveal's frames (cues); and a boss's own touches: a shadow before it comes, the
+    // flames rising before it, a throne room that shakes (quake), a plate in place of the title, or
+    // the words of a final battle over its name (finalTitle).
     internal sealed class StoryBossReveal : StoryReveal
     {
         const float NameX = 367, NameY = 333, SubX = 143, SubY = 439, EmblemX = 241, EmblemY = 468;
         // The title group starts here; the reveal may be ended once it has settled.
         const float TitleAt = 187, HoldAt = 257;
-        const float PlateAt = 240, PlateX = 641, PlateNameY = 598, QuakeFrom = 140, QuakeTo = 202, QuakeStep = 12;
+        const float PlateAt = 240, PlateX = 641, PlateNameY = 598;
         static readonly float[] Pulses = { 45, 55, 65, 75 };
         // The three title lines: rest centre, x and y scale, entry frame, frames to slide, slide-from x and scale.
         static readonly float[][] Lines =
@@ -21,16 +27,19 @@ namespace OurTaiko.Story
             new[] { 466f, 395, .776f, 1, 57, 10, 251, .052f, .429f },
             new[] { 575f, 470, .603f, 1, 62, 5, 729, .086f, 1 },
         };
-        static readonly float[] SlamSquash = { .952f, 1, 1, .976f, .927f, .927f, .952f, 1, 1 };
         static readonly Color HeadlineFill = new Color32(235, 170, 250, 255), HeadlineGlow = new Color32(170, 50, 100, 255);
         static readonly Color GuardFill = new Color32(245, 240, 200, 255);
 
         readonly int stage;
-        readonly string entry, from, to, throne, emblem, plate;
-        readonly bool vignette;
-        readonly float restX, restY, hold, lineAlpha, settle;
+        readonly string from, to, throne, emblem, plate;
+        readonly bool vignette, finalBattle;
+        readonly float restX, restY, hold, lineAlpha;
         readonly BattlePainter rig, scenery;
-        readonly BattleBoss boss;
+        // The boss as its series has it come in; null: the series shows none.
+        readonly IBattleBossEntrance boss;
+        // The script's: the throne's shaking (from, to, frames a shake), the boss's shadow and its flames.
+        readonly JArray quake;
+        readonly JObject shadow, flames;
         readonly TextMeshProUGUI headline, headlineEcho, headlineGlow, name, glow, badge, final, finalGlow;
         // What the boss guards, in the language's order: each part's words, and the stage name's glow and shine.
         readonly (TextMeshProUGUI Text, TextMeshProUGUI Glow, TextMeshProUGUI Shine)[] sub;
@@ -42,29 +51,33 @@ namespace OurTaiko.Story
             : base(parent, pack, language, series)
         {
             stage = (int)scene["stage"];
-            entry = (string)scene["entry"]; from = (string)scene["from"]; to = (string)scene["to"];
+            from = (string)scene["from"]; to = (string)scene["to"];
             throne = (string)scene["throne"]; emblem = (string)scene["emblem"]; plate = (string)scene["plate"];
             vignette = (bool?)scene["vignette"] ?? false;
             restX = (float)scene["rest"][0]; restY = (float)scene["rest"][1];
             hold = (float?)scene["hold"] ?? HoldAt;
             lineAlpha = (float?)scene["line_alpha"] ?? .45f;
-            settle = entry switch { "drop" => 170, "slam" => 164, "dragon" => 184, _ => 211 };
+            var raw = pack.Script.Raw;
+            quake = raw["quake"] as JArray;
+            shadow = raw["shadow"] as JObject;
+            flames = raw["flames"] as JObject;
             // Silent painters: the boss neither speaks nor sounds its blows here.
             rig = new BattlePainter(pictures, new BattleView.Art(series, "hud"), additive);
             scenery = new BattlePainter(pictures, stages, additive);
-            boss = new BattleBoss(rig, stage, speaks: false);
+            boss = series.CreateBossEntrance(rig, stage);
 
             string line = scene["headline"] != null ? Pick(scene["headline"]) : Pick("ボスがあらわれた!", "A boss appears!");
             headlineGlow = Words(line, 76, HeadlineGlow, HeadlineGlow);
             headline = Words(line, 76, HeadlineFill);
             headlineEcho = Words(line, 76, HeadlineFill);
             string bossName = Pick(scene["name"]);
+            finalBattle = plate == null && raw["finalTitle"] != null;
             if (plate != null) name = Words(bossName, 54, White, new Color32(80, 20, 150, 255));
-            else if (entry == "dragon")
+            else if (finalBattle)
             {
                 finalBadge = Badge();
-                badge = Words(Pick("ステージ10", "Stage 10"), 22, White);
-                string last = Pick("最終決戦", "Final Battle");
+                badge = Words(Pick("ステージ" + stage, "Stage " + stage), 22, White);
+                string last = Pick(raw["finalTitle"]);
                 finalGlow = Fit(last, 72, 300, White, White);
                 final = Fit(last, 72, 300, White);
                 glow = Fit(bossName, 104, 300, White, White);
@@ -87,21 +100,9 @@ namespace OurTaiko.Story
                 }
             }
             Text = line + "\n" + bossName;
-            float fall = (float?)scene["fall"] ?? 120, land = (float?)scene["land"] ?? 138;
-            if (entry == "maou") { Cue(QuakeFrom, "se_maou_quake"); Cue(189, "se_maou_appear"); }
-            else if (entry == "dragon")
-            {
-                Cue(140, "se_dragon_appear"); Cue(TitleAt, "se_boss_title"); Cue(TitleAt, "vo_lastboss_amt"); Cue(TitleAt + 40, "se_boss_subtitle");
-            }
-            else
-            {
-                Cue(fall, "se_boss_fall"); Cue(land, "se_boss_land"); Cue(TitleAt, "se_boss_title"); Cue(TitleAt, "vo_boss_amt");
-                Cue(TitleAt + 53, "se_boss_subtitle");
-            }
             Music((string)pack.Script.Raw["music"]);
         }
 
-        static float EaseOut(float u) { u = Clamp01(u); return 1 - (1 - u) * (1 - u); }
         // 0 -> 1 -> 0 over `period` frames
         static float Tri(float f, float period) { float u = f % period / period; return 1 - Mathf.Abs(2 * u - 1); }
 
@@ -110,7 +111,7 @@ namespace OurTaiko.Story
             DrawBackdrops(f);
             DrawAura(f);
             DrawBoss(f);
-            if (entry == "dragon") DrawFlames(f);
+            DrawFlames(f);
             DrawLines(f);
             DrawTitle(f);
             DrawHeadline(f);
@@ -121,14 +122,19 @@ namespace OurTaiko.Story
         {
             if (throne != null)
             {
-                // The throne room shakes as Maou stamps behind it.
-                float s = f >= QuakeFrom && f <= QuakeTo ? 1 + .055f * (1 - (f - QuakeFrom) % QuakeStep / QuakeStep) : 1;
+                // The throne room shakes as the boss stamps behind it.
+                float s = 1;
+                if (quake != null)
+                {
+                    float start = (float)quake[0], end = (float)quake[1], step = (float)quake[2];
+                    if (f >= start && f <= end) s = 1 + .055f * (1 - (f - start) % step / step);
+                }
                 Put(throne, 640, 360, at: true, s: s, fade: Clamp01(f / 40));
                 return;
             }
             Backdrop(from);
             if (to != from && f >= 77) Backdrop(to, (f - 77) / 37);
-            if (scene["scenery"] is Newtonsoft.Json.Linq.JArray piece && f >= 77)
+            if (scene["scenery"] is JArray piece && f >= 77)
             {
                 float u = Clamp01((f - 138) / 6);
                 scenery.Dx = scenery.Dy = 0; scenery.Alpha = Clamp01((f - 77) / 37);
@@ -139,71 +145,32 @@ namespace OurTaiko.Story
 
         void DrawAura(float f)
         {
-            if (scene["aura"] is not Newtonsoft.Json.Linq.JObject aura || f < (float)aura["at"]) return;
+            if (scene["aura"] is not JObject aura || f < (float)aura["at"]) return;
             float t = f - (float)aura["at"], peak = (float)aura["peak"];
             float fade = t <= 60 ? peak * t / 60 : peak * (.5f + .5f * Mathf.Cos(2 * Mathf.PI * (t - 60) / 120));
             Put((string)aura["key"], (float)aura["x"], (float)aura["y"], at: true, s: (float?)aura["s"] ?? 1, add: (bool?)aura["add"] ?? false, fade: fade);
         }
 
-        // Each entrance: the boss's offset from its rest spot, its squash and fade at frame f; false while hidden.
-        bool Entrance(float f, out float dx, out float dy, out float sy, out float fade)
-        {
-            dx = dy = 0; sy = fade = 1;
-            switch (entry)
-            {
-                // Falls in from the upper right, hops back up and lands.
-                case "drop":
-                    if (f < 120) return false;
-                    if (f <= 138) { float u = (f - 120) / 18; dx = Lerp(86, -48, u); dy = Lerp(-257, 0, u); fade = u; }
-                    else if (f <= 150) { float u = (f - 139) / 11; dx = Lerp(-47, -32, u); dy = Lerp(-4, -48, u); }
-                    else { float u = Mathf.Pow(Clamp01((f - 151) / 19), 2); dx = Lerp(-29, 0, u); dy = Lerp(-47, 0, u); }
-                    return true;
-                // Drops straight down left of its spot, bounces, then slides right to make room for the title.
-                case "slam":
-                    if (f < 115) return false;
-                    dx = -313;
-                    if (f <= 134) { float u = (f - 115) / 19; dx += Lerp(35, 0, u); dy = Lerp(-728, -8, u); sy = Lerp(1, .95f, u); }
-                    else if (f <= 147) dy = Lerp(-21, -179, (f - 135) / 12);
-                    else if (f <= 154) { float u = (f - 148) / 6; dy = Lerp(-153, 0, u); sy = Lerp(.994f, .927f, u); }
-                    else if (f <= 163) sy = SlamSquash[Mathf.Clamp(Mathf.FloorToInt(f) - 155, 0, SlamSquash.Length - 1)];
-                    else if (f >= 178) dx = -313 + Lerp(30, 313, EaseOut((f - 178) / 147));
-                    return true;
-                // Maou springs up in front of his throne, stretching on the way up and squashing as he lands.
-                default:
-                    if (f < 189) return false;
-                    if (f <= 198) { float u = (f - 189) / 9; dy = Lerp(18, -59, u); sy = Lerp(.908f, 1.383f, u); fade = u; }
-                    else if (f <= 205) { float u = (f - 199) / 6; dy = Lerp(-59, 15, u); sy = Lerp(1.383f, .949f, u); }
-                    else { float u = (f - 206) / 4; dy = Lerp(12, 0, u); sy = Lerp(.959f, 1, u); }
-                    return true;
-            }
-        }
-
+        // The boss's shadow fades in before it, then the boss makes its entrance where the script stands it.
         void DrawBoss(float f)
         {
-            float idle = Mathf.Max(0, f - settle) * (1000f / 60);
+            if (shadow != null && f >= (float)shadow["at"] && f < (float)shadow["to"])
+                Put((string)shadow["key"], (float)shadow["x"], (float)shadow["y"], at: true, fade: (f - (float)shadow["at"]) / ((float)shadow["to"] - (float)shadow["at"]));
             rig.Dx = restX; rig.Dy = restY; rig.Alpha = 1;
-            if (entry == "dragon")
-            {
-                if (f < 139) return;
-                if (f < 159) Put("boss_dragon_shadow", 854, 360, at: true, fade: (f - 139) / 20);
-                else if (f < 184) boss.DrawPicture("boss_dragon_king", 857, 359);
-                else boss.DrawStanding(idle, 1);
-                return;
-            }
-            if (!Entrance(f, out float dx, out float dy, out float sy, out float fade)) return;
-            rig.Dx += dx; rig.Dy += dy; rig.Alpha = fade;
-            boss.DrawStanding(idle, sy);
+            boss?.Draw(f);
         }
 
-        // Purple flames rising in front of the Dragon King.
+        // Flames rising in front of the boss (the Dragon King's purple ones), in two columns at the script's x.
         void DrawFlames(float f)
         {
-            if (f < 109) return;
+            if (flames == null) return;
+            float at = (float)flames["at"];
+            if (f < at) return;
             for (int i = 1; i <= 2; i++)
                 for (int k = 0; k <= 1; k++)
                 {
-                    float u = ((f - 109) / 120 + k / 2f + i / 4f) % 1;
-                    Put("boss_dragon_flames", i == 1 ? 330 : 990, 760 - 480 * u, at: true, add: true, fade: 1 - u, mirror: (i + k) % 2 == 0);
+                    float u = ((f - at) / 120 + k / 2f + i / 4f) % 1;
+                    Put((string)flames["key"], (float)flames["x"][i - 1], 760 - 480 * u, at: true, add: true, fade: 1 - u, mirror: (i + k) % 2 == 0);
                 }
         }
 
@@ -237,7 +204,7 @@ namespace OurTaiko.Story
             if (plate != null) { DrawPlate(f); return; }
             float t = f - TitleAt;
             if (t < 0) return;
-            if (entry == "dragon") { DrawFinalTitle(t); return; }
+            if (finalBattle) { DrawFinalTitle(t); return; }
             foreach (var l in Lines)
             {
                 if (t < l[4]) continue;
@@ -272,7 +239,7 @@ namespace OurTaiko.Story
             }
         }
 
-        // Maou's plate (his logo and name) fades in over a glow that swells and fades every 160 frames.
+        // The plate (the boss's logo with its name: Maou's) fades in over a glow that swells and fades every 160 frames.
         void DrawPlate(float f)
         {
             float t = f - PlateAt;

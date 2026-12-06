@@ -115,6 +115,9 @@ namespace OurTaiko.Battle
         // What its specials play.
         public abstract IBattleCutin CreateCutin(BattlePainter field);
         public abstract IBattlePartner Partner { get; }
+        // A boss stage's boss as a boss's reveal (a story of the kind "boss") shows it coming in, on a
+        // silent painter of its own pictures; null, as without boss reveals: the reveal shows no boss.
+        public virtual IBattleBossEntrance CreateBossEntrance(BattlePainter painter, int stage) => null;
 
         // The series' stories (Runtime/Story), which it keeps under ResourceRoot (StoryPack), by
         // their ids: whether one has been reached at `progress`, and where it comes among the rest,
@@ -122,8 +125,10 @@ namespace OurTaiko.Battle
         // none of their ids.
         public abstract bool StoryUnlocked(string id, BattleProgress progress);
         public abstract int StoryOrder(string id);
-        // The kinds of story the series plays with players of its own, by the kind a script
-        // names; a story of any other kind plays as its pages (StoryPresentationPlayer).
+        // The game plays the kinds of story chat, intro, stage, boss and reward for every series
+        // (StoryReveal). Here a series gives players of its own, by the kind a script names: one for a
+        // kind the game plays replaces the game's, another adds a kind. A story of a kind neither
+        // plays (or without a scene) plays as its pages (StoryPresentationPlayer).
         public virtual IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => NoStoryPlayers;
         static readonly Dictionary<string, StoryRevealFactory> NoStoryPlayers = new();
 

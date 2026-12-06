@@ -7,17 +7,19 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // Makes the player of a story whose kind a series plays itself (BattleSeries.StoryPlayers): on
+    // Makes the player of a story of a kind a series plays itself (BattleSeries.StoryPlayers): on
     // `parent`, in `language` (L10n's), for `series` (whose pictures and Additive material it uses).
     public delegate StoryReveal StoryRevealFactory(RectTransform parent, StoryPack pack, string language, BattleSeries series);
 
     // A scene with a player of its own, not pages of layers. The helpers here are ported from
-    // PyTaikoGreen's battle_story.lua, GPL-3.0; the players are a series' own, each for a kind of
-    // story it registers. Positions are its 1280x720 pixels, `f` its 60 fps frame count. The
-    // scene's own table comes in its script as "scene", with the pictures' places in the skin's
-    // layout as "layout" and the skin's words as "words".
-    // A series' player derives from this, draws each frame in Draw with the helpers below and sets
-    // Text (what the scene says, for the story log) and Done.
+    // PyTaikoGreen's battle_story.lua, GPL-3.0. Positions are its 1280x720 pixels, `f` its 60 fps frame
+    // count. The scene's own table comes in its script as "scene", with the pictures' places in the
+    // skin's layout as "layout", the skin's words as "words" and the sounds played on its frames as
+    // "cues" ([frame, sound], cued here for every player).
+    // The game plays the kinds chat, intro, stage, boss and reward for every series with the players
+    // beside this one (GamePlayers); a series may play a kind with a player of its own, which comes
+    // first, and add kinds. A player derives from this, draws each frame in Draw with the helpers below
+    // and sets Text (what the scene says, for the story log) and Done.
     public abstract class StoryReveal : IStoryPresenter
     {
         protected static readonly Color White = Color.white, Black = Color.black;
@@ -25,13 +27,13 @@ namespace OurTaiko.Story
         protected readonly JObject scene;
         protected readonly string language;
         // Pictures below, words above them.
-        protected readonly BattleView.Layer pictures;
+        private protected readonly BattleView.Layer pictures;
         // Where Put draws: `pictures` unless a scene has layers of its own in between.
         protected BattleView.Layer target;
         readonly List<BattleView.Layer> layers = new List<BattleView.Layer>();
         // The series' stage backdrops (Backdrop).
-        protected readonly BattleView.Art stages;
-        protected readonly Material additive;
+        private protected readonly BattleView.Art stages;
+        private protected readonly Material additive;
         readonly JObject layout, words;
         readonly RectTransform wordRoot;
         readonly List<TextMeshProUGUI> texts = new List<TextMeshProUGUI>();
@@ -39,6 +41,8 @@ namespace OurTaiko.Story
         readonly List<Graphic> boxes = new List<Graphic>();
         readonly PackAudio audio;
         readonly List<(float At, string Sound)> cues = new List<(float, string)>();
+        // The script's "twinkles": stars on one of its pictures, at a centre plus each star's offset.
+        readonly List<(float S, float X, float Y, bool Second)> twinkles = new List<(float, float, float, bool)>();
         RectTransform hint;
         string hintShown;
         int cued;
@@ -51,12 +55,23 @@ namespace OurTaiko.Story
         protected virtual float Hold => 0;
         protected float Frame => frames;
 
-        // The series' player of a pack whose story has a scene and is of a kind the series plays;
-        // null for any other story, which plays as its pages.
+        // The kinds the game plays for every series, each as PyTaikoGreen's skin plays its scenes of that kind.
+        static readonly Dictionary<string, StoryRevealFactory> GamePlayers = new()
+        {
+            ["chat"] = (parent, pack, language, series) => new StoryChat(parent, pack, language, series),
+            ["intro"] = (parent, pack, language, series) => new StoryIntro(parent, pack, language, series),
+            ["stage"] = (parent, pack, language, series) => new StoryStageReveal(parent, pack, language, series),
+            ["boss"] = (parent, pack, language, series) => new StoryBossReveal(parent, pack, language, series),
+            ["reward"] = (parent, pack, language, series) => new StoryReward(parent, pack, language, series),
+        };
+
+        // The player of a pack whose story has a scene: the series' own for its kind, else the game's;
+        // null for a story without a scene or of a kind neither plays, which plays as its pages.
         internal static StoryReveal For(RectTransform parent, StoryPack pack, string language, BattleSeries series)
         {
             var script = pack.Script;
-            if (script.Scene == null || !series.StoryPlayers.TryGetValue(script.Kind, out var make)) return null;
+            if (script.Scene == null) return null;
+            if (!series.StoryPlayers.TryGetValue(script.Kind, out var make) && !GamePlayers.TryGetValue(script.Kind, out make)) return null;
             return make(parent, pack, language, series);
         }
 
@@ -70,6 +85,12 @@ namespace OurTaiko.Story
             stages = new BattleView.Art(series, "stage");
             additive = series.Load<Material>("Additive");
             audio = new PackAudio(pack.Sound);
+            foreach (var cue in pack.Script.Raw["cues"] as JArray ?? new JArray()) Cue((float)cue[0], (string)cue[1]);
+            if (pack.Script.Raw["twinkles"] is JObject stars)
+            {
+                float x = (float)stars["x"], y = (float)stars["y"];
+                foreach (var star in stars["spots"]) twinkles.Add(((float)star[0], x + (float)star[1], y + (float)star[2], (int)star[3] != 0));
+            }
             pictures = target = new BattleView.Layer(parent, "Reveal");
             layers.Add(pictures);
             wordRoot = SkinUi.Rect("Reveal Words", parent, 1280, 720);
@@ -129,7 +150,14 @@ namespace OurTaiko.Story
         protected string Word(string key) => Pick(words[key]);
 
         protected void Music(string key) => audio.Music(key);
-        protected void Cue(float at, string sound) { if (!string.IsNullOrEmpty(sound)) cues.Add((at, sound)); }
+        // Plays `sound` once the scene reaches frame `at`.
+        protected void Cue(float at, string sound)
+        {
+            if (string.IsNullOrEmpty(sound)) return;
+            int i = cues.Count;
+            while (i > 0 && cues[i - 1].At > at) i--;
+            cues.Insert(i, (at, sound));
+        }
         protected void Sound(string sound) { if (!string.IsNullOrEmpty(sound)) audio.Effect(sound); }
         // The skin marks a colour as <c=#rrggbb>…</c>.
         protected static string Marked(string value) => value.Replace("<c=", "<color=").Replace("</c>", "</color>");
@@ -213,6 +241,13 @@ namespace OurTaiko.Story
             float x = at ? dx : dx + w * ax, y = at ? dy : dy + h * ay;
             if (layout[key] is JArray place) { x += (float)place[0]; y += (float)place[1]; }
             target.Picture(sprite, x + w * kx * (.5f - ax), y + h * ky * (.5f - ay), kx, ky, fade, add ? additive : null, mirror);
+        }
+
+        // The script's twinkling stars: k (0 to 1) is how bright those in the first phase are, the
+        // others the opposite.
+        protected void DrawTwinkles(float k)
+        {
+            foreach (var star in twinkles) Put("twinkle", star.X, star.Y, at: true, s: star.S, fade: star.Second ? 1 - k : k);
         }
 
         // A battle stage's backdrop, whole.

@@ -7,8 +7,8 @@ using Newtonsoft.Json.Linq;
 namespace OurTaiko.Story
 {
     // A story as its script (a series' story/scripts/<id>.json, StoryPack) says it: data only.
-    // What a story can do is what the players in this folder (ChatPlayer) and its series' players
-    // know how to show; a story carries no code.
+    // What a story can do is what the players in this folder (ChatPlayer, and those of the kinds the
+    // game plays: StoryReveal) and its series' own players know how to show; a story carries no code.
     //
     // The story mode is a port of the story part of YataiDON's Enso Battle
     // (https://github.com/Yonokid/YataiDON, GPL-3.0): there a scene is a Lua table with a `kind`
@@ -24,7 +24,7 @@ namespace OurTaiko.Story
         // Names of pictures of the series' stories (StoryPack.Art); empty: none.
         public string Backdrop = "", Bubble = "";
         public StoryPresentation Presentation;
-        // The scene a series' own player (StoryReveal) plays, as the skin's scene table says it; null without one.
+        // The scene the player of its kind (StoryReveal) plays, as the skin's scene table says it; null without one.
         public JObject Scene;
         // The whole script, for what a scene's own player reads beside its scene.
         public JObject Raw;
@@ -44,8 +44,8 @@ namespace OurTaiko.Story
             if (script.Id.Length == 0) throw new FormatException("a story script has no id");
             if ((string)root["visual"] == "pytaiko-green")
             {
-                // Of any kind: which kinds have players of their own is the series' to say
-                // (BattleSeries.StoryPlayers), and every other plays as its pages.
+                // Of any kind: the game plays its kinds, a series may play others (or the game's)
+                // with its own (BattleSeries.StoryPlayers), and every other plays as its pages.
                 if (script.Kind.Length == 0) throw new FormatException("a story script: a presentation names its kind");
                 script.Scene = root["scene"] as JObject;
                 script.Raw = root;

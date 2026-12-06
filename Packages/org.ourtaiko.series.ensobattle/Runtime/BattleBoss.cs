@@ -392,4 +392,74 @@ namespace OurTaiko.Battle
             o.Spr("boss_maou_finger", x + 110 + fdx, y - 9, rot: frot, fade: fade);
         }
     }
+
+    // A stage's boss as its reveal shows it (boss.lua's entrances), silent: the ghost wood slams down,
+    // the later bosses drop in, the Dragon King stands out of its shadow (the reveal draws the shadow)
+    // and Maou springs up before his throne; then it idles in its rig. Frames are the reveal's.
+    internal sealed class BattleBossEntrance : IBattleBossEntrance
+    {
+        static readonly float[] SlamSquash = { .952f, 1, 1, .976f, .927f, .927f, .952f, 1, 1 };
+
+        readonly BattlePainter o;
+        readonly int stage;
+        readonly BattleBoss boss;
+        // From this frame it stands idle.
+        readonly float settle;
+
+        public BattleBossEntrance(BattlePainter painter, int stage)
+        {
+            o = painter;
+            this.stage = stage;
+            boss = new BattleBoss(painter, stage, speaks: false);
+            settle = stage switch { 2 => 164, 4 or 6 or 8 => 170, 10 => 184, _ => 211 };
+        }
+
+        public void Draw(float f)
+        {
+            float idle = Mathf.Max(0, f - settle) * (1000f / 60);
+            if (stage == 10)
+            {
+                if (f < 159) return;
+                if (f < 184) boss.DrawPicture("boss_dragon_king", 857, 359);
+                else boss.DrawStanding(idle, 1);
+                return;
+            }
+            if (!Entrance(f, out float dx, out float dy, out float sy, out float fade)) return;
+            o.Dx += dx; o.Dy += dy; o.Alpha = fade;
+            boss.DrawStanding(idle, sy);
+        }
+
+        // Its offset from where the reveal stands it, its squash and fade at frame f; false while hidden.
+        bool Entrance(float f, out float dx, out float dy, out float sy, out float fade)
+        {
+            dx = dy = 0; sy = fade = 1;
+            switch (stage)
+            {
+                // Drops straight down left of its spot, bounces, then slides right to make room for the title.
+                case 2:
+                    if (f < 115) return false;
+                    dx = -313;
+                    if (f <= 134) { float u = (f - 115) / 19; dx += Lerp(35, 0, u); dy = Lerp(-728, -8, u); sy = Lerp(1, .95f, u); }
+                    else if (f <= 147) dy = Lerp(-21, -179, (f - 135) / 12);
+                    else if (f <= 154) { float u = (f - 148) / 6; dy = Lerp(-153, 0, u); sy = Lerp(.994f, .927f, u); }
+                    else if (f <= 163) sy = SlamSquash[Mathf.Clamp(Mathf.FloorToInt(f) - 155, 0, SlamSquash.Length - 1)];
+                    else if (f >= 178) dx = -313 + Lerp(30, 313, EaseOut(Clamp01((f - 178) / 147)));
+                    return true;
+                // Falls in from the upper right, hops back up and lands.
+                case 4: case 6: case 8:
+                    if (f < 120) return false;
+                    if (f <= 138) { float u = (f - 120) / 18; dx = Lerp(86, -48, u); dy = Lerp(-257, 0, u); fade = u; }
+                    else if (f <= 150) { float u = (f - 139) / 11; dx = Lerp(-47, -32, u); dy = Lerp(-4, -48, u); }
+                    else { float u = Mathf.Pow(Clamp01((f - 151) / 19), 2); dx = Lerp(-29, 0, u); dy = Lerp(-47, 0, u); }
+                    return true;
+                // Maou springs up in front of his throne, stretching on the way up and squashing as he lands.
+                default:
+                    if (f < 189) return false;
+                    if (f <= 198) { float u = (f - 189) / 9; dy = Lerp(18, -59, u); sy = Lerp(.908f, 1.383f, u); fade = u; }
+                    else if (f <= 205) { float u = (f - 199) / 6; dy = Lerp(-59, 15, u); sy = Lerp(1.383f, .949f, u); }
+                    else { float u = (f - 206) / 4; dy = Lerp(12, 0, u); sy = Lerp(.959f, 1, u); }
+                    return true;
+            }
+        }
+    }
 }

@@ -6,13 +6,16 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // Plays a "chat" story: a backdrop, one character on each side and a bubble in which the
-    // lines are typed out one after another. Advance() finishes the line being typed, or goes to
-    // the next; after the last the story is done. It only draws and counts time: the screen that
-    // owns it reads the input and decides what follows.
+    // Plays a story on the story screen (StoryScene.Player). A script with a scene goes to the player
+    // of its kind (StoryReveal.For: the series' own, else the game's), or, of a kind none plays, to
+    // its pages (StoryPresentationPlayer). A plain "chat" script (lines without a scene, as a series
+    // can write one without any of the game's art) is played here: a backdrop, one character on each
+    // side and a bubble in which the lines are typed out one after another. Advance() finishes the
+    // line being typed, or goes to the next; after the last the story is done. It only draws and
+    // counts time: the screen that owns it reads the input and decides what follows.
     //
-    // After the chat player of YataiDON's Enso Battle story (chat.lua): characters by side, the
-    // speaker's hop, text per language. The look and the timings are this game's own.
+    // The plain talk is after the chat player of YataiDON's Enso Battle story (chat.lua): characters
+    // by side, the speaker's hop, text per language. The look and the timings are this game's own.
     public sealed class ChatPlayer
     {
         public const double CharactersPerSecond = 40, HopSeconds = 0.32;
@@ -41,7 +44,7 @@ namespace OurTaiko.Story
         int characters;
         bool revealLine;
 
-        // series: whose players play the kinds it registers.
+        // series: the story's, whose players come first and whose pictures the game's players draw.
         public ChatPlayer(RectTransform parent, StoryPack pack, string language, Sprite fallbackBubble, BattleSeries series)
         {
             Pack = pack ?? throw new ArgumentNullException(nameof(pack));

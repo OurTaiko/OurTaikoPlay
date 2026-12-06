@@ -261,9 +261,10 @@ namespace OurTaiko.Tests
             Assert.That(nameless.Card, Is.Null, "Without a picture: none");
         }
 
-        // A series of three stages, the second a boss's, with two moves and no event. Its boss,
-        // cut-in, partner and story player are its own and draw nothing: they note what the engine
-        // asks of them. It has no pictures of its own and borrows the first series'.
+        // A series of three stages, the second a boss's, with two moves and no event. Its boss (in the
+        // fight and in its reveal), cut-in, partner and story player are its own and draw nothing:
+        // they note what the engine asks of them. It has no pictures of its own and borrows the first
+        // series'.
         sealed class LittleSeries : BattleSeries
         {
             public override string Id => "little";
@@ -297,6 +298,11 @@ namespace OurTaiko.Tests
                 return new LittleCutin(Asked);
             }
             public override IBattlePartner Partner => new LittlePartner(Asked);
+            public override IBattleBossEntrance CreateBossEntrance(BattlePainter painter, int stage)
+            {
+                Asked.Add("entrance " + stage);
+                return new LittleEntrance(Asked);
+            }
 
             // Two stories of its own: dusk opens once the boss is beaten, and comes first.
             public override bool StoryUnlocked(string id, BattleProgress progress) => id switch
@@ -307,15 +313,16 @@ namespace OurTaiko.Tests
             };
             public override int StoryOrder(string id) => id == "dusk" ? 0 : 1;
 
-            // Its stories of the kind "lantern" play by its own player.
-            public override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => new Dictionary<string, StoryRevealFactory>
+            // Its stories of the kind "lantern" play by its own player; a test may take it away, or
+            // give it the kind of another.
+            public readonly Dictionary<string, StoryRevealFactory> Players = new();
+            public override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => Players;
+            public LittleSeries() => Players["lantern"] = Lantern;
+            public StoryReveal Lantern(UnityEngine.RectTransform parent, StoryPack pack, string language, BattleSeries series)
             {
-                ["lantern"] = (parent, pack, language, series) =>
-                {
-                    Asked.Add("lantern " + pack.Script.Id + " " + (series == this));
-                    return new LanternReveal(parent, pack, language, series);
-                },
-            };
+                Asked.Add("lantern " + pack.Script.Id + " " + (series == this));
+                return new LanternReveal(parent, pack, language, series);
+            }
 
             public override int ResultBackdrop(int stage) => 0;
             public override BattleFanfare Fanfare(BattleOutcome outcome) => default;
@@ -339,6 +346,13 @@ namespace OurTaiko.Tests
             public void Special(double ms) => asked.Add("special " + ms);
             public void Die(double ms) => asked.Add("die " + ms);
             public void Draw(double ms) => asked.Add("boss drawn");
+        }
+
+        sealed class LittleEntrance : IBattleBossEntrance
+        {
+            readonly List<string> asked;
+            public LittleEntrance(List<string> asked) => this.asked = asked;
+            public void Draw(float frame) { if (!asked.Contains("entrance drawn")) asked.Add("entrance drawn"); }
         }
 
         sealed class LittleCutin : IBattleCutin
@@ -587,8 +601,8 @@ namespace OurTaiko.Tests
             finally { Forget(player, series); }
         }
 
-        // A story of a kind the series plays itself goes to the series' player; one of any other kind
-        // plays as its pages.
+        // A story of a kind the series plays itself goes to the series' player; one of a kind neither
+        // it nor the game plays goes to its pages.
         [Test]
         public void TheEngineGivesAStoryOfTheSeriesOwnKindToItsPlayer()
         {
@@ -609,6 +623,62 @@ namespace OurTaiko.Tests
                 Assert.That(other.LineText, Is.Not.EqualTo("By lantern light"), "Another kind plays as its pages");
             }
             // Neither player holds anything but the objects under root.
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        // Stories of the kinds the game plays, for a series that has no players of its own: each is
+        // played by the game's player of its kind, a boss's reveal showing the series' own boss come
+        // in. What a series' scripts do not have (a route, a cast, pictures) is simply not drawn.
+        static readonly (string Kind, string Scene, string Says)[] GameKinds =
+        {
+            ("chat", "{\"stage\":1,\"node\":2,\"lines\":[{\"right\":\"glad\",\"left\":\"up\",\"bubble\":\"round\",\"text\":{\"en\":\"Hello\"}}]}", "Hello"),
+            ("intro", "{\"pages\":[{\"panel\":\"card\",\"title\":{\"en\":\"The rules\"},\"items\":[{\"pop\":{\"chest\":\"box\"},\"at\":0}]}]}", "The rules"),
+            ("stage", "{\"stage\":3,\"key\":\"field\",\"from\":\"stage_plains\",\"to\":\"stage_forest\",\"title_y\":296,\"shadow\":0.3,"
+                + "\"fill\":[255,215,40,255],\"line\":[200,70,0,255],\"accent\":[248,252,35,255]}", "On to a new stage!\n"),
+            ("boss", "{\"stage\":2,\"from\":\"stage_plains\",\"to\":\"stage_plains\",\"rest\":[0,0],\"name\":{\"en\":\"Old Oak\"},"
+                + "\"fill\":[205,245,30,255],\"glow\":[100,180,0,255],\"sub_fill\":[215,245,90,255]}", "A boss appears!\nOld Oak"),
+            ("reward", "{\"backdrop\":\"stage_plains\",\"reward\":\"song\",\"name\":{\"en\":\"A Song\"}}", "Song\nA Song"),
+        };
+
+        static StoryPack ScenePack(string kind, string scene) => new StoryPack(StoryScript.Parse(
+            "{\"id\":\"dawn\",\"kind\":\"" + kind + "\",\"visual\":\"pytaiko-green\",\"scene\":" + scene + ",\"pages\":[{}],"
+            + "\"cues\":[[1,\"chime\"]]}"), System.Array.Empty<UnityEngine.Sprite>());
+
+        [Test]
+        public void TheGamePlaysItsKindsOfStoryForASeriesWithoutPlayersOfItsOwn([ValueSource(nameof(GameKinds))] (string Kind, string Scene, string Says) story)
+        {
+            var series = new LittleSeries();
+            series.Players.Clear();
+            var root = new UnityEngine.GameObject("Little Stories", typeof(UnityEngine.RectTransform));
+            try
+            {
+                var player = new ChatPlayer((UnityEngine.RectTransform)root.transform, ScenePack(story.Kind, story.Scene), "en", null, series);
+                Assert.That(player.Root.Find("Reveal"), Is.Not.Null, "A player of its own kind, not pages of layers");
+                for (int second = 0; second < 6; second++) player.Tick(1);
+                Assert.That(player.LineText, Does.StartWith(story.Says), "The game's " + story.Kind + " is the one playing");
+                Assert.That(player.IsDone, Is.False);
+                if (story.Kind == "boss")
+                    Assert.That(series.Asked, Is.EqualTo(new[] { "entrance 2", "entrance drawn" }), "Its own boss comes in");
+                else Assert.That(series.Asked, Is.Empty);
+            }
+            // The player holds nothing but the objects under root.
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        // A series' own player for a kind the game plays is the one that plays it.
+        [Test]
+        public void ASeriesOwnPlayerOfAKindReplacesTheGames()
+        {
+            var series = new LittleSeries();
+            series.Players["stage"] = series.Lantern;
+            var root = new UnityEngine.GameObject("Little Stories", typeof(UnityEngine.RectTransform));
+            try
+            {
+                var stage = GameKinds.Single(kind => kind.Kind == "stage");
+                var player = new ChatPlayer((UnityEngine.RectTransform)root.transform, ScenePack("stage", stage.Scene), "en", null, series);
+                Assert.That(series.Asked, Is.EqualTo(new[] { "lantern dawn True" }));
+                Assert.That(player.LineText, Is.EqualTo("By lantern light"));
+            }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
     }

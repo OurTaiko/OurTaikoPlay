@@ -7,27 +7,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // An explanation: an opening (a told story with pictures, or the world twinkling), then pages of
-    // rules the rim turns back and forth, each playing its own little animation; the face ends it on
-    // the last page. intro.lua.
+    // An explanation: an opening (a told story with pictures, or the world twinkling: the script's
+    // twinkles), then pages of rules the rim turns back and forth, each playing its own little
+    // animation; the face ends it on the last page. intro.lua.
     internal sealed class StoryIntro : StoryReveal
     {
-        const float InputWait = 30, ExplainAt = 6, ReadFrames = 20, StoryEnd = 370, WorldAt = 329, StoryWidth = 700;
-        const float LeadEnd = 142, TwinkleAt = 36, TwinkleX = 642.4f, TwinkleY = 360.2f;
+        const float InputWait = 30, ReadFrames = 20, StoryEnd = 370, WorldAt = 329, StoryWidth = 700;
+        const float LeadEnd = 142, TwinkleAt = 36;
         const float DotStep = 25, DotY = 608, DotSize = 13, PillY = 641, ArrowX = 96, ArrowY = 370;
         static readonly Color Ink = new Color32(32, 32, 32, 255), TabLight = new Color32(0, 90, 180, 255), DotOff = new Color32(183, 194, 208, 255);
-        // Scenes without a story open on the world with twinkles: fades in first, scale, x, y.
-        static readonly (bool First, float S, float X, float Y)[] Twinkles =
-        {
-            (true, 1, 217.65f, 67.95f), (true, .727f, -185, 188.4f), (true, .455f, -176.6f, 37.9f), (true, .424f, -17.9f, 32.75f),
-            (true, .606f, -221.15f, -74.25f), (true, .424f, -185.9f, -277.25f), (true, .424f, 421.1f, -295.25f),
-            (false, .333f, 444.2f, -277.75f), (true, .303f, 546.85f, -309.95f), (false, .342f, 609.25f, -197.7f),
-            (true, .303f, 104.9f, -270.95f), (true, .152f, -210.55f, -321.8f), (false, .364f, -300.5f, -301.6f),
-            (true, .364f, -372.45f, -298.6f), (false, .303f, -424.05f, -268.95f), (true, .242f, -592.6f, -242.3f),
-            (false, .727f, -603.95f, -208.55f), (true, .273f, -569.3f, 66.85f), (false, .183f, -337.2f, 137.35f),
-            (false, 1, -201.35f, 61.95f), (false, .636f, 190.15f, 190.9f), (false, .364f, 187.5f, 32.4f),
-            (false, .364f, -137.5f, 228.35f), (false, .364f, -195.5f, -103.6f), (false, .424f, -109.9f, -290.25f),
-        };
         // The card's sparkles: picture, how it shimmers, scale, x, y around the card's sparkle origin.
         static readonly (string Key, string Motion, float S, float X, float Y)[] Sparkles =
         {
@@ -57,7 +45,6 @@ namespace OurTaiko.Story
         readonly List<Image> dots = new List<Image>();
         int page;
         float pageAt, skipAt = -1;
-        bool explained;
 
         public override bool Ready => !Done && page == pages.Count && Frame - pageAt >= InputWait;
 
@@ -162,7 +149,6 @@ namespace OurTaiko.Story
 
         protected override void Draw(float f)
         {
-            if (!explained && f >= ExplainAt) { explained = true; Sound("vo_explain"); }
             if (page == 0 && pages.Count > 0 && (told != null ? StoryFrame(f) >= StoryEnd : f >= LeadEnd)) Turn(1, f);
             if (page == 0) { if (told != null) DrawStory(f); else DrawLead(f); return; }
             var current = pages[page - 1];
@@ -195,7 +181,7 @@ namespace OurTaiko.Story
             if (f < TwinkleAt) return;
             float c = (f - TwinkleAt) % 120;
             float fade = c <= 60 ? c / 60 : 1 - (c - 61) / 58;
-            foreach (var t in Twinkles) Put("twinkle", TwinkleX + t.X, TwinkleY + t.Y, at: true, s: t.S, fade: t.First ? fade : 1 - fade);
+            DrawTwinkles(fade);
         }
 
         void DrawPage(Page current, float f)
@@ -233,7 +219,7 @@ namespace OurTaiko.Story
                 float fade = item["fade"] != null ? Clamp01((pf - at) / (float)item["fade"]) : 1;
                 if (item["dim"] != null) fade = Lerp(1, (float)item["dim"], (pf - at) / (float)item["fade"]);
                 if (item["wave"] != null) fade = .7f + .3f * Mathf.Cos((pf / 60 + (float)item["wave"]) * 2 * Mathf.PI);
-                if ((bool?)item["pop"] == true) DrawPop(t - at);
+                if (item["pop"] is JObject pop) DrawPop(pop, t - at);
                 else if (item["key"] != null)
                 {
                     float dx = item["slide"] != null ? Lerp((float)item["slide"], 0, (pf - at) / (float)item["fade"]) : 0;
@@ -267,23 +253,24 @@ namespace OurTaiko.Story
             if (page < pages.Count) Put("page_arrow", 1280 - ArrowX - slide, ArrowY, at: true, fade: shown, mirror: true);
         }
 
-        // The chest on the magic stone page: it jumps, opens and gives a stone (+1); t: frames since it appeared.
-        void DrawPop(float t)
+        // A chest that jumps, opens and gives what it holds (the magic stone page's: +1), its pictures
+        // as the item names them (chest, glow, open, plus); t: frames since it appeared.
+        void DrawPop(JObject pop, float t)
         {
             if (t < 41)
             {
                 float dy = 0, s = 1;
                 if (t > 34) { dy = Lerp(-17.65f, 2.35f, (t - 35) / 5); s = Lerp(1.034f, .977f, (t - 35) / 5); }
                 else if (t > 20) { dy = Lerp(-1.2f, -21.65f, (t - 21) / 13); s = Lerp(1.003f, 1.045f, (t - 21) / 13); }
-                Put("stones_pop_chest", 0, dy, s: s);
+                Put((string)pop["chest"], 0, dy, s: s);
                 return;
             }
             float glow = t <= 113 ? Lerp(1, .578f, (t - 41) / 72) : t <= 165 ? Lerp(.586f, 1, (t - 114) / 51) : Lerp(.992f, .578f, (t - 166) / 56);
-            Put("stones_pop_glow", 0, 0, fade: glow);
-            Put("stones_pop_open", 0, 0);
+            Put((string)pop["glow"], 0, 0, fade: glow);
+            Put((string)pop["open"], 0, 0);
             if (t < 46) return;
             float y = t <= 78 ? Lerp(8, -8, (t - 46) / 32) : t <= 170 ? -8 - 6 * (1 - Mathf.Pow(1 - (t - 79) / 91, 2)) : Lerp(-14, -11, (t - 171) / 51);
-            Put("stones_pop_plus", 0, y, fade: Clamp01((t - 46) / 32));
+            Put((string)pop["plus"], 0, y, fade: Clamp01((t - 46) / 32));
         }
     }
 }

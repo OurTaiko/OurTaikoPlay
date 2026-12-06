@@ -252,6 +252,57 @@ namespace OurTaiko.Tests
             Assert.That(screen.AllText, Does.Contain(StoryText.Get("new")).And.Not.Contain(StoryText.Get("seen")));
         }
 
+        // Pocket has no story players of its own, and its talks play with the game's: the plain ones it
+        // carries are typed out by ChatPlayer, and a talk written as a scene plays with the game's chat
+        // player, Pocket's pictures for its cast and bubble, and nothing of the game's series (no
+        // route, no backdrop: Pocket has neither).
+        [UnityTest]
+        public IEnumerator PocketsTalksPlayWithTheGamesPlayers()
+        {
+            yield return Offline();
+            PocketAlone();
+            Assert.That(pocket.StoryPlayers, Is.Empty);
+            var root = new GameObject("Pocket Stories", typeof(RectTransform));
+            try
+            {
+                var parent = (RectTransform)root.transform;
+                foreach (string id in PocketSeries.Stories)
+                {
+                    var plain = new ChatPlayer(parent, StoryPack.Open(pocket, id), "en", null, pocket);
+                    Assert.That(plain.Root.Find("Reveal"), Is.Null, id + " is typed out, not a scene");
+                    Assert.That((plain.Line, plain.LineText.Length > 0), Is.EqualTo((0, true)));
+                    plain.Destroy();
+                }
+
+                var script = StoryScript.Parse(@"{ ""id"": ""scene"", ""kind"": ""chat"", ""visual"": ""pytaiko-green"",
+                    ""scene"": { ""stage"": 1, ""node"": 1, ""lines"": [
+                        { ""right"": ""b"", ""left"": ""a"", ""bubble"": ""plain"", ""text"": { ""en"": ""One."" } },
+                        { ""left"": ""c"", ""bubble"": ""plain"", ""text"": { ""en"": ""Two."" } } ] },
+                    ""cast"": { ""right"": { ""b"": { ""key"": ""b"", ""hop"": 20 } }, ""left"": { ""a"": { ""key"": ""a"", ""motion"": ""hop"" }, ""c"": { ""key"": ""c"" } },
+                        ""bubbles"": { ""plain"": { ""key"": ""sky"", ""x"": 640, ""y"": 272 } } },
+                    ""pages"": [ { } ] }");
+                var talk = new ChatPlayer(parent, new StoryPack(script, pocket.LoadAll<Sprite>(StoryPack.Art)), "en", null, pocket);
+                Assert.That(talk.Root.Find("Reveal"), Is.Not.Null, "The game's chat player");
+                IEnumerable<Texture> Drawn() => talk.Root.GetComponentsInChildren<UnityEngine.UI.RawImage>().Where(image => image.enabled).Select(image => image.texture);
+                // Without a route the talk opens at once.
+                for (int i = 0; i < 3; i++) { talk.Tick(.5); yield return null; }
+                Assert.That(talk.LineText, Is.EqualTo("One."));
+                Assert.That(Drawn(), Has.Member(talk.Pack.Picture("a").texture).And.Member(talk.Pack.Picture("b").texture).And.Member(talk.Pack.Picture("sky").texture),
+                    "Its cast on both sides and its bubble");
+                talk.Advance();
+                Assert.That(talk.LineText, Is.EqualTo("One."), "The face does not go on before the last line");
+                talk.Move(1);
+                talk.Tick(1);
+                yield return null;
+                Assert.That(talk.LineText, Is.EqualTo("Two."), "The rim goes on");
+                Assert.That(Drawn(), Has.Member(talk.Pack.Picture("c").texture).And.Member(talk.Pack.Picture("b").texture), "A side the line does not name keeps its pose");
+                talk.Advance();
+                Assert.That(talk.IsDone, Is.True, "The face ends the last line");
+                talk.Destroy();
+            }
+            finally { Object.Destroy(root); }
+        }
+
         // A guest with no site has the game's own series' stories: those it has reached, played
         // from the series' resources. With one series there is nothing to choose: its stories are
         // listed behind the card, and the list has no way to another series.

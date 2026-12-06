@@ -43,12 +43,8 @@ namespace OurTaiko.Battle
         public float Dx, Dy, Alpha = 1;
         readonly PackAudio audio;
 
-        // A painter a series makes itself (on a story player's layers) plays no sound: only the
-        // engine's painters (the battle field's) have the series' sounds to play.
-        public BattlePainter(Layer layer, Art art, Material additive) : this(layer, art, additive, null) { }
-
-        // audio: null where nothing is to be heard.
-        internal BattlePainter(Layer layer, Art art, Material additive, PackAudio audio)
+        // audio: null where nothing is to be heard (a story's reveal plays its sounds itself).
+        internal BattlePainter(Layer layer, Art art, Material additive, PackAudio audio = null)
         {
             this.layer = layer;
             this.art = art;

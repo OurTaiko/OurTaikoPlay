@@ -7,7 +7,7 @@ namespace OurTaiko.Story
 {
     // A reward: a purple band slides in, a white beam bursts into a flash, and a panel names what was
     // won under three hopping words; or, at the greatest bond, a card of thanks over the ending
-    // picture. reward.lua.
+    // picture, its stars twinkling (the script's twinkles). reward.lua.
     internal sealed class StoryReward : StoryReveal
     {
         // The beam's effects loop over these frames once they have played through.
@@ -30,18 +30,6 @@ namespace OurTaiko.Story
             new[] { 46, 1, 79.65f, -35.35f }, new[] { 19, 1.145f, -79.15f, -30.3f }, new[] { 46, 1, 354.65f, -93.25f },
             new[] { 19, 1.145f, -383.85f, -2.75f },
         };
-        // The thanks card's twinkles: scale, offset from (642, 360), in the second phase.
-        static readonly (float S, float X, float Y, bool Second)[] Twinkles =
-        {
-            (.727f, -185, 188.4f, false), (.455f, -176.6f, 37.9f, false), (.424f, -17.9f, 32.75f, false), (.606f, -221.15f, -74.25f, false),
-            (.424f, -185.9f, -277.25f, false), (.424f, 421.1f, -295.25f, false), (.333f, 444.2f, -277.75f, true),
-            (.303f, 546.85f, -309.95f, false), (.342f, 609.25f, -197.7f, true), (.303f, 104.9f, -270.95f, false),
-            (.152f, -210.55f, -321.8f, false), (.364f, -300.5f, -301.6f, true), (.364f, -372.45f, -298.6f, false),
-            (.303f, -424.05f, -268.95f, true), (.242f, -592.6f, -242.3f, false), (.727f, -603.95f, -208.55f, true),
-            (.273f, -569.3f, 66.85f, false), (.183f, -337.2f, 137.35f, true), (.364f, -137.5f, 228.35f, true),
-            (.364f, -195.5f, -103.6f, true), (.424f, -109.9f, -290.25f, true),
-        };
-
         readonly bool card, tint;
         readonly string backdrop;
         readonly float hold;
@@ -60,7 +48,6 @@ namespace OurTaiko.Story
             {
                 foreach (string row in Pick(scene["message"]).Split('\n')) lines.Add(Fit(row, 46, 640, White, CardLine));
                 hold = CardHold;
-                Cue(0, "vo_bond_max");
                 Text = Pick(scene["message"]);
             }
             else
@@ -73,8 +60,6 @@ namespace OurTaiko.Story
                 }, 28, White);
                 name = Fit(Pick(scene["name"]).Split('\n')[0], 34, 330, NameFill);
                 hold = RewardHold;
-                Cue(0, "se_reward_beam");
-                Cue(20, "se_reward_flash");
                 Text = kind.text + "\n" + name.text;
             }
             Music((string)pack.Script.Raw["music"]);
@@ -170,7 +155,7 @@ namespace OurTaiko.Story
             Put("bond_max_panel", 640, 491, at: true, fade: fade);
             for (int i = 0; i < lines.Count; i++) Show(lines[i], 640, 491 + (i - (lines.Count - 1) / 2f) * 62, 1, fade);
             float k = Tri(f - 36, 120);
-            foreach (var t in Twinkles) Put("twinkle", 642 + t.X, 360 + t.Y, at: true, s: t.S, fade: t.Second ? 1 - k : k);
+            DrawTwinkles(k);
         }
     }
 }

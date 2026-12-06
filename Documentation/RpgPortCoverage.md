@@ -131,23 +131,25 @@ Boss 伤害框右上角的黑色区域保持和上游一致（2026-12-06 仓库�
 
 ## 剧情的演出
 
-2026-12-06 起，五种剧情各有自己的播放器，照上游的同名脚本逐帧移植；公共部分（`put`、文字、徽章、提示条、图层与裁剪、音效）在 `StoryReveal.cs`。
+2026-12-06 起，五种剧情各有自己的播放器，照上游的同名脚本逐帧移植；公共部分（`put`、文字、徽章、提示条、图层与裁剪、音效、星星闪烁）在 `StoryReveal.cs`。五个播放器是游戏的（引擎程序集 `OurTaiko.Runtime`，`Assets/OurTaiko/Runtime/Story/`），每个系列都用：哪个系列都不用自己写就能播这五种剧情，本系列也不再登记任何播放器。系列仍可以用 `BattleSeries.StoryPlayers` 给某种剧情配自己的播放器：同一种 kind 系列自己的优先、替换游戏的；别的 kind 就是新增的种类（`StoryReveal.For`）。
 
-| 种类 | 上游 | 播放器 | 内容 |
-| --- | --- | --- | --- |
-| 对话 `chat` | `chat.lua` | `StoryChat.cs` | 阶段牌、路线与五个小标题、标记走到这一段、对话窗、左右立绘及其动作、气泡、片尾卡、「下次在羁绊 N 级」 |
-| 介绍 `intro` | `intro.lua` | `StoryIntro.cs` | 开场（讲述加图片，或世界闪烁）、可前后翻的规则页、每页各自的小动画、页码点 |
-| 新阶段 `stage` | `stage.lua` | `StoryReveal.cs` | 速度线与标语、背景交替、敌人跳入、阶段牌与名称 |
-| Boss 登场 `boss` | `boss.lua` | `StoryBossReveal.cs` | 标语、Boss 的三种入场（用对战的 `BattleBoss` 骨架）、名称与徽记、龙王与魔王的专用版式 |
-| 奖励 `reward` | `reward.lua` | `StoryReward.cs` | 光带与光束、奖励面板与三个跳动的词；羁绊满级的致谢卡 |
+| 种类 | 上游 | 播放器（都在 `Runtime/Story/`） | 内容 | 原先写死在播放器里、本系列特有的东西去了哪里 |
+| --- | --- | --- | --- | --- |
+| 对话 `chat` | `chat.lua` | `StoryChat.cs` | 阶段牌、路线与五个小标题、标记走到这一段、对话窗、左右立绘及其动作、气泡、片尾卡、「下次在羁绊 N 级」 | 脚本：左右两边的姿势（阿米蒂与客串角色、咚的动作）和气泡表 `cast`，台词按边写 `right`／`left`（原来叫 `amitie`／`don`），第一句写明姿势、没写气泡的写明 `don`；路线的图（最后一关有自己的路、没有岛顶和结界字）和各节点的 x `route`，路线的三声音效进 `cues`；阶段名横幅还是胶囊 `banner`；片尾画上闪光的位置 `endingSparkles`。系列：背景按对战的 `"stage_" + Backdrop(stage)`。没有 `route` 的对话不画路线、直接开始 |
+| 介绍 `intro` | `intro.lua` | `StoryIntro.cs` | 开场（讲述加图片，或世界闪烁）、可前后翻的规则页、每页各自的小动画、页码点 | 脚本：世界图上星星的位置 `twinkles`，魔法石页宝箱的四张图（条目的 `pop` 写明图名，原来是 `true`），讲解语音进 `cues` |
+| 新阶段 `stage` | `stage.lua` | `StoryStageReveal.cs` | 速度线与标语、背景交替、敌人跳入、阶段牌与名称 | 脚本：环境音、阿米蒂的语音、敌人落地声进 `cues`；其余原本就在 `scene` 里 |
+| Boss 登场 `boss` | `boss.lua` | `StoryBossReveal.cs` | 标语、背景变暗、Boss 入场、名称与徽记、龙王与魔王的专用版式 | 系列接口：Boss 怎么入场（砸下、落下、龙王从影子里现身、魔王跳出）归 Boss，`BattleSeries.CreateBossEntrance` 给出 `IBattleBossEntrance`（本系列是 `BattleBoss.cs` 里的 `BattleBossEntrance`，用对战的 `BattleBoss` 骨架），没有的系列不画 Boss。脚本：各入场的音效和语音 `cues`，龙王的影子 `shadow`、火焰 `flames`、「最终决战」`finalTitle`（徽章的「ステージN」按关卡号），魔王王座的震动 `quake` |
+| 奖励 `reward` | `reward.lua` | `StoryReward.cs` | 光带与光束、奖励面板与三个跳动的词；羁绊满级的致谢卡 | 脚本：致谢卡上星星的位置 `twinkles`，光束、闪光、语音进 `cues` |
 
-剧情脚本（`story/scripts/<id>.json`）里是上游的场景表原文（`scene`），加上图片在皮肤布局里的位置（`layout`）、皮肤的文字（`words`）、对话所在阶段五段的标题（`nodeTitles`）；`pages` 只剩一页，用来列出这个剧情用到的图片和声音（播放前按它一次读进来），不再用于绘制。
+留在播放器里的是每个系列都一样的东西：动画的帧与曲线、文字与版式、提示条，以及组成这种剧情外观的图名（`hint_face`、`talk_band`、`boss_lines`、`reward_panel`、`prologue_world`、`ending_art`、`route_seal` 之类，见包的 `README.md`）。系列有这些图就画，没有就空着；路线上下的高度、印章的位置这类条带布局属于对话的外观，节点沿路线的 x 属于那张路线图，进了脚本。
+
+剧情脚本（`story/scripts/<id>.json`）里是上游的场景表（`scene`，对话的台词按边改了名），加上图片在皮肤布局里的位置（`layout`）、皮肤的文字（`words`）、对话所在阶段五段的标题（`nodeTitles`）、按帧播放的音效（`cues`，`StoryReveal` 替每个播放器播）和上面表里各种剧情各自的数据；这些都由 `Documentation/import-yataidon-enso.py` 写出，54 个脚本按它重新生成。`pages` 只剩一页，用来列出这个剧情用到的图片和声音（播放前按它一次读进来），不再用于绘制。
 
 **操作与上游一致**：对话里鼓边（咔）到下一句、鼓面（咚）在最后一句结束；介绍里鼓边前后翻页、鼓面在最后一页结束；登场和奖励演出放完后鼓面结束。原先咚也能推进对话。
 
 与上游的出入：文字用我们的 UI 字体，带色描边按字体材质做，没有上游的「粗描边当光晕」那种厚度；「下次在羁绊 N 级」的卡片上游只在一次播放的最后一段显示，这里每段有 `next_bond` 的都显示；翻页和确认的鼓声由剧情场景自己播，没有照上游在播放器里播。
 
-通用的图层播放器 `StoryPresentationPlayer` 播放系列没有登记播放器的那些 kind（以及没有 `scene` 的剧情）；本系列的 54 个剧情都用不到它。
+`ChatPlayer` 是剧情画面（`StoryScene.Player`）播放任何剧情的入口：有 `scene` 的剧情交给它那种 kind 的播放器；没有 `visual` 的普通对话脚本（只有 `lines`，左右立绘和气泡，测试的 `PocketSeries` 的三个对话就是这种）由 `ChatPlayer` 自己逐字打出。唯一的兜底是图层播放器 `StoryPresentationPlayer`：有 `visual` 但没有 `scene`，或者 kind 既不是游戏的五种、系列也没给播放器时，按脚本的 `pages` 播；本系列的 54 个剧情都用不到它。
 
 剧情随游戏一起发布，是系列资源的一部分，改了直接在 Editor 里就能看到，不用打包。目录结构见下「系列的入口与剧情」。
 
@@ -184,7 +186,7 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 - **选哪个系列**：`BattleSeriesCatalog.All` 列出注册的全部系列，按 id 的序数顺序（各程序集注册的先后不固定，列表和默认项不能随之变）。每个玩家玩的系列记在本机 `Battle.Series.v1.<玩家>`（`BattleSeriesCatalog.ChoiceKey`，玩家与存档键相同：`account.<UserId>` 或 `P1`／`P2`；不在任何系列的 `Battle.v1.<系列 id>.` 之下）。`CurrentFor(玩家)` 取记住的那个，没选过或那个系列已不在游戏里时取第一个；`Choose(玩家, 系列)` 记下；`Current` 是领头玩家的。`BattleProgress.For(side)`、`new BattleProgress(玩家)` 不给系列时取该玩家的当前系列。`Unregister` 只给测试撤掉自己注册的系列。
 - **系列的展示**：`BattleSeries.Names`（ja／en／zh）和 `Name(语言)`（缺了按英文、日文，最后用 id）；`CardPicture` 是资源根目录下的一张图（`Card` 读出来，没有就只写名字）。本系列叫「演奏バトル」（Enso Battle／演奏对战），卡面是第一关的背景 `stage/stage_plains`。剧情列表里去对战的按钮写的就是当前系列的名字（原先是场景里写死的同一组文字）。
 - **Story.Room 里选**：注册的系列多于一个时，来源声明的卡之后出现选系列的画面（`StoryScene.Phase.Series`，用 `PlateUi` 画，一页三个；咔左右、咚确定、Back 回 Entry），焦点在上次选的那个；选定后才同步那个系列的存档、列出它的剧情。从对战选曲或结算回到 Story.Room 时不再问。剧情列表里多一个「シリーズ／Series／系列」按钮回到这个画面（回去之前把当前系列的存档发给站点，同离开时一样）。只有一个系列时这个画面和按钮都不出现，同步存档仍在卡片显示期间开始，流程与之前相同。界面文字在 `Story.csv` 的 `series.*`。
-- **系列是一个 Unity 包**（2026-12-06）：本系列住在嵌入式包 `Packages/org.ourtaiko.series.ensobattle/`：`Runtime/` 是程序集 `OurTaiko.Series.EnsoBattle`（按名字引用游戏 `Assets/` 里的 `OurTaiko.Runtime`、`OurTaiko.Core`，所以离开 OurTaikoPlay 用不了）和资源根目录 `Runtime/Resources/EnsoBattle/`（剧情也在里面，见下）；说明见包里的 `README.md`。以后搬到独立仓库只需把这个文件夹原样移走、在 `Packages/manifest.json` 里按 git 地址引用。游戏这边仍写着它路径的只有 Editor 的贴图导入规则 `BattleTextureImport`（`BattleSceneAssets.cs`）和根目录 `.gitattributes` 的两条 LFS 规则；包的路径 `Packages/org.ourtaiko.series.ensobattle/…` 在改成 git 引用后不变。
+- **系列是一个 Unity 包**（2026-12-06）：本系列住在嵌入式包 `Packages/org.ourtaiko.series.ensobattle/`：`Runtime/` 是程序集 `OurTaiko.Series.EnsoBattle`（按名字引用游戏 `Assets/` 里的 `OurTaiko.Runtime`、`OurTaiko.Core`，所以离开 OurTaikoPlay 用不了）和资源根目录 `Runtime/Resources/EnsoBattle/`（剧情也在里面，见下）；说明见包里的 `README.md`。程序集里只有系列自己的东西：`EnsoBattleSeries`（关卡、数值、剧情何时解锁与顺序）、对战里的 Boss 和它在登场剧情里的入场（`BattleBoss.cs`）、必杀技的过场（`BattleCutin.cs`）、搭档阿米蒂（`Amitie.cs`）；剧情的五个播放器是游戏的（见上「剧情的演出」），系列不再带播放器。再做一个系列就是再加一个这样的包。以后搬到独立仓库只需把这个文件夹原样移走、在 `Packages/manifest.json` 里按 git 地址引用。游戏这边仍写着它路径的只有 Editor 的贴图导入规则 `BattleTextureImport`（`BattleSceneAssets.cs`）和根目录 `.gitattributes` 的两条 LFS 规则；包的路径 `Packages/org.ourtaiko.series.ensobattle/…` 在改成 git 引用后不变。
 - **剧情是系列的资源**（2026-12-06 起；之前每个剧情一个文件夹、打成 AssetBundle 由站点或本机的包目录提供，发布的游戏里实际没有剧情）：在系列的资源根目录 `ResourceRoot` 下，`story/scripts/<id>.json` 每个剧情一个脚本，脚本点到的图片和声音放在 `story/art/<名字>.png`、`story/sound/<名字>.bytes`，同名的只存一份、所有剧情共用。剧情跟着游戏发布，不要登录、不要联网，游客也一样。
 - **列表**：`StoryService.Catalog(系列)` 读系列的全部脚本，只取 id（文件名）和各语言的标题（`StoryScript.TitleOf` 读到 `title` 就停）；`StoryService.List(进度)` 按系列的 `StoryUnlocked` 留下已到达的、按 `StoryOrder` 排好，没看过的就是待播的。看没看过来自进度（`BattleProgress.HasSeen`），看完一个就记进进度（`MarkSeen`），离开画面时随存档同步给站点。登录玩家进画面时先同步存档（`BattleSaves.Sync`），所以别的设备上看过的不会再播；同步失败也照样按本机进度列出。
 - **播放**：`StoryPack.Open(系列, id)` 读脚本，并把脚本点到的图片（Sprite）和声音一次读进来再开始播；`Unload` 时放掉这些资源（`Resources.UnloadAsset`），下一个剧情用到同一张图时再读。剧情坏了（脚本读不了）时不算看过，列表上方提示「剧情数据无法读取」。

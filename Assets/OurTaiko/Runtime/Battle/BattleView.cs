@@ -184,7 +184,7 @@ namespace OurTaiko.Battle
             readonly string folder;
             readonly JObject layout;
             readonly Dictionary<string, Texture2D> textures = new();
-            public Art(BattleSeries series, string folder)
+            internal Art(BattleSeries series, string folder)
             {
                 this.folder = series.ResourceRoot + folder + "/";
                 var metadata = Resources.Load<TextAsset>(this.folder + "layout");
@@ -217,15 +217,15 @@ namespace OurTaiko.Battle
             int used;
             public RectTransform Root { get; }
             public float Opacity { get; set; } = 1;
-            public Layer(Transform parent, string name)
+            internal Layer(Transform parent, string name)
             {
                 Root = SkinUi.Rect(name, parent, 1280, 720);
                 Root.pivot = new Vector2(0, 1);
                 Root.TopLeft(0, 0);
                 Root.localScale = Vector3.one * 1.5f;
             }
-            public void Begin() => used = 0;
-            public void End()
+            internal void Begin() => used = 0;
+            internal void End()
             {
                 for (int i = used; i < images.Count; i++) images[i].enabled = false;
             }

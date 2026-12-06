@@ -6,7 +6,8 @@ using UnityEngine.UI;
 namespace OurTaiko.Story
 {
     // A new stage: the old backdrop gives way to the new one behind speed lines and a headline, the
-    // stage's enemies jump in, and its name comes up on the left. stage.lua.
+    // stage's enemies jump in, and its name comes up on the left. stage.lua. Its sounds (the stage's
+    // ambience, a voice, the enemies' landing) are the script's cues.
     internal sealed class StoryStageReveal : StoryReveal
     {
         const float LoopAt = 250, LoopLength = 81, BadgeX = 108, BadgeW = 152, BadgeH = 47, NameDy = 80;
@@ -38,9 +39,6 @@ namespace OurTaiko.Story
             badgeText = Words(Pick("ステージ" + stage, "Stage " + stage), 26, accent);
             name = Fit(Word("battle_stage_" + stage), 72, 640, Colour(scene["fill"]), Colour(scene["line"]));
             Text = line + "\n" + name.text;
-            Cue(200, (string)scene["ambience"]);
-            Cue(222, "vo_stage_amt");
-            Cue(237, "se_stage_enemies");
             Music((string)pack.Script.Raw["music"]);
         }
 
