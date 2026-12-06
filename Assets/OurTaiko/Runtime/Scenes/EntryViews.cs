@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -122,6 +123,8 @@ namespace OurTaiko
     {
         public TMP_Text Label;
         public string Scene;
+        // 練習モード: song select's scene, played as practice.
+        public bool Practice;
         public string Title => Label != null ? Label.text : "";
     }
 
@@ -153,7 +156,9 @@ namespace OurTaiko
 
         // The boards are saved at their first layout (the first board selected), so each board's
         // base is its saved position minus that slot; the slides add slot offsets to the base.
-        public EntryModeList(EntryView view, LumenClip board, LumenClip glow, LumenClip list)
+        // `shown` are the saved boards of the modes the game has, in their saved order; they take
+        // the slots one after another, and the others are put away as if they had never been.
+        public EntryModeList(EntryView view, IReadOnlyList<EntryView.BoardView> shown, LumenClip board, LumenClip glow, LumenClip list)
         {
             this.board = board; this.glow = glow; this.list = list;
             selectOn = board.Label("select_on") ?? 27;
@@ -168,8 +173,10 @@ namespace OurTaiko
             double listInLabel = list.Label("in") ?? 87;
             listIn = new Vector2((float)list.Get("kanban_3", listInLabel, "tx", 170), (float)list.Get("kanban_3", listInLabel, "ty", 878));
             Root = view.modeBoards;
-            boards = new EntryModeBoard[view.boards.Length];
-            for (int i = 0; i < boards.Length; i++) boards[i] = new EntryModeBoard(view.boards[i], Slot(i));
+            boards = new EntryModeBoard[shown.Count];
+            for (int i = 0; i < boards.Length; i++) boards[i] = new EntryModeBoard(shown[i], Slot(Array.IndexOf(view.boards, shown[i])));
+            foreach (var saved in view.boards)
+                if (!shown.Contains(saved)) saved.root.gameObject.SetActive(false);
         }
 
         Vector2 Slot(int rel) => Slot(list, rel);
@@ -269,6 +276,7 @@ namespace OurTaiko
 
         public Image Hit { get; }
         public EntryMode Mode { get; }
+        public EntryView.BoardView View => view;
         public RectTransform Root { get; }
         public float Openness { get; private set; }
         public float Fade { get; private set; }
@@ -285,7 +293,7 @@ namespace OurTaiko
             cursor = view.cursor; closed = view.closed; open = view.open; flash = view.flash;
             title = view.title; info = view.info;
             Hit = view.hit;
-            Mode = new EntryMode { Label = title, Scene = view.scene };
+            Mode = new EntryMode { Label = title, Scene = view.scene, Practice = view.practice };
             basePosition = Root.anchoredPosition - new Vector2(savedSlot.x, -savedSlot.y);
         }
 

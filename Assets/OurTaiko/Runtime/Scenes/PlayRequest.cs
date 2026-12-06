@@ -28,7 +28,8 @@ namespace OurTaiko
     // What the play scenes play next, built in one step and handed to SceneSwitcher.Play (or Select,
     // for a play scene opened directly): the song, each seat's part, the backdrops the folders it was
     // opened from ask for, and the data of the mode it is played in, at most one: a recorded play to
-    // watch (ReplayMode), a ghost battle (GhostMode), a room's round (MultiMode), or where normal play
+    // watch (ReplayMode), a ghost battle (GhostMode), a room's round (MultiMode), a 演奏バトル song
+    // (BattleMode), or where normal play
     // left off for the practice it switches to (PracticeMode). It stays the switcher's request until
     // the next one: a restart plays it again, and the result screen and the ghost list read its mode.
     public sealed class PlayRequest
@@ -43,6 +44,7 @@ namespace OurTaiko
         public Online.PlayRecord Replay { get; }
         public GhostMatch Ghost { get; }
         public MultiMatch Multi { get; }
+        public BattleMatch Battle { get; }
         // Where normal play left off and the route its lane showed there; SceneSwitcher hands it to
         // the practice scene once.
         internal (double Position, BranchRoute Branch)? PracticeEntry { get; }
@@ -55,10 +57,10 @@ namespace OurTaiko
         // is not given. folderScenePresets: the backdrops the folders the song was opened from ask for,
         // the nearest first.
         public PlayRequest(SongDefinition song, IReadOnlyList<SeatPlay> seats, string[] folderScenePresets = null)
-            : this(song, seats, folderScenePresets, null, null, null, null) { }
+            : this(song, seats, folderScenePresets, null, null, null, null, null) { }
 
         PlayRequest(SongDefinition song, IReadOnlyList<SeatPlay> seats, string[] folderScenePresets, Online.PlayRecord replay,
-            GhostMatch ghost, MultiMatch multi, (double, BranchRoute)? practiceEntry)
+            GhostMatch ghost, MultiMatch multi, (double, BranchRoute)? practiceEntry, BattleMatch battle)
         {
             if (seats == null || seats.Count < 1 || seats.Count > 2) throw new ArgumentException("A play has one or two seats.", nameof(seats));
             Song = song;
@@ -70,11 +72,12 @@ namespace OurTaiko
             Ghost = ghost;
             Multi = multi;
             PracticeEntry = practiceEntry;
+            Battle = battle;
         }
 
         // Watching `record`, a recorded play of `course`, in the practice scene.
         public static PlayRequest Watch(SongDefinition song, string course, Online.PlayRecord record)
-            => new PlayRequest(song, new[] { new SeatPlay(course, false) }, null, record, null, null, null);
+            => new PlayRequest(song, new[] { new SeatPlay(course, false) }, null, record, null, null, null, null);
 
         // Playing `song` against the recorded play: both seats on its block, neither on オート (GhostMode
         // gives each lane the recording's options). Not 2P's course selection.
@@ -82,18 +85,23 @@ namespace OurTaiko
         {
             if (match == null) throw new ArgumentNullException(nameof(match));
             var seat = new SeatPlay(match.Course, false);
-            return new PlayRequest(song, new[] { seat, seat }, null, null, match, null, null);
+            return new PlayRequest(song, new[] { seat, seat }, null, null, match, null, null, null);
         }
 
         // A room's round: its song on the course this player took.
         public static PlayRequest MultiRound(SongDefinition song, string course, int round)
-            => new PlayRequest(song, new[] { new SeatPlay(course, false) }, null, null, null, new MultiMatch { Round = round, Course = course }, null);
+            => new PlayRequest(song, new[] { new SeatPlay(course, false) }, null, null, null, new MultiMatch { Round = round, Course = course }, null, null);
+
+        // One song of 演奏バトル, thinned to the support level; one player, with their own オート.
+        public static PlayRequest EnsoBattle(SongDefinition song, string course, bool autoPlay, int supportLevel, string[] folderScenePresets = null)
+            => new PlayRequest(song, new[] { new SeatPlay(course, autoPlay) }, folderScenePresets, null, null, null, null,
+                new BattleMatch { SupportLevel = supportLevel });
 
         // The same song in the other play mode (SceneSwitcher.SwitchToPractice / SwitchToNormalPlay):
         // 1P's course and オート and nothing else, with where normal play left off for practice.
         internal PlayRequest ForModeSwitch(double? entryPosition, BranchRoute entryBranch)
             => new PlayRequest(Song, new[] { new SeatPlay(seats[0].Course, seats[0].AutoPlay) }, null, null, null, null,
-                entryPosition.HasValue ? (entryPosition.Value, entryBranch) : ((double, BranchRoute)?)null);
+                entryPosition.HasValue ? (entryPosition.Value, entryBranch) : ((double, BranchRoute)?)null, null);
 
         // Each seat's side, decided as the switcher takes the request: the first seat reads its own
         // side's blocks (SeatBlocks of `lead`), alone or as one of two as the seats stand; 2P reads 2P's

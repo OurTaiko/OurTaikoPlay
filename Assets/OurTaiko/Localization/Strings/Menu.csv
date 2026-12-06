@@ -15,6 +15,9 @@ entry.ghost.info1,recording on the same chart!,同じ譜面で対決しよう！
 entry.multi.title,Multiplayer,マルチ演奏,联机演奏,Entry mode board: online rooms
 entry.multi.info0,Play the same song,オンラインのルームで,在线上房间里,"Entry board description, line 1 of 2"
 entry.multi.info1,online with everyone!,みんなといっしょに演奏しよう！,和大家一起演奏吧！,"Entry board description, line 2 of 2"
+entry.story.title,Story,ストーリー,剧情,Entry mode board: the story mode
+entry.story.info0,Watch the tales that,ものがたりを,观看随游玩,"Entry board description, line 1 of 2"
+entry.story.info1,unfold as you play!,みてみよう！,展开的故事吧！,"Entry board description, line 2 of 2"
 entry.settings.title,Settings,ゲーム設定,游戏设置,Entry mode board: opens the settings overlay
 entry.settings.info0,Here you can change,ゲームのせっていを,在这里可以更改,"Entry board description, line 1 of 2"
 entry.settings.info1,the game's settings!,かえられるよ！,游戏的设置！,"Entry board description, line 2 of 2"

@@ -1,0 +1,18 @@
+key,en,ja,zh-Hans,comment
+title,Story,ストーリー,剧情,Mode name; heading of the story screen
+hint,Ka: Select　　Don: Watch　　Esc: Back,カッ：えらぶ　　ドン：みる　　Esc：もどる,咔：选择　　咚：观看　　Esc：返回,Story list key hint
+chat.hint,Don: Next　　Esc: Skip,ドン：つぎへ　　Esc：スキップ,咚：继续　　Esc：跳过,Key hint while a story plays
+credits.0,The story mode is ported from the story feature of,このモードは,本功能来源于,"Credits card shown on entering the mode, line 1 of 4"
+credits.1,Yonokid/YataiDON,Yonokid/YataiDON,Yonokid/YataiDON,"Credits card, line 2 of 4: the project it comes from (do not translate)"
+credits.2,https://github.com/Yonokid/YataiDON,のストーリー機能を移植したものです。,的剧情模式，,"Credits card, line 3 of 4"
+credits.3,and is distributed under the GNU General Public License v3.,GNU General Public License v3 に従って配布されています。,并遵循 GNU General Public License v3 协议发布。,"Credits card, line 4 of 4: the license"
+credits.hint,Don: Continue,ドン：すすむ,咚：继续,Key hint on the credits card
+loading,Loading…,よみこみちゅう…,读取中…,Shown while the player's progress is brought from the site before the story list
+empty,There are no stories yet.,ストーリーは まだ ありません。,还没有剧情。,Story list with nothing in it
+new,NEW,NEW,NEW,Badge of a story not yet watched
+seen,Watched,みた,已看,Badge of a story already watched
+back,Back,もどる,返回,Button that leaves the story screen
+unreadable,The story's data could not be read.,ストーリーの データを よみこめませんでした。,剧情数据无法读取。,A story of the series cannot be read (its script is broken)
+series.heading,Choose a series,シリーズを えらぼう,选择系列,Heading of the screen where the player picks which series to play (shown only when the game has more than one)
+series.hint,Ka: Select　　Don: Choose　　Esc: Back,カッ：えらぶ　　ドン：けってい　　Esc：もどる,咔：选择　　咚：确定　　Esc：返回,Key hint on the series screen
+series.change,Series,シリーズ,系列,"Button in the story list that goes back to the series screen (only with more than one series)"

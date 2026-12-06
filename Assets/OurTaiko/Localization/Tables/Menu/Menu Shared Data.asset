@@ -435,6 +435,18 @@ MonoBehaviour:
     m_Key: entry.multi.info1
     m_Metadata:
       m_Items: []
+  - m_Id: 1422558707572736
+    m_Key: entry.story.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1422558715961344
+    m_Key: entry.story.info0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1422558715961345
+    m_Key: entry.story.info1
+    m_Metadata:
+      m_Items: []
   - m_Id: 4325258893975552
     m_Key: loading.stageFile
     m_Metadata:

@@ -93,7 +93,8 @@ namespace OurTaiko
         public bool IsOptionPanelOpenFor(int seat) => menus[seat] != null;
         public bool IsOptionsClosing => menus[0] != null && menus[0].IsConfirmed;
         public bool IsReady(int seat) => ready[seat];
-        public bool AutoPlay => PlayOptions.Shared.auto;
+        // 演奏バトル is played for progress: no オート there.
+        public bool AutoPlay => PlayOptions.Shared.auto && !Switcher.BattlePick;
         // 2P has joined (on Entry or here) for a play; practice is single-player.
         int Seats => Switcher.Seated.Count;
         // The view: whether the course panel has faded in (it ignores input until then).
@@ -107,6 +108,8 @@ namespace OurTaiko
         public event Action<WheelItem, FocusReason> FocusChanged;   // the previously focused item
         public event Action<State> PhaseChanged;                      // the previous phase
         public event Action UraToggled;
+        public event Action BattleSkillsRequested;
+        internal Func<bool> BattleSupportRequested;
         public event Action SecondJoined;
         public event Action<int, OptionMenu> OptionsOpened;           // the seat
         public event Action<int, int> OptionChanged;                  // the seat, the arrow direction
@@ -286,7 +289,7 @@ namespace OurTaiko
 
         // SongSelect2PScreen: 2P joins with its don while 1P is choosing (not in practice). A lone
         // 2P already holds the 2P side; 1P joins it on Entry.
-        public bool CanJoinSecond => !Switcher.IsSeated(Side.P2) && !Switcher.PracticeMode && !Switcher.MultiPick && !Switcher.IsInputBlocked && !SearchDialogOpen && Phase != State.Decided;
+        public bool CanJoinSecond => !Switcher.IsSeated(Side.P2) && !Switcher.PracticeMode && !Switcher.MultiPick && !Switcher.BattlePick && !Switcher.IsInputBlocked && !SearchDialogOpen && Phase != State.Decided;
 
         public void JoinSecond()
         {
@@ -391,7 +394,9 @@ namespace OurTaiko
                 case Difficulty.Back when RoomCourse: Multi.MultiDirector.Ensure().AskLeave(); break;
                 case Difficulty.Back: ExitCourseSelect(); break;
                 case Difficulty.Modifier: OpenOptions(seat); break;
+                case Difficulty.Neiro: BattleSkillsRequested?.Invoke(); break;
                 default:
+                    if (Switcher.BattlePick && BattleSupportRequested?.Invoke() == true) return;
                     // Each seat decides on its own; the song starts once every seat has.
                     ready[seat] = true;
                     Switcher.LastDifficulty[seat] = (int)cursors[seat].Selected;
@@ -410,6 +415,12 @@ namespace OurTaiko
             if (Switcher.MultiPick)
             {
                 if (!RoomWaiting) DecideForRoom(info);
+                return;
+            }
+            if (Switcher.BattlePick)
+            {
+                Switcher.Play(PlayRequest.EnsoBattle(FocusedSong, info.Course(cursors[0].Selected).Course, AutoPlay,
+                    Switcher.BattleSupportLevel, ScenePresetsOf(items[Focused])));
                 return;
             }
             // 2P plays 1P's course when it is not seated (PlayRequest).
@@ -717,7 +728,7 @@ namespace OurTaiko
             }
             bool ura = seat == 1 && cursors[0] != null ? cursors[0].IsUra
                 : SearchActive ? preferred == (int)Difficulty.Ura : cursors[seat] != null && cursors[seat].IsUra;
-            return new DifficultyCursor(courses, ura, preferred);
+            return new DifficultyCursor(courses, ura, preferred, Switcher.BattlePick);
         }
 
         void ExitCourseSelect()
@@ -737,7 +748,7 @@ namespace OurTaiko
 
         void OpenOptions(int seat)
         {
-            menus[seat] = new OptionMenu(PlayOptions.ForSeat(SideOf(seat)), hitSoundCount);
+            menus[seat] = new OptionMenu(PlayOptions.ForSeat(SideOf(seat)), hitSoundCount, !Switcher.BattlePick);
             OptionsOpened?.Invoke(seat, menus[seat]);
             VoiceRequested?.Invoke(seat == 0 ? Voice.Options : Voice.Options2P);
         }

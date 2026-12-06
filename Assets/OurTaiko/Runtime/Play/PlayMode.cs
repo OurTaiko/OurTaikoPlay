@@ -6,7 +6,8 @@ namespace OurTaiko
     // each hook below; a hook that returns true has taken the action over. PlayMode.Normal changes
     // nothing. A mode is chosen once per scene (PlayScene.ChooseMode) and drives the scene through
     // PlayScene's internal operations (HaltPlayback, ResumePlayback, OpenPauseMenu, LeavePlay, ...).
-    // The modes: PracticeMode, ReplayMode (a practice that watches a record), GhostMode, MultiMode.
+    // The modes: PracticeMode, ReplayMode (a practice that watches a record), GhostMode, MultiMode,
+    // BattleMode.
     public class PlayMode
     {
         public static readonly PlayMode Normal = new PlayMode();
@@ -14,6 +15,10 @@ namespace OurTaiko
         // No オート and only the standard judge windows: a record (a replay, a ghost) or a room's round is
         // set beside other plays, and only those windows are ever recorded.
         internal virtual bool StandardRules => false;
+        // Only the standard judge windows, whether or not オート is allowed.
+        internal virtual bool StandardWindows => StandardRules;
+        // Whether the play has the usual backdrop: the stage its SCENEPRESET asks for and its BGMOVIE.
+        internal virtual bool Backdrop => true;
         // Whether the player's judgment offset applies; a replay's times are already corrected.
         internal virtual bool KeepsJudgeOffset => true;
         // Whether the touch drum is offered (the single-player setting still decides).
@@ -41,6 +46,8 @@ namespace OurTaiko
 
         // The lanes exist but are not prepared yet, so add-ons warm up behind the loading cover.
         internal virtual void Attach() { }
+        // Every lane is prepared with its session.
+        internal virtual void Prepared() { }
         // The chart could not be read; the scene shows the error unless the mode leaves instead.
         internal virtual void LoadFailed() { }
         // The play is loaded and the cover has opened; the countdown waits for this to end (null: it
@@ -51,6 +58,8 @@ namespace OurTaiko
         internal virtual bool Begin() => false;
         // Every frame, before the scene's own checks (the play may not have started yet).
         internal virtual void Update() { }
+        // A played frame, once the lanes have advanced to `time`.
+        internal virtual void Played(double time) { }
         // A paused frame's input; false hands it to the pause menu.
         internal virtual bool UpdatePaused() => false;
         // The scene's own guards have passed for each of these.
@@ -62,6 +71,9 @@ namespace OurTaiko
         internal virtual bool Finish() => false;
         // The play has finished: each lane's result is captured and input has stopped.
         internal virtual void Finished() { }
+        // The mode plays the ending and shows the result itself (from Update), in place of the lanes'
+        // endings and ShowResult.
+        internal virtual bool OwnEnding => false;
         // The ending is over; true has shown the results its own way.
         internal virtual bool ShowResult() => false;
         // The scene is going away.

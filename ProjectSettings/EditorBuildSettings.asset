@@ -18,6 +18,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Play/Play.Single.unity
     guid: 60ff03de13116480cad53a21e477c828
   - enabled: 1
+    path: Assets/Scenes/Play/Play.RPG.unity
+    guid: 81f8077345df843bfb1ae38b37486756
+  - enabled: 1
     path: Assets/Scenes/Result/Result.Enso.unity
     guid: ab8f83ddbb7d64299b496cc07c3b109e
   - enabled: 1
@@ -44,6 +47,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Multi/Multi.Room.unity
     guid: 9c403187fee0846b6b7d65b63d5c3644
+  - enabled: 1
+    path: Assets/Scenes/Story/Story.Room.unity
+    guid: 607e96972af604caea57f4da04985cc5
+  - enabled: 1
+    path: Assets/Scenes/CourseSelect/CourseSelect.RPG.unity
+    guid: aaba6ebb2809d4894908efc1d057ce6c
+  - enabled: 1
+    path: Assets/Scenes/Result/Result.RPG.unity
+    guid: 6132207ccbd7c46e4ba85cd9b0901fcf
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 4e6763afea02e437fbb8c615165bf684, type: 2}
     com.unity.localization.settings: {fileID: 11400000, guid: 86c2c7c4cb8f0424a97f3fb0dae0f748, type: 2}

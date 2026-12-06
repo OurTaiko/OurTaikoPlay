@@ -29,6 +29,13 @@ MonoBehaviour:
     - Locale-ja
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 712ebb544f35c4ded988914307559302
+    m_Address: Story_ja
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ja
+    - Preload
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8c06ba31c9e7d4e3e9e3704bec8dea53
     m_Address: Play_ja
     m_ReadOnly: 1

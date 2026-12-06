@@ -361,6 +361,15 @@
       "dependencies": {},
       "hash": "51afb07b99dfb2ffea5b8ff2112f7e3434cb7e74"
     },
+    "org.ourtaiko.series.ensobattle": {
+      "version": "file:org.ourtaiko.series.ensobattle",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.2",
+        "com.unity.ugui": "2.6.0"
+      }
+    },
     "org.ourtaiko.tjaparser": {
       "version": "https://github.com/OurTaiko/TJAParser.git#v0.19.1",
       "depth": 0,

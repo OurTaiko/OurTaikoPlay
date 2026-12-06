@@ -1,0 +1,71 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OurTaiko.Battle;
+using UnityEngine;
+
+namespace OurTaiko.Story
+{
+    // One story ready to play: its script and its pictures and sounds by name. A series keeps its
+    // stories among its resources (BattleSeries.ResourceRoot): a script per story in
+    // story/scripts/<id>.json, and the pictures and sounds the scripts name in story/art/<name>.png
+    // and story/sound/<name>.bytes, each kept once for all the stories that show it.
+    public sealed class StoryPack
+    {
+        public const string Scripts = "story/scripts", Art = "story/art", Sounds = "story/sound";
+
+        public readonly StoryScript Script;
+        readonly Dictionary<string, Sprite> pictures = new();
+        readonly Dictionary<string, TextAsset> sounds = new();
+        // What Open loaded, to be let go of again; empty for a pack made of things its maker keeps.
+        readonly List<UnityEngine.Object> loaded = new();
+
+        public StoryPack(StoryScript script, IEnumerable<Sprite> sprites, IEnumerable<TextAsset> audio = null)
+        {
+            Script = script ?? throw new ArgumentNullException(nameof(script));
+            foreach (var sprite in sprites) if (sprite != null) pictures[sprite.name] = sprite;
+            if (audio != null) foreach (var sound in audio) if (sound != null) sounds[sound.name] = sound;
+        }
+
+        // The series' story `id`, with every picture and sound its script names loaded up front, so
+        // that nothing is read from disk while it plays. Throws FormatException for a story the
+        // series does not have or whose script no player can show.
+        public static StoryPack Open(BattleSeries series, string id)
+        {
+            var text = series.Load<TextAsset>(Scripts + "/" + id);
+            if (text == null) throw new FormatException(series.Id + " has no story " + id);
+            StoryScript script;
+            try { script = StoryScript.Parse(text.text); }
+            finally { Resources.UnloadAsset(text); }
+            if (script.Id != id) throw new FormatException("story " + id + " says its id is " + script.Id);
+            var pack = new StoryPack(script, Enumerable.Empty<Sprite>());
+            foreach (string name in script.Pictures())
+                if (series.Load<Sprite>(Art + "/" + name) is Sprite sprite)
+                {
+                    pack.pictures[name] = sprite;
+                    pack.loaded.Add(sprite); pack.loaded.Add(sprite.texture);
+                }
+            foreach (string name in script.Presentation?.Sounds ?? Enumerable.Empty<string>())
+                if (series.Load<TextAsset>(Sounds + "/" + name) is TextAsset sound)
+                {
+                    pack.sounds[name] = sound;
+                    pack.loaded.Add(sound);
+                }
+            return pack;
+        }
+
+        // Null for a picture the series lacks: the player leaves its place empty.
+        public Sprite Picture(string name)
+            => !string.IsNullOrEmpty(name) && pictures.TryGetValue(name, out var sprite) ? sprite : null;
+
+        public TextAsset Sound(string name) => !string.IsNullOrEmpty(name) && sounds.TryGetValue(name, out var sound) ? sound : null;
+
+        // Lets go of what Open loaded: the next story that shows a picture loads it again.
+        public void Unload()
+        {
+            pictures.Clear(); sounds.Clear();
+            foreach (var asset in loaded.Distinct()) if (asset != null) Resources.UnloadAsset(asset);
+            loaded.Clear();
+        }
+    }
+}

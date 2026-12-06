@@ -7,6 +7,7 @@ namespace OurTaiko
     // ModifierSelector (src/objects/song_select/modifier.cpp) with Nijiiro's option_skip_row and
     // option_neiro_row: ka changes the current row's value, don moves to the next row and closes the
     // panel after the last one. 演奏スキップ is greyed: it needs a free 2P lane, which single play lacks.
+    // オート is greyed too where the play is for progress (演奏バトル); YataiDON leaves that row out.
     public sealed class OptionMenu
     {
         public static readonly OptionRow[] Rows = (OptionRow[])Enum.GetValues(typeof(OptionRow));
@@ -15,6 +16,7 @@ namespace OurTaiko
         const double InPeak = 0.7368, OutPeak = 0.2105;
 
         readonly int soundCount;
+        readonly bool autoOffered;
 
         public PlayOptions Options { get; }
         public int Index { get; private set; }
@@ -24,18 +26,19 @@ namespace OurTaiko
         public int NeiroSlots => soundCount + 1;
         public int NeiroSlot => Options.neiro < 0 || Options.neiro >= soundCount ? soundCount : Options.neiro;
 
-        public OptionMenu(PlayOptions options, int hitSoundCount)
+        public OptionMenu(PlayOptions options, int hitSoundCount, bool autoOffered = true)
         {
             Options = options;
+            this.autoOffered = autoOffered;
             soundCount = Math.Max(0, hitSoundCount);
             if (options.neiro >= soundCount) options.neiro = PlayOptions.Mute;
         }
 
-        public static bool IsGreyed(OptionRow row) => row == OptionRow.Skip;
+        public bool IsGreyed(OptionRow row) => row == OptionRow.Skip || row == OptionRow.Auto && !autoOffered;
 
         public bool IsChanged(OptionRow row) => row switch
         {
-            OptionRow.Auto => Options.auto,
+            OptionRow.Auto => Options.auto && autoOffered,
             OptionRow.Speed => Options.speed != PlayOptions.DefaultSpeed,
             OptionRow.Display => Options.display,
             OptionRow.Inverse => Options.inverse,

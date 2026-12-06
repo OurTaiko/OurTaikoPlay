@@ -539,7 +539,9 @@ namespace OurTaiko.Tests
                 yield return Reach(0.1);
                 Assert.That(play.firstLane.balloonCounter.Remaining, Is.EqualTo(12 - play.Session.LongHits[0]));
                 Assert.That(play.firstLane.balloonCounter.IsVisible, Is.True);
-                yield return Reach(1);
+                // オート spreads its hits over the balloon and breaks it on its tail, at 1.5 s; the
+                // counter is gone once its pop has faded (BalloonCounterView.PopFadeSeconds).
+                yield return Reach(1.7);
                 Assert.That(play.Session.Resolved[0], Is.True);
                 Assert.That(play.firstLane.balloonCounter.IsVisible, Is.False);
                 play.Back(); yield return WaitForScene(SceneSwitcher.SongSelectScene);

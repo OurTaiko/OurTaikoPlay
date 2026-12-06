@@ -33,6 +33,9 @@ namespace OurTaiko
         // A ghost battle in Play.Double, a room's round in Play.Single; null otherwise.
         public GhostMode Ghost { get; private set; }
         public MultiMode Multi { get; private set; }
+        // 演奏バトル in Play.RPG; null otherwise.
+        public BattleMode Battle { get; private set; }
+        public bool IsBattle => Battle != null;
         // How this play differs from a normal one (PlayMode); chosen once, in ChooseMode.
         PlayMode mode = PlayMode.Normal;
 
@@ -76,7 +79,7 @@ namespace OurTaiko
         JudgeWindows? judgeWindows;
         int playedAudioOffsetMs;
         // OpenTaiko judges and draws at a whole millisecond of the play clock (cut toward zero).
-        double ChartTime => TjaTime.Truncate(SongTime - audioOffset * songClock.Rate);
+        internal double ChartTime => TjaTime.Truncate(SongTime - audioOffset * songClock.Rate);
         internal override double ChartTimeNow => ChartTime;
         internal override double JudgeOffset => judgeOffset * songClock.Rate;
         internal override double ClockRate => songClock.Rate;
@@ -110,6 +113,8 @@ namespace OurTaiko
             PlayfieldMask.Cover(this);
             request = switcher.Request;
             ChooseMode();
+            // A mode with a backdrop of its own has neither the stage nor the movie.
+            if (!mode.Backdrop) { stage = null; movie = null; }
             switcher.SceneChanging += PrepareToLeave;
             song = request?.Song;
             // Play scenes start from the song list; a direct run without a song goes back to Entry.
@@ -126,7 +131,7 @@ namespace OurTaiko
             visualOffset = song.visualOffsetMs / 1000.0;
             judgeOffset = autoPlay || !mode.KeepsJudgeOffset ? 0 : playSettings.judgeOffsetMs / 1000.0;
             // A record or a room's round is played by the standard rules: standard windows, no オート.
-            judgeWindows = mode.StandardRules ? null : playSettings.CustomJudgeWindows;
+            judgeWindows = mode.StandardWindows ? null : playSettings.CustomJudgeWindows;
             if (mode.StandardRules) autoPlay = false;
             InputManager.DrumDelay = Math.Min(Math.Max(0, playSettings.inputDelayMs), PlaySettings.InputDelayMaxMs) / 1000.0;
             pauseButton.onClick.AddListener(TogglePause);
@@ -158,6 +163,7 @@ namespace OurTaiko
                 // The single-player scenes' don/ka are 1P's neiro (tests read them).
                 don = Lane1.Don; ka = Lane1.Ka;
                 displayInfo = song.ReadDisplayInfo();
+                mode.Prepared();
                 title.text = displayInfo.Title;
                 pauseMenu.ShowSong(displayInfo.Title);
                 ShowSubtitleLines(displayInfo);
@@ -200,7 +206,7 @@ namespace OurTaiko
         // run must return to the same mode after Back and another song; PracticeMode reads
         // SceneSwitcher.PracticeMode as it takes the mode switch's hand-over, and PlaysGhost and
         // PlaysMulti read it, so that is written first. A replay is watched in the practice scene; a
-        // ghost battle needs two lanes, a room's round one.
+        // ghost battle needs two lanes, a room's round one. Play.RPG is 演奏バトル's own scene.
         void ChooseMode()
         {
             switcher.PracticeMode = IsPractice;
@@ -209,6 +215,7 @@ namespace OurTaiko
                 : new PracticeMode(this, practiceView, switcher);
             else if (secondLane != null && switcher.PlaysGhost) mode = Ghost = new GhostMode(this, switcher, request.Ghost);
             else if (secondLane == null && switcher.PlaysMulti) mode = Multi = new MultiMode(this, switcher, request.Multi);
+            else if (gameObject.scene.name == SceneSwitcher.RpgPlayScene) mode = Battle = new BattleMode(this, switcher, request?.Battle);
         }
 
         // SongLoadingScene parsed each seat's chart behind the curtain; restarts and direct runs parse
@@ -309,11 +316,12 @@ namespace OurTaiko
             double time = ChartTime;
             foreach (var lane in lanes) lane.Advance(time);
             UpdatePlayVisuals(time);
+            mode.Played(time);
             if (time >= SongEndNow()) Finish();
         }
 
         // Keep the intentional frame-based judgment; input event timestamps only sort hits.
-        void TickSong()
+        internal void TickSong()
         {
             var engine = AudioEngine.EnsureInstance();
             double? playback = engine.Backend == AudioBackend.BassSimple && music.IsAudioPlaying()
@@ -415,6 +423,7 @@ namespace OurTaiko
             DisableDrumPads();
             pauseButton.interactable = false;
             mode.Finished();
+            if (mode.OwnEnding) return;
             endings = lanes.Where(lane => lane.Views.ending != null).ToList();
             foreach (var lane in endings) lane.Views.ending.Begin(lane.Result);
             foreach (var lane in lanes) lane.DonChara?.OnEnding(lane.Result.IsClear, lane.Result.Bad);

@@ -1,0 +1,117 @@
+using System;
+using System.Collections;
+using System.IO;
+using ManagedBass;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace OurTaiko.Tests
+{
+    // Music with a lead-in names the part that repeats (LOOPSTART / LOOPLENGTH, Tools/audio-loop):
+    // a looping play goes round that part, never back through the lead-in.
+    public sealed class AudioLoopTests
+    {
+        // The series' music is in the game only with its content (EnsoBattleContent).
+        const string Audio = "Assets/OurTaiko/Audio/", Series = "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/",
+            Stories = Series + "story/sound/";
+
+        static readonly object[] Tagged =
+        {
+            new object[] { Audio + "entry/bgm.ogg", 177332, 826860 },
+            new object[] { Audio + "song_select/bgm.ogg", 135888, 182480 },
+            new object[] { Audio + "result/bgm.ogg", 197627, 1344000 },
+            new object[] { Series + "result_sound/battle_bgm.bytes", 214556, 715107 },
+            new object[] { Stories + "bgm.bytes", 121122, 705621 },
+            new object[] { Stories + "bgm_info2.bytes", 88188, 705585 },
+            new object[] { Stories + "bgm_info3.bytes", 111982, 445640 },
+            new object[] { Stories + "bgm_info4.bytes", 43864, 705602 },
+            new object[] { Stories + "bgm_info5.bytes", 83191, 488491 },
+            new object[] { Stories + "bgm_prologue.bytes", 1307412, 705621 },
+        };
+
+        static AudioEngine Engine()
+        {
+            var engine = AudioEngine.EnsureInstance();
+            Assert.That(engine.Available, Is.True, engine.Diagnostics);
+            return engine;
+        }
+
+        // The sample reads the file's loop points, and what BASS decodes at the part's end is what it
+        // decodes at its start: the jump lands on the same music.
+        [TestCaseSource(nameof(Tagged))]
+        public void TheNamedPartMeetsItself(string path, int start, int length)
+        {
+            if (path.StartsWith(Series, StringComparison.Ordinal)) EnsoBattleContent.Require();
+            var engine = Engine();
+            using (var sample = new NativeAudioSample(File.ReadAllBytes(path), engine, false))
+            {
+                Assert.That(sample.LoopStart, Is.EqualTo(start / 44100.0).Within(1e-6));
+                Assert.That(sample.LoopEnd, Is.EqualTo((start + length) / 44100.0).Within(1e-6));
+                Assert.That(sample.LoopEnd, Is.LessThanOrEqualTo(sample.Length));
+            }
+            int channel = Bass.CreateStream(path, 0, 0, BassFlags.Decode | BassFlags.Prescan | BassFlags.Float);
+            Assert.That(channel, Is.Not.Zero, Bass.LastError.ToString());
+            try
+            {
+                var info = Bass.ChannelGetInfo(channel);
+                Assert.That(info.Frequency, Is.EqualTo(44100));
+                long frame = sizeof(float) * info.Channels;
+                // The files hold the part more than once, so there is music after its end to compare.
+                var head = Read(channel, start * frame, info.Channels);
+                var again = Read(channel, (start + (long)length) * frame, info.Channels);
+                Assert.That(Correlation(head, again), Is.GreaterThan(0.9), path);
+            }
+            finally { Bass.StreamFree(channel); }
+        }
+
+        static float[] Read(int channel, long position, int channels)
+        {
+            Assert.That(Bass.ChannelSetPosition(channel, position), Is.True, Bass.LastError.ToString());
+            var buffer = new float[22050 * channels];
+            int read = Bass.ChannelGetData(channel, buffer, buffer.Length * sizeof(float));
+            Assert.That(read, Is.EqualTo(buffer.Length * sizeof(float)), "Half a second after the position");
+            return buffer;
+        }
+
+        static double Correlation(float[] a, float[] b)
+        {
+            double ab = 0, aa = 0, bb = 0;
+            for (int i = 0; i < a.Length; i++) { ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; }
+            return ab / Math.Sqrt(aa * bb);
+        }
+
+        [UnityTest]
+        public IEnumerator ALoopingPlayGoesRoundTheNamedPart()
+        {
+            using var sample = new NativeAudioSample(File.ReadAllBytes(Audio + "entry/bgm.ogg"), Engine(), false);
+            sample.Play(0.0001f, true, sample.LoopEnd - 0.15);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(sample.Playing, Is.True);
+            Assert.That(sample.Position, Is.InRange(sample.LoopStart, sample.LoopStart + 0.6), "Past the end of the part: back at its start");
+            // Started past the part (the file holds it several times): the file's end leads back into it.
+            sample.Play(0.0001f, true, sample.Length - 0.15);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(sample.Playing, Is.True);
+            Assert.That(sample.Position, Is.InRange(sample.LoopStart, sample.LoopStart + 0.6));
+            // Not looping, the part's end is passed like any other place.
+            sample.Play(0.0001f, false, sample.LoopEnd - 0.15);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(sample.Position, Is.GreaterThan(sample.LoopEnd));
+            sample.Stop();
+        }
+
+        [UnityTest]
+        public IEnumerator MusicThatNamesNoPartGoesRoundWhole()
+        {
+            using var sample = new NativeAudioSample(File.ReadAllBytes(Audio + "dan_select/bgm.ogg"), Engine(), false);
+            Assert.That(sample.LoopStart, Is.Zero);
+            Assert.That(sample.LoopEnd, Is.EqualTo(sample.Length));
+            sample.Play(0.0001f, true, sample.Length - 0.15);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(sample.Playing, Is.True);
+            Assert.That(sample.Position, Is.LessThan(0.6));
+            sample.Stop();
+        }
+    }
+}

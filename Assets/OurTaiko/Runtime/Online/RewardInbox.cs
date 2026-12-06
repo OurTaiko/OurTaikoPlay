@@ -110,7 +110,10 @@ namespace OurTaiko.Online
     // shows them (RewardOverlay), and marks them seen when that one says they were shown.
     //
     // It knows nothing of drawing or scenes. A scene that shows something itself (the 段位 result's
-    // 昇段) claims it (Claim): what the claim matches is marked seen without being queued.
+    // 昇段) claims it (Claim): what the claim matches is marked seen without being queued. A scene
+    // that may show something itself, if it comes in time (a beaten boss's prize on the battle's
+    // result board), holds it instead (Hold): what the hold matches is handed to the scene, and is
+    // marked seen when the scene says it showed it, or queued like any other when the scene lets go.
     //
     // Heard may come on any thread; everything else runs on the main thread (Pump from an Update).
     public sealed class RewardInbox
@@ -148,10 +151,33 @@ namespace OurTaiko.Online
             public float Until;
         }
 
+        // Rewards a scene keeps for itself while it can still show them (Hold).
+        public sealed class Held
+        {
+            readonly RewardInbox inbox;
+            internal readonly Func<Reward, bool> Match;
+            internal readonly Action<Reward> Taken;
+            internal readonly List<Reward> Kept = new List<Reward>();
+            internal Held(RewardInbox inbox, Func<Reward, bool> match, Action<Reward> taken)
+            {
+                this.inbox = inbox; Match = match; Taken = taken;
+            }
+
+            // The scene showed this one: it is marked seen.
+            public void Shown(Reward reward)
+            {
+                if (Kept.Remove(reward)) inbox.Shown(new[] { reward });
+            }
+
+            // The scene takes no more, and what it took without showing is queued for the overlay.
+            public void Release() => inbox.Release(this);
+        }
+
         readonly object gate = new object();
         readonly Dictionary<string, Owner> owners = new Dictionary<string, Owner>();
         readonly List<Reward> queue = new List<Reward>();
         readonly List<Claimed> claims = new List<Claimed>();
+        readonly List<Held> holds = new List<Held>();
 
         // What is waiting to be shown, oldest first.
         public IReadOnlyList<Reward> Queue => queue;
@@ -202,13 +228,18 @@ namespace OurTaiko.Online
                 string place = key.IndexOf('\n') >= 0 ? key.Substring(0, key.IndexOf('\n')) : "";
                 foreach (var r in list) { r.Seat = seat; r.Owner = key; r.Site = place; }
                 var claimed = list.Where(IsClaimed).ToList();
+                // A held reward is still unseen at the site, so it comes with every fetch.
+                var kept = list.Except(claimed).Where(r => IsKept(r) || Keep(r)).ToList();
+                int queued;
                 lock (gate)
                 {
                     owner.Waiting = 0;
-                    queue.AddRange(list.Except(claimed).Where(r => !queue.Any(q => q.Owner == key && q.Id == r.Id)));
+                    var fresh = list.Except(claimed).Except(kept).Where(r => !queue.Any(q => q.Owner == key && q.Id == r.Id)).ToList();
+                    queue.AddRange(fresh);
+                    queued = fresh.Count;
                 }
                 if (claimed.Count > 0) _ = MarkAsync(key, owner, claimed.Select(r => r.Id).ToList());
-                if (list.Count > claimed.Count) Changed?.Invoke();
+                if (queued > 0) Changed?.Invoke();
             }
             catch (Exception error)
             {
@@ -259,14 +290,25 @@ namespace OurTaiko.Online
                     changed |= queue.RemoveAll(r => r.Owner == key) > 0;
                 }
             }
+            DropHeld(gone);
             if (changed) Changed?.Invoke();
         }
 
-        // Forgets everything: who has what waiting, the queue and the claims (a test's end).
+        // What a scene holds of the gone owners' and has not shown is no longer the scene's to show.
+        // Apart from ForgetGone, which runs on every frame and must allocate nothing when nobody
+        // is gone: this one's lambda captures.
+        void DropHeld(List<string> gone)
+        {
+            foreach (var held in holds) held.Kept.RemoveAll(r => gone.Contains(r.Owner));
+        }
+
+        // Forgets everything: who has what waiting, the queue, the claims and the holds (a test's end).
         public void Clear()
         {
             lock (gate) { owners.Clear(); queue.Clear(); }
             claims.Clear();
+            foreach (var held in holds) held.Kept.Clear();
+            holds.Clear();
             Changed?.Invoke();
         }
 
@@ -278,6 +320,50 @@ namespace OurTaiko.Online
             List<Reward> taken;
             lock (gate) { taken = queue.Where(r => Safe(match, r)).ToList(); }
             if (taken.Count > 0) Shown(taken);
+        }
+
+        // Something a scene shows by itself when it comes in time: rewards that match, queued now
+        // or fetched until the scene lets go (Held.Release), are neither queued nor marked seen
+        // but handed to `taken`. The scene says which it showed (Held.Shown).
+        public Held Hold(Func<Reward, bool> match, Action<Reward> taken)
+        {
+            var held = new Held(this, match, taken);
+            holds.Add(held);
+            List<Reward> waiting;
+            lock (gate) { waiting = queue.Where(r => Safe(match, r)).ToList(); }
+            foreach (var reward in waiting)
+            {
+                // Each is asked again: taking one may be all the scene wants.
+                if (!Safe(match, reward)) continue;
+                lock (gate) queue.Remove(reward);
+                held.Kept.Add(reward);
+                taken(reward);
+            }
+            if (waiting.Count > 0) Changed?.Invoke();
+            return held;
+        }
+
+        void Release(Held held)
+        {
+            if (!holds.Remove(held) || held.Kept.Count == 0) return;
+            lock (gate) queue.AddRange(held.Kept.Where(r => !queue.Any(q => q.Owner == r.Owner && q.Id == r.Id)));
+            held.Kept.Clear();
+            Changed?.Invoke();
+        }
+
+        bool IsKept(Reward reward) => holds.Any(h => h.Kept.Any(k => k.Owner == reward.Owner && k.Id == reward.Id));
+
+        // Hands a fetched reward to the first hold that wants it.
+        bool Keep(Reward reward)
+        {
+            foreach (var held in holds)
+            {
+                if (!Safe(held.Match, reward)) continue;
+                held.Kept.Add(reward);
+                held.Taken(reward);
+                return true;
+            }
+            return false;
         }
 
         bool IsClaimed(Reward reward)

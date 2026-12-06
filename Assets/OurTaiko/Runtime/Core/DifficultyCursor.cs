@@ -4,20 +4,22 @@ using System.Linq;
 namespace OurTaiko
 {
     // Course-select cursor of the original single-player song select
-    // (src/objects/song_select/player.cpp + difficulty_selection.h). The NEIRO panel is not ported,
-    // so the cursor follows the option_neiro_row layout: first course <-> MODIFIER <-> BACK.
+    // (src/objects/song_select/player.cpp + difficulty_selection.h). The RPG selector uses
+    // the NEIRO position for its special-move panel.
     public sealed class DifficultyCursor
     {
         const int UraPresses = 10;
         readonly List<Difficulty> courses;
         int uraToggle;
+        readonly bool hasSkills;
 
         public Difficulty Selected { get; private set; }
         public bool IsUra { get; private set; }
         public List<Difficulty> Visible => VisibleCourses(courses, IsUra);
 
-        public DifficultyCursor(IEnumerable<Difficulty> courses, bool preferUra, int lastDifficulty)
+        public DifficultyCursor(IEnumerable<Difficulty> courses, bool preferUra, int lastDifficulty, bool hasSkills = false)
         {
+            this.hasSkills = hasSkills;
             this.courses = courses.OrderBy(d => d).ToList();
             IsUra = UraMode(this.courses, preferUra);
             Selected = Initial(VisibleCourses(this.courses, IsUra), lastDifficulty);
@@ -50,10 +52,11 @@ namespace OurTaiko
         {
             var visible = Visible;
             if (Selected == Difficulty.Modifier) Selected = Difficulty.Back;
+            else if (Selected == Difficulty.Neiro) Selected = Difficulty.Modifier;
             else if (Selected == Difficulty.Back) { }
             else if (visible.Count == 0) Selected = Difficulty.Modifier;
             else if (!visible.Contains(Selected)) Selected = visible[0];
-            else if (Selected == visible[0]) Selected = Difficulty.Modifier;
+            else if (Selected == visible[0]) Selected = hasSkills ? Difficulty.Neiro : Difficulty.Modifier;
             else Selected = visible[visible.IndexOf(Selected) - 1];
         }
 
@@ -67,7 +70,8 @@ namespace OurTaiko
                 uraToggle = (uraToggle + 1) % UraPresses;
                 if (uraToggle == 0) return TryToggleUra();
             }
-            else if (Selected == Difficulty.Modifier) { if (visible.Count > 0) Selected = visible[0]; }
+            else if (Selected == Difficulty.Modifier && hasSkills) Selected = Difficulty.Neiro;
+            else if (Selected == Difficulty.Modifier || Selected == Difficulty.Neiro) { if (visible.Count > 0) Selected = visible[0]; }
             else if (Selected == Difficulty.Back) Selected = Difficulty.Modifier;
             else if (visible.Count > 0)
             {

@@ -9,6 +9,6 @@ namespace OurTaiko
         // and its ways out ask to leave the room.
         public bool MultiPick { get; set; }
         // Where song select's own exits lead.
-        public string SongSelectExit => MultiPick ? MultiRoomScene : EntryScene;
+        public string SongSelectExit => MultiPick ? MultiRoomScene : BattlePick ? StoryRoomScene : EntryScene;
     }
 }

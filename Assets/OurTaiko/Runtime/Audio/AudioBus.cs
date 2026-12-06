@@ -43,6 +43,10 @@ namespace OurTaiko
         public int EffectPlays { get; private set; }
         public static int LiveNativeStreams => NativeAudioSample.LiveStreams;
         public double Length => main?.Length ?? 0;
+        // The part of the main sound that repeats when it loops (NativeAudioSample); the whole of it
+        // where the file names none.
+        public double LoopStart => main?.LoopStart ?? 0;
+        public double LoopEnd => main?.LoopEnd ?? Length;
         public int ActiveVoices
         {
             get { int n = pending || main?.Playing == true ? 1 : 0; foreach (var sample in effects.Values) if (sample.Playing) n++; return n; }

@@ -9,7 +9,7 @@ using OurTaiko.Online;
 namespace OurTaiko.Tests
 {
     // RewardInbox without a server: what answers said is waiting, what it fetches, what it queues,
-    // what it marks seen, and what a scene claims.
+    // what it marks seen, and what a scene claims or holds.
     public sealed class RewardInboxTests
     {
         // A player's rewards as a site keeps them; it answers at once.
@@ -164,6 +164,85 @@ namespace OurTaiko.Tests
             third.Heard("site\nplayer", 0, 1, rank);
             third.Pump();
             Assert.That(third.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 4 }));
+        }
+
+        [Test]
+        public void AHoldKeepsWhatAScreenMayShowAndGivesBackWhatItDidNot()
+        {
+            var inbox = new RewardInbox();
+            var site = new Site();
+            site.Give(1, Reward.TitleKind, Title("ボスの証"));
+            site.Give(2, Reward.TitleKind, Title("other"));
+            var taken = new List<Reward>();
+            // The screen wants one: it is handed over, neither queued nor marked seen.
+            var held = inbox.Hold(r => taken.Count == 0 && r.TitleName("ja") == "ボスの証", taken.Add);
+            inbox.Heard("site\nplayer", 0, 2, site);
+            inbox.Pump();
+            Assert.That(taken.Select(r => r.Id), Is.EqualTo(new long[] { 1 }));
+            Assert.That(inbox.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 2 }));
+            Assert.That(site.Seen, Is.Empty);
+
+            // Still unseen at the site, it comes with the next fetch: it is not handed over again, nor queued.
+            inbox.Shown(inbox.Queue.ToList());
+            inbox.Heard("site\nplayer", 0, 1, site);
+            inbox.Pump();
+            Assert.That(site.Fetches, Is.EqualTo(2));
+            Assert.That(taken, Has.Count.EqualTo(1));
+            Assert.That(inbox.Queue, Is.Empty);
+
+            // Shown by the screen: marked seen.
+            held.Shown(taken[0]);
+            held.Release();
+            Assert.That(site.Seen, Is.EqualTo(new long[] { 2, 1 }));
+            Assert.That(inbox.Queue, Is.Empty);
+
+            // Let go without being shown: it is queued like any other, and nothing more is taken.
+            var other = new RewardInbox();
+            var later = new Site();
+            later.Give(3, Reward.TitleKind, Title("late"));
+            var got = new List<Reward>();
+            var hold = other.Hold(r => true, got.Add);
+            other.Heard("site\nplayer", 0, 1, later);
+            other.Pump();
+            Assert.That(got, Has.Count.EqualTo(1));
+            Assert.That(other.Queue, Is.Empty);
+            hold.Release();
+            Assert.That(other.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 3 }));
+            Assert.That(later.Seen, Is.Empty);
+            later.Give(4, Reward.TitleKind, Title("after"));
+            other.Shown(other.Queue.ToList());
+            other.Heard("site\nplayer", 0, 1, later);
+            other.Pump();
+            Assert.That(got, Has.Count.EqualTo(1));
+            Assert.That(other.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 4 }));
+
+            // One that was queued before the hold is taken out of the queue.
+            var third = new RewardInbox();
+            var early = new Site();
+            early.Give(5, Reward.TitleKind, Title("early"));
+            third.Heard("site\nplayer", 0, 1, early);
+            third.Pump();
+            var mine = new List<Reward>();
+            third.Hold(r => true, mine.Add);
+            Assert.That(mine.Select(r => r.Id), Is.EqualTo(new long[] { 5 }));
+            Assert.That(third.Queue, Is.Empty);
+        }
+
+        [Test]
+        public void ABosssPrizeIsKnownByWhatEarnedIt()
+        {
+            Reward Earned(JObject earned)
+            {
+                var data = Title("ボスの証");
+                if (earned != null) data["earned"] = earned;
+                return Reward.From(new JObject { ["id"] = 1, ["kind"] = Reward.TitleKind, ["data"] = data });
+            }
+            var prize = Earned(new JObject { ["rule"] = 12, ["kind"] = "battle_boss", ["series"] = "enso_battle", ["stage"] = 2 });
+            Assert.That(BossPrizes.EarnedBy(prize, "enso_battle", 2), Is.True);
+            Assert.That(BossPrizes.EarnedBy(prize, "enso_battle", 4), Is.False, "Another stage's boss");
+            Assert.That(BossPrizes.EarnedBy(prize, "pocket", 2), Is.False, "Another series");
+            Assert.That(BossPrizes.EarnedBy(Earned(new JObject { ["rule"] = 3, ["kind"] = "game_login" }), "enso_battle", 2), Is.False);
+            Assert.That(BossPrizes.EarnedBy(Earned(null), "enso_battle", 2), Is.False, "Given by hand, or before rewards said what earned them");
         }
 
         [Test]

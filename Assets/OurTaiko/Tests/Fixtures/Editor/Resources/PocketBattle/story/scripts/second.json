@@ -1,0 +1,39 @@
+{
+  "id": "second",
+  "kind": "chat",
+  "title": {
+    "en": "Story second",
+    "ja": "おはなし second"
+  },
+  "backdrop": "sky",
+  "lines": [
+    {
+      "left": "a",
+      "right": "b",
+      "speaker": "left",
+      "text": {
+        "en": "One.",
+        "ja": "いち。",
+        "zh": "一。"
+      }
+    },
+    {
+      "right": "",
+      "speaker": "left",
+      "text": {
+        "en": "Two, and a\nsecond row.",
+        "ja": "に。",
+        "zh": "二。"
+      }
+    },
+    {
+      "left": "c",
+      "speaker": "right",
+      "text": {
+        "en": "Three.",
+        "ja": "さん。",
+        "zh": "三。"
+      }
+    }
+  ]
+}

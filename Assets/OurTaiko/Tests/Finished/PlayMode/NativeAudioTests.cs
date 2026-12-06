@@ -73,7 +73,9 @@ namespace OurTaiko.Tests
             source.PlayAudio();
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.That(source.IsAudioPlaying(), Is.True);
-            Assert.That(source.AudioPosition(), Is.LessThan(1));
+            // The entry music names the part it repeats: the file's end leads back to that part's start.
+            double loopStart = source.GetComponent<AudioBus>().LoopStart;
+            Assert.That(source.AudioPosition(), Is.InRange(loopStart, loopStart + 1));
             root.SetActive(false);
             Assert.That(source.IsAudioPlaying(), Is.False);
         }

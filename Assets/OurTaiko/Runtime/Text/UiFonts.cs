@@ -51,6 +51,10 @@ namespace OurTaiko
         // The face for new text in the interface language.
         public static TMP_FontAsset Default => Set.FaceFor(LanguageScript).font;
 
+        // The face text is drawn in (Use picks it): for a caller that draws with a material of its own,
+        // made from that face's.
+        public static UiFontSet.Face FaceFor(string text) => Set.Pick(text, LanguageScript);
+
         public static bool IsUiFont(TMP_FontAsset font) => Set.FaceOf(font) != null;
 
         // Whether text has its face's black outline (light text) rather than none.

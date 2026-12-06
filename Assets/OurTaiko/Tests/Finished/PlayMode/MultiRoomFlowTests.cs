@@ -225,9 +225,9 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now), seconds: 3);
             yield return new WaitForSecondsRealtime(1);
             int board = Array.FindIndex(entry.Modes, mode => mode.Scene == SceneSwitcher.MultiRoomScene);
-            Assert.That(board, Is.EqualTo(4), "マルチ演奏 sits between ゴーストバトル and ゲーム設定.");
+            Assert.That(board, Is.EqualTo(4), "マルチ演奏 sits between ゴーストバトル and ストーリー.");
             Assert.That(entry.Modes[board].Title, Is.EqualTo(L10n.Get("Menu", "entry.multi.title")));
-            Assert.That(entry.Modes[5].Scene, Is.EqualTo(SceneSwitcher.SettingScene));
+            Assert.That(entry.Modes[^1].Scene, Is.EqualTo(SceneSwitcher.SettingScene));
             entry.Ka(board);
             yield return new WaitForSecondsRealtime(.8f);
             TestCapture.Capture("EntryMultiBoard.png");

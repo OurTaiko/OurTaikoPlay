@@ -64,11 +64,11 @@ namespace OurTaiko
 
         // A single-player mode: the leading player stays, the other leaves (a lone 2P stays 2P).
         public void SeatLeadAlone() => SetSeats(Lead);
-        public string SelectedPlayScene => PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost ? DoublePlayScene : GameScene;
+        public string SelectedPlayScene => PlaysBattle ? RpgPlayScene : PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost ? DoublePlayScene : GameScene;
         // The request's mode, where the scene it is played in has it (practice has neither).
         public bool PlaysGhost => Request?.Ghost != null && !PracticeMode;
         public bool PlaysMulti => Request?.Multi != null && !PracticeMode;
-        public static bool IsPlayScene(string scene) => scene == GameScene || scene == PracticeScene || scene == DoublePlayScene;
+        public static bool IsPlayScene(string scene) => scene == GameScene || scene == PracticeScene || scene == DoublePlayScene || scene == RpgPlayScene;
         public const string SongSelectScene = "CourseSelect.Enso", ResultScene = "Result.Enso", EntryScene = "Entry";
         // The first scene and where Back falls back to.
         public const string MenuScene = EntryScene;
@@ -190,6 +190,7 @@ namespace OurTaiko
         {
             LastScene = CurrentScene;
             CurrentScene = next.name;
+            if (CurrentScene != RpgResultScene) ClearBattleResult();
             MainCamera = Camera.main;
             DisplayRefreshRate.Report();
             EventSystem.current?.SetSelectedGameObject(null);
@@ -197,13 +198,13 @@ namespace OurTaiko
         }
 
         // Plays the request: SongLoadingScene prepares it under the curtain, then the play scene opens.
-        // A ghost battle and a room's round have one player, the leading one (a lone 2P stays 2P),
+        // A ghost battle, a room's round and a 演奏バトル song have one player, the leading one (a lone 2P stays 2P),
         // and are never practice. A room's round returns to the room, any other play to the scene it
         // was started from.
         public bool Play(PlayRequest request)
         {
             if (IsInputBlocked || request?.Song == null || request.Ghost is { Record: null }) return false;
-            if (request.Ghost != null || request.Multi != null) { SeatLeadAlone(); PracticeMode = false; }
+            if (request.Ghost != null || request.Multi != null || request.Battle != null) { SeatLeadAlone(); PracticeMode = false; }
             if (request.Multi != null) MultiPick = false;
             Select(request);
             ResetPendingPlay();
@@ -397,6 +398,8 @@ namespace OurTaiko
             if (preparation == null) return Task.FromException(new ArgumentNullException(nameof(preparation)));
             if (string.IsNullOrWhiteSpace(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName))
                 return Task.FromException(new ArgumentException("Scene is not enabled in Build Settings: " + sceneName, nameof(sceneName)));
+            if (!Offers(sceneName))
+                return Task.FromException(new InvalidOperationException("No battle series is installed, so there is no " + sceneName));
             IsSwitching = true;
             var completion = new TaskCompletionSource<bool>();
             switchTask = completion.Task;

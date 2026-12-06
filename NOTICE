@@ -52,3 +52,11 @@ YetAnotherHttpHandler 1.11.7 (MIT), a package in Packages/manifest.json. The mod
 art (Assets/OurTaiko/Art/multi) was drawn for this project and is part of it.
 Players' account pictures are WebP, read with Eunpyoung Kim's unity.webp 0.3.22 (MIT; it
 bundles Google's libwebp under its BSD-style license), a package in Packages/manifest.json.
+
+Enso Battle and story presentation were adapted from Yonokid/YataiDON
+(revision e93a3bb7) in C# and JSON, under GPLv3.
+https://github.com/Yonokid/YataiDON
+The imported Enso Battle selection, stage, HUD, result, and story assets came from the
+PyTaikoGreen skin (revision e9a68f86). The original artwork, dialogue, and
+audio retain their respective rightsholders' attribution.
+https://ese.tjadataba.se/Yonokid/PyTaikoGreen

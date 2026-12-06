@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Story Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Story
+  m_TableCollectionNameGuidString: 1e49e397c6a4541fbad7698cd999d47f
+  m_Entries:
+  - m_Id: 305127424
+    m_Key: title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127425
+    m_Key: hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127426
+    m_Key: chat.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127427
+    m_Key: credits.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127428
+    m_Key: credits.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127429
+    m_Key: credits.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127430
+    m_Key: credits.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127431
+    m_Key: credits.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127432
+    m_Key: loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127433
+    m_Key: empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127434
+    m_Key: new
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127435
+    m_Key: seen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 305127437
+    m_Key: back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7689709600890880
+    m_Key: series.heading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7689709605085184
+    m_Key: series.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7689709605085185
+    m_Key: series.change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7822336894951424
+    m_Key: unreadable
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 8757538989818511446
+  references:
+    version: 2
+    RefIds:
+    - rid: 8757538989818511446
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1794717743281
