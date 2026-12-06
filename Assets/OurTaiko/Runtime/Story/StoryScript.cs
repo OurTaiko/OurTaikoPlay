@@ -20,6 +20,10 @@ namespace OurTaiko.Story
         // Names of pictures in the story's folder; empty: none.
         public string Backdrop = "", Bubble = "";
         public StoryPresentation Presentation;
+        // A stage's or a boss's reveal as the skin's scene table says it, for StoryReveal; null otherwise.
+        public JObject Scene;
+        // The whole of story.json, for what a scene's own player reads beside its scene.
+        public JObject Raw;
         public List<StoryLine> Lines = new List<StoryLine>();
 
         // Throws FormatException for a script no player can show.
@@ -38,6 +42,8 @@ namespace OurTaiko.Story
             {
                 if (script.Kind is not ("chat" or "intro" or "stage" or "boss" or "reward"))
                     throw new FormatException("story.json: unknown presentation kind");
+                script.Scene = root["scene"] as JObject;
+                script.Raw = root;
                 try { script.Presentation = StoryPresentation.Parse(root); }
                 catch (Exception error) { throw new FormatException("story.json: invalid presentation", error); }
                 return script;

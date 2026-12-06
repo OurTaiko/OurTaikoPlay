@@ -5,7 +5,23 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    internal sealed class StoryPresentationPlayer
+    // What plays a story's pictures and words: the pages of layers below, or a scene's own player
+    // (StoryReveal).
+    internal interface IStoryPresenter
+    {
+        bool Done { get; }
+        // The player may go on (the page has been shown long enough, the reveal has settled).
+        bool Ready { get; }
+        string Text { get; }
+        void Tick(double seconds);
+        // The rim: the next page or line (1), or the one before (-1).
+        void Advance(int direction = 1);
+        // The face: on, or the end where the story waits for it.
+        void Decide();
+        void Dispose();
+    }
+
+    internal sealed class StoryPresentationPlayer : IStoryPresenter
     {
         readonly StoryPack pack;
         readonly StoryPresentation data;
@@ -107,6 +123,8 @@ namespace OurTaiko.Story
             Tick(0);
         }
 
+        public void Decide() => Advance();
+
         public void Advance(int direction = 1)
         {
             if (!Ready) return;
@@ -156,7 +174,8 @@ namespace OurTaiko.Story
                 rect.sizeDelta = image.sprite.rect.size * scale;
                 rect.localScale = new Vector3(layer.Mirror ? -1 : 1, 1, 1);
                 if (layer.Center) rect.Center(x, y - (layer.Bottom ? rect.sizeDelta.y * 0.5f : 0));
-                else rect.TopLeft(x, y);
+                // A picture at its place in the skin's layout grows or shrinks about its own centre.
+                else rect.TopLeft(x + image.sprite.rect.width * (1 - scale) / 2, y + image.sprite.rect.height * (1 - scale) / 2);
             }
         }
 

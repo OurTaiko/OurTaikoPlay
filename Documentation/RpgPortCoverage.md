@@ -96,6 +96,28 @@
 
 结算用的音效放在 `Resources/EnsoBattle/result_sound`，和对战的 `sound` 分开：两边有同名但内容不同的文件（`vo_boss_win`）。
 
+## 剧情的演出
+
+2026-12-06 起，五种剧情各有自己的播放器，照上游的同名脚本逐帧移植；公共部分（`put`、文字、徽章、提示条、图层与裁剪、音效）在 `StoryReveal.cs`。
+
+| 种类 | 上游 | 播放器 | 内容 |
+| --- | --- | --- | --- |
+| 对话 `chat` | `chat.lua` | `StoryChat.cs` | 阶段牌、路线与五个小标题、标记走到这一段、对话窗、左右立绘及其动作、气泡、片尾卡、「下次在羁绊 N 级」 |
+| 介绍 `intro` | `intro.lua` | `StoryIntro.cs` | 开场（讲述加图片，或世界闪烁）、可前后翻的规则页、每页各自的小动画、页码点 |
+| 新阶段 `stage` | `stage.lua` | `StoryReveal.cs` | 速度线与标语、背景交替、敌人跳入、阶段牌与名称 |
+| Boss 登场 `boss` | `boss.lua` | `StoryBossReveal.cs` | 标语、Boss 的三种入场（用对战的 `BattleBoss` 骨架）、名称与徽记、龙王与魔王的专用版式 |
+| 奖励 `reward` | `reward.lua` | `StoryReward.cs` | 光带与光束、奖励面板与三个跳动的词；羁绊满级的致谢卡 |
+
+`story.json` 里是上游的场景表原文（`scene`），加上图片在皮肤布局里的位置（`layout`）、皮肤的文字（`words`）、对话所在阶段五段的标题（`nodeTitles`）；`pages` 只剩一页，用来列出这个剧情要打进包里的图片和声音，不再用于绘制。
+
+**操作与上游一致**：对话里鼓边（咔）到下一句、鼓面（咚）在最后一句结束；介绍里鼓边前后翻页、鼓面在最后一页结束；登场和奖励演出放完后鼓面结束。原先咚也能推进对话。
+
+与上游的出入：文字用我们的 UI 字体，带色描边按字体材质做，没有上游的「粗描边当光晕」那种厚度；「下次在羁绊 N 级」的卡片上游只在一次播放的最后一段显示，这里每段有 `next_bond` 的都显示；翻页和确认的鼓声由剧情场景自己播，没有照上游在播放器里播。
+
+旧的通用图层播放器 `StoryPresentationPlayer` 只剩给没有 `scene` 的剧情包用（现在没有这样的包），留着是为了读旧包。
+
+剧情是从打好的包（`Build/StoryBundles/<平台>/story_<id>`）播放的：改了 `Assets/OurTaiko/Stories` 之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。
+
 ## 音乐
 
 BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg` 加 `NAME.ogg`）。这里是一个文件加两条 Vorbis 注释 `LOOPSTART`、`LOOPLENGTH`（单位是采样），`NativeAudioSample` 循环播放时只在这一段里转；工具和写法见 `Tools/audio-loop/loop_points.py`。对战和剧情的音乐已写入；`bgm_boss` 原版也没有前奏，整首循环。

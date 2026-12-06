@@ -61,7 +61,8 @@ namespace OurTaiko.Battle
         public bool Knocked { get; private set; }
         public string Voice => voice;
 
-        public BattleBoss(BattlePainter painter, int stage)
+        // speaks: the boss says its opening line (in a fight; not where it is only shown).
+        public BattleBoss(BattlePainter painter, int stage, bool speaks = true)
         {
             o = painter;
             this.stage = stage;
@@ -75,8 +76,13 @@ namespace OurTaiko.Battle
                 10 => (767f, new Death { Burst = 1017, Key = "boss_dragon_king", X = 857, Y = 359, S = 1, Grow = 1.168f, FadeMs = 300, Voice = "vo_dragon_vanish" }),
                 _ => (300f, new Death { Burst = 883, FadeMs = 417, Glow = 1.144f, GlowMs = 433, Voice = "vo_maou_vanish" }),
             };
-            if (voice != null) o.Play("vo_" + voice + "_begin");
+            if (speaks && voice != null) o.Play("vo_" + voice + "_begin");
         }
+
+        // The boss as it stands and idles `idle` ms after settling, squashed by sy (a story's reveal).
+        public void DrawStanding(float idle, float sy) => DrawPose(new Pose { T = 1e9f, Idle = idle, Sy = sy });
+        // The boss's whole picture where its rig is not used yet.
+        public void DrawPicture(string key, float x, float y) => o.Spr(key, x, y);
 
         public void Hit(double ms) => hit = ms;
         // A special fired at `ms`: it lands on the boss a moment later.

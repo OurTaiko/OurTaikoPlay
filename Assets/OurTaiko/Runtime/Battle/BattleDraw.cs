@@ -35,6 +35,8 @@ namespace OurTaiko.Battle
         readonly Material additive;
         public Layer Layer => layer;
         public Material Additive => additive;
+        // Everything drawn is moved by this and faded by Alpha (a boss rig shown away from its own spot).
+        public float Dx, Dy, Alpha = 1;
         readonly PackAudio audio;
 
         public BattlePainter(Layer layer, Art art, Material additive, PackAudio audio)
@@ -49,7 +51,7 @@ namespace OurTaiko.Battle
         // sx and sy default to s.
         public void Spr(string key, float x, float y, float s = 1, float sx = float.NaN, float sy = float.NaN, float rot = 0,
             float fade = 1, int frame = 0, bool add = false, float ax = .5f, float ay = .5f)
-            => layer.Sprite(art, key, x, y, float.IsNaN(sx) ? s : sx, float.IsNaN(sy) ? s : sy, rot, fade, add ? additive : null, ax, ay, frame);
+            => layer.Sprite(art, key, x + Dx, y + Dy, float.IsNaN(sx) ? s : sx, float.IsNaN(sy) ? s : sy, rot, fade * Alpha, add ? additive : null, ax, ay, frame);
 
         public void Fill(float x, float y, float width, float height, Color color) => layer.Fill(Texture2D.whiteTexture, x, y, width, height, color);
 

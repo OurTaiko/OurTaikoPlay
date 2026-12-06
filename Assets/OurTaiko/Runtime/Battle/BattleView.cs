@@ -263,6 +263,24 @@ namespace OurTaiko.Battle
                     opacity: Mathf.Clamp01(fade), frame: frame, angle: -rot, material: material);
             }
 
+            // A sprite about its centre at (cx, cy), scaled and faded.
+            public void Picture(Sprite sprite, float cx, float cy, float sx, float sy, float fade, Material material = null, bool mirror = false)
+            {
+                if (sprite == null || fade <= 0) return;
+                var cell = Next(sprite.name);
+                cell.color = Color.white;
+                cell.texture = sprite.texture;
+                cell.material = material;
+                var crop = sprite.rect;
+                cell.uvRect = new Rect(crop.x / sprite.texture.width, crop.y / sprite.texture.height, crop.width / sprite.texture.width, crop.height / sprite.texture.height);
+                var rect = cell.rectTransform;
+                rect.sizeDelta = new Vector2(crop.width * sx, crop.height * sy);
+                rect.localRotation = Quaternion.identity;
+                rect.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+                rect.Center(cx, cy);
+                cell.Alpha(Mathf.Clamp01(fade) * Opacity);
+            }
+
             public void Number(Art art, string key, int value, float right, float y, float step, float opacity = 1, float scale = 1)
             {
                 do

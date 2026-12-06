@@ -204,8 +204,11 @@ namespace OurTaiko.Tests
                 yield return new WaitForSecondsRealtime(1.3f);
                 screen.Confirm();
                 yield return Waits.Until(() => screen.Player?.LineComplete == true, seconds: 8);
-                Assert.That(screen.Player.Root.Find("Route/route_marker"), Is.Not.Null);
-                Assert.That(screen.Player.Root.Find("Story Page/bubble_don"), Is.Not.Null);
+                // The talk's own player: the route and the window on one layer, the right-hand cast clipped, Don and the bubble over it.
+                Assert.That(screen.Player.Root.Find("Reveal"), Is.Not.Null);
+                Assert.That(screen.Player.Root.Find("Cast Clip/Cast"), Is.Not.Null);
+                Assert.That(screen.Player.Root.Find("Talk").GetComponentsInChildren<UnityEngine.UI.RawImage>()
+                    .Any(image => image.enabled && image.texture != null && image.texture.name == "bubble_don"), Is.True);
                 if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                     TestCapture.Capture("EnsoBattleChat.png");
                 screen.Back();

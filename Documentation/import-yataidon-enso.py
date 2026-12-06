@@ -99,26 +99,8 @@ def read_table(path):
     return data
 
 
-ZONES = ["plains", "forest", "rocky", "rocky_night", "seaside", "undersea",
-         "volcano", "lava", "lands_end", "final", "maou"]
 MUSIC = {"main": "bgm", "boss": "bgm_boss", **{f"info{i}": f"bgm_info{i}" for i in range(2, 6)},
          "prologue": "bgm_prologue"}
-BUBBLES = {
-    "don": ("don", 640, 272), "don_r": ("don", 640, 272, 1, 0),
-    "amitie": ("amitie", 639, 272), "shout": ("shout", 642, 252),
-    "shout_r": ("shout", 650, 270, 49, 16), "shout_amitie": ("shout_amitie", 639, 270),
-    "cloud": ("cloud", 591, 265), "cloud_r": ("cloud", 660, 272, 48, 9),
-    "cloud_big": ("cloud_big", 621, 251), "cloud_big_r": ("cloud_big", 640, 272, 17, 21),
-    "think": ("think", 628, 272), "spike": ("spike", 631, 272),
-    "spike_yellow": ("spike_yellow", 631, 272), "cloud_yellow": ("cloud_yellow", 635, 272),
-    "wide": ("wide", 639, 272), "wide_r": ("wide", 639, 272, 32, 0),
-    "burst": ("burst", 615, 272), "burst_r": ("burst", 615, 272, 0, 0),
-    "burst_big": ("burst_big", 609, 264), "burst_big_r": ("burst_big", 609, 264, 0, 0),
-    "arrow": ("arrow", 658, 272), "arrow_r": ("arrow", 639, 272, -28, 0),
-    "box": ("box", 639, 272), "box_r": ("box", 639, 272, 0, 0),
-}
-BOSSES = {2: ("ghost_wood", 902, 782), 4: ("basilisk", 902, 285), 6: ("scylla", 902, 285),
-          8: ("phoenix", 902, 364), 10: ("dragon_king", 857, 359)}
 LEFT = {"normal": "don_normal", "hop": "don_normal", "cheer": "don_cheer",
         "angry": "don_angry", "shock": "don_shock", "katsu": "katsu"}
 RIGHT = {"bust", "bust_worried", "joy", "mic", "smile", "spin", "sword", "think", "worried"}
@@ -150,176 +132,113 @@ class Importer:
             return name
         return ""
 
-    @staticmethod
-    def caption(text, x, y, size, **options):
-        return dict(text=text, x=x, y=y, size=size, **options)
-
-    def chat(self, scene):
-        stage = scene["stage"]
-        node = scene.get("node", 1)
-        x = [191.5, 373.5, 550.5, 732.5, 904.4][node - 1]
-        previous_x = [-165, 191.5, 373.5, 550.5, 732.5][node - 1]
-        backdrop = self.image("stage_" + ZONES[stage - 1])
-        epilogue = scene.get("epilogue", False)
-        shared = [backdrop]
-        if not epilogue:
-            final = "_final" if stage == 9 else ""
-            shared += [self.image("route_path" + final),
-                       self.image(f"route_islands_{stage}"),
-                       self.image("route_ring", x=x + 7, y=593.5, pulse=0.087),
-                       self.image("route_islands_top_" + str(stage))] if stage != 9 else [
-                           self.image("route_path" + final), self.image(f"route_islands_{stage}"),
-                           self.image("route_ring", x=x + 7, y=593.5, pulse=0.087)]
-            shared.append(self.image("route_seal", x=1108, y=557, bob=9))
-            for i, nx in enumerate([199.4, 380.1, 560.8, 741.5, 922.4], 1):
-                key = f"chat_{stage}_{i}"
-                title = self.scenes.get(key, {}).get("title", {"en": f"{stage}-{i}", "ja": f"{stage}-{i}"})
-                shared.append(self.caption(title, nx, 660, 18, width=172))
-            shared.append(self.image("route_marker" + final, x=x, y=653,
-                                     bottom=True, enterX=0 if scene.get("half") == "second" else previous_x - x,
-                                     enterY=52, at=100, move=28, showBefore=True))
-            shared.append(self.image("route_cursor", x=205.7 + 180.4 * (node - 1), y=483.4, at=135, fade=15))
-
-        pages = []
-        right, left = "bust", "normal"
-        for index, line in enumerate(scene["lines"]):
-            left_old, right_old = left, right
-            left, right = line.get("don", left), line.get("amitie", right)
-            start = 0 if index or epilogue else 161
-            layers = [self.image("talk_band", at=0 if index or epilogue else 135, fade=0 if index else 26)]
-            if line.get("card") == "ending":
-                layers += [self.image("ending_art", fade=15), self.image("ending_panel", fade=15),
-                           self.caption(line["text"], 654, 512, 31, gap=46, fade=15)]
-            elif line.get("card") == "the_end":
-                layers.append(self.caption(line["text"], 650, 270, 72, fade=15))
-            else:
-                layers.append(self.image("talk_floor", at=start))
-                if right == "katsu_blast":
-                    for i, (dx, dy) in enumerate([(-155, -138), (161, -174), (-196, -61), (192, -69), (44, -191)], 1):
-                        layers.append(self.image(f"katsu_blast_{i}", at=start, to=start + 40, exitX=dx, exitY=dy, clip=True))
-                elif right != "none":
-                    picture = "amitie_" + right if right in RIGHT else right
-                    layers.append(self.image(picture, at=start, dx=-59 if epilogue else 0,
-                                             enterY=68 if right != right_old or line.get("amitie_again") else 0,
-                                             move=23, bob=10 if "phoenix" in right or right == "scylla" else 0,
-                                             alpha=line.get("fade", 1), clip=True))
-                if left != "none":
-                    animate = left != left_old or left == "hop" or line.get("don_again")
-                    layers.append(self.image(LEFT[left], at=start, dx=-890 if left == "katsu" else 0,
-                                             mirror=left == "katsu", enterY=84 if animate and left in ("hop", "cheer") else 0,
-                                             shake=17 if animate and left in ("angry", "shock") else 0, move=27))
-                if line.get("fx") == "harpies":
-                    layers.append(self.image("harpies", at=start, bob=8))
-                bubble = line.get("bubble", "don")
-                if bubble != "none":
-                    pic, bx, by, *offset = BUBBLES[bubble]
-                    dx, dy = offset or (0, 0)
-                    epilogue_dx = -85 if epilogue else 0
-                    layers += [self.image("bubble_" + pic, dx=dx + epilogue_dx, dy=dy, at=start, mirror=bool(offset)),
-                               self.caption(line["text"], bx + epilogue_dx, by, 30, gap=40, width=660, ink=True, at=start)]
-            last = index == len(scene["lines"]) - 1
-            layers.append(self.image("hint_face" if last else "hint_rim", at=start + (9 if last else 45), fade=15))
-            se = line.get("se", [])
-            if isinstance(se, str):
-                se = [se]
-            pages.append(dict(layers=layers, hold=start + 30, auto=start + 1200, soundAt=start,
-                              sounds=[self.sound("se_" + name) for name in se],
-                              music=self.sound(MUSIC[line["bgm"]]) if line.get("bgm") in MUSIC else ""))
-        return dict(layers=shared, pages=pages)
-
-    def intro(self, scene):
-        pages = []
-        if "story" in scene:
-            story = scene["story"]
-            holds = story["holds"]
-
-            def time(frame):
-                return frame + sum(seconds * 60 for at, seconds in holds if at <= frame)
-
-            layers = [self.image("prologue_frame")]
-            layers.extend(self.caption(line["text"], 640, line["y"], line.get("size", 33),
-                                       at=time(line["at"]), fade=30, width=1160) for line in story["lines"])
-            layers.extend(self.image(pic["key"], at=time(pic["at"]), fade=28) for pic in story["pics"])
-            layers.append(self.image("prologue_world", at=time(329), fade=95))
-            pages.append(dict(layers=layers, hold=time(278), auto=time(430)))
-        for index, page in enumerate(scene["pages"]):
-            layers = [self.image("prologue_world"), self.image(page["panel"])]
-            if "title" in page:
-                layers.append(self.caption(page["title"], 640, page.get("title_y", 365), 58, gap=78, width=990))
-            if "tab" in page:
-                a, b, y = page.get("tab_span", [136, 496, 89])
-                layers.append(self.caption(page["tab"], (a + b) / 2, y, 24, width=b-a-12))
-            if "header" in page:
-                layers.append(self.caption(page["header"], 640, 167, 42, width=1030, ink=True))
-            for i, item in enumerate(page.get("items", [])):
-                timing = {key: item[key] for key in ("at", "to", "fade", "wave", "dim") if key in item}
-                if "key" in item:
-                    layers.append(self.image(item["key"], dx=item.get("dx", 0), scale=item.get("scale", 1),
-                                             enterX=item.get("slide", 0), move=item.get("fade", 0), **timing))
-                if "text" in item:
-                    # The lucky caption belongs at the burst's radial centre, not over the chest lid.
-                    x = 887 if item.get("key") == "event_lucky" else item["x"]
-                    size = item.get("size", 24 if item.get("key") == "event_lucky" else 28)
-                    layers.append(self.caption(item["text"], x, item["y"], size,
-                                               gap=item.get("gap", 30), width=item.get("width", 640),
-                                               ink=item.get("style") != "light", **timing))
-                if item.get("pop"):
-                    at = item.get("at", 0)
-                    layers += [self.image("stones_pop_chest", at=at, to=at+40, enterY=25, move=40),
-                               self.image("stones_pop_glow", at=at+41, fade=10),
-                               self.image("stones_pop_open", at=at+41),
-                               self.image("stones_pop_plus", at=at+46, fade=32)]
-            for i in range(len(scene["pages"])):
-                layers.append(dict(x=640+(i-(len(scene["pages"])-1)/2)*24, y=638, dot=True, active=i==index))
-            pages.append(dict(layers=layers, hold=24, loop=page.get("loop")))
-        return dict(pages=pages)
-
-    def reveal(self, name, scene, title):
-        stage = scene.get("stage", 1)
-        kind = scene["kind"]
+    def export(self, name, scene):
+        """A story is played in the game by the player of its kind (StoryReveal and the classes beside it),
+        which reads the skin's scene table as it is. Here the table is written out with what the player
+        needs beside it: where the pictures sit in the skin's layout, the skin's words, and the names of
+        its stage's five talks. One page lists the story's pictures and sounds so that they are packed
+        with it; nothing is drawn from that page."""
+        kind, stage = scene["kind"], scene.get("stage", 1)
+        scene = dict(scene)
+        keys, sounds, words, music = ["hint_face"], [], ["battle_story_end"], [scene.get("bgm", "main")]
+        extra = {}
         if kind == "stage":
-            layers = [self.image(scene["from"]), self.image(scene["to"], at=45, fade=30)]
-            base_key = f"stage{stage}"
-            for key in (scene.get("haze"), base_key + "_shadows", base_key + "_enemies", scene.get("glow")):
-                if key in self.textures:
-                    layers.append(self.image(key, at=85, fade=35))
-            layers += [self.image("stage_lines_green", at=125, fade=18),
-                       self.caption(title, 640, scene.get("title_y", 296), 70, at=125, fade=18)]
+            base = scene["key"]
+            keys += [scene.get("haze"), base + "_shadows", base + "_enemies", scene.get("glow"), "stage_lines_white", "stage_lines_green"]
+            sounds += [scene.get("ambience"), "vo_stage_amt", "se_stage_enemies"]
+            words.append(f"battle_stage_{stage}")
         elif kind == "boss":
-            layers = [self.image(scene.get("from", "stage_maou"))]
-            if "to" in scene:
-                layers.append(self.image(scene["to"], at=55, fade=30))
-            if "throne" in scene:
-                layers.append(self.image(scene["throne"]))
-            if "scenery" in scene:
-                key, x, y = scene["scenery"]
-                layers.append(self.image(key, x=x, y=y, at=55, fade=30))
-            if stage in BOSSES:
-                key, x, y = BOSSES[stage]
-                dx, dy = scene["rest"]
-                layers.append(self.image("boss_" + key, x=x+dx, y=y+dy, bottom=stage==2, at=115, fade=12,
-                                         enterY=200, move=16, drop=True))
+            aura = scene.get("aura")
+            if aura:
+                # { key, x, y, s = ..., at = ..., peak = ... } reads as its list and its fields.
+                key, x, y = aura["items"]
+                scene["aura"] = dict(key=key, x=x, y=y, **{k: v for k, v in aura.items() if k != "items"})
+            plate = scene.get("plate")
+            keys += [scene.get("throne"), "boss_vignette", (scene.get("aura") or {}).get("key"), "boss_lines",
+                     "boss_title_band", "boss_title_line", scene.get("emblem"), plate, plate and plate + "_glow"]
+            if scene["entry"] == "dragon":
+                keys += ["boss_dragon_shadow", "boss_dragon_flames"]
+                sounds += ["se_dragon_appear", "se_boss_title", "vo_lastboss_amt", "se_boss_subtitle"]
+            elif scene["entry"] == "maou":
+                sounds += ["se_maou_quake", "se_maou_appear"]
             else:
-                for key, x, y in [("legs", 852, 596), ("head", 833, 425), ("thumb", 733, 541), ("finger", 967, 498)]:
-                    layers.append(self.image("boss_maou_" + key, x=x, y=y, at=110, fade=30))
-            if scene.get("vignette"):
-                layers.append(self.image("boss_vignette", at=115, fade=20))
-            if scene.get("aura"):
-                data = scene["aura"]
-                key, x, y = data["items"] if isinstance(data, dict) else data
-                layers.append(self.image(key, x=x, y=y, at=220, fade=65, scale=data.get("s", 1) if isinstance(data, dict) else 1, pulse=0.12))
-            layers += [self.image("boss_title_band", at=200, fade=25),
-                       self.caption(scene["name"], 640, 215, 68, at=220, fade=18)]
-            if scene.get("emblem"):
-                layers.append(self.image(scene["emblem"], x=640, y=373, at=235, fade=23))
+                sounds += ["se_boss_fall", "se_boss_land", "se_boss_title", "vo_boss_amt", "se_boss_subtitle"]
+            music = ["boss"]
+            words.append(f"battle_stage_{stage}")
+        elif kind == "intro":
+            keys += ["prologue_world", "twinkle", "hint_rim", "page_arrow"]
+            sounds.append("vo_explain")
+            words.append("battle_story_page")
+            story = scene.get("story")
+            if story:
+                keys += ["prologue_frame"] + [pic["key"] for pic in story["pics"]]
+            for page in scene.get("pages", []):
+                keys.append(page["panel"])
+                if "sparkles" in page:
+                    keys += ["rules_sparkle_purple", "rules_sparkle_teal", "rules_sparkle_blue"]
+                if "sound" in page:
+                    sounds.append(page["sound"][1])
+                for item in page.get("items", []):
+                    keys.append(item.get("key"))
+                    if "icon" in item:
+                        keys.append(item["icon"][0])
+                    if item.get("pop"):
+                        keys += ["stones_pop_chest", "stones_pop_glow", "stones_pop_open", "stones_pop_plus"]
+        elif kind == "reward":
+            if "message" in scene:
+                keys += ["ending_art", "bond_max_panel", "twinkle"]
+                sounds.append("vo_bond_max")
+            else:
+                keys += ["reward_tint", "reward_band", "reward_beam", "reward_glow", "reward_streak", "reward_shadow",
+                         "reward_panel", "reward_sparkle"]
+                sounds += ["se_reward_beam", "se_reward_flash"]
         else:
-            layers = [self.image(scene.get("backdrop", "prologue_world")),
-                      self.image("bond_max_panel" if name == "bond_max" else "reward_panel", at=20, fade=25),
-                      self.caption(scene.get("name", scene.get("message", title)), 640, 378, 55,
-                                   gap=62, width=1000, at=45, fade=22)]
-        return dict(pages=[dict(layers=layers, hold=255 if kind in ("stage", "boss") else 70)])
+            final = stage == 9
+            keys += ["route_path_final" if final else "route_path", "route_marker_final" if final else "route_marker",
+                     "route_streak", f"route_islands_{stage}", f"route_islands_top_{stage}", "route_seal_aura", "route_seal",
+                     "route_pillar", "route_ring", "route_sparkle", "route_cursor", "talk_band", "talk_floor", "hint_rim"]
+            sounds += ["se_route1", "se_route2", "se_route3"]
+            if "next_bond" in scene:
+                sounds.append("se_nextlevel")
+            words += ["battle_story_barrier", "battle_story_next", "battle_story_next_bond", "battle_story_epilogue",
+                      "battle_story_final", "battle_story_stage", "battle_story_first_half", "battle_story_second_half",
+                      f"battle_stage_{stage}"]
+            for line in scene["lines"]:
+                amitie, don, bubble = line.get("amitie"), line.get("don"), line.get("bubble")
+                if amitie == "katsu_blast":
+                    keys += [f"katsu_blast_{i}" for i in range(1, 6)]
+                elif amitie and amitie != "none":
+                    keys.append(amitie if amitie in ("lakis", "katsu", "katsu_caught", "scylla", "dragon_shadow", "phoenix",
+                                                     "phoenix_shadow") else "amitie_" + amitie)
+                if don and don != "none":
+                    keys.append({"hop": "don_normal", "katsu": "katsu"}.get(don, "don_" + don))
+                if bubble and bubble != "none":
+                    keys.append("bubble_" + bubble.removesuffix("_r"))
+                if line.get("fx"):
+                    keys.append(line["fx"])
+                if line.get("card") == "ending":
+                    keys += ["ending_art", "ending_panel", "ending_sparkle"]
+                se = line.get("se")
+                sounds += ["se_" + name for name in (se if isinstance(se, list) else [se] if se else [])]
+                if line.get("bgm") in MUSIC:
+                    music.append(line["bgm"])
+            # The talk starts with Amitie's bust and Don standing unless its first line says otherwise.
+            keys += ["amitie_bust", "don_normal", "bubble_don"]
+            if not scene.get("epilogue"):
+                # chat.lua asks for chat_<stage>_<n>; a stage whose talks have halves (5_1a) has none by that name.
+                extra["nodeTitles"] = [self.scenes.get(f"chat_{stage}_{n}", {}).get("title") or {"ja": f"{stage}-{n}"}
+                                       for n in range(1, 6)]
+        keys = list(dict.fromkeys(key for key in keys if key in self.textures and self.textures[key][0].parent == self.story))
+        layers = [self.image(key) for key in keys]
+        texts = json.loads((self.skin / "text_config.json").read_text())
+        tracks = [self.sound(MUSIC[key]) for key in dict.fromkeys(music)]
+        return dict(scene=scene, music=tracks[0], **extra,
+                    layout={key: [layer["x"], layer["y"]] for key, layer in zip(keys, layers)},
+                    words={key: texts[key]["text"] for key in dict.fromkeys(words) if key in texts},
+                    pages=[dict(layers=layers, sounds=[s for s in map(self.sound, dict.fromkeys(filter(None, sounds))) if s] + tracks[1:])])
 
-    def run(self, root):
+    def run(self, root, only=None):
+        """only: the story ids to write (all of them without it)."""
         source = self.skin / "Scripts/song_select/battle_story"
         ids = ["prologue", "battle_power", "stones", "event", "boss_rules", "epilogue", "bond_max"]
         ids += [p.stem for p in sorted(source.glob("*.lua")) if re.match(r"(chat|stage|boss|reward)_\d", p.stem)]
@@ -328,6 +247,8 @@ class Importer:
         fallback = {"epilogue": ("エピローグ", "Epilogue"), "prologue": ("プロローグ", "Prologue"),
                     "bond_max": ("絆レベル最大", "Maximum Bond")}
         for name, scene in self.scenes.items():
+            if only and name not in only:
+                continue
             self.pictures, self.sounds = {}, {}
             kind = scene["kind"]
             stage = scene.get("stage", 1)
@@ -339,14 +260,8 @@ class Importer:
                 title = {"ja": ja, "en": en}
             script = dict(id=name, kind=kind, title=title, visual="pytaiko-green", stage=stage,
                           node=scene.get("node", 0), half=scene.get("half", ""),
-                          nextBond=scene.get("next_bond", 0), epilogue=scene.get("epilogue", False),
-                          music=self.sound(MUSIC[scene.get("bgm", "main" if kind == "chat" else "prologue")]))
-            if kind == "chat":
-                script.update(self.chat(scene))
-            elif kind == "intro":
-                script.update(self.intro(scene))
-            else:
-                script.update(self.reveal(name, scene, title))
+                          nextBond=scene.get("next_bond", 0), epilogue=scene.get("epilogue", False))
+            script.update(self.export(name, scene))
             out = root / name
             out.mkdir(parents=True, exist_ok=True)
             for key, path in self.pictures.items():

@@ -33,7 +33,7 @@ namespace OurTaiko.Story
         public string Speaker { get; private set; } = "";
 
         readonly string language;
-        readonly StoryPresentationPlayer presentation;
+        readonly IStoryPresenter presentation;
         readonly Image leftImage, rightImage, bubble;
         readonly TextMeshProUGUI text;
         double lineSeconds;
@@ -48,7 +48,7 @@ namespace OurTaiko.Story
             Root.TopLeft(0, 0);
             if (pack.Script.Presentation != null)
             {
-                presentation = new StoryPresentationPlayer(Root, pack, language);
+                presentation = StoryReveal.For(Root, pack, language) ?? new StoryPresentationPlayer(Root, pack, language);
                 return;
             }
             var backdrop = pack.Picture(pack.Script.Backdrop);
@@ -117,14 +117,14 @@ namespace OurTaiko.Story
         public void Advance()
         {
             if (IsDone) return;
-            if (presentation != null) { presentation.Advance(); return; }
+            if (presentation != null) { presentation.Decide(); return; }
             if (!LineComplete) { revealLine = true; text.maxVisibleCharacters = characters; return; }
             Next();
         }
 
         public void Move(int delta)
         {
-            if (Pack.Script.Kind == "intro") presentation?.Advance(delta);
+            if (presentation is StoryReveal || Pack.Script.Kind == "intro") presentation?.Advance(delta);
             else if (presentation != null && delta > 0) presentation.Advance();
         }
 

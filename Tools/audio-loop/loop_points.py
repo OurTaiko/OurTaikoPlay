@@ -55,14 +55,29 @@ def tag(path, start, length):
         raise SystemExit(f"{path}: the length changed")
 
 
+def decode(path, rate, channels):
+    """The file's samples as it plays (16-bit): what a container says its length is can be off by a
+    packet, and the loop point has to be exact."""
+    return subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-ar", str(rate), "-ac", str(channels),
+                           "-f", "s16le", "-"], check=True, capture_output=True).stdout
+
+
 def join(lead_in, loop, out):
-    (first, rate, channels, _), (second, loop_rate, loop_channels, _) = probe(lead_in), probe(loop)
+    (_, rate, channels, _), (_, loop_rate, loop_channels, _) = probe(lead_in), probe(loop)
     if (rate, channels) != (loop_rate, loop_channels):
         raise SystemExit(f"{lead_in} and {loop} differ in sample rate or channels")
-    write(["-i", str(lead_in), "-i", str(loop), "-filter_complex", "[0:a:0][1:a:0]concat=n=2:v=0:a=1",
-           "-c:a", "libvorbis", "-q:a", "4"], out, first, second)
-    if probe(out)[0] != first + second:
-        raise SystemExit(f"{out}: {probe(out)[0]} samples, not {first + second}")
+    head, body = decode(lead_in, rate, channels), decode(loop, rate, channels)
+    frame = 2 * channels
+    handle, raw = tempfile.mkstemp(suffix=".raw", dir=Path(out).parent)
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(head + body)
+        write(["-f", "s16le", "-ar", str(rate), "-ac", str(channels), "-i", raw, "-c:a", "libvorbis", "-q:a", "4"],
+              out, len(head) // frame, len(body) // frame)
+    finally:
+        os.remove(raw)
+    if len(decode(out, rate, channels)) != len(head) + len(body):
+        raise SystemExit(f"{out}: the joined file is not as long as its two parts")
 
 
 def main():
