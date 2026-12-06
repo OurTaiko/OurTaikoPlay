@@ -67,6 +67,7 @@ namespace OurTaiko.Tests
             Assert.That(PlayerPrefs.GetInt(Key + "moves"), Is.EqualTo(2));
             Assert.That(PlayerPrefs.GetInt(Key + "bond"), Is.EqualTo(2));
             Assert.That(result.Ready, Is.False);
+            Assert.That(result.Plate, Is.Not.Null, "The player's nameplate is on the board");
             // 30 frames in the gauge starts; it fills in 30 and the level-up plays.
             yield return new WaitForSecondsRealtime(1.5f);
             Capture("RpgResultLevelUp.png");

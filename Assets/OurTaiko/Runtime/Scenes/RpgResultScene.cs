@@ -66,6 +66,10 @@ namespace OurTaiko
             }
         }
         Words moveWords, orbWords, prizeWords;
+        const float PlateX = 285, PlateY = 157;
+        // The player's nameplate on the board.
+        public NameplateView Plate { get; private set; }
+        CanvasGroup plateFade;
         readonly PackAudio audio = new(key => Resources.Load<TextAsset>("EnsoBattle/result_sound/" + key));
         readonly HashSet<string> played = new();
         readonly List<Segment> segments = new();
@@ -112,6 +116,17 @@ namespace OurTaiko
             touch.color = Color.clear;
             touch.raycastTarget = true;
             touch.gameObject.AddComponent<PointerRelay>().Clicked = Confirm;
+            // nameplate_pos: the player's plate over the board's top-left corner, coming in with it.
+            // The board is in the skin's 1280x720; a plate is laid out in the stage's 1920x1080.
+            var prefab = Resources.Load<NameplateView>(NameplateView.Resource);
+            if (summary != null && prefab != null)
+            {
+                Plate = Instantiate(prefab, stage, false);
+                Plate.Place(PlateX * 1.5f, PlateY * 1.5f);
+                plateFade = Plate.gameObject.AddComponent<CanvasGroup>();
+                plateFade.blocksRaycasts = false;
+                plateFade.alpha = 0;
+            }
             if (summary != null) Begin(words);
             Draw();
         }
@@ -341,6 +356,7 @@ namespace OurTaiko
             var round = summary?.Round;
             board.Begin();
             top.Begin();
+            if (plateFade != null) plateFade.alpha = started ? Ramp(frames, 0, PanelIn) : 0;
             moveWords?.Hide();
             orbWords?.Hide();
             prizeWords?.Hide();
