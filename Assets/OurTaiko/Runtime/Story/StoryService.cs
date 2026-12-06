@@ -89,6 +89,8 @@ namespace OurTaiko.Story
             await OurTaiko.Online.BattleSaves.Sync(lead, OurTaiko.Battle.BattleProgress.For(lead).Series, cancel);
             var local = LocalStoryPacks.Find(Platform);
             if (local.Stories.Count > 0) return local;
+            // The site's list does not name a series yet: what the series being played does not
+            // open is dropped from it (ApplyProgress).
             var remote = await ListRemoteAsync(cancel);
             LocalStoryPacks.ApplyProgress(remote);
             return remote;

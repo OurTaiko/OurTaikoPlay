@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using OurTaiko.Battle;
 using OurTaiko.Online;
 using OurTaiko.Story;
 using UnityEngine;
@@ -34,13 +35,18 @@ namespace OurTaiko.Tests
         InputSettings.BackgroundBehavior originalBackground;
         InputSettings.EditorInputBehaviorInPlayMode originalEditorBehavior;
         readonly List<string> watched = new List<string>(), loaded = new List<string>();
+        // The series current when the stories were asked for, each time they were.
+        readonly List<string> listedFor = new List<string>();
+        // A second series, while a test has it registered, and what it changed to put back.
+        BattleSeries pocket;
+        string choiceKey, choiceBefore, pocketPrefix;
         readonly List<Object> made = new List<Object>();
 
         [SetUp]
         public void SetUp()
         {
             fixture = new OnlineFixture { SiteSources = new[] { "fanmade", "official" } };
-            watched.Clear(); loaded.Clear();
+            watched.Clear(); loaded.Clear(); listedFor.Clear();
             saved = SettingManager.EnsureInstance().Settings.Clone();
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             var input = InputSystem.settings;
@@ -56,6 +62,16 @@ namespace OurTaiko.Tests
         public IEnumerator TearDown()
         {
             StoryService.Reset();
+            if (pocket != null) BattleSeriesCatalog.Unregister(pocket);
+            pocket = null;
+            if (pocketPrefix != null) PlayerPrefs.DeleteKey(pocketPrefix + "bond");
+            if (choiceKey != null)
+            {
+                if (choiceBefore != null) PlayerPrefs.SetString(choiceKey, choiceBefore);
+                else PlayerPrefs.DeleteKey(choiceKey);
+            }
+            choiceKey = choiceBefore = pocketPrefix = null;
+            PlayerPrefs.Save();
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             var previous = SceneManager.GetActiveScene();
             if (!previous.name.StartsWith("InitTestScene") && previous.name != "StoryTearDown")
@@ -112,10 +128,14 @@ namespace OurTaiko.Tests
         // The site says these stories exist; packs are made here; what is reported is kept.
         void Serve(params StoryEntry[] stories)
         {
-            StoryService.List = _ => Task.FromResult(new StoryListing
+            StoryService.List = _ =>
             {
-                Stories = stories.ToList(), Due = stories.Where(s => !s.Seen && s.HasBundle).Select(s => s.Id).ToList(),
-            });
+                listedFor.Add(BattleSeriesCatalog.Current.Id);
+                return Task.FromResult(new StoryListing
+                {
+                    Stories = stories.ToList(), Due = stories.Where(s => !s.Seen && s.HasBundle).Select(s => s.Id).ToList(),
+                });
+            };
             StoryService.Load = (entry, _) => { loaded.Add(entry.Id); return Task.FromResult(Pack(entry.Id)); };
             StoryService.MarkSeen = (ids, _) => { watched.AddRange(ids); return Task.CompletedTask; };
         }
@@ -312,5 +332,114 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.EntryScene);
         }
 
+
+        // With one series there is nothing to choose: its stories are asked for behind the card,
+        // and the list has no way to another series.
+        [UnityTest]
+        public IEnumerator OneSeriesIsNeverChosen()
+        {
+            Assert.That(BattleSeriesCatalog.All, Has.Count.EqualTo(1));
+            yield return Connect();
+            Serve(Entry("first", seen: false));
+            yield return OpenStoryScreen();
+            var screen = Screen;
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Credits));
+            Assert.That(listedFor, Has.Count.EqualTo(1), "Asked for while the card is up");
+            yield return PassCredits(screen);
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
+            screen.Back();
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
+            yield return null;
+            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "story:first", "battle", "back" }));
+            Assert.That(screen.AllText, Does.Contain(BattleSeriesCatalog.Current.Name(L10n.Language)), "The way to its battles bears its name");
+        }
+
+        // With two, the player picks one after the card; only then are its stories asked for, and
+        // what they read is its own. The choice is kept for the next time and can be changed from
+        // the list.
+        [UnityTest]
+        public IEnumerator WithTwoSeriesThePlayerChoosesOne()
+        {
+            yield return Connect();
+            string player = BattleProgress.KeyFor(Side.P1);
+            choiceKey = BattleSeriesCatalog.ChoiceKey(player);
+            choiceBefore = PlayerPrefs.HasKey(choiceKey) ? PlayerPrefs.GetString(choiceKey) : null;
+            PlayerPrefs.DeleteKey(choiceKey);
+            var first = BattleSeriesCatalog.Current;
+            pocket = new PocketSeries();
+            BattleSeriesCatalog.Register(pocket);
+            Assert.That(BattleSeriesCatalog.All, Is.EqualTo(new[] { first, pocket }));
+            pocketPrefix = BattleProgress.Prefix(pocket, player);
+            PlayerPrefs.SetInt(pocketPrefix + "bond", 3);
+            Serve(Entry("first", seen: false));
+
+            yield return OpenStoryScreen();
+            var screen = Screen;
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Credits));
+            yield return PassCredits(screen);
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Series));
+            Assert.That(listedFor, Is.Empty, "Nothing is asked for before a series is chosen");
+            yield return null;
+            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "series:" + first.Id, "series:pocket", "back" }));
+            Assert.That(screen.Focused.Key, Is.EqualTo("series:" + first.Id), "None chosen yet: the first");
+            Assert.That(screen.AllText, Does.Contain(first.Name(L10n.Language)).And.Contain(pocket.Name(L10n.Language))
+                .And.Contain(StoryText.Get("series.heading")));
+            TestCapture.Capture("StorySeries.png");
+
+            screen.Move(1);
+            Assert.That(screen.Focused.Key, Is.EqualTo("series:pocket"));
+            screen.Confirm();
+            yield return Waits.Until(() => screen.Shown != StoryScene.Phase.Loading, seconds: 5);
+            Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(pocket));
+            Assert.That(listedFor, Is.EqualTo(new[] { "pocket" }), "Its stories are asked for once chosen");
+            var progress = BattleProgress.For(Side.P1);
+            Assert.That((progress.Series, progress.Bond), Is.EqualTo((pocket, 3)), "Its own progress");
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
+            screen.Back();
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
+            yield return null;
+            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "story:first", "battle", "series", "back" }));
+            Assert.That(screen.AllText, Does.Contain(pocket.Name(L10n.Language)), "The way to the chosen series' battles");
+
+            // From the list, back to the choice, on the series chosen.
+            screen.Press("series");
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Series));
+            yield return null;
+            Assert.That(screen.Focused.Key, Is.EqualTo("series:pocket"));
+            screen.Back();
+            yield return WaitForScene(SceneSwitcher.EntryScene);
+
+            // The next time the choice opens on it too.
+            yield return OpenStoryScreen();
+            screen = Screen;
+            yield return PassCredits(screen);
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Series));
+            yield return null;
+            Assert.That(screen.Focused.Key, Is.EqualTo("series:pocket"), "Kept from last time");
+            screen.Move(-1);
+            screen.Confirm();
+            yield return Waits.Until(() => screen.Shown != StoryScene.Phase.Loading, seconds: 5);
+            Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(first));
+            Assert.That(listedFor, Is.EqualTo(new[] { "pocket", first.Id }));
+
+            // Back from its battles' song select the series is the one played: no choice again.
+            screen.Back();
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
+            TestSongs.Install();
+            try
+            {
+                yield return null;
+                screen.Press("battle");
+                var switcher = SceneSwitcher.Instance;
+                yield return Waits.Until(() => SceneSwitcher.CurrentScene == SceneSwitcher.RpgSelectScene && !switcher.IsInputBlocked, seconds: 15);
+                switcher.SwitchScene(SceneSwitcher.StoryRoomScene);
+                yield return WaitForScene(SceneSwitcher.StoryRoomScene);
+                screen = Screen;
+                yield return Waits.Until(() => screen.Shown != StoryScene.Phase.Loading, seconds: 5);
+                Assert.That(screen.Shown, Is.Not.EqualTo(StoryScene.Phase.Series));
+                Assert.That(listedFor, Is.EqualTo(new[] { "pocket", first.Id, first.Id }));
+            }
+            finally { TestSongs.Uninstall(); }
+        }
     }
 }

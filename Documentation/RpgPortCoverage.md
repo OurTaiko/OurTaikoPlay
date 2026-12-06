@@ -141,7 +141,7 @@ Boss 伤害框右上角的黑色区域保持和上游一致（2026-12-06 仓库�
 
 旧的通用图层播放器 `StoryPresentationPlayer` 只剩给没有 `scene` 的剧情包用（现在没有这样的包），留着是为了读旧包。
 
-剧情是从打好的包（`Build/StoryBundles/<平台>/story_<id>`）播放的：改了 `Assets/OurTaiko/Series/EnsoBattle/Stories` 之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。
+剧情是从打好的包（`Build/StoryBundles/<系列 id>/<平台>/story_<id>`）播放的：改了某个系列的 `Stories`（本系列是 `Assets/OurTaiko/Series/EnsoBattle/Stories`）之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。目录结构见下「系列的入口与剧情包」。
 
 ## 音乐
 
@@ -170,6 +170,15 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 - 同步不会让画面失败：游客、站点连不上、站点没有这个接口，都按本机的进度继续，下次再同步。
 - 看过的剧情现在记在进度里（`.seen`），不再是每个剧情一个键。
 - 按系列分开（2026-12-06）：本机的键是 `Battle.v1.<系列 id>.<玩家>.<字段>`（`BattleProgress.Prefix`；玩家是 `account.<UserId>` 或 `P1`／`P2`，字段是 `stage`、`bond`、`exp`、`power`、`hp`、`stones`、`moves`、`beaten`、`orbs`、`orbRewards`、`skill.0`–`skill.2`、`seen`）；站点上每个用户每个系列一份，`GET`／`PUT /api/v2/game/battle/<系列 id>`，回答 `{"revision", "state"}`（没有存档时 `revision` 为 0、`state` 为 null），写入发 `{"revision", "state"}`。`BattleSaves.Sync` 同步调用处给的系列（现在是 `BattleProgress.For(side).Series`）。系列 id 必须是 1–32 个 `a-z`、`0-9`、`_`（站点只收这样的路径；`BattleSeriesCatalog.Register` 拒绝别的）。站点按系列无关的宽松上限校验（stage 1–99、bond 1–999、moves 1–10、orbRewards 0–9、beaten 0–2147483647、skills 3 个 0–11），合法范围由游戏按系列自己夹住。之前的 `EnsoBattle.v1.<玩家>.*` 键和不带系列的接口都没有发布过，不做迁移。
+
+### 系列的入口与剧情包（2026-12-06）
+
+- **选哪个系列**：`BattleSeriesCatalog.All` 列出注册的全部系列，按 id 的序数顺序（各程序集注册的先后不固定，列表和默认项不能随之变）。每个玩家玩的系列记在本机 `Battle.Series.v1.<玩家>`（`BattleSeriesCatalog.ChoiceKey`，玩家与存档键相同：`account.<UserId>` 或 `P1`／`P2`；不在任何系列的 `Battle.v1.<系列 id>.` 之下）。`CurrentFor(玩家)` 取记住的那个，没选过或那个系列已不在游戏里时取第一个；`Choose(玩家, 系列)` 记下；`Current` 是领头玩家的。`BattleProgress.For(side)`、`new BattleProgress(玩家)` 不给系列时取该玩家的当前系列。`Unregister` 只给测试撤掉自己注册的系列。
+- **系列的展示**：`BattleSeries.Names`（ja／en／zh）和 `Name(语言)`（缺了按英文、日文，最后用 id）；`CardPicture` 是资源根目录下的一张图（`Card` 读出来，没有就只写名字）。本系列叫「演奏バトル」（Enso Battle／演奏对战），卡面是第一关的背景 `stage/stage_plains`。剧情列表里去对战的按钮写的就是当前系列的名字（原先是场景里写死的同一组文字）。
+- **Story.Room 里选**：注册的系列多于一个时，来源声明的卡之后出现选系列的画面（`StoryScene.Phase.Series`，用 `PlateUi` 画，一页三个；咔左右、咚确定、Back 回 Entry），焦点在上次选的那个；选定后才同步那个系列的存档、取它的剧情。从对战选曲或结算回到 Story.Room 时不再问。剧情列表里多一个「シリーズ／Series／系列」按钮回到这个画面（回去之前把当前系列的存档发给站点，同离开时一样）。只有一个系列时这个画面和按钮都不出现，取剧情仍在卡片显示期间开始，流程与之前相同。界面文字在 `Story.csv` 的 `series.*`。
+- **剧情源目录**：系列的包里有个 `Stories` 文件夹，里面一个 `series.json`（`{"series": "<系列 id>"}`）说明它属于哪个系列，其余每个子文件夹是一个剧情。`StoryBundles.Sources()` 找出项目里（`Assets` 和 `Packages`）所有 `…/Stories/series.json`，同一个系列有两个源目录时报错；新增系列不用改引擎或 Editor 工具。图片导入规则（`StoryPictureImport`）认的也是「带 `series.json` 的 `Stories` 下的剧情文件夹」。
+- **输出目录**（都被 git 忽略）：`Build/StoryBundles/<系列 id>/<平台>/story_<id>`；`Build/StoryPacks/<系列 id>/catalog.json` 和 `Build/StoryPacks/<系列 id>/<id>/<平台>.bundle`（`-storyPacks <dir>` 时写到 `<dir>/<系列 id>/…`）。每个系列一份 `catalog.json`；一个系列的文件夹就是站点 `internal/story/packs` 的布局，现在给站点更新包时把 `<系列 id>/` 下的内容拷过去。运行时 `LocalStoryPacks` 只读当前系列的那个文件夹（`persistentDataPath/StoryPacks/<系列 id>/`，Editor 里另加 `Build/StoryPacks/<系列 id>/`），所以别的系列的剧情不会出现在列表里。
+- **站点的剧情接口这次没动**：`/api/v1/game/story` 还不分系列，回答的剧情经 `ApplyProgress` 按当前系列的 `StoryUnlocked` 过滤。以后站点按系列分时，接口带上系列 id、站点的包目录多一层 `<系列 id>/`，与本机的结构一致。
 
 剧情包独立分发方案已具备基本结构，但平台构建、服务端发布/删除、缓存更新、全部剧情触发条件的端到端验收仍需另做；不可由 bundle 文件存在推导出分发全链路已验证。
 

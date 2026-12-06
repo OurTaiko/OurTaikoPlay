@@ -68,14 +68,18 @@ namespace OurTaiko.Tests
         }
 
         // Every story folder in the project can be built: its script reads and names only
-        // pictures the folder has.
+        // pictures the folder has. Each Stories folder belongs to a series the game has.
         [Test]
         public void TheStoriesInTheProjectCanBeBuilt()
         {
-            var ids = OurTaiko.Editor.StoryBundles.StoryIds().ToList();
+            var sources = OurTaiko.Editor.StoryBundles.Sources();
+            Assert.That(sources, Is.Not.Empty);
+            foreach (var source in sources)
+                Assert.That(OurTaiko.Battle.BattleSeriesCatalog.Get(source.Series), Is.Not.Null, source.Root);
+            var ids = sources.SelectMany(source => source.StoryIds().Select(id => (source, id))).ToList();
             Assert.That(ids, Has.Count.EqualTo(54));
-            Assert.That(ids, Does.Contain("prologue"));
-            foreach (string id in ids) Assert.That(OurTaiko.Editor.StoryBundles.Problems(id), Is.Empty, id);
+            Assert.That(ids.Select(story => story.id), Does.Contain("prologue"));
+            foreach (var (source, id) in ids) Assert.That(source.Problems(id), Is.Empty, source.Series + "/" + id);
         }
     }
 }

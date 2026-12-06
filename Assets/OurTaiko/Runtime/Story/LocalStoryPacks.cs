@@ -11,18 +11,21 @@ using UnityEngine;
 
 namespace OurTaiko.Story
 {
-    // The catalog and the bundle tree have the same layout as OurTaikoNet's story pack directory.
-    // A package can be copied in or removed independently; the next refresh discovers what exists.
+    // Story packs on this device, a folder per series: StoryPacks/<series>/catalog.json and
+    // StoryPacks/<series>/<id>/<platform>.bundle (Editor/StoryBundles writes them). A series'
+    // folder has the same layout as OurTaikoNet's story pack directory. A package can be copied in
+    // or removed independently; the next refresh discovers what exists. Only the folder of the
+    // series being played is read, so another series' stories never show in its list.
     internal static class LocalStoryPacks
     {
         const string DirectoryName = "StoryPacks";
         static BattleProgress Progress() => BattleProgress.For(SceneSwitcher.EnsureInstance().Lead);
 
-        static IEnumerable<string> Roots()
+        static IEnumerable<string> Roots(BattleSeries series)
         {
-            yield return Path.Combine(Application.persistentDataPath, DirectoryName);
+            yield return Path.Combine(Application.persistentDataPath, DirectoryName, series.Id);
 #if UNITY_EDITOR
-            yield return Path.GetFullPath(Path.Combine(Application.dataPath, "../Build", DirectoryName));
+            yield return Path.GetFullPath(Path.Combine(Application.dataPath, "../Build", DirectoryName, series.Id));
 #endif
         }
 
@@ -32,7 +35,7 @@ namespace OurTaiko.Story
             if (platform.Length == 0) return listing;
             var progress = Progress();
             var seenIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string root in Roots())
+            foreach (string root in Roots(progress.Series))
             {
                 string catalog = Path.Combine(root, "catalog.json");
                 if (!File.Exists(catalog)) continue;

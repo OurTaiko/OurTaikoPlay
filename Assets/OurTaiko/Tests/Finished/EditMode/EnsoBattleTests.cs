@@ -11,6 +11,8 @@ namespace OurTaiko.Tests
     public sealed class EnsoBattleTests
     {
         static BattleSeries Enso => BattleSeriesCatalog.Get("enso_battle");
+        // The series' own Stories folder.
+        static StoryBundles.Source Stories => StoryBundles.SourceOf(Enso.Id);
 
         [Test]
         public void SkillChargesOnNotesAndLandsOnTheSongClock()
@@ -208,6 +210,57 @@ namespace OurTaiko.Tests
             Assert.That(round.Kills, Is.Zero);
             Assert.That(Enso.Attack(29), Is.EqualTo(572));
             Assert.That(Enso.Attack(65), Is.EqualTo(1700));
+        }
+
+        // Which series a player plays is theirs to choose, kept on this device; while they have
+        // chosen none, or theirs is gone, they play the first.
+        [Test]
+        public void EachPlayerPlaysTheSeriesTheyChose()
+        {
+            var series = new LittleSeries();
+            const string player = "EnsoBattleTests.Choice", other = "EnsoBattleTests.OtherChoice";
+            string key = BattleSeriesCatalog.ChoiceKey(player);
+            Assert.That(BattleSeriesCatalog.All.Any(s => key.StartsWith(BattleProgress.Prefix(s, player))), Is.False,
+                "The choice is no series' field");
+            void Clear() { UnityEngine.PlayerPrefs.DeleteKey(key); UnityEngine.PlayerPrefs.DeleteKey(BattleSeriesCatalog.ChoiceKey(other)); }
+            Clear();
+            try
+            {
+                Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(Enso), "With one series, that one");
+                Assert.Throws<System.ArgumentException>(() => BattleSeriesCatalog.Choose(player, series), "Only a series the game has");
+                BattleSeriesCatalog.Register(series);
+                Assert.That(BattleSeriesCatalog.All.Select(s => s.Id), Is.Ordered.Using((IComparer<string>)System.StringComparer.Ordinal));
+                Assert.That(BattleSeriesCatalog.All, Is.SupersetOf(new[] { series, Enso }));
+                var first = BattleSeriesCatalog.All[0];
+                Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(first), "None chosen: the first");
+
+                BattleSeriesCatalog.Choose(player, series);
+                Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(series));
+                Assert.That(new BattleProgress(player).Series, Is.SameAs(series), "A player's progress is in the series they play");
+                Assert.That(BattleSeriesCatalog.CurrentFor(other), Is.SameAs(first), "Another player's choice is their own");
+
+                BattleSeriesCatalog.Unregister(series);
+                Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(Enso), "The chosen series is gone: the first");
+                BattleSeriesCatalog.Register(series);
+                Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(series), "And back once it is there again");
+            }
+            finally
+            {
+                BattleSeriesCatalog.Unregister(series);
+                Clear();
+            }
+            Assert.That(BattleSeriesCatalog.All, Is.EqualTo(new[] { Enso }));
+        }
+
+        [Test]
+        public void ASeriesIsShownByItsNameInTheInterfaceLanguage()
+        {
+            Assert.That((Enso.Name("ja"), Enso.Name("en"), Enso.Name("zh")), Is.EqualTo(("演奏バトル", "Enso Battle", "演奏对战")));
+            Assert.That(Enso.Name("fr"), Is.EqualTo("Enso Battle"), "A language it has no name in: English");
+            Assert.That(Enso.Card, Is.Not.Null);
+            var nameless = new LittleSeries();
+            Assert.That(nameless.Name("ja"), Is.EqualTo("little"), "Without names: its id");
+            Assert.That(nameless.Card, Is.Null, "Without a picture: none");
         }
 
         // A series of three stages, the second a boss's, with two moves and no event. Its boss,
@@ -431,12 +484,12 @@ namespace OurTaiko.Tests
         [Test]
         public void EveryImportedStoryHasItsOwnPicturesAndAudio()
         {
-            var packs = StoryBundles.StoryIds().ToArray();
+            var packs = Stories.StoryIds().ToArray();
             Assert.That(packs.Length, Is.EqualTo(54));
             foreach (string id in packs)
             {
-                Assert.That(StoryBundles.Problems(id), Is.Empty, id);
-                var script = StoryScript.Parse(File.ReadAllText(Path.Combine(StoryBundles.Root, id, "story.json")));
+                Assert.That(Stories.Problems(id), Is.Empty, id);
+                var script = StoryScript.Parse(File.ReadAllText(Path.Combine(Stories.Folder(id), "story.json")));
                 Assert.That(script.Presentation?.Pages, Is.Not.Empty, id);
                 Assert.That(script.Pictures(), Is.Not.Empty, id);
                 Assert.That(script.Presentation.Sounds, Is.Not.Empty, id);
@@ -448,7 +501,7 @@ namespace OurTaiko.Tests
         [Test]
         public void TheSeriesOpensItsStoriesAndOrdersThemAsItAlwaysHas()
         {
-            var ids = StoryBundles.StoryIds().ToArray();
+            var ids = Stories.StoryIds().ToArray();
             Assert.That(ids.Length, Is.EqualTo(54));
             var order = new Dictionary<string, int>
             {

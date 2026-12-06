@@ -64,10 +64,10 @@ namespace OurTaiko.Battle
         public int NextExperience => Bond >= Series.MostBond ? 0 : Series.NextExperience(Bond);
         public int BossMax => Series.IsBoss(Stage) ? Series.BossLife(Stage) : 0;
 
-        // series: BattleSeriesCatalog.Current when null.
+        // series: the one `player` plays (BattleSeriesCatalog.CurrentFor) when null.
         public BattleProgress(string player, BattleSeries series = null)
         {
-            Series = series ?? BattleSeriesCatalog.Current;
+            Series = series ?? BattleSeriesCatalog.CurrentFor(player);
             prefix = Prefix(Series, player);
             Stage = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "stage", 1), 1, Series.StageCount);
             Bond = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "bond", 1), 1, Series.MostBond);

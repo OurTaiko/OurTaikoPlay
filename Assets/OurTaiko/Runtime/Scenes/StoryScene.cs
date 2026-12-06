@@ -18,19 +18,24 @@ namespace OurTaiko
     // own bundle, and each reported as watched when it ends. After that the screen is the list of
     // stories, from which one can be watched again.
     //
+    // The stories, like the battles, are the series'. With more than one series in the game the
+    // player picks one after the card (and can pick again from the list), and only then are its
+    // stories asked for; with one there is nothing to pick and the screen never shows the choice.
+    // Back from a battle of the series, the series is the one played.
+    //
     // The mode is a port of the story part of YataiDON's Enso Battle
     // (https://github.com/Yonokid/YataiDON, GPL-3.0): the server names the scenes that are due,
     // the client plays them from files and reports the ones watched. Stories here are data played
     // by C# (Runtime/Story); each is a folder of its own, shipped as an AssetBundle.
     //
     // Don (Enter) goes on; ka (← →) moves in the list; Back skips a story (it stays unwatched) or
-    // leaves the list.
+    // leaves the list (or the choice of series).
     public sealed class StoryScene : MonoBehaviour
     {
         public RectTransform stage;
         public AudioSource bgm, sfx;
 
-        public enum Phase { Credits, Loading, Playing, List }
+        public enum Phase { Credits, Series, Loading, Playing, List }
 
         public Phase Shown { get; private set; } = Phase.Credits;
         // Why the stories could not be asked for or one could not be played; empty when all is well.
@@ -61,8 +66,8 @@ namespace OurTaiko
         StoryEntry current;
         double shownAt;
         bool dirty, continueBattle;
-        int page;
-        const int PageSize = 4;
+        int page, seriesPage;
+        const int PageSize = 4, SeriesPageSize = 3;
 
         void Awake()
         {
@@ -104,8 +109,13 @@ namespace OurTaiko
             continueBattle = switcher.FromScene == SceneSwitcher.RpgResultScene;
             bool returning = continueBattle || switcher.FromScene == SceneSwitcher.RpgSelectScene;
             Show(returning ? Phase.Loading : Phase.Credits);
-            listing = StoryService.List(cancel.Token);
+            // A series to pick first: its stories are asked for once it is picked.
+            if (returning || !ManySeries) listing = StoryService.List(cancel.Token);
         }
+
+        static bool ManySeries => BattleSeriesCatalog.All.Count > 1;
+        string PlayerKey => BattleProgress.KeyFor(switcher.Lead);
+        BattleSeries Series => BattleSeriesCatalog.CurrentFor(PlayerKey);
 
         void Start()
         {
@@ -135,12 +145,15 @@ namespace OurTaiko
             cardText.text = phase == Phase.Credits ? Credits() : card ? StoryText.Get("loading") : "";
             bool demoChat = phase == Phase.Playing && Player != null && Player.Pack.Script.Presentation == null;
             hint.text = phase == Phase.Credits ? StoryText.Get("credits.hint") : demoChat ? StoryText.Get("chat.hint")
-                : phase == Phase.List ? StoryText.Get("hint") : "";
+                : phase == Phase.List ? StoryText.Get("hint") : phase == Phase.Series ? StoryText.Get("series.hint") : "";
             // Over the card and the story, under nothing.
             cardText.rectTransform.SetAsLastSibling();
             hint.rectTransform.SetAsLastSibling();
-            dirty = phase == Phase.List;
+            dirty = Plates;
         }
+
+        // The screens drawn as plates, which ka, don and taps work through.
+        bool Plates => Shown == Phase.List || Shown == Phase.Series;
 
         // Where the mode comes from, and under which license.
         public static string Credits() => string.Join("\n", Enumerable.Range(0, 4).Select(i => StoryText.Get("credits." + i)));
@@ -167,7 +180,7 @@ namespace OurTaiko
                     }
                     break;
             }
-            if (dirty) BuildList();
+            if (dirty) { if (Shown == Phase.Series) BuildSeries(); else BuildList(); }
             if (switcher.IsInputBlocked || HasLeft) return;
             if (InputManager.GetKeyDown(InputKey.Back)) Back();
             else if (InputManager.PlayerKeyDown(InputKey.LeftDon) || InputManager.PlayerKeyDown(InputKey.RightDon) || InputManager.GetKeyDown(InputKey.Confirm)) Confirm();
@@ -177,6 +190,7 @@ namespace OurTaiko
 
         void LeaveCredits()
         {
+            if (listing == null) { ShowSeries(); return; }
             Show(Phase.Loading);
             if (listing.IsCompleted) TakeListing();
         }
@@ -249,7 +263,7 @@ namespace OurTaiko
             var pack = loading.Result;
             loading = null;
             storyLayer.gameObject.SetActive(true);
-            Player = new ChatPlayer(storyLayer, pack, L10n.Language, art.bubble, BattleProgress.For(switcher.Lead).Series);
+            Player = new ChatPlayer(storyLayer, pack, L10n.Language, art.bubble, Series);
             Show(Phase.Playing);
         }
 
@@ -309,25 +323,84 @@ namespace OurTaiko
             if (page > 0) ui.TextButton("previous", content, 140, 90, 270, 550, PlateUi.Slate, "‹", 48, () => ChangePage(-1));
             if ((page + 1) * PageSize < stories.Count)
                 ui.TextButton("next", content, 140, 90, 1650, 550, PlateUi.Slate, "›", 48, () => ChangePage(1));
-            bool battle = Application.CanStreamedLevelBeLoaded(SceneSwitcher.RpgSelectScene);
+            bool battle = Application.CanStreamedLevelBeLoaded(SceneSwitcher.RpgSelectScene), many = ManySeries;
             if (battle)
-            {
-                string label = StoryScript.Pick(BattleLabels, L10n.Language);
-                ui.TextButton("battle", content, 480, 90, 690, 950, PlateUi.Orange, label, 36, switcher.PickBattleSong);
-            }
-            ui.TextButton("back", content, 360, 90, battle ? 1230 : 960, 950, PlateUi.Slate, StoryText.Get("back"), 36, Leave);
+                ui.TextButton("battle", content, 480, 90, many ? 560 : 690, 950, PlateUi.Orange, Series.Name(L10n.Language), 36, switcher.PickBattleSong);
+            if (many)
+                ui.TextButton("series", content, 360, 90, battle ? 1040 : 760, 950, PlateUi.Teal, StoryText.Get("series.change"), 36, ShowSeries);
+            float back = many ? (battle ? 1420 : 1160) : battle ? 1230 : 960;
+            ui.TextButton("back", content, 360, 90, back, 950, PlateUi.Slate, StoryText.Get("back"), 36, Leave);
             ui.Settle("list:" + page, visibleStories.Where(s => s.HasBundle).Select(s => "story:" + s.Id).FirstOrDefault() ?? (battle ? "battle" : "back"));
         }
-
-        static readonly Dictionary<string, string> BattleLabels = new()
-        {
-            ["ja"] = "演奏バトル", ["en"] = "Enso Battle", ["zh"] = "演奏对战",
-        };
 
         void ChangePage(int delta)
         {
             page += delta;
             dirty = true;
+        }
+
+        // ---------------------------------------------------------------- the series
+
+        void ShowSeries()
+        {
+            // What was watched in the series so far goes to the site before another may be played,
+            // as on leaving; not waited for.
+            if (Listing != null) _ = Online.BattleSaves.Sync(switcher.Lead, Series, CancellationToken.None);
+            seriesPage = Math.Max(0, BattleSeriesCatalog.All.ToList().IndexOf(Series)) / SeriesPageSize;
+            Show(Phase.Series);
+        }
+
+        void BuildSeries()
+        {
+            dirty = false;
+            ui.Begin();
+            storyLayer.SetAsLastSibling(); cover.rectTransform.SetAsLastSibling();
+            cardText.rectTransform.SetAsLastSibling(); hint.rectTransform.SetAsLastSibling();
+            var content = ui.Content;
+            ui.Label(content, StoryText.Get("series.heading"), 48, 960, 190, 1500);
+            var all = BattleSeriesCatalog.All;
+            var chosen = Series;
+            var shown = all.Skip(seriesPage * SeriesPageSize).Take(SeriesPageSize).ToArray();
+            const float width = 520, height = 520, top = 560, step = 580, inset = 30;
+            for (int i = 0; i < shown.Length; i++)
+            {
+                var series = shown[i];
+                var plate = ui.Button("series:" + series.Id, content, width, height, 960 + (i - (shown.Length - 1) / 2f) * step, top,
+                    series == chosen ? PlateUi.Orange : PlateUi.Paper, () => ChooseSeries(series));
+                var card = series.Card;
+                if (card != null)
+                {
+                    float cardWidth = width - 2 * inset, cardHeight = Mathf.Min(320, cardWidth * card.height / card.width);
+                    var frame = SkinUi.Rect("Card", plate, cardWidth, cardHeight);
+                    frame.Center(width / 2, inset + cardHeight / 2);
+                    var picture = frame.gameObject.AddComponent<RawImage>();
+                    picture.texture = card;
+                    picture.raycastTarget = false;
+                }
+                ui.Label(plate, series.Name(L10n.Language), 48, width / 2, card != null ? 430 : height / 2 - 3, width - 2 * inset, true);
+            }
+            if (seriesPage > 0) ui.TextButton("previous", content, 140, 90, 270, top, PlateUi.Slate, "‹", 48, () => ChangeSeriesPage(-1));
+            if ((seriesPage + 1) * SeriesPageSize < all.Count)
+                ui.TextButton("next", content, 140, 90, 1650, top, PlateUi.Slate, "›", 48, () => ChangeSeriesPage(1));
+            ui.TextButton("back", content, 360, 90, 960, 950, PlateUi.Slate, StoryText.Get("back"), 36, Leave);
+            ui.Settle("series:" + seriesPage, "series:" + (shown.Contains(chosen) ? chosen : shown[0]).Id);
+        }
+
+        void ChangeSeriesPage(int delta)
+        {
+            seriesPage += delta;
+            dirty = true;
+        }
+
+        // The player's series from now on, here and in its battles; its stories are asked for.
+        void ChooseSeries(BattleSeries series)
+        {
+            BattleSeriesCatalog.Choose(PlayerKey, series);
+            Listing = null; Message = ""; page = 0;
+            queue.Clear();
+            listing = StoryService.List(cancel.Token);
+            Show(Phase.Loading);
+            if (listing.IsCompleted) TakeListing();
         }
 
         // ---------------------------------------------------------------- input
@@ -342,7 +415,7 @@ namespace OurTaiko
                 if (Player.IsDone) FinishStory(watched: true);
                 return;
             }
-            if (Shown != Phase.List || !ui.Move(delta)) return;
+            if (!Plates || !ui.Move(delta)) return;
             Play(art.ka);
         }
 
@@ -363,6 +436,7 @@ namespace OurTaiko
                     if (Player.IsDone) FinishStory(watched: true);
                     return;
                 case Phase.List:
+                case Phase.Series:
                     var control = Focused;
                     if (control == null) return;
                     Play(art.don);
@@ -374,7 +448,7 @@ namespace OurTaiko
         // A tap or click on a plate of the list.
         public void Tap(string key)
         {
-            if (HasLeft || switcher.IsInputBlocked || Shown != Phase.List || !ui.Focus(key)) return;
+            if (HasLeft || switcher.IsInputBlocked || !Plates || !ui.Focus(key)) return;
             Confirm();
         }
 
@@ -394,7 +468,7 @@ namespace OurTaiko
             if (HasLeft) return;
             HasLeft = true;
             // What was watched or set here goes to the site; not waited for (the next visit sends it too).
-            _ = Online.BattleSaves.Sync(switcher.Lead, BattleProgress.For(switcher.Lead).Series, CancellationToken.None);
+            _ = Online.BattleSaves.Sync(switcher.Lead, Series, CancellationToken.None);
             switcher.SwitchScene(SceneSwitcher.MenuScene);
         }
 

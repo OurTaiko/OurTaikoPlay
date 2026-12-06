@@ -20,3 +20,6 @@ error.DOWNLOAD_FAILED,The story could not be downloaded.,ストーリーを ダ�
 error.BUNDLE_INVALID,The story's data could not be read.,ストーリーの データを よみこめませんでした。,剧情数据无法读取。,A story's bundle is broken or from another version
 error.UNAVAILABLE,Stories are not available right now.,いまは ストーリーを みられません。,暂时无法观看剧情。,Story list error: no server
 error.unknown,Something went wrong ({0}).,エラーが おきました（{0}）。,出错了（{0}）。,Story error with an unknown code
+series.heading,Choose a series,シリーズを えらぼう,选择系列,Heading of the screen where the player picks which series to play (shown only when the game has more than one)
+series.hint,Ka: Select　　Don: Choose　　Esc: Back,カッ：えらぶ　　ドン：けってい　　Esc：もどる,咔：选择　　咚：确定　　Esc：返回,Key hint on the series screen
+series.change,Series,シリーズ,系列,"Button in the story list that goes back to the series screen (only with more than one series)"

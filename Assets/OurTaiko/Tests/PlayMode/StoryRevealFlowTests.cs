@@ -17,7 +17,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator ARevealPlaysThroughAndEndsOnTheFace([ValueSource(nameof(Reveals))] string id)
         {
-            string bundlePath = "Build/StoryBundles/osx/story_" + id;
+            string bundlePath = "Build/StoryBundles/enso_battle/osx/story_" + id;
             if (!File.Exists(bundlePath)) Assert.Ignore("Build the macOS story bundles first.");
             var bundle = AssetBundle.LoadFromFile(bundlePath);
             Assert.That(bundle, Is.Not.Null);
@@ -68,7 +68,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator ATalkOrAnExplanationIsWalkedThroughWithTheRimAndEndedWithTheFace([ValueSource(nameof(Walked))] string id)
         {
-            string bundlePath = "Build/StoryBundles/osx/story_" + id;
+            string bundlePath = "Build/StoryBundles/enso_battle/osx/story_" + id;
             if (!File.Exists(bundlePath)) Assert.Ignore("Build the macOS story bundles first.");
             var bundle = AssetBundle.LoadFromFile(bundlePath);
             var task = StoryService.FromBundleAsync(bundle);

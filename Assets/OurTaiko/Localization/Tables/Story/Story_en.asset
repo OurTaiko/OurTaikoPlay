@@ -102,6 +102,18 @@ MonoBehaviour:
     m_Localized: Something went wrong ({0}).
     m_Metadata:
       m_Items: []
+  - m_Id: 7689709600890880
+    m_Localized: Choose a series
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7689709605085184
+    m_Localized: "Ka: Select\u3000\u3000Don: Choose\u3000\u3000Esc: Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7689709605085185
+    m_Localized: Series
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

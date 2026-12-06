@@ -23,6 +23,11 @@ namespace OurTaiko.Battle
         public override string Id => "enso_battle";
         public override string ResourceRoot => "EnsoBattle/";
 
+        static readonly Dictionary<string, string> Titles = new() { ["ja"] = "演奏バトル", ["en"] = "Enso Battle", ["zh"] = "演奏对战" };
+        public override IReadOnlyDictionary<string, string> Names => Titles;
+        // The first field, where every player's campaign begins.
+        public override string CardPicture => "stage/stage_plains";
+
         static readonly int[] StageBonds = { 1, 13, 14, 28, 29, 40, 41, 52, 53, 64, 65 };
         public override int LastStage => 10;
         public override bool HasExStage => true;

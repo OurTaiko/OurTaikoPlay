@@ -178,7 +178,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator ImportedChatBundleRendersItsOwnRouteAndDialogue()
         {
-            const string bundlePath = "Build/StoryBundles/osx/story_chat_1_1";
+            const string bundlePath = "Build/StoryBundles/enso_battle/osx/story_chat_1_1";
             if (!File.Exists(bundlePath)) Assert.Ignore("Build the macOS story bundles first.");
             var bundle = AssetBundle.LoadFromFile(bundlePath);
             Assert.That(bundle, Is.Not.Null);

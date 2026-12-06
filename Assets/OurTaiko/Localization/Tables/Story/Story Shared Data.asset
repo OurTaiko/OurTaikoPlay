@@ -99,6 +99,18 @@ MonoBehaviour:
     m_Key: error.unknown
     m_Metadata:
       m_Items: []
+  - m_Id: 7689709600890880
+    m_Key: series.heading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7689709605085184
+    m_Key: series.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7689709605085185
+    m_Key: series.change
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

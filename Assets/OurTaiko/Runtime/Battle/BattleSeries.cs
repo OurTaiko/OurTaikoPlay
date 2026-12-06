@@ -23,6 +23,20 @@ namespace OurTaiko.Battle
         // What the series keeps at `path` under its ResourceRoot; null when it has none.
         public T Load<T>(string path) where T : UnityEngine.Object => Resources.Load<T>(ResourceRoot + path);
 
+        // How the series is shown where the player picks one (Story.Room) and on the button that
+        // goes to its battles: its name by interface language (en, ja, zh).
+        public virtual IReadOnlyDictionary<string, string> Names => NoNames;
+        static readonly Dictionary<string, string> NoNames = new();
+        // The name in `language`, else in English or Japanese, else the id.
+        public string Name(string language)
+        {
+            string name = StoryScript.Pick(Names, language);
+            return name.Length > 0 ? name : Id;
+        }
+        // A picture for its plate, under ResourceRoot; null: the plate has its name alone.
+        public virtual string CardPicture => null;
+        public Texture2D Card => CardPicture != null ? Load<Texture2D>(CardPicture) : null;
+
         // The campaign runs from stage 1 to LastStage; an EX stage, if the series has one, comes
         // after it and opens only as its event says (BattleEvent.ExReward).
         public abstract int LastStage { get; }
