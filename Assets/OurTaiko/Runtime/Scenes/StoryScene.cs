@@ -392,6 +392,8 @@ namespace OurTaiko
         {
             if (HasLeft) return;
             HasLeft = true;
+            // What was watched or set here goes to the site; not waited for (the next visit sends it too).
+            _ = Online.BattleSaves.Sync(switcher.Lead, CancellationToken.None);
             switcher.SwitchScene(SceneSwitcher.MenuScene);
         }
 

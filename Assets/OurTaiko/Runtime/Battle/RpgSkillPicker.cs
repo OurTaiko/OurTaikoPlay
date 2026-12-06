@@ -21,7 +21,7 @@ namespace OurTaiko.Battle
 
         public RpgSkillPicker(RectTransform viewport, Side seat)
         {
-            progress = new BattleProgress(seat.ToString());
+            progress = BattleProgress.For(seat);
             second = seat.Index() == 1;
             layer = new BattleView.Layer(viewport, "RPG Special Moves");
             touch = SkinUi.Rect("Slot Input", layer.Root, 1280, 720);

@@ -62,7 +62,7 @@ namespace OurTaiko
             var viewport = PlayfieldMask.FindViewport(scene.gameObject.scene);
             if (viewport == null) throw new InvalidOperationException("Play.RPG needs a playfield viewport");
             int difficulty = switcher.Request?.Seats[0].Course switch { "Easy" => 0, "Normal" => 1, "Hard" => 2, "Edit" or "Ura" => 4, _ => 3 };
-            progress = new BattleProgress(switcher.Lead.ToString());
+            progress = BattleProgress.For(switcher.Lead);
             before = progress.Snapshot();
             Round = new BattleRound(progress.Stage, progress.Bond, difficulty,
                 progress.Replays ? progress.BossMax : progress.BossHp, progress.BossMax,

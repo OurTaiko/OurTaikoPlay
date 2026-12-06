@@ -16,8 +16,7 @@ namespace OurTaiko.Story
     internal static class LocalStoryPacks
     {
         const string DirectoryName = "StoryPacks";
-        static string PlayerKey => SceneSwitcher.EnsureInstance().Lead.ToString();
-        static string SeenKey(string id) => "EnsoBattle.v1." + PlayerKey + ".story." + id;
+        static BattleProgress Progress() => BattleProgress.For(SceneSwitcher.EnsureInstance().Lead);
 
         static IEnumerable<string> Roots()
         {
@@ -31,7 +30,7 @@ namespace OurTaiko.Story
         {
             var listing = new StoryListing();
             if (platform.Length == 0) return listing;
-            var progress = new BattleProgress(PlayerKey);
+            var progress = Progress();
             var seenIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (string root in Roots())
             {
@@ -47,7 +46,7 @@ namespace OurTaiko.Story
                         if (!File.Exists(bundle) || !seenIds.Add(story.Id)) continue;
                         if (!Unlocked(story.Id, progress)) continue;
                         story.LocalBundle = bundle;
-                        story.Seen = PlayerPrefs.GetInt(SeenKey(story.Id)) != 0;
+                        story.Seen = progress.HasSeen(story.Id);
                         listing.Stories.Add(story);
                     }
                 }
@@ -65,7 +64,7 @@ namespace OurTaiko.Story
 
         internal static void ApplyProgress(StoryListing listing)
         {
-            var progress = new BattleProgress(PlayerKey);
+            var progress = Progress();
             listing.Stories.RemoveAll(story => !Unlocked(story.Id, progress));
             var playable = new HashSet<string>(listing.Stories
                 .Where(story => story.HasBundle && !story.Seen)
@@ -110,8 +109,7 @@ namespace OurTaiko.Story
 
         public static void MarkSeen(string id)
         {
-            PlayerPrefs.SetInt(SeenKey(id), 1);
-            PlayerPrefs.Save();
+            Progress().MarkSeen(id);
         }
 
         public static async Task<StoryPack> Load(StoryEntry entry, CancellationToken cancel)

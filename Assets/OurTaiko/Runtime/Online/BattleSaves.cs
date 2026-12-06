@@ -1,0 +1,65 @@
+using System;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using OurTaiko.Battle;
+
+namespace OurTaiko.Online
+{
+    // A signed-in player's 演奏バトル progress on the site (OurTaikoNet internal/battle, GET and PUT
+    // /api/v2/game/battle), so that another device goes on from it. The game works the progress
+    // out and keeps it on the device (BattleProgress); the site only keeps a copy, with the
+    // revision it was written at. Sync brings the two together: what the site keeps is merged
+    // into the device's, and the result is sent when it differs. A write made from an older
+    // revision is refused (409), and the two are merged again.
+    //
+    // It never fails a screen: a guest, an unreachable site or a refused write leave the device's
+    // progress as it is, to be sent at the next sync.
+    public static class BattleSaves
+    {
+        const string Path = "/api/v2/game/battle";
+        const int Attempts = 3;
+
+        // A field, so a test can stand in for the site.
+        public static Func<Side, CancellationToken, Task<bool>> Sync = SyncAsync;
+        public static void Reset() => Sync = SyncAsync;
+
+        // Whether the device and the site now hold the same progress.
+        static async Task<bool> SyncAsync(Side side, CancellationToken cancel)
+        {
+            int seat = side.Index();
+            var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
+            var endpoint = client?.Endpoints.FirstOrDefault(e => e.IsConnected && e.Seats[seat].IsAuthenticated);
+            if (endpoint == null) return false;
+            try
+            {
+                for (int attempt = 0; attempt < Attempts; attempt++)
+                {
+                    var kept = Json.Parse(await endpoint.AuthorizedAsync(Path, cancel: cancel, seat: seat));
+                    long revision = (long?)kept["revision"] ?? 0;
+                    // The player may have left the seat while the site answered.
+                    if (!endpoint.Seats[seat].IsAuthenticated) return false;
+                    var progress = BattleProgress.For(side);
+                    if (!progress.Merge(kept["state"] as JObject)) return true;
+                    string body = new JObject { ["revision"] = revision, ["state"] = progress.Export() }.ToString(Newtonsoft.Json.Formatting.None);
+                    try
+                    {
+                        await endpoint.AuthorizedAsync(Path, body, cancel: cancel, seat: seat, method: HttpMethod.Put);
+                        return true;
+                    }
+                    // Another device wrote first: read what it wrote and merge again.
+                    catch (HttpStatusException error) when (error.Status == 409) { }
+                }
+                Log.Warn("Battle", "The progress was not saved on the site: it kept changing there");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception error) when (error is OnlineException || error is Newtonsoft.Json.JsonException)
+            {
+                Log.Warn("Battle", "The progress was not brought together with the site's: " + error.Message);
+            }
+            return false;
+        }
+    }
+}

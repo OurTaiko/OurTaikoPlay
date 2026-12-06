@@ -84,6 +84,8 @@ namespace OurTaiko.Story
 
         static async Task<StoryListing> ListAvailableAsync(CancellationToken cancel)
         {
+            // A signed-in player's progress on another device comes first: it decides what is due.
+            await OurTaiko.Online.BattleSaves.Sync(SceneSwitcher.EnsureInstance().Lead, cancel);
             var local = LocalStoryPacks.Find(Platform);
             if (local.Stories.Count > 0) return local;
             var remote = await ListRemoteAsync(cancel);

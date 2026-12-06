@@ -294,6 +294,7 @@ namespace OurTaiko.Tests
                 if (auth.StartsWith("Bearer ", StringComparison.Ordinal) && !tokens.TryGetValue(auth.Substring(7), out user))
                 { Reply(context, 401, new JObject { ["error"] = "SESSION" }); return; }
                 if (Rewards(context, path, user, body)) return;
+                if (Battle(context, path, user, body)) return;
                 var parts = path.Trim('/').Split('/');
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/catalog") { Bootstrap(context); return; }
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/sources" && SiteSources != null) { Sources(context, user); return; }
@@ -616,6 +617,38 @@ namespace OurTaiko.Tests
         public int PendingRewards(string user)
         {
             lock (rewards) return rewards.TryGetValue(user, out var list) ? list.Count : 0;
+        }
+
+        // The 演奏バトル save each user has on the site ({"revision", "state"}), as OurTaikoNet's
+        // internal/battle keeps it; with BattleSavesOn the fixture answers its two routes.
+        public bool BattleSavesOn;
+        public readonly ConcurrentDictionary<string, JObject> BattleSaves = new ConcurrentDictionary<string, JObject>();
+        // Runs before a write is compared with what is kept: another device writing first.
+        public Action<string> BeforeBattleWrite;
+        public int BattleWrites;
+
+        bool Battle(HttpListenerContext context, string path, string user, string body)
+        {
+            if (!BattleSavesOn || path != "/api/v2/game/battle") return false;
+            if (user == null) { Reply(context, 401, new JObject { ["code"] = "UNAUTHORIZED" }); return true; }
+            if (context.Request.HttpMethod == "GET")
+            {
+                Reply(context, 200, BattleSaves.TryGetValue(user, out var kept) ? kept.DeepClone() : new JObject { ["revision"] = 0, ["state"] = null });
+                return true;
+            }
+            if (context.Request.HttpMethod != "PUT") { Reply(context, 405, new JObject()); return true; }
+            var sent = JObject.Parse(body);
+            BeforeBattleWrite?.Invoke(user);
+            long current = BattleSaves.TryGetValue(user, out var now) ? (long)now["revision"] : 0;
+            if ((long)sent["revision"] != current)
+            {
+                Reply(context, 409, new JObject { ["code"] = "BATTLE_CONFLICT", ["revision"] = current, ["state"] = now?["state"]?.DeepClone() });
+                return true;
+            }
+            BattleSaves[user] = new JObject { ["revision"] = current + 1, ["state"] = sent["state"].DeepClone() };
+            Interlocked.Increment(ref BattleWrites);
+            Reply(context, 200, new JObject { ["revision"] = current + 1 });
+            return true;
         }
 
         // The rewards' routes; false for any other request.

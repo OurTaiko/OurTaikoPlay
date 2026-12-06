@@ -24,7 +24,7 @@ namespace OurTaiko.Battle
         public BattleSelectView(RectTransform viewport, Side seat)
         {
             second = seat.Index() == 1;
-            progress = new BattleProgress(seat.ToString());
+            progress = BattleProgress.For(seat);
             sky = new BattleView.Layer(viewport, "Enso Battle Sky");
             sky.Root.SetAsFirstSibling();
             info = new BattleView.Layer(viewport, "Enso Battle Select");

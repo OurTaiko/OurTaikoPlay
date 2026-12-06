@@ -1,12 +1,27 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace OurTaiko.Battle
 {
-    // Campaign state belongs to the local player slot. A round mutates it only at song end.
+    // The campaign's state, kept on this device: a signed-in player's under their account, a
+    // guest's under their side of the drum. A round mutates it only at song end. A signed-in
+    // player's is also kept by the site, so that another device goes on from it (BattleSaves);
+    // the game still works everything out itself.
     public sealed class BattleProgress
     {
+        // The slot of whoever plays on `side`.
+        public static string KeyFor(Side side)
+        {
+            var online = Online.OnlineManager.Instance;
+            var account = online != null && online.Accounts != null ? online.Accounts.Seats[side.Index()] : null;
+            return account != null && account.IsSignedIn && account.UserId.Length > 0 ? "account." + account.UserId : side.ToString();
+        }
+
+        public static BattleProgress For(Side side) => new BattleProgress(KeyFor(side));
+
         static readonly int[] StageBonds = { 1, 13, 14, 28, 29, 40, 41, 52, 53, 64, 65 };
         readonly string key;
         public int Stage { get; private set; }
@@ -63,6 +78,71 @@ namespace OurTaiko.Battle
             // The bosses behind the player were beaten, whatever was saved.
             for (int stage = 1; stage < Stage; stage++)
                 if (IsBoss(stage)) beaten |= 1 << stage;
+            foreach (string id in PlayerPrefs.GetString(key + ".seen").Split(',', StringSplitOptions.RemoveEmptyEntries)) seen.Add(id);
+        }
+
+        // The stories watched from the game's own files.
+        readonly HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        public bool HasSeen(string story) => seen.Contains(story);
+
+        public void MarkSeen(string story)
+        {
+            if (!seen.Add(story)) return;
+            PlayerPrefs.SetString(key + ".seen", string.Join(",", seen.OrderBy(id => id, StringComparer.Ordinal)));
+            PlayerPrefs.Save();
+        }
+
+        // The save as the site keeps it (OurTaikoNet internal/battle: every field but seenStories is
+        // required, and no other is taken).
+        public JObject Export() => new JObject
+        {
+            ["stage"] = Stage, ["bond"] = Bond, ["exp"] = Experience, ["bestPower"] = BestPower, ["bossHp"] = BossHp,
+            ["stones"] = Stones, ["moves"] = Moves, ["orbs"] = Orbs, ["orbRewards"] = OrbRewards, ["beaten"] = beaten,
+            ["skills"] = new JArray(Slots()),
+            ["seenStories"] = new JArray(seen.Where(Sendable).OrderBy(id => id, StringComparer.Ordinal).Take(MostSeenSent)),
+        };
+        // What the site takes: at most 128 ids of a-z, 0-9 and _, 64 characters at most.
+        const int MostSeenSent = 128;
+        static bool Sendable(string id) => id.Length <= 64 && id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '_');
+
+        // Takes in what the site keeps, from another device or an earlier day: whichever of the two
+        // is further along (stage, then bond, then experience) gives the place in the campaign and
+        // what is held there; what is only ever gained is the most of both. Nothing a player earned
+        // on either device is lost. Returns whether this now differs from what the site keeps.
+        public bool Merge(JObject kept)
+        {
+            if (kept == null) return true;
+            int Read(string name, int least, int most) => Mathf.Clamp((int?)kept[name] ?? least, least, most);
+            int stage = Read("stage", 1, ExStage), bond = Read("bond", 1, 65), exp = Read("exp", 0, int.MaxValue);
+            bool theirs = stage != Stage ? stage > Stage : bond != Bond ? bond > Bond : exp > Experience;
+            if (theirs)
+            {
+                Stage = stage; Bond = bond; Experience = exp;
+                Stones = Read("stones", 0, int.MaxValue);
+                Orbs = Read("orbs", 0, int.MaxValue);
+                BossHp = Mathf.Min(Read("bossHp", 0, int.MaxValue), BossMax);
+                if (kept["skills"] is JArray skills)
+                    for (int slot = 0; slot < BattleMoves.SlotCount && slot < skills.Count; slot++)
+                        PlayerPrefs.SetInt(key + ".skill." + slot, (int?)skills[slot] ?? BattleMoves.None);
+            }
+            BestPower = Math.Max(BestPower, Read("bestPower", 0, int.MaxValue));
+            Moves = Math.Max(Moves, Read("moves", 1, BattleMoves.MostUnlocked));
+            OrbRewards = Math.Max(OrbRewards, Read("orbRewards", 0, OrbRewardCount));
+            beaten |= Read("beaten", 0, (1 << (ExStage + 1)) - 1);
+            int known = seen.Count;
+            foreach (var id in kept["seenStories"] as JArray ?? new JArray())
+                if ((string)id is { Length: > 0 } story) seen.Add(story);
+            if (seen.Count != known) PlayerPrefs.SetString(key + ".seen", string.Join(",", seen.OrderBy(id => id, StringComparer.Ordinal)));
+            Save();
+            return !JToken.DeepEquals(Export(), Normal(kept));
+        }
+
+        // The site's copy with its story ids in this game's order, to compare the two.
+        static JObject Normal(JObject kept)
+        {
+            var copy = (JObject)kept.DeepClone();
+            copy["seenStories"] = new JArray((copy["seenStories"] as JArray ?? new JArray()).Select(id => (string)id).OrderBy(id => id, StringComparer.Ordinal));
+            return copy;
         }
 
         // A slot's move; one that is not unlocked reads as the slot's default (the first slot holds
@@ -119,6 +199,11 @@ namespace OurTaiko.Battle
             // once the event's second reward opened the EX stage.
             bool open = Stage < LastStage || (Stage == LastStage && OrbsDone);
             if (open && (IsBoss(Stage) ? Beaten(Stage) : Bond >= StageBonds[Stage])) NextStage();
+            Save();
+        }
+
+        void Save()
+        {
             PlayerPrefs.SetInt(key + ".stage", Stage);
             PlayerPrefs.SetInt(key + ".bond", Bond);
             PlayerPrefs.SetInt(key + ".exp", Experience);
