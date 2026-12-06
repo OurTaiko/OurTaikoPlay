@@ -7,19 +7,12 @@ credits.1,Yonokid/YataiDON,Yonokid/YataiDON,Yonokid/YataiDON,"Credits card, line
 credits.2,https://github.com/Yonokid/YataiDON,のストーリー機能を移植したものです。,的剧情模式，,"Credits card, line 3 of 4"
 credits.3,and is distributed under the GNU General Public License v3.,GNU General Public License v3 に従って配布されています。,并遵循 GNU General Public License v3 协议发布。,"Credits card, line 4 of 4: the license"
 credits.hint,Don: Continue,ドン：すすむ,咚：继续,Key hint on the credits card
-loading,Loading…,よみこみちゅう…,读取中…,Shown while the story list or a story is being fetched
+loading,Loading…,よみこみちゅう…,读取中…,Shown while the player's progress is brought from the site before the story list
 empty,There are no stories yet.,ストーリーは まだ ありません。,还没有剧情。,Story list with nothing in it
 new,NEW,NEW,NEW,Badge of a story not yet watched
 seen,Watched,みた,已看,Badge of a story already watched
-unavailable,Not available here,このきしゅでは みられません,此平台暂不可用,Badge of a story with no bundle for this platform
 back,Back,もどる,返回,Button that leaves the story screen
-error.SIGN_IN_REQUIRED,Sign in to an OurTaiko account to watch stories.,ストーリーを みるには OurTaiko アカウントで ログインしてください。,请先登录 OurTaiko 账号再观看剧情。,Story list error: not signed in
-error.AUTH_REQUIRED,Your session has ended. Please sign in again.,セッションが きれました。もういちど ログインしてください。,登录已过期，请重新登录。,Story list error: session expired
-error.PLATFORM_UNSUPPORTED,Stories are not available on this platform.,このきしゅでは ストーリーを みられません。,此平台暂不支持剧情。,Story list error: no bundles for this platform
-error.DOWNLOAD_FAILED,The story could not be downloaded.,ストーリーを ダウンロードできませんでした。,剧情下载失败。,A story's bundle failed to download
-error.BUNDLE_INVALID,The story's data could not be read.,ストーリーの データを よみこめませんでした。,剧情数据无法读取。,A story's bundle is broken or from another version
-error.UNAVAILABLE,Stories are not available right now.,いまは ストーリーを みられません。,暂时无法观看剧情。,Story list error: no server
-error.unknown,Something went wrong ({0}).,エラーが おきました（{0}）。,出错了（{0}）。,Story error with an unknown code
+unreadable,The story's data could not be read.,ストーリーの データを よみこめませんでした。,剧情数据无法读取。,A story of the series cannot be read (its script is broken)
 series.heading,Choose a series,シリーズを えらぼう,选择系列,Heading of the screen where the player picks which series to play (shown only when the game has more than one)
 series.hint,Ka: Select　　Don: Choose　　Esc: Back,カッ：えらぶ　　ドン：けってい　　Esc：もどる,咔：选择　　咚：确定　　Esc：返回,Key hint on the series screen
 series.change,Series,シリーズ,系列,"Button in the story list that goes back to the series screen (only with more than one series)"

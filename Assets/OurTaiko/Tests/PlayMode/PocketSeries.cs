@@ -3,12 +3,16 @@ using OurTaiko.Battle;
 
 namespace OurTaiko.Tests
 {
-    // A series of three stages and one move, with nothing to draw: only its name and progress are
-    // used. A test that registers it takes it out again (BattleSeriesCatalog.Unregister).
+    // A series of three stages and one move, with nothing to draw: only its name, its progress and
+    // its stories are used. Its stories are its own, kept as any series keeps them (StoryPack):
+    // three talks, all open from the start, that share their pictures. Its resources are the
+    // tests' (Tests/Fixtures/Editor/Resources/PocketBattle), which the Editor finds and no player
+    // carries. A test that registers it takes it out again (BattleSeriesCatalog.Unregister).
     sealed class PocketSeries : BattleSeries
     {
         public override string Id => "pocket";
-        public override string ResourceRoot => "";
+        public override string ResourceRoot => "PocketBattle/";
+        public static readonly string[] Stories = { "seen_before", "first", "second" };
         static readonly Dictionary<string, string> Titles = new() { ["en"] = "Pocket Battle", ["ja"] = "ポケットバトル", ["zh"] = "口袋对战" };
         public override IReadOnlyDictionary<string, string> Names => Titles;
         public override int LastStage => 3;
@@ -30,8 +34,8 @@ namespace OurTaiko.Tests
         public override IBattleBoss CreateBoss(BattlePainter field, int stage) => null;
         public override IBattleCutin CreateCutin(BattlePainter field) => null;
         public override IBattlePartner Partner => null;
-        public override bool StoryUnlocked(string id, BattleProgress progress) => false;
-        public override int StoryOrder(string id) => 0;
+        public override bool StoryUnlocked(string id, BattleProgress progress) => true;
+        public override int StoryOrder(string id) => System.Array.IndexOf(Stories, id);
         public override int ResultBackdrop(int stage) => 0;
         public override BattleFanfare Fanfare(BattleOutcome outcome) => default;
     }

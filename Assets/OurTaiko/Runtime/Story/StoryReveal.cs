@@ -14,7 +14,7 @@ namespace OurTaiko.Story
     // A scene with a player of its own, not pages of layers. The helpers here are ported from
     // PyTaikoGreen's battle_story.lua, GPL-3.0; the players are a series' own, each for a kind of
     // story it registers. Positions are its 1280x720 pixels, `f` its 60 fps frame count. The
-    // scene's own table comes in story.json as "scene", with the pictures' places in the skin's
+    // scene's own table comes in its script as "scene", with the pictures' places in the skin's
     // layout as "layout" and the skin's words as "words".
     // A series' player derives from this, draws each frame in Draw with the helpers below and sets
     // Text (what the scene says, for the story log) and Done.

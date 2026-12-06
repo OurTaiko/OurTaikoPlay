@@ -3,11 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Newtonsoft.Json.Linq;
-using OurTaiko.Multi;
-using OurTaiko.Online;
+using OurTaiko.Battle;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace OurTaiko.Story
 {
@@ -16,11 +13,6 @@ namespace OurTaiko.Story
         public string Id = "";
         public Dictionary<string, string> Title = new Dictionary<string, string>();
         public bool Seen;
-        // Empty when the site has no bundle of the story for this platform.
-        public string BundleUrl = "", BundleHash = "";
-        public long BundleSize;
-        internal string LocalBundle = "";
-        public bool HasBundle => LocalBundle.Length > 0 || BundleUrl.Length > 0;
     }
 
     public sealed class StoryListing
@@ -30,147 +22,59 @@ namespace OurTaiko.Story
         public List<string> Due = new List<string>();
     }
 
-    public sealed class StoryException : Exception
-    {
-        public readonly string Code;
-        public StoryException(string code, Exception inner = null) : base(code, inner) { Code = code; }
-    }
-
-    // The story mode's dealings with the site (OurTaikoNet, internal/story): which stories there
-    // are and which are due, that one was watched, and a story's bundle. The three are fields so
-    // a test can stand in for the site.
+    // Which of a series' stories (its own resources, StoryPack) a player has reached, in the
+    // series' order, and which of those are due: the ones not yet watched. What was watched is
+    // kept in the player's progress in the series (BattleProgress), on the device and, for a
+    // signed-in player, on the site with the rest of it (BattleSaves). A guest has the same stories,
+    // and needs no connection to watch them.
     public static class StoryService
     {
-        public static Func<CancellationToken, Task<StoryListing>> List = ListAvailableAsync;
-        public static Func<IReadOnlyList<string>, CancellationToken, Task> MarkSeen = MarkSeenOnSiteAsync;
-        public static Func<StoryEntry, CancellationToken, Task<StoryPack>> Load = LoadBundleAsync;
-
-        public static void Reset()
+        // The stories of the series the leading player plays. A signed-in player's progress on
+        // another device comes first: it decides what is due.
+        public static async Task<StoryListing> ListAsync(CancellationToken cancel)
         {
-            List = ListAvailableAsync; MarkSeen = MarkSeenOnSiteAsync; Load = LoadBundleAsync;
-        }
-
-        // The platform as the site names its bundles; empty for one no bundles are built for.
-        public static string Platform => Application.platform switch
-        {
-            RuntimePlatform.OSXEditor or RuntimePlatform.OSXPlayer => "osx",
-            RuntimePlatform.WindowsEditor or RuntimePlatform.WindowsPlayer => "windows",
-            RuntimePlatform.Android => "android",
-            RuntimePlatform.IPhonePlayer => "ios",
-            _ => "",
-        };
-
-        static OnlineEndpoint Site()
-        {
-            var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
-            return client?.Endpoints.FirstOrDefault(e => e.Config.site.Length > 0) ?? throw new StoryException("UNAVAILABLE");
-        }
-
-        // A request as the leading player; a session the site no longer takes is renewed once.
-        static async Task<string> AskAsync(string path, string body, CancellationToken cancel)
-        {
-            for (int attempt = 0; ; attempt++)
-            {
-                // Asked for first: a game that is not signed in is told so, whatever else is missing.
-                string session;
-                try { session = await MultiSession.GameSession(attempt > 0, cancel); }
-                catch (MultiException error) { throw new StoryException(error.Code == "SIGN_IN_REQUIRED" ? "SIGN_IN_REQUIRED" : "AUTH_REQUIRED", error); }
-                try { return await Site().SiteRequestAsync(path, cancel, session, body); }
-                catch (HttpStatusException error) when (error.Status == 401 && attempt == 0) { }
-                catch (OperationCanceledException) { throw; }
-                catch (OnlineException error) { throw new StoryException(error.Message, error); }
-            }
-        }
-
-        static async Task<StoryListing> ListAvailableAsync(CancellationToken cancel)
-        {
-            // A signed-in player's progress on another device comes first: it decides what is due.
             var lead = SceneSwitcher.EnsureInstance().Lead;
-            await OurTaiko.Online.BattleSaves.Sync(lead, OurTaiko.Battle.BattleProgress.For(lead).Series, cancel);
-            var local = LocalStoryPacks.Find(Platform);
-            if (local.Stories.Count > 0) return local;
-            // The site's list does not name a series yet: what the series being played does not
-            // open is dropped from it (ApplyProgress).
-            var remote = await ListRemoteAsync(cancel);
-            LocalStoryPacks.ApplyProgress(remote);
-            return remote;
+            await OurTaiko.Online.BattleSaves.Sync(lead, BattleProgress.For(lead).Series, cancel);
+            return List(BattleProgress.For(lead));
         }
 
-        public static async Task<StoryListing> ListRemoteAsync(CancellationToken cancel)
+        // The stories of `progress`'s series that it has reached.
+        public static StoryListing List(BattleProgress progress)
         {
-            if (Platform.Length == 0) throw new StoryException("PLATFORM_UNSUPPORTED");
-            string answer = await AskAsync("/api/v1/game/story?platform=" + Platform, "", cancel);
-            return ParseListing(answer, Site().Config.site);
-        }
-
-        // The site's answer to GET /api/v1/game/story; bundle addresses are paths on `origin`.
-        public static StoryListing ParseListing(string json, string origin)
-        {
-            var root = JObject.Parse(json);
             var listing = new StoryListing();
-            foreach (var item in root["stories"] as JArray ?? new JArray())
+            listing.Stories.AddRange(Catalog(progress.Series).Select(story => new StoryEntry
             {
-                var entry = new StoryEntry { Id = (string)item["id"] ?? "", Seen = (bool?)item["seen"] ?? false };
-                if (item["title"] is JObject title)
-                    foreach (var pair in title) entry.Title[pair.Key] = (string)pair.Value ?? "";
-                if (item["bundle"] is JObject bundle)
-                {
-                    string path = (string)bundle["url"] ?? "";
-                    entry.BundleUrl = path.Length > 0 ? origin + path : "";
-                    entry.BundleHash = (string)bundle["hash"] ?? "";
-                    entry.BundleSize = (long?)bundle["size"] ?? 0;
-                }
-                if (entry.Id.Length > 0) listing.Stories.Add(entry);
-            }
-            foreach (var id in root["due"] as JArray ?? new JArray()) listing.Due.Add((string)id);
+                Id = story.Id, Title = story.Title, Seen = progress.HasSeen(story.Id),
+            }));
+            Arrange(listing, progress);
             return listing;
         }
 
-        static Task MarkSeenOnSiteAsync(IReadOnlyList<string> ids, CancellationToken cancel)
-            => AskAsync("/api/v1/game/story/seen", new JObject { ["ids"] = new JArray(ids.ToArray()) }.ToString(Newtonsoft.Json.Formatting.None), cancel);
-
-        // Downloads the bundle, or takes it from Unity's bundle cache: the address and hash change
-        // with the content, so a story is downloaded once per version.
-        static async Task<StoryPack> LoadBundleAsync(StoryEntry entry, CancellationToken cancel)
+        // Every story the series has, by its scripts: an id (the script's name) and its titles.
+        public static List<(string Id, Dictionary<string, string> Title)> Catalog(BattleSeries series)
         {
-            if (entry.LocalBundle.Length > 0) return await LocalStoryPacks.Load(entry, cancel);
-            if (!entry.HasBundle) throw new StoryException("BUNDLE_MISSING");
-            using var request = UnityWebRequestAssetBundle.GetAssetBundle(entry.BundleUrl, Hash128.Parse(entry.BundleHash), 0);
-            request.timeout = 120;
-            using (cancel.Register(request.Abort)) await request.SendWebRequest();
-            if (request.result != UnityWebRequest.Result.Success)
+            var stories = new List<(string, Dictionary<string, string>)>();
+            foreach (var script in series.LoadAll<TextAsset>(StoryPack.Scripts).OrderBy(script => script.name, StringComparer.Ordinal))
             {
-                cancel.ThrowIfCancellationRequested();
-                throw new StoryException("DOWNLOAD_FAILED");
+                try { stories.Add((script.name, StoryScript.TitleOf(script.text))); }
+                catch (FormatException error) { Log.Warn("Story", series.Id + "/" + script.name + ": " + error.Message); }
+                finally { Resources.UnloadAsset(script); }
             }
-            var bundle = DownloadHandlerAssetBundle.GetContent(request);
-            if (bundle == null) throw new StoryException("BUNDLE_INVALID");
-            try
-            {
-                cancel.ThrowIfCancellationRequested();
-                var pack = await FromBundleAsync(bundle);
-                cancel.ThrowIfCancellationRequested();
-                if (!string.Equals(pack.Script.Id, entry.Id, StringComparison.Ordinal)) throw new StoryException("BUNDLE_INVALID");
-                return pack;
-            }
-            catch { bundle.Unload(true); throw; }
+            return stories;
         }
 
-        public static string BundleName(string id) => "story_" + id;
-
-        public static async Task<StoryPack> FromBundleAsync(AssetBundle bundle)
+        // Keeps the stories the series has opened at `progress`, in its order, and makes the unseen due.
+        internal static void Arrange(StoryListing listing, BattleProgress progress)
         {
-            var text = bundle.LoadAssetAsync<TextAsset>(StoryPack.ScriptAsset);
-            await text;
-            if (!(text.asset is TextAsset script)) throw new StoryException("BUNDLE_INVALID");
-            StoryScript parsed;
-            try { parsed = StoryScript.Parse(script.text); }
-            catch (FormatException error) { throw new StoryException("BUNDLE_INVALID", error); }
-            var sprites = bundle.LoadAllAssetsAsync<Sprite>();
-            await sprites;
-            var sounds = bundle.LoadAllAssetsAsync<TextAsset>();
-            await sounds;
-            return new StoryPack(parsed, sprites.allAssets.OfType<Sprite>(), bundle, sounds.allAssets.OfType<TextAsset>());
+            var series = progress.Series;
+            listing.Stories.RemoveAll(story => !series.StoryUnlocked(story.Id, progress));
+            listing.Stories.Sort((a, b) =>
+            {
+                int comparison = series.StoryOrder(a.Id).CompareTo(series.StoryOrder(b.Id));
+                return comparison != 0 ? comparison : StringComparer.Ordinal.Compare(a.Id, b.Id);
+            });
+            foreach (var story in listing.Stories.Where(story => !story.Seen))
+                listing.Due.Add(story.Id);
         }
     }
 }

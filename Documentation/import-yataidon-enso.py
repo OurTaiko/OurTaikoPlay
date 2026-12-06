@@ -1,4 +1,4 @@
-"""Import the local PyTaikoGreen skin as C# player assets and independent story data.
+"""Import the local PyTaikoGreen skin as C# player assets and story data.
 
 Run from the OurTaikoPlay root with python3 Documentation/import-yataidon-enso.py SKIN.
 The input reader accepts literal tables and references to earlier literal constants.
@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 LOOP_POINTS = Path(__file__).resolve().parent.parent / "Tools/audio-loop/loop_points.py"
 
@@ -115,6 +116,7 @@ class Importer:
         self.audio = skin / "Sounds/song_select/battle_story"
         self.result = skin / "Graphics/battle_result/board"
         self.textures = {}
+        self.placed = {}
         for group in (self.story, self.stage, self.battle, self.result):
             for name, info in json.loads((group / "texture.json").read_text()).items():
                 self.textures.setdefault(name, (group / (name + ".png"), info))
@@ -136,8 +138,8 @@ class Importer:
         """A story is played in the game by the player of its kind (StoryReveal and the classes beside it),
         which reads the skin's scene table as it is. Here the table is written out with what the player
         needs beside it: where the pictures sit in the skin's layout, the skin's words, and the names of
-        its stage's five talks. One page lists the story's pictures and sounds so that they are packed
-        with it; nothing is drawn from that page."""
+        its stage's five talks. One page lists the story's pictures and sounds, which the game loads
+        before the story plays; nothing is drawn from that page."""
         kind, stage = scene["kind"], scene.get("stage", 1)
         scene = dict(scene)
         keys, sounds, words, music = ["hint_face"], [], ["battle_story_end"], [scene.get("bgm", "main")]
@@ -237,8 +239,23 @@ class Importer:
                     words={key: texts[key]["text"] for key in dict.fromkeys(words) if key in texts},
                     pages=[dict(layers=layers, sounds=[s for s in map(self.sound, dict.fromkeys(filter(None, sounds))) if s] + tracks[1:])])
 
+    def place(self, target, write):
+        """Writes a picture or sound that stories share: each name once (write(path) makes it). Two
+        stories that would give one name different content stop the import."""
+        if target not in self.placed:
+            write(target)
+            self.placed[target] = target.read_bytes()
+            return
+        with tempfile.TemporaryDirectory() as scratch:
+            other = Path(scratch) / target.name
+            write(other)
+            if other.read_bytes() != self.placed[target]:
+                raise SystemExit(f"{target}: two stories give this name different content")
+
     def run(self, root, only=None):
-        """only: the story ids to write (all of them without it)."""
+        """Writes the stories into root (the series' story folder): scripts/<id>.json, and the pictures
+        and sounds they name, each once for all of them, in art/<name>.png and sound/<name>.bytes.
+        only: the story ids to write (all of them without it)."""
         source = self.skin / "Scripts/song_select/battle_story"
         ids = ["prologue", "battle_power", "stones", "event", "boss_rules", "epilogue", "bond_max"]
         ids += [p.stem for p in sorted(source.glob("*.lua")) if re.match(r"(chat|stage|boss|reward)_\d", p.stem)]
@@ -262,13 +279,13 @@ class Importer:
                           node=scene.get("node", 0), half=scene.get("half", ""),
                           nextBond=scene.get("next_bond", 0), epilogue=scene.get("epilogue", False))
             script.update(self.export(name, scene))
-            out = root / name
-            out.mkdir(parents=True, exist_ok=True)
+            for folder in ("scripts", "art", "sound"):
+                (root / folder).mkdir(parents=True, exist_ok=True)
             for key, path in self.pictures.items():
-                shutil.copyfile(path, out / (key + ".png"))
+                self.place(root / "art" / (key + ".png"), lambda target, path=path: shutil.copyfile(path, target))
             for key, path in self.sounds.items():
-                copy_sound(path, out / (key + ".bytes"))
-            (out / "story.json").write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n")
+                self.place(root / "sound" / (key + ".bytes"), lambda target, path=path: copy_sound(path, target))
+            (root / "scripts" / (name + ".json")).write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n")
 
     def battle_assets(self, root):
         for folder, group, prefixes in [
@@ -385,7 +402,7 @@ def main():
     parser.add_argument("skin", type=Path)
     args = parser.parse_args()
     importer = Importer(args.skin)
-    importer.run(Path("Packages/org.ourtaiko.series.ensobattle/Stories"))
+    importer.run(Path("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/story"))
     importer.battle_assets(Path("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle"))
 
 

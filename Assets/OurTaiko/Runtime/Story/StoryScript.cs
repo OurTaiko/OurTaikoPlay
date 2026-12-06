@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Story
 {
-    // A story as its folder's story.json says it: data only. What a story can do is what the
-    // players in this folder (ChatPlayer) and its series' players know how to show; a story
-    // carries no code.
+    // A story as its script (a series' story/scripts/<id>.json, StoryPack) says it: data only.
+    // What a story can do is what the players in this folder (ChatPlayer) and its series' players
+    // know how to show; a story carries no code.
     //
     // The story mode is a port of the story part of YataiDON's Enso Battle
     // (https://github.com/Yonokid/YataiDON, GPL-3.0): there a scene is a Lua table with a `kind`
@@ -19,12 +21,12 @@ namespace OurTaiko.Story
         public string Id = "", Kind = "";
         // By language (ja, en, zh).
         public Dictionary<string, string> Title = new Dictionary<string, string>();
-        // Names of pictures in the story's folder; empty: none.
+        // Names of pictures of the series' stories (StoryPack.Art); empty: none.
         public string Backdrop = "", Bubble = "";
         public StoryPresentation Presentation;
         // The scene a series' own player (StoryReveal) plays, as the skin's scene table says it; null without one.
         public JObject Scene;
-        // The whole of story.json, for what a scene's own player reads beside its scene.
+        // The whole script, for what a scene's own player reads beside its scene.
         public JObject Raw;
         public List<StoryLine> Lines = new List<StoryLine>();
 
@@ -33,37 +35,57 @@ namespace OurTaiko.Story
         {
             JObject root;
             try { root = JObject.Parse(json); }
-            catch (Exception error) { throw new FormatException("story.json is not JSON: " + error.Message); }
+            catch (Exception error) { throw new FormatException("a story script is not JSON: " + error.Message); }
             var script = new StoryScript
             {
                 Id = (string)root["id"] ?? "", Kind = (string)root["kind"] ?? "", Title = Texts(root["title"]),
                 Backdrop = (string)root["backdrop"] ?? "", Bubble = (string)root["bubble"] ?? "",
             };
-            if (script.Id.Length == 0) throw new FormatException("story.json has no id");
+            if (script.Id.Length == 0) throw new FormatException("a story script has no id");
             if ((string)root["visual"] == "pytaiko-green")
             {
                 // Of any kind: which kinds have players of their own is the series' to say
                 // (BattleSeries.StoryPlayers), and every other plays as its pages.
-                if (script.Kind.Length == 0) throw new FormatException("story.json: a presentation names its kind");
+                if (script.Kind.Length == 0) throw new FormatException("a story script: a presentation names its kind");
                 script.Scene = root["scene"] as JObject;
                 script.Raw = root;
                 try { script.Presentation = StoryPresentation.Parse(root); }
-                catch (Exception error) { throw new FormatException("story.json: invalid presentation", error); }
+                catch (Exception error) { throw new FormatException("a story script: invalid presentation", error); }
                 return script;
             }
-            if (script.Kind != ChatKind) throw new FormatException("story.json: unknown kind \"" + script.Kind + "\"");
+            if (script.Kind != ChatKind) throw new FormatException("a story script: unknown kind \"" + script.Kind + "\"");
             if (root["lines"] is JArray lines)
                 foreach (var item in lines)
                 {
                     string speaker = (string)item["speaker"] ?? "";
-                    if (speaker != "" && speaker != "left" && speaker != "right") throw new FormatException("story.json: speaker must be left or right");
+                    if (speaker != "" && speaker != "left" && speaker != "right") throw new FormatException("a story script: speaker must be left or right");
                     script.Lines.Add(new StoryLine
                     {
                         Left = (string)item["left"], Right = (string)item["right"], Speaker = speaker, Text = Texts(item["text"]),
                     });
                 }
-            if (script.Lines.Count == 0) throw new FormatException("story.json has no lines");
+            if (script.Lines.Count == 0) throw new FormatException("a story script has no lines");
             return script;
+        }
+
+        // The title a script gives, by language, read without the rest of it: a list of stories
+        // reads every script. Throws FormatException for one that is not a JSON object.
+        public static Dictionary<string, string> TitleOf(string json)
+        {
+            try
+            {
+                using var reader = new JsonTextReader(new StringReader(json));
+                if (!reader.Read() || reader.TokenType != JsonToken.StartObject) throw new FormatException("a story script is not a JSON object");
+                while (reader.Read() && reader.TokenType == JsonToken.PropertyName)
+                {
+                    bool title = (string)reader.Value == "title";
+                    if (!reader.Read()) break;
+                    if (title) return Texts(JToken.ReadFrom(reader));
+                    reader.Skip();
+                }
+                return new Dictionary<string, string>();
+            }
+            catch (JsonException error) { throw new FormatException("a story script is not JSON: " + error.Message); }
         }
 
         static Dictionary<string, string> Texts(JToken token)

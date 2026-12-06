@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using OurTaiko.Battle;
 using OurTaiko.Story;
 
 namespace OurTaiko.Tests
@@ -10,8 +12,7 @@ namespace OurTaiko.Tests
         [Test]
         public void AScriptIsReadAsWritten()
         {
-            var script = StoryScript.Parse(@"{ ""id"": ""s"", ""kind"": ""chat"", ""title"": { ""en"": ""T"" }, ""backdrop"": ""bg"", ""bubble"": ""bub"",
-                ""borders"": { ""bub"": 40 }, ""lines"": [
+            var script = StoryScript.Parse(@"{ ""id"": ""s"", ""kind"": ""chat"", ""title"": { ""en"": ""T"" }, ""backdrop"": ""bg"", ""bubble"": ""bub"", ""lines"": [
                   { ""left"": ""a"", ""speaker"": ""left"", ""text"": { ""en"": ""Hello"", ""ja"": ""やあ"" } },
                   { ""right"": """", ""text"": { ""ja"": ""…"" } } ] }");
             Assert.That((script.Id, script.Kind, script.Backdrop, script.Bubble), Is.EqualTo(("s", "chat", "bg", "bub")));
@@ -54,32 +55,52 @@ namespace OurTaiko.Tests
             Assert.Throws<FormatException>(() => StoryScript.Parse(Presentation.Replace("KIND", "")));
         }
 
+        // A list of stories reads only each script's title.
         [Test]
-        public void TheSitesListingIsRead()
+        public void AScriptsTitleIsReadWithoutTheRest()
         {
-            var listing = StoryService.ParseListing(@"{ ""stories"": [
-                { ""id"": ""a"", ""title"": { ""en"": ""A"" }, ""seen"": true, ""bundle"": { ""url"": ""/b/a"", ""hash"": ""00ff"", ""size"": 7 } },
-                { ""id"": ""b"", ""title"": { ""ja"": ""び"" }, ""seen"": false, ""bundle"": null } ], ""due"": [] }", "https://site.example");
-            Assert.That(listing.Stories.Select(s => s.Id), Is.EqualTo(new[] { "a", "b" }));
-            Assert.That((listing.Stories[0].Seen, listing.Stories[0].BundleUrl, listing.Stories[0].BundleHash, listing.Stories[0].BundleSize),
-                Is.EqualTo((true, "https://site.example/b/a", "00ff", 7L)));
-            Assert.That(listing.Stories[1].HasBundle, Is.False);
-            Assert.That(listing.Due, Is.Empty);
+            Assert.That(StoryScript.TitleOf(@"{ ""id"": ""s"", ""scene"": { ""title"": { ""en"": ""No"" } }, ""title"": { ""en"": ""T"", ""ja"": ""て"" }, ""pages"": [ ] }"),
+                Is.EqualTo(new Dictionary<string, string> { ["en"] = "T", ["ja"] = "て" }));
+            Assert.That(StoryScript.TitleOf(@"{ ""id"": ""s"" }"), Is.Empty);
+            Assert.Throws<FormatException>(() => StoryScript.TitleOf("not json"));
+            Assert.Throws<FormatException>(() => StoryScript.TitleOf("[]"));
         }
 
-        // Every story folder in the project can be built: its script reads and names only
-        // pictures the folder has. Each Stories folder belongs to a series the game has.
+        // Every series' stories can be played: each script reads, says its own id, and names only
+        // pictures and sounds the series keeps; and every picture and sound the series keeps for its
+        // stories is one a script names.
         [Test]
-        public void TheStoriesInTheProjectCanBeBuilt()
+        public void EveryStoryOfEverySeriesNamesOnlyPicturesAndSoundsItsSeriesHas()
         {
-            var sources = OurTaiko.Editor.StoryBundles.Sources();
-            Assert.That(sources, Is.Not.Empty);
-            foreach (var source in sources)
-                Assert.That(OurTaiko.Battle.BattleSeriesCatalog.Get(source.Series), Is.Not.Null, source.Root);
-            var ids = sources.SelectMany(source => source.StoryIds().Select(id => (source, id))).ToList();
-            Assert.That(ids, Has.Count.EqualTo(54));
-            Assert.That(ids.Select(story => story.id), Does.Contain("prologue"));
-            foreach (var (source, id) in ids) Assert.That(source.Problems(id), Is.Empty, source.Series + "/" + id);
+            int stories = 0;
+            foreach (var series in BattleSeriesCatalog.All)
+            {
+                var named = new HashSet<string>();
+                foreach (var (id, title) in StoryService.Catalog(series))
+                {
+                    stories++;
+                    Assert.That(StoryScript.Pick(title, "en"), Is.Not.Empty, series.Id + "/" + id + " has a title");
+                    var pack = StoryPack.Open(series, id);
+                    try
+                    {
+                        foreach (string picture in pack.Script.Pictures())
+                        {
+                            named.Add("art/" + picture);
+                            Assert.That(pack.Picture(picture), Is.Not.Null, series.Id + "/" + id + ": picture " + picture);
+                        }
+                        foreach (string sound in pack.Script.Presentation?.Sounds ?? Enumerable.Empty<string>())
+                        {
+                            named.Add("sound/" + sound);
+                            Assert.That(pack.Sound(sound), Is.Not.Null, series.Id + "/" + id + ": sound " + sound);
+                        }
+                    }
+                    finally { pack.Unload(); }
+                }
+                var kept = series.LoadAll<UnityEngine.Texture2D>(StoryPack.Art).Select(picture => "art/" + picture.name)
+                    .Concat(series.LoadAll<UnityEngine.TextAsset>(StoryPack.Sounds).Select(sound => "sound/" + sound.name));
+                Assert.That(kept, Is.EquivalentTo(named), series.Id + " keeps what its stories show, each once");
+            }
+            Assert.That(stories, Is.EqualTo(54));
         }
     }
 }

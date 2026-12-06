@@ -141,15 +141,15 @@ Boss 伤害框右上角的黑色区域保持和上游一致（2026-12-06 仓库�
 | Boss 登场 `boss` | `boss.lua` | `StoryBossReveal.cs` | 标语、Boss 的三种入场（用对战的 `BattleBoss` 骨架）、名称与徽记、龙王与魔王的专用版式 |
 | 奖励 `reward` | `reward.lua` | `StoryReward.cs` | 光带与光束、奖励面板与三个跳动的词；羁绊满级的致谢卡 |
 
-`story.json` 里是上游的场景表原文（`scene`），加上图片在皮肤布局里的位置（`layout`）、皮肤的文字（`words`）、对话所在阶段五段的标题（`nodeTitles`）；`pages` 只剩一页，用来列出这个剧情要打进包里的图片和声音，不再用于绘制。
+剧情脚本（`story/scripts/<id>.json`）里是上游的场景表原文（`scene`），加上图片在皮肤布局里的位置（`layout`）、皮肤的文字（`words`）、对话所在阶段五段的标题（`nodeTitles`）；`pages` 只剩一页，用来列出这个剧情用到的图片和声音（播放前按它一次读进来），不再用于绘制。
 
 **操作与上游一致**：对话里鼓边（咔）到下一句、鼓面（咚）在最后一句结束；介绍里鼓边前后翻页、鼓面在最后一页结束；登场和奖励演出放完后鼓面结束。原先咚也能推进对话。
 
 与上游的出入：文字用我们的 UI 字体，带色描边按字体材质做，没有上游的「粗描边当光晕」那种厚度；「下次在羁绊 N 级」的卡片上游只在一次播放的最后一段显示，这里每段有 `next_bond` 的都显示；翻页和确认的鼓声由剧情场景自己播，没有照上游在播放器里播。
 
-旧的通用图层播放器 `StoryPresentationPlayer` 只剩给没有 `scene` 的剧情包用（现在没有这样的包），留着是为了读旧包。
+通用的图层播放器 `StoryPresentationPlayer` 播放系列没有登记播放器的那些 kind（以及没有 `scene` 的剧情）；本系列的 54 个剧情都用不到它。
 
-剧情是从打好的包（`Build/StoryBundles/<系列 id>/<平台>/story_<id>`）播放的：改了某个系列的 `Stories`（本系列是 `Packages/org.ourtaiko.series.ensobattle/Stories`）之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。目录结构见下「系列的入口与剧情包」。
+剧情随游戏一起发布，是系列资源的一部分，改了直接在 Editor 里就能看到，不用打包。目录结构见下「系列的入口与剧情」。
 
 ## 音乐
 
@@ -161,7 +161,7 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 | --- | --- | --- |
 | 具体剧情定义 | 原版 54，导入 54，无缺失 ID；已移除非 YataiDON 测试剧情 | 按 ID 集合比对 |
 | 剧情分类 | 对话 34、阶段揭示 4、Boss 揭示 6、奖励 5、介绍 5 | 读取导入 JSON 的 kind |
-| 独立 bundle | 54 个原版剧情均有 macOS bundle | 文件存在；实际加载播放验证 chat_1_1，未逐包播放验收 |
+| 剧情资源 | 54 个剧情脚本，图片 200 张、声音 59 个，每个名字只存一份（原先各剧情文件夹里共 1466 份副本） | `StoryScriptTests` 检查每个脚本点到的图片和声音都在、资源里没有没人用的文件；`StoryRevealFlowTests` 播放其中 14 个 |
 | 场景背景 | 11 个阶段 | 运行代码有映射；未逐阶段视觉验收 |
 | 普通敌人 | 5 组，共 31 种 | 运行代码有映射；未逐种验证行为与动画 |
 | Boss | 阶段 2、4、6、8、10、11，共 6 个 | 有绘制分支；未逐 Boss 战斗验收 |
@@ -173,26 +173,27 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 
 ### 进度存档（2026-12-06）
 
-- 进了ストーリー画面（`StoryService.ListAvailableAsync`）先同步一次，离开时再发一次：读站点上的那份，合并进本机，合并结果与站点不同就写回去。写入带着读到的版本号；别的设备先写了就被拒绝（409），重读、重新合并再写，最多三轮。
+- 进了ストーリー画面（`StoryService.ListAsync`）先同步一次，离开时再发一次：读站点上的那份，合并进本机，合并结果与站点不同就写回去。写入带着读到的版本号；别的设备先写了就被拒绝（409），重读、重新合并再写，最多三轮。
 - 合并（`BattleProgress.Merge`）：哪一边走得更远（先比关卡，再比羁绊等级，再比经验），关卡、羁绊、经验、石头、ふしぎ玉、Boss 血量和技能槽就取哪一边的；最高战力、已解锁技能数、活动奖励档数取两边的大者，打倒过的 Boss 和看过的剧情取并集。两台设备各自玩出来的东西不会丢，但同一段进度在两台设备上各打一遍不会相加。
 - 同步不会让画面失败：游客、站点连不上、站点没有这个接口，都按本机的进度继续，下次再同步。
 - 看过的剧情现在记在进度里（`.seen`），不再是每个剧情一个键。
 - 按系列分开（2026-12-06）：本机的键是 `Battle.v1.<系列 id>.<玩家>.<字段>`（`BattleProgress.Prefix`；玩家是 `account.<UserId>` 或 `P1`／`P2`，字段是 `stage`、`bond`、`exp`、`power`、`hp`、`stones`、`moves`、`beaten`、`orbs`、`orbRewards`、`skill.0`–`skill.2`、`seen`）；站点上每个用户每个系列一份，`GET`／`PUT /api/v2/game/battle/<系列 id>`，回答 `{"revision", "state"}`（没有存档时 `revision` 为 0、`state` 为 null），写入发 `{"revision", "state"}`。`BattleSaves.Sync` 同步调用处给的系列（现在是 `BattleProgress.For(side).Series`）。系列 id 必须是 1–32 个 `a-z`、`0-9`、`_`（站点只收这样的路径；`BattleSeriesCatalog.Register` 拒绝别的）。站点按系列无关的宽松上限校验（stage 1–99、bond 1–999、moves 1–10、orbRewards 0–9、beaten 0–2147483647、skills 3 个 0–11），合法范围由游戏按系列自己夹住。之前的 `EnsoBattle.v1.<玩家>.*` 键和不带系列的接口都没有发布过，不做迁移。
 
-### 系列的入口与剧情包（2026-12-06）
+### 系列的入口与剧情（2026-12-06）
 
 - **选哪个系列**：`BattleSeriesCatalog.All` 列出注册的全部系列，按 id 的序数顺序（各程序集注册的先后不固定，列表和默认项不能随之变）。每个玩家玩的系列记在本机 `Battle.Series.v1.<玩家>`（`BattleSeriesCatalog.ChoiceKey`，玩家与存档键相同：`account.<UserId>` 或 `P1`／`P2`；不在任何系列的 `Battle.v1.<系列 id>.` 之下）。`CurrentFor(玩家)` 取记住的那个，没选过或那个系列已不在游戏里时取第一个；`Choose(玩家, 系列)` 记下；`Current` 是领头玩家的。`BattleProgress.For(side)`、`new BattleProgress(玩家)` 不给系列时取该玩家的当前系列。`Unregister` 只给测试撤掉自己注册的系列。
 - **系列的展示**：`BattleSeries.Names`（ja／en／zh）和 `Name(语言)`（缺了按英文、日文，最后用 id）；`CardPicture` 是资源根目录下的一张图（`Card` 读出来，没有就只写名字）。本系列叫「演奏バトル」（Enso Battle／演奏对战），卡面是第一关的背景 `stage/stage_plains`。剧情列表里去对战的按钮写的就是当前系列的名字（原先是场景里写死的同一组文字）。
-- **Story.Room 里选**：注册的系列多于一个时，来源声明的卡之后出现选系列的画面（`StoryScene.Phase.Series`，用 `PlateUi` 画，一页三个；咔左右、咚确定、Back 回 Entry），焦点在上次选的那个；选定后才同步那个系列的存档、取它的剧情。从对战选曲或结算回到 Story.Room 时不再问。剧情列表里多一个「シリーズ／Series／系列」按钮回到这个画面（回去之前把当前系列的存档发给站点，同离开时一样）。只有一个系列时这个画面和按钮都不出现，取剧情仍在卡片显示期间开始，流程与之前相同。界面文字在 `Story.csv` 的 `series.*`。
-- **系列是一个 Unity 包**（2026-12-06）：本系列住在嵌入式包 `Packages/org.ourtaiko.series.ensobattle/`：`Runtime/` 是程序集 `OurTaiko.Series.EnsoBattle`（按名字引用游戏 `Assets/` 里的 `OurTaiko.Runtime`、`OurTaiko.Core`，所以离开 OurTaikoPlay 用不了）和资源根目录 `Runtime/Resources/EnsoBattle/`，`Stories/` 是剧情源目录；说明见包里的 `README.md`。以后搬到独立仓库只需把这个文件夹原样移走、在 `Packages/manifest.json` 里按 git 地址引用。游戏这边仍写着它路径的只有 Editor 的贴图导入规则 `BattleTextureImport`（`BattleSceneAssets.cs`）和根目录 `.gitattributes` 的两条 LFS 规则；包的路径 `Packages/org.ourtaiko.series.ensobattle/…` 在改成 git 引用后不变。
-- **剧情源目录**：系列的包里有个 `Stories` 文件夹，里面一个 `series.json`（`{"series": "<系列 id>"}`）说明它属于哪个系列，其余每个子文件夹是一个剧情。`StoryBundles.Sources()` 找出项目里（`Assets` 和 `Packages`）所有 `…/Stories/series.json`，同一个系列有两个源目录时报错；新增系列不用改引擎或 Editor 工具。图片导入规则（`StoryPictureImport`）认的也是「带 `series.json` 的 `Stories` 下的剧情文件夹」。
-- **输出目录**（都被 git 忽略）：`Build/StoryBundles/<系列 id>/<平台>/story_<id>`；`Build/StoryPacks/<系列 id>/catalog.json` 和 `Build/StoryPacks/<系列 id>/<id>/<平台>.bundle`（`-storyPacks <dir>` 时写到 `<dir>/<系列 id>/…`）。每个系列一份 `catalog.json`；一个系列的文件夹就是站点 `internal/story/packs` 的布局，现在给站点更新包时把 `<系列 id>/` 下的内容拷过去。运行时 `LocalStoryPacks` 只读当前系列的那个文件夹（`persistentDataPath/StoryPacks/<系列 id>/`，Editor 里另加 `Build/StoryPacks/<系列 id>/`），所以别的系列的剧情不会出现在列表里。
-- **站点的剧情接口这次没动**：`/api/v1/game/story` 还不分系列，回答的剧情经 `ApplyProgress` 按当前系列的 `StoryUnlocked` 过滤。以后站点按系列分时，接口带上系列 id、站点的包目录多一层 `<系列 id>/`，与本机的结构一致。
-
-剧情包独立分发方案已具备基本结构，但平台构建、服务端发布/删除、缓存更新、全部剧情触发条件的端到端验收仍需另做；不可由 bundle 文件存在推导出分发全链路已验证。
+- **Story.Room 里选**：注册的系列多于一个时，来源声明的卡之后出现选系列的画面（`StoryScene.Phase.Series`，用 `PlateUi` 画，一页三个；咔左右、咚确定、Back 回 Entry），焦点在上次选的那个；选定后才同步那个系列的存档、列出它的剧情。从对战选曲或结算回到 Story.Room 时不再问。剧情列表里多一个「シリーズ／Series／系列」按钮回到这个画面（回去之前把当前系列的存档发给站点，同离开时一样）。只有一个系列时这个画面和按钮都不出现，同步存档仍在卡片显示期间开始，流程与之前相同。界面文字在 `Story.csv` 的 `series.*`。
+- **系列是一个 Unity 包**（2026-12-06）：本系列住在嵌入式包 `Packages/org.ourtaiko.series.ensobattle/`：`Runtime/` 是程序集 `OurTaiko.Series.EnsoBattle`（按名字引用游戏 `Assets/` 里的 `OurTaiko.Runtime`、`OurTaiko.Core`，所以离开 OurTaikoPlay 用不了）和资源根目录 `Runtime/Resources/EnsoBattle/`（剧情也在里面，见下）；说明见包里的 `README.md`。以后搬到独立仓库只需把这个文件夹原样移走、在 `Packages/manifest.json` 里按 git 地址引用。游戏这边仍写着它路径的只有 Editor 的贴图导入规则 `BattleTextureImport`（`BattleSceneAssets.cs`）和根目录 `.gitattributes` 的两条 LFS 规则；包的路径 `Packages/org.ourtaiko.series.ensobattle/…` 在改成 git 引用后不变。
+- **剧情是系列的资源**（2026-12-06 起；之前每个剧情一个文件夹、打成 AssetBundle 由站点或本机的包目录提供，发布的游戏里实际没有剧情）：在系列的资源根目录 `ResourceRoot` 下，`story/scripts/<id>.json` 每个剧情一个脚本，脚本点到的图片和声音放在 `story/art/<名字>.png`、`story/sound/<名字>.bytes`，同名的只存一份、所有剧情共用。剧情跟着游戏发布，不要登录、不要联网，游客也一样。
+- **列表**：`StoryService.Catalog(系列)` 读系列的全部脚本，只取 id（文件名）和各语言的标题（`StoryScript.TitleOf` 读到 `title` 就停）；`StoryService.List(进度)` 按系列的 `StoryUnlocked` 留下已到达的、按 `StoryOrder` 排好，没看过的就是待播的。看没看过来自进度（`BattleProgress.HasSeen`），看完一个就记进进度（`MarkSeen`），离开画面时随存档同步给站点。登录玩家进画面时先同步存档（`BattleSaves.Sync`），所以别的设备上看过的不会再播；同步失败也照样按本机进度列出。
+- **播放**：`StoryPack.Open(系列, id)` 读脚本，并把脚本点到的图片（Sprite）和声音一次读进来再开始播；`Unload` 时放掉这些资源（`Resources.UnloadAsset`），下一个剧情用到同一张图时再读。剧情坏了（脚本读不了）时不算看过，列表上方提示「剧情数据无法读取」。
+- **图片导入**：`StoryPictureImport`（`BattleSceneAssets.cs`）把任何 `Resources/…/story/art/` 下的图导入成 Sprite（单张、无 mip map、不压缩、最大 4096），与原先剧情文件夹里的设置相同；不认系列的名字。`BattleTextureImport` 跳过这些图。剧情脚本原先的 `borders`（九宫格边距）没有剧情用过，图共用之后也无从按剧情指定，已去掉。
+- **另一个系列**照同样的结构把剧情放在自己的资源根目录下即可，引擎不认任何系列。测试里的 `PocketSeries` 就带着三个对话剧情（`Tests/Fixtures/Editor/Resources/PocketBattle/story/`，放在 `Editor` 下所以只在 Editor 里有）。
+- **站点**：游戏不再调用 `/api/v1/game/story`（列表、下载包、标记已看），剧情的去留只看进度存档。
 
 ## 验证
 
 Unity Editor PlayMode 选择以下测试组：EnsoBattleFlowTests、HitFaceFlowTests、NoteArcFlowTests。截图保存在 `TestResults/RpgCourseSelect.png`、`RpgSongBrowse.png`、`RpgDifficultySelect.png`、`RpgSupportLevels.png`、`RpgSpecialMoves.png`。最终回归 5/5 通过，结果见 `TestResults/Rpg-Visual-PlayMode.xml`。另有断言保证普通难度面板在 RPG 场景持续隐藏。它们验证核心流程和指定图层关系，不能替代所有语言、目录、Boss 和技能的覆盖验收。
 
-后续优先顺序： 完成剩余选曲差异及多状态视觉验收 → 服务端成长（进度、ふしぎ玉和奖励搬到 OurTaikoNet） → 全部剧情、Boss 和独立 bundle 生命周期验收。
+后续优先顺序： 完成剩余选曲差异及多状态视觉验收 → 服务端成长（进度、ふしぎ玉和奖励搬到 OurTaikoNet） → 全部剧情、Boss 验收。

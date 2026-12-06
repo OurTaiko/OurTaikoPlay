@@ -170,6 +170,6 @@ Assets/Plugins/MajdataPlay/FFmpeg/Native/Linux/** -whitespace
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
 
-# Encoded Enso Battle and story bundle audio
-Packages/org.ourtaiko.series.ensobattle/Stories/**/*.bytes lfs
+# Encoded Enso Battle audio: the fight's sounds and the stories'
 Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/sound/*.bytes lfs
+Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/story/sound/*.bytes lfs

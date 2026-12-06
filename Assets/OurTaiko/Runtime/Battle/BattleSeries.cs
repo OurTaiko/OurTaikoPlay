@@ -18,10 +18,13 @@ namespace OurTaiko.Battle
         // The folder under Resources that holds the series' pictures, sounds and words, ending in
         // '/'. Each series brings the whole set the screens read, in folders of the names they read
         // (hud, stage, arc, lane, sound, intercept, select, wheel, guide, support, result,
-        // result_sound) and the Additive material, so the engine never names a series' files.
+        // result_sound, and its stories in story: StoryPack) and the Additive material, so the
+        // engine never names a series' files.
         public abstract string ResourceRoot { get; }
         // What the series keeps at `path` under its ResourceRoot; null when it has none.
         public T Load<T>(string path) where T : UnityEngine.Object => Resources.Load<T>(ResourceRoot + path);
+        // Everything of the type the series keeps in the folder `path` under its ResourceRoot.
+        public T[] LoadAll<T>(string path) where T : UnityEngine.Object => Resources.LoadAll<T>(ResourceRoot + path);
 
         // How the series is shown where the player picks one (Story.Room) and on the button that
         // goes to its battles: its name by interface language (en, ja, zh).
@@ -113,12 +116,13 @@ namespace OurTaiko.Battle
         public abstract IBattleCutin CreateCutin(BattlePainter field);
         public abstract IBattlePartner Partner { get; }
 
-        // The series' stories (Runtime/Story), by the id each story.json gives: whether one has
-        // been reached at `progress`, and where it comes among the rest, lowest first (ties go by
-        // id). The engine lists and plays them in that order; it knows none of their ids.
+        // The series' stories (Runtime/Story), which it keeps under ResourceRoot (StoryPack), by
+        // their ids: whether one has been reached at `progress`, and where it comes among the rest,
+        // lowest first (ties go by id). The engine lists and plays them in that order; it knows
+        // none of their ids.
         public abstract bool StoryUnlocked(string id, BattleProgress progress);
         public abstract int StoryOrder(string id);
-        // The kinds of story the series plays with players of its own, by the kind story.json
+        // The kinds of story the series plays with players of its own, by the kind a script
         // names; a story of any other kind plays as its pages (StoryPresentationPlayer).
         public virtual IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => NoStoryPlayers;
         static readonly Dictionary<string, StoryRevealFactory> NoStoryPlayers = new();

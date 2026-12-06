@@ -8,7 +8,7 @@
 |------|------|
 | `Runtime/` | 程序集 `OurTaiko.Series.EnsoBattle`（`EnsoBattleSeries.Register` 在启动时注册系列；`AssemblyInfo.cs` 让裁剪不把它整个去掉） |
 | `Runtime/Resources/EnsoBattle/` | 系列的资源根目录（`ResourceRoot` 是 `"EnsoBattle/"`），引擎用 `Resources.Load("EnsoBattle/…")` 读：选曲、关卡、HUD、结算的图，`sound`／`result_sound` 的音效（编码过的 `.bytes`），Boss 拦截图样 `intercept/*.json` |
-| `Stories/` | 剧情源目录：`series.json`（`{"series": "enso_battle"}`）和每个剧情一个文件夹（`story.json`、PNG、`.bytes` 音频）。剧情不进游戏本体，打成 AssetBundle 由站点分发 |
+| `Runtime/Resources/EnsoBattle/story/` | 54 个剧情：`scripts/<id>.json` 每个剧情一个脚本，脚本点到的图片 `art/<名字>.png` 和声音 `sound/<名字>.bytes`（编码过的音频），同名的只存一份、所有剧情共用。剧情随游戏发布（`StoryPack`、`StoryService`） |
 
 ## 依赖
 
@@ -16,9 +16,8 @@
 
 游戏这边与包的路径有关的设置：
 
-- `Assets/OurTaiko/Editor/BattleSceneAssets.cs` 的 `BattleTextureImport`：`Runtime/Resources/EnsoBattle/` 下贴图的导入选项（不压缩、无 mip map）。
-- `Assets/OurTaiko/Editor/StoryBundles.cs`：找出项目里（`Assets` 和 `Packages`）所有 `…/Stories/series.json` 来打包，`StoryPictureImport` 设置剧情图片的导入选项；不写这个包的路径。
-- 根目录 `.gitattributes`：`Stories/**/*.bytes` 和 `Runtime/Resources/EnsoBattle/sound/*.bytes` 走 Git LFS（PNG 按全局的 `*.png` 规则）。
+- `Assets/OurTaiko/Editor/BattleSceneAssets.cs` 的 `BattleTextureImport`：`Runtime/Resources/EnsoBattle/` 下贴图的导入选项（不压缩、无 mip map）；剧情图片除外，它们由同一文件里的 `StoryPictureImport` 导入成 Sprite，那条规则认的是任何 `Resources/…/story/art/`，不写这个包的路径。
+- 根目录 `.gitattributes`：`Runtime/Resources/EnsoBattle/sound/*.bytes` 和 `Runtime/Resources/EnsoBattle/story/sound/*.bytes` 走 Git LFS（PNG 按全局的 `*.png` 规则）。
 
 ## 来源与许可
 
@@ -35,15 +34,4 @@
 python3 Documentation/import-yataidon-enso.py <PyTaikoGreen 皮肤目录>
 ```
 
-它写入本包的 `Stories/` 和 `Runtime/Resources/EnsoBattle/`。新文件的 `.meta` 由 Unity 导入时生成。
-
-## 打剧情包
-
-改了 `Stories/` 之后要重新打包，游戏才看得到：Unity 菜单 OurTaiko › Stories › Build Bundles (Active Platform)，或
-
-```sh
-Unity -batchmode -quit -projectPath . -buildTarget <target> \
-  -executeMethod OurTaiko.Editor.StoryBundles.BuildFromCommandLine [-storyPacks <dir>]
-```
-
-输出 `Build/StoryBundles/enso_battle/<平台>/story_<id>` 和 `Build/StoryPacks/enso_battle/`（`catalog.json`、`<id>/<平台>.bundle`），后者就是站点 `internal/story/packs` 的布局。详见 `Documentation/RpgPortCoverage.md`「系列的入口与剧情包」。
+它写入本包的 `Runtime/Resources/EnsoBattle/`（剧情在其中的 `story/`）。几个剧情用到同名的图片或声音时只写一份；同一个名字在两个剧情里内容不同就报错停下。新文件的 `.meta` 由 Unity 导入时生成。详见 `Documentation/RpgPortCoverage.md`「系列的入口与剧情」。

@@ -66,40 +66,8 @@ MonoBehaviour:
     m_Localized: Watched
     m_Metadata:
       m_Items: []
-  - m_Id: 305127436
-    m_Localized: Not available here
-    m_Metadata:
-      m_Items: []
   - m_Id: 305127437
     m_Localized: Back
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127438
-    m_Localized: Sign in to an OurTaiko account to watch stories.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127439
-    m_Localized: Your session has ended. Please sign in again.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127440
-    m_Localized: Stories are not available on this platform.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127441
-    m_Localized: The story could not be downloaded.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127442
-    m_Localized: The story's data could not be read.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127443
-    m_Localized: Stories are not available right now.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127444
-    m_Localized: Something went wrong ({0}).
     m_Metadata:
       m_Items: []
   - m_Id: 7689709600890880
@@ -112,6 +80,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7689709605085185
     m_Localized: Series
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7822336894951424
+    m_Localized: The story's data could not be read.
     m_Metadata:
       m_Items: []
   references:

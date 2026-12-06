@@ -23,7 +23,7 @@ namespace OurTaiko.Story
                 Layers = ReadLayers(root["layers"]),
                 Music = (string)root["music"] ?? "",
             };
-            if (root["pages"] is not JArray pages || pages.Count == 0) throw new FormatException("story.json has no pages");
+            if (root["pages"] is not JArray pages || pages.Count == 0) throw new FormatException("a story script has no pages");
             foreach (var page in pages)
             {
                 var loop = page["loop"] as JArray;

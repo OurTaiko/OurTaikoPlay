@@ -1,9 +1,7 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OurTaiko.Battle;
-using OurTaiko.Editor;
 using OurTaiko.Story;
 
 namespace OurTaiko.Tests
@@ -11,8 +9,8 @@ namespace OurTaiko.Tests
     public sealed class EnsoBattleTests
     {
         static BattleSeries Enso => BattleSeriesCatalog.Get("enso_battle");
-        // The series' own Stories folder.
-        static StoryBundles.Source Stories => StoryBundles.SourceOf(Enso.Id);
+        // The ids of the series' own stories.
+        static string[] Stories => StoryService.Catalog(Enso).Select(story => story.Id).ToArray();
 
         [Test]
         public void SkillChargesOnNotesAndLandsOnTheSongClock()
@@ -481,27 +479,34 @@ namespace OurTaiko.Tests
             finally { Forget(player, series); }
         }
 
+        // Every imported story has its pages, pictures and sounds, from the series' own (which
+        // StoryScriptTests checks are there).
         [Test]
-        public void EveryImportedStoryHasItsOwnPicturesAndAudio()
+        public void EveryImportedStoryHasPagesPicturesAndAudio()
         {
-            var packs = Stories.StoryIds().ToArray();
-            Assert.That(packs.Length, Is.EqualTo(54));
-            foreach (string id in packs)
+            var ids = Stories;
+            Assert.That(ids.Length, Is.EqualTo(54));
+            foreach (string id in ids)
             {
-                Assert.That(Stories.Problems(id), Is.Empty, id);
-                var script = StoryScript.Parse(File.ReadAllText(Path.Combine(Stories.Folder(id), "story.json")));
-                Assert.That(script.Presentation?.Pages, Is.Not.Empty, id);
-                Assert.That(script.Pictures(), Is.Not.Empty, id);
-                Assert.That(script.Presentation.Sounds, Is.Not.Empty, id);
+                var pack = StoryPack.Open(Enso, id);
+                try
+                {
+                    var script = pack.Script;
+                    Assert.That(script.Presentation?.Pages, Is.Not.Empty, id);
+                    Assert.That(script.Pictures(), Is.Not.Empty, id);
+                    Assert.That(script.Presentation.Sounds, Is.Not.Empty, id);
+                    Assert.That(script.Pictures().Select(pack.Picture), Is.All.Not.Null, id);
+                }
+                finally { pack.Unload(); }
             }
         }
 
-        // The stories this series opens and their order, as LocalStoryPacks worked them out before
-        // the series said them itself (recorded from that code): moving them must change nothing.
+        // The stories this series opens and their order, as the engine worked them out before the
+        // series said them itself (recorded from that code): moving them must change nothing.
         [Test]
         public void TheSeriesOpensItsStoriesAndOrdersThemAsItAlwaysHas()
         {
-            var ids = Stories.StoryIds().ToArray();
+            var ids = Stories;
             Assert.That(ids.Length, Is.EqualTo(54));
             var order = new Dictionary<string, int>
             {
@@ -555,7 +560,7 @@ namespace OurTaiko.Tests
         public void TheEngineAsksTheSeriesWhichStoriesAreOpenAndInWhatOrder()
         {
             var series = new LittleSeries();
-            var arrange = typeof(StoryPack).Assembly.GetType("OurTaiko.Story.LocalStoryPacks", true)
+            var arrange = typeof(StoryService)
                 .GetMethod("Arrange", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             StoryListing Listed(BattleProgress progress)
             {
@@ -575,6 +580,9 @@ namespace OurTaiko.Tests
                 var last = Listed(new BattleProgress(player, series));
                 Assert.That(last.Stories.Select(story => story.Id), Is.EqualTo(new[] { "dusk", "dawn" }));
                 Assert.That(last.Due, Is.EqualTo(new[] { "dawn" }), "What was seen is not due");
+                // It keeps the first series' resources, stories and all, and opens none of them.
+                Assert.That(StoryService.Catalog(series), Is.Not.Empty);
+                Assert.That(StoryService.List(new BattleProgress(player, series)).Stories, Is.Empty, "Another series' stories mean nothing here");
             }
             finally { Forget(player, series); }
         }

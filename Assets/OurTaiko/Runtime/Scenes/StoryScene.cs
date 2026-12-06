@@ -13,20 +13,21 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     // Story.Room, ストーリー's screen, reached from Entry's board. It opens on a black card that
-    // says where the mode comes from. Meanwhile the site is asked which stories there are and
-    // which are due (StoryService); the due ones are then played one after another, each from its
-    // own bundle, and each reported as watched when it ends. After that the screen is the list of
+    // says where the mode comes from. Meanwhile the stories the player has reached are listed, the
+    // unwatched ones due (StoryService); the due ones are then played one after another, each
+    // kept as watched in the player's progress when it ends. After that the screen is the list of
     // stories, from which one can be watched again.
     //
-    // The stories, like the battles, are the series'. With more than one series in the game the
-    // player picks one after the card (and can pick again from the list), and only then are its
-    // stories asked for; with one there is nothing to pick and the screen never shows the choice.
-    // Back from a battle of the series, the series is the one played.
+    // The stories, like the battles, are the series' and ship with it, among its resources
+    // (StoryPack). With more than one series in the game the player picks one after the card (and
+    // can pick again from the list), and only then are its stories listed; with one there is
+    // nothing to pick and the screen never shows the choice. Back from a battle of the series, the
+    // series is the one played.
     //
     // The mode is a port of the story part of YataiDON's Enso Battle
-    // (https://github.com/Yonokid/YataiDON, GPL-3.0): the server names the scenes that are due,
-    // the client plays them from files and reports the ones watched. Stories here are data played
-    // by C# (Runtime/Story); each is a folder of its own, shipped as an AssetBundle.
+    // (https://github.com/Yonokid/YataiDON, GPL-3.0): there the server names the scenes that are
+    // due and the client plays them from files; here the game works out what is due itself.
+    // Stories here are data played by C# (Runtime/Story).
     //
     // Don (Enter) goes on; ka (← →) moves in the list; Back skips a story (it stays unwatched) or
     // leaves the list (or the choice of series).
@@ -38,9 +39,9 @@ namespace OurTaiko
         public enum Phase { Credits, Series, Loading, Playing, List }
 
         public Phase Shown { get; private set; } = Phase.Credits;
-        // Why the stories could not be asked for or one could not be played; empty when all is well.
+        // Why a story could not be played; empty when all is well.
         public string Message { get; private set; } = "";
-        // The story being played, once its bundle is loaded.
+        // The story being played.
         public ChatPlayer Player { get; private set; }
         public bool HasLeft { get; private set; }
         public StoryListing Listing { get; private set; }
@@ -48,7 +49,7 @@ namespace OurTaiko
         public PlateUi.Control Focused => ui.Focused;
         // The texts on screen, for tests: the card's, the story's line, or the list's.
         public string AllText => Shown == Phase.Credits || Shown == Phase.Loading ? cardText.text
-            : Shown == Phase.Playing ? (Player != null ? Player.LineText : cardText.text) : ui.AllText;
+            : Shown == Phase.Playing ? Player.LineText : ui.AllText;
 
         // The card cannot be passed before it can be read, and passes by itself.
         public const double CreditsMinSeconds = 1, CreditsSeconds = 10, FadeSeconds = 0.25;
@@ -61,7 +62,6 @@ namespace OurTaiko
         TextMeshProUGUI cardText, hint;
         CancellationTokenSource cancel;
         Task<StoryListing> listing;
-        Task<StoryPack> loading;
         readonly Queue<StoryEntry> queue = new Queue<StoryEntry>();
         StoryEntry current;
         double shownAt;
@@ -110,7 +110,7 @@ namespace OurTaiko
             bool returning = continueBattle || switcher.FromScene == SceneSwitcher.RpgSelectScene;
             Show(returning ? Phase.Loading : Phase.Credits);
             // A series to pick first: its stories are asked for once it is picked.
-            if (returning || !ManySeries) listing = StoryService.List(cancel.Token);
+            if (returning || !ManySeries) listing = StoryService.ListAsync(cancel.Token);
         }
 
         static bool ManySeries => BattleSeriesCatalog.All.Count > 1;
@@ -127,7 +127,6 @@ namespace OurTaiko
             if (switcher != null) switcher.SceneChanging -= OnSceneChanging;
             cancel.Cancel(); cancel.Dispose();
             Player?.Destroy();
-            if (Player == null && loading?.Status == TaskStatus.RanToCompletion) loading.Result.Unload();
         }
 
         void OnSceneChanging(string scene) { if (bgm != null) bgm.StopAudio(); }
@@ -138,12 +137,12 @@ namespace OurTaiko
         {
             Shown = phase;
             shownAt = Now;
-            bool card = phase == Phase.Credits || phase == Phase.Loading || (phase == Phase.Playing && Player == null);
+            bool card = phase == Phase.Credits || phase == Phase.Loading;
             cover.enabled = card;
-            storyLayer.gameObject.SetActive(phase == Phase.Playing && Player != null);
+            storyLayer.gameObject.SetActive(phase == Phase.Playing);
             cardText.enabled = card;
             cardText.text = phase == Phase.Credits ? Credits() : card ? StoryText.Get("loading") : "";
-            bool demoChat = phase == Phase.Playing && Player != null && Player.Pack.Script.Presentation == null;
+            bool demoChat = phase == Phase.Playing && Player.Pack.Script.Presentation == null;
             hint.text = phase == Phase.Credits ? StoryText.Get("credits.hint") : demoChat ? StoryText.Get("chat.hint")
                 : phase == Phase.List ? StoryText.Get("hint") : phase == Phase.Series ? StoryText.Get("series.hint") : "";
             // Over the card and the story, under nothing.
@@ -175,12 +174,8 @@ namespace OurTaiko
                     if (listing?.IsCompleted == true) TakeListing();
                     break;
                 case Phase.Playing:
-                    if (Player == null) { if (loading.IsCompleted) TakeStory(); }
-                    else
-                    {
-                        Player.Tick(Time.unscaledDeltaTime);
-                        if (Player.IsDone) FinishStory(watched: true);
-                    }
+                    Player.Tick(Time.unscaledDeltaTime);
+                    if (Player.IsDone) FinishStory(watched: true);
                     break;
             }
             if (dirty) { if (Shown == Phase.Series) BuildSeries(); else BuildList(); }
@@ -200,22 +195,18 @@ namespace OurTaiko
 
         void TakeListing()
         {
+            // The series' own stories are listed whatever the site answered (BattleSaves.Sync gives
+            // up on a site it cannot reach); should the sync fail otherwise, from this device's progress.
             var response = listing;
             listing = null;
-            if (response.Status == TaskStatus.RanToCompletion)
-            {
-                Listing = response.Result;
-                foreach (string id in Listing.Due)
-                {
-                    var entry = Listing.Stories.FirstOrDefault(s => s.Id == id);
-                    if (entry != null && entry.HasBundle) queue.Enqueue(entry);
-                }
-            }
+            if (response.Status == TaskStatus.RanToCompletion) Listing = response.Result;
             else
             {
-                Listing = new StoryListing();
-                Message = Describe(response.Exception);
+                Log.Warn("Story", "The progress could not be brought from the site: " + response.Exception?.GetBaseException().Message);
+                Listing = StoryService.List(new BattleProgress(PlayerKey, Series));
             }
+            foreach (string id in Listing.Due)
+                queue.Enqueue(Listing.Stories.First(s => s.Id == id));
             PlayNext();
         }
 
@@ -246,26 +237,19 @@ namespace OurTaiko
 
         void Begin(StoryEntry entry)
         {
-            current = entry;
             Message = "";
-            loading = StoryService.Load(entry, cancel.Token);
-            Show(Phase.Playing);
-            if (loading.IsCompleted) TakeStory();
-        }
-
-        void TakeStory()
-        {
-            if (loading.Status != TaskStatus.RanToCompletion)
+            StoryPack pack;
+            try { pack = StoryPack.Open(Series, entry.Id); }
+            catch (FormatException error)
             {
                 // A story that cannot be played is not watched: it is due again next time.
-                Message = Describe(loading.Exception);
+                Log.Warn("Story", error.Message);
+                Message = StoryText.Get("unreadable");
                 queue.Clear(); current = null;
                 Show(Phase.List);
                 return;
             }
-            var pack = loading.Result;
-            loading = null;
-            storyLayer.gameObject.SetActive(true);
+            current = entry;
             Player = new ChatPlayer(storyLayer, pack, L10n.Language, art.bubble, Series);
             Show(Phase.Playing);
         }
@@ -277,27 +261,13 @@ namespace OurTaiko
             Player = null; current = null;
             if (watched && entry != null)
             {
+                // Kept in the player's progress; it goes to the site with the rest of it on leaving.
                 entry.Seen = true;
                 Listing?.Due.Remove(entry.Id);
-                if (entry.LocalBundle.Length > 0) LocalStoryPacks.MarkSeen(entry.Id);
-                else _ = TellWatchedAsync(entry.Id);
+                new BattleProgress(PlayerKey, Series).MarkSeen(entry.Id);
             }
             else queue.Clear();
             PlayNext();
-        }
-
-        // Said once and not waited for: a story the site did not hear of is simply due again.
-        async Task TellWatchedAsync(string id)
-        {
-            try { await StoryService.MarkSeen(new[] { id }, cancel.Token); }
-            catch (Exception error) { Log.Debug("Story", "could not report " + id + ": " + error.Message); }
-        }
-
-        static string Describe(Exception error)
-        {
-            while (error is AggregateException aggregate && aggregate.InnerException != null) error = aggregate.InnerException;
-            string code = error is StoryException story ? story.Code : "UNKNOWN";
-            return L10n.Has(StoryText.Table, "error." + code) ? StoryText.Get("error." + code) : StoryText.Format("error.unknown", code);
         }
 
         // ---------------------------------------------------------------- the list
@@ -318,10 +288,9 @@ namespace OurTaiko
             {
                 var entry = visibleStories[i];
                 var plate = ui.Button("story:" + entry.Id, content, width, height, 960, top + i * step, entry.Seen ? PlateUi.Paper : PlateUi.Orange,
-                    () => Begin(entry), entry.HasBundle);
+                    () => Begin(entry));
                 ui.Label(plate, StoryScript.Pick(entry.Title, L10n.Language), 44, 50, height / 2 - 3, width - 360, true, -1);
-                string state = !entry.HasBundle ? StoryText.Get("unavailable") : entry.Seen ? StoryText.Get("seen") : StoryText.Get("new");
-                ui.Label(plate, state, 32, width - 50, height / 2 - 3, 260, true, 1);
+                ui.Label(plate, StoryText.Get(entry.Seen ? "seen" : "new"), 32, width - 50, height / 2 - 3, 260, true, 1);
             }
             if (page > 0) ui.TextButton("previous", content, 140, 90, 270, 550, PlateUi.Slate, "‹", 48, () => ChangePage(-1));
             if ((page + 1) * PageSize < stories.Count)
@@ -333,7 +302,7 @@ namespace OurTaiko
                 ui.TextButton("series", content, 360, 90, battle ? 1040 : 760, 950, PlateUi.Teal, StoryText.Get("series.change"), 36, ShowSeries);
             float back = many ? (battle ? 1420 : 1160) : battle ? 1230 : 960;
             ui.TextButton("back", content, 360, 90, back, 950, PlateUi.Slate, StoryText.Get("back"), 36, Leave);
-            ui.Settle("list:" + page, visibleStories.Where(s => s.HasBundle).Select(s => "story:" + s.Id).FirstOrDefault() ?? (battle ? "battle" : "back"));
+            ui.Settle("list:" + page, visibleStories.Select(s => "story:" + s.Id).FirstOrDefault() ?? (battle ? "battle" : "back"));
         }
 
         void ChangePage(int delta)
@@ -395,13 +364,13 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // The player's series from now on, here and in its battles; its stories are asked for.
+        // The player's series from now on, here and in its battles; its stories are listed.
         void ChooseSeries(BattleSeries series)
         {
             BattleSeriesCatalog.Choose(PlayerKey, series);
             Listing = null; Message = ""; page = 0;
             queue.Clear();
-            listing = StoryService.List(cancel.Token);
+            listing = StoryService.ListAsync(cancel.Token);
             Show(Phase.Loading);
             if (listing.IsCompleted) TakeListing();
         }
@@ -413,7 +382,7 @@ namespace OurTaiko
             if (HasLeft || switcher.IsInputBlocked) return;
             if (Shown == Phase.Playing)
             {
-                if (Player?.Pack.Script.Presentation == null) return;
+                if (Player.Pack.Script.Presentation == null) return;
                 Player.Move(delta);
                 if (Player.IsDone) FinishStory(watched: true);
                 return;
@@ -433,7 +402,6 @@ namespace OurTaiko
                     LeaveCredits();
                     return;
                 case Phase.Playing:
-                    if (Player == null) return;
                     Play(art.don);
                     Player.Advance();
                     if (Player.IsDone) FinishStory(watched: true);
@@ -462,7 +430,7 @@ namespace OurTaiko
             if (HasLeft || switcher.IsInputBlocked) return;
             Play(art.ka);
             // A story left before its end is not watched; the rest of the queue waits too.
-            if (Shown == Phase.Playing && Player != null) { FinishStory(watched: false); return; }
+            if (Shown == Phase.Playing) { FinishStory(watched: false); return; }
             Leave();
         }
 
@@ -486,6 +454,5 @@ namespace OurTaiko
     {
         public const string Table = "Story";
         public static string Get(string key) => L10n.Get(Table, key);
-        public static string Format(string key, params object[] args) => L10n.Format(Table, key, args);
     }
 }

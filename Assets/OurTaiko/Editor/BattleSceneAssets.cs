@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 using UnityEditor.SceneManagement;
@@ -82,7 +83,8 @@ namespace OurTaiko.Editor
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/", StringComparison.Ordinal)) return;
+            if (!assetPath.StartsWith("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/", StringComparison.Ordinal)
+                || StoryPictureImport.IsStoryPicture(assetPath)) return;
             var texture = (TextureImporter)assetImporter;
             texture.mipmapEnabled = false;
             texture.npotScale = TextureImporterNPOTScale.None;
@@ -90,6 +92,31 @@ namespace OurTaiko.Editor
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
             texture.maxTextureSize = 8192;
+        }
+    }
+
+    // A series' story pictures (<its ResourceRoot>story/art, StoryPack) are sprites as the story
+    // players draw them: one sprite per file, no mip maps, the file's own pixels. The rule knows no
+    // series: it takes the folder wherever a series keeps its resources.
+    public sealed class StoryPictureImport : AssetPostprocessor
+    {
+        public static bool IsStoryPicture(string assetPath)
+            => Regex.IsMatch(assetPath.Replace('\\', '/'), @"/Resources/(?:[^/]+/)*story/art/[^/]+\z");
+
+        void OnPreprocessTexture()
+        {
+            if (!IsStoryPicture(assetPath)) return;
+            var importer = (TextureImporter)assetImporter;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.maxTextureSize = 4096;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.spriteBorder = Vector4.zero;
         }
     }
 }

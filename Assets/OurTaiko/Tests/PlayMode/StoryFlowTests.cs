@@ -1,10 +1,7 @@
-using System.IO;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using OurTaiko.Battle;
@@ -19,34 +16,26 @@ using Object = UnityEngine.Object;
 namespace OurTaiko.Tests
 {
     // ストーリー from Entry's board: the card that says where the mode comes from, the stories that
-    // are due played from their packs, and the list. The site is the fixture; a story's bundle is
-    // stood in for by an in-memory fixture pack.
+    // are due played from the series' own resources, and the list. Most of it is played by a guest
+    // with no site at all, in Pocket's stories (three talks the tests carry) or the game's own
+    // series; a signed-in player's progress comes from the fixture site.
     public sealed class StoryFlowTests
     {
-        const string Script = @"{ ""id"": ""first"", ""kind"": ""chat"", ""title"": { ""en"": ""First"", ""ja"": ""はじめ"" },
-            ""backdrop"": ""sky"", ""lines"": [
-              { ""left"": ""a"", ""right"": ""b"", ""speaker"": ""left"", ""text"": { ""en"": ""One."", ""ja"": ""いち。"", ""zh"": ""一。"" } },
-              { ""right"": """", ""speaker"": ""left"", ""text"": { ""en"": ""Two, and a\nsecond row."", ""ja"": ""に。"", ""zh"": ""二。"" } },
-              { ""left"": ""c"", ""speaker"": ""right"", ""text"": { ""en"": ""Three."", ""ja"": ""さん。"", ""zh"": ""三。"" } } ] }";
-
         OnlineFixture fixture;
         GameSettings saved;
         Keyboard keyboard;
         InputSettings.BackgroundBehavior originalBackground;
         InputSettings.EditorInputBehaviorInPlayMode originalEditorBehavior;
-        readonly List<string> watched = new List<string>(), loaded = new List<string>();
-        // The series current when the stories were asked for, each time they were.
-        readonly List<string> listedFor = new List<string>();
-        // A second series, while a test has it registered, and what it changed to put back.
+        // The series in the game before the test, and the progress it changed.
+        List<BattleSeries> seriesBefore;
+        readonly List<KeptProgress> kept = new List<KeptProgress>();
         BattleSeries pocket;
-        string choiceKey, choiceBefore, pocketPrefix;
-        readonly List<Object> made = new List<Object>();
+        string choiceKey, choiceBefore;
 
         [SetUp]
         public void SetUp()
         {
-            fixture = new OnlineFixture { SiteSources = new[] { "fanmade", "official" } };
-            watched.Clear(); loaded.Clear(); listedFor.Clear();
+            seriesBefore = BattleSeriesCatalog.All.ToList();
             saved = SettingManager.EnsureInstance().Settings.Clone();
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             var input = InputSystem.settings;
@@ -61,16 +50,17 @@ namespace OurTaiko.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            StoryService.Reset();
             if (pocket != null) BattleSeriesCatalog.Unregister(pocket);
             pocket = null;
-            if (pocketPrefix != null) PlayerPrefs.DeleteKey(pocketPrefix + "bond");
+            foreach (var series in seriesBefore) BattleSeriesCatalog.Register(series);
+            foreach (var progress in kept) progress.Restore();
+            kept.Clear();
             if (choiceKey != null)
             {
                 if (choiceBefore != null) PlayerPrefs.SetString(choiceKey, choiceBefore);
                 else PlayerPrefs.DeleteKey(choiceKey);
             }
-            choiceKey = choiceBefore = pocketPrefix = null;
+            choiceKey = choiceBefore = null;
             PlayerPrefs.Save();
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             var previous = SceneManager.GetActiveScene();
@@ -79,9 +69,8 @@ namespace OurTaiko.Tests
                 SceneManager.SetActiveScene(SceneManager.CreateScene("StoryTearDown"));
                 yield return SceneManager.UnloadSceneAsync(previous);
             }
-            foreach (var thing in made) if (thing != null) Object.Destroy(thing);
-            made.Clear();
-            fixture.Dispose();
+            fixture?.Dispose();
+            fixture = null;
             TestData.UseServers();
             SceneSwitcher.EnsureInstance().SetSeats(Side.P1);
             if (saved != null) SettingManager.EnsureInstance().UseUnsaved(saved);
@@ -90,54 +79,44 @@ namespace OurTaiko.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
         }
 
-        // The fixture as the site, and (unless a guest) 1P signed in.
-        IEnumerator Connect(bool signIn = true)
+        // No site at all, and nobody signed in.
+        static IEnumerator Offline()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
-            StoryService.List = StoryService.ListRemoteAsync;
+            TestData.UseServers();
+        }
+
+        // The fixture as the site, keeping battle saves, and 1P signed in.
+        IEnumerator SignIn()
+        {
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
+            fixture = new OnlineFixture { SiteSources = new[] { "fanmade", "official" }, BattleSavesOn = true };
             TestData.UseServers();
             var online = OnlineManager.Instance;
             online.UseUnsavedSite(TestData.OnlineCache, fixture.BaseUrl,
                 ("Fanmade", "https://fanmade.example", "fanmade"), ("Database", "https://database.example", "official"));
             online.UseAccounts(new AccountStore(null, "test"), new AccountCenter(fixture.BaseUrl));
             online.UseProfiles(new ProfileCenter(fixture.BaseUrl));
-            if (signIn) yield return TestData.Connect("don");
+            yield return TestData.Connect("don");
         }
 
-        Sprite Picture(string name, Color color)
+        // 1P's progress in `series`, fresh for the test and put back after it.
+        KeptProgress Keep(BattleSeries series)
         {
-            var texture = new Texture2D(8, 8);
-            texture.SetPixels(Enumerable.Repeat(color, 64).ToArray());
-            texture.Apply();
-            var sprite = Sprite.Create(texture, new Rect(0, 0, 8, 8), new Vector2(0.5f, 0.5f));
-            sprite.name = name;
-            made.Add(texture); made.Add(sprite);
-            return sprite;
+            var progress = new KeptProgress(series, BattleProgress.KeyFor(Side.P1));
+            kept.Add(progress);
+            return progress;
         }
 
-        StoryPack Pack(string id) => new StoryPack(StoryScript.Parse(Script.Replace("\"first\"", "\"" + id + "\"")),
-            new[] { Picture("sky", new Color(0.2f, 0.2f, 0.5f)), Picture("a", Color.red), Picture("b", Color.yellow), Picture("c", Color.green) });
-
-        static StoryEntry Entry(string id, bool seen, bool bundle = true) => new StoryEntry
+        // Pocket is the only series in the game.
+        KeptProgress PocketAlone()
         {
-            Id = id, Seen = seen, Title = new Dictionary<string, string> { ["en"] = "Story " + id, ["ja"] = "おはなし " + id },
-            BundleUrl = bundle ? "https://site.example/bundles/" + id : "", BundleHash = bundle ? new string('a', 32) : "", BundleSize = bundle ? 10 : 0,
-        };
-
-        // The site says these stories exist; packs are made here; what is reported is kept.
-        void Serve(params StoryEntry[] stories)
-        {
-            StoryService.List = _ =>
-            {
-                listedFor.Add(BattleSeriesCatalog.Current.Id);
-                return Task.FromResult(new StoryListing
-                {
-                    Stories = stories.ToList(), Due = stories.Where(s => !s.Seen && s.HasBundle).Select(s => s.Id).ToList(),
-                });
-            };
-            StoryService.Load = (entry, _) => { loaded.Add(entry.Id); return Task.FromResult(Pack(entry.Id)); };
-            StoryService.MarkSeen = (ids, _) => { watched.AddRange(ids); return Task.CompletedTask; };
+            foreach (var series in seriesBefore) BattleSeriesCatalog.Unregister(series);
+            pocket = new PocketSeries();
+            BattleSeriesCatalog.Register(pocket);
+            return Keep(pocket);
         }
 
         static IEnumerator WaitForScene(string scene, float seconds = 30)
@@ -182,8 +161,9 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator TheModeOpensOnItsSourceThenPlaysWhatIsDue()
         {
-            yield return Connect();
-            Serve(Entry("seen_before", seen: true), Entry("first", seen: false), Entry("second", seen: false), Entry("elsewhere", seen: false, bundle: false));
+            yield return Offline();
+            var progress = PocketAlone();
+            progress.Progress.MarkSeen("seen_before");
             yield return OpenStoryScreen(capture: true);
             var screen = Screen;
 
@@ -198,10 +178,12 @@ namespace OurTaiko.Tests
             TestCapture.Capture("StoryCreditsTablet.png", 2048, 1536, TestCapture.StageIsCentred(screen.stage));
             yield return PassCredits(screen);
 
-            // The first story due, not the one already watched.
+            // The first story due, not the one already watched, with the pictures the series keeps
+            // once for all its stories.
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
-            Assert.That(loaded, Is.EqualTo(new[] { "first" }));
             var player = screen.Player;
+            Assert.That(player.Pack.Script.Id, Is.EqualTo("first"));
+            Assert.That(new[] { "sky", "a", "b", "c" }.Select(name => player.Pack.Picture(name)), Is.All.Not.Null);
             Assert.That(player.Line, Is.EqualTo(0));
             Assert.That(player.LineText, Is.EqualTo("One."));
             Assert.That((player.Left, player.Right, player.Speaker), Is.EqualTo(("a", "b", "left")));
@@ -218,22 +200,22 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => player.LineComplete, seconds: 5);
             screen.Confirm();
             Assert.That((player.Left, player.Right, player.Speaker), Is.EqualTo(("c", "", "right")));
-            Assert.That(watched, Is.Empty, "Not watched until its end.");
+            Assert.That(progress.Progress.HasSeen("first"), Is.False, "Not watched until its end.");
             screen.Confirm(); screen.Confirm();
 
-            // Its end is reported, and the next due story follows at once.
-            Assert.That(watched, Is.EqualTo(new[] { "first" }));
+            // Its end is kept in the player's progress, and the next due story follows at once.
+            Assert.That(progress.Progress.HasSeen("first"), Is.True);
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
-            Assert.That(loaded, Is.EqualTo(new[] { "first", "second" }));
             Assert.That(screen.Player, Is.Not.SameAs(player));
+            Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo("second"));
+            Assert.That(player.Pack.Picture("sky"), Is.Null, "The story that ended let go of its pictures");
             for (int i = 0; i < 6 && screen.Shown == StoryScene.Phase.Playing; i++) screen.Confirm();
-            Assert.That(watched, Is.EqualTo(new[] { "first", "second" }));
+            Assert.That(progress.Progress.HasSeen("second"), Is.True);
 
-            // Then the list: every story, the watched ones marked, the one without a bundle not
-            // offered. The story with no bundle was never loaded.
+            // Then the list: every story, the watched ones marked.
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
             yield return null;
-            Assert.That(screen.AllText, Does.Contain("Story first").And.Contain("Story elsewhere").And.Contain(StoryText.Get("unavailable")));
+            Assert.That(screen.AllText, Does.Contain("Story first").And.Contain("Story seen_before").And.Contain(StoryText.Get("seen")));
             Assert.That(screen.AllText, Does.Not.Contain(StoryText.Get("new")));
             Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "story:seen_before", "story:first", "story:second", "battle", "back" }));
             Assert.That(screen.Focused.Key, Is.EqualTo("story:seen_before"));
@@ -243,7 +225,7 @@ namespace OurTaiko.Tests
             screen.Move(1);
             screen.Confirm();
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
-            Assert.That(loaded.Last(), Is.EqualTo("first"));
+            Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo("first"));
             // Back leaves the story for the list, and from the list the mode for Entry.
             screen.Back();
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
@@ -254,113 +236,92 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator AStoryLeftBeforeItsEndStaysDue()
         {
-            yield return Connect();
-            Serve(Entry("first", seen: false), Entry("second", seen: false));
+            yield return Offline();
+            var progress = PocketAlone();
             yield return OpenStoryScreen();
             var screen = Screen;
             yield return PassCredits(screen);
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
+            Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo("seen_before"));
             screen.Confirm(); screen.Confirm();
             screen.Back();
-            // Neither it nor the one waiting behind it is watched; both are still new in the list.
+            // Neither it nor the ones waiting behind it is watched; all are still new in the list.
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
-            Assert.That(watched, Is.Empty);
-            Assert.That(loaded, Is.EqualTo(new[] { "first" }));
+            Assert.That(PocketSeries.Stories.Where(progress.Progress.HasSeen), Is.Empty);
             yield return null;
             Assert.That(screen.AllText, Does.Contain(StoryText.Get("new")).And.Not.Contain(StoryText.Get("seen")));
         }
 
-        // The game's own requests: the leading player's session and the platform go to the site,
-        // its answer becomes the list, and a watched story is told to it.
+        // A guest with no site has the game's own series' stories: those it has reached, played
+        // from the series' resources. With one series there is nothing to choose: its stories are
+        // listed behind the card, and the list has no way to another series.
         [UnityTest]
-        public IEnumerator TheSiteIsAskedAndTold()
-        {
-            var asked = new List<string>();
-            fixture.CustomRequest = context =>
-            {
-                string path = context.Request.Url.AbsolutePath;
-                if (!path.StartsWith("/api/v1/game/story")) return false;
-                string body = new StreamReader(context.Request.InputStream, Encoding.UTF8).ReadToEnd();
-                lock (asked) asked.Add(context.Request.HttpMethod + " " + context.Request.Url.PathAndQuery + " " + body
-                    + ((context.Request.Headers["Authorization"] ?? "").StartsWith("Bearer ") ? " signed" : " anonymous"));
-                string answer = context.Request.HttpMethod == "GET"
-                    ? @"{""stories"":[{""id"":""first"",""title"":{""en"":""From the site""},""seen"":false,
-                        ""bundle"":{""url"":""/api/v1/game/story/bundles/first/osx/0123456789abcdef0123456789abcdef"",""hash"":""0123456789abcdef0123456789abcdef"",""size"":42}}],""due"":[""first""]}"
-                    : @"{""seen"":[""first""]}";
-                byte[] bytes = Encoding.UTF8.GetBytes(answer);
-                context.Response.ContentType = "application/json";
-                context.Response.ContentLength64 = bytes.Length;
-                context.Response.OutputStream.Write(bytes, 0, bytes.Length);
-                context.Response.Close();
-                return true;
-            };
-            yield return Connect();
-            StoryEntry given = null;
-            StoryService.Load = (entry, _) => { given = entry; return Task.FromResult(Pack(entry.Id)); };
-            yield return OpenStoryScreen();
-            var screen = Screen;
-            yield return PassCredits(screen);
-            Assert.That(screen.Message, Is.Empty);
-            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
-            Assert.That(given.BundleUrl, Is.EqualTo(fixture.BaseUrl + "/api/v1/game/story/bundles/first/osx/0123456789abcdef0123456789abcdef"));
-            Assert.That((given.BundleHash, given.BundleSize), Is.EqualTo(("0123456789abcdef0123456789abcdef", 42L)));
-            for (int i = 0; i < 8 && screen.Shown == StoryScene.Phase.Playing; i++) screen.Confirm();
-            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
-            yield return Waits.Until(() => { lock (asked) return asked.Count >= 2; }, seconds: 10);
-            lock (asked)
-            {
-                Assert.That(asked[0], Is.EqualTo("GET /api/v1/game/story?platform=" + StoryService.Platform + "  signed"));
-                Assert.That(asked[1], Is.EqualTo("POST /api/v1/game/story/seen {\"ids\":[\"first\"]} signed"));
-            }
-            yield return null;
-            Assert.That(screen.AllText, Does.Contain("From the site").And.Contain(StoryText.Get("seen")));
-        }
-
-        [UnityTest]
-        public IEnumerator AGuestIsToldToSignIn()
-        {
-            yield return Connect(signIn: false);
-            yield return OpenStoryScreen();
-            var screen = Screen;
-            yield return PassCredits(screen);
-            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
-            Assert.That(screen.Message, Is.EqualTo(StoryText.Get("error.SIGN_IN_REQUIRED")));
-            yield return null;
-            Assert.That(screen.AllText, Does.Contain(screen.Message));
-            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "battle", "back" }));
-            screen.Press("back");
-            yield return WaitForScene(SceneSwitcher.EntryScene);
-        }
-
-
-        // With one series there is nothing to choose: its stories are asked for behind the card,
-        // and the list has no way to another series.
-        [UnityTest]
-        public IEnumerator OneSeriesIsNeverChosen()
+        public IEnumerator AGuestOfflineHasTheSeriesStoriesAndOneSeriesIsNeverChosen()
         {
             Assert.That(BattleSeriesCatalog.All, Has.Count.EqualTo(1));
-            yield return Connect();
-            Serve(Entry("first", seen: false));
+            yield return Offline();
+            var series = BattleSeriesCatalog.Current;
+            var progress = Keep(series);
+            var expected = StoryService.List(progress.Progress);
+            Assert.That(expected.Stories, Is.Not.Empty, "A fresh player has reached stories");
             yield return OpenStoryScreen();
             var screen = Screen;
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Credits));
-            Assert.That(listedFor, Has.Count.EqualTo(1), "Asked for while the card is up");
+            Assert.That(screen.Listing, Is.Null, "Not taken before the card is passed");
             yield return PassCredits(screen);
+            Assert.That(screen.Message, Is.Empty);
+            Assert.That(screen.Listing.Stories.Select(s => s.Id), Is.EqualTo(expected.Stories.Select(s => s.Id)));
+            Assert.That(screen.Listing.Due, Is.EqualTo(expected.Stories.Select(s => s.Id)), "Nothing watched yet: all due");
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
+            Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo(expected.Stories[0].Id));
+            Assert.That(screen.Player.Pack.Script.Pictures().Select(screen.Player.Pack.Picture), Is.All.Not.Null);
             screen.Back();
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
             yield return null;
-            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "story:first", "battle", "back" }));
-            Assert.That(screen.AllText, Does.Contain(BattleSeriesCatalog.Current.Name(L10n.Language)), "The way to its battles bears its name");
+            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(expected.Stories.Take(4).Select(s => "story:" + s.Id).Append("battle").Append("back")));
+            Assert.That(screen.AllText, Does.Contain(StoryScript.Pick(expected.Stories[0].Title, L10n.Language)));
+            Assert.That(screen.AllText, Does.Contain(series.Name(L10n.Language)), "The way to its battles bears its name");
         }
 
-        // With two, the player picks one after the card; only then are its stories asked for, and
-        // what they read is its own. The choice is kept for the next time and can be changed from
-        // the list.
+        // A signed-in player's progress on the site comes in before the list is made: what was
+        // watched on another device is not due here. What is watched here goes to the site with
+        // the rest of the progress on leaving.
         [UnityTest]
-        public IEnumerator WithTwoSeriesThePlayerChoosesOne()
+        public IEnumerator WhatWasWatchedOnAnotherDeviceIsNotDue()
         {
-            yield return Connect();
+            yield return SignIn();
+            PocketAlone();
+            string save = OnlineFixture.BattleSave("don", pocket.Id);
+            fixture.BattleSaves[save] = new JObject
+            {
+                ["revision"] = 3, ["state"] = new JObject
+                {
+                    ["stage"] = 1, ["bond"] = 1, ["exp"] = 0, ["bestPower"] = 0, ["bossHp"] = 0, ["stones"] = 0, ["moves"] = 1,
+                    ["orbs"] = 0, ["orbRewards"] = 0, ["beaten"] = 0, ["skills"] = new JArray(0, BattleMoves.None, BattleMoves.None),
+                    ["seenStories"] = new JArray("first", "seen_before"),
+                },
+            };
+            yield return OpenStoryScreen();
+            var screen = Screen;
+            yield return PassCredits(screen);
+            Assert.That(screen.Listing.Due, Is.EqualTo(new[] { "second" }));
+            Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo("second"));
+            for (int i = 0; i < 8 && screen.Shown == StoryScene.Phase.Playing; i++) screen.Confirm();
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
+            screen.Back();
+            yield return Waits.Until(() => fixture.BattleSaves[save]["state"]["seenStories"].Count() == 3, "The site never heard", seconds: 10);
+            Assert.That(fixture.BattleSaves[save]["state"]["seenStories"].Select(id => (string)id), Is.EquivalentTo(PocketSeries.Stories));
+            Assert.That(fixture.Requests.Where(r => r.Contains("/game/story")), Is.Empty, "No story service on the site is asked");
+            yield return WaitForScene(SceneSwitcher.EntryScene);
+        }
+
+        // With two, the player picks one after the card; only then are its stories listed, and they
+        // are its own: each series has its stories, and what was watched in one is its progress
+        // alone. The choice is kept for the next time and can be changed from the list.
+        [UnityTest]
+        public IEnumerator WithTwoSeriesThePlayerChoosesOneAndEachHasItsOwnStories()
+        {
+            yield return Offline();
             string player = BattleProgress.KeyFor(Side.P1);
             choiceKey = BattleSeriesCatalog.ChoiceKey(player);
             choiceBefore = PlayerPrefs.HasKey(choiceKey) ? PlayerPrefs.GetString(choiceKey) : null;
@@ -369,16 +330,19 @@ namespace OurTaiko.Tests
             pocket = new PocketSeries();
             BattleSeriesCatalog.Register(pocket);
             Assert.That(BattleSeriesCatalog.All, Is.EqualTo(new[] { first, pocket }));
-            pocketPrefix = BattleProgress.Prefix(pocket, player);
-            PlayerPrefs.SetInt(pocketPrefix + "bond", 3);
-            Serve(Entry("first", seen: false));
+            var firstProgress = Keep(first);
+            var pocketProgress = Keep(pocket);
+            pocketProgress.Set("bond", 3);
+            var firstStories = StoryService.List(firstProgress.Progress).Stories.Select(s => s.Id).ToList();
+            Assert.That(firstStories, Is.Not.Empty);
+            Assert.That(firstStories.Intersect(PocketSeries.Stories), Is.Empty, "Each series has stories of its own");
 
             yield return OpenStoryScreen();
             var screen = Screen;
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Credits));
             yield return PassCredits(screen);
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Series));
-            Assert.That(listedFor, Is.Empty, "Nothing is asked for before a series is chosen");
+            Assert.That(screen.Listing, Is.Null, "Nothing is listed before a series is chosen");
             yield return null;
             Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "series:" + first.Id, "series:pocket", "back" }));
             Assert.That(screen.Focused.Key, Is.EqualTo("series:" + first.Id), "None chosen yet: the first");
@@ -391,14 +355,18 @@ namespace OurTaiko.Tests
             screen.Confirm();
             yield return Waits.Until(() => screen.Shown != StoryScene.Phase.Loading, seconds: 5);
             Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(pocket));
-            Assert.That(listedFor, Is.EqualTo(new[] { "pocket" }), "Its stories are asked for once chosen");
+            Assert.That(screen.Listing.Stories.Select(s => s.Id), Is.EqualTo(PocketSeries.Stories), "Its own stories, once chosen");
             var progress = BattleProgress.For(Side.P1);
             Assert.That((progress.Series, progress.Bond), Is.EqualTo((pocket, 3)), "Its own progress");
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
+            Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo("seen_before"));
+            for (int i = 0; i < 6 && screen.Player.Pack.Script.Id == "seen_before"; i++) screen.Confirm();
+            Assert.That(pocketProgress.Progress.HasSeen("seen_before"), Is.True);
+            Assert.That(firstProgress.Progress.HasSeen("seen_before"), Is.False, "Watched in Pocket alone");
             screen.Back();
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
             yield return null;
-            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(new[] { "story:first", "battle", "series", "back" }));
+            Assert.That(screen.Controls.Select(c => c.Key), Is.EqualTo(PocketSeries.Stories.Select(id => "story:" + id).Concat(new[] { "battle", "series", "back" })));
             Assert.That(screen.AllText, Does.Contain(pocket.Name(L10n.Language)), "The way to the chosen series' battles");
 
             // From the list, back to the choice, on the series chosen.
@@ -420,7 +388,8 @@ namespace OurTaiko.Tests
             screen.Confirm();
             yield return Waits.Until(() => screen.Shown != StoryScene.Phase.Loading, seconds: 5);
             Assert.That(BattleSeriesCatalog.CurrentFor(player), Is.SameAs(first));
-            Assert.That(listedFor, Is.EqualTo(new[] { "pocket", first.Id }));
+            Assert.That(screen.Listing.Stories.Select(s => s.Id), Is.EqualTo(firstStories), "Its own stories, none of Pocket's");
+            Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo(firstStories[0]));
 
             // Back from its battles' song select the series is the one played: no choice again.
             screen.Back();
@@ -437,7 +406,7 @@ namespace OurTaiko.Tests
                 screen = Screen;
                 yield return Waits.Until(() => screen.Shown != StoryScene.Phase.Loading, seconds: 5);
                 Assert.That(screen.Shown, Is.Not.EqualTo(StoryScene.Phase.Series));
-                Assert.That(listedFor, Is.EqualTo(new[] { "pocket", first.Id, first.Id }));
+                Assert.That(screen.Listing.Stories.Select(s => s.Id), Is.EqualTo(firstStories));
             }
             finally { TestSongs.Uninstall(); }
         }

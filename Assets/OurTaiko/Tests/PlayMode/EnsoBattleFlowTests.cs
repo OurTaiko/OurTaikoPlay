@@ -1,5 +1,4 @@
 using System.Collections;
-using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OurTaiko.Story;
@@ -37,7 +36,9 @@ namespace OurTaiko.Tests
             song.music = null;
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
-            StoryService.List = _ => System.Threading.Tasks.Task.FromResult(new StoryListing());
+            // Every story watched: back from the result, the battles go on with none to play first.
+            var kept = new KeptProgress(OurTaiko.Battle.BattleSeriesCatalog.Current, OurTaiko.Battle.BattleProgress.KeyFor(Side.P1));
+            kept.WatchAllBut();
             TestSongs.Install();
             try
             {
@@ -167,7 +168,7 @@ namespace OurTaiko.Tests
             }
             finally
             {
-                StoryService.Reset();
+                kept.Restore();
                 TestSongs.Uninstall();
                 Object.Destroy(song.chart);
                 Object.Destroy(song);
@@ -176,27 +177,18 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator ImportedChatBundleRendersItsOwnRouteAndDialogue()
+        public IEnumerator ImportedChatRendersItsOwnRouteAndDialogue()
         {
-            const string bundlePath = "Build/StoryBundles/enso_battle/osx/story_chat_1_1";
-            if (!File.Exists(bundlePath)) Assert.Ignore("Build the macOS story bundles first.");
-            var bundle = AssetBundle.LoadFromFile(bundlePath);
-            Assert.That(bundle, Is.Not.Null);
-            var task = StoryService.FromBundleAsync(bundle);
-            yield return Waits.Until(() => task.IsCompleted, seconds: 15);
-            Assert.That(task.IsCompletedSuccessfully, Is.True, task.Exception?.ToString());
-            var pack = task.Result;
+            var series = OurTaiko.Battle.BattleSeriesCatalog.Current;
+            var pack = StoryPack.Open(series, "chat_1_1");
             Assert.That(pack.Picture("route_marker"), Is.Not.Null);
             Assert.That(pack.Sound("bgm"), Is.Not.Null);
-            StoryService.List = _ => System.Threading.Tasks.Task.FromResult(new StoryListing
-            {
-                Stories = { new StoryEntry { Id = "chat_1_1", BundleUrl = "fixture" } }, Due = { "chat_1_1" },
-            });
-            StoryService.Load = (_, _) => System.Threading.Tasks.Task.FromResult(pack);
-            StoryService.MarkSeen = (_, _) => System.Threading.Tasks.Task.CompletedTask;
+            pack.Unload();
             // Whatever the tests before left seated or selected does not come along.
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
+            TestData.UseServers();
+            var kept = StoryRevealFlowTests.OnlyDue("chat_1_1");
             try
             {
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.StoryRoomScene);
@@ -204,6 +196,7 @@ namespace OurTaiko.Tests
                 yield return new WaitForSecondsRealtime(1.3f);
                 screen.Confirm();
                 yield return Waits.Until(() => screen.Player?.LineComplete == true, seconds: 8);
+                Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo("chat_1_1"));
                 // The talk's own player: the route and the window on one layer, the right-hand cast clipped, Don and the bubble over it.
                 Assert.That(screen.Player.Root.Find("Reveal"), Is.Not.Null);
                 Assert.That(screen.Player.Root.Find("Cast Clip/Cast"), Is.Not.Null);
@@ -214,11 +207,7 @@ namespace OurTaiko.Tests
                 screen.Back();
                 Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
             }
-            finally
-            {
-                StoryService.Reset();
-                pack.Unload();
-            }
+            finally { kept.Restore(); }
         }
     }
 }

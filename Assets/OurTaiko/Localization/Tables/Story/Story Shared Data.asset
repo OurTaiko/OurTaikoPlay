@@ -63,40 +63,8 @@ MonoBehaviour:
     m_Key: seen
     m_Metadata:
       m_Items: []
-  - m_Id: 305127436
-    m_Key: unavailable
-    m_Metadata:
-      m_Items: []
   - m_Id: 305127437
     m_Key: back
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127438
-    m_Key: error.SIGN_IN_REQUIRED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127439
-    m_Key: error.AUTH_REQUIRED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127440
-    m_Key: error.PLATFORM_UNSUPPORTED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127441
-    m_Key: error.DOWNLOAD_FAILED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127442
-    m_Key: error.BUNDLE_INVALID
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127443
-    m_Key: error.UNAVAILABLE
-    m_Metadata:
-      m_Items: []
-  - m_Id: 305127444
-    m_Key: error.unknown
     m_Metadata:
       m_Items: []
   - m_Id: 7689709600890880
@@ -109,6 +77,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7689709605085185
     m_Key: series.change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7822336894951424
+    m_Key: unreadable
     m_Metadata:
       m_Items: []
   m_Metadata:
