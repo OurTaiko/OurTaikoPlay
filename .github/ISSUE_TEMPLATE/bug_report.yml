@@ -1,0 +1,79 @@
+name: 问题报告 / Bug report
+description: 游戏里有一处地方不对。一个 issue 只写一个问题。 / One problem per issue.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **一个 issue 只写一个问题。** 遇到几个问题就开几个 issue，即使它们发生在同一首歌、同一个画面或同一次游玩里。几个问题混在一起时无法分别跟踪、关闭和关联修复。
+        先搜索一下已有的 issue；同一个问题已经有人报告时，在那里补充信息即可。
+
+        **One problem per issue.** If you found several, open one issue for each, even if they happened in the same song, screen or session. Please search existing issues first.
+  - type: checkboxes
+    id: single-problem
+    attributes:
+      label: 确认 / Confirm
+      options:
+        - label: 这个 issue 只描述一个问题，其他问题我会另开 issue。 / This issue describes exactly one problem.
+          required: true
+        - label: 我搜索过已有的 issue，没有找到同一个问题。 / I searched existing issues and found no duplicate.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题 / Problem
+      description: 用一两句话说清这一个问题：哪里不对。 / In one or two sentences, what is wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 从启动游戏开始，一步步写出怎样能再次看到它。涉及谱面时写明曲名、难度，最好附上 .tja。 / Step by step from launch; name the song and difficulty, attach the .tja if possible.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望的结果 / Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际的结果 / Actual
+      description: 可以附截图、录屏或日志。 / Screenshots, recordings or logs are welcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台 / Platform
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - iOS
+        - Android
+        - 其他 / Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 游戏版本 / Game version
+      description: 设置或标题画面上显示的版本号，或 nightly 的日期。 / As shown in the game, or the nightly date.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 其他环境信息 / Other environment
+      description: 系统版本、设备型号、输入设备（键盘／太鼓控制器／触屏）、音频输出模式（BassSimple／WASAPI／ASIO）等，与这个问题相关的写上即可。 / OS version, device, input, audio output mode — whatever is relevant.
+    validations:
+      required: false

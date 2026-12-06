@@ -45,7 +45,7 @@ PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（�
 
 ## 4. 不触发构建的提交
 
-`Build` 工作流对只改文档和 AOCI 索引的推送不运行（`README*.md`、`AGENTS.md`、`CONTRIBUTING.md` 等 `*.md`、`aoci*.txt`、`.aoci/`、`.github/pull_request_template.md`、`.github/workflows/test.yml` 及它用的 `.github/unity-test/`）。只要推送里有一个其他文件，就照常构建发布。改这份列表时同步修改 `.github/workflows/build.yml` 的 `paths-ignore` 和 CONTRIBUTING.md。
+`Build` 工作流对只改文档和 AOCI 索引的推送不运行（`README*.md`、`AGENTS.md`、`CONTRIBUTING.md` 等 `*.md`、`aoci*.txt`、`.aoci/`、`.github/pull_request_template.md`、`.github/ISSUE_TEMPLATE/`、`.github/workflows/test.yml` 及它用的 `.github/unity-test/`）。只要推送里有一个其他文件，就照常构建发布。改这份列表时同步修改 `.github/workflows/build.yml` 的 `paths-ignore` 和 CONTRIBUTING.md。
 
 <!-- aoci:begin -->
 ## AOCI Repository Cognition
