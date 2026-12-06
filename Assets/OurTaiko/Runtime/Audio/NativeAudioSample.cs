@@ -11,6 +11,10 @@ namespace OurTaiko
 {
     // Port of TeamMajdata's BassHelper, BassSimpleAudioSample and BassAudioSample.
     // Owns the encoded file, never an AudioClip-derived PCM copy.
+    // A file may name the part that repeats when it is played looping, as music with a lead-in does:
+    // the Vorbis comments LOOPSTART and LOOPLENGTH, in samples (the convention of RPG Maker and
+    // others). Looping then plays the lead-in once and goes round [LOOPSTART, LOOPSTART + LOOPLENGTH)
+    // without a gap; a file without them goes round whole.
     public sealed class NativeAudioSample : IPreparedAudio
     {
         static readonly HashSet<NativeAudioSample> samples = new();
@@ -33,6 +37,11 @@ namespace OurTaiko
         public string Format { get; private set; }
         GCHandle data;
         int stream, decode, resampler;
+        // The repeating part in bytes of `stream` (LoopEnd 0: the whole file) and the sync that turns it.
+        long loopStart, loopEnd;
+        readonly int[] loopSyncs = new int[2];
+        public double LoopStart => disposed || loopEnd == 0 ? 0 : Bass.ChannelBytes2Seconds(stream, loopStart);
+        public double LoopEnd => disposed || loopEnd == 0 ? Length : Bass.ChannelBytes2Seconds(stream, loopEnd);
         readonly bool mixed;
         bool disposed => IsDisposed;
         readonly bool speedChange;
@@ -83,6 +92,7 @@ namespace OurTaiko
                     if (mixed) Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0);
                     else Check(Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0), "Disable stream buffering");
                     Length = Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetLength(stream));
+                    ReadLoop();
                     if (mixed)
                     {
                         int rate = (int)Bass.ChannelGetAttribute(engine.Mixer, ChannelAttribute.Frequency);
@@ -122,6 +132,54 @@ namespace OurTaiko
             }
             finally { Free(channel); }
         }
+        // LOOPSTART / LOOPLENGTH of the file, kept only where they name a part inside it.
+        void ReadLoop()
+        {
+            IntPtr tags = Bass.ChannelGetTags(decode, TagType.OGG);
+            if (tags == IntPtr.Zero) return;
+            long start = -1, length = -1;
+            foreach (string tag in Extensions.ExtractMultiStringUtf8(tags))
+            {
+                int split = tag.IndexOf('=');
+                if (split < 0 || !long.TryParse(tag.Substring(split + 1), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out long value)) continue;
+                string key = tag.Substring(0, split);
+                if (key.Equals("LOOPSTART", StringComparison.OrdinalIgnoreCase)) start = value;
+                else if (key.Equals("LOOPLENGTH", StringComparison.OrdinalIgnoreCase)) length = value;
+            }
+            if (start < 0 || length <= 0) return;
+            // One second is a whole number of frames, so this is exact.
+            long frame = Bass.ChannelSeconds2Bytes(stream, 1) / Bass.ChannelGetInfo(stream).Frequency;
+            long total = Bass.ChannelGetLength(stream);
+            if (frame <= 0 || start * frame >= total) return;
+            loopStart = start * frame;
+            loopEnd = Math.Min((start + length) * frame, total);
+        }
+        // Mixing reached the end of the repeating part: go on from its start, in the same block. A mixer's
+        // source is moved the same way (BASS_Mixer_ChannelSetPosition would reset it in the mixer).
+        [AOT.MonoPInvokeCallback(typeof(SyncProcedure))]
+        static void Repeat(int sync, int channel, int data, IntPtr user) => Bass.ChannelSetPosition(channel, user.ToInt64());
+        int Sync(SyncFlags type, long position)
+        {
+            type |= SyncFlags.Mixtime;
+            int sync = mixed ? BassMix.ChannelSetSync(stream, type, position, Repeat, new IntPtr(loopStart))
+                : Bass.ChannelSetSync(stream, type, position, Repeat, new IntPtr(loopStart));
+            Check(sync != 0, "Set loop point");
+            return sync;
+        }
+        // Whole-file looping is the channel's own. A named part is turned by a sync at its end, in
+        // place of the flag; one at the file's end brings a play started past the part back into it.
+        void SetLoop(bool loop)
+        {
+            foreach (int sync in loopSyncs)
+                if (sync != 0) { if (mixed) BassMix.ChannelRemoveSync(stream, sync); else Bass.ChannelRemoveSync(stream, sync); }
+            loopSyncs[0] = loopSyncs[1] = 0;
+            bool part = loop && loopEnd > 0;
+            Bass.ChannelFlags(stream, loop && !part ? BassFlags.Loop : BassFlags.Default, BassFlags.Loop);
+            if (!part) return;
+            if (loopEnd < Bass.ChannelGetLength(stream)) loopSyncs[0] = Sync(SyncFlags.Position, loopEnd);
+            loopSyncs[1] = Sync(SyncFlags.End, 0);
+        }
         public float OutputVolume => disposed ? 0 : (float)Bass.ChannelGetAttribute(stream, ChannelAttribute.Volume);
         public void SetVolume(float volume)
         {
@@ -131,7 +189,7 @@ namespace OurTaiko
         {
             if (disposed) throw new ObjectDisposedException(nameof(NativeAudioSample));
             SetVolume(volume);
-            Bass.ChannelFlags(stream, loop ? BassFlags.Loop : BassFlags.Default, BassFlags.Loop);
+            SetLoop(loop);
             if (speedChange) Bass.ChannelSetAttribute(stream, ChannelAttribute.Tempo, (speed - 1) * 100);
             if (mixed)
             {
