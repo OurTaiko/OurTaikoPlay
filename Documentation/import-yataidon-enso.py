@@ -381,6 +381,11 @@ class Importer:
         (root / "select/labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=2) + "\n")
         out = root / "sound"
         out.mkdir(parents=True, exist_ok=True)
+        # The bosses' interceptions are code in the skin; they are played into data (needs lua on the PATH).
+        baked = root / "intercept"
+        baked.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["lua", str(Path(__file__).resolve().parent / "bake-enso-intercepts.lua"),
+                        str(self.skin / "Scripts/game/enso_intercepts.lua"), str(baked)], check=True)
         battle = self.skin / "Sounds/game/enso_battle"
         result = self.skin / "Sounds/battle_result"
         sources = sorted(battle.glob("*.ogg"))

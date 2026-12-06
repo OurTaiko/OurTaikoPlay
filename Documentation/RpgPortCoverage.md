@@ -28,6 +28,14 @@
 | 伤害 | `attack × 20`，切入 1300 ms 后结算 | 已采用统一伤害和延迟 | 已对齐 |
 | 技能击杀数加算（`kill_skill_digits`） | 有 | 没有 | 未完成 |
 
+## Boss 拦截演出
+
+2026-12-05 对齐（`BattleIntercept.cs`）。六个 Boss（阶段 2、4、6、8、10、11）在自己的战斗里往轨道上扔东西，普通时段一套、GOGO 时段一套，按循环的时间表出现，换时段或曲终时淡出；魔王另有一张全程漂在轨道后的脸。
+
+原版的图样是皮肤里的 Lua 代码（`enso_intercepts.lua`）。这里不在游戏里跑 Lua，而是导入时用 `Documentation/bake-enso-intercepts.lua` 把每个图样逐帧（60 帧每秒）画进记录器，写成 `Resources/EnsoBattle/intercept/intercept_<阶段>.json`（格式写在脚本开头，需要本机有 `lua`）；游戏只照 `draw_intercept` 的调度播放。所以画面与原版 60 帧时逐帧相同，原版改了脚本重新导入即可。Boss 出场语音（`vo_*_begin`）一并加上。
+
+没做：Boss 被技能击退（`BOSS_KNOCK`）、被打倒的终结演出（`draw_finish`）、曲终的 Boss 笑声与全连语音。
+
 ## 音乐
 
 BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg` 加 `NAME.ogg`）。这里是一个文件加两条 Vorbis 注释 `LOOPSTART`、`LOOPLENGTH`（单位是采样），`NativeAudioSample` 循环播放时只在这一段里转；工具和写法见 `Tools/audio-loop/loop_points.py`。对战和剧情的音乐已写入；`bgm_boss` 原版也没有前奏，整首循环。
@@ -54,4 +62,4 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 
 Unity Editor PlayMode 选择以下测试组：EnsoBattleFlowTests、HitFaceFlowTests、NoteArcFlowTests。截图保存在 `TestResults/RpgCourseSelect.png`、`RpgSongBrowse.png`、`RpgDifficultySelect.png`、`RpgSupportLevels.png`、`RpgSpecialMoves.png`。最终回归 5/5 通过，结果见 `TestResults/Rpg-Visual-PlayMode.xml`。另有断言保证普通难度面板在 RPG 场景持续隐藏。它们验证核心流程和指定图层关系，不能替代所有语言、目录、Boss 和技能的覆盖验收。
 
-后续优先顺序：Boss 拦截演出（`enso_intercepts.lua`，贴图和音效已导入）与 Boss 战的击退、终结演出 → 完成剩余选曲差异及多状态视觉验收 → 服务端成长与 orb 奖励 → 全部剧情、Boss 和独立 bundle 生命周期验收。
+后续优先顺序：Boss 战的击退、终结演出 → 完成剩余选曲差异及多状态视觉验收 → 服务端成长与 orb 奖励 → 全部剧情、Boss 和独立 bundle 生命周期验收。

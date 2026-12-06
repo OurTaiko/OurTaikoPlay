@@ -69,6 +69,13 @@ namespace OurTaiko.Tests
         {
             const string player = "EnsoBattleTests.Unlock";
             string[] keys = { "stage", "bond", "exp", "power", "hp", "stones", "moves", "cleared", "hacchake", "skill.0", "skill.1", "skill.2" };
+            void Forget()
+            {
+                foreach (string key in keys) UnityEngine.PlayerPrefs.DeleteKey("EnsoBattle.v1." + player + "." + key);
+                UnityEngine.PlayerPrefs.Save();
+            }
+            // A run that was cut short leaves its progress behind.
+            Forget();
             try
             {
                 var progress = new BattleProgress(player);
@@ -92,10 +99,7 @@ namespace OurTaiko.Tests
                 Assert.That(progress.SkillAt(1), Is.EqualTo(1), "The new move can now be set");
                 Assert.That(new BattleProgress(player).Moves, Is.EqualTo(2), "Kept");
             }
-            finally
-            {
-                foreach (string key in keys) UnityEngine.PlayerPrefs.DeleteKey("EnsoBattle.v1." + player + "." + key);
-            }
+            finally { Forget(); }
         }
 
         [Test]

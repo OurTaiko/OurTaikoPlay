@@ -102,6 +102,7 @@ namespace OurTaiko
         internal override void Played(double time)
         {
             Round.Advance(time);
+            view.SetGogo((float)time, scene.Session.IsGogo(time));
             Draw();
         }
 

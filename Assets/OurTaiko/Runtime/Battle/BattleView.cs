@@ -20,11 +20,15 @@ namespace OurTaiko.Battle
             new[] { "poison_slime", "crystal_drop", "shadow_bird", "dark_robo_fish", "dark_beast", "red_golem" },
         };
         const string Root = "EnsoBattle/";
+        // The bosses that speak (enso_stages.lua), by stage.
+        static readonly Dictionary<int, string> BossVoices = new() { [6] = "scylla", [8] = "phoenix", [10] = "dragon", [11] = "maou" };
         readonly BattleRound round;
         readonly Art hud = new("hud"), stages = new("stage");
         readonly Layer back, field, front;
         readonly BattleHitEffects hits;
         readonly BattleCutin cutin;
+        // What the stage's boss throws across the lane; null outside a boss fight.
+        readonly BattleIntercept intercept;
         readonly Material additive;
         readonly PackAudio audio = new(key => Resources.Load<TextAsset>(Root + "sound/" + key));
         readonly System.Random random = new();
@@ -56,6 +60,11 @@ namespace OurTaiko.Battle
             front.Root.SetAsFirstSibling();
             hits = new BattleHitEffects(foreground, judge, additive, hud, random);
             cutin = new BattleCutin(field, hud, additive, audio);
+            if (round.IsBoss)
+            {
+                intercept = BattleIntercept.Load(round.Stage, hud, additive, audio);
+                if (BossVoices.TryGetValue(round.Stage, out string voice)) audio.Effect("vo_" + voice + "_begin");
+            }
             enemyNames = Enemies[Math.Min((round.Stage - 1) / 2, Enemies.Length - 1)];
             // Space out the opening line, then recycle positions in attack order.
             for (int depth = 0; depth < 2; depth++)
@@ -92,6 +101,8 @@ namespace OurTaiko.Battle
             if (critical) audio.Effect("se_critical");
             UpdateEnemies(now);
         }
+
+        public void SetGogo(float time, bool on) => intercept?.SetGogo(time * 1000.0, on);
 
         public void SpawnArc(NoteKind kind, bool balloon, double time, Vector2 shift) => hits.SpawnArc(kind, balloon, time, shift);
 
@@ -150,6 +161,7 @@ namespace OurTaiko.Battle
             field.End();
 
             front.Begin();
+            intercept?.Draw(front, time * 1000.0, time >= endAt);
             hits.DrawFront(front, time, judgeShift);
             if (round.IsBoss)
             {
@@ -327,6 +339,16 @@ namespace OurTaiko.Battle
                     images.Add(image);
                 }
                 return images[used++];
+            }
+
+            // PyTaikoGreen's spr: a cel drawn about (ax, ay) of its scaled size, turned `rot` degrees clockwise.
+            public void Sprite(Art art, string key, float x, float y, float sx, float sy, float rot, float fade, Material material,
+                float ax = .5f, float ay = .5f, int frame = 0)
+            {
+                if (fade <= 0) return;
+                var crop = art.Read(key, frame).Crop;
+                Put(art, key, x + crop.width * sx * (.5f - ax), y + crop.height * sy * (.5f - ay), scaleX: sx, scaleY: sy,
+                    opacity: Mathf.Clamp01(fade), frame: frame, angle: -rot, material: material);
             }
 
             public void Number(Art art, string key, int value, float right, float y, float step, float opacity = 1, float scale = 1)

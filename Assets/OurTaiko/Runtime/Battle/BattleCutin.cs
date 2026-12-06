@@ -61,11 +61,7 @@ namespace OurTaiko.Battle
         void Spr(string key, float x, float y, float s = 1, float sx = float.NaN, float sy = float.NaN, float rot = 0,
             float fade = 1, int frame = 0, bool add = false, float ax = .5f, float ay = .5f)
         {
-            if (fade <= 0) return;
-            float kx = float.IsNaN(sx) ? s : sx, ky = float.IsNaN(sy) ? s : sy;
-            var crop = art.Read(key, frame).Crop;
-            layer.Put(art, key, x + crop.width * kx * (.5f - ax), y + crop.height * ky * (.5f - ay), scaleX: kx, scaleY: ky,
-                opacity: Clamp01(fade), frame: frame, angle: -rot, material: add ? additive : null);
+            layer.Sprite(art, key, x, y, float.IsNaN(sx) ? s : sx, float.IsNaN(sy) ? s : sy, rot, fade, add ? additive : null, ax, ay, frame);
         }
 
         void Cue(int index, float f, float at, string sound)
