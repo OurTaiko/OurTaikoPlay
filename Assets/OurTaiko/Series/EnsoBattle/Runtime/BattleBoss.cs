@@ -9,7 +9,7 @@ namespace OurTaiko.Battle
     // by a special move and falls back, and once beaten shakes and bursts at the song's end. Ported
     // from PyTaikoGreen's enso_stages.lua (each boss's picture) and enso_battle.lua (draw_boss,
     // boss_knock, draw_boss_dead), GPL-3.0. Times are milliseconds, positions its 1280x720 pixels.
-    internal sealed class BattleBoss
+    internal sealed class BattleBoss : IBattleBoss
     {
         const float HurtMs = 117;
         // From the special's start: thrown out, hidden, falling back, landing, settling.
@@ -51,7 +51,7 @@ namespace OurTaiko.Battle
         readonly float popMs;
         readonly Death death;
         // The bosses that speak, by stage.
-        public static readonly Dictionary<int, string> Voices = new() { [6] = "scylla", [8] = "phoenix", [10] = "dragon", [11] = "maou" };
+        static readonly Dictionary<int, string> Voices = new() { [6] = "scylla", [8] = "phoenix", [10] = "dragon", [11] = "maou" };
         readonly string voice;
         double start = double.NaN, hit = double.NegativeInfinity;
         double? knock, dead;
@@ -59,7 +59,9 @@ namespace OurTaiko.Battle
 
         // A special is throwing the boss about: the strikes on it are not drawn meanwhile.
         public bool Knocked { get; private set; }
-        public string Voice => voice;
+        // The bosses that speak are the major ones, struck in sparks.
+        public bool Sparks => voice != null;
+        public string Laugh => voice == null ? null : "vo_" + voice + "_laugh";
 
         // speaks: the boss says its opening line (in a fight; not where it is only shown).
         public BattleBoss(BattlePainter painter, int stage, bool speaks = true)

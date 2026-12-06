@@ -11,6 +11,8 @@ namespace OurTaiko.Battle
         readonly BattleProgress progress;
         readonly BattleView.Art art = new("select");
         readonly BattleView.Layer layer;
+        // Draws the series' partner on `layer`; nothing here plays a sound.
+        readonly BattlePainter onLayer;
         readonly RectTransform touch;
         readonly int[] slots = new int[3];
         readonly bool second;
@@ -24,6 +26,7 @@ namespace OurTaiko.Battle
             progress = BattleProgress.For(seat);
             second = seat.Index() == 1;
             layer = new BattleView.Layer(viewport, "RPG Special Moves");
+            onLayer = new BattlePainter(layer, art, null, null);
             touch = SkinUi.Rect("Slot Input", layer.Root, 1280, 720);
             touch.TopLeft(0, 0);
             Hit(78, 48, () => Move(-1));
@@ -85,8 +88,7 @@ namespace OurTaiko.Battle
             float y = (second ? -8 : 0) + Mathf.Lerp(648, 0, (time - .05f) / .32f);
             layer.Begin();
             float partner = x + (second ? 308.5f : 93.5f);
-            layer.Put(art, "partner_body", partner, y + 227, mirror: second);
-            layer.Put(art, "partner_front", partner, y + 227, mirror: second);
+            progress.Series.Partner.DrawOnSelect(onLayer, partner, y + 227, null, second);
             layer.Put(art, "skill_panel_top", x + 213, y + 281);
             layer.Put(art, "skill_panel_body", x + 213, y + 544, scaleY: 57.75f);
             layer.Put(art, "skill_title", x + 212, y + 330);

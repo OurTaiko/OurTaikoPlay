@@ -7,9 +7,11 @@ namespace OurTaiko.Battle
     // A special move's cut-in: the band, the partner's portrait and the move's own effects and
     // sounds. Ported from PyTaikoGreen's enso_battle.lua (draw_cutin, draw_slash) and
     // enso_skills.lua, GPL-3.0: positions are its 1280x720 pixels, `f` its 60 fps frame count.
-    internal sealed class BattleCutin
+    internal sealed class BattleCutin : IBattleCutin
     {
         public const float Length = 2420, In = 450, SlashAt = 1167, Out = 2117;
+        // The sword strikes as the special lands.
+        public float LandsAt => SlashAt;
         const float Frame = FrameMs;
         readonly BattlePainter painter;
         int move = -1;

@@ -28,18 +28,20 @@ namespace OurTaiko.Battle
     }
 
     // Draws the scripts' `spr` calls on a layer, and plays a sound once the first time it is due.
-    internal sealed class BattlePainter
+    // Public as what a series' figures (IBattleBoss, IBattleCutin, IBattlePartner) draw with.
+    public sealed class BattlePainter
     {
         readonly Layer layer;
         readonly Art art;
         readonly Material additive;
-        public Layer Layer => layer;
+        internal Layer Layer => layer;
+        internal Art Art => art;
         public Material Additive => additive;
         // Everything drawn is moved by this and faded by Alpha (a boss rig shown away from its own spot).
         public float Dx, Dy, Alpha = 1;
         readonly PackAudio audio;
 
-        public BattlePainter(Layer layer, Art art, Material additive, PackAudio audio)
+        internal BattlePainter(Layer layer, Art art, Material additive, PackAudio audio)
         {
             this.layer = layer;
             this.art = art;

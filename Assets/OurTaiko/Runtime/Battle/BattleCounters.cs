@@ -75,11 +75,11 @@ namespace OurTaiko.Battle
                 });
         }
 
-        // A special fired at `ms` leaves a chest when it lands: a white one holds ふしぎ玉.
-        public void DropChest(double ms, bool orbs = false)
+        // A special leaves a chest where it lands, at `lands`: a white one holds ふしぎ玉.
+        public void DropChest(double lands, bool orbs = false)
         {
-            chests.Add((ms + BattleCutin.SlashAt, 620 + Random() * 120, orbs));
-            chestBumps.Add((ms + BattleCutin.SlashAt + ChestCountDelay, orbs));
+            chests.Add((lands, 620 + Random() * 120, orbs));
+            chestBumps.Add((lands + ChestCountDelay, orbs));
         }
 
         // Marks the digits that differ between two numbers (counted from the right) to pop.

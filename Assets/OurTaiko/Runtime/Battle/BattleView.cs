@@ -15,10 +15,12 @@ namespace OurTaiko.Battle
         readonly Art hud = new("hud"), stages = new("stage");
         readonly Layer back, field, front;
         readonly BattleHitEffects hits;
-        readonly BattleCutin cutin;
+        readonly IBattleCutin cutin;
         readonly BattleEnding ending;
         // The stage's boss; null outside a boss fight.
-        readonly BattleBoss boss;
+        readonly IBattleBoss boss;
+        readonly IBattlePartner partner;
+        readonly BattlePainter onField;
         // What the stage's boss throws across the lane; null outside a boss fight.
         readonly BattleIntercept intercept;
         readonly Material additive;
@@ -47,17 +49,18 @@ namespace OurTaiko.Battle
             front = new Layer(foreground, "Battle HUD");
             front.Root.SetAsFirstSibling();
             hits = new BattleHitEffects(foreground, judge, additive, hud, random);
-            var onField = new BattlePainter(field, hud, additive, audio);
-            cutin = new BattleCutin(onField);
+            var series = round.Series;
+            onField = new BattlePainter(field, hud, additive, audio);
+            cutin = series.CreateCutin(onField);
             var onFront = new BattlePainter(front, hud, additive, audio);
             ending = new BattleEnding(onFront);
             counters = new BattleCounters(onFront, onField, hud, random, bestPower);
             if (round.IsBoss)
             {
-                boss = new BattleBoss(onField, round.Stage);
+                boss = series.CreateBoss(onField, round.Stage);
                 intercept = BattleIntercept.Load(round.Stage, hud, additive, audio);
             }
-            var series = round.Series;
+            partner = series.Partner;
             enemies = new BattleEnemies(onField, hud, random, series.Enemies(round.Stage).Select(name => "enemy_" + name).ToArray());
             enemies.Open(0, round.Field);
             back.Put(stages, "stage_" + series.Backdrop(round.Stage));
@@ -92,7 +95,7 @@ namespace OurTaiko.Battle
             {
                 playedSkill = round.SkillsFired;
                 int dropped = round.Chests + round.OrbChests;
-                if (dropped > skillChests) counters.DropChest(round.LastSkillStarted.Value * 1000, round.LastChestOrbs);
+                if (dropped > skillChests) counters.DropChest(round.LastSkillStarted.Value * 1000 + cutin.LandsAt, round.LastChestOrbs);
                 skillChests = dropped;
                 cutin.Start(round.LastMove);
                 boss?.Special(round.LastSkillStarted.Value * 1000);
@@ -102,12 +105,12 @@ namespace OurTaiko.Battle
             double ms = time * 1000.0;
             float skillAge = round.LastSkillStarted is double start ? time - (float)start : 99;
             field.Begin();
-            field.Put(hud, "amitie", dy: Mathf.Sin(time * 2.5f) * 2, frame: skillAge < BattleRound.SkillImpact ? 2 : skillAge < 2.42f ? 3 : 0);
+            partner.DrawInBattle(onField, time, skillAge);
             if (round.IsBoss)
             {
                 boss.Draw(time * 1000.0);
                 // The strikes are not drawn on a boss a special is throwing about.
-                if (!boss.Knocked) hits.DrawBoss(field, time, BattleBoss.Voices.ContainsKey(round.Stage));
+                if (!boss.Knocked) hits.DrawBoss(field, time, boss.Sparks);
             }
             enemies.Draw(ms, time >= endAt ? endAt * 1000.0 : null);
             counters.DrawChests(ms);
@@ -163,7 +166,7 @@ namespace OurTaiko.Battle
         {
             endAt = chartTime;
             bool beaten = round.IsBoss && round.BossHp == 0;
-            ending.Begin(chartTime * 1000.0, fc, beaten, boss?.Voice);
+            ending.Begin(chartTime * 1000.0, fc, beaten, boss?.Laugh);
             if (beaten) boss.Die(chartTime * 1000.0 + BattleEnding.Delay);
         }
 

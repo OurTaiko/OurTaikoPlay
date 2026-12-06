@@ -183,7 +183,7 @@ namespace OurTaiko
                         // stage, named here (upstream gives a song with it, which this game has not).
                         orbWords = after.OrbRewardGiven == 1
                             ? MakeWords(words, "battle_reward_move", null, "battle_tip_move")
-                            : MakeWords(words, null, "battle_stage_11", "battle_tip_maou");
+                            : MakeWords(words, null, "battle_stage_" + after.Series.ExStage, "battle_tip_maou");
                     }
                 }
             }

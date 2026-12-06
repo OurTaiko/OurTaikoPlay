@@ -208,7 +208,8 @@ namespace OurTaiko.Tests
             Assert.That(Enso.Attack(65), Is.EqualTo(1700));
         }
 
-        // A series of three stages, the second a boss's, with two moves and no event.
+        // A series of three stages, the second a boss's, with two moves and no event. Its boss,
+        // cut-in and partner are its own and draw nothing: they note what the engine asks of them.
         sealed class LittleSeries : BattleSeries
         {
             public override string Id => "little";
@@ -228,6 +229,112 @@ namespace OurTaiko.Tests
             public override int MoveStones => 1;
             public override string Backdrop(int stage) => "little";
             public override IReadOnlyList<string> Enemies(int stage) => new[] { "a", "b" };
+
+            public readonly List<string> Asked = new();
+            public override IBattleBoss CreateBoss(BattlePainter field, int stage)
+            {
+                Asked.Add("boss " + stage);
+                return new LittleBoss(Asked);
+            }
+            public override IBattleCutin CreateCutin(BattlePainter field)
+            {
+                Asked.Add("cutin");
+                return new LittleCutin(Asked);
+            }
+            public override IBattlePartner Partner => new LittlePartner(Asked);
+        }
+
+        sealed class LittleBoss : IBattleBoss
+        {
+            readonly List<string> asked;
+            public LittleBoss(List<string> asked) => this.asked = asked;
+            public bool Sparks { get { asked.Add("sparks"); return false; } }
+            public string Laugh { get { asked.Add("laugh"); return null; } }
+            public bool Knocked { get { asked.Add("knocked"); return false; } }
+            public void Hit(double ms) => asked.Add("hit");
+            public void Special(double ms) => asked.Add("special " + ms);
+            public void Die(double ms) => asked.Add("die " + ms);
+            public void Draw(double ms) => asked.Add("boss drawn");
+        }
+
+        sealed class LittleCutin : IBattleCutin
+        {
+            readonly List<string> asked;
+            public LittleCutin(List<string> asked) => this.asked = asked;
+            public float LandsAt { get { asked.Add("lands"); return 1167; } }
+            public void Start(int move) => asked.Add("move " + move);
+            public void Draw(float t) => asked.Add("cutin drawn");
+        }
+
+        sealed class LittlePartner : IBattlePartner
+        {
+            readonly List<string> asked;
+            public LittlePartner(List<string> asked) => this.asked = asked;
+            public string NameLabel => "little";
+            public float DonGap => 0;
+            public void DrawInBattle(BattlePainter field, float time, float skillAge) => asked.Add("partner drawn");
+            public void DrawOnSelect(BattlePainter select, float x, float y, float? time, bool mirror) => asked.Add("partner on select");
+        }
+
+        // BattleView is the engine's own (internal): it is reached by name, as the game's battle makes it.
+        [Test]
+        public void TheEngineFightsWithTheBossCutinAndPartnerItsSeriesMakes()
+        {
+            var series = new LittleSeries();
+            // Attack 10 against 50: the special fires on the second note and beats the boss. A seed
+            // whose special leaves a chest, so that the chest asks where the cut-in lands.
+            BattleRound Round(int seed) => new BattleRound(2, 1, 0, 50, 50, new System.Random(seed), series: series);
+            int seed = Enumerable.Range(0, 100).First(s =>
+            {
+                var trial = Round(s);
+                trial.Hit(Judgment.Ok, .1f);
+                trial.Hit(Judgment.Ok, .2f);
+                return trial.Chests > 0;
+            });
+            var round = Round(seed);
+            var root = new UnityEngine.GameObject("Little Battle", typeof(UnityEngine.RectTransform));
+            System.IDisposable view = null;
+            try
+            {
+                UnityEngine.RectTransform Part(string name)
+                {
+                    var part = new UnityEngine.GameObject(name, typeof(UnityEngine.RectTransform)).GetComponent<UnityEngine.RectTransform>();
+                    part.SetParent(root.transform, false);
+                    return part;
+                }
+                var type = typeof(BattleRound).Assembly.GetType("OurTaiko.Battle.BattleView", true);
+                view = (System.IDisposable)System.Activator.CreateInstance(type, Part("Viewport"), Part("Foreground"), Part("Judge"), null, round, -1);
+                Assert.That(series.Asked.Take(2), Is.EqualTo(new[] { "cutin", "boss 2" }), "Both are the series' own");
+                // Only within the song's first second: from then on the stage's interceptions would play sounds.
+                void Hit(float now)
+                {
+                    var (damage, critical) = round.Hit(Judgment.Ok, now);
+                    type.GetMethod("Hit").Invoke(view, new object[] { now, damage, Judgment.Ok, critical, false, false });
+                }
+                void Draw(float time) => type.GetMethod("Draw").Invoke(view, new object[] { time, UnityEngine.Vector2.zero });
+                Hit(.1f);
+                Draw(.1f);
+                Hit(.2f);
+                Assert.That(round.SkillsFired, Is.EqualTo(1));
+                Assert.That(series.Asked.Count(asked => asked == "hit"), Is.EqualTo(2), "Each note strikes the boss");
+                series.Asked.Clear();
+                Draw(.25f);
+                Assert.That(series.Asked, Is.EqualTo(new[]
+                {
+                    "lands", "move " + round.LastMove, "special " + round.LastSkillStarted.Value * 1000,
+                    "partner drawn", "boss drawn", "knocked", "sparks", "cutin drawn",
+                }));
+                round.Advance(1.4);
+                Assert.That(round.BossHp, Is.Zero);
+                series.Asked.Clear();
+                type.GetMethod("EndRound").Invoke(view, new object[] { 1.4f, false });
+                Assert.That(series.Asked, Is.EqualTo(new[] { "laugh", "die " + (1.4f * 1000.0 + 1000) }), "Beaten at the song's end");
+            }
+            finally
+            {
+                view?.Dispose();
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         [Test]

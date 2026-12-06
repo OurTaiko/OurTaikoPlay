@@ -81,6 +81,13 @@ namespace OurTaiko.Battle
         public virtual IReadOnlyList<BackdropPart> BackdropParts(int stage) => Array.Empty<BackdropPart>();
         public abstract IReadOnlyList<string> Enemies(int stage);
 
+        // The figures the series draws itself, each on the painter it is given (BattleView's field).
+        // A boss stage's boss, made as its fight opens: it may speak its opening line then.
+        public abstract IBattleBoss CreateBoss(BattlePainter field, int stage);
+        // What its specials play.
+        public abstract IBattleCutin CreateCutin(BattlePainter field);
+        public abstract IBattlePartner Partner { get; }
+
         // A picture laid over a backdrop, its top-left at (X, Y).
         public readonly struct BackdropPart
         {

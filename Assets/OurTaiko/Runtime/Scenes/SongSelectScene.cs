@@ -256,7 +256,7 @@ namespace OurTaiko
                 // The player's own Don, as on the other song select: upstream's battle select has no
                 // Don of its own, and draws the partner and her card over the screen's.
                 int lead = switcher.Lead.Index();
-                don1P = Chara.DonStage.Place(view.nameplate, "Don1P", lead == 1 ? Battle.BattleSelectView.Don2P : Battle.BattleSelectView.Don1P,
+                don1P = Chara.DonStage.Place(view.nameplate, "Don1P", battleSelect.DonSpot,
                     lead, lead == 1, Chara.DonAnim.SelectLoop, useSkinPose: true);
                 if (don1P != null) don1P.transform.SetSiblingIndex(battleSelect.Front.GetSiblingIndex());
             }

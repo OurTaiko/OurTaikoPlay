@@ -8,16 +8,18 @@ namespace OurTaiko.Battle
     {
         readonly BattleView.Art art = new("select");
         readonly BattleView.Layer sky, info;
+        // Draws the series' partner on `info`; nothing here plays a sound.
+        readonly BattlePainter onInfo;
+        readonly IBattlePartner partnerFigure;
         readonly TextMeshProUGUI partner, stage;
         readonly BattleProgress progress;
         readonly bool second;
 
-        // The player's Don stands beside the partner, towards the wheel, and she overlaps its edge
-        // as a puchichara would: 130 of the screen's 1280 pixels from her (measured on a picture of
-        // the original the owner gave), on the floor line of PyTaikoGreen's chara_3d (y 610). That
-        // skin_config's x (110 and 1160) would put the Don behind her, all but hidden. In this
-        // screen's 1920x1080.
-        public static readonly Vector2 Don1P = new Vector2(334.5f, 915), Don2P = new Vector2(1608, 915);
+        // Where the partner stands once she has slid in, on the side of the leading player.
+        const float Partner1PX = 93, Partner2PX = 1202;
+        // Where the player's Don stands in this screen's 1920x1080: beside the partner, towards the
+        // wheel, as far from her as her series says, on the floor line of PyTaikoGreen's chara_3d (y 610).
+        public Vector2 DonSpot => new Vector2((second ? Partner2PX - partnerFigure.DonGap : Partner1PX + partnerFigure.DonGap) * 1.5f, 610 * 1.5f);
         // What is drawn over the player's Don: the partner, her card and the stage's box.
         public Transform Front => info.Root;
 
@@ -28,6 +30,8 @@ namespace OurTaiko.Battle
             sky = new BattleView.Layer(viewport, "Enso Battle Sky");
             sky.Root.SetAsFirstSibling();
             info = new BattleView.Layer(viewport, "Enso Battle Select");
+            onInfo = new BattlePainter(info, art, null, null);
+            partnerFigure = progress.Series.Partner;
             var labels = SkinUi.Rect("RPG Stage Labels", viewport, 1280, 720);
             labels.pivot = new Vector2(0, 1);
             labels.TopLeft(0, 0);
@@ -38,7 +42,7 @@ namespace OurTaiko.Battle
             if (data != null)
             {
                 var labelsByKey = JObject.Parse(data.text);
-                partner.text = Pick(labelsByKey["battle_partner_amitie"]);
+                partner.text = Pick(labelsByKey[partnerFigure.NameLabel]);
                 stage.text = Pick(labelsByKey["battle_stage_" + progress.Stage]);
                 stage.Squeeze(140);
             }
@@ -75,8 +79,7 @@ namespace OurTaiko.Battle
             sky.End();
             float slide = 202 * (1 - Mathf.Clamp01(time / .3f)) * (second ? 1 : -1);
             float left = (second ? 1184 : 101) + slide;
-            float px = (second ? 1202 : 93) + slide;
-            float bob = Mathf.Sin(time * 5) * 3;
+            float px = (second ? Partner2PX : Partner1PX) + slide;
             bool boss = progress.BossMax > 0;
             info.Begin();
             info.Put(art, "stage_box" + (boss ? "_boss" : ""), 640, 653);
@@ -98,8 +101,7 @@ namespace OurTaiko.Battle
                 Token("orb", progress.Orbs, progress.OrbCost, TokenY + 24);
             }
             else Token("stone", progress.Stones, progress.MoveCost, TokenY);
-            info.Put(art, "partner_body", px, 535 + bob, mirror: second);
-            info.Put(art, "partner_front", px, 535 + bob * 1.6f, mirror: second);
+            partnerFigure.DrawOnSelect(onInfo, px, 535, time, second);
             info.Put(art, "card", left, 357, frame: second ? 1 : 0);
             info.Number(art, "card_digits", progress.Bond, left + 32, 330, 13);
             info.Put(art, "exp_back", left, 350);

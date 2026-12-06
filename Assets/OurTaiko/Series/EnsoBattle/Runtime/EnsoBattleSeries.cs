@@ -77,5 +77,10 @@ namespace OurTaiko.Battle
             new[] { "poison_slime", "crystal_drop", "shadow_bird", "dark_robo_fish", "dark_beast", "red_golem" },
         };
         public override IReadOnlyList<string> Enemies(int stage) => Fields[Zone(stage)];
+
+        public override IBattleBoss CreateBoss(BattlePainter field, int stage) => new BattleBoss(field, stage);
+        public override IBattleCutin CreateCutin(BattlePainter field) => new BattleCutin(field);
+        static readonly Amitie Amitie = new();
+        public override IBattlePartner Partner => Amitie;
     }
 }

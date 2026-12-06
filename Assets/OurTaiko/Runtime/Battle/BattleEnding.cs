@@ -27,20 +27,20 @@ namespace OurTaiko.Battle
         readonly HashSet<string> played = new();
         double start = double.NaN;
         bool finish, fullCombo;
-        string bossVoice;
+        string bossLaugh;
 
         public bool Started => !double.IsNaN(start);
 
         public BattleEnding(BattlePainter painter) => o = painter;
 
         // The song ended at `ms`. beaten: its boss is down, so the finish plays instead of the banner.
-        // bossVoice: the boss still standing that laughs (null: none).
-        public void Begin(double ms, bool fullCombo, bool beaten, string bossVoice)
+        // bossLaugh: what the boss still standing laughs with (null: none).
+        public void Begin(double ms, bool fullCombo, bool beaten, string bossLaugh)
         {
             start = ms + Delay;
             this.fullCombo = fullCombo;
             finish = beaten;
-            this.bossVoice = beaten ? null : bossVoice;
+            this.bossLaugh = beaten ? null : bossLaugh;
             played.Clear();
         }
 
@@ -57,7 +57,7 @@ namespace OurTaiko.Battle
             o.Cue(played, true, fc ? "se_fc_start" : "se_battle_end");
             o.Cue(played, t >= 333, fc ? "se_fc_banner" : "se_battle_end_banner");
             if (fc) o.Cue(played, t >= 333, "vo_fullcombo");
-            if (bossVoice != null) o.Cue(played, t >= (fc ? 1500 : 733), "vo_" + bossVoice + "_laugh");
+            if (bossLaugh != null) o.Cue(played, t >= (fc ? 1500 : 733), bossLaugh);
             int copies = 2;
             float bandSx = 15.35f, bandX = 0, bandSy = 1, bandFade = 1;
             if (t < 167) { bandSx = Lerp(.108f, 15.35f, t / 167); bandX = Lerp(-473, 0, t / 167); bandFade = t / 167; }
