@@ -385,8 +385,8 @@ def main():
     parser.add_argument("skin", type=Path)
     args = parser.parse_args()
     importer = Importer(args.skin)
-    importer.run(Path("Assets/OurTaiko/Stories"))
-    importer.battle_assets(Path("Assets/OurTaiko/Resources/EnsoBattle"))
+    importer.run(Path("Assets/OurTaiko/Series/EnsoBattle/Stories"))
+    importer.battle_assets(Path("Assets/OurTaiko/Series/EnsoBattle/Resources/EnsoBattle"))
 
 
 if __name__ == "__main__":

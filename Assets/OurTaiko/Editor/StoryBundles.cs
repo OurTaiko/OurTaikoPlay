@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Stories are made as folders, Assets/OurTaiko/Stories/<id>: story.json (what happens, see
+    // Stories are made as folders, Assets/OurTaiko/Series/EnsoBattle/Stories/<id>: story.json (what happens, see
     // Runtime/Story/StoryScript.cs) and the PNGs it names. Nothing else in the project refers to
     // a story folder, so a story is not part of the player: each folder is built into one
     // AssetBundle per platform, and the site (OurTaikoNet, internal/story/packs) hands those out.
@@ -21,7 +21,7 @@ namespace OurTaiko.Editor
     // <dir>/<id>/<platform>.bundle, the layout the site ships.
     public static class StoryBundles
     {
-        public const string Root = "Assets/OurTaiko/Stories", Output = "Build/StoryBundles", LocalPacks = "Build/StoryPacks";
+        public const string Root = "Assets/OurTaiko/Series/EnsoBattle/Stories", Output = "Build/StoryBundles", LocalPacks = "Build/StoryPacks";
 
         // The platform as the site and StoryService.Platform name it.
         public static string PlatformOf(BuildTarget target) => target switch

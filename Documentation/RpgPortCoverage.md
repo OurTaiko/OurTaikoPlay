@@ -45,7 +45,7 @@
 
 2026-12-05 对齐（`BattleIntercept.cs`）。六个 Boss（阶段 2、4、6、8、10、11）在自己的战斗里往轨道上扔东西，普通时段一套、GOGO 时段一套，按循环的时间表出现，换时段或曲终时淡出；魔王另有一张全程漂在轨道后的脸。
 
-原版的图样是皮肤里的 Lua 代码（`enso_intercepts.lua`）。这里不在游戏里跑 Lua，而是导入时用 `Documentation/bake-enso-intercepts.lua` 把每个图样逐帧（60 帧每秒）画进记录器，写成 `Resources/EnsoBattle/intercept/intercept_<阶段>.json`（格式写在脚本开头，需要本机有 `lua`）；游戏只照 `draw_intercept` 的调度播放。所以画面与原版 60 帧时逐帧相同，原版改了脚本重新导入即可。Boss 出场语音（`vo_*_begin`）一并加上。
+原版的图样是皮肤里的 Lua 代码（`enso_intercepts.lua`）。这里不在游戏里跑 Lua，而是导入时用 `Documentation/bake-enso-intercepts.lua` 把每个图样逐帧（60 帧每秒）画进记录器，写成 `Assets/OurTaiko/Series/EnsoBattle/Resources/EnsoBattle/intercept/intercept_<阶段>.json`（格式写在脚本开头，需要本机有 `lua`）；游戏只照 `draw_intercept` 的调度播放。所以画面与原版 60 帧时逐帧相同，原版改了脚本重新导入即可。Boss 出场语音（`vo_*_begin`）一并加上。
 
 ## Boss 本体与曲终
 
@@ -119,7 +119,7 @@
 
 Boss 伤害框右上角的黑色区域保持和上游一致（2026-12-06 仓库所有者定）：把上游的 `battle_result.lua` 原样离线跑了一遍、用它的贴图合成画面，那里同样是黑的。
 
-结算用的音效放在 `Resources/EnsoBattle/result_sound`，和对战的 `sound` 分开：两边有同名但内容不同的文件（`vo_boss_win`）。
+结算用的音效放在 `Assets/OurTaiko/Series/EnsoBattle/Resources/EnsoBattle/result_sound`，和对战的 `sound` 分开：两边有同名但内容不同的文件（`vo_boss_win`）。
 
 ## 剧情的演出
 
@@ -141,7 +141,7 @@ Boss 伤害框右上角的黑色区域保持和上游一致（2026-12-06 仓库�
 
 旧的通用图层播放器 `StoryPresentationPlayer` 只剩给没有 `scene` 的剧情包用（现在没有这样的包），留着是为了读旧包。
 
-剧情是从打好的包（`Build/StoryBundles/<平台>/story_<id>`）播放的：改了 `Assets/OurTaiko/Stories` 之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。
+剧情是从打好的包（`Build/StoryBundles/<平台>/story_<id>`）播放的：改了 `Assets/OurTaiko/Series/EnsoBattle/Stories` 之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。
 
 ## 音乐
 

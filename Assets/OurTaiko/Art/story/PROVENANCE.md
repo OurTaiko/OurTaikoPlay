@@ -8,4 +8,4 @@ Regenerate the boards on macOS:
 `swift Documentation/story-art.swift Assets/OurTaiko/Art/story`
 
 The imported YataiDON/PyTaikoGreen story packs live separately under
-`Assets/OurTaiko/Stories`; see the repository NOTICE for their attribution.
+`Assets/OurTaiko/Series/EnsoBattle/Stories`; see the repository NOTICE for their attribution.

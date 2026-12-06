@@ -171,5 +171,5 @@ Assets/Plugins/MajdataPlay/FFmpeg/Native/Linux/** -whitespace
 LightingData.asset     binary
 
 # Encoded Enso Battle and story bundle audio
-Assets/OurTaiko/Stories/**/*.bytes lfs
-Assets/OurTaiko/Resources/EnsoBattle/sound/*.bytes lfs
+Assets/OurTaiko/Series/EnsoBattle/Stories/**/*.bytes lfs
+Assets/OurTaiko/Series/EnsoBattle/Resources/EnsoBattle/sound/*.bytes lfs
