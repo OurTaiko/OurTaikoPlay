@@ -9,7 +9,7 @@ namespace OurTaiko.Battle
         const float FrameSeconds = .01667f;
         const float FlightSeconds = 31 * FrameSeconds;
         const float JudgeLife = .25f, DamageLife = .3f, RollLife = .55f, BossLife = .3f;
-        readonly BattleView.Art hud, arcArt = new("arc");
+        readonly BattleView.Art hud, arcArt;
         readonly BattleView.Layer flight;
         readonly Material additive;
         readonly System.Random random;
@@ -21,11 +21,12 @@ namespace OurTaiko.Battle
         readonly List<(float At, Vector2 Start, int NoteFrame, bool Big, bool Balloon)> arcs = new();
         (float At, int Value, string Digits) damage;
 
-        public BattleHitEffects(RectTransform foreground, RectTransform judge, Material additive,
+        public BattleHitEffects(RectTransform foreground, RectTransform judge, Material additive, BattleSeries series,
             BattleView.Art hud, System.Random random)
         {
             this.additive = additive;
             this.hud = hud;
+            arcArt = new BattleView.Art(series, "arc");
             this.random = random;
             flight = new BattleView.Layer(foreground, "RPG Note Flights");
             flight.Root.SetSiblingIndex(1);

@@ -5,8 +5,9 @@ using Layer = OurTaiko.Battle.BattleView.Layer;
 
 namespace OurTaiko.Battle
 {
-    // The helpers PyTaikoGreen's battle scripts share (enso_battle.lua, enso_skills.lua, enso_stages.lua).
-    internal static class BattleMath
+    // The helpers PyTaikoGreen's battle scripts share (enso_battle.lua, enso_skills.lua, enso_stages.lua),
+    // for a series' figures and story players to time their frames with.
+    public static class BattleMath
     {
         public const float FrameMs = 1000f / 60;
         public static float Clamp01(float v) => Mathf.Clamp01(v);
@@ -34,13 +35,19 @@ namespace OurTaiko.Battle
         readonly Layer layer;
         readonly Art art;
         readonly Material additive;
-        internal Layer Layer => layer;
-        internal Art Art => art;
+        // What it draws on and from, for drawing past Spr (Layer.Put).
+        public Layer Layer => layer;
+        public Art Art => art;
         public Material Additive => additive;
         // Everything drawn is moved by this and faded by Alpha (a boss rig shown away from its own spot).
         public float Dx, Dy, Alpha = 1;
         readonly PackAudio audio;
 
+        // A painter a series makes itself (on a story player's layers) plays no sound: only the
+        // engine's painters (the battle field's) have the series' sounds to play.
+        public BattlePainter(Layer layer, Art art, Material additive) : this(layer, art, additive, null) { }
+
+        // audio: null where nothing is to be heard.
         internal BattlePainter(Layer layer, Art art, Material additive, PackAudio audio)
         {
             this.layer = layer;
@@ -57,12 +64,12 @@ namespace OurTaiko.Battle
 
         public void Fill(float x, float y, float width, float height, Color color) => layer.Fill(Texture2D.whiteTexture, x, y, width, height, color);
 
-        public void Play(string sound) => audio.Effect(sound);
+        public void Play(string sound) => audio?.Effect(sound);
 
         // cue: plays `sound` once into `played`, the first time `ready` holds.
         public void Cue(System.Collections.Generic.HashSet<string> played, bool ready, string sound)
         {
-            if (ready && played.Add(sound)) audio.Effect(sound);
+            if (ready && played.Add(sound)) audio?.Effect(sound);
         }
     }
 }

@@ -209,10 +209,12 @@ namespace OurTaiko.Tests
         }
 
         // A series of three stages, the second a boss's, with two moves and no event. Its boss,
-        // cut-in and partner are its own and draw nothing: they note what the engine asks of them.
+        // cut-in, partner and story player are its own and draw nothing: they note what the engine
+        // asks of them. It has no pictures of its own and borrows the first series'.
         sealed class LittleSeries : BattleSeries
         {
             public override string Id => "little";
+            public override string ResourceRoot => "EnsoBattle/";
             public override int LastStage => 3;
             public override bool IsBoss(int stage) => stage == 2;
             public override int StageBond(int stage) => new[] { 1, 3, 5 }[stage - 1];
@@ -251,6 +253,26 @@ namespace OurTaiko.Tests
                 _ => false,
             };
             public override int StoryOrder(string id) => id == "dusk" ? 0 : 1;
+
+            // Its stories of the kind "lantern" play by its own player.
+            public override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => new Dictionary<string, StoryRevealFactory>
+            {
+                ["lantern"] = (parent, pack, language, series) =>
+                {
+                    Asked.Add("lantern " + pack.Script.Id + " " + (series == this));
+                    return new LanternReveal(parent, pack, language, series);
+                },
+            };
+
+            public override int ResultBackdrop(int stage) => 0;
+            public override BattleFanfare Fanfare(BattleOutcome outcome) => default;
+        }
+
+        sealed class LanternReveal : StoryReveal
+        {
+            public LanternReveal(UnityEngine.RectTransform parent, StoryPack pack, string language, BattleSeries series)
+                : base(parent, pack, language, series) => Text = "By lantern light";
+            protected override void Draw(float f) { }
         }
 
         sealed class LittleBoss : IBattleBoss
@@ -285,7 +307,7 @@ namespace OurTaiko.Tests
             public void DrawOnSelect(BattlePainter select, float x, float y, float? time, bool mirror) => asked.Add("partner on select");
         }
 
-        // BattleView is the engine's own (internal): it is reached by name, as the game's battle makes it.
+        // BattleView's own members are the engine's (internal): they are reached by name, as the game's battle makes it.
         [Test]
         public void TheEngineFightsWithTheBossCutinAndPartnerItsSeriesMakes()
         {
@@ -311,16 +333,18 @@ namespace OurTaiko.Tests
                     part.SetParent(root.transform, false);
                     return part;
                 }
-                var type = typeof(BattleRound).Assembly.GetType("OurTaiko.Battle.BattleView", true);
-                view = (System.IDisposable)System.Activator.CreateInstance(type, Part("Viewport"), Part("Foreground"), Part("Judge"), null, round, -1);
+                var type = typeof(BattleView);
+                const System.Reflection.BindingFlags Own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                view = (System.IDisposable)System.Activator.CreateInstance(type, Own, null,
+                    new object[] { Part("Viewport"), Part("Foreground"), Part("Judge"), null, round, -1 }, null);
                 Assert.That(series.Asked.Take(2), Is.EqualTo(new[] { "cutin", "boss 2" }), "Both are the series' own");
                 // Only within the song's first second: from then on the stage's interceptions would play sounds.
                 void Hit(float now)
                 {
                     var (damage, critical) = round.Hit(Judgment.Ok, now);
-                    type.GetMethod("Hit").Invoke(view, new object[] { now, damage, Judgment.Ok, critical, false, false });
+                    type.GetMethod("Hit", Own).Invoke(view, new object[] { now, damage, Judgment.Ok, critical, false, false });
                 }
-                void Draw(float time) => type.GetMethod("Draw").Invoke(view, new object[] { time, UnityEngine.Vector2.zero });
+                void Draw(float time) => type.GetMethod("Draw", Own).Invoke(view, new object[] { time, UnityEngine.Vector2.zero });
                 Hit(.1f);
                 Draw(.1f);
                 Hit(.2f);
@@ -336,7 +360,7 @@ namespace OurTaiko.Tests
                 round.Advance(1.4);
                 Assert.That(round.BossHp, Is.Zero);
                 series.Asked.Clear();
-                type.GetMethod("EndRound").Invoke(view, new object[] { 1.4f, false });
+                type.GetMethod("EndRound", Own).Invoke(view, new object[] { 1.4f, false });
                 Assert.That(series.Asked, Is.EqualTo(new[] { "laugh", "die " + (1.4f * 1000.0 + 1000) }), "Beaten at the song's end");
             }
             finally
@@ -497,6 +521,31 @@ namespace OurTaiko.Tests
                 Assert.That(last.Due, Is.EqualTo(new[] { "dawn" }), "What was seen is not due");
             }
             finally { Forget(player); }
+        }
+
+        // A story of a kind the series plays itself goes to the series' player; one of any other kind
+        // plays as its pages.
+        [Test]
+        public void TheEngineGivesAStoryOfTheSeriesOwnKindToItsPlayer()
+        {
+            var series = new LittleSeries();
+            StoryPack Pack(string kind) => new StoryPack(StoryScript.Parse(
+                "{\"id\":\"dawn\",\"kind\":\"" + kind + "\",\"visual\":\"pytaiko-green\",\"scene\":{},\"pages\":[{}]}"),
+                System.Array.Empty<UnityEngine.Sprite>());
+            var root = new UnityEngine.GameObject("Little Stories", typeof(UnityEngine.RectTransform));
+            try
+            {
+                var parent = (UnityEngine.RectTransform)root.transform;
+                var own = new ChatPlayer(parent, Pack("lantern"), "en", null, series);
+                Assert.That(series.Asked, Is.EqualTo(new[] { "lantern dawn True" }), "Made by the series, for the series");
+                Assert.That(own.LineText, Is.EqualTo("By lantern light"), "The series' player is the one playing");
+                series.Asked.Clear();
+                var other = new ChatPlayer(parent, Pack("candle"), "en", null, series);
+                Assert.That(series.Asked, Is.Empty);
+                Assert.That(other.LineText, Is.Not.EqualTo("By lantern light"), "Another kind plays as its pages");
+            }
+            // Neither player holds anything but the objects under root.
+            finally { UnityEngine.Object.DestroyImmediate(root); }
         }
     }
 }

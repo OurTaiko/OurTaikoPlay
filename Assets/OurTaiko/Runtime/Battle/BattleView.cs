@@ -8,11 +8,12 @@ using UnityEngine.UI;
 namespace OurTaiko.Battle
 {
     // PyTaikoGreen source coordinates are 1280x720. Reuse the skin's texture cels and atlas crops.
-    internal sealed class BattleView : IDisposable
+    // Public only for Art and Layer, what a series' figures and story players draw with; the view
+    // itself is the engine's.
+    public sealed class BattleView : IDisposable
     {
-        const string Root = "EnsoBattle/";
         readonly BattleRound round;
-        readonly Art hud = new("hud"), stages = new("stage");
+        readonly Art hud, stages;
         readonly Layer back, field, front;
         readonly BattleHitEffects hits;
         readonly IBattleCutin cutin;
@@ -24,32 +25,35 @@ namespace OurTaiko.Battle
         // What the stage's boss throws across the lane; null outside a boss fight.
         readonly BattleIntercept intercept;
         readonly Material additive;
-        readonly PackAudio audio = new(key => Resources.Load<TextAsset>(Root + "sound/" + key));
+        readonly PackAudio audio;
         readonly System.Random random = new();
         readonly BattleEnemies enemies;
         readonly BattleCounters counters;
         float endAt = float.PositiveInfinity;
         int drawnKills, playedSkill, skillChests;
         // The event's white chests can drop this song (BattleRound's orbs).
-        public bool CountsOrbs { set => counters.CountsOrbs = value; }
+        internal bool CountsOrbs { set => counters.CountsOrbs = value; }
         int shownBossHp;
         float gaugeBumped = float.NegativeInfinity;
 
         // bestPower: the player's best battle power before this song (below 0: none kept), for the
         // banner when the song passes it.
-        public BattleView(RectTransform viewport, RectTransform foreground, RectTransform judge, Material additive, BattleRound round,
+        internal BattleView(RectTransform viewport, RectTransform foreground, RectTransform judge, Material additive, BattleRound round,
             int bestPower = -1)
         {
             this.round = round;
             this.additive = additive;
+            var series = round.Series;
+            hud = new Art(series, "hud");
+            stages = new Art(series, "stage");
+            audio = new PackAudio(key => series.Load<TextAsset>("sound/" + key));
             back = new Layer(viewport, "Battle Backdrop");
             back.Root.SetAsFirstSibling();
             field = new Layer(viewport, "Battle Field");
             field.Root.SetSiblingIndex(1);
             front = new Layer(foreground, "Battle HUD");
             front.Root.SetAsFirstSibling();
-            hits = new BattleHitEffects(foreground, judge, additive, hud, random);
-            var series = round.Series;
+            hits = new BattleHitEffects(foreground, judge, additive, series, hud, random);
             onField = new BattlePainter(field, hud, additive, audio);
             cutin = series.CreateCutin(onField);
             var onFront = new BattlePainter(front, hud, additive, audio);
@@ -58,7 +62,7 @@ namespace OurTaiko.Battle
             if (round.IsBoss)
             {
                 boss = series.CreateBoss(onField, round.Stage);
-                intercept = BattleIntercept.Load(round.Stage, hud, additive, audio);
+                intercept = BattleIntercept.Load(series, round.Stage, hud, additive, audio);
             }
             partner = series.Partner;
             enemies = new BattleEnemies(onField, hud, random, series.Enemies(round.Stage).Select(name => "enemy_" + name).ToArray());
@@ -69,13 +73,13 @@ namespace OurTaiko.Battle
             Draw(0);
         }
 
-        public static Sprite LaneCover(int side)
+        internal static Sprite LaneCover(BattleSeries series, int side)
         {
-            var texture = Resources.Load<Texture2D>(Root + "lane/battle_" + (side + 1) + "p_lane_cover");
+            var texture = series.Load<Texture2D>("lane/battle_" + (side + 1) + "p_lane_cover");
             return texture == null ? null : Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f));
         }
 
-        public void Hit(float now, int value, Judgment judgment, bool critical, bool ka, bool big)
+        internal void Hit(float now, int value, Judgment judgment, bool critical, bool ka, bool big)
         {
             if (value == 0) return;
             enemies.Hit(now * 1000.0);
@@ -85,11 +89,11 @@ namespace OurTaiko.Battle
             UpdateEnemies(now, false);
         }
 
-        public void SetGogo(float time, bool on) => intercept?.SetGogo(time * 1000.0, on);
+        internal void SetGogo(float time, bool on) => intercept?.SetGogo(time * 1000.0, on);
 
-        public void SpawnArc(NoteKind kind, bool balloon, double time, Vector2 shift) => hits.SpawnArc(kind, balloon, time, shift);
+        internal void SpawnArc(NoteKind kind, bool balloon, double time, Vector2 shift) => hits.SpawnArc(kind, balloon, time, shift);
 
-        public void Draw(float time, Vector2 judgeShift = default)
+        internal void Draw(float time, Vector2 judgeShift = default)
         {
             if (playedSkill < round.SkillsFired)
             {
@@ -162,7 +166,7 @@ namespace OurTaiko.Battle
         }
 
         // song_end: the banner, or over a beaten boss its finish, a moment after the song.
-        public void EndRound(float chartTime, bool fc)
+        internal void EndRound(float chartTime, bool fc)
         {
             endAt = chartTime;
             bool beaten = round.IsBoss && round.BossHp == 0;
@@ -172,14 +176,17 @@ namespace OurTaiko.Battle
 
         public void Dispose() => audio.Dispose();
 
-        internal sealed class Art
+        // A folder of the series' pictures (`folder` under its ResourceRoot) with its layout.json: each
+        // picture's frames as crops of it ("crop": [[x, y, width, height], ...]) and its place in the
+        // 1280x720 screen ("x", "y"). A picture without crops is one frame, the whole texture.
+        public sealed class Art
         {
             readonly string folder;
             readonly JObject layout;
             readonly Dictionary<string, Texture2D> textures = new();
-            public Art(string folder)
+            public Art(BattleSeries series, string folder)
             {
-                this.folder = Root + folder + "/";
+                this.folder = series.ResourceRoot + folder + "/";
                 var metadata = Resources.Load<TextAsset>(this.folder + "layout");
                 layout = metadata == null ? new JObject() : JObject.Parse(metadata.text);
             }
@@ -202,7 +209,9 @@ namespace OurTaiko.Battle
             }
         }
 
-        internal sealed class Layer
+        // What a screen draws on, in 1280x720 pixels from the top left (scaled to the 1920x1080 stage):
+        // between Begin and End each frame, whatever is drawn is kept, the rest of the last frame hidden.
+        public sealed class Layer
         {
             readonly List<RawImage> images = new();
             int used;

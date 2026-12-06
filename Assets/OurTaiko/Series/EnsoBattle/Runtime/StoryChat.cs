@@ -95,7 +95,8 @@ namespace OurTaiko.Story
         bool Last => phrase == said.Count;
         float TalkAt => epilogue ? 0 : Wait + Move + Open;
 
-        public StoryChat(RectTransform parent, StoryPack pack, string language) : base(parent, pack, language)
+        public StoryChat(RectTransform parent, StoryPack pack, string language, BattleSeries series)
+            : base(parent, pack, language, series)
         {
             stage = (int?)scene["stage"] ?? 1;
             node = (int?)scene["node"] ?? 1;

@@ -6,7 +6,7 @@ namespace OurTaiko.Battle
 {
     internal sealed class RpgSupportPicker
     {
-        readonly BattleView.Art art = new("support");
+        readonly BattleView.Art art;
         readonly BattleView.Layer layer;
         readonly SongSelectManager manager;
         readonly Side side;
@@ -15,8 +15,9 @@ namespace OurTaiko.Battle
         bool choosing, confirmed, visible;
         float changedAt, chosenAt;
         public bool IsChoosing => choosing;
-        public RpgSupportPicker(RectTransform viewport, SongSelectManager manager, Side side)
+        public RpgSupportPicker(RectTransform viewport, SongSelectManager manager, Side side, BattleSeries series)
         {
+            art = new BattleView.Art(series, "support");
             this.manager = manager;
             this.side = side;
             layer = new BattleView.Layer(viewport, "RPG Support Levels");

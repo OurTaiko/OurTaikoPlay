@@ -29,12 +29,11 @@ namespace OurTaiko.Battle
             new(156,117,189,255), new(255,90,19,255), new(209,162,19,255),
             new(142,212,30,255), new(255,82,134,255), new(222,235,245,255),
         };
-        readonly BattleView.Art art = new("wheel"), battleArt = new("select");
+        readonly BattleView.Art art, battleArt;
         readonly BattleView.Layer wheel;
-        readonly BattleView.Art guide = new("guide");
+        readonly BattleView.Art guide;
         readonly string guideText;
-        readonly Newtonsoft.Json.Linq.JObject difficultyNames = Newtonsoft.Json.Linq.JObject.Parse(
-            Resources.Load<TextAsset>("EnsoBattle/wheel/labels").text);
+        readonly Newtonsoft.Json.Linq.JObject difficultyNames;
         readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[100];
         readonly Image[] taps = new Image[13];
         readonly WheelSwipe swipe;
@@ -53,12 +52,17 @@ namespace OurTaiko.Battle
         public RpgSongWheel(RectTransform viewport, SongSelectManager manager, Side seat)
         {
             this.manager = manager;
+            var series = BattleProgress.For(seat).Series;
+            art = new BattleView.Art(series, "wheel");
+            battleArt = new BattleView.Art(series, "select");
+            guide = new BattleView.Art(series, "guide");
+            difficultyNames = Newtonsoft.Json.Linq.JObject.Parse(series.Load<TextAsset>("wheel/labels").text);
             for (int i = 0; i < categoryMaterials.Length; i++)
             {
                 categoryMaterials[i] = new Material(Resources.Load<Shader>("RpgFolder"));
                 categoryMaterials[i].SetVector("_Target", (Vector4)(Color)CategoryColors[i]);
             }
-            var translations = Newtonsoft.Json.Linq.JObject.Parse(Resources.Load<TextAsset>("EnsoBattle/guide/labels").text);
+            var translations = Newtonsoft.Json.Linq.JObject.Parse(series.Load<TextAsset>("guide/labels").text);
             guideText = (string)translations[L10n.Language == "zh-Hans" ? "zh" : L10n.Language] ?? (string)translations["en"];
             side = seat.Index() == 1 ? "2p" : "1p";
             lang = L10n.Language == "ja" ? "ja" : "en";
@@ -73,7 +77,7 @@ namespace OurTaiko.Battle
             input.TopLeft(0, -35);
             for (int i = 0; i < taps.Length; i++) taps[i] = HitArea("Select", input, 0, 0, 0, 0);
             for (int i = 0; i < labels.Length; i++) labels[i] = SkinUi.Text("Wheel Label", wheel.Root, 20);
-            support = new RpgSupportPicker(viewport, manager, seat);
+            support = new RpgSupportPicker(viewport, manager, seat, series);
             skills = new RpgSkillPicker(viewport, seat);
         }
 

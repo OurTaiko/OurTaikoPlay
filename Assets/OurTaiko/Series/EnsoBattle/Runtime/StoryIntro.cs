@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
+using OurTaiko.Battle;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -60,7 +61,8 @@ namespace OurTaiko.Story
 
         public override bool Ready => !Done && page == pages.Count && Frame - pageAt >= InputWait;
 
-        public StoryIntro(RectTransform parent, StoryPack pack, string language) : base(parent, pack, language)
+        public StoryIntro(RectTransform parent, StoryPack pack, string language, BattleSeries series)
+            : base(parent, pack, language, series)
         {
             told = scene["story"] as JObject;
             if (told != null)

@@ -1,0 +1,10 @@
+{
+  "name": "OurTaiko.Series.EnsoBattle",
+  "rootNamespace": "OurTaiko",
+  "references": [
+    "OurTaiko.Runtime",
+    "OurTaiko.Core",
+    "Unity.TextMeshPro",
+    "Unity.ugui"
+  ]
+}

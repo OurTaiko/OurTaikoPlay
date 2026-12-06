@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OurTaiko.Story;
+using UnityEngine;
 
 namespace OurTaiko.Battle
 {
@@ -12,6 +13,14 @@ namespace OurTaiko.Battle
     {
         // Stable: it will name the series in saves and packages.
         public abstract string Id { get; }
+
+        // The folder under Resources that holds the series' pictures, sounds and words, ending in
+        // '/'. Each series brings the whole set the screens read, in folders of the names they read
+        // (hud, stage, arc, lane, sound, intercept, select, wheel, guide, support, result,
+        // result_sound) and the Additive material, so the engine never names a series' files.
+        public abstract string ResourceRoot { get; }
+        // What the series keeps at `path` under its ResourceRoot; null when it has none.
+        public T Load<T>(string path) where T : UnityEngine.Object => Resources.Load<T>(ResourceRoot + path);
 
         // The campaign runs from stage 1 to LastStage; an EX stage, if the series has one, comes
         // after it and opens only as its event says (BattleEvent.ExReward).
@@ -96,8 +105,14 @@ namespace OurTaiko.Battle
         public abstract int StoryOrder(string id);
         // The kinds of story the series plays with players of its own, by the kind story.json
         // names; a story of any other kind plays as its pages (StoryPresentationPlayer).
-        internal virtual IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => NoStoryPlayers;
+        public virtual IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => NoStoryPlayers;
         static readonly Dictionary<string, StoryRevealFactory> NoStoryPlayers = new();
+
+        // The result board (RpgResultScene). Its backdrop is a picture of frames, one per stage or
+        // shared by several: the frame of `stage`'s.
+        public abstract int ResultBackdrop(int stage);
+        // What the board plays for what the song achieved: the sounds are the series' own.
+        public abstract BattleFanfare Fanfare(BattleOutcome outcome);
 
         // A picture laid over a backdrop, its top-left at (X, Y).
         public readonly struct BackdropPart
@@ -108,8 +123,34 @@ namespace OurTaiko.Battle
         }
     }
 
+    // What a song achieved, as the result board tells it: the best of these that holds. A boss
+    // counts as beaten only if it stood when the song began.
+    public enum BattleOutcome
+    {
+        // Nothing to tell.
+        None,
+        // The player's best battle power rose.
+        BestPower,
+        // A field stage was passed: the player is on the next.
+        NewStage,
+        // A boss was beaten: the EX stage's, the last stage's, or another's.
+        Boss,
+        LastBoss,
+        ExBoss,
+    }
+
+    // The sounds (keys of the series' result_sound) the result board plays for an outcome: Win as the
+    // fight's count shows a boss beaten (boss outcomes only), then Jingle and Don's Line once the
+    // board has counted up. Null: none.
+    public readonly struct BattleFanfare
+    {
+        public readonly string Win, Jingle, Line;
+        public BattleFanfare(string win, string jingle, string line) { Win = win; Jingle = jingle; Line = line; }
+    }
+
     // An event of white chests: their ふしぎ玉 pay for a run of rewards, each costing Goal. One
-    // reward gives the series' event move, one opens its EX stage (0: no reward does).
+    // reward gives the series' event move, one opens its EX stage (0: no reward does); the result
+    // board explains the latter with ExTip, a key of the series' result labels.
     public sealed class BattleEvent
     {
         public int Goal { get; }
@@ -117,10 +158,11 @@ namespace OurTaiko.Battle
         public int Rewards { get; }
         public int MoveReward { get; }
         public int ExReward { get; }
+        public string ExTip { get; }
 
-        public BattleEvent(int goal, int chestOrbs, int rewards, int moveReward, int exReward)
+        public BattleEvent(int goal, int chestOrbs, int rewards, int moveReward, int exReward, string exTip = null)
         {
-            Goal = goal; ChestOrbs = chestOrbs; Rewards = rewards; MoveReward = moveReward; ExReward = exReward;
+            Goal = goal; ChestOrbs = chestOrbs; Rewards = rewards; MoveReward = moveReward; ExReward = exReward; ExTip = exTip;
         }
     }
 }

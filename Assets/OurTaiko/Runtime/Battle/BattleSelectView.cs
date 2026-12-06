@@ -6,7 +6,7 @@ namespace OurTaiko.Battle
 {
     internal sealed class BattleSelectView
     {
-        readonly BattleView.Art art = new("select");
+        readonly BattleView.Art art;
         readonly BattleView.Layer sky, info;
         // Draws the series' partner on `info`; nothing here plays a sound.
         readonly BattlePainter onInfo;
@@ -27,6 +27,7 @@ namespace OurTaiko.Battle
         {
             second = seat.Index() == 1;
             progress = BattleProgress.For(seat);
+            art = new BattleView.Art(progress.Series, "select");
             sky = new BattleView.Layer(viewport, "Enso Battle Sky");
             sky.Root.SetAsFirstSibling();
             info = new BattleView.Layer(viewport, "Enso Battle Select");
@@ -38,7 +39,7 @@ namespace OurTaiko.Battle
             labels.localScale = Vector3.one * 1.5f;
             partner = SkinUi.Text("Partner", labels, 18);
             stage = SkinUi.Text("Stage Name", labels, 16);
-            var data = Resources.Load<TextAsset>("EnsoBattle/select/labels");
+            var data = progress.Series.Load<TextAsset>("select/labels");
             if (data != null)
             {
                 var labelsByKey = JObject.Parse(data.text);

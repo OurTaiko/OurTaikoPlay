@@ -1,3 +1,4 @@
+using OurTaiko.Battle;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,7 +23,8 @@ namespace OurTaiko.Story
 
         protected override float Hold => LoopAt;
 
-        public StoryStageReveal(RectTransform parent, StoryPack pack, string language) : base(parent, pack, language)
+        public StoryStageReveal(RectTransform parent, StoryPack pack, string language, BattleSeries series)
+            : base(parent, pack, language, series)
         {
             int stage = (int)scene["stage"];
             key = (string)scene["key"]; from = (string)scene["from"]; to = (string)scene["to"];

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OurTaiko.Battle;
 using TMPro;
 using UnityEngine;
 
@@ -49,7 +50,8 @@ namespace OurTaiko.Story
 
         protected override float Hold => hold;
 
-        public StoryReward(RectTransform parent, StoryPack pack, string language) : base(parent, pack, language)
+        public StoryReward(RectTransform parent, StoryPack pack, string language, BattleSeries series)
+            : base(parent, pack, language, series)
         {
             card = scene["message"] != null;
             backdrop = (string)scene["backdrop"];

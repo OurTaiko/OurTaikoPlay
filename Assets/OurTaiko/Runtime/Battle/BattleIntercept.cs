@@ -65,9 +65,9 @@ namespace OurTaiko.Battle
         bool gogo;
 
         // The stage's interceptions; null for a stage whose boss has none.
-        public static BattleIntercept Load(int stage, Art art, Material additive, PackAudio audio)
+        public static BattleIntercept Load(BattleSeries series, int stage, Art art, Material additive, PackAudio audio)
         {
-            var data = Resources.Load<TextAsset>("EnsoBattle/intercept/intercept_" + stage);
+            var data = series.Load<TextAsset>("intercept/intercept_" + stage);
             return data == null ? null : new BattleIntercept(JObject.Parse(data.text), art, additive, audio);
         }
 

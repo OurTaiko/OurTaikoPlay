@@ -2,13 +2,18 @@ using System;
 using System.Collections.Generic;
 using OurTaiko.Story;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace OurTaiko.Battle
 {
     // 演奏バトル as YataiDON has it: ten stages and マオウ's EX stage. Adapted from YataiDON's
     // battle_match.h, BattleGameScreen and battle_progress, GPL-3.0.
+    // Nothing names this class or calls Register: the player's code stripping would take both away,
+    // and with them the series (see also AssemblyInfo.cs).
+    [Preserve]
     internal sealed class EnsoBattleSeries : BattleSeries
     {
+        [Preserve]
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
@@ -16,6 +21,7 @@ namespace OurTaiko.Battle
         static void Register() => BattleSeriesCatalog.Register(new EnsoBattleSeries());
 
         public override string Id => "enso_battle";
+        public override string ResourceRoot => "EnsoBattle/";
 
         static readonly int[] StageBonds = { 1, 13, 14, 28, 29, 40, 41, 52, 53, 64, 65 };
         public override int LastStage => 10;
@@ -61,7 +67,8 @@ namespace OurTaiko.Battle
         // マオウ's event: its first reward is ハッチャケファイヤー, its second opens the EX stage.
         // YataiDON's event asks for 100 ふしぎ玉 a reward (its event story says so). What a white
         // chest holds is its server's and not published; this figure is ours.
-        static readonly BattleEvent Maou = new BattleEvent(goal: 100, chestOrbs: 10, rewards: 2, moveReward: 1, exReward: 2);
+        static readonly BattleEvent Maou = new BattleEvent(goal: 100, chestOrbs: 10, rewards: 2, moveReward: 1, exReward: 2,
+            exTip: "battle_tip_maou");
         public override BattleEvent Event => Maou;
 
         static readonly string[] Backdrops = { "plains", "forest", "rocky", "rocky_night", "seaside", "undersea", "volcano", "lava", "lands_end", "final", "maou" };
@@ -124,12 +131,28 @@ namespace OurTaiko.Battle
         // Each as PyTaikoGreen's skin plays its scenes of that kind.
         static readonly Dictionary<string, StoryRevealFactory> StoryScenes = new()
         {
-            ["stage"] = (parent, pack, language) => new StoryStageReveal(parent, pack, language),
-            ["boss"] = (parent, pack, language) => new StoryBossReveal(parent, pack, language),
-            ["intro"] = (parent, pack, language) => new StoryIntro(parent, pack, language),
-            ["reward"] = (parent, pack, language) => new StoryReward(parent, pack, language),
-            ["chat"] = (parent, pack, language) => new StoryChat(parent, pack, language),
+            ["stage"] = (parent, pack, language, series) => new StoryStageReveal(parent, pack, language, series),
+            ["boss"] = (parent, pack, language, series) => new StoryBossReveal(parent, pack, language, series),
+            ["intro"] = (parent, pack, language, series) => new StoryIntro(parent, pack, language, series),
+            ["reward"] = (parent, pack, language, series) => new StoryReward(parent, pack, language, series),
+            ["chat"] = (parent, pack, language, series) => new StoryChat(parent, pack, language, series),
         };
-        internal override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => StoryScenes;
+        public override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => StoryScenes;
+
+        // A frame a stage, as battle_result.lua picks it: a field stage on an even number (this
+        // series has none) would show the frame of the stage before it.
+        public override int ResultBackdrop(int stage) => IsBoss(stage) || stage % 2 == 1 ? stage - 1 : stage - 2;
+
+        // As battle_result.lua's outcome_of names them: マオウ's fall has a jingle of its own and
+        // Don's line for the last boss.
+        public override BattleFanfare Fanfare(BattleOutcome outcome) => outcome switch
+        {
+            BattleOutcome.ExBoss => new BattleFanfare("jingle_win_maou", "jingle_boss_maou", "vo_lastboss_don"),
+            BattleOutcome.LastBoss => new BattleFanfare("jingle_win", "jingle_lastboss", "vo_lastboss_don"),
+            BattleOutcome.Boss => new BattleFanfare("jingle_win", "jingle_boss", "vo_boss_don"),
+            BattleOutcome.NewStage => new BattleFanfare(null, "jingle_stage", "vo_stage_don"),
+            BattleOutcome.BestPower => new BattleFanfare(null, "jingle_update", "vo_update_don"),
+            _ => default,
+        };
     }
 }

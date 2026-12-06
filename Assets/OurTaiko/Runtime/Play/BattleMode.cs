@@ -12,7 +12,7 @@ namespace OurTaiko
         public int SupportLevel;
     }
 
-    // 演奏バトル (PlayRequest.Battle) in Play.RPG (PlayScene.ChooseMode registers it): one player's
+    // 演奏バトル (PlayRequest.EnsoBattle) in Play.RPG (PlayScene.ChooseMode registers it): one player's
     // song as a fight. Every judged note strikes the stage's enemies or its boss (BattleRound), drawn
     // over the lane by BattleView in place of the lane's own hit effects, gauge and score. Standard
     // judge windows apply. The song's end is the fight's: the battle's own banner instead of the
@@ -80,7 +80,7 @@ namespace OurTaiko
             var cover = lane.transform.Find("PlayerCover")?.GetComponent<Image>();
             if (cover != null)
             {
-                laneCover = BattleView.LaneCover(switcher.Lead.Index());
+                laneCover = BattleView.LaneCover(progress.Series, switcher.Lead.Index());
                 if (laneCover != null) cover.sprite = laneCover;
             }
             if (lane.judgeCounter != null) lane.judgeCounter.gameObject.SetActive(false);

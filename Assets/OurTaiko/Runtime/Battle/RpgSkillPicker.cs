@@ -9,7 +9,7 @@ namespace OurTaiko.Battle
         // What a slot can be set to: the unlocked moves, Random, None.
         System.Collections.Generic.List<int> choices;
         readonly BattleProgress progress;
-        readonly BattleView.Art art = new("select");
+        readonly BattleView.Art art;
         readonly BattleView.Layer layer;
         // Draws the series' partner on `layer`; nothing here plays a sound.
         readonly BattlePainter onLayer;
@@ -24,6 +24,7 @@ namespace OurTaiko.Battle
         public RpgSkillPicker(RectTransform viewport, Side seat)
         {
             progress = BattleProgress.For(seat);
+            art = new BattleView.Art(progress.Series, "select");
             second = seat.Index() == 1;
             layer = new BattleView.Layer(viewport, "RPG Special Moves");
             onLayer = new BattlePainter(layer, art, null, null);

@@ -70,7 +70,9 @@ namespace OurTaiko
         // The player's nameplate on the board.
         public NameplateView Plate { get; private set; }
         CanvasGroup plateFade;
-        readonly PackAudio audio = new(key => Resources.Load<TextAsset>("EnsoBattle/result_sound/" + key));
+        // The series whose board this is: its pictures, words and sounds.
+        BattleSeries series;
+        PackAudio audio;
         readonly HashSet<string> played = new();
         readonly List<Segment> segments = new();
         float frames, expAt, powerAt, fightAt, chestAt, moveAt = -1, moveLength, endAt;
@@ -99,10 +101,12 @@ namespace OurTaiko
 
         void Awake()
         {
-            art = new BattleView.Art("result");
-            selectArt = new BattleView.Art("select");
             switcher = SceneSwitcher.EnsureInstance();
             summary = switcher.PendingBattleResult;
+            series = summary != null ? summary.Round.Series : BattleProgress.For(switcher.Lead).Series;
+            audio = new PackAudio(key => series.Load<TextAsset>("result_sound/" + key));
+            art = new BattleView.Art(series, "result");
+            selectArt = new BattleView.Art(series, "select");
             board = new BattleView.Layer(stage, "RPG Result Board");
             var words = SkinUi.Rect("RPG Result Words", stage, 1280, 720);
             words.pivot = new Vector2(0, 1);
@@ -183,7 +187,7 @@ namespace OurTaiko
                         // stage, named here (upstream gives a song with it, which this game has not).
                         orbWords = after.OrbRewardGiven == 1
                             ? MakeWords(words, "battle_reward_move", null, "battle_tip_move")
-                            : MakeWords(words, null, "battle_stage_" + after.Series.ExStage, "battle_tip_maou");
+                            : MakeWords(words, null, "battle_stage_" + series.ExStage, series.Event.ExTip);
                     }
                 }
             }
@@ -197,13 +201,17 @@ namespace OurTaiko
             best = tracked && round.Power > before.BestPower;
             if (!tracked) return;
             // outcome_of: the jingle and Don's line after the last count-up.
-            string outcome = round.IsBoss && round.InitialBossHp > 0 && round.BossHp == 0
-                ? round.Stage == round.Series.ExStage ? "maou" : round.Stage >= round.Series.LastStage ? "lastboss" : "boss"
-                : after.Stage > before.Stage ? "stage" : best ? "update" : null;
-            if (outcome == null) return;
-            jingle = "jingle_" + (outcome == "maou" ? "boss_maou" : outcome);
-            line = "vo_" + (outcome == "maou" ? "lastboss" : outcome) + "_don";
+            var outcome = round.IsBoss && round.InitialBossHp > 0 && round.BossHp == 0 ? BossOutcome(round)
+                : after.Stage > before.Stage ? BattleOutcome.NewStage : best ? BattleOutcome.BestPower : BattleOutcome.None;
+            if (outcome == BattleOutcome.None) return;
+            var fanfare = series.Fanfare(outcome);
+            jingle = fanfare.Jingle;
+            line = fanfare.Line;
         }
+
+        // Which boss the round's stage has: the EX stage's, the last stage's or another.
+        BattleOutcome BossOutcome(BattleRound round)
+            => round.Stage == series.ExStage ? BattleOutcome.ExBoss : round.Stage >= series.LastStage ? BattleOutcome.LastBoss : BattleOutcome.Boss;
 
         void Update()
         {
@@ -228,7 +236,7 @@ namespace OurTaiko
         // kind, name and tip are the labels' keys; named gives the name as it is instead.
         Words MakeWords(RectTransform parent, string kind, string name, string tip, string named = null)
         {
-            var labels = JObject.Parse(Resources.Load<TextAsset>("EnsoBattle/result/labels").text);
+            var labels = JObject.Parse(series.Load<TextAsset>("result/labels").text);
             string language = L10n.Language == "zh-Hans" ? "zh" : L10n.Language;
             string Label(string key) => (string)labels[key][language] ?? (string)labels[key]["en"];
             var made = new Words { Kind = SkinUi.Text("Reward Kind", parent, 26) };
@@ -276,7 +284,7 @@ namespace OurTaiko
                 {
                     bool won = round.BossHp == 0;
                     Play(won ? "se_boss_win" : "vo_boss_fail");
-                    if (won) { Play("vo_boss_win"); audio.Jingle(round.Stage == round.Series.ExStage ? "jingle_win_maou" : "jingle_win"); }
+                    if (won) { Play("vo_boss_win"); audio.Jingle(series.Fanfare(BossOutcome(round)).Win); }
                 }
             }
             if (tracked)
@@ -361,14 +369,14 @@ namespace OurTaiko
             orbWords?.Hide();
             prizeWords?.Hide();
             int stageNumber = round?.Stage ?? 1;
-            o.Spr("stage", 640, 360, frame: round == null || round.IsBoss || stageNumber % 2 == 1 ? stageNumber - 1 : stageNumber - 2);
+            o.Spr("stage", 640, 360, frame: series.ResultBackdrop(stageNumber));
             o.Spr("header_band", 638, 47);
             o.Spr("title", 182, 45);
             if (round != null)
             {
                 o.Spr("song_count", 323, 44, frame: Mathf.Clamp(summary.SongNumber - 1, 0, 3));
                 o.Spr("stage_plate", 110, 115);
-                if (stageNumber == round.Series.ExStage) o.Spr("stage_ex", 133, 107);
+                if (stageNumber == series.ExStage) o.Spr("stage_ex", 133, 107);
                 else Number("stage_digits", stageNumber, 138, 107, 10);
             }
             if (Ready) o.Spr("skip_hint", 1082, 688, fade: .6f + .4f * Mathf.Cos(frames / 20));
@@ -385,7 +393,7 @@ namespace OurTaiko
                 if (prizeAt >= 0 && frames >= prizeAt)
                     DrawWindow(fade, frames - prizeAt, round.IsBoss, prizeWords, false, 0);
                 else if (orbPrizeAt >= 0 && frames >= orbPrizeAt)
-                    DrawWindow(fade, frames - orbPrizeAt, round.IsBoss, orbWords, false, round.Series.EventMove);
+                    DrawWindow(fade, frames - orbPrizeAt, round.IsBoss, orbWords, false, series.EventMove);
                 else if (moveAt >= 0 && frames >= moveAt && frames < moveAt + moveLength)
                     DrawWindow(fade, frames - moveAt, round.IsBoss, moveWords, moveComplete, moveId);
                 else if (orbSwapAt >= 0 && frames >= orbSwapAt)

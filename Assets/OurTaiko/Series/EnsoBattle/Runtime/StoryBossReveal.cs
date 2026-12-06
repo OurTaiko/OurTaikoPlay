@@ -38,7 +38,8 @@ namespace OurTaiko.Story
 
         protected override float Hold => hold;
 
-        public StoryBossReveal(RectTransform parent, StoryPack pack, string language) : base(parent, pack, language)
+        public StoryBossReveal(RectTransform parent, StoryPack pack, string language, BattleSeries series)
+            : base(parent, pack, language, series)
         {
             stage = (int)scene["stage"];
             entry = (string)scene["entry"]; from = (string)scene["from"]; to = (string)scene["to"];
@@ -48,10 +49,9 @@ namespace OurTaiko.Story
             hold = (float?)scene["hold"] ?? HoldAt;
             lineAlpha = (float?)scene["line_alpha"] ?? .45f;
             settle = entry switch { "drop" => 170, "slam" => 164, "dragon" => 184, _ => 211 };
-            var hud = new BattleView.Art("hud");
-            var silent = new PackAudio(_ => null);
-            rig = new BattlePainter(pictures, hud, additive, silent);
-            scenery = new BattlePainter(pictures, stages, additive, silent);
+            // Silent painters: the boss neither speaks nor sounds its blows here.
+            rig = new BattlePainter(pictures, new BattleView.Art(series, "hud"), additive);
+            scenery = new BattlePainter(pictures, stages, additive);
             boss = new BattleBoss(rig, stage, speaks: false);
 
             string line = scene["headline"] != null ? Pick(scene["headline"]) : Pick("ボスがあらわれた!", "A boss appears!");

@@ -7,15 +7,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // Makes the player of a story whose kind a series plays itself (BattleSeries.StoryPlayers).
-    internal delegate StoryReveal StoryRevealFactory(RectTransform parent, StoryPack pack, string language);
+    // Makes the player of a story whose kind a series plays itself (BattleSeries.StoryPlayers): on
+    // `parent`, in `language` (L10n's), for `series` (whose pictures and Additive material it uses).
+    public delegate StoryReveal StoryRevealFactory(RectTransform parent, StoryPack pack, string language, BattleSeries series);
 
     // A scene with a player of its own, not pages of layers. The helpers here are ported from
     // PyTaikoGreen's battle_story.lua, GPL-3.0; the players are a series' own, each for a kind of
     // story it registers. Positions are its 1280x720 pixels, `f` its 60 fps frame count. The
     // scene's own table comes in story.json as "scene", with the pictures' places in the skin's
     // layout as "layout" and the skin's words as "words".
-    internal abstract class StoryReveal : IStoryPresenter
+    // A series' player derives from this, draws each frame in Draw with the helpers below and sets
+    // Text (what the scene says, for the story log) and Done.
+    public abstract class StoryReveal : IStoryPresenter
     {
         protected static readonly Color White = Color.white, Black = Color.black;
         protected readonly StoryPack pack;
@@ -26,7 +29,8 @@ namespace OurTaiko.Story
         // Where Put draws: `pictures` unless a scene has layers of its own in between.
         protected BattleView.Layer target;
         readonly List<BattleView.Layer> layers = new List<BattleView.Layer>();
-        protected readonly BattleView.Art stages = new BattleView.Art("stage");
+        // The series' stage backdrops (Backdrop).
+        protected readonly BattleView.Art stages;
         protected readonly Material additive;
         readonly JObject layout, words;
         readonly RectTransform wordRoot;
@@ -49,21 +53,22 @@ namespace OurTaiko.Story
 
         // The series' player of a pack whose story has a scene and is of a kind the series plays;
         // null for any other story, which plays as its pages.
-        public static StoryReveal For(RectTransform parent, StoryPack pack, string language, BattleSeries series)
+        internal static StoryReveal For(RectTransform parent, StoryPack pack, string language, BattleSeries series)
         {
             var script = pack.Script;
             if (script.Scene == null || !series.StoryPlayers.TryGetValue(script.Kind, out var make)) return null;
-            return make(parent, pack, language);
+            return make(parent, pack, language, series);
         }
 
-        protected StoryReveal(RectTransform parent, StoryPack pack, string language)
+        protected StoryReveal(RectTransform parent, StoryPack pack, string language, BattleSeries series)
         {
             this.pack = pack;
             this.language = language == "zh-Hans" ? "zh" : language;
             scene = pack.Script.Scene;
             layout = pack.Script.Raw["layout"] as JObject ?? new JObject();
             words = pack.Script.Raw["words"] as JObject ?? new JObject();
-            additive = Resources.Load<Material>("EnsoBattle/Additive");
+            stages = new BattleView.Art(series, "stage");
+            additive = series.Load<Material>("Additive");
             audio = new PackAudio(pack.Sound);
             pictures = target = new BattleView.Layer(parent, "Reveal");
             layers.Add(pictures);
