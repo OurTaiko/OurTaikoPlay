@@ -19,7 +19,7 @@ namespace OurTaiko.Tests
             new object[] { Audio + "entry/bgm.ogg", 177332, 826860 },
             new object[] { Audio + "song_select/bgm.ogg", 135888, 182480 },
             new object[] { Audio + "result/bgm.ogg", 197627, 1344000 },
-            new object[] { "Assets/OurTaiko/Resources/EnsoBattle/sound/battle_bgm.bytes", 214556, 715107 },
+            new object[] { "Assets/OurTaiko/Resources/EnsoBattle/result_sound/battle_bgm.bytes", 214556, 715107 },
             new object[] { Stories + "chat_1_1/bgm.bytes", 121122, 705621 },
             new object[] { Stories + "chat_5_4a/bgm_info2.bytes", 88188, 705585 },
             new object[] { Stories + "chat_5_4a/bgm_info3.bytes", 111982, 445640 },

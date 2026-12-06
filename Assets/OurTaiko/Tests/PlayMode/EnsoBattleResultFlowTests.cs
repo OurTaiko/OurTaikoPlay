@@ -1,0 +1,100 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace OurTaiko.Tests
+{
+    // The battle's result board shows what the song earned: levels, a new special move, a beaten boss.
+    public sealed class EnsoBattleResultFlowTests
+    {
+        const string Key = "EnsoBattle.v1.P1.";
+        static readonly string[] Saved = { "stage", "bond", "exp", "hp", "cleared", "power", "stones", "moves", "skill.0", "skill.1", "skill.2" };
+        readonly int?[] before = new int?[Saved.Length];
+
+        [SetUp]
+        public void KeepProgress()
+        {
+            for (int i = 0; i < Saved.Length; i++)
+                before[i] = PlayerPrefs.HasKey(Key + Saved[i]) ? PlayerPrefs.GetInt(Key + Saved[i]) : (int?)null;
+        }
+
+        [TearDown]
+        public void RestoreProgress()
+        {
+            for (int i = 0; i < Saved.Length; i++)
+                if (before[i].HasValue) PlayerPrefs.SetInt(Key + Saved[i], before[i].Value); else PlayerPrefs.DeleteKey(Key + Saved[i]);
+            PlayerPrefs.Save();
+        }
+
+        static void Capture(string name)
+        {
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) TestCapture.Capture(name);
+        }
+
+        IEnumerator PlayToResult(bool autoPlay)
+        {
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Enso Battle Result\nBPM:240\nCOURSE:Easy\nLEVEL:1\n#START\n1000,\n#END");
+            song.music = null;
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
+            var switcher = SceneSwitcher.EnsureInstance();
+            yield return null;
+            switcher.Play(PlayRequest.EnsoBattle(song, "Easy", autoPlay, 0));
+            yield return Waits.Until(() => SceneSwitcher.CurrentScene == SceneSwitcher.RpgPlayScene && !switcher.IsInputBlocked, seconds: 15);
+            var battle = Object.FindAnyObjectByType<PlayScene>();
+            yield return Waits.Until(() => { if (battle != null && battle.IsPaused) battle.TogglePause(); return SceneSwitcher.CurrentScene == SceneSwitcher.RpgResultScene
+                && !switcher.IsInputBlocked; }, seconds: 30);
+        }
+
+        [UnityTest]
+        public IEnumerator APlayedSongLevelsUpAndItsStonesUnlockAMove()
+        {
+            // Enough experience and stones saved that the song, though nothing is hit, tips both over.
+            PlayerPrefs.SetInt(Key + "stage", 1);
+            PlayerPrefs.SetInt(Key + "bond", 1);
+            PlayerPrefs.SetInt(Key + "exp", 40);
+            PlayerPrefs.SetInt(Key + "cleared", 0);
+            PlayerPrefs.SetInt(Key + "power", 0);
+            PlayerPrefs.SetInt(Key + "stones", 5);
+            PlayerPrefs.SetInt(Key + "moves", 1);
+            yield return PlayToResult(false);
+            var result = Object.FindAnyObjectByType<RpgResultScene>();
+            Assert.That(result.UnlockedMove, Is.EqualTo(1), "The second move in the unlock order");
+            Assert.That(PlayerPrefs.GetInt(Key + "moves"), Is.EqualTo(2));
+            Assert.That(PlayerPrefs.GetInt(Key + "bond"), Is.EqualTo(2));
+            Assert.That(result.Ready, Is.False);
+            // 30 frames in the gauge starts; it fills in 30 and the level-up plays.
+            yield return new WaitForSecondsRealtime(1.5f);
+            Capture("RpgResultLevelUp.png");
+            // The window for the new move opens once the counts are done.
+            yield return new WaitForSecondsRealtime(3.2f);
+            Assert.That(result.Ready, Is.False);
+            Capture("RpgResultMoveWindow.png");
+            yield return Waits.Until(() => result.Ready, seconds: 6);
+            Capture("RpgResultEnd.png");
+        }
+
+        [UnityTest]
+        public IEnumerator ASkipShowsTheBeatenBossAtOnce()
+        {
+            PlayerPrefs.SetInt(Key + "stage", 2);
+            PlayerPrefs.SetInt(Key + "bond", 13);
+            PlayerPrefs.SetInt(Key + "exp", 0);
+            PlayerPrefs.SetInt(Key + "cleared", 0);
+            PlayerPrefs.SetInt(Key + "hp", 1);
+            yield return PlayToResult(true);
+            var result = Object.FindAnyObjectByType<RpgResultScene>();
+            Assert.That(result.Damage, Is.GreaterThan(0));
+            Assert.That(result.UnlockedMove, Is.EqualTo(-1));
+            yield return null;
+            result.Confirm();
+            Assert.That(result.Ready, Is.True);
+            yield return new WaitForSecondsRealtime(.4f);
+            Capture("RpgResultBoss.png");
+            // オート does not count: the boss still has its point of life.
+            Assert.That(PlayerPrefs.GetInt(Key + "hp"), Is.EqualTo(1));
+        }
+    }
+}

@@ -42,6 +42,15 @@ namespace OurTaiko
             music?.Play(Volume(AudioGroup.Bgm), true);
         }
 
+        // A jingle takes the music's place: once through, or round the part it names if it names one.
+        public void Jingle(string key)
+        {
+            music?.Stop();
+            track = key;
+            music = Resolve(key);
+            music?.Play(Volume(AudioGroup.Bgm), music.NamesLoopPart);
+        }
+
         public void Effect(string key) => Resolve(key)?.Play(Volume(key.StartsWith("vo_", StringComparison.Ordinal) ? AudioGroup.Voice : AudioGroup.Effects), false);
         public void Dispose()
         {

@@ -1,43 +1,156 @@
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 using OurTaiko.Battle;
+using TMPro;
 using UnityEngine;
+using static OurTaiko.Battle.BattleMath;
 
 namespace OurTaiko
 {
-    // Adapted from PyTaikoGreen's BattleResultBoard, in its 1280x720 coordinates and 60 Hz timing.
+    // The battle's result board: the bond gauge filling through its level-ups, the battle power and
+    // the fight (enemies beaten, or the boss's life) counting up, the chests opening into まほう石, the
+    // window for a special move they unlocked, and the jingle and Don's line for what the song
+    // achieved. Ported from PyTaikoGreen's battle_result.lua, GPL-3.0, in its 1280x720 pixels and
+    // 60 fps frames. Left out: its orb rewards and its song, costume and title prizes, which only
+    // YataiDON's server gives.
     public sealed class RpgResultScene : MonoBehaviour
     {
+        const float PanelIn = 10, StartAt = 30, LevelFrames = 30, CountFrames = 40, StepWait = 20, ChestStep = 25, PlayerWait = 600;
+        const float PrizeX = 879, PrizeY = 426, PrizeEnemyDy = -64, BossRewardDy = 68, ChestY = 273;
+        const float MoveFrames = 150, CompleteFrames = 240, BannerAt = 104, BossBannerX = 403, BossBannerY = 493;
+        static readonly float[] ChestX = { 773, 851, 929 };
+        // The reward window's light shafts: x, y, width, height scale, the frame it starts, alpha, in front.
+        static readonly (float X, float Y, float Sx, float Sy, float At, float Alpha, bool Front)[] WindowShafts =
+        {
+            (-151.65f, 24, 4.801f, .832f, 21, .75f, false), (187.15f, -93.8f, .688f, .466f, 21, 1, true),
+            (-241.05f, -47.6f, .828f, .446f, 26, 1, true),
+        };
+        // A shaft's streaks: x, width, the frames it rises from, turns at and ends, its y and height at each.
+        static readonly float[][] Streaks =
+        {
+            new[] { 0, .75f, 0, 57, 94, 392.3f, 25, -402.6f, 1, 1, 1 },
+            new[] { 47.35f, .312f, 34, 89, 134, 210.3f, 70, -422.65f, 1, 1, 1 },
+            new[] { 71.35f, .75f, 59, 95, 137, 283.3f, -145, -409.25f, .151f, .904f, .151f },
+        };
+        static readonly float[][] LevelSparkles = { new[] { -59f, -63, 1, 5 }, new[] { 52f, -43, .917f, 6 }, new[] { 22f, 65, .667f, 7 }, new[] { -76f, 3, .833f, 8 } };
+        static readonly (string Key, float X, float Y, float At)[] BannerSparkles =
+        {
+            ("complete_sparkle", 2.35f, -41.65f, 10), ("chest_sparkle", 31, -48.65f, 25), ("chest_sparkle", -27, -49.65f, 0),
+            ("chest_sparkle", -113, 34.95f, 20), ("complete_sparkle", 95.35f, 33.3f, 0),
+        };
+
         public RectTransform stage;
+        [Tooltip("The UI material that adds to what is behind it, for the board's glows.")]
+        public Material additive;
+
+        // A stretch of the bond gauge: one level, from and to how full, and whether it ends in a level-up.
+        struct Segment { public int Level; public float From, To; public bool Up; }
 
         SceneSwitcher switcher;
         BattleResultSummary summary;
-        BattleView.Layer board;
-        BattleView.Art art;
-        readonly PackAudio audio = new(key => Resources.Load<TextAsset>("EnsoBattle/sound/" + key));
-        float frames, powerAt, fightAt, chestAt, revealEnd;
-        bool started, leaving;
-        public bool Ready => started && frames >= revealEnd;
+        BattleView.Layer board, top;
+        BattleView.Art art, selectArt;
+        BattlePainter o, front;
+        TextMeshProUGUI kind;
+        readonly List<TextMeshProUGUI> tip = new();
+        readonly PackAudio audio = new(key => Resources.Load<TextAsset>("EnsoBattle/result_sound/" + key));
+        readonly HashSet<string> played = new();
+        readonly List<Segment> segments = new();
+        float frames, expAt, powerAt, fightAt, chestAt, moveAt = -1, moveLength, endAt;
+        bool started, leaving, skipped, tracked, moveComplete, best, outcomePlayed;
+        int moveId;
+        string jingle, line;
+
+        public bool Ready => started && frames >= endAt;
         public int Damage => summary?.Round.Damage ?? 0;
+        // The special move this song's stones unlocked (BattleMoves), -1 when none.
+        public int UnlockedMove => moveAt >= 0 ? moveId : -1;
 
         void Awake()
         {
             art = new BattleView.Art("result");
+            selectArt = new BattleView.Art("select");
             switcher = SceneSwitcher.EnsureInstance();
             summary = switcher.PendingBattleResult;
             board = new BattleView.Layer(stage, "RPG Result Board");
-            var touch = SkinUi.Image("Continue", board.Root, null, 1280, 720);
+            var words = SkinUi.Rect("RPG Result Words", stage, 1280, 720);
+            words.pivot = new Vector2(0, 1);
+            words.TopLeft(0, 0);
+            words.localScale = Vector3.one * 1.5f;
+            top = new BattleView.Layer(stage, "RPG Result Front");
+            o = new BattlePainter(board, art, additive, audio);
+            front = new BattlePainter(top, art, additive, audio);
+            var touch = SkinUi.Image("Continue", top.Root, null, 1280, 720);
             touch.rectTransform.TopLeft(0, 0);
             touch.color = Color.clear;
             touch.raycastTarget = true;
             touch.gameObject.AddComponent<PointerRelay>().Clicked = Confirm;
-            if (summary != null)
-            {
-                var round = summary.Round;
-                powerAt = 50 + 30 * (1 + summary.After.Bond - summary.Before.Bond);
-                fightAt = powerAt + 60;
-                chestAt = fightAt + (round.IsBoss ? 90 : 60);
-                revealEnd = chestAt + (round.Chests == 0 ? 0 : 25 * round.Chests + 20);
-            }
+            if (summary != null) Begin(words);
             Draw();
+        }
+
+        static float Fill(BattleProgress progress) => progress.NextExperience > 0 ? Mathf.Clamp01(progress.Experience / (float)progress.NextExperience) : 1;
+
+        // begin: when each part of the board plays, in frames.
+        void Begin(RectTransform words)
+        {
+            var round = summary.Round;
+            BattleProgress before = summary.Before, after = summary.After;
+            tracked = summary.Tracked;
+            float t = StartAt;
+            if (tracked)
+            {
+                if (after.Bond == before.Bond) segments.Add(new Segment { Level = before.Bond, From = Fill(before), To = Fill(after) });
+                else
+                {
+                    segments.Add(new Segment { Level = before.Bond, From = Fill(before), To = 1, Up = true });
+                    for (int level = before.Bond + 1; level < after.Bond; level++) segments.Add(new Segment { Level = level, To = 1, Up = true });
+                    segments.Add(new Segment { Level = after.Bond, To = Fill(after) });
+                }
+                expAt = t;
+                t += segments.Count * LevelFrames + StepWait;
+            }
+            powerAt = t;
+            t += CountFrames + StepWait;
+            fightAt = t;
+            t += CountFrames + StepWait;
+            if (round.IsBoss) t += 30;
+            if (tracked)
+            {
+                chestAt = t;
+                t += round.Chests * ChestStep + (round.Chests > 0 ? StepWait : 0);
+                if (after.Moves > before.Moves)
+                {
+                    moveAt = t;
+                    moveComplete = after.MoveCost < 0;
+                    moveId = BattleMoves.SlotItems(after.Moves, false)[after.Moves - 1];
+                    moveLength = moveComplete ? CompleteFrames : MoveFrames;
+                    t += moveLength;
+                    var labels = JObject.Parse(Resources.Load<TextAsset>("EnsoBattle/result/labels").text);
+                    string language = L10n.Language == "zh-Hans" ? "zh" : L10n.Language;
+                    string Label(string key) => (string)labels[key][language] ?? (string)labels[key]["en"];
+                    kind = SkinUi.Text("Reward Kind", words, 26);
+                    kind.text = Label("battle_reward_move");
+                    foreach (string row in Label("battle_tip_move").Split('\n'))
+                    {
+                        var text = SkinUi.Text("Reward Tip", words, 20);
+                        text.color = Color.black;
+                        text.text = row;
+                        text.UseUiFont();
+                        tip.Add(text);
+                    }
+                }
+            }
+            endAt = t;
+            best = tracked && round.Power > before.BestPower;
+            if (!tracked) return;
+            // outcome_of: the jingle and Don's line after the last count-up.
+            string outcome = round.IsBoss && round.InitialBossHp > 0 && round.BossHp == 0
+                ? round.Stage == 11 ? "maou" : round.Stage >= 10 ? "lastboss" : "boss"
+                : after.Stage > before.Stage ? "stage" : best ? "update" : null;
+            if (outcome == null) return;
+            jingle = "jingle_" + (outcome == "maou" ? "boss_maou" : outcome);
+            line = "vo_" + (outcome == "maou" ? "lastboss" : outcome) + "_don";
         }
 
         void Update()
@@ -49,26 +162,65 @@ namespace OurTaiko
                 audio.Music("battle_bgm");
                 if (summary != null) audio.Effect("vo_call");
             }
-            float previous = frames;
             frames += Time.unscaledDeltaTime * 60;
-            if (summary != null)
-            {
-                if (previous < powerAt + 40 && frames >= powerAt + 40) audio.Effect("se_kime");
-                if (previous < fightAt + 40 && frames >= fightAt + 40)
-                    audio.Effect(summary.Round.IsBoss && summary.Round.BossHp == 0 ? "se_boss_win" : "se_kime");
-                for (int i = 0; i < summary.Round.Chests; i++)
-                    if (previous < chestAt + 25 * i && frames >= chestAt + 25 * i) audio.Effect("se_treasure");
-            }
+            if (summary != null) Sounds();
             Draw();
-            if (InputManager.GetKeyDown(InputKey.Back) || frames >= revealEnd + 600) Leave();
+            if (InputManager.GetKeyDown(InputKey.Back) || frames >= endAt + PlayerWait) Leave();
             else if (InputManager.GetKeyDown(InputKey.Confirm) || InputManager.PlayerKeyDown(InputKey.LeftDon)
                 || InputManager.PlayerKeyDown(InputKey.RightDon)) Confirm();
         }
 
+        // once: true the first time `at` is reached; a skip to the end passes the rest silently.
+        bool Once(string key, float at) => frames >= at && played.Add(key) && !skipped;
+
+        void Play(string sound) => audio.Effect(sound);
+
+        void Sounds()
+        {
+            var round = summary.Round;
+            for (int i = 0; i < segments.Count; i++)
+            {
+                float at = expAt + i * LevelFrames;
+                if (Once("exp" + i, at)) Play("num_up");
+                if (segments[i].Up)
+                {
+                    if (Once("lvup" + i, at + LevelFrames)) { Play("se_lvup"); if (i == 0) Play("vo_lvup"); }
+                }
+                else if (Once("exp_end" + i, at + LevelFrames)) Play("se_gauge_kime");
+            }
+            if (Once("power", powerAt)) Play("num_up");
+            if (Once("power_end", powerAt + CountFrames)) { Play("se_gauge_kime"); Play("se_power_up"); }
+            if (Once("fight", fightAt)) { Play("num_up"); Play("vo_dondon"); }
+            if (Once("fight_end", fightAt + CountFrames))
+            {
+                Play("se_gauge_kime");
+                if (round.IsBoss)
+                {
+                    bool won = round.BossHp == 0;
+                    Play(won ? "se_boss_win" : "vo_boss_fail");
+                    if (won) { Play("vo_boss_win"); audio.Jingle(round.Stage == 11 ? "jingle_win_maou" : "jingle_win"); }
+                }
+            }
+            if (tracked)
+            {
+                for (int i = 0; i < round.Chests; i++)
+                    if (Once("chest" + i, chestAt + i * ChestStep)) { Play("se_treasure"); Play("se_gohoubi_light"); Play("se_treasure_small"); }
+                if (moveAt >= 0 && Once("reward", moveAt)) { Play("se_reward_window"); Play("vo_reward_get"); }
+                if (moveComplete && Once("complete", moveAt + BannerAt)) { Play("se_complete"); Play("se_gohoubi_stamp"); }
+            }
+            if (jingle != null && frames >= endAt && !outcomePlayed)
+            {
+                outcomePlayed = true;
+                audio.Jingle(jingle);
+                Play(line);
+            }
+        }
+
+        // decide: the first press skips to the end of the count-ups, the next leaves.
         public void Confirm()
         {
             if (leaving || switcher.IsInputBlocked || !started) return;
-            if (!Ready) { frames = revealEnd; Draw(); }
+            if (!Ready) { frames = endAt; skipped = true; Draw(); }
             else Leave();
         }
 
@@ -81,109 +233,249 @@ namespace OurTaiko
 
         void OnDestroy() => audio.Dispose();
 
-        float Ramp(float at, float duration) => Mathf.Clamp01((frames - at) / duration);
-        float Count(float at) => 1 - Mathf.Pow(1 - Ramp(at, 40), 2);
+        static float Ramp(float t, float at, float length) => Mathf.Clamp01((t - at) / length);
+        static float Blend(float a, float b, float u) => a + (b - a) * u;
+        static float Bulge(float u) => 1 - Mathf.Abs(2 * u - 1);
+        // pop: a number lands at 1.4 times its size and settles.
+        static float Pop(float t, float at)
+        {
+            if (t < at) return 0;
+            float u = t - at;
+            return u < 6 ? Blend(1.4f, .9f, u / 6) : u < 10 ? Blend(.9f, 1, (u - 6) / 4) : 1;
+        }
+
+        // number: digits ending at `right`; returns the x left of the first.
+        float Number(string key, int value, float right, float y, float step, float fade = 1, float s = 1)
+        {
+            value = Mathf.Max(0, value);
+            float x = right;
+            do
+            {
+                o.Spr(key, x, y, frame: value % 10, s: s, fade: fade);
+                value /= 10;
+                x -= step;
+            } while (value > 0);
+            return x;
+        }
+
+        // bar: a gauge squeezed to `u` of its width from its left end.
+        void Bar(string key, float left, float y, float width, float u, float fade, int frame = 0)
+        {
+            if (u > 0) o.Spr(key, left + width * u * .5f, y, sx: u, sy: 1, fade: fade, frame: frame);
+        }
 
         void Draw()
         {
             var round = summary?.Round;
             board.Begin();
-            board.Put(art, "stage", frame: (round?.Stage ?? 1) - 1);
-            board.Put(art, "header_band", 638, 47);
-            board.Put(art, "title", 182, 45);
+            top.Begin();
+            if (kind != null) kind.enabled = false;
+            foreach (var row in tip) row.enabled = false;
+            int stageNumber = round?.Stage ?? 1;
+            o.Spr("stage", 640, 360, frame: round == null || round.IsBoss || stageNumber % 2 == 1 ? stageNumber - 1 : stageNumber - 2);
+            o.Spr("header_band", 638, 47);
+            o.Spr("title", 182, 45);
             if (round != null)
             {
-                board.Put(art, "song_count", 323, 44, frame: Mathf.Clamp(summary.SongNumber - 1, 0, 3));
-                board.Put(art, "stage_plate", 110, 115);
-                if (round.Stage == 11) board.Put(art, "stage_ex", 133, 107);
-                else board.Number(art, "stage_digits", round.Stage, 138, 107, 10);
-                float fade = Ramp(0, 10);
-                board.Put(art, (round.IsBoss ? "panel_boss" : "panel_enemy") + (summary.Seat == 1 ? "_2p" : ""),
-                    round.IsBoss ? 646 : 645, round.IsBoss ? 380 : 345, opacity: fade);
-                board.Put(art, "difficulty", 620, 212, frame: round.Difficulty, opacity: fade);
+                o.Spr("song_count", 323, 44, frame: Mathf.Clamp(summary.SongNumber - 1, 0, 3));
+                o.Spr("stage_plate", 110, 115);
+                if (stageNumber == 11) o.Spr("stage_ex", 133, 107);
+                else Number("stage_digits", stageNumber, 138, 107, 10);
+            }
+            if (Ready) o.Spr("skip_hint", 1082, 688, fade: .6f + .4f * Mathf.Cos(frames / 20));
+            if (round != null && started)
+            {
+                float fade = Ramp(frames, 0, PanelIn);
+                string side = summary.Seat == 1 ? "_2p" : "";
+                if (round.IsBoss) o.Spr("panel_boss" + side, 646, 380, fade: fade);
+                else o.Spr("panel_enemy" + side, 645, 345, fade: fade);
+                o.Spr("difficulty", 620, 212, frame: Mathf.Clamp(round.Difficulty, 0, 4), fade: fade);
                 DrawBond(fade);
                 DrawPower(round, fade);
                 DrawFight(round, fade);
-                DrawRewards(round, fade);
+                if (moveAt >= 0 && frames >= moveAt && frames < moveAt + moveLength) DrawWindow(fade, frames - moveAt, round.IsBoss);
+                else if (tracked) DrawReward(round, fade);
             }
-            if (Ready) board.Put(art, "skip_hint", 1082, 688, opacity: .6f + .4f * Mathf.Cos(frames / 20));
             board.End();
+            top.End();
         }
 
         void DrawBond(float fade)
         {
-            var before = summary.Before;
-            var after = summary.After;
-            int gained = after.Bond - before.Bond;
-            int step = Mathf.Clamp(Mathf.FloorToInt((frames - 30) / 30), 0, gained);
-            float from = step == 0 ? Gauge(before) : 0;
-            float to = step < gained ? 1 : Gauge(after);
-            float fill = Mathf.Lerp(from, to, Ramp(30 + step * 30, 30));
-            board.Put(art, "bond_panel", 491, 288, opacity: fade);
-            board.Put(art, "partner", 369, 282, scale: .62f, opacity: fade);
-            board.Put(art, "exp_gauge_back", 550, 329, opacity: fade);
-            board.Put(art, fill >= 1 ? "exp_gauge_full" : "exp_gauge_fill", 440, 321, center: false, fill: fill, opacity: fade);
-            board.Put(art, "exp_gauge_frame", 550, 329, opacity: fade);
-            board.Number(art, step > 0 ? "bond_digits_up" : "bond_digits", before.Bond + step, 644, 298, 24, fade);
-            if (step > 0 && frames < 30 + step * 30 + 80)
-                board.Put(art, "levelup_text", 550, 327, opacity: fade * (1 - Ramp(30 + step * 30 + 45, 35)));
+            o.Spr("bond_panel", 491, 288, fade: fade);
+            o.Spr("partner", 369, 282, s: .62f, fade: fade);
+            o.Spr("exp_gauge_back", 550, 329, fade: fade);
+            int level = summary.Before.Bond;
+            float fill = 0, upAt = -1;
+            if (tracked)
+            {
+                float t = frames - expAt;
+                int index = Mathf.Clamp(Mathf.FloorToInt(t / LevelFrames), 0, segments.Count - 1);
+                var segment = segments[index];
+                level = segment.Level;
+                fill = Blend(segment.From, segment.To, EaseOut(Ramp(t, index * LevelFrames, LevelFrames)));
+                if (t >= LevelFrames)
+                    for (int i = index - 1; i >= 0; i--)
+                        if (segments[i].Up) { upAt = expAt + (i + 1) * LevelFrames; break; }
+                if (t < 0) { level = summary.Before.Bond; fill = segments[0].From; }
+            }
+            Bar(fill >= 1 ? "exp_gauge_full" : "exp_gauge_fill", 440, 329, 220, fill, fade);
+            o.Spr("exp_gauge_frame", 550, 329, fade: fade);
+            Number(upAt >= 0 ? "bond_digits_up" : "bond_digits", level, 644, 298, 24, fade, upAt >= 0 ? Pop(frames, upAt) : 1);
+            if (upAt < 0) return;
+            float u = frames - upAt;
+            o.Spr("bond_glow", 637, 297, add: true, fade: fade * (1 - Ramp(u, 0, 20)));
+            float flash = Ramp(u, 0, 15);
+            o.Spr("levelup_flash", 375, 292, add: true, s: Blend(1, 1.3f, flash), fade: fade * (1 - flash));
+            o.Spr("levelup_gauge", 550, 329, sx: .995f, sy: 1.1f, fade: fade);
+            o.Spr("levelup_glow", 550, 327, fade: fade * (.6f + .4f * Mathf.Cos(u / 10)));
+            if (u >= 25) o.Spr("levelup_shine", 550, 329, sx: 1.032f, sy: 1.1f, add: true, fade: fade);
+            o.Spr("levelup_text", 550, 327, s: Pop(frames, upAt), fade: fade);
+            foreach (var s in LevelSparkles)
+            {
+                float v = u - s[3];
+                if (v >= 0 && v < 80) o.Spr("levelup_sparkle", 374 + s[0], 292 + s[1], s: s[2], add: true, fade: fade * Bulge(v % 40 / 40));
+            }
         }
-
-        static float Gauge(BattleProgress progress) => progress.NextExperience == 0
-            ? 1 : Mathf.Clamp01(progress.Experience / (float)progress.NextExperience);
 
         void DrawPower(BattleRound round, float fade)
         {
-            board.Put(art, "power_box", 491, 404, opacity: fade);
-            board.Number(art, "count_digits", (int)(round.Power * Count(powerAt)), 633, 403, 23, fade);
-            int increase = summary.After.BestPower - summary.Before.BestPower;
-            if (increase <= 0 || frames < powerAt + 40) return;
-            float reveal = Ramp(powerAt + 40, 15);
-            float y = 369 + 47 * (1 - reveal) - 3 * Mathf.Sin(frames / 20);
-            board.Put(art, "best_bubble", 560, y, scale: .934f, opacity: fade * reveal);
-            board.Number(art, "best_digits", increase, 659, y + 1, 15, fade * reveal);
-            board.Put(art, "best_plus", 661 - 15 * increase.ToString().Length, y + 1, opacity: fade * reveal);
+            float u = EaseOut(Ramp(frames, powerAt, CountFrames));
+            o.Spr("power_box", 491, 404, fade: fade);
+            Number("count_digits", Mathf.FloorToInt(round.Power * u), 633, 403, 23, fade);
+            if (!best || frames < powerAt + CountFrames) return;
+            float t = frames - powerAt - CountFrames;
+            float y = 369 + Blend(47, 0, EaseOut(Ramp(t, 0, 15))) - 3 * Mathf.Sin(t / 20);
+            float shown = fade * Ramp(t, 0, 15);
+            o.Spr("best_bubble", 560, y, s: .934f, fade: shown);
+            float left = Number("best_digits", round.Power - summary.Before.BestPower, 659, y + 1, 15, shown);
+            o.Spr("best_plus", left + 2, y + 1, fade: shown);
         }
 
         void DrawFight(BattleRound round, float fade)
         {
-            float shown = Count(fightAt);
+            float u = EaseOut(Ramp(frames, fightAt, CountFrames));
             if (!round.IsBoss)
             {
-                board.Put(art, "kills_box", 491, 480, opacity: fade);
-                board.Number(art, "count_digits", (int)(round.Kills * shown), 633, 493, 23, fade);
+                o.Spr("kills_box", 491, 480, fade: fade);
+                Number("count_digits", Mathf.FloorToInt(round.Kills * u), 633, 493, 23, fade);
                 return;
             }
-            float start = round.InitialBossHp / (float)round.BossMax;
-            float hp = Mathf.Lerp(round.InitialBossHp, round.BossHp, shown) / round.BossMax;
-            board.Put(art, "damage_box", 491, 527, opacity: fade);
-            board.Number(art, "damage_digits", (int)(round.Damage * shown), 645, 562, 20, fade);
-            board.Put(art, "boss_gauge_back", 429, 525, opacity: fade);
-            board.Put(art, "boss_gauge_lost", 319, 517, center: false, fill: start, opacity: fade);
-            board.Put(art, "boss_gauge_fill", 319, 517, center: false, fill: hp, frame: hp > .5f ? 0 : hp > .2f ? 1 : 2, opacity: fade);
-            board.Put(art, "boss_life_frame", 427, 518, opacity: fade);
-            if (hp > 0) board.Put(art, "boss_gauge_marker", 319 + 220 * hp, 524, opacity: fade);
-            if (shown >= 1)
-                board.Put(art, round.BossHp == 0 ? "boss_clear_text" : "boss_replay_text", 403, 493, opacity: fade);
+            o.Spr("damage_box", 491, 527, fade: fade);
+            Number("damage_digits", Mathf.FloorToInt(round.Damage * u), 645, 562, 20, fade);
+            float max = Mathf.Max(1, round.BossMax);
+            float before = round.InitialBossHp / max, now = Blend(round.InitialBossHp, round.BossHp, u) / max;
+            o.Spr("boss_gauge_back", 429, 525, fade: fade);
+            Bar("boss_gauge_lost", 319, 525, 220, before, fade);
+            Bar("boss_gauge_fill", 319, 525, 220, now, fade, now > .5f ? 0 : now > .2f ? 1 : 2);
+            o.Spr("boss_life_frame", 427, 518, fade: fade);
+            if (now > 0) o.Spr("boss_gauge_marker", 319 + 220 * now, 524, fade: fade);
+            float t = frames - fightAt - CountFrames;
+            if (t < 0) return;
+            // draw_boss_banner: beaten, or to be fought again.
+            if (round.BossHp == 0)
+            {
+                float w = t < 16 ? Mathf.Min(t / 7, (16 - t) / 9) : t < 21 ? 0 : Bulge((t - 21) % 70 / 70);
+                o.Spr("boss_clear_burst", BossBannerX, BossBannerY + 1, sx: 1 + .059f * w, sy: 1 + .077f * w, fade: fade);
+                o.Spr("boss_clear_text", BossBannerX, BossBannerY - 1, s: 1 + .04f * Bulge(Ramp(t, 0, 15)), fade: fade);
+            }
+            else
+            {
+                float w = t < 19 ? t / 19 * .25f : Bulge((t - 19) % 71 / 71);
+                o.Spr("boss_replay_cloud", BossBannerX - 1, BossBannerY - 8, s: 1 + .035f * w, fade: fade * Ramp(t, 0, 6));
+                if (t >= 6) o.Spr("boss_replay_text", BossBannerX, BossBannerY - 10, fade: fade);
+            }
         }
 
-        void DrawRewards(BattleRound round, float fade)
+        // draw_reward: the chests opening into stones, and the stones held over what the next move asks.
+        void DrawReward(BattleRound round, float fade)
         {
-            float dy = round.IsBoss ? 68 : 0;
-            board.Put(art, "reward_back", 849, 343 + dy, opacity: fade);
-            board.Put(art, "stone_label", 848, 194 + dy, opacity: fade);
-            int opened = 0;
-            for (int i = 0; i < round.Chests; i++)
+            BattleProgress before = summary.Before, after = summary.After;
+            float dy = round.IsBoss ? BossRewardDy : 0;
+            bool got = moveAt >= 0 && frames >= moveAt;
+            o.Spr("reward_back", 849, 343 + dy, fade: fade);
+            if (after.MoveCost < 0 && (moveAt < 0 || got)) { o.Spr("reward_complete", 850, 352 + dy, fade: fade); return; }
+            o.Spr("stone_label", 848, 194 + dy, fade: fade);
+            int count = before.Stones;
+            for (int i = 0; i < round.Chests && i < ChestX.Length; i++)
             {
-                float x = 773 + i * 78, y = 273 + dy, at = chestAt + 25 * i;
-                if (frames < at) { board.Put(art, "chest_closed", x, y, opacity: fade); continue; }
-                opened++;
-                board.Put(art, "chest_glow_small", x, y, opacity: fade * (.65f + .35f * Mathf.Cos((frames - at) / 16)));
-                board.Put(art, "chest_open_small", x, y, opacity: fade);
-                board.Put(art, "chest_stones", x, y - 30 - 10 * Ramp(at, 10), opacity: fade);
+                float at = chestAt + i * ChestStep, x = ChestX[i], y = ChestY + dy;
+                if (frames < at) { o.Spr("chest_closed", x, y, fade: fade); continue; }
+                // A chest holds one stone here: the small chest's pictures.
+                count++;
+                float t = frames - at;
+                float glow = t < 72 ? Blend(1, .578f, t / 72) : .578f + .422f * Bulge((t - 72) % 104 / 104);
+                o.Spr("chest_glow_small", x, y, fade: fade * glow);
+                o.Spr("chest_open_small", x, y, fade: fade);
+                o.Spr("chest_stones", x, y - (30 + 10 * EaseOut(Ramp(t, 0, 10))), frame: 0, s: Pop(frames, at), fade: fade);
+                if (t < 20) o.Spr("chest_sparkle", x + 30, y - 30, s: 1 + t / 20, fade: fade * (1 - t / 20));
             }
-            int awarded = Mathf.Min(opened, summary.After.Stones - summary.Before.Stones);
-            board.Number(art, "stone_digits", summary.Before.Stones + awarded, 826, 357 + dy, 25, fade);
+            int cost = before.MoveCost;
+            if (got) { count = after.Stones; cost = after.MoveCost; }
+            Number("stone_digits", count, 826, 357 + dy, 25, fade);
+            o.Spr("stone_slash", 862, 357 + dy, fade: fade);
+            if (cost >= 0) Number("stone_digits", cost, 940, 357 + dy, 25, fade);
+            o.Spr("next_box", 849, 448 + dy, fade: fade);
+        }
+
+        // draw_window: the window that announces the unlocked move, with where to set it.
+        void DrawWindow(float fade, float t, bool boss)
+        {
+            float grow = Ramp(t, 0, 16), settle = Ramp(t, 16, 3);
+            float sx = Blend(Blend(1, 1.25f, grow), 1, settle), sy = Blend(Blend(.14f, 1.25f, grow), 1, settle);
+            float a = fade * grow;
+            float cy = PrizeY + (boss ? 0 : PrizeEnemyDy) + Blend(8, 0, grow);
+            void Part(BattlePainter p, string key, float ox, float oy, float s = 1, float px = float.NaN, float py = float.NaN, float alpha = 1)
+                => p.Spr(key, PrizeX + ox * sx, cy + oy * sy, sx: (float.IsNaN(px) ? s : px) * sx, sy: (float.IsNaN(py) ? s : py) * sy, fade: alpha * a);
+            void Label(TextMeshProUGUI text, float oy, float alpha)
+            {
+                text.enabled = alpha > 0;
+                text.alpha = alpha;
+                text.rectTransform.Center(PrizeX, cy + oy * sy);
+            }
+            void Shafts(BattlePainter p, bool inFront)
+            {
+                foreach (var shaft in WindowShafts)
+                {
+                    if (shaft.Front != inFront || t < shaft.At) continue;
+                    float l = (t - shaft.At) % 138;
+                    foreach (var s in Streaks)
+                    {
+                        if (l < s[2] || l > s[4]) continue;
+                        bool rise = l <= s[3];
+                        float u = rise ? (l - s[2]) / (s[3] - s[2]) : (l - s[3]) / (s[4] - s[3]);
+                        float y = rise ? Blend(s[5], s[6], u) : Blend(s[6], s[7], u);
+                        float ys = rise ? Blend(s[8], s[9], u) : Blend(s[9], s[10], u);
+                        Part(p, "window_streak", shaft.X + s[0] * shaft.Sx, shaft.Y + y * shaft.Sy, px: s[1] * shaft.Sx, py: ys * shaft.Sy,
+                            alpha: shaft.Alpha * (rise ? u : 1 - u));
+                    }
+                }
+            }
+            float breath = t < 21 ? 1 : 1 - .7f * Bulge((t - 21) % 94 / 94);
+            Shafts(o, false);
+            Part(o, "reward_window_glow", 0, 0, alpha: t < 21 ? 1 : .6f + .4f * Bulge((t - 21) % 94 / 94));
+            Part(o, "reward_window", 0, 0);
+            float h = t % 130;
+            foreach (var (word, x, at) in new[] { ("reward_new", -110f, 0f), ("reward_get", 2f, 22f), ("reward_got", 118f, 40f) })
+            {
+                float u = h - at;
+                Part(o, word, x, -123 - (u >= 0 && u < 21 ? 7 * (1 - Mathf.Abs(u - 10) / 10) : 0));
+            }
+            float plate = t < 12 ? 1 : t < 17 ? Blend(1, 1.222f, (t - 12) / 5) : Blend(1.222f, 1, Ramp(t, 17, 3));
+            if (t >= 21) Part(o, "reward_plate_glow", 1, -16, alpha: breath);
+            Part(o, "reward_plate", 0, -15, plate);
+            Label(kind, -32, a * Ramp(t, 12, 8));
+            top.Sprite(selectArt, "skill_name", PrizeX, cy - 2 * sy, sx, sy, 0, Ramp(t, 12, 8) * a, null, frame: moveId);
+            bool banner = moveComplete && t >= BannerAt;
+            if (!banner)
+                for (int i = 0; i < tip.Count; i++) Label(tip[i], 80 + (i - (tip.Count - 1) / 2f) * 26, a * Ramp(t, 17, 3));
+            Shafts(front, true);
+            if (!banner) return;
+            float v = t - BannerAt;
+            float stamp = v < 5 ? Blend(1, 1.83f, v / 5) : v < 14 ? Blend(1.715f, .915f, (v - 6) / 8) : Blend(.943f, 1, Ramp(v, 14, 2));
+            Part(front, "complete_banner", -1, 85, stamp, alpha: Ramp(v, 0, 5));
+            foreach (var k in BannerSparkles)
+                Part(front, k.Key, k.X - 1, k.Y + 85, alpha: Ramp(v, 0, 5) * Bulge((v - k.At + 50) % 100 / 100));
         }
     }
 }

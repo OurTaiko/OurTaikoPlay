@@ -32,7 +32,7 @@ namespace OurTaiko
         BattleView view;
         Sprite laneCover;
         float endedAt;
-        bool ended, resultShown;
+        bool ended, resultShown, tracked;
         public BattleRound Round { get; private set; }
 
         internal BattleMode(PlayScene scene, SceneSwitcher switcher, BattleMatch match)
@@ -118,7 +118,8 @@ namespace OurTaiko
         {
             ended = true;
             endedAt = Time.unscaledTime;
-            if (!scene.Lane1.AutoPlay) progress.Complete(Round);
+            tracked = !scene.Lane1.AutoPlay;
+            if (tracked) progress.Complete(Round);
             view.EndRound((float)scene.ChartTime, scene.Session.Bad == 0 && scene.Session.MinesHit == 0);
         }
 
@@ -133,7 +134,7 @@ namespace OurTaiko
             if (elapsed < EndSeconds) return;
             scene.music.StopAudio();
             resultShown = true;
-            switcher.ShowBattleResult(Round, before, progress);
+            switcher.ShowBattleResult(Round, before, progress, tracked);
         }
 
         internal override bool Back()

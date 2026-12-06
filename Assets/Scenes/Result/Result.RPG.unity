@@ -263,6 +263,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.RpgResultScene
   stage: {fileID: 982452970}
+  additive: {fileID: 2100000, guid: 2182d91d8462a49e884639657659999c, type: 2}
 --- !u!1 &701846829
 GameObject:
   m_ObjectHideFlags: 0

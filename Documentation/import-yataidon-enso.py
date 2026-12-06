@@ -360,7 +360,7 @@ class Importer:
             ("stage", self.stage, ("stage_",)),
             # Everything the battle overlay draws: enemies, bosses and what they throw, the special moves.
             ("hud", self.battle, ("",)),
-            ("result", self.result, ("panel_", "partner", "header_band", "title", "stage", "bond_", "power_box", "kills_box", "damage_", "exp_gauge", "difficulty", "boss_", "chest_", "stone_", "reward_back", "skip_hint", "song_count", "count_digits", "best_", "levelup_")),
+            ("result", self.result, ("",)),
             ("select", self.skin / "Graphics/song_select/enso_battle",
              ("sky", "card", "partner_", "stage_", "exp_", "boss_life_", "stone_token", "footer", "skill_", "token_slash", "token_digits")),
             ("lane", self.skin / "Graphics/game/lane", ("battle_1p_lane_cover", "battle_2p_lane_cover")),
@@ -379,22 +379,28 @@ class Importer:
         labels = {key: entry["text"] for key, entry in labels.items()
                   if key.startswith("battle_stage_") or key == "battle_partner_amitie"}
         (root / "select/labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=2) + "\n")
-        out = root / "sound"
-        out.mkdir(parents=True, exist_ok=True)
+        # The result board's words: what a reward is, and where a new special move is set.
+        texts = json.loads((self.skin / "text_config.json").read_text())
+        (root / "result/labels.json").write_text(json.dumps(
+            {key: texts[key]["text"] for key in ("battle_reward_move", "battle_tip_move")}, ensure_ascii=False, indent=2) + "\n")
         # The bosses' interceptions are code in the skin; they are played into data (needs lua on the PATH).
         baked = root / "intercept"
         baked.mkdir(parents=True, exist_ok=True)
         subprocess.run(["lua", str(Path(__file__).resolve().parent / "bake-enso-intercepts.lua"),
                         str(self.skin / "Scripts/game/enso_intercepts.lua"), str(baked)], check=True)
-        battle = self.skin / "Sounds/game/enso_battle"
-        result = self.skin / "Sounds/battle_result"
-        sources = sorted(battle.glob("*.ogg"))
-        sources += [result / (name + ".ogg") for name in ("battle_bgm", "vo_call", "se_kime", "se_treasure", "se_boss_win")]
-        for source in sources:
-            # NAME_start.ogg beside NAME.ogg is that sound's lead-in, joined into it by copy_sound.
-            whole = source.with_name(source.stem.removesuffix("_start") + ".ogg")
-            if source.is_file() and not (source.stem.endswith("_start") and whole.is_file()):
-                copy_sound(source, out / (source.stem + ".bytes"))
+        # The fight's sounds and the result board's are two sets: some names are in both.
+        for sources, folder in [
+            (sorted((self.skin / "Sounds/game/enso_battle").glob("*.ogg")), "sound"),
+            # The count-up tick is the ordinary result screen's.
+            (sorted((self.skin / "Sounds/battle_result").glob("*.ogg")) + [self.skin / "Sounds/result/num_up.ogg"], "result_sound"),
+        ]:
+            out = root / folder
+            out.mkdir(parents=True, exist_ok=True)
+            for source in sources:
+                # NAME_start.ogg beside NAME.ogg is that sound's lead-in, joined into it by copy_sound.
+                whole = source.with_name(source.stem.removesuffix("_start") + ".ogg")
+                if not (source.stem.endswith("_start") and whole.is_file()):
+                    copy_sound(source, out / (source.stem + ".bytes"))
 
 
     def support_assets(self, root):

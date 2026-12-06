@@ -40,6 +40,8 @@ namespace OurTaiko
         // The repeating part in bytes of `stream` (LoopEnd 0: the whole file) and the sync that turns it.
         long loopStart, loopEnd;
         readonly int[] loopSyncs = new int[2];
+        // Whether the file names the part it repeats (LOOPSTART / LOOPLENGTH).
+        public bool NamesLoopPart => loopEnd > 0;
         public double LoopStart => disposed || loopEnd == 0 ? 0 : Bass.ChannelBytes2Seconds(stream, loopStart);
         public double LoopEnd => disposed || loopEnd == 0 ? Length : Bass.ChannelBytes2Seconds(stream, loopEnd);
         readonly bool mixed;
