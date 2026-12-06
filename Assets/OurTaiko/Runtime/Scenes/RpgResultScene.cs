@@ -12,7 +12,8 @@ namespace OurTaiko
     // window for a special move they unlocked, マオウ's event (the white chests opening into ふしぎ玉
     // and the window of the reward those paid for), and the jingle and Don's line for what the song
     // achieved. Ported from PyTaikoGreen's battle_result.lua, GPL-3.0, in its 1280x720 pixels and
-    // 60 fps frames. Left out: its song, costume and title prizes, which only YataiDON's server gives.
+    // 60 fps frames. The window for a boss's first-defeat prize (a song, a costume or a title) is here,
+    // but nothing gives a prize yet (BattlePrizes): YataiDON's server does, and OurTaikoNet is to.
     public sealed class RpgResultScene : MonoBehaviour
     {
         const float PanelIn = 10, StartAt = 30, LevelFrames = 30, CountFrames = 40, StepWait = 20, ChestStep = 25, PlayerWait = 600;
@@ -64,7 +65,7 @@ namespace OurTaiko
                 foreach (var row in Tip) row.enabled = false;
             }
         }
-        Words moveWords, orbWords;
+        Words moveWords, orbWords, prizeWords;
         readonly PackAudio audio = new(key => Resources.Load<TextAsset>("EnsoBattle/result_sound/" + key));
         readonly HashSet<string> played = new();
         readonly List<Segment> segments = new();
@@ -72,6 +73,15 @@ namespace OurTaiko
         // マオウ's event: when the stones' panel gives way to the ふしぎ玉's, when its chests open, and
         // when the window of the reward they paid for comes (-1: none).
         float orbSwapAt = -1, orbAt, orbPrizeAt = -1;
+        // When the window of what the boss gave on its first defeat comes (-1: it gave nothing).
+        float prizeAt = -1;
+        const float PrizeFrames = 120;
+        static readonly Dictionary<string, string> PrizeKinds = new()
+        {
+            [BattlePrize.Song] = "ai_reward_song", [BattlePrize.Costume] = "battle_reward_costume", [BattlePrize.Title] = "ai_reward_title",
+        };
+        // Whether the board shows a prize window for this song.
+        public bool HasPrize => prizeAt >= 0;
         bool started, leaving, skipped, tracked, moveComplete, best, outcomePlayed;
         int moveId;
         string jingle, line;
@@ -162,6 +172,12 @@ namespace OurTaiko
                     }
                 }
             }
+            if (tracked && summary.Prize != null)
+            {
+                prizeAt = t;
+                t += PrizeFrames;
+                prizeWords = MakeWords(words, PrizeKinds[summary.Prize.Kind], null, null, summary.Prize.Name);
+            }
             endAt = t;
             best = tracked && round.Power > before.BestPower;
             if (!tracked) return;
@@ -194,19 +210,21 @@ namespace OurTaiko
         // once: true the first time `at` is reached; a skip to the end passes the rest silently.
         bool Once(string key, float at) => frames >= at && played.Add(key) && !skipped;
 
-        Words MakeWords(RectTransform parent, string kind, string name, string tip)
+        // kind, name and tip are the labels' keys; named gives the name as it is instead.
+        Words MakeWords(RectTransform parent, string kind, string name, string tip, string named = null)
         {
             var labels = JObject.Parse(Resources.Load<TextAsset>("EnsoBattle/result/labels").text);
             string language = L10n.Language == "zh-Hans" ? "zh" : L10n.Language;
             string Label(string key) => (string)labels[key][language] ?? (string)labels[key]["en"];
             var made = new Words { Kind = SkinUi.Text("Reward Kind", parent, 26) };
             made.Kind.text = kind != null ? Label(kind) : "EX";
-            if (name != null)
+            if (name != null || named != null)
             {
                 made.Name = SkinUi.Text("Reward Name", parent, 30);
-                made.Name.text = Label(name);
+                made.Name.text = named ?? Label(name);
+                made.Name.Squeeze(250);
             }
-            foreach (string row in Label(tip).Split('\n'))
+            foreach (string row in tip != null ? Label(tip).Split('\n') : System.Array.Empty<string>())
             {
                 var text = SkinUi.Text("Reward Tip", parent, 20);
                 text.color = Color.black;
@@ -260,6 +278,7 @@ namespace OurTaiko
                         Play(found[i] >= 5 ? "se_treasure_big" : "se_treasure_small");
                     }
                 if (orbPrizeAt >= 0 && Once("orb_prize", orbPrizeAt)) { Play("se_reward_window"); Play("vo_reward_get"); }
+                if (prizeAt >= 0 && Once("prize", prizeAt)) { Play("se_reward_window"); Play("vo_reward_get"); }
             }
             if (jingle != null && frames >= endAt && !outcomePlayed)
             {
@@ -324,6 +343,7 @@ namespace OurTaiko
             top.Begin();
             moveWords?.Hide();
             orbWords?.Hide();
+            prizeWords?.Hide();
             int stageNumber = round?.Stage ?? 1;
             o.Spr("stage", 640, 360, frame: round == null || round.IsBoss || stageNumber % 2 == 1 ? stageNumber - 1 : stageNumber - 2);
             o.Spr("header_band", 638, 47);
@@ -346,7 +366,9 @@ namespace OurTaiko
                 DrawBond(fade);
                 DrawPower(round, fade);
                 DrawFight(round, fade);
-                if (orbPrizeAt >= 0 && frames >= orbPrizeAt)
+                if (prizeAt >= 0 && frames >= prizeAt)
+                    DrawWindow(fade, frames - prizeAt, round.IsBoss, prizeWords, false, 0);
+                else if (orbPrizeAt >= 0 && frames >= orbPrizeAt)
                     DrawWindow(fade, frames - orbPrizeAt, round.IsBoss, orbWords, false, BattleMoves.Hacchake);
                 else if (moveAt >= 0 && frames >= moveAt && frames < moveAt + moveLength)
                     DrawWindow(fade, frames - moveAt, round.IsBoss, moveWords, moveComplete, moveId);

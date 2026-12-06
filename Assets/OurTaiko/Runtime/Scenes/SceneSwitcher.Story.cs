@@ -25,10 +25,10 @@ namespace OurTaiko
             SwitchScene(RpgSelectScene);
         }
 
-        internal void ShowBattleResult(BattleRound round, BattleProgress before, BattleProgress after, bool tracked)
+        internal void ShowBattleResult(BattleRound round, BattleProgress before, BattleProgress after, bool tracked, BattlePrize prize = null)
         {
             if (IsSwitching || round == null) return;
-            PendingBattleResult = new BattleResultSummary(round, before, after, Lead.Index(), ++battleSongs, tracked);
+            PendingBattleResult = new BattleResultSummary(round, before, after, Lead.Index(), ++battleSongs, tracked, prize);
             SwitchScene(RpgResultScene);
         }
 

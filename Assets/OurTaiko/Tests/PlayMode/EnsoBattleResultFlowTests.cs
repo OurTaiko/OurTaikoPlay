@@ -117,6 +117,32 @@ namespace OurTaiko.Tests
         const int BattleProgressGoal = OurTaiko.Battle.BattleProgress.OrbGoal;
 
         [UnityTest]
+        public IEnumerator ABosssPrizeHasItsWindowOnceSomethingGivesOne()
+        {
+            PlayerPrefs.SetInt(Key + "stage", 2);
+            PlayerPrefs.SetInt(Key + "bond", 13);
+            PlayerPrefs.SetInt(Key + "exp", 0);
+            PlayerPrefs.SetInt(Key + "beaten", 0);
+            PlayerPrefs.SetInt(Key + "orbs", 0);
+            PlayerPrefs.SetInt(Key + "orbRewards", 0);
+            PlayerPrefs.SetInt(Key + "hp", int.MaxValue);
+            // Nothing gives a prize yet: the board has no window for one.
+            yield return PlayToResult(false);
+            Assert.That(Object.FindAnyObjectByType<RpgResultScene>().HasPrize, Is.False);
+
+            OurTaiko.Battle.BattlePrizes.Of = (_, _, _) => new OurTaiko.Battle.BattlePrize(OurTaiko.Battle.BattlePrize.Costume, "Ghost Wood Hat");
+            try
+            {
+                yield return PlayToResult(false);
+                var result = Object.FindAnyObjectByType<RpgResultScene>();
+                Assert.That(result.HasPrize, Is.True);
+                yield return Waits.Until(() => result.Ready, seconds: 12);
+                Capture("RpgResultPrize.png");
+            }
+            finally { OurTaiko.Battle.BattlePrizes.Reset(); }
+        }
+
+        [UnityTest]
         public IEnumerator ASkipShowsTheBeatenBossAtOnce()
         {
             PlayerPrefs.SetInt(Key + "stage", 2);

@@ -298,7 +298,8 @@ class Importer:
         # event's second reward opens (the EX stage, by its name).
         texts = json.loads((self.skin / "text_config.json").read_text())
         (root / "result/labels.json").write_text(json.dumps(
-            {key: texts[key]["text"] for key in ("battle_reward_move", "battle_tip_move", "battle_tip_maou", "battle_stage_11")},
+            {key: texts[key]["text"] for key in ("battle_reward_move", "battle_tip_move", "battle_tip_maou", "battle_stage_11",
+                                                    "ai_reward_song", "battle_reward_costume", "ai_reward_title")},
             ensure_ascii=False, indent=2) + "\n")
         # The bosses' interceptions are code in the skin; they are played into data (needs lua on the PATH).
         baked = root / "intercept"
