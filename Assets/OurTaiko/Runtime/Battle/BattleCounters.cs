@@ -16,7 +16,7 @@ namespace OurTaiko.Battle
         const float AddX = 450, AddY = 92, AddGap = -8;
         const float SparkDelayMs = 250, SparkFlyMs = 650, SparkX = 470, SparkY = 92;
         const int SparksPerKill = 3;
-        const float ChestMs = 1900, ChestX = 171.5f, ChestY = 260.4f, BadgeX = 192.5f, BadgeY = 234.4f, ChestCountDelay = 1133;
+        const float ChestMs = 1900, ChestX = 171.5f, ChestY = 260.4f, BadgeX = 192.5f, BadgeY = 234.4f, OrbBadgeY = 266.4f, ChestCountDelay = 1133;
         const float BestX = 72, BestY = 163, BestOff = -86, BestSlide = 14, BestOut = 136, BestLen = 149;
 
         sealed class Spark { public double Start; public float X, Y, Lift, Spin; public bool Small; }
@@ -37,8 +37,10 @@ namespace OurTaiko.Battle
         int power, powerShown;
         readonly int bestPower;
         double? bestBanner;
-        readonly List<(double Start, float X)> chests = new();
-        readonly List<double> chestBumps = new();
+        readonly List<(double Start, float X, bool Orbs)> chests = new();
+        readonly List<(double At, bool Orbs)> chestBumps = new();
+        // マオウ's event is on: white chests can drop, and the counter has a badge for them.
+        public bool CountsOrbs;
 
         // bestPower: the player's best battle power before this song; below 0, none is kept.
         public BattleCounters(BattlePainter front, BattlePainter field, BattleView.Art art, System.Random random, int bestPower)
@@ -73,11 +75,11 @@ namespace OurTaiko.Battle
                 });
         }
 
-        // A special fired at `ms` leaves a chest when it lands.
-        public void DropChest(double ms)
+        // A special fired at `ms` leaves a chest when it lands: a white one holds ふしぎ玉.
+        public void DropChest(double ms, bool orbs = false)
         {
-            chests.Add((ms + BattleCutin.SlashAt, 620 + Random() * 120));
-            chestBumps.Add(ms + BattleCutin.SlashAt + ChestCountDelay);
+            chests.Add((ms + BattleCutin.SlashAt, 620 + Random() * 120, orbs));
+            chestBumps.Add((ms + BattleCutin.SlashAt + ChestCountDelay, orbs));
         }
 
         // Marks the digits that differ between two numbers (counted from the right) to pop.
@@ -244,11 +246,12 @@ namespace OurTaiko.Battle
                 float fade = Clamp01((ChestMs - t) / 300);
                 if (t < 600) field.Spr("chest_beam", x, y, ay: 1, fade: 1 - t / 600, add: true);
                 field.Spr("chest_halo", x, y - 20, fade: fade * .8f, add: true);
-                field.Spr("chest", x, y - 220 * (1 - EaseOut(drop)), ay: 1, fade: fade);
+                string kind = chests[i].Orbs ? "orb_chest" : "chest";
+                field.Spr(kind, x, y - 220 * (1 - EaseOut(drop)), ay: 1, fade: fade);
                 if (drop >= 1)
                 {
                     float q = Clamp01((t - 300) / 400);
-                    field.Spr("chest_ring", x, y - 72, s: .5f + q, fade: (1 - q) * fade, add: true);
+                    field.Spr(kind + "_ring", x, y - 72, s: .5f + q, fade: (1 - q) * fade, add: true);
                 }
             }
         }
@@ -257,14 +260,20 @@ namespace OurTaiko.Battle
         static float CountGlow(float t)
             => Clamp01(t < 11 ? t / 10 : t < 32 ? Lerp(.98f, .65f, (t - 11) / 20) : t < 52 ? Lerp(.67f, 1, (t - 32) / 19) : Lerp(.98f, 0, (t - 52) / 47));
 
-        // The chest icon and how many this song has dropped, bumping as each one is counted.
+        // The chest icon and how many this song has dropped, bumping as each one is counted; with
+        // the event on, the white chests have a badge of their own below.
         public void DrawChestCount(double ms)
         {
-            int n = 0;
-            double? last = null;
-            foreach (double at in chestBumps)
-                if (ms >= at) { n++; last = at; }
-            float t = last.HasValue ? (float)(ms - last.Value) / FrameMs : -1;
+            int n = 0, orbs = 0;
+            double? last = null, lastOrb = null;
+            foreach (var bump in chestBumps)
+            {
+                if (ms < bump.At) continue;
+                if (bump.Orbs) { orbs++; lastOrb = bump.At; }
+                else { n++; last = bump.At; }
+            }
+            double? latest = last.HasValue && lastOrb.HasValue ? Math.Max(last.Value, lastOrb.Value) : last ?? lastOrb;
+            float t = latest.HasValue ? (float)(ms - latest.Value) / FrameMs : -1;
             float s = 1;
             if (t >= 0 && t < 11) s = t < 4 ? Lerp(1.034f, 1.136f, t / 3) : Lerp(1.114f, 1, (t - 4) / 6);
             if (t >= 0 && t < 100) front.Spr("chest_count_icon_glow", ChestX, ChestY, fade: CountGlow(t));
@@ -272,13 +281,20 @@ namespace OurTaiko.Battle
             if (t >= 0 && t < 14)
                 front.Spr("chest_count_sparkle", BadgeX, BadgeY - 2, s: t < 4 ? Lerp(.364f, 1, t / 3) : Lerp(1.036f, 1.364f, (t - 4) / 9),
                     fade: t < 4 ? t / 3 : .9f * (1 - (t - 4) / 9));
-            // The badge pops 1.5 -> 1 with a fading glow and a widening ring.
+            DrawChestBadge("chest_count_badge", n, BadgeY, last, ms);
+            if (CountsOrbs) DrawChestBadge("chest_count_orb_badge", orbs, OrbBadgeY, lastOrb, ms);
+        }
+
+        // One badge: the count, popping 1.5 -> 1 with a fading glow and a widening ring when it goes up.
+        void DrawChestBadge(string key, int n, float y, double? bump, double ms)
+        {
+            float t = bump.HasValue ? (float)(ms - bump.Value) / FrameMs : -1;
             float badge = 1;
             if (t >= 0 && t < 9) badge = t < 5 ? Lerp(1, 1.5f, t / 4) : Lerp(1.375f, 1, (t - 5) / 3);
-            if (t >= 0 && t < 110) front.Spr("chest_count_glow", BadgeX, BadgeY, fade: CountGlow(t));
-            front.Spr("chest_count_badge", BadgeX, BadgeY, s: badge);
-            front.Spr("chest_count_digits", BadgeX, BadgeY, s: badge, frame: Math.Min(n, 6));
-            if (t >= 0 && t < 9) front.Spr("chest_count_ring", BadgeX, BadgeY, s: Lerp(1, 2.083f, t / 8), fade: 1 - t / 8);
+            if (t >= 0 && t < 110) front.Spr("chest_count_glow", BadgeX, y, fade: CountGlow(t));
+            front.Spr(key, BadgeX, y, s: badge);
+            front.Spr("chest_count_digits", BadgeX, y, s: badge, frame: Math.Min(n, 6));
+            if (t >= 0 && t < 9) front.Spr("chest_count_ring", BadgeX, y, s: Lerp(1, 2.083f, t / 8), fade: 1 - t / 8);
         }
     }
 }

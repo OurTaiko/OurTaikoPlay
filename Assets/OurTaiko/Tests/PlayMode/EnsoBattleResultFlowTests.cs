@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
     public sealed class EnsoBattleResultFlowTests
     {
         const string Key = "EnsoBattle.v1.P1.";
-        static readonly string[] Saved = { "stage", "bond", "exp", "hp", "cleared", "power", "stones", "moves", "skill.0", "skill.1", "skill.2" };
+        static readonly string[] Saved = { "stage", "bond", "exp", "hp", "beaten", "orbs", "orbRewards", "power", "stones", "moves", "skill.0", "skill.1", "skill.2" };
         readonly int?[] before = new int?[Saved.Length];
 
         [SetUp]
@@ -55,7 +55,9 @@ namespace OurTaiko.Tests
             PlayerPrefs.SetInt(Key + "stage", 1);
             PlayerPrefs.SetInt(Key + "bond", 1);
             PlayerPrefs.SetInt(Key + "exp", 40);
-            PlayerPrefs.SetInt(Key + "cleared", 0);
+            PlayerPrefs.SetInt(Key + "beaten", 0);
+            PlayerPrefs.SetInt(Key + "orbs", 0);
+            PlayerPrefs.SetInt(Key + "orbRewards", 0);
             PlayerPrefs.SetInt(Key + "power", 0);
             PlayerPrefs.SetInt(Key + "stones", 5);
             PlayerPrefs.SetInt(Key + "moves", 1);
@@ -77,12 +79,52 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheEventsOrbsGiveItsMoveAndThenOpenTheExStage()
+        {
+            // The goal is already met, so the song gives the reward though it drops no chest.
+            PlayerPrefs.SetInt(Key + "stage", 1);
+            PlayerPrefs.SetInt(Key + "bond", 1);
+            PlayerPrefs.SetInt(Key + "exp", 0);
+            PlayerPrefs.SetInt(Key + "beaten", 0);
+            PlayerPrefs.SetInt(Key + "stones", 0);
+            PlayerPrefs.SetInt(Key + "moves", 1);
+            PlayerPrefs.SetInt(Key + "orbs", BattleProgressGoal + 15);
+            PlayerPrefs.SetInt(Key + "orbRewards", 0);
+            yield return PlayToResult(false);
+            var result = Object.FindAnyObjectByType<RpgResultScene>();
+            Assert.That(result.OrbReward, Is.EqualTo(1));
+            Assert.That(PlayerPrefs.GetInt(Key + "orbRewards"), Is.EqualTo(1));
+            Assert.That(PlayerPrefs.GetInt(Key + "orbs"), Is.EqualTo(15));
+            // The stones' panel gives way to the orbs' after the counts, then the window opens.
+            yield return new WaitForSecondsRealtime(3.75f);
+            Capture("RpgResultOrbs.png");
+            yield return Waits.Until(() => result.Ready, seconds: 8);
+            Capture("RpgResultOrbMove.png");
+
+            // The second reward: the last stage's beaten boss is left for the EX stage.
+            PlayerPrefs.SetInt(Key + "stage", 10);
+            PlayerPrefs.SetInt(Key + "bond", 64);
+            PlayerPrefs.SetInt(Key + "beaten", 1 << 10);
+            PlayerPrefs.SetInt(Key + "orbs", BattleProgressGoal);
+            yield return PlayToResult(false);
+            result = Object.FindAnyObjectByType<RpgResultScene>();
+            Assert.That(result.OrbReward, Is.EqualTo(2));
+            Assert.That(PlayerPrefs.GetInt(Key + "stage"), Is.EqualTo(11));
+            yield return Waits.Until(() => result.Ready, seconds: 12);
+            Capture("RpgResultOrbEx.png");
+        }
+
+        const int BattleProgressGoal = OurTaiko.Battle.BattleProgress.OrbGoal;
+
+        [UnityTest]
         public IEnumerator ASkipShowsTheBeatenBossAtOnce()
         {
             PlayerPrefs.SetInt(Key + "stage", 2);
             PlayerPrefs.SetInt(Key + "bond", 13);
             PlayerPrefs.SetInt(Key + "exp", 0);
-            PlayerPrefs.SetInt(Key + "cleared", 0);
+            PlayerPrefs.SetInt(Key + "beaten", 0);
+            PlayerPrefs.SetInt(Key + "orbs", 0);
+            PlayerPrefs.SetInt(Key + "orbRewards", 0);
             PlayerPrefs.SetInt(Key + "hp", 1);
             yield return PlayToResult(true);
             var result = Object.FindAnyObjectByType<RpgResultScene>();

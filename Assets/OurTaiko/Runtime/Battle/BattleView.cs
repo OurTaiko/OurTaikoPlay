@@ -37,6 +37,8 @@ namespace OurTaiko.Battle
         readonly BattleCounters counters;
         float endAt = float.PositiveInfinity;
         int drawnKills, playedSkill, skillChests;
+        // The event's white chests can drop this song (BattleRound's orbs).
+        public bool CountsOrbs { set => counters.CountsOrbs = value; }
         int shownBossHp;
         float gaugeBumped = float.NegativeInfinity;
 
@@ -98,8 +100,9 @@ namespace OurTaiko.Battle
             if (playedSkill < round.SkillsFired)
             {
                 playedSkill = round.SkillsFired;
-                if (round.Chests > skillChests) counters.DropChest(round.LastSkillStarted.Value * 1000);
-                skillChests = round.Chests;
+                int dropped = round.Chests + round.OrbChests;
+                if (dropped > skillChests) counters.DropChest(round.LastSkillStarted.Value * 1000, round.LastChestOrbs);
+                skillChests = dropped;
                 cutin.Start(round.LastMove);
                 boss?.Special(round.LastSkillStarted.Value * 1000);
             }

@@ -23,7 +23,7 @@ namespace OurTaiko.Battle
         readonly int difficulty, zone, attack;
         readonly IReadOnlyList<int> slots;
         readonly int moves;
-        readonly bool hacchake, skillsEnabled;
+        readonly bool hacchake, skillsEnabled, orbs;
         readonly Queue<int> field = new Queue<int>();
         double? skillAt;
         int enemyHp, skillNotes, fired;
@@ -39,6 +39,12 @@ namespace OurTaiko.Battle
         public int Damage { get; private set; }
         public int Power => Damage / 500;
         public int Chests { get; private set; }
+        // The white chests of マオウ's event, which hold ふしぎ玉.
+        public int OrbChests { get; private set; }
+        // Whether the special fired last left a white chest rather than none or a stone chest.
+        public bool LastChestOrbs { get; private set; }
+        public const int MostChests = 3;
+        public const double ChestChance = 0.25, OrbChestChance = 0.1;
         public int SkillsFired => fired;
         public double? LastSkillStarted { get; private set; }
         // The move of the special fired last (BattleMoves), -1 before the first.
@@ -56,10 +62,11 @@ namespace OurTaiko.Battle
         }
 
         // slots: the player's three move slots (null: 剣のひっさつ alone); moves and hacchake: what is
-        // unlocked, for a Random slot to draw from.
+        // unlocked, for a Random slot to draw from; orbs: white chests can drop.
         public BattleRound(int stage, int bond, int difficulty, int bossHp, int bossMax, System.Random random = null,
-            IReadOnlyList<int> slots = null, int moves = 1, bool hacchake = false)
+            IReadOnlyList<int> slots = null, int moves = 1, bool hacchake = false, bool orbs = false)
         {
+            this.orbs = orbs;
             Stage = Math.Clamp(stage, 1, 11); Bond = Math.Clamp(bond, 1, 65);
             this.slots = slots ?? new[] { BattleMoves.SpiritSaber, BattleMoves.None, BattleMoves.None };
             this.moves = moves; this.hacchake = hacchake;
@@ -110,7 +117,10 @@ namespace OurTaiko.Battle
                 LastMove = BattleMoves.SlotMove(slots, moves, hacchake, fired, random);
                 skillAt = LastSkillStarted = time;
                 fired++;
-                if (Chests < 3 && random.NextDouble() < 0.25) Chests++;
+                // A white chest first, then a stone chest, each on its own draw (BattleGameScreen).
+                LastChestOrbs = orbs && OrbChests < MostChests && random.NextDouble() < OrbChestChance;
+                if (LastChestOrbs) OrbChests++;
+                else if (Chests < MostChests && random.NextDouble() < ChestChance) Chests++;
             }
             return (damage, critical);
         }

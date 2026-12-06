@@ -253,6 +253,12 @@ namespace OurTaiko
                 view.nameplate.RectTransform.localScale = Vector3.one;
                 view.nameplate.RectTransform.TopLeft(48, 966);
                 view.nameplate.transform.SetAsLastSibling();
+                // The player's own Don, as on the other song select: upstream's battle select has no
+                // Don of its own, and draws the partner and her card over the screen's.
+                int lead = switcher.Lead.Index();
+                don1P = Chara.DonStage.Place(view.nameplate, "Don1P", lead == 1 ? Battle.BattleSelectView.Don2P : Battle.BattleSelectView.Don1P,
+                    lead, lead == 1, Chara.DonAnim.SelectLoop, useSkinPose: true);
+                if (don1P != null) don1P.transform.SetSiblingIndex(battleSelect.Front.GetSiblingIndex());
             }
             if (view.options != null) view.options.transform.SetAsLastSibling();
             if (view.search != null) view.search.transform.SetAsLastSibling();
@@ -261,6 +267,8 @@ namespace OurTaiko
 
         void PlaceDons()
         {
+            // The battle select has placed its one Don, behind the partner (BindRpgView).
+            if (rpgWheel != null) return;
             if (view.nameplate != null)
                 don1P = Chara.DonStage.Place(view.nameplate, "Don1P", Chara.DonStage.SongSelect1P, 0, false, Chara.DonAnim.SelectLoop);
             if (view.nameplate2P != null)
@@ -270,7 +278,8 @@ namespace OurTaiko
             }
         }
 
-        Chara.DonView DonOf(int seat) => seat == 1 ? don2P : don1P;
+        // The battle select has one Don, the leading player's, whichever seat that is.
+        Chara.DonView DonOf(int seat) => rpgWheel != null ? don1P : seat == 1 ? don2P : don1P;
 
         void Start()
         {

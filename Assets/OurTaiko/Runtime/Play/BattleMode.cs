@@ -65,8 +65,8 @@ namespace OurTaiko
             progress = new BattleProgress(switcher.Lead.ToString());
             before = progress.Snapshot();
             Round = new BattleRound(progress.Stage, progress.Bond, difficulty,
-                progress.Cleared ? progress.BossMax : progress.BossHp, progress.BossMax,
-                slots: progress.Slots(), moves: progress.Moves, hacchake: progress.Hacchake);
+                progress.Replays ? progress.BossMax : progress.BossHp, progress.BossMax,
+                slots: progress.Slots(), moves: progress.Moves, hacchake: progress.Hacchake, orbs: progress.OrbCost > 0);
 
             foreach (Transform root in viewport)
                 if (root.name is "Backdrop" or "Dancers" or "BackgroundMovie" || root.name.StartsWith("Stage", StringComparison.Ordinal))
@@ -88,6 +88,7 @@ namespace OurTaiko
             var hud = scene.resultPanel.GetComponentInParent<Canvas>();
             hud.sortingOrder = HudOrder;
             view = new BattleView(viewport, (RectTransform)hud.transform, judge, lane.hitRing.image.material, Round, before.BestPower);
+            view.CountsOrbs = progress.OrbCost > 0;
             scene.Lane1.UseBattleHitEffects(view);
             scene.Session.Judged += Judged;
         }

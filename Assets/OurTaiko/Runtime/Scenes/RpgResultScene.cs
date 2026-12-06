@@ -9,15 +9,15 @@ namespace OurTaiko
 {
     // The battle's result board: the bond gauge filling through its level-ups, the battle power and
     // the fight (enemies beaten, or the boss's life) counting up, the chests opening into まほう石, the
-    // window for a special move they unlocked, and the jingle and Don's line for what the song
+    // window for a special move they unlocked, マオウ's event (the white chests opening into ふしぎ玉
+    // and the window of the reward those paid for), and the jingle and Don's line for what the song
     // achieved. Ported from PyTaikoGreen's battle_result.lua, GPL-3.0, in its 1280x720 pixels and
-    // 60 fps frames. Left out: its orb rewards and its song, costume and title prizes, which only
-    // YataiDON's server gives.
+    // 60 fps frames. Left out: its song, costume and title prizes, which only YataiDON's server gives.
     public sealed class RpgResultScene : MonoBehaviour
     {
         const float PanelIn = 10, StartAt = 30, LevelFrames = 30, CountFrames = 40, StepWait = 20, ChestStep = 25, PlayerWait = 600;
         const float PrizeX = 879, PrizeY = 426, PrizeEnemyDy = -64, BossRewardDy = 68, ChestY = 273;
-        const float MoveFrames = 150, CompleteFrames = 240, BannerAt = 104, BossBannerX = 403, BossBannerY = 493;
+        const float MoveFrames = 150, CompleteFrames = 240, BannerAt = 104, BossBannerX = 403, BossBannerY = 493, OrbSwap = 15;
         static readonly float[] ChestX = { 773, 851, 929 };
         // The reward window's light shafts: x, y, width, height scale, the frame it starts, alpha, in front.
         static readonly (float X, float Y, float Sx, float Sy, float At, float Alpha, bool Front)[] WindowShafts =
@@ -51,12 +51,27 @@ namespace OurTaiko
         BattleView.Layer board, top;
         BattleView.Art art, selectArt;
         BattlePainter o, front;
-        TextMeshProUGUI kind;
-        readonly List<TextMeshProUGUI> tip = new();
+        // A reward window's words: what kind of reward, its name where a picture does not say it,
+        // and the rows of the tip under it.
+        sealed class Words
+        {
+            public TextMeshProUGUI Kind, Name;
+            public readonly List<TextMeshProUGUI> Tip = new();
+            public void Hide()
+            {
+                Kind.enabled = false;
+                if (Name != null) Name.enabled = false;
+                foreach (var row in Tip) row.enabled = false;
+            }
+        }
+        Words moveWords, orbWords;
         readonly PackAudio audio = new(key => Resources.Load<TextAsset>("EnsoBattle/result_sound/" + key));
         readonly HashSet<string> played = new();
         readonly List<Segment> segments = new();
         float frames, expAt, powerAt, fightAt, chestAt, moveAt = -1, moveLength, endAt;
+        // マオウ's event: when the stones' panel gives way to the ふしぎ玉's, when its chests open, and
+        // when the window of the reward they paid for comes (-1: none).
+        float orbSwapAt = -1, orbAt, orbPrizeAt = -1;
         bool started, leaving, skipped, tracked, moveComplete, best, outcomePlayed;
         int moveId;
         string jingle, line;
@@ -65,6 +80,8 @@ namespace OurTaiko
         public int Damage => summary?.Round.Damage ?? 0;
         // The special move this song's stones unlocked (BattleMoves), -1 when none.
         public int UnlockedMove => moveAt >= 0 ? moveId : -1;
+        // The event reward this song's ふしぎ玉 paid for: 1 ハッチャケファイヤー, 2 the EX stage, 0 none.
+        public int OrbReward => orbPrizeAt >= 0 ? summary.After.OrbRewardGiven : 0;
 
         void Awake()
         {
@@ -126,18 +143,22 @@ namespace OurTaiko
                     moveId = BattleMoves.SlotItems(after.Moves, false)[after.Moves - 1];
                     moveLength = moveComplete ? CompleteFrames : MoveFrames;
                     t += moveLength;
-                    var labels = JObject.Parse(Resources.Load<TextAsset>("EnsoBattle/result/labels").text);
-                    string language = L10n.Language == "zh-Hans" ? "zh" : L10n.Language;
-                    string Label(string key) => (string)labels[key][language] ?? (string)labels[key]["en"];
-                    kind = SkinUi.Text("Reward Kind", words, 26);
-                    kind.text = Label("battle_reward_move");
-                    foreach (string row in Label("battle_tip_move").Split('\n'))
+                    moveWords = MakeWords(words, "battle_reward_move", null, "battle_tip_move");
+                }
+                if (before.OrbCost > 0)
+                {
+                    orbSwapAt = t;
+                    orbAt = t + OrbSwap;
+                    t = orbAt + after.OrbsFound.Count * ChestStep + StepWait;
+                    if (after.OrbRewardGiven > 0)
                     {
-                        var text = SkinUi.Text("Reward Tip", words, 20);
-                        text.color = Color.black;
-                        text.text = row;
-                        text.UseUiFont();
-                        tip.Add(text);
+                        orbPrizeAt = t;
+                        t += MoveFrames;
+                        // The first reward is a move, shown by its picture; the second opens the EX
+                        // stage, named here (upstream gives a song with it, which this game has not).
+                        orbWords = after.OrbRewardGiven == 1
+                            ? MakeWords(words, "battle_reward_move", null, "battle_tip_move")
+                            : MakeWords(words, null, "battle_stage_11", "battle_tip_maou");
                     }
                 }
             }
@@ -173,6 +194,30 @@ namespace OurTaiko
         // once: true the first time `at` is reached; a skip to the end passes the rest silently.
         bool Once(string key, float at) => frames >= at && played.Add(key) && !skipped;
 
+        Words MakeWords(RectTransform parent, string kind, string name, string tip)
+        {
+            var labels = JObject.Parse(Resources.Load<TextAsset>("EnsoBattle/result/labels").text);
+            string language = L10n.Language == "zh-Hans" ? "zh" : L10n.Language;
+            string Label(string key) => (string)labels[key][language] ?? (string)labels[key]["en"];
+            var made = new Words { Kind = SkinUi.Text("Reward Kind", parent, 26) };
+            made.Kind.text = kind != null ? Label(kind) : "EX";
+            if (name != null)
+            {
+                made.Name = SkinUi.Text("Reward Name", parent, 30);
+                made.Name.text = Label(name);
+            }
+            foreach (string row in Label(tip).Split('\n'))
+            {
+                var text = SkinUi.Text("Reward Tip", parent, 20);
+                text.color = Color.black;
+                text.text = row;
+                text.UseUiFont();
+                made.Tip.Add(text);
+            }
+            made.Hide();
+            return made;
+        }
+
         void Play(string sound) => audio.Effect(sound);
 
         void Sounds()
@@ -207,6 +252,14 @@ namespace OurTaiko
                     if (Once("chest" + i, chestAt + i * ChestStep)) { Play("se_treasure"); Play("se_gohoubi_light"); Play("se_treasure_small"); }
                 if (moveAt >= 0 && Once("reward", moveAt)) { Play("se_reward_window"); Play("vo_reward_get"); }
                 if (moveComplete && Once("complete", moveAt + BannerAt)) { Play("se_complete"); Play("se_gohoubi_stamp"); }
+                var found = summary.After.OrbsFound;
+                for (int i = 0; orbSwapAt >= 0 && i < found.Count; i++)
+                    if (Once("orb_chest" + i, orbAt + i * ChestStep))
+                    {
+                        Play("se_treasure"); Play("se_gohoubi_light");
+                        Play(found[i] >= 5 ? "se_treasure_big" : "se_treasure_small");
+                    }
+                if (orbPrizeAt >= 0 && Once("orb_prize", orbPrizeAt)) { Play("se_reward_window"); Play("vo_reward_get"); }
             }
             if (jingle != null && frames >= endAt && !outcomePlayed)
             {
@@ -269,8 +322,8 @@ namespace OurTaiko
             var round = summary?.Round;
             board.Begin();
             top.Begin();
-            if (kind != null) kind.enabled = false;
-            foreach (var row in tip) row.enabled = false;
+            moveWords?.Hide();
+            orbWords?.Hide();
             int stageNumber = round?.Stage ?? 1;
             o.Spr("stage", 640, 360, frame: round == null || round.IsBoss || stageNumber % 2 == 1 ? stageNumber - 1 : stageNumber - 2);
             o.Spr("header_band", 638, 47);
@@ -293,8 +346,17 @@ namespace OurTaiko
                 DrawBond(fade);
                 DrawPower(round, fade);
                 DrawFight(round, fade);
-                if (moveAt >= 0 && frames >= moveAt && frames < moveAt + moveLength) DrawWindow(fade, frames - moveAt, round.IsBoss);
-                else if (tracked) DrawReward(round, fade);
+                if (orbPrizeAt >= 0 && frames >= orbPrizeAt)
+                    DrawWindow(fade, frames - orbPrizeAt, round.IsBoss, orbWords, false, BattleMoves.Hacchake);
+                else if (moveAt >= 0 && frames >= moveAt && frames < moveAt + moveLength)
+                    DrawWindow(fade, frames - moveAt, round.IsBoss, moveWords, moveComplete, moveId);
+                else if (orbSwapAt >= 0 && frames >= orbSwapAt)
+                {
+                    float u = Ramp(frames, orbSwapAt, OrbSwap);
+                    if (u < 1) DrawReward(round, fade * (1 - u), false);
+                    DrawReward(round, fade * u, true);
+                }
+                else if (tracked) DrawReward(round, fade, false);
             }
             board.End();
             top.End();
@@ -387,39 +449,62 @@ namespace OurTaiko
             }
         }
 
-        // draw_reward: the chests opening into stones, and the stones held over what the next move asks.
-        void DrawReward(BattleRound round, float fade)
+        // draw_reward: the chests opening into stones (or the white chests into ふしぎ玉), and what is
+        // held over what the next reward asks for.
+        void DrawReward(BattleRound round, float fade, bool orbs)
         {
             BattleProgress before = summary.Before, after = summary.After;
             float dy = round.IsBoss ? BossRewardDy : 0;
-            bool got = moveAt >= 0 && frames >= moveAt;
+            string pre = orbs ? "orb_" : "";
+            float at0 = orbs ? orbAt : chestAt;
+            float gotAt = orbs ? orbPrizeAt : moveAt;
+            bool got = gotAt >= 0 && frames >= gotAt;
+            bool complete = orbs ? after.OrbsDone && (gotAt < 0 || got) : after.MoveCost < 0 && (gotAt < 0 || got);
             o.Spr("reward_back", 849, 343 + dy, fade: fade);
-            if (after.MoveCost < 0 && (moveAt < 0 || got)) { o.Spr("reward_complete", 850, 352 + dy, fade: fade); return; }
-            o.Spr("stone_label", 848, 194 + dy, fade: fade);
-            int count = before.Stones;
-            for (int i = 0; i < round.Chests && i < ChestX.Length; i++)
+            if (complete) { o.Spr("reward_complete", 850, 352 + dy, fade: fade); return; }
+            o.Spr(orbs ? "orb_label" : "stone_label", 848, 194 + dy, fade: fade);
+            int count = orbs ? before.Orbs : before.Stones;
+            int chests = orbs ? after.OrbsFound.Count : round.Chests;
+            for (int i = 0; i < chests && i < ChestX.Length; i++)
             {
-                float at = chestAt + i * ChestStep, x = ChestX[i], y = ChestY + dy;
-                if (frames < at) { o.Spr("chest_closed", x, y, fade: fade); continue; }
-                // A chest holds one stone here: the small chest's pictures.
-                count++;
+                float at = at0 + i * ChestStep, x = ChestX[i], y = ChestY + dy;
+                if (frames < at) { o.Spr(pre + "chest_closed", x, y, fade: fade); continue; }
+                // A stone chest holds one stone here; a white chest says how many ふしぎ玉 it held.
+                int n = orbs ? after.OrbsFound[i] : 1;
+                count += n;
                 float t = frames - at;
                 float glow = t < 72 ? Blend(1, .578f, t / 72) : .578f + .422f * Bulge((t - 72) % 104 / 104);
-                o.Spr("chest_glow_small", x, y, fade: fade * glow);
-                o.Spr("chest_open_small", x, y, fade: fade);
-                o.Spr("chest_stones", x, y - (30 + 10 * EaseOut(Ramp(t, 0, 10))), frame: 0, s: Pop(frames, at), fade: fade);
+                if (n >= 5)
+                {
+                    o.Spr(pre + "chest_glow", x, y, fade: fade * glow);
+                    o.Spr(pre + "chest_open", x, y - 4, fade: fade);
+                }
+                else
+                {
+                    o.Spr(pre + "chest_glow_small", x, y, fade: fade * glow);
+                    o.Spr(pre + "chest_open_small", x, y, fade: fade);
+                    if (n >= 3)
+                    {
+                        float rays = t < 32 ? 1 - t / 32 : t < 52 ? (t - 32) / 20 : 1 - .22f * Bulge((t - 52) % 104 / 104);
+                        o.Spr("chest_rays", x, y, fade: fade * rays);
+                    }
+                }
+                o.Spr(orbs ? "orb_chest_orbs" : "chest_stones", x, y - (30 + 10 * EaseOut(Ramp(t, 0, 10))),
+                    frame: n >= 5 ? 2 : n >= 3 ? 1 : 0, s: Pop(frames, at), fade: fade);
                 if (t < 20) o.Spr("chest_sparkle", x + 30, y - 30, s: 1 + t / 20, fade: fade * (1 - t / 20));
             }
-            int cost = before.MoveCost;
-            if (got) { count = after.Stones; cost = after.MoveCost; }
+            int cost = orbs ? before.OrbCost : before.MoveCost;
+            if (got) { count = orbs ? after.Orbs : after.Stones; cost = orbs ? after.OrbCost : after.MoveCost; }
             Number("stone_digits", count, 826, 357 + dy, 25, fade);
             o.Spr("stone_slash", 862, 357 + dy, fade: fade);
             if (cost >= 0) Number("stone_digits", cost, 940, 357 + dy, 25, fade);
-            o.Spr("next_box", 849, 448 + dy, fade: fade);
+            if (orbs) o.Spr("orb_next_box", 849, 446 + dy, fade: fade * .891f);
+            else o.Spr("next_box", 849, 448 + dy, fade: fade);
         }
 
-        // draw_window: the window that announces the unlocked move, with where to set it.
-        void DrawWindow(float fade, float t, bool boss)
+        // draw_window: the window that announces a reward: the move by its picture or the reward by
+        // name, and the tip under it.
+        void DrawWindow(float fade, float t, bool boss, Words words, bool complete, int move)
         {
             float grow = Ramp(t, 0, 16), settle = Ramp(t, 16, 3);
             float sx = Blend(Blend(1, 1.25f, grow), 1, settle), sy = Blend(Blend(.14f, 1.25f, grow), 1, settle);
@@ -464,11 +549,12 @@ namespace OurTaiko
             float plate = t < 12 ? 1 : t < 17 ? Blend(1, 1.222f, (t - 12) / 5) : Blend(1.222f, 1, Ramp(t, 17, 3));
             if (t >= 21) Part(o, "reward_plate_glow", 1, -16, alpha: breath);
             Part(o, "reward_plate", 0, -15, plate);
-            Label(kind, -32, a * Ramp(t, 12, 8));
-            top.Sprite(selectArt, "skill_name", PrizeX, cy - 2 * sy, sx, sy, 0, Ramp(t, 12, 8) * a, null, frame: moveId);
-            bool banner = moveComplete && t >= BannerAt;
+            Label(words.Kind, -32, a * Ramp(t, 12, 8));
+            if (words.Name != null) Label(words.Name, -2, a * Ramp(t, 12, 8));
+            else top.Sprite(selectArt, "skill_name", PrizeX, cy - 2 * sy, sx, sy, 0, Ramp(t, 12, 8) * a, null, frame: move);
+            bool banner = complete && t >= BannerAt;
             if (!banner)
-                for (int i = 0; i < tip.Count; i++) Label(tip[i], 80 + (i - (tip.Count - 1) / 2f) * 26, a * Ramp(t, 17, 3));
+                for (int i = 0; i < words.Tip.Count; i++) Label(words.Tip[i], 80 + (i - (words.Tip.Count - 1) / 2f) * 26, a * Ramp(t, 17, 3));
             Shafts(front, true);
             if (!banner) return;
             float v = t - BannerAt;

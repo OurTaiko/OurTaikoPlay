@@ -11,7 +11,7 @@ namespace OurTaiko.Tests
     public sealed class EnsoBattleMovesFlowTests
     {
         const string Key = "EnsoBattle.v1.P1.";
-        static readonly string[] Saved = { "skill.0", "skill.1", "skill.2", "moves", "hacchake", "power" };
+        static readonly string[] Saved = { "skill.0", "skill.1", "skill.2", "moves", "orbRewards", "power" };
         readonly int?[] before = new int?[Saved.Length];
 
         [SetUp]
@@ -44,7 +44,7 @@ namespace OurTaiko.Tests
             int id = (int)move[0];
             string picture = (string)move[1];
             PlayerPrefs.SetInt(Key + "moves", 9);
-            PlayerPrefs.SetInt(Key + "hacchake", 1);
+            PlayerPrefs.SetInt(Key + "orbRewards", 1);
             PlayerPrefs.SetInt(Key + "skill.0", id);
             PlayerPrefs.SetInt(Key + "skill.1", 11);
             PlayerPrefs.SetInt(Key + "skill.2", 11);

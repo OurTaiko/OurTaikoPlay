@@ -277,7 +277,7 @@ class Importer:
             ("hud", self.battle, ("",)),
             ("result", self.result, ("",)),
             ("select", self.skin / "Graphics/song_select/enso_battle",
-             ("sky", "card", "partner_", "stage_", "exp_", "boss_life_", "stone_token", "footer", "skill_", "token_slash", "token_digits")),
+             ("sky", "card", "partner_", "stage_", "exp_", "boss_life_", "stone_", "orb_", "footer", "skill_", "token_slash", "token_digits")),
             ("lane", self.skin / "Graphics/game/lane", ("battle_1p_lane_cover", "battle_2p_lane_cover")),
         ]:
             out = root / folder
@@ -294,10 +294,12 @@ class Importer:
         labels = {key: entry["text"] for key, entry in labels.items()
                   if key.startswith("battle_stage_") or key == "battle_partner_amitie"}
         (root / "select/labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=2) + "\n")
-        # The result board's words: what a reward is, and where a new special move is set.
+        # The result board's words: what a reward is, where a new special move is set, and what the
+        # event's second reward opens (the EX stage, by its name).
         texts = json.loads((self.skin / "text_config.json").read_text())
         (root / "result/labels.json").write_text(json.dumps(
-            {key: texts[key]["text"] for key in ("battle_reward_move", "battle_tip_move")}, ensure_ascii=False, indent=2) + "\n")
+            {key: texts[key]["text"] for key in ("battle_reward_move", "battle_tip_move", "battle_tip_maou", "battle_stage_11")},
+            ensure_ascii=False, indent=2) + "\n")
         # The bosses' interceptions are code in the skin; they are played into data (needs lua on the PATH).
         baked = root / "intercept"
         baked.mkdir(parents=True, exist_ok=True)
@@ -374,12 +376,6 @@ class Importer:
                         key = f"{name}_{frame.stem}"
                         shutil.copyfile(frame, out / (key + ".png"))
                         layout[key] = {k: v for k, v in info.items() if k in ("x", "y")}
-        # The default Don stands behind the battle partner in the selection screen.
-        shutil.copyfile(self.story / "don_normal.png", root / "select/don_normal.png")
-        select_layout = root / "select/layout.json"
-        select_data = json.loads(select_layout.read_text())
-        select_data["don_normal"] = {}
-        select_layout.write_text(json.dumps(select_data, indent=2) + "\n")
         (out / "layout.json").write_text(json.dumps(layout, indent=2) + "\n")
 
 

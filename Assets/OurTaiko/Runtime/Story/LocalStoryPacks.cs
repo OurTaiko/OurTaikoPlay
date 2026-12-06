@@ -58,7 +58,7 @@ namespace OurTaiko.Story
                 int comparison = Order(a.Id).CompareTo(Order(b.Id));
                 return comparison != 0 ? comparison : StringComparer.Ordinal.Compare(a.Id, b.Id);
             });
-            foreach (var story in listing.Stories.Where(story => !story.Seen && story.Id != "event"))
+            foreach (var story in listing.Stories.Where(story => !story.Seen))
                 listing.Due.Add(story.Id);
             return listing;
         }
@@ -68,20 +68,22 @@ namespace OurTaiko.Story
             var progress = new BattleProgress(PlayerKey);
             listing.Stories.RemoveAll(story => !Unlocked(story.Id, progress));
             var playable = new HashSet<string>(listing.Stories
-                .Where(story => story.HasBundle && !story.Seen && story.Id != "event")
+                .Where(story => story.HasBundle && !story.Seen)
                 .Select(story => story.Id), StringComparer.Ordinal);
             listing.Due.RemoveAll(id => !playable.Contains(id));
         }
 
         static bool Unlocked(string id, BattleProgress progress)
         {
-            if (id == "epilogue") return progress.Stage >= 11;
+            if (id == "epilogue") return progress.Beaten(BattleProgress.LastStage);
             if (id == "bond_max") return progress.Bond >= 65 && progress.Cleared;
             if (id == "boss_rules") return progress.Stage >= 2;
             if (id is "battle_power" or "stones") return progress.Bond >= 3;
+            // マオウ's event is explained once chests and their stones have been, while it runs.
+            if (id == "event") return progress.Bond >= 3 && (progress.OrbCost > 0 || progress.OrbsDone);
             string[] parts = id.Split('_');
             if (parts.Length < 2 || !int.TryParse(parts[1], out int stage)) return true;
-            if (parts[0] == "reward") return progress.Stage > stage || progress.Cleared;
+            if (parts[0] == "reward") return progress.Beaten(stage);
             if (parts[0] is "stage" or "boss") return progress.Stage >= stage;
             if (parts[0] != "chat") return true;
             if (progress.Stage > stage) return true;
@@ -97,6 +99,7 @@ namespace OurTaiko.Story
             if (id == "boss_rules") return 200;
             if (id == "battle_power") return 114;
             if (id == "stones") return 115;
+            if (id == "event") return 116;
             if (id == "epilogue") return 1099;
             if (id == "bond_max") return 1199;
             if (parts.Length < 2 || !int.TryParse(parts[1], out int stage)) return 2000;

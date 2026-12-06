@@ -64,16 +64,106 @@ namespace OurTaiko.Tests
             Assert.That(unarmed.SkillFill, Is.Zero);
         }
 
+        static readonly string[] ProgressKeys =
+            { "stage", "bond", "exp", "power", "hp", "stones", "moves", "beaten", "orbs", "orbRewards", "skill.0", "skill.1", "skill.2" };
+
+        static void Forget(string player)
+        {
+            foreach (string key in ProgressKeys) UnityEngine.PlayerPrefs.DeleteKey("EnsoBattle.v1." + player + "." + key);
+            UnityEngine.PlayerPrefs.Save();
+        }
+
+        static void Save(string player, string key, int value) => UnityEngine.PlayerPrefs.SetInt("EnsoBattle.v1." + player + "." + key, value);
+
+        [Test]
+        public void WhiteChestsDropOnlyDuringTheEventAndTheirOrbsPayForItsRewards()
+        {
+            const string player = "EnsoBattleTests.Orbs";
+            Forget(player);
+            try
+            {
+                var progress = new BattleProgress(player);
+                Assert.That(progress.OrbCost, Is.EqualTo(BattleProgress.OrbGoal), "The event runs until both rewards are given");
+                Assert.That(progress.Hacchake, Is.False);
+                int found = 0, songs = 0;
+                for (; songs < 400 && progress.OrbRewards == 0; songs++)
+                {
+                    var round = new BattleRound(progress.Stage, progress.Bond, 0, progress.BossHp, progress.BossMax,
+                        new System.Random(songs), orbs: progress.OrbCost > 0);
+                    for (int i = 0; i < 600; i++) { round.Hit(Judgment.Ok, i); round.Advance(i + 2); }
+                    Assert.That(round.OrbChests, Is.LessThanOrEqualTo(BattleRound.MostChests));
+                    Assert.That(round.Chests, Is.LessThanOrEqualTo(BattleRound.MostChests));
+                    found += round.OrbChests * BattleProgress.ChestOrbs;
+                    progress.Complete(round);
+                    Assert.That(progress.OrbsFound.Count, Is.EqualTo(round.OrbChests));
+                }
+                Assert.That(progress.OrbRewards, Is.EqualTo(1));
+                Assert.That(progress.OrbRewardGiven, Is.EqualTo(1), "The song that reached the goal gave the reward");
+                Assert.That(progress.Orbs, Is.EqualTo(found - BattleProgress.OrbGoal), "What is left over counts towards the next");
+                Assert.That(progress.Hacchake, Is.True, "The first reward is ハッチャケファイヤー");
+                Assert.That(BattleMoves.SlotItems(progress.Moves, progress.Hacchake), Does.Contain(BattleMoves.Hacchake));
+                Assert.That(new BattleProgress(player).OrbRewards, Is.EqualTo(1), "Kept");
+
+                var without = new BattleRound(1, 1, 0, 0, 0, new System.Random(3));
+                for (int i = 0; i < 3000; i++) { without.Hit(Judgment.Ok, i); without.Advance(i + 2); }
+                Assert.That(without.OrbChests, Is.Zero, "No white chests outside the event");
+
+                Save(player, "orbRewards", 2);
+                var done = new BattleProgress(player);
+                Assert.That(done.OrbCost, Is.EqualTo(-1));
+                Assert.That(done.OrbsDone, Is.True);
+            }
+            finally { Forget(player); }
+        }
+
+        [Test]
+        public void TheExStageOpensOnlyWithTheEventsSecondReward()
+        {
+            const string player = "EnsoBattleTests.Ex";
+            Forget(player);
+            try
+            {
+                Save(player, "stage", 10);
+                Save(player, "bond", 64);
+                Save(player, "hp", 1);
+                var progress = new BattleProgress(player);
+                Assert.That(progress.Beaten(8), Is.True, "The bosses behind the player were beaten");
+                Assert.That(progress.Beaten(10), Is.False);
+                var round = new BattleRound(10, progress.Bond, 0, progress.BossHp, progress.BossMax, new System.Random(1));
+                round.Hit(Judgment.Ok, 1);
+                progress.Complete(round);
+                Assert.That(progress.Beaten(10), Is.True);
+                Assert.That(progress.Stage, Is.EqualTo(10), "The EX stage is still shut");
+                Assert.That(progress.Replays, Is.True, "Its boss is fought again at full life");
+                Assert.That(progress.Cleared, Is.False);
+
+                // The second reward comes during a replay: the next stage opens with it.
+                Save(player, "orbRewards", 1);
+                Save(player, "orbs", BattleProgress.OrbGoal);
+                progress = new BattleProgress(player);
+                Assert.That(progress.Beaten(10), Is.True, "Kept");
+                round = new BattleRound(10, progress.Bond, 0, progress.BossMax, progress.BossMax, new System.Random(1));
+                round.Hit(Judgment.Ok, 1);
+                progress.Complete(round);
+                Assert.That(progress.OrbRewardGiven, Is.EqualTo(2));
+                Assert.That(progress.Stage, Is.EqualTo(BattleProgress.ExStage));
+                Assert.That(progress.BossHp, Is.EqualTo(progress.BossMax));
+                Assert.That(progress.Replays, Is.False);
+
+                round = new BattleRound(11, progress.Bond, 0, 1, progress.BossMax, new System.Random(1));
+                round.Hit(Judgment.Ok, 1);
+                progress.Complete(round);
+                Assert.That(progress.Cleared, Is.True);
+                Assert.That(progress.Stage, Is.EqualTo(BattleProgress.ExStage), "There is no stage after it");
+            }
+            finally { Forget(player); }
+        }
+
         [Test]
         public void StonesFromChestsUnlockTheNextMoves()
         {
             const string player = "EnsoBattleTests.Unlock";
-            string[] keys = { "stage", "bond", "exp", "power", "hp", "stones", "moves", "cleared", "hacchake", "skill.0", "skill.1", "skill.2" };
-            void Forget()
-            {
-                foreach (string key in keys) UnityEngine.PlayerPrefs.DeleteKey("EnsoBattle.v1." + player + "." + key);
-                UnityEngine.PlayerPrefs.Save();
-            }
+            void Forget() => EnsoBattleTests.Forget(player);
             // A run that was cut short leaves its progress behind.
             Forget();
             try

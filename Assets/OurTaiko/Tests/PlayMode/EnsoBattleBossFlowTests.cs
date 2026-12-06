@@ -11,7 +11,7 @@ namespace OurTaiko.Tests
     public sealed class EnsoBattleBossFlowTests
     {
         const string Key = "EnsoBattle.v1.P1.";
-        static readonly string[] Saved = { "stage", "bond", "hp", "exp", "cleared", "power", "stones", "moves" };
+        static readonly string[] Saved = { "stage", "bond", "hp", "exp", "beaten", "orbs", "orbRewards", "power", "stones", "moves" };
         readonly int?[] before = new int?[Saved.Length];
 
         [SetUp]
@@ -44,7 +44,7 @@ namespace OurTaiko.Tests
             PlayerPrefs.SetInt(Key + "stage", stage);
             PlayerPrefs.SetInt(Key + "bond", (int)boss[1]);
             PlayerPrefs.SetInt(Key + "exp", 0);
-            PlayerPrefs.SetInt(Key + "cleared", 0);
+            PlayerPrefs.SetInt(Key + "beaten", 0);
             PlayerPrefs.DeleteKey(Key + "hp");
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             // A second a measure: four in normal time, then GOGO time.
@@ -83,7 +83,7 @@ namespace OurTaiko.Tests
             PlayerPrefs.SetInt(Key + "stage", stage);
             PlayerPrefs.SetInt(Key + "bond", bond);
             PlayerPrefs.SetInt(Key + "exp", 0);
-            PlayerPrefs.SetInt(Key + "cleared", 0);
+            PlayerPrefs.SetInt(Key + "beaten", 0);
             if (hp > 0) PlayerPrefs.SetInt(Key + "hp", hp); else PlayerPrefs.DeleteKey(Key + "hp");
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Enso Battle Boss\nBPM:240\nCOURSE:Easy\nLEVEL:1\n#START\n" + chart + "#END");
