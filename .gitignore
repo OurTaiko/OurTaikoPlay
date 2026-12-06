@@ -15,6 +15,12 @@ TestResults/
 *.pidb
 *.unityproj
 
+# The play backdrops the game does not carry: published, not in the repository (Tools/stage-publish).
+/Assets/OurTaiko/StageSource/
+/Assets/OurTaiko/StageSource.meta
+# The nameplate set the game does not carry either: baked from the arcade nameplate or fetched from
+# the distribution root, not in the repository (Tools/nameplate-samples/lumen).
+/Tools/nameplate-samples/lumen/set/
 /Assets/OurTaikoNativeAudioBuild/
 /Assets/OurTaikoNativeAudioBuild.meta
 .vscode
@@ -33,3 +39,8 @@ TestResults/
 /[Aa]ssets/AddressableAssetsData/Windows.meta
 /[Aa]ssets/AddressableAssetsData/Android.meta
 /[Aa]ssets/AddressableAssetsData/iOS.meta
+.mcp.json
+
+# Unity Test Framework 跑 PlayMode 时临时生成的场景，测试中断时会留下
+/Assets/InitTestScene*.unity
+/Assets/InitTestScene*.unity.meta

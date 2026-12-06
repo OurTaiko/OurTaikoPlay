@@ -17,10 +17,13 @@ namespace OurTaiko
     // the play mode then plays both seats. A 2P don on the credit screen joins 2P alone: its plate
     // fades in on the right, the 2P drum works the boards, every board stays open, and the player
     // sits on the 2P side (SceneSwitcher.Seated) in the screens that follow; 1P may still join with its don,
-    // which makes two players. Not ported: the 3D Don and its join cloud, the other
+    // which makes two players. Each player's 3D Don jumps up beside its plate when it
+    // joins (EntryDons). Not ported: the join cloud (neither drawn nor its sound: the original's
+    // cloud.ogg is a second drum boom that made one hit sound like two), the other
     // boards (特訓モード / きせかえ), the costume menu and the ALL.Net indicator. The screen is saved
-    // in the scene (EntryView); Awake only binds it.
-    public sealed class EntryScene : MonoBehaviour
+    // in the scene (EntryView); Awake only binds it. Not the arcade's: the game's version and the
+    // links to its GitHub project in the top corners (EntryAbout).
+    public sealed class EntryScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
         public EntryView view;
@@ -35,7 +38,7 @@ namespace OurTaiko
         [Header("Audio")]
         public AudioSource bgm;
         public AudioSource sfx, voice;
-        public AudioClip don, ka, cloud, entryStart, selectMode;
+        public AudioClip don, ka, entryStart, selectMode;
         public AudioClip entryStart2P;
 
         public EntryFlow Flow { get; private set; }
@@ -45,6 +48,7 @@ namespace OurTaiko
         public ControlGuideView Guide { get; private set; }
         public CoinOverlayView Coins { get; private set; }
         public NameplateView Nameplate { get; private set; }
+        public EntryAbout About { get; private set; }
         public bool HasLeft { get; private set; }
         public bool Joined2P => joined2PAt.HasValue;
         public bool Joined1P => joined1PAt.HasValue;
@@ -64,8 +68,14 @@ namespace OurTaiko
         double modeShownAt = double.NaN;
         CanvasGroup accountNotice;
         double accountNoticeAt;
+        EntryDons dons;
 
         public double Now => GameTimeline.FrameTime * 1000;
+
+        // Waiting for a side, or the mode boards have opened and nothing is chosen: not while the
+        // cloud gate opens or a choice fades out.
+        public bool IsSettled => Flow != null && !HasLeft
+            && (Flow.State == EntryFlow.Phase.SelectSide ? Flow.CanJoin(Now) : Flow.IsModeReady(Now) && !Flow.IsSelected);
 
         static LumenClip Clip(TextAsset asset) => asset != null ? LumenClip.Parse(asset.text) : LumenClip.Empty;
 
@@ -77,6 +87,8 @@ namespace OurTaiko
             double now = Now;
             Bind();
             Flow = new EntryFlow(now, Modes.Length);
+            dons = new EntryDons(view);
+            About = new EntryAbout(stage, () => !switcher.IsInputBlocked && !HasLeft);
             switcher.SceneChanging += OnSceneChanging;
             ShowExpiredAccounts(now);
             Show(now);
@@ -86,7 +98,7 @@ namespace OurTaiko
         {
             bgm.SetAudioGroup(AudioGroup.Bgm);
             voice.SetAudioGroup(AudioGroup.Voice);
-            sfx.PrepareAudioEffects(don, ka, cloud);
+            sfx.PrepareAudioEffects(don, ka);
             voice.PrepareAudioTracks(entryStart, selectMode, entryStart2P);
             bgm.loop = true;
             bgm.PlayAudio();
@@ -107,7 +119,7 @@ namespace OurTaiko
         {
             var online = OnlineManager.Instance;
             if (online == null) return;
-            var seats = Enumerable.Range(0, FanmadeEndpoint.SeatCount).Where(online.TakeExpired).Select(s => (s + 1) + "P").ToArray();
+            var seats = Enumerable.Range(0, OnlineEndpoint.SeatCount).Where(online.TakeExpired).Select(s => (s + 1) + "P").ToArray();
             if (seats.Length == 0) return;
             string who = seats.Length == 1 ? seats[0] : L10n.Format("Menu", "entry.seatsAnd", seats[0], seats[1]);
             AccountNotice = L10n.Format("Menu", "entry.accountExpired", who);
@@ -138,7 +150,7 @@ namespace OurTaiko
             if (nameplateGroup != null) nameplateGroup.alpha = 0;
             nameplateGroup2P = view.nameplateGroup2P;
             if (nameplateGroup2P != null) nameplateGroup2P.alpha = 0;
-            Coins = new CoinOverlayView(overlay, view.freePlay, view.qrChip, view.inviteBubble, view.invitePlayer, view.inviteMessage);
+            Coins = new CoinOverlayView(overlay, view.freePlay, view.inviteBubble, view.invitePlayer, view.inviteMessage);
             // Touch: on the credit screen a tap anywhere joins (the drum's face). On the mode list taps
             // work like CourseSelect.Enso's boards: tap another board to move to it, tap the open board to
             // pick it; elsewhere a tap does nothing. Vertical swipes move through the boards. The
@@ -217,21 +229,30 @@ namespace OurTaiko
         }
 
         // 1P's don: 1P joins on the credit screen (or beside a lone 2P), then decides on the board.
+        // Joining first asks the player who they are (LoginPanel); they are in once it has seated
+        // them, and not at all if they turn back there.
         public void Don()
         {
             if (switcher.IsInputBlocked || HasLeft) return;
-            double now = Now;
             if (Flow.State == EntryFlow.Phase.SelectSide)
             {
-                if (!Flow.Join(now)) return;
-                joined1PAt = now;
-                Play(sfx, cloud, oneShot: true);
-                Play(voice, entryStart);
+                if (!Flow.CanJoin(Now)) return;
                 Play(sfx, don, oneShot: true);
+                LoginPanel.Ask(0, joined => { if (joined) Enter1P(); });
                 return;
             }
             if (Lone2P) { Join1P(); return; }
             Decide();
+        }
+
+        void Enter1P()
+        {
+            if (this == null || HasLeft || Joined1P) return;
+            double now = Now;
+            if (Flow.State == EntryFlow.Phase.SelectSide && !Flow.Join(now)) return;
+            if (Flow.IsSelected) return;
+            joined1PAt = now;
+            Play(voice, entryStart);
         }
 
         // 2P's don: 2P joins (alone on the credit screen, or beside 1P); a lone 2P's picks the board.
@@ -259,14 +280,17 @@ namespace OurTaiko
         {
             // Once a board is picked the players are settled (段位道場 must not take a late 2P).
             if (switcher.IsInputBlocked || HasLeft || Joined2P || Flow.IsSelected) return;
-            double now = Now;
-            if (Flow.State == EntryFlow.Phase.SelectSide)
-            {
-                if (!Flow.Join(now)) return;
-                Play(sfx, cloud, oneShot: true);
-            }
-            joined2PAt = now;
+            if (Flow.State == EntryFlow.Phase.SelectSide && !Flow.CanJoin(Now)) return;
             Play(sfx, don, oneShot: true);
+            LoginPanel.Ask(1, joined => { if (joined) Enter2P(); });
+        }
+
+        void Enter2P()
+        {
+            if (this == null || HasLeft || Joined2P || Flow.IsSelected) return;
+            double now = Now;
+            if (Flow.State == EntryFlow.Phase.SelectSide && !Flow.Join(now)) return;
+            joined2PAt = now;
             Play(voice, entryStart2P);
         }
 
@@ -274,9 +298,8 @@ namespace OurTaiko
         public void Join1P()
         {
             if (switcher.IsInputBlocked || HasLeft || !Lone2P || Flow.IsSelected) return;
-            joined1PAt = Now;
             Play(sfx, don, oneShot: true);
-            Play(voice, entryStart);
+            LoginPanel.Ask(0, joined => { if (joined) Enter1P(); });
         }
 
         // A rim hit on the mode list: left ka selects the board above, right ka the one below. The
@@ -338,6 +361,7 @@ namespace OurTaiko
             else Guide.Show(now - Flow.StartedAt, 1);
             if (nameplateGroup != null) nameplateGroup.alpha = PlateAlpha(joined1PAt, now);
             if (nameplateGroup2P != null) nameplateGroup2P.alpha = PlateAlpha(joined2PAt, now);
+            dons.Show(joined1PAt, joined2PAt, now);
             // coin_overlay: the 2P invite appears once the credit rows are gone and only 1P is in.
             Coins.ShowInvite(Joined1P && creditGone && !Joined2P, now - Flow.StartedAt);
             // The expiry notice holds, then fades out over its last half second.

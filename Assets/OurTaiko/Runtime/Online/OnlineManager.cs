@@ -8,20 +8,26 @@ using UnityEngine;
 
 namespace OurTaiko.Online
 {
+    // How seating a player as an account ended (OnlineManager.SeatAsync): nobody to sign in,
+    // signed in to a server, seated without the account center answering, refused by it (the
+    // account is gone from this device), or seated with no server signed in to.
+    public enum SeatSignIn { Guest, SignedIn, Offline, Expired, Failed }
+
     // A server category as a song-select folder: its songs in API order (shared SongDefinitions).
     // Global holder of the online servers, created before the first scene and kept across loads
-    // (like SettingManager). It signs in to the built-in servers and loads their
-    // song lists (at startup from the Presented scene, later from the settings), owns the FanmadeClient, pumps its score
+    // (like SettingManager). It loads the built-in servers' song lists (at startup from the
+    // Presented scene, later from the settings), signs each player who joins in to them
+    // (LoginPanel), owns the OnlineClient, pumps its score
     // uploads every frame and turns the connected catalog into SongDefinitions and category
     // folders for song select.
     public sealed class OnlineManager : MonoBehaviour
     {
         public static OnlineManager Instance { get; private set; }
 
-        public FanmadeClient Client { get; private set; }
+        public OnlineClient Client { get; private set; }
         // The connected catalog as playable songs; the same instance for a chart until Reset.
         public IReadOnlyList<SongDefinition> Songs => songs;
-        // One folder per server category, in server then catalog order.
+        // One folder per server category that has a song to play, in server then catalog order.
         public IReadOnlyList<SongFolder> Folders => folders;
         // The charts downloaded before from the servers that are not connected now, playable from
         // the object cache: one folder per category they were listed under (ServerName names the
@@ -37,11 +43,11 @@ namespace OurTaiko.Online
         // The names of the servers OfflineFolders stand in for, by endpoint id.
         readonly Dictionary<string, string> offlineServerNames = new Dictionary<string, string>();
         // The offline store as last scanned (OfflineChartStore.Scan on a worker, like the songs folder).
-        OfflineChartStore.Entry[] cached = Array.Empty<OfflineChartStore.Entry>();
-        Task<OfflineChartStore.Entry[]> cacheScan;
+        CachedChart[] cached = Array.Empty<CachedChart>();
+        Task<CachedChart[]> cacheScan;
         bool cacheScanned;
-        readonly Dictionary<string, (SongDefinition Song, FanmadeChart Chart)> byKey = new Dictionary<string, (SongDefinition, FanmadeChart)>();
-        readonly Dictionary<SongDefinition, FanmadeChart> charts = new Dictionary<SongDefinition, FanmadeChart>();
+        readonly Dictionary<string, (SongDefinition Song, OnlineChart Chart)> byKey = new Dictionary<string, (SongDefinition, OnlineChart)>();
+        readonly Dictionary<SongDefinition, OnlineChart> charts = new Dictionary<SongDefinition, OnlineChart>();
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
         // Decoded playlist covers by content hash.
         readonly Dictionary<string, Sprite> covers = new Dictionary<string, Sprite>();
@@ -64,14 +70,16 @@ namespace OurTaiko.Online
 
         void Awake() => Initialize();
 
+        // Where the online files are kept (the object cache, the remembered catalogs).
+        public static string DefaultCacheRoot => Path.Combine(GamePaths.Root, "cache", "fanmade");
+
         void Initialize()
         {
             if (Instance == this) return;
             if (Instance != null) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            UseCache(Path.Combine(GamePaths.Root, "cache", "fanmade"),
-                Path.Combine(GamePaths.Root, "scores.sqlite3"));
+            UseCache(DefaultCacheRoot, GameDatabase.DefaultPath);
             UseAccounts(new AccountStore(Path.Combine(GamePaths.Root, AccountStore.FileName), DeviceSecret()), new AccountCenter());
             UseProfiles(new ProfileCenter());
         }
@@ -84,8 +92,6 @@ namespace OurTaiko.Online
         void OnDestroy()
         {
             if (Instance != this) return;
-            Center?.Dispose();
-            Profiles?.Dispose();
             Client?.Dispose();
             ClearSongs();
             Instance = null;
@@ -104,7 +110,7 @@ namespace OurTaiko.Online
         public ProfileCenter Profiles { get; private set; }
         // Seats whose sign-in the account center refused (expired, signed out elsewhere, password
         // changed) since Entry last said so.
-        readonly bool[] expired = new bool[FanmadeEndpoint.SeatCount];
+        readonly bool[] expired = new bool[OnlineEndpoint.SeatCount];
 
         // What the running sign-in or song list request is doing, for the screen that started it,
         // and how the last one of each ended.
@@ -113,23 +119,29 @@ namespace OurTaiko.Online
         public string SongListSummary { get; private set; } = "";
         public bool IsBusy { get; private set; }
         // The built-in servers' connections.
-        readonly List<FanmadeEndpoint> builtInEndpoints = new List<FanmadeEndpoint>();
+        readonly List<OnlineEndpoint> builtInEndpoints = new List<OnlineEndpoint>();
 
-        // Startup: load every built-in song list, then sign the accounts in (which loads their
-        // scores). Cancelling stops at the current request and keeps what has arrived.
+        // Startup: load every built-in song list and what every screen shows of any player
+        // (ReadPresentationAsync). Nobody is signed in here: a player picks an account when they
+        // join (LoginPanel, SeatAsync). Cancelling stops at the current request and keeps what has
+        // arrived.
         public async Task StartUpAsync(CancellationToken cancel = default)
         {
-            // One rebuild of the song list for both steps, also when the startup is cancelled midway.
+            // One rebuild of the song list for every step, also when the startup is cancelled midway.
             await LoadSongListAsync(cancel, refresh: false);
             if (!cancel.IsCancellationRequested) await MigrateSettingsPasswordsAsync(cancel);
-            if (!cancel.IsCancellationRequested) await LoginAsync(cancel, refresh: false);
+            if (!IsBusy)
+            {
+                IsBusy = true;
+                try { await ReadPresentationAsync(cancel); }
+                finally { Activity = ""; IsBusy = false; }
+            }
             if (this != null) RefreshSongs();
         }
 
         // Tests use an account file and account center of their own.
         public void UseAccounts(AccountStore accounts, AccountCenter center)
         {
-            Center?.Dispose();
             Accounts = accounts;
             Center = center;
             Accounts.Load();
@@ -138,7 +150,6 @@ namespace OurTaiko.Online
 
         public void UseProfiles(ProfileCenter profiles)
         {
-            Profiles?.Dispose();
             Profiles = profiles;
         }
 
@@ -150,8 +161,9 @@ namespace OurTaiko.Online
             return was;
         }
 
-        // Versions before game accounts kept the passwords in settings.json: they sign in once
-        // and are erased from the file.
+        // Versions before game accounts kept the passwords in settings.json: each signs in once,
+        // its account is saved for its seat's player to pick, and the passwords are erased from
+        // the file.
         async Task MigrateSettingsPasswordsAsync(CancellationToken cancel)
         {
             var manager = SettingManager.EnsureInstance();
@@ -161,7 +173,8 @@ namespace OurTaiko.Online
             if (string.IsNullOrEmpty(passwords[0]) && string.IsNullOrEmpty(passwords[1])) return;
             for (int seat = 0; seat < usernames.Length; seat++)
             {
-                if (string.IsNullOrEmpty(usernames[seat]) || string.IsNullOrEmpty(passwords[seat]) || Accounts.Seats[seat].IsSignedIn) continue;
+                if (string.IsNullOrEmpty(usernames[seat]) || string.IsNullOrEmpty(passwords[seat])
+                    || Accounts.Saved.Any(a => string.Equals(a.Username, usernames[seat], StringComparison.OrdinalIgnoreCase))) continue;
                 try { await SignInAsync(seat, usernames[seat], passwords[seat], cancel, connect: false); }
                 catch (Exception error) { Log.Warn("Online", $"Signing {seat + 1}P in with the saved password failed: {error.Message}"); }
             }
@@ -169,38 +182,109 @@ namespace OurTaiko.Online
             manager.Set(settings);
         }
 
-        // Signs a seat in with a username and password at the account center and remembers the
-        // account (never the password); then signs it in to the built-in servers. Throws what the
-        // account center answered (HTTP 401: wrong username or password, 429: too many attempts).
+        // Signs in with a username and password at the account center and saves the account (never
+        // the password) for the seat's player; connect: also seats them now (SeatAsync). The game asks
+        // nobody for a password: this serves the passwords older versions kept, and tests. Throws
+        // what the account center answered (HTTP 401: wrong username or password, 429: too many
+        // attempts).
         public async Task SignInAsync(int seat, string username, string password, CancellationToken cancel = default, bool connect = true)
         {
             var account = await Center.LoginAsync(username, password, DeviceName(seat), cancel);
-            Accounts.Seats[seat] = account;
+            if (connect) { await SeatAsync(seat, account, save: true, cancel); return; }
+            Accounts.Remember(account);
+            Accounts.Prefer(seat, account);
             SaveAccounts();
-            expired[seat] = false;
-            ShowAccount(seat);
-            if (connect && this != null) await LoginAsync(cancel);
         }
 
-        // Signs a seat out on this device: the account center forgets the token and the built-in
-        // servers forget the seat's session. Pending scores stay queued for when it signs in again.
-        public async Task SignOutAsync(int seat, CancellationToken cancel = default)
+        // Signs in through the player's browser, here or on their phone: authorize is given the
+        // page to open (or show as a QR code) and the code the player checks there. The account
+        // is the caller's to seat (SeatAsync); nothing of it is kept yet. Throws DEVICE_EXPIRED,
+        // DEVICE_DENIED or DEVICE_UNAVAILABLE (OnlineException), or what the account center answered.
+        // returned: told when the player comes back from the page, so that they are not kept waiting.
+        public Task<OurTaikoAccount> AuthorizeAsync(int seat, Action<string, string> authorize, CancellationToken cancel,
+            PageReturn returned = null)
+            => Center.BrowserLoginAsync(DeviceName(seat), authorize, cancel, returned);
+
+        // Seats a player who joined as an account: a saved one, or one just signed in to, which
+        // save keeps on this device. The seat is signed in to the built-in servers, with its
+        // scores, nameplate and Don. Expired: the account center refused it; the seat is a guest's
+        // and the account is no longer saved. Any other outcome leaves the player seated, online
+        // or not.
+        public async Task<SeatSignIn> SeatAsync(int seat, OurTaikoAccount account, bool save, CancellationToken cancel = default)
         {
-            string token = Accounts.Seats[seat].Token;
-            Accounts.Seats[seat] = new OurTaikoAccount();
+            if (account == null || !account.IsSignedIn) throw new ArgumentException("An account that is signed in", nameof(account));
+            while (IsBusy) await Task.Yield();
+            IsBusy = true;
+            var results = new List<string>();
+            try
+            {
+                var previous = Accounts.Seats[seat];
+                var endpoints = BuiltInEndpoints();
+                // The player of the last credit joining again: their sign-in is as it was.
+                bool seated = previous.IsSignedIn && previous.Token == account.Token && endpoints.Any(e => e.Seats[seat].IsAuthenticated);
+                if (save) Accounts.Remember(account);
+                Accounts.Seat(seat, account);
+                SaveAccounts();
+                expired[seat] = false;
+                if (previous.IsSignedIn && previous.Token != account.Token && !Accounts.IsSaved(previous)) _ = LogoutAsync(previous.Token);
+                ShowAccount(seat);
+                if (seated) return SeatSignIn.SignedIn;
+                var outcome = await ConnectAsync(seat, endpoints, results, cancel);
+                if (outcome == SeatSignIn.Expired) { expired[seat] = false; return outcome; }
+                // The account's own playlists are folders too.
+                if (this != null) RefreshSongs();
+                if (presentationRead) await FetchDonsAsync(cancel, seat);
+                else await ReadPresentationAsync(cancel);
+                return outcome;
+            }
+            finally { Activity = ""; LoginSummary = string.Join("   •   ", results); IsBusy = false; }
+        }
+
+        // A seat back to a guest: the built-in servers forget its session. An account that is not
+        // saved here is signed out at the account center, as nothing else would. Pending scores
+        // stay queued for when the player signs in again.
+        public void LeaveSeat(int seat)
+        {
+            var account = Accounts.Seats[seat];
+            Unseat(seat);
+            if (account.IsSignedIn && !Accounts.IsSaved(account)) _ = LogoutAsync(account.Token);
+        }
+
+        void Unseat(int seat)
+        {
+            Accounts.Seat(seat, null);
             SaveAccounts();
             foreach (var e in builtInEndpoints) Client.SignOut(e, seat);
             ShowAccount(seat);
+            Chara.DonDownloads.Forget(seat);
             if (this != null) RefreshSongs();
-            if (token.Length == 0) return;
+        }
+
+        // Signs a seat out on this device: its account is no longer saved here and the account
+        // center forgets the token.
+        public Task SignOutAsync(int seat, CancellationToken cancel = default) => ForgetAsync(Accounts.Seats[seat], cancel);
+
+        // Removes an account from this device: not saved any more, signed out at the account
+        // center, and a seat it sits on is a guest's.
+        public async Task ForgetAsync(OurTaikoAccount account, CancellationToken cancel = default)
+        {
+            if (account == null || !account.IsSignedIn) return;
+            Accounts.Forget(account.UserId);
+            SaveAccounts();
+            for (int seat = 0; seat < Accounts.Seats.Length; seat++)
+                if (Accounts.Seats[seat].Token == account.Token) Unseat(seat);
+            await LogoutAsync(account.Token, cancel);
+        }
+
+        async Task LogoutAsync(string token, CancellationToken cancel = default)
+        {
             try { await Center.LogoutAsync(token, cancel); }
             catch (Exception error) { Log.Warn("Online", "Account center sign-out failed: " + error.Message); }
         }
 
-        // Checks each remembered account at the account center and signs it in to every built-in
-        // server whose catalog names that account center; no song list is requested. A seat the
-        // account center refuses is signed out and marked expired; one that cannot be reached
-        // stays remembered and plays offline. True when some seat is signed in somewhere.
+        // Signs each seated account in to every built-in server whose catalog names its account
+        // center again, then reads what every screen shows of a player (ReadPresentationAsync); no
+        // song list is requested. True when some seat is signed in somewhere.
         public async Task<bool> LoginAsync(CancellationToken cancel = default, bool refresh = true)
         {
             if (IsBusy) return false;
@@ -210,114 +294,173 @@ namespace OurTaiko.Online
             try
             {
                 var endpoints = BuiltInEndpoints();
-                for (int seat = 0; seat < Accounts.Seats.Length; seat++)
-                {
-                    var account = Accounts.Seats[seat];
-                    string who = (seat + 1) + "P";
-                    if (!account.IsSignedIn)
-                    {
-                        foreach (var e in endpoints) Client.SignOut(e, seat);
-                        if (seat == 0) results.Add(Item(who, L10n.Get("Online", "summary.guest")));
-                        continue;
-                    }
-                    if (cancel.IsCancellationRequested) { results.Add(Item(who, L10n.Get("Online", "summary.cancelled"))); continue; }
-                    Activity = L10n.Format("Online", "activity.checkingAccount", who);
-                    try
-                    {
-                        await Center.RefreshAsync(account, cancel);
-                        SaveAccounts();
-                        ShowAccount(seat, await NameplateAsync(account, cancel));
-                    }
-                    catch (HttpStatusException error) when (error.Status == 401)
-                    {
-                        Expire(seat, endpoints);
-                        results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
-                        continue;
-                    }
-                    catch (Exception error)
-                    {
-                        Log.Warn("Online", $"{who}'s account check failed: {error.Message}");
-                        results.Add(Item(who, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : L10n.Format("Online", "summary.offline", error.Message)));
-                        continue;
-                    }
-                    // The sources of one site take one session: one trade, one request for the scores.
-                    var together = Together(endpoints).Where(e => e.SsoService.Length > 0 && e.SsoIssuer == Center.Issuer).ToArray();
-                    if (together.Length > 1 && together.Select(e => e.SsoService).Distinct().Count() == 1 && !cancel.IsCancellationRequested)
-                    {
-                        string name = SiteName(together[0]);
-                        Activity = L10n.Format("Online", "activity.signingIn", who, name);
-                        try
-                        {
-                            string service = together[0].SsoService, accountToken = account.Token;
-                            var center = Center;
-                            string session = await center.TradeAsync(accountToken, service, cancel);
-                            await Client.UseAccountAsync(together, seat, session, account.UserId, account.Nickname,
-                                c => center.TradeAsync(accountToken, service, c), cancel);
-                            any = true;
-                            results.Add(Item(who + " " + name, L10n.Format("Online", "summary.signedInAs", account.Nickname)));
-                        }
-                        catch (HttpStatusException error) when (error.Status == 401)
-                        {
-                            Expire(seat, endpoints);
-                            results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
-                            continue;
-                        }
-                        catch (Exception error)
-                        {
-                            Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
-                            results.Add(Item(who + " " + name, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
-                        }
-                    }
-                    else together = Array.Empty<FanmadeEndpoint>();
-                    foreach (var e in endpoints.Except(together))
-                    {
-                        string name = e.Config.DisplayName;
-                        if (cancel.IsCancellationRequested) { results.Add(Item(who + " " + name, L10n.Get("Online", "summary.cancelled"))); continue; }
-                        if (e.SsoService.Length == 0 || e.SsoIssuer != Center.Issuer)
-                        {
-                            Client.SignOut(e, seat);
-                            results.Add(Item(who + " " + name, L10n.Get("Online", e.IsConnected ? "summary.noAccountSignIn" : "summary.songListNotLoaded")));
-                            continue;
-                        }
-                        Activity = L10n.Format("Online", "activity.signingIn", who, name);
-                        try
-                        {
-                            string service = e.SsoService, accountToken = account.Token;
-                            var center = Center;
-                            string session = await center.TradeAsync(accountToken, service, cancel);
-                            await Client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname,
-                                c => center.TradeAsync(accountToken, service, c), cancel);
-                            any = true;
-                            results.Add(Item(who + " " + name, L10n.Format("Online", "summary.signedInAs", account.Nickname)));
-                        }
-                        catch (HttpStatusException error) when (error.Status == 401)
-                        {
-                            Expire(seat, endpoints);
-                            results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
-                            break;
-                        }
-                        catch (Exception error)
-                        {
-                            Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
-                            results.Add(Item(who + " " + name, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
-                        }
-                    }
-                }
+                for (int seat = 0; seat < Accounts.Seats.Length; seat++) any |= await ConnectAsync(seat, endpoints, results, cancel) == SeatSignIn.SignedIn;
                 // The account's own playlists are folders too.
                 if (this != null && refresh) RefreshSongs();
+                await ReadPresentationAsync(cancel);
             }
             finally { Activity = ""; LoginSummary = string.Join("   •   ", results); IsBusy = false; }
             return any;
         }
 
-        void Expire(int seat, IEnumerable<FanmadeEndpoint> endpoints)
+        // Signs one seat in to the servers, its outcome on each added to results. The trade for a
+        // server's game session is also the check of the account: a seat the account center refuses
+        // is a guest's again, its account no longer saved (Expired); one whose account center cannot
+        // be reached stays seated and plays offline. SignedIn when it is signed in somewhere.
+        async Task<SeatSignIn> ConnectAsync(int seat, IReadOnlyList<OnlineEndpoint> endpoints, List<string> results, CancellationToken cancel)
         {
+            var account = Accounts.Seats[seat];
+            string who = (seat + 1) + "P";
+            if (!account.IsSignedIn)
+            {
+                foreach (var e in endpoints) Client.SignOut(e, seat);
+                if (seat == 0) results.Add(Item(who, L10n.Get("Online", "summary.guest")));
+                return SeatSignIn.Guest;
+            }
+            // The sources of one site take one session: one trade, one request for the scores.
+            // Every other server is signed in to by itself.
+            var together = Together(endpoints).Where(e => e.SsoService.Length > 0 && e.SsoIssuer == Center.Issuer).ToArray();
+            if (together.Length < 2 || together.Select(e => e.SsoService).Distinct().Count() != 1 || cancel.IsCancellationRequested)
+                together = Array.Empty<OnlineEndpoint>();
+            var groups = new List<OnlineEndpoint[]>();
+            if (together.Length > 0) groups.Add(together);
+            groups.AddRange(endpoints.Except(together).Select(e => new[] { e }));
+            bool any = false;
+            foreach (var group in groups)
+            {
+                var e = group[0];
+                string name = group.Length > 1 ? SiteName(e) : e.Config.DisplayName;
+                if (cancel.IsCancellationRequested) { results.Add(Item(who + " " + name, L10n.Get("Online", "summary.cancelled"))); continue; }
+                if (e.SsoService.Length == 0 || e.SsoIssuer != Center.Issuer)
+                {
+                    Client.SignOut(e, seat);
+                    results.Add(Item(who + " " + name, L10n.Get("Online", e.IsConnected ? "summary.noAccountSignIn" : "summary.songListNotLoaded")));
+                    continue;
+                }
+                string service = e.SsoService, accountToken = account.Token, session;
+                var center = Center;
+                Activity = L10n.Format("Online", "activity.checkingAccount", who);
+                try
+                {
+                    session = await center.TradeAsync(account, service, cancel);
+                    SaveAccounts();
+                }
+                catch (HttpStatusException error) when (error.Status == 401)
+                {
+                    Expire(seat, endpoints);
+                    results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
+                    return SeatSignIn.Expired;
+                }
+                catch (HttpStatusException error)
+                {
+                    // The account center answered, for this service alone.
+                    Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
+                    results.Add(Item(who + " " + name, Describe(error)));
+                    continue;
+                }
+                catch (Exception error)
+                {
+                    // The account center did not answer: it would not for another server either.
+                    Log.Warn("Online", $"{who}'s account check failed: {error.Message}");
+                    results.Add(Item(who, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : L10n.Format("Online", "summary.offline", error.Message)));
+                    return any ? SeatSignIn.SignedIn : SeatSignIn.Offline;
+                }
+                Activity = L10n.Format("Online", "activity.signingIn", who, name);
+                try
+                {
+                    Func<CancellationToken, Task<string>> renew = c => center.TradeAsync(accountToken, service, c);
+                    if (group.Length > 1) await Client.UseAccountAsync(group, seat, session, account.UserId, account.Nickname, renew, cancel);
+                    else await Client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname, renew, cancel);
+                    any = true;
+                    results.Add(Item(who + " " + name, L10n.Format("Online", "summary.signedInAs", account.Nickname)));
+                }
+                catch (HttpStatusException error) when (error.Status == 401)
+                {
+                    Expire(seat, endpoints);
+                    results.Add(Item(who, L10n.Get("Online", "summary.signInExpired")));
+                    return SeatSignIn.Expired;
+                }
+                catch (Exception error)
+                {
+                    Log.Warn("Online", $"{who}'s sign-in to {name} failed: {error.Message}");
+                    results.Add(Item(who + " " + name, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
+                }
+            }
+            // After the trades, which bring the nickname the plate shows.
+            ShowAccount(seat, cancel.IsCancellationRequested ? null : await NameplateAsync(account, cancel));
+            return any ? SeatSignIn.SignedIn : SeatSignIn.Failed;
+        }
+
+        // What every screen shows of a player and the game does not carry: the nameplate set, the
+        // play backdrops' catalog and each seat's Don. Read at startup, so Presented waits for them
+        // and the first screen is drawn whole; a start that was interrupted leaves them to the
+        // first player seated (SeatAsync) or to Refresh Login.
+        async Task ReadPresentationAsync(CancellationToken cancel)
+        {
+            await FetchNameplatesAsync(cancel);
+            await FetchStageCatalogAsync(cancel);
+            await FetchDonsAsync(cancel);
+            presentationRead = !cancel.IsCancellationRequested;
+        }
+
+        // Whether ReadPresentationAsync has run through for the servers connected to now.
+        bool presentationRead;
+
+        void Expire(int seat, IEnumerable<OnlineEndpoint> endpoints)
+        {
+            Accounts.Forget(Accounts.Seats[seat].UserId);
             Accounts.Seats[seat] = new OurTaikoAccount();
             SaveAccounts();
             expired[seat] = true;
             foreach (var e in endpoints) Client.SignOut(e, seat);
             ShowAccount(seat);
+            Chara.DonDownloads.Forget(seat);
         }
+
+        // The nameplate set, which the game does not carry (NameplateDownloads): read in every
+        // sign-in check, guest or not, so Presented waits for it like the Dons and the first screen
+        // draws whole plates.
+        async Task FetchNameplatesAsync(CancellationToken cancel)
+        {
+            if (cancel.IsCancellationRequested) { NameplateDownloads.UseKept(Client.CacheRoot); return; }
+            Activity = L10n.Get("Online", "activity.nameplateArt");
+            // Asked where this game's site reads are (Profiles), as a seat's own plate is.
+            try { await NameplateDownloads.RefreshAsync(Client.CacheRoot, ServerConfig.Site, cancel, Profiles?.Base ?? ProfileCenter.DefaultBase); }
+            catch (OperationCanceledException) { }
+        }
+
+        // The play backdrops' catalog and index (StageDownloads), read with every sign-in check like
+        // the nameplate set; a backdrop's own files come when a play that uses it is loaded.
+        async Task FetchStageCatalogAsync(CancellationToken cancel)
+        {
+            if (cancel.IsCancellationRequested) return;
+            try { await StageDownloads.RefreshAsync(ServerConfig.Site, cancel); }
+            catch (OperationCanceledException) { }
+        }
+
+        // Each signed-in seat's 3D Don as its player chose it on the website, its files downloaded
+        // (the progress is Activity); a seat without an account wears the plain Don. Part of every
+        // sign-in, so the login panel waits for it and a play never starts with a look still on its
+        // way. only: that seat alone.
+        async Task FetchDonsAsync(CancellationToken cancel, int only = -1)
+        {
+            for (int seat = 0; seat < Accounts.Seats.Length; seat++)
+            {
+                if (only >= 0 && seat != only) continue;
+                var account = Accounts.Seats[seat];
+                if (!account.IsSignedIn || account.UserId.Length == 0) { Chara.DonDownloads.Forget(seat); continue; }
+                if (cancel.IsCancellationRequested) return;
+                string who = (seat + 1) + "P";
+                Activity = L10n.Format("Online", "activity.donLook", who);
+                DonActivitySeat = who;
+                try { await Chara.DonDownloads.FetchAsync(seat, account.UserId, Profiles?.Base ?? ProfileCenter.DefaultBase, Client.CacheRoot, cancel); }
+                catch (OperationCanceledException) { return; }
+                finally { DonActivitySeat = ""; }
+            }
+        }
+
+        // The seat whose Don is being fetched ("1P"), "" when none: Activity then follows the bytes.
+        public string DonActivitySeat { get; private set; } = "";
 
         void SaveAccounts()
         {
@@ -368,7 +511,7 @@ namespace OurTaiko.Online
                         results.Add(Item(site, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
                     }
                 }
-                else together = Array.Empty<FanmadeEndpoint>();
+                else together = Array.Empty<OnlineEndpoint>();
                 var endpoints = all.Except(together).ToArray();
                 int done = together.Length > 0 ? 1 : 0;
                 for (int i = 0; i < endpoints.Length; i++)
@@ -405,18 +548,18 @@ namespace OurTaiko.Online
         // The built-in servers that are sources of one site, which loads and signs in to them
         // together; none when there are not at least two of one site. They are never asked one
         // by one instead: a site that cannot answer for them fails as a whole.
-        static FanmadeEndpoint[] Together(IReadOnlyList<FanmadeEndpoint> endpoints)
+        static OnlineEndpoint[] Together(IReadOnlyList<OnlineEndpoint> endpoints)
         {
             var sites = endpoints.Where(e => e.Config.site.Length > 0 && e.Config.SourceId.Length > 0).GroupBy(e => e.Config.site).ToArray();
             var site = sites.FirstOrDefault(g => g.Count() > 1);
-            return site == null ? Array.Empty<FanmadeEndpoint>() : site.ToArray();
+            return site == null ? Array.Empty<OnlineEndpoint>() : site.ToArray();
         }
 
         // What a site is called: the built-in one by its name, another by its address.
-        static string SiteName(FanmadeEndpoint e) => e.Config.site == ServerConfig.Site ? ServerConfig.SiteName : e.Config.site;
+        static string SiteName(OnlineEndpoint e) => e.Config.site == ServerConfig.Site ? ServerConfig.SiteName : e.Config.site;
 
         // One connection per built-in server, created signed out; the accounts are set when signing in.
-        IReadOnlyList<FanmadeEndpoint> BuiltInEndpoints()
+        IReadOnlyList<OnlineEndpoint> BuiltInEndpoints()
         {
             var current = Client.Endpoints;
             if (builtInEndpoints.Count != builtIn.Length || builtInEndpoints.Any(e => !current.Contains(e)))
@@ -463,7 +606,8 @@ namespace OurTaiko.Online
                 if (plate != null)
                 {
                     info.title = plate.Title.Length > 0 ? plate.Title : PlayerInfo.DefaultTitle;
-                    info.titleBackground = plate.TitleBackground; info.rainbow = plate.Rainbow;
+                    info.profileBand = plate.BandStyle;
+                    info.SetProfileLayers(plate.Layers);
                     info.dan = plate.Dan; info.gold = plate.Gold; info.danCombo = plate.Combo;
                 }
             }
@@ -476,7 +620,7 @@ namespace OurTaiko.Online
         public void UseUnsavedSite(string cacheRoot, string site, params (string Name, string Url, string Source)[] sources)
         {
             UseUnsaved(cacheRoot);
-            builtIn = sources.Select(s => (s.Name, s.Url, site.TrimEnd('/') + "/api/v1/sources/" + s.Source, site.TrimEnd('/'))).ToArray();
+            builtIn = sources.Select(s => (s.Name, s.Url, site.TrimEnd('/') + "/api/v2/sources/" + s.Source, site.TrimEnd('/'))).ToArray();
             builtInEndpoints.Clear();
         }
 
@@ -499,8 +643,8 @@ namespace OurTaiko.Online
             Client?.Dispose();
             ClearSongs();
             builtInEndpoints.Clear();
-            Client = new FanmadeClient(root, databasePath);
-            cached = Array.Empty<OfflineChartStore.Entry>();
+            Client = new OnlineClient(root, databasePath);
+            cached = Array.Empty<CachedChart>();
             cacheScan = null; cacheScanned = false;
         }
 
@@ -530,6 +674,7 @@ namespace OurTaiko.Online
         {
             Client.Reset();
             builtInEndpoints.Clear();
+            presentationRead = false;
             ClearSongs();
         }
 
@@ -555,28 +700,37 @@ namespace OurTaiko.Online
             }
             SongDefinition[] SongsOf(string server, IEnumerable<string> ids) =>
                 ids.SelectMany(id => byChart.TryGetValue((server, id), out var list) ? list : Enumerable.Empty<SongDefinition>()).ToArray();
+            // A category with no song this game can play is no folder: a server lists every category
+            // it has, those nobody has filed a song under yet too.
             foreach (var category in Client.Categories)
+            {
+                var categorySongs = SongsOf(category.Server, category.ChartIds);
+                if (categorySongs.Length == 0) continue;
                 folders.Add(new SongFolder
                 {
                     Key = category.Server + "/" + category.Id, Title = category.Title, ServerName = category.ServerName, Server = category.Server,
-                    Genre = GenreFrame(category.Genre), Songs = SongsOf(category.Server, category.ChartIds),
+                    Genre = GenreFrame(category.Genre), ScenePreset = category.ScenePreset, Songs = categorySongs,
                 });
+            }
             // Playlists follow the categories as further folders, drawn in their own genre.
             foreach (var playlist in Client.Playlists)
             {
                 var folder = new SongFolder
                 {
                     Key = playlist.Server + "/playlist/" + playlist.Id, Title = playlist.Title, ServerName = playlist.ServerName, Server = playlist.Server,
-                    Genre = GenreFrame(playlist.Genre), Songs = SongsOf(playlist.Server, playlist.ChartIds),
+                    Genre = GenreFrame(playlist.Genre), ScenePreset = playlist.ScenePreset, Songs = SongsOf(playlist.Server, playlist.ChartIds),
                 };
                 folders.Add(folder);
                 if (playlist.Cover != null) LoadCover(folder, playlist);
             }
         }
 
-        // Fills folder.Cover once the picture is cached and decoded; the folder shows without it
+        // The longest side a playlist cover is kept at.
+        public const int CoverSide = 512;
+
+        // Fills folder.Cover once the picture (WebP) is cached and decoded; the folder shows without it
         // until then, and for good when the download or the image is bad.
-        async void LoadCover(SongFolder folder, FanmadePlaylist playlist)
+        async void LoadCover(SongFolder folder, OnlinePlaylist playlist)
         {
             string hash = playlist.Cover.Hash;
             if (covers.TryGetValue(hash, out var known)) { folder.Cover = known; return; }
@@ -588,9 +742,11 @@ namespace OurTaiko.Online
                 if (this == null || client != Client) return;
                 if (!covers.TryGetValue(hash, out var sprite))
                 {
-                    var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "PlaylistCover " + hash, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+                    // The server keeps covers up to 1600 px on a side; the open board needs far
+                    // fewer, so a bigger one is scaled down to CoverSide as it is decoded.
+                    var texture = Pictures.Decode(bytes, 2048, CoverSide, readable: false) ?? throw new OnlineException("PLAYLIST_COVER_INVALID");
+                    texture.name = "PlaylistCover " + hash; texture.hideFlags = HideFlags.DontSave; texture.wrapMode = TextureWrapMode.Clamp;
                     owned.Add(texture);
-                    if (!texture.LoadImage(bytes, true) || texture.width > 2048 || texture.height > 2048) throw new FanmadeException("PLAYLIST_COVER_INVALID");
                     sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
                     sprite.name = texture.name; sprite.hideFlags = HideFlags.DontSave;
                     owned.Add(sprite);
@@ -603,12 +759,12 @@ namespace OurTaiko.Online
 
         // Search can discover songs not present in any category. Register them for preview,
         // download and score lookup without rebuilding or replacing the browsing catalog.
-        public SongDefinition SearchSong(FanmadeChart chart) => Register(chart, null);
+        public SongDefinition SearchSong(OnlineChart chart) => Register(chart, null);
 
         // The song of a chart (the same instance for a chart until Reset), listed by its metadata
         // until SongLoadingScene prepares it: a copy downloaded earlier may be an older version,
         // so loading always prepares the chart again. `keep` collects the keys a rebuild retains.
-        SongDefinition Register(FanmadeChart chart, HashSet<string> keep)
+        SongDefinition Register(OnlineChart chart, HashSet<string> keep)
         {
             string key = SongKey(chart);
             keep?.Add(key);
@@ -648,9 +804,9 @@ namespace OurTaiko.Online
                 int count = 0;
                 foreach (var entry in server.OrderBy(x => x.ChartId, StringComparer.Ordinal))
                 {
-                    FanmadeChart chart;
+                    OnlineChart chart;
                     try { chart = entry.ToChart(); }
-                    catch (FanmadeException error) { Log.Warn("Online", "Skipping cached chart " + entry.Key + ": " + error.Message); continue; }
+                    catch (OnlineException error) { Log.Warn("Online", "Skipping cached chart " + entry.Key + ": " + error.Message); continue; }
                     if (!chart.IsPlayable) continue;
                     var song = Register(chart, keep);
                     offlineSongs.Add(song);
@@ -684,11 +840,11 @@ namespace OurTaiko.Online
         // on an unreachable one under the account the seat would sign in with (OfflineAccountId),
         // sent once that server connects again. False when nothing is queued (a guest, or a server
         // the game does not connect to).
-        public bool Submit(FanmadeChart chart, int difficulty, FanmadeScore score, PlayRecord replay = null, int seat = 0, string side = null)
+        public bool Submit(OnlineChart chart, int difficulty, OnlineScore score, PlayRecord replay = null, int seat = 0, string side = null)
             => Client.Submit(chart, difficulty, score, replay, seat, side, OfflineAccountId(chart.Server, seat));
 
         // The queue key a seat's scores have on a server that is not connected (what
-        // FanmadeEndpoint.AccountIdOf gives once it is): the seat's remembered OurTaiko account on
+        // OnlineEndpoint.AccountIdOf gives once it is): the seat's remembered OurTaiko account on
         // a built-in server. null without one, and for the cache of any other server.
         public string OfflineAccountId(string server, int seat)
         {
@@ -698,7 +854,7 @@ namespace OurTaiko.Online
             if (!builtIn.Any(b => string.Equals(Url(b.Url), url, StringComparison.OrdinalIgnoreCase))) return null;
             var account = Accounts.Seats[seat];
             if (!account.IsSignedIn || account.UserId.Length == 0) return null;
-            return FanmadeEndpoint.Sha256Hex(System.Text.Encoding.UTF8.GetBytes(url + "\n" + "sso:" + account.UserId));
+            return OnlineEndpoint.Sha256Hex(System.Text.Encoding.UTF8.GetBytes(url + "\n" + "sso:" + account.UserId));
         }
 
         // The display name of a server by endpoint id: a connected one's, else the name its
@@ -723,13 +879,13 @@ namespace OurTaiko.Online
         public static string OfflineLabel => L10n.Get("Online", "label.offlineCache");
         static string OtherLabel => L10n.Get("Online", "label.other");
 
-        public static string SongKey(FanmadeChart chart) => "fanmade/" + chart.Server + "/" + chart.Id;
+        public static string SongKey(OnlineChart chart) => "fanmade/" + chart.Server + "/" + chart.Id;
 
         public bool IsOnline(SongDefinition song) => song != null && charts.ContainsKey(song);
-        public FanmadeChart ChartOf(SongDefinition song) => song != null && charts.TryGetValue(song, out var chart) ? chart : null;
+        public OnlineChart ChartOf(SongDefinition song) => song != null && charts.TryGetValue(song, out var chart) ? chart : null;
 
         // After a download: the song plays the verified copy (the chart may be a newer version).
-        public void SetPrepared(SongDefinition song, FanmadeChart chart, string playableTja, AudioClip music)
+        public void SetPrepared(SongDefinition song, OnlineChart chart, string playableTja, AudioClip music)
         {
             charts[song] = chart;
             song.onlineChart = chart;

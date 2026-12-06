@@ -31,10 +31,14 @@ namespace OurTaiko.Tests
             Assert.That(entry.Coins.FreePlay.text, Is.EqualTo(L10n.Get("Menu", "overlay.freePlay")));
             Assert.That(entry.Guide.Image.color.a, Is.EqualTo(1));
             TestCapture.Capture("EntryCredit.png");
+            yield return null;
 
             // 1P joins: the joined row flashes, the nameplate fades in, the rows fade out.
+            var sfx = entry.sfx.GetComponent<AudioBus>();
+            int effectsBefore = sfx.EffectPlays;
             entry.Don();
             Assert.That(entry.Flow.State, Is.EqualTo(EntryFlow.Phase.SelectMode));
+            Assert.That(sfx.EffectPlays - effectsBefore, Is.EqualTo(1), "One hit to join plays one don and no other drum-like effect.");
             Assert.That(entry.voice.clip, Is.SameAs(entry.entryStart));
             yield return new WaitForSecondsRealtime(0.25f);
             Assert.That(entry.Credit.FlashAlpha + entry.Credit.Alpha, Is.GreaterThan(0));
@@ -52,6 +56,7 @@ namespace OurTaiko.Tests
             Assert.That(entry.Board.Openness, Is.EqualTo(1).Within(1e-3));
             Assert.That(entry.Board.Fade, Is.EqualTo(1).Within(1e-3));
             TestCapture.Capture("EntryModeSelect.png");
+            yield return null;
 
             // A left ka at the top of the list changes nothing; a face hit plays `choose`, fades the
             // board and opens CourseSelect.Enso.

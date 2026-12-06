@@ -28,7 +28,7 @@ namespace OurTaiko
             var mark = SkinUi.Image("Mark", stage, art.mark, 104, 104);
             mark.rectTransform.Center(92, 76);
             Label(stage, MultiText.Get("title"), 58, 160, 74, 0, false, -1);
-            Label(stage, MultiText.Get("hint"), 28, 960, 1048);
+            hint = Label(stage, MultiText.Get("hint"), 28, 960, 1048);
         }
 
         void Rebuild()
@@ -45,6 +45,7 @@ namespace OurTaiko
                 case View.Result: BuildResult(MultiSession.LastResult); break;
                 default: preferred = BuildRoom(MultiSession.Room); break;
             }
+            if (Shown == View.Result) preferred = StampsOpen ? "stamp:0" : "ok";
             // The focus stays where the player put it; until they move it in this view and phase, it
             // is on the control that matters most there (the host's start plate once it appears).
             ui.Settle(Shown + "/" + (MultiSession.Room?.Phase.ToString() ?? "") + "/" + StampsOpen, preferred);
@@ -127,6 +128,7 @@ namespace OurTaiko
                     TextButton("key:" + key, content, 170, 96, x, y, Paper, key, 52, () => TypeDigit(digit), !IsBusy);
                 }
             }
+            TextButton("paste", content, 356, 76, 960, 874, Teal, MultiText.Get("code.paste"), 34, Paste, !IsBusy);
             TextButton("back", content, 300, 92, 210, 950, Slate, L10n.Get("Common", "back"), 38, Back, !IsBusy);
             if (Message.Length > 0) Label(content, Message, 34, 960, 968, 1100);
         }
@@ -160,7 +162,9 @@ namespace OurTaiko
             TextButton("stamps", content, 300, 92, 210, 950, Violet, MultiText.Get("room.stamps"), 36, () => { StampsOpen = true; dirty = true; });
             if (MultiSession.LastResult != null && room.Phase == Phase.Lobby)
                 TextButton("lastResult", content, 340, 92, 560, 950, Slate, MultiText.Get("room.lastResult"), 34, ShowLastResult);
-            TextButton("leave", content, 300, 92, 1710, 950, Rose, MultiText.Get("room.leave"), 36, LeaveRoom);
+            // The number is for telling friends while the room waits for them.
+            if (room.Phase == Phase.Lobby) TextButton("copy", content, 360, 92, 1340, 950, Teal, MultiText.Get("room.copy"), 34, CopyCode);
+            TextButton("leave", content, 300, 92, 1710, 950, Rose, MultiText.Get("room.leave"), 36, AskLeave);
             return preferred;
         }
 
@@ -186,8 +190,9 @@ namespace OurTaiko
             if (host && !mine && room.Phase == Phase.Lobby && !StampsOpen)
             {
                 string id = member.UserId;
-                var kick = Button("kick:" + id, root, 56, 56, width - 36, 36, Rose, () => MultiSession.Kick(id));
-                Label(kick, "X", 30, 28, 26, 0, true);
+                // Big enough for a finger on a phone.
+                var kick = Button("kick:" + id, root, 76, 76, width - 44, 44, Rose, () => AskKick(id));
+                Label(kick, "X", 38, 38, 35, 0, true);
             }
             if (stamps.TryGetValue(member.UserId, out var sent) && sent.Stamp >= 0 && sent.Stamp < art.stamps.Length)
             {
@@ -247,7 +252,7 @@ namespace OurTaiko
                     {
                         if (!room.Public && !StampsOpen)
                         {
-                            var open = Button("open", content, 420, 150, 480, 716, Teal, MultiSession.OpenRoom);
+                            var open = Button("open", content, 420, 150, 480, 716, Teal, AskOpen);
                             Label(open, MultiText.Get("room.open"), 36, 210, 54, 380, true);
                             Label(open, MultiText.Get("room.openInfo"), 22, 210, 104, 380, true);
                         }
@@ -266,39 +271,12 @@ namespace OurTaiko
                     Label(content, MultiText.Get("room.waitingHost"), 38, 960, 714, 1040);
                     return "stamps";
                 case Phase.SongSelect:
-                    if (me != null && !me.Picked && !StampsOpen)
-                    {
-                        var choose = Button("choose", content, 480, 160, 690, 716, Orange, ChooseSong);
-                        Label(choose, MultiText.Get("pick.choose"), 46, 240, 56, 440, true);
-                        Label(choose, MultiText.Get("pick.chooseInfo"), 23, 240, 112, 440, true);
-                        var chance = Button("chance", content, 480, 160, 1230, 716, Teal, LeaveToChance);
-                        Label(chance, MultiText.Get("pick.chance"), 46, 240, 56, 440, true);
-                        Label(chance, MultiText.Get("pick.chanceInfo"), 23, 240, 112, 440, true);
-                        return "choose";
-                    }
-                    Picture(content, art.panel, 1100, 110, 960, 716);
-                    Label(content, MultiText.Get("pick.done"), 38, 960, 714, 1040);
-                    return "stamps";
                 case Phase.SongDraw:
-                    SongPanel(room, 716);
-                    return "stamps";
                 case Phase.Course:
-                    SongPanel(room, 650, 150);
-                    if (room.Song == null || me == null) return "stamps";
-                    int count = room.Song.Courses.Count;
-                    for (int i = 0; i < count && !StampsOpen; i++)
-                    {
-                        var course = room.Song.Courses[i];
-                        string name = course.Course_;
-                        float x = 960 + (i - (count - 1) / 2f) * 290;
-                        bool taken = me.Course == name;
-                        var plate = Button("course:" + name, content, 270, 116, x, 830, Paper, () => TakeCourse(name), !me.Ready);
-                        // The course the player has now is lit; once ready, it is ticked.
-                        if (taken) Picture(plate, art.inset, 240, 84, 135, 55, new Color(1f, 0.9f, 0.45f, 0.9f));
-                        CourseIcon(plate, name, course.Level, 84, 135, 53);
-                        if (taken && me.Ready) Picture(plate, art.check, 48, 48, 248, 14);
-                    }
-                    return "course:" + me.Course;
+                    // The round's choices are made in song select: this screen is only passed through.
+                    Picture(content, art.panel, 1100, 110, 960, 716);
+                    Label(content, MultiDirector.PhaseText(room), 38, 960, 714, 1040);
+                    return "stamps";
                 case Phase.Loading:
                     Picture(content, art.panel, 1100, 110, 960, 716);
                     Label(content, MultiText.Get(me != null && me.Playing ? "phase.loading" : "play.sittingOut"), 38, 960, 714, 1040);
@@ -312,19 +290,6 @@ namespace OurTaiko
                     Label(content, MultiText.Get("result.backSoon"), 38, 960, 714, 1040);
                     return "stamps";
             }
-        }
-
-        // The drawn song: its title, subtitle and whose pick it was.
-        void SongPanel(Room room, float y, float height = 230)
-        {
-            if (room.Song == null) return;
-            Picture(content, art.panel, 1300, height, 960, y);
-            bool tall = height > 200;
-            Label(content, room.Song.Title, tall ? 52 : 44, 960, y - (tall ? 48 : 22), 1220);
-            if (tall && room.Song.Subtitle.Length > 0) Label(content, room.Song.Subtitle, 28, 960, y + 8, 1220);
-            var picker = MultiSession.Find(room.SongPickedBy);
-            string by = picker != null ? MultiText.Format("draw.pickedBy", MultiText.Name(picker.Nickname)) : MultiText.Get("draw.chance");
-            Label(content, by, 28, 960, y + (tall ? 64 : 34), 1220).color = new Color(1f, 0.9f, 0.5f);
         }
 
         void BuildStamps()
@@ -354,7 +319,10 @@ namespace OurTaiko
             int count = Math.Max(1, result.Players.Count);
             float rowHeight = Math.Min(118, 590f / count);
             for (int i = 0; i < result.Players.Count; i++) ResultRow(result.Players[i], 290 + i * rowHeight + rowHeight / 2 - 30, rowHeight);
+            if (StampsOpen) { BuildStamps(); return; }
             TextButton("ok", content, 320, 92, 960, 930, Orange, L10n.Get("Common", "ok"), 40, DismissResult);
+            // The ranking is where a round is talked over.
+            if (MultiSession.InRoom) TextButton("stamps", content, 300, 92, 330, 930, Violet, MultiText.Get("room.stamps"), 36, () => { StampsOpen = true; dirty = true; });
         }
 
         void ResultRow(PlayerResult player, float y, float rowHeight)
@@ -367,6 +335,13 @@ namespace OurTaiko
             Label(content, player.Rank.ToString(CultureInfo.InvariantCulture), disc * 0.52f, 200, y - 2, 0, true);
             Avatar(content, player.Slot, player.Nickname, disc, 290, y, player.AvatarUrl);
             Label(content, MultiText.Name(player.Nickname), 34, 344, y - 2, 300, false, -1);
+            // The stamp they sent just now.
+            if (stamps.TryGetValue(player.UserId, out var sent) && sent.Stamp >= 0 && sent.Stamp < art.stamps.Length)
+            {
+                float size = Math.Min(72, bar - 4);
+                Picture(content, art.plate, size + 20, size + 8, 672, y, Paper);
+                Picture(content, art.stamps[sent.Stamp], size, size, 672, y - 2);
+            }
             CourseIcon(content, player.Course, player.Level, Math.Min(72, bar - 8), 770, y);
             var status = player.Status ?? new PlayerStatus();
             Label(content, Number(status.Score), 46, 1120, y - 2, 230, false, 1);

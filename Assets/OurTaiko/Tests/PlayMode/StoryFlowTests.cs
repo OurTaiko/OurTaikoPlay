@@ -28,7 +28,7 @@ namespace OurTaiko.Tests
               { ""right"": """", ""speaker"": ""left"", ""text"": { ""en"": ""Two, and a\nsecond row."", ""ja"": ""に。"", ""zh"": ""二。"" } },
               { ""left"": ""c"", ""speaker"": ""right"", ""text"": { ""en"": ""Three."", ""ja"": ""さん。"", ""zh"": ""三。"" } } ] }";
 
-        FanmadeFixture fixture;
+        OnlineFixture fixture;
         GameSettings saved;
         Keyboard keyboard;
         InputSettings.BackgroundBehavior originalBackground;
@@ -39,7 +39,7 @@ namespace OurTaiko.Tests
         [SetUp]
         public void SetUp()
         {
-            fixture = new FanmadeFixture { SiteSources = new[] { "fanmade", "official" } };
+            fixture = new OnlineFixture { SiteSources = new[] { "fanmade", "official" } };
             watched.Clear(); loaded.Clear();
             saved = SettingManager.EnsureInstance().Settings.Clone();
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings());

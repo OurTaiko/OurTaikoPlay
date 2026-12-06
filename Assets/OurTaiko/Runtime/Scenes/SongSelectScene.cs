@@ -24,7 +24,7 @@ namespace OurTaiko
     // every command; this component draws it from the saved layout, animates its events (board
     // slides, select_on/off, genre fades, the course panel, the Ura flip, the option panel) and plays
     // the sounds, voices, BGM and preview.
-    public sealed partial class SongSelectScene : MonoBehaviour
+    public sealed partial class SongSelectScene : MonoBehaviour, ISettledScreen
     {
         [Header("Stage")]
         public RectTransform wheel, coursePanel;
@@ -42,6 +42,8 @@ namespace OurTaiko
         [Tooltip("box_chara 0..9, left and right 960x480 halves.")]
         public Sprite[] charaLeft, charaRight;
         public Sprite backBoard;
+        // ランダム's board: the もどる board's shape in a rainbow (Documentation/random-board-art.swift).
+        public Sprite randomBoard;
 
         [Header("Course select art")]
         public Sprite[] backboards, courseBoards, courseMarks, smallCrowns, smallStars;
@@ -66,7 +68,7 @@ namespace OurTaiko
         [Tooltip("voice_start_song_2p, voice_options_2p and entry_2p_add (2P joins).")]
         public AudioClip voiceStartSong2P, voiceOptions2P, secondJoined;
 
-        const double MoveMs = 120, OpenHoldMs = 61 / 120.0 * 1000, OpenGrowMs = 233, CloseMs = 13 / 0.06, FolderCloseMs = 8 / 0.06;
+        const double MoveMs = 120, OpenHoldMs = 250, OpenGrowMs = 233, CloseMs = 13 / 0.06, FolderCloseMs = 8 / 0.06;
         const double CourseExitMoveMs = 500, CourseEnterMoveMs = 800, BoardFadeMs = 166;
         const double CourseFadeDelayMs = 400, CourseFadeMs = 483, GenreFadeMs = 200, BackgroundLoopMs = 15000;
         const double UraChangeMs = 1500, UraSwapMs = 450;
@@ -89,7 +91,7 @@ namespace OurTaiko
         sealed class Slot
         {
             public SongBoardView View;
-            public Vector2 PanelSize, GlowSize, TitlePosition, CrownPosition, CrownSize, RankPosition, RootOffset;
+            public Vector2 PanelSize, GlowSize, TitlePosition, OriginPosition, CrownPosition, CrownSize, RankPosition, RootOffset;
             public Vector2[] PlateBase;
             public bool Saved;
         }
@@ -123,6 +125,8 @@ namespace OurTaiko
             public double Position, MoveFrom, MoveTo, MoveStart = -1, MoveDuration;
             public double Cross, CrossFrom, CrossTo;
             public double OpenStart = -1, CloseStart = -1, Hold;
+            // This frame's select_on / select_off clip frame (-1 closed) and how far open it has the board (0..1).
+            public double Frame = -1, Open;
             public double FadeStart = -1, FadeFrom = 1, FadeTo = 1;
         }
         sealed class CourseCard
@@ -146,8 +150,12 @@ namespace OurTaiko
         bool uraChangeToUraSide, started;
         Sprite[] uraToUraCells, uraToOniCells;
         Image mark, backboard, back, option, auto, frame, glow, balloon, uraChange;
-        TextMeshProUGUI header, headerSub;
+        TextMeshProUGUI header, headerSub, headerOrigin;
         OptionPanel optionPanel, optionPanel2P;
+        // Each seat's 3D Don beside its nameplate (YataiDON SongSelectPlayer's chara).
+        Chara.DonView don1P, don2P;
+        Chara.DonEntrance.Arrival arrival2P;
+        bool secondLeapt;
         // When 2P joined on this screen (its plate fades in); -inf when it came in already joined.
         double secondJoinedAt = double.NegativeInfinity;
         Vector2 frame2PPosition, balloon2PPosition, glow2PPosition;
@@ -156,6 +164,17 @@ namespace OurTaiko
         Func<bool> courseReady, wheelScrolling;
         // When the last ka, arrow or tap started the wheel sliding.
         double scrolledAt = double.NegativeInfinity;
+        // The last time the wheel, a folder or the course panel moved (Now); the screen is settled
+        // once the longest of those animations is over (a folder opening and its boards fading in).
+        double movedAt;
+        const double SettleMs = OpenHoldMs + OpenGrowMs + BoardFadeMs;
+        // Picking for a room is never settled: the room's clock runs.
+        public bool IsSettled => Manager != null && Manager.Phase == State.Browsing && (view.search == null || !view.search.BlocksInput)
+            && Now - movedAt >= SettleMs && !(SceneSwitcher.Instance?.MultiPick ?? false);
+
+        // The open boards' gaps this frame (row, 0..1), and the room the focused board keeps for itself.
+        readonly List<(double At, double Weight)> gaps = new List<(double At, double Weight)>();
+        double gapReserveFrom = 1, gapReserveTo = 1, gapReserveStart = double.NegativeInfinity;
 
         double Now => GameTimeline.FrameTime * 1000 - startedAt;
         static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -205,11 +224,12 @@ namespace OurTaiko
             UraFrames(ref uraToUraCells, uraChangeToUra);
             UraFrames(ref uraToOniCells, uraChangeToOni);
             SetPositions(true, 0);
-            // SecondLoading: the initially focused board opens at once, without the 508 ms hold.
+            // SecondLoading: the initially focused board opens at once, without the pre-growth hold.
             OpenFocused(holdMs: 0);
             coursePanel.gameObject.SetActive(false);
             DrawOverlays(0);
             if (view.search != null) view.search.Bind(Manager);
+            PlaceDons();
         }
 
         void BindRpgView(RectTransform viewport)
@@ -238,6 +258,19 @@ namespace OurTaiko
             if (view.search != null) view.search.transform.SetAsLastSibling();
             Manager.WheelScrolling = wheelScrolling = () => rpgWheel.Moving;
         }
+
+        void PlaceDons()
+        {
+            if (view.nameplate != null)
+                don1P = Chara.DonStage.Place(view.nameplate, "Don1P", Chara.DonStage.SongSelect1P, 0, false, Chara.DonAnim.SelectLoop);
+            if (view.nameplate2P != null)
+            {
+                don2P = Chara.DonStage.Place(view.nameplate2P, "Don2P", Chara.DonStage.SongSelect2P, 1, true, Chara.DonAnim.SelectLoop);
+                if (don2P != null) don2P.Alpha = 0;
+            }
+        }
+
+        Chara.DonView DonOf(int seat) => seat == 1 ? don2P : don1P;
 
         void Start()
         {
@@ -297,6 +330,8 @@ namespace OurTaiko
             UpdatePreview(now);
             DrawBackground(now);
             var items = Manager.Items;
+            for (int i = 0; i < items.Count; i++) AdvanceBoard(BoardOf(items[i]), i == Manager.Focused, now);
+            LayOutGaps(now);
             for (int i = 0; i < items.Count; i++) DrawBoard(BoardOf(items[i]), i == Manager.Focused, now);
             if (restackBoards) RestackBoards();
             if (rpgWheel == null && Manager.Phase != State.Browsing) DrawCoursePanel(now);
@@ -344,6 +379,7 @@ namespace OurTaiko
         // fading in as they slide to their rows (もどる and the folder board appear at once).
         void OnFolderChanged(SongSelectManager.FolderChange change)
         {
+            movedAt = Now;
             CancelSwipe();
             var anchor = BoardOf(change.Anchor);
             foreach (var item in change.Removed)
@@ -386,13 +422,12 @@ namespace OurTaiko
                 return;
             }
             CancelSwipe();
+            movedAt = Now;
             if (reason == SongSelectManager.FocusReason.Navigate) scrolledAt = Now;
             if (reason == SongSelectManager.FocusReason.Navigate && visuals.TryGetValue(previous, out var left) && left.OpenStart >= 0)
-            {
-                left.CloseStart = Now; left.OpenStart = -1;
-            }
+                CloseBoard(left, Now);
             SetPositions(false, MoveMs);
-            // A folder enter or exit snaps the new focus open (no 508 ms hold).
+            // A folder enter or exit snaps the new focus open (no pre-growth hold).
             OpenFocused(reason == SongSelectManager.FocusReason.Navigate ? OpenHoldMs : 0);
             if (reason != SongSelectManager.FocusReason.FolderClosed) ChangeGenre(Manager.FocusedItem.Genre);
             StopPreview();
@@ -400,6 +435,7 @@ namespace OurTaiko
 
         void OnPhaseChanged(State previous)
         {
+            movedAt = Now;
             CancelSwipe();
             if (Manager.Phase == State.CourseSelect) EnterCourseSelect();
             else if (Manager.Phase == State.Browsing && previous != State.Browsing) ExitCourseSelect();
@@ -412,7 +448,11 @@ namespace OurTaiko
 
         OptionPanel PanelOf(int seat) => seat == 1 ? optionPanel2P : optionPanel;
 
-        void OnOptionsOpened(int seat, OptionMenu menu) => PanelOf(seat)?.Open(menu, Now);
+        void OnOptionsOpened(int seat, OptionMenu menu)
+        {
+            PanelOf(seat)?.Open(menu, Now);
+            DonOf(seat)?.Chara?.SetAnim(Chara.DonAnim.SelectPanelUp);
+        }
 
         void OnOptionChanged(int seat, int direction)
         {
@@ -424,9 +464,18 @@ namespace OurTaiko
                 sfx.PlayAudioOneShot(neiro, AudioGroup.Drum);
         }
 
-        void OnOptionsClosing(int seat) => PanelOf(seat)?.Close(Now);
+        void OnOptionsClosing(int seat)
+        {
+            PanelOf(seat)?.Close(Now);
+            DonOf(seat)?.Chara?.SetAnim(Chara.DonAnim.SelectPanelDown);
+        }
 
-        void OnSecondJoined() => secondJoinedAt = Now;
+        void OnSecondJoined()
+        {
+            secondJoinedAt = Now;
+            // From the login panel's pedestal, when 2P picked their Don there.
+            arrival2P = Chara.DonEntrance.Arrival.Begin(don2P, 1, Chara.DonStage.SongSelect2P, secondJoinedAt);
+        }
 
         // 2P's plate (fading in like Entry's when 2P joins here).
         void DrawSecondPlayer(double now)
@@ -434,6 +483,10 @@ namespace OurTaiko
             if (view.nameplateGroup2P == null) return;
             view.nameplateGroup2P.alpha = switcher.Seated.Count < 2 ? 0
                 : (float)Clamp01((now - secondJoinedAt) / EntryFlow.NameplateFadeMs);
+            if (don2P == null) return;
+            // A Don that leaps in is there from the start; one that does not fades in with the plate.
+            if (arrival2P != null && !arrival2P.Update(now)) { arrival2P = null; secondLeapt = true; }
+            don2P.Alpha = arrival2P != null || (secondLeapt && switcher.Seated.Count >= 2) ? 1 : view.nameplateGroup2P.alpha;
         }
 
         // ---------------------------------------------------------------- wheel animation
@@ -449,8 +502,9 @@ namespace OurTaiko
             board.OpenStart = Now; board.Hold = holdMs; board.CloseStart = -1;
         }
 
-        // Navigator::set_positions (vertical gallery): pitch 135, +-120 around the open board,
-        // each row 40 px further right; a jump of a whole screen snaps instead of sliding.
+        // Navigator::set_positions (vertical gallery): pitch 135, each row 40 px further right; a jump
+        // of a whole screen snaps instead of sliding. The +-120 around the open board follows how far
+        // the boards are open (LayOutGaps).
         void SetPositions(bool snap, double duration)
         {
             var items = Manager.Items;
@@ -460,10 +514,13 @@ namespace OurTaiko
                 double offset = i - focused;
                 if (offset > count / 2.0) offset -= count;
                 else if (offset < -count / 2.0) offset += count;
-                double position = view.wheelCentre.y + offset * view.rowPitch + Math.Sign(offset) * view.expandGap;
+                double position = view.wheelCentre.y + offset * view.rowPitch;
                 double cross = view.wheelCentre.x + offset * view.rowCurve;
                 var board = BoardOf(items[i]);
-                if (snap || Math.Abs(position - board.Position) >= 1080) { board.Position = position; board.Cross = cross; board.MoveStart = -1; }
+                // A board that goes round the wheel (more than half of it in one move) appears at
+                // the other end; it does not slide across the boards between.
+                double moved = Math.Abs(position - board.Position);
+                if (snap || moved >= 1080 || moved > count * view.rowPitch / 2) { board.Position = position; board.Cross = cross; board.MoveStart = -1; }
                 else MoveBoard(board, position, cross, duration);
             }
         }

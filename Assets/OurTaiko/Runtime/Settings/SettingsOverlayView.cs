@@ -22,7 +22,7 @@ namespace OurTaiko
             RowColor = new Color(1, 1, 1, 0.035f), RowFocus = new Color(0.31f, 0.85f, 0.92f, 0.10f), Selected = Hex(0x22304D),
             TrackOff = Hex(0x3A4763), TrackOn = Hex(0x2FA9BE), Groove = Hex(0x1D2840), SliderTrack = Hex(0x2A3754);
 
-        const float Inset = 30, HeaderHeight = 108, FooterHeight = 90, RailWidth = 435, RailItem = 102, RowHeight = 120,
+        const float Inset = 30, HeaderHeight = 108, FooterHeight = 90, RailWidth = 435, RailItem = 102, RailGap = 9, RailFadeHeight = 36, RowHeight = 120,
             RowGap = 12, GroupGap = 39, WrappedSpacing = -32, SectionHeight = 48, PagePad = 48, SheetWidth = 810, SheetOption = 126, DescWidth = 760;
 
         // Taps and drags, wired by SettingsOverlay. SetRow is a tap's change; DragRow is one in the
@@ -30,10 +30,13 @@ namespace OurTaiko
         public Action<int> TapPage, TapRow, OpenRow, TapSheet;
         public Action<int, int> SetRow, DragRow;
         public Action TapShade;
-        public Action<string> SubmitText;
-        public Action CancelText;
 
         CanvasGroup group;
+        RectTransform railViewport, railEntries;
+        (RectTransform root, Image box, TextMeshProUGUI label) railClose;
+        RailScrollFade railTopFade, railBottomFade;
+        int railCount;
+        bool followRail;
         RectTransform panel, rail, viewport, list, sheet, modal, ring, glow;
         Image shade, ringImage, glowImage, sheetShade, modalShade;
         TextMeshProUGUI headerTitle, breadcrumb, footerText, backHint, donHint, moveHint, modalTitle, modalText, sheetTitle, sheetText;
@@ -41,13 +44,13 @@ namespace OurTaiko
         readonly Image[] seatDots = new Image[2];
         RectTransform hints, sheetViewport, sheetList, card;
         float sheetBaseY, sheetScroll, sheetScrollTarget;
-        TMP_InputField field;
         readonly List<(RectTransform root, Image box, TextMeshProUGUI label)> railItems = new();
         readonly List<RowView> rows = new();
         readonly List<(RectTransform root, Image box, Image radio, Image dot)> sheetItems = new();
         TextMeshProUGUI pageTitle, pageSubtitle, banner;
         Image bannerBox;
-        int shownPage = -1, shownSheetRow = -1;
+        SettingPage shownPage;
+        int shownSheetRow = -1;
         string rowsSignature;
         float scroll, scrollTarget, listHeight, focusTop, focusBottom, sheetOffset = 1, openAt, bumpAt = -10, bumpDirection;
         bool following = true, ringPlaced, closing;
@@ -61,8 +64,11 @@ namespace OurTaiko
         static Color Alpha(Color color, float alpha) { color.a = alpha; return color; }
 
         public bool IsShown => group != null && group.alpha > 0.001f;
-        // The card's text field for typed rows.
-        public TMP_InputField Field => field;
+
+        // The play scenes' touch drum picture, for the preview; set before Build.
+        public Sprite TouchDrum { get; set; }
+        RectTransform drumPreview;
+        readonly Image[] previewDrums = new Image[2];
 
         // Builds the canvas and its hierarchy under this object.
         public void Build()
@@ -146,6 +152,51 @@ namespace OurTaiko
             edge.color = new Color(1, 1, 1, 0.07f);
             edge.rectTransform.anchorMin = new Vector2(1, 0); edge.rectTransform.anchorMax = Vector2.one;
             edge.rectTransform.sizeDelta = new Vector2(1, 0); edge.rectTransform.anchoredPosition = Vector2.zero;
+
+            railViewport = Node("Rail Viewport", rail);
+            Stretch(railViewport, 0, 24, 0, 24 + RailItem + RailGap);
+            railViewport.gameObject.AddComponent<RectMask2D>();
+            railEntries = Node("Entries", railViewport);
+            Top(railEntries, 0, 0, 0, 0);
+            railViewport.gameObject.AddComponent<Image>().color = Color.clear;
+            railViewport.gameObject.AddComponent<SettingsScroll>().Scrolled = delta =>
+            {
+                followRail = false;
+                PositionRail(railEntries.anchoredPosition.y + delta);
+            };
+
+            railTopFade = BuildRailFade(atTop: true);
+            railBottomFade = BuildRailFade(atTop: false);
+
+            railClose = BuildRailButton("Close", rail, () => TapPage?.Invoke(railCount));
+            railClose.root.anchorMin = Vector2.zero;
+            railClose.root.anchorMax = Vector2.right;
+            railClose.root.offsetMin = new Vector2(21, 24);
+            railClose.root.offsetMax = new Vector2(-21, 24 + RailItem);
+        }
+
+        RailScrollFade BuildRailFade(bool atTop)
+        {
+            var rect = Node(atTop ? "Top Fade" : "Bottom Fade", railViewport);
+            rect.anchorMin = atTop ? Vector2.up : Vector2.zero;
+            rect.anchorMax = atTop ? Vector2.one : Vector2.right;
+            rect.offsetMin = new Vector2(0, atTop ? -RailFadeHeight : 0);
+            rect.offsetMax = new Vector2(0, atTop ? 0 : RailFadeHeight);
+            var fade = rect.gameObject.AddComponent<RailScrollFade>();
+            fade.AtTop = atTop;
+            fade.color = Hex(0x0D1424);
+            fade.raycastTarget = false;
+            return fade;
+        }
+
+        (RectTransform root, Image box, TextMeshProUGUI label) BuildRailButton(string name, Transform parent, Action onTap)
+        {
+            var box = SettingsShapes.Box(name, parent, Color.clear, 24);
+            box.raycastTarget = true;
+            box.gameObject.AddComponent<PointerRelay>().Clicked = onTap;
+            var label = Label("Label", box.transform, "", 33, Muted, TextAlignmentOptions.MidlineLeft);
+            Stretch(label.rectTransform, 30, 0, 18, 0);
+            return (box.rectTransform, box, label);
         }
 
         void BuildPage()
@@ -261,39 +312,8 @@ namespace OurTaiko
             modalText = Label("Text", card, "", 27, Muted, TextAlignmentOptions.TopLeft);
             modalText.textWrappingMode = TextWrappingModes.Normal;
             modalText.lineSpacing = WrappedSpacing;
-            Top(modalText.rectTransform, 54, 300, -54, 90);
-            BuildField();
+            Top(modalText.rectTransform, 54, 138, -54, 90);
             modal.gameObject.SetActive(false);
-        }
-
-        void BuildField()
-        {
-            var box = SettingsShapes.Box("Field", card, Hex(0x0D1424), 18);
-            box.raycastTarget = true;
-            Top(box.rectTransform, 54, 138, -54, 120);
-            box.gameObject.SetActive(false);
-            var area = Node("Text Area", box.transform);
-            Stretch(area, 30, 12, 30, 12);
-            area.gameObject.AddComponent<RectMask2D>();
-            var placeholder = Label("Placeholder", area, "", 39, Section, TextAlignmentOptions.MidlineLeft);
-            Stretch(placeholder.rectTransform, 0, 0, 0, 0);
-            var text = Label("Text", area, "", 39, Ink, TextAlignmentOptions.MidlineLeft);
-            text.richText = false;
-            Stretch(text.rectTransform, 0, 0, 0, 0);
-            field = box.gameObject.AddComponent<TMP_InputField>();
-            field.textViewport = area;
-            field.textComponent = text;
-            field.placeholder = placeholder;
-            field.fontAsset = SkinUi.Font;
-            field.pointSize = 39;
-            field.richText = false;
-            field.lineType = TMP_InputField.LineType.SingleLine;
-            field.caretColor = Cyan;
-            field.customCaretColor = true;
-            field.caretWidth = 3;
-            field.selectionColor = Alpha(Cyan, 0.35f);
-            field.onSubmit.AddListener(value => SubmitText?.Invoke(value));
-            field.onEndEdit.AddListener(_ => { if (modal.gameObject.activeSelf && field.gameObject.activeSelf) CancelText?.Invoke(); });
         }
 
         // -- Showing --------------------------------------------------------------------------
@@ -306,7 +326,9 @@ namespace OurTaiko
             group.blocksRaycasts = true;
             ringPlaced = false;
             following = true;
-            shownPage = -1;
+            shownPage = null;
+            followRail = true;
+            railEntries.anchoredPosition = Vector2.zero;
         }
 
         public void Close()
@@ -354,20 +376,24 @@ namespace OurTaiko
         public void Show(SettingsNavigator nav, string status, string sound, bool soundPending)
         {
             ShowRail(nav);
-            if (nav.PageIndex != shownPage || Signature(nav) != rowsSignature) BuildRows(nav);
+            if (nav.Page != shownPage || Signature(nav) != rowsSignature) BuildRows(nav);
             breadcrumb.text = nav.Page != null ? "›  " + nav.Page.Title : "";
             if (banner != null)
             {
                 bannerBox.gameObject.SetActive(sound != null && nav.Page?.ShowsAudioOutput == true);
                 banner.text = sound ?? "";
+                float height = Mathf.Max(84, banner.GetPreferredValues(banner.text, Mathf.Max(1, list.rect.width - 60), 0).y + 36);
+                Top(bannerBox.rectTransform, 0, 168, 0, height);
                 bannerBox.color = soundPending ? Alpha(Amber, 0.12f) : new Color(1, 1, 1, 0.05f);
                 Recolor(banner, soundPending ? Amber : Ink);
             }
             for (int i = 0; i < rows.Count; i++) rows[i].Show(nav, i, this);
             shownNav = nav;
+            PositionRail(railEntries.anchoredPosition.y);
             Layout(nav);
             ShowSheet(nav);
             ShowModal(nav);
+            ShowDrumPreview(nav);
 
             footerText.text = !string.IsNullOrEmpty(status) ? status : FooterHint(nav);
             donHint.text = nav.Zone switch
@@ -380,7 +406,6 @@ namespace OurTaiko
                     SettingKind.Toggle => T("don.flip"),
                     SettingKind.Choice or SettingKind.Number or SettingKind.Slider => T("don.adjust"),
                     SettingKind.Action => T("don.run"),
-                    SettingKind.Text or SettingKind.Password => T("don.type"),
                     _ => T("don.choose"),
                 },
             };
@@ -400,31 +425,47 @@ namespace OurTaiko
 
         void ShowRail(SettingsNavigator nav)
         {
-            int count = nav.Pages.Count + 1;
+            int count = nav.Pages.Count;
+            if (count != railCount || nav.Zone == SettingsZone.Rail && (lastZone != nav.Zone || lastFocus != -1 - nav.PageIndex))
+                followRail = true;
+            railCount = count;
             while (railItems.Count < count)
             {
                 int index = railItems.Count;
-                var box = SettingsShapes.Box("Category" + index, rail, Color.clear, 24);
-                box.raycastTarget = true;
-                box.gameObject.AddComponent<PointerRelay>().Clicked = () => TapPage?.Invoke(index);
-                var label = Label("Label", box.transform, "", 33, Muted, TextAlignmentOptions.MidlineLeft);
-                Stretch(label.rectTransform, 30, 0, 18, 0);
-                railItems.Add((box.rectTransform, box, label));
+                railItems.Add(BuildRailButton("Category" + index, railEntries, () => TapPage?.Invoke(index)));
             }
             for (int i = 0; i < railItems.Count; i++)
             {
                 var (root, box, label) = railItems[i];
-                bool close = i == nav.Pages.Count;
-                root.anchorMin = new Vector2(0, close ? 0 : 1); root.anchorMax = new Vector2(1, close ? 0 : 1);
-                root.pivot = new Vector2(0.5f, close ? 0 : 1);
-                root.offsetMin = new Vector2(21, 0); root.offsetMax = new Vector2(-21, 0);
-                root.sizeDelta = new Vector2(-42, RailItem);
-                root.anchoredPosition = new Vector2(0, close ? 24 : -24 - i * (RailItem + 9));
-                label.text = close ? L10n.Get("Common", "close") : nav.Pages[i].Title;
+                root.gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                Top(root, 21, i * (RailItem + RailGap), -21, RailItem);
+                label.text = nav.Pages[i].Title;
                 bool selected = i == nav.PageIndex;
                 box.color = selected ? Selected : Color.clear;
                 Recolor(label, selected ? Ink : Muted);
             }
+            railClose.label.text = L10n.Get("Common", "close");
+            railClose.box.color = nav.OnClose ? Selected : Color.clear;
+            Recolor(railClose.label, nav.OnClose ? Ink : Muted);
+        }
+
+        void PositionRail(float offset)
+        {
+            float visible = railViewport.rect.height;
+            float height = Mathf.Max(visible, railCount * (RailItem + RailGap) - RailGap);
+            railEntries.sizeDelta = new Vector2(0, height);
+            if (followRail && shownNav != null && shownNav.Zone == SettingsZone.Rail && !shownNav.OnClose)
+            {
+                float top = shownNav.PageIndex * (RailItem + RailGap);
+                float margin = Mathf.Clamp((visible - RailItem) / 2, 0, RailFadeHeight);
+                offset = Mathf.Clamp(offset, top + RailItem + margin - visible, top - margin);
+            }
+            float maxOffset = height - visible;
+            offset = Mathf.Clamp(offset, 0, maxOffset);
+            railEntries.anchoredPosition = new Vector2(0, offset);
+            railTopFade.enabled = offset > 0.5f;
+            railBottomFade.enabled = maxOffset - offset > 0.5f;
         }
 
         // Rows are rebuilt when the page, its set of rows or a row's text changes, not for a value
@@ -444,8 +485,8 @@ namespace OurTaiko
 
         void BuildRows(SettingsNavigator nav)
         {
-            bool samePage = nav.PageIndex == shownPage;
-            shownPage = nav.PageIndex;
+            bool samePage = nav.Page == shownPage;
+            shownPage = nav.Page;
             rowsSignature = Signature(nav);
             foreach (Transform child in list) Destroy(child.gameObject);
             rows.Clear();
@@ -462,7 +503,9 @@ namespace OurTaiko
                 bannerBox = SettingsShapes.Box("Output", list, new Color(1, 1, 1, 0.05f), 24);
                 Top(bannerBox.rectTransform, 0, 168, 0, 84);
                 banner = Label("Text", bannerBox.transform, "", 28, Ink, TextAlignmentOptions.MidlineLeft);
-                banner.overflowMode = TextOverflowModes.Ellipsis;
+                banner.textWrappingMode = TextWrappingModes.Normal;
+                banner.lineSpacing = WrappedSpacing;
+                banner.overflowMode = TextOverflowModes.Overflow;
                 Stretch(banner.rectTransform, 30, 0, 30, 0);
             }
             int index = 0;
@@ -560,6 +603,37 @@ namespace OurTaiko
             });
         }
 
+        // The touch drum as play draws it (DrumPadPreview), over the whole overlay while the focus is on
+        // a row that shapes it: the same picture at the same place, size and half opacity, inside the
+        // centred 1920x1080 area a play scene shows. It takes no clicks.
+        void ShowDrumPreview(SettingsNavigator nav)
+        {
+            bool shows = TouchDrum != null && DrumPadPreview.Shows(nav);
+            if (drumPreview == null)
+            {
+                if (!shows) return;
+                drumPreview = Node("TouchDrumPreview", transform);
+                drumPreview.anchorMin = drumPreview.anchorMax = drumPreview.pivot = new Vector2(0.5f, 0.5f);
+                drumPreview.sizeDelta = new Vector2(1920, 1080);
+                drumPreview.gameObject.AddComponent<RectMask2D>();
+                for (int i = 0; i < previewDrums.Length; i++)
+                {
+                    previewDrums[i] = SkinUi.Image(i == 0 ? "LeftDrum" : "RightDrum", drumPreview, TouchDrum, 0, 0);
+                    previewDrums[i].color = new Color(1, 1, 1, 0.5f);
+                    previewDrums[i].rectTransform.pivot = new Vector2(0.5f, 0);
+                    previewDrums[i].rectTransform.offsetMin = previewDrums[i].rectTransform.offsetMax = Vector2.zero;
+                }
+            }
+            drumPreview.gameObject.SetActive(shows);
+            if (!shows) return;
+            drumPreview.SetAsLastSibling();
+            var state = DrumPadPreview.Previewed(nav);
+            bool sides = state.Layout == DrumPadLayout.Sides;
+            previewDrums[1].gameObject.SetActive(sides);
+            DrumPad.Place(previewDrums[0].rectTransform, state.Layout, true, state.SizePercent);
+            if (sides) DrumPad.Place(previewDrums[1].rectTransform, state.Layout, false, state.SizePercent);
+        }
+
         // A child spanning its parent's height at fraction x of its width (pivot px horizontally);
         // grow extends it that far past the top and bottom.
         static void Place(RectTransform rect, float x, float width, float px, float grow = 0)
@@ -575,7 +649,7 @@ namespace OurTaiko
         {
             // y is where each row is drawn this frame (animated heights); goal is where it is heading,
             // which the scroll follows so it does not chase a moving row.
-            float y = banner != null && bannerBox.gameObject.activeSelf ? 282 : 168, goal = y;
+            float y = banner != null && bannerBox.gameObject.activeSelf ? 198 + bannerBox.rectTransform.rect.height : 168, goal = y;
             bool first = true;
             focusTop = focusBottom = -1;
             foreach (var row in rows)
@@ -681,27 +755,11 @@ namespace OurTaiko
 
         void ShowModal(SettingsNavigator nav)
         {
-            bool typing = nav.Zone == SettingsZone.Typing, capture = nav.Zone == SettingsZone.Capture;
-            bool was = modal.gameObject.activeSelf;
-            modal.gameObject.SetActive(typing || capture);
-            field.gameObject.SetActive(typing);
-            if (!typing && !capture) return;
-            string group = nav.Page.Groups[nav.Page.GroupOf(nav.RowIndex)].Title;
-            modalTitle.text = capture ? T("modal.pressKey", nav.Row.Label) : (group.Length <= 2 ? group + "  ·  " : "") + nav.Row.Label;
-            modalText.text = capture
-                ? T("modal.captureHint")
-                : T(nav.Row.Kind == SettingKind.Password ? "modal.passwordHint" : "modal.textHint");
-            Top(modalText.rectTransform, 54, capture ? 138 : 300, -54, 90);
-            if (typing && !was)
-            {
-                field.contentType = nav.Row.Kind == SettingKind.Password ? TMP_InputField.ContentType.Password : TMP_InputField.ContentType.Standard;
-                ((TextMeshProUGUI)field.placeholder).text = T(nav.Row.Kind == SettingKind.Password ? "accounts.password" : "accounts.username");
-                field.SetTextWithoutNotify(nav.Row.GetText(nav.Settings));
-                field.ForceLabelUpdate();
-                field.Select();
-                field.ActivateInputField();
-                field.MoveTextEnd(false);
-            }
+            bool capture = nav.Zone == SettingsZone.Capture;
+            modal.gameObject.SetActive(capture);
+            if (!capture) return;
+            modalTitle.text = T("modal.pressKey", nav.Row.Label);
+            modalText.text = T("modal.captureHint");
         }
 
         // -- Animation ------------------------------------------------------------------------
@@ -710,6 +768,7 @@ namespace OurTaiko
         {
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
             FitSafeArea();
+            PositionRail(railEntries.anchoredPosition.y);
             float t = Mathf.Clamp01((now - openAt) / (closing ? 0.12f : 0.18f));
             float eased = 1 - Mathf.Pow(1 - t, 3);
             group.alpha = closing ? 1 - eased : eased;
@@ -783,7 +842,8 @@ namespace OurTaiko
             {
                 case SettingsZone.Rail:
                     int page = -1 - lastFocus;
-                    return page >= 0 && page < railItems.Count ? railItems[page].root : null;
+                    if (page == railCount) return railClose.root;
+                    return followRail && page >= 0 && page < railItems.Count ? railItems[page].root : null;
                 case SettingsZone.Sheet:
                     int option = lastFocus - 1000;
                     return option >= 0 && option < sheetItems.Count ? sheetItems[option].root : null;
@@ -865,7 +925,7 @@ namespace OurTaiko
         {
             bool dark = SkinUi.IsDark(color);
             text.color = color;
-            if (dark != (text.fontSharedMaterial == SkinUi.Font.material)) text.UseUiFont();
+            if (dark == UiFonts.IsOutlined(text)) text.UseUiFont();
         }
 
         internal static Image ButtonBox(Transform parent, string name, Color color, float width, float height, Action clicked)
@@ -1127,14 +1187,6 @@ namespace OurTaiko
                         value.text = row.Status;
                         Recolor(value, Muted);
                         break;
-                    case SettingKind.Text:
-                        value.text = row.Display(nav.Settings);
-                        Recolor(value, row.GetText(nav.Settings).Length == 0 ? Muted : Ink);
-                        break;
-                    case SettingKind.Password:
-                        value.text = T("row.typeToSignIn");
-                        Recolor(value, Muted);
-                        break;
                 }
             }
 
@@ -1167,6 +1219,26 @@ namespace OurTaiko
                 knobAt = Mathf.Lerp(knobAt, knobGoal, 1 - Mathf.Exp(-dt * (row.Kind == SettingKind.Toggle ? 26 : 40)));
                 knob.rectTransform.anchoredPosition = new Vector2(knobAt, 0);
                 if (fill != null) fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(18, knobAt), 0);
+            }
+        }
+    }
+
+    // A vertical gradient that becomes transparent towards the category labels.
+    public sealed class RailScrollFade : Image
+    {
+        public bool AtTop { get; set; }
+
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            base.OnPopulateMesh(mesh);
+            var vertex = new UIVertex();
+            for (int i = 0; i < mesh.currentVertCount; i++)
+            {
+                mesh.PopulateUIVertex(ref vertex, i);
+                bool upperVertex = vertex.position.y > rectTransform.rect.center.y;
+                if (AtTop != upperVertex)
+                    vertex.color.a = 0;
+                mesh.SetUIVertex(vertex, i);
             }
         }
     }

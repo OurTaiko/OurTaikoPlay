@@ -60,7 +60,7 @@ namespace OurTaiko.Story
             _ => "",
         };
 
-        static FanmadeEndpoint Site()
+        static OnlineEndpoint Site()
         {
             var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
             return client?.Endpoints.FirstOrDefault(e => e.Config.site.Length > 0) ?? throw new StoryException("UNAVAILABLE");
@@ -78,7 +78,7 @@ namespace OurTaiko.Story
                 try { return await Site().SiteRequestAsync(path, cancel, session, body); }
                 catch (HttpStatusException error) when (error.Status == 401 && attempt == 0) { }
                 catch (OperationCanceledException) { throw; }
-                catch (FanmadeException error) { throw new StoryException(error.Message, error); }
+                catch (OnlineException error) { throw new StoryException(error.Message, error); }
             }
         }
 

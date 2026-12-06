@@ -4,7 +4,7 @@
 
 [![Project Status: Active Development](https://img.shields.io/badge/Project%20Status-Active%20Development-brightgreen.svg)](https://github.com/OurTaiko/OurTaikoPlay)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Unity: 6000.3](https://img.shields.io/badge/Unity-6000.3-black.svg?logo=unity)](https://unity.com/)
+[![Unity: 6000.6](https://img.shields.io/badge/Unity-6000.6-black.svg?logo=unity)](https://unity.com/)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -30,16 +30,20 @@ OurTaikoPlay は、Unity（C#）でゼロから開発されているオープン
 | メニュー | 1つ前に戻る | `Esc` |
 | 演奏 | 一時停止／再開 | `Space` または `Esc` |
 | 演奏 | やり直し | `F1` |
+| Windows | 全画面／ウィンドウ切り替え | `Alt` + `Enter` |
+| Android | `Esc` と同じ | システムの戻るボタンまたはジェスチャー |
 
 - マウス操作および画面上のタッチ太鼓に対応しています。
 - 大音符は片側を叩くだけで通常判定されます。
 - おにと裏おにの両方がある楽曲は、おにの難易度カードで右方向を10回連続入力すると切り替わります。
 
+**ログイン**：太鼓をたたいて参加するとき（Entry のクレジット画面、または選曲中に 2P が参加するとき）にログインパネルが開きます。左には台座の輪があります。このデバイスのアカウントが最後に使った順に並び、いちばん最近のものが正面で、それぞれの台座には前回ログインしたときの姿のどんちゃんが立っています。正面のひとつ左が「ほかのアカウントでログイン」、もうひとつ左が「ゲストであそぶ」、右へ行くほど古いアカウントになり、最後はゲストにつながります。カッで輪を回し、ドンで決定します。「ほかのアカウントでログイン」でドンをたたくと右側に移り、このデバイスのブラウザー、またはスマートフォンで QR コードを読み取ってログインできます。どちらかの端をカッで越えると輪に戻ります。アカウントをえらんで参加すると、台座のどんちゃんが自分の側へ跳んでいきます。ブラウザーやスマートフォンでは、ゲームに表示されたコード、端末名、アカウントを確認してから許可し、ゲームに戻ってください。iPhone、iPad、Android では、ページはゲームの上に開き、許可すると自動で閉じます。Windows では、許可のあとブラウザーが OurTaikoPlay を開くかたずねるので、開くとゲームに戻ります。新しくログインしたアカウントは、このデバイスに保存するかを先にたずねます。保存すると次回はそのままえらべ、保存しなければ今回だけ使われます。1P と 2P はそれぞれえらび、同じアカウントで両方の席にはすわれません。設定のアカウント画面では席ごとにログアウトでき、そのアカウントはこのデバイスからも削除されます。
+
 ## ソースから起動する
 
 ### 必要環境
 
-- **Unity 6000.3.25f1** または互換性のある 6000.3 系
+- **Unity 6000.6.8f1** または互換性のある 6000.6 系
 - Unity Hub および Git
 
 ### リポジトリのクローン
@@ -88,7 +92,7 @@ Unity 内の **OurTaiko → Build** から各プラットフォーム向けに�
 
 ## 謝辞
 
-- **[Sigaer](https://github.com/Sigaer)** — [DDFont.ttf](https://github.com/OurTaiko/OurTaikoPlay/blob/main/Assets/OurTaiko/Art/DDFont.ttf) フォントの提供。
+- **[Sigaer](https://github.com/Sigaer)** — [DDFont.ttf](https://github.com/OurTaiko/OurTaikoPlay/blob/aee145dac58debe0d016e58ecdb745723ed75ae2/Assets/OurTaiko/Art/DDFont.ttf) フォントの提供。
 - **[TeamMajdata / MajdataPlay](https://github.com/TeamMajdata/MajdataPlay)** — 音声設計の着想および [ManagedBass フォーク](https://github.com/TeamMajdata/ManagedBass) のメンテナンス。
 - **[YataiDON](https://github.com/Yonokid/YataiDON)** & **[OpenTaiko](https://github.com/0auBSQ/OpenTaiko)** — ゲームプレイや譜面処理の設計参考。
 - BASS、[unity-sqlite-net](https://github.com/gilzoide/unity-sqlite-net)、[Material Symbols](Documentation/ThirdParty/MaterialSymbols/README.md)、ならびにコミュニティのアセット制作者の皆様（詳細は [NOTICE](NOTICE) および [素材一覧](Documentation/ImportedAssets.json) を参照）。

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -13,16 +14,20 @@ namespace OurTaiko.Online
 {
     // A player's OurTaiko account as this device remembers it: the account center's token (never
     // the password) and who it belongs to. The token slides forward on each use; the center
-    // forgets it after 30 days without use.
+    // forgets it after 30 days without use. LastUsed is when a player last joined as it on this
+    // device (Unix seconds; 0 for one kept before that was noted): the login panel lists the
+    // accounts by it.
     public sealed class OurTaikoAccount
     {
         public string Token = "", UserId = "", Username = "", Nickname = "", AvatarUrl = "";
+        public long LastUsed;
 
         public bool IsSignedIn => Token.Length > 0;
 
         public JObject ToJson() => new JObject
         {
             ["token"] = Token, ["userId"] = UserId, ["username"] = Username, ["nickname"] = Nickname, ["avatarUrl"] = AvatarUrl,
+            ["lastUsed"] = LastUsed,
         };
 
         public static OurTaikoAccount From(JToken value)
@@ -31,6 +36,7 @@ namespace OurTaiko.Online
             var account = new OurTaikoAccount
             {
                 Token = Text("token"), UserId = Text("userId"), Username = Text("username"), Nickname = Text("nickname"), AvatarUrl = Text("avatarUrl"),
+                LastUsed = value?["lastUsed"]?.Type == JTokenType.Integer ? Math.Max(0, (long)value["lastUsed"]) : 0,
             };
             return Json.HexId(account.Token, 64) && Json.HexId(account.UserId, 32) ? account : new OurTaikoAccount();
         }
@@ -39,23 +45,44 @@ namespace OurTaiko.Online
         internal void SetUser(JToken user)
         {
             UserId = Json.Str(user, "id");
-            if (!Json.HexId(UserId, 32)) throw new FanmadeException("API_USER_INVALID");
+            if (!Json.HexId(UserId, 32)) throw new OnlineException("API_USER_INVALID");
             Username = Json.Str(user, "username");
             Nickname = user["nickname"]?.Type == JTokenType.String ? (string)user["nickname"] : "";
             AvatarUrl = user["avatarUrl"]?.Type == JTokenType.String ? (string)user["avatarUrl"] : "";
         }
     }
 
-    // The 1P and 2P accounts on this device, in one file beside settings.json. The file is
-    // encrypted with a key of this device (AES-CBC and HMAC-SHA256): a copy taken to another device
-    // is unreadable. It does not stop software running as the player on this device; the account
-    // center's 登录设备 page signs a device out.
+    // The OurTaiko accounts of this device. Saved are the ones players chose to keep here, in one
+    // file beside settings.json; Seats are who sits at 1P and 2P now, which is never written: a
+    // player picks an account each time they join (LoginPanel), a saved one or one signed in to
+    // for this sitting only. The file is encrypted with a key of this device (AES-CBC and
+    // HMAC-SHA256): a copy taken to another device is unreadable. It does not stop software
+    // running as the player on this device; the account center's 登录设备 page signs a device out.
     public sealed class AccountStore
     {
         public const string FileName = "account.dat";
+        // What Last holds for a seat that last played without an account.
+        public const string Guest = "guest";
+        // As many as the login panel lists.
+        public const int SavedLimit = 6;
         readonly string path;
         readonly byte[] encryptionKey, macKey;
         public readonly OurTaikoAccount[] Seats = { new OurTaikoAccount(), new OurTaikoAccount() };
+        readonly List<OurTaikoAccount> saved = new List<OurTaikoAccount>();
+        // Whom each seat last played as: a saved account's user id, Guest, or "" (nobody yet).
+        readonly string[] last = { "", "" };
+
+        // The time a player joining as an account is noted to have done so (tests set it).
+        public Func<DateTimeOffset> Now = () => DateTimeOffset.UtcNow;
+
+        public IReadOnlyList<OurTaikoAccount> Saved => saved;
+        public string LastOf(int seat) => last[seat];
+
+        // The saved accounts from the one a player joined as last to the one longest ago; among
+        // those never noted (LastUsed 0), the one kept later first.
+        public List<OurTaikoAccount> ByLastUse()
+            => saved.Select((account, index) => (account, index)).OrderByDescending(a => a.account.LastUsed).ThenByDescending(a => a.index)
+                .Select(a => a.account).ToList();
 
         // path null: kept in memory only (tests).
         public AccountStore(string path, string deviceSecret)
@@ -66,26 +93,92 @@ namespace OurTaiko.Online
             macKey = sha.ComputeHash(Encoding.UTF8.GetBytes("OurTaikoPlay account authentication\n" + deviceSecret));
         }
 
+        public OurTaikoAccount Find(string userId) => saved.FirstOrDefault(a => a.UserId == userId);
+        public bool IsSaved(OurTaikoAccount account) => account != null && account.IsSignedIn && Find(account.UserId) != null;
+
+        // Keeps an account on this device, in place of what was kept of the same player. The oldest
+        // goes when there are more than SavedLimit.
+        public void Remember(OurTaikoAccount account)
+        {
+            if (account == null || !account.IsSignedIn) return;
+            int index = saved.FindIndex(a => a.UserId == account.UserId);
+            if (index >= 0) saved[index] = account;
+            else saved.Add(account);
+            if (saved.Count > SavedLimit) saved.RemoveAt(0);
+        }
+
+        public bool Forget(string userId)
+        {
+            for (int seat = 0; seat < last.Length; seat++)
+                if (last[seat] == userId) last[seat] = "";
+            return saved.RemoveAll(a => a.UserId == userId) > 0;
+        }
+
+        // Seats a player: an account (saved or not), or null for a guest. Whom the seat last
+        // played as follows, for the next time its player joins, and when the account was last
+        // used.
+        public void Seat(int seat, OurTaikoAccount account)
+        {
+            Seats[seat] = account ?? new OurTaikoAccount();
+            if (Seats[seat].IsSignedIn)
+            {
+                Seats[seat].LastUsed = Now().ToUnixTimeSeconds();
+                var kept = Find(Seats[seat].UserId);
+                if (kept != null) kept.LastUsed = Seats[seat].LastUsed;
+            }
+            last[seat] = !Seats[seat].IsSignedIn ? Guest : IsSaved(Seats[seat]) ? Seats[seat].UserId : "";
+        }
+
+        // The saved account a seat's player is offered first when they next join, nobody seated.
+        public void Prefer(int seat, OurTaikoAccount account)
+        {
+            if (IsSaved(account)) last[seat] = account.UserId;
+        }
+
         // A missing, foreign or damaged file is no account: the player signs in again. An
-        // in-memory store keeps what it holds.
+        // in-memory store keeps what it holds. Nobody is seated by loading.
         public void Load()
         {
             if (path == null) return;
-            for (int i = 0; i < Seats.Length; i++) Seats[i] = new OurTaikoAccount();
+            for (int i = 0; i < Seats.Length; i++) { Seats[i] = new OurTaikoAccount(); last[i] = ""; }
+            saved.Clear();
             try
             {
                 if (!File.Exists(path)) return;
                 var data = JToken.Parse(Decrypt(File.ReadAllBytes(path)));
-                if (!(data["seats"] is JArray seats)) return;
-                for (int i = 0; i < Seats.Length && i < seats.Count; i++) Seats[i] = OurTaikoAccount.From(seats[i]);
+                // Before saved accounts the file held the two seats' accounts ("seats"): they
+                // become the saved ones, each the last of its seat.
+                bool seats = !(data["accounts"] is JArray) && data["seats"] is JArray;
+                var accounts = (seats ? data["seats"] : data["accounts"]) as JArray ?? new JArray();
+                for (int i = 0; i < accounts.Count; i++)
+                {
+                    var account = OurTaikoAccount.From(accounts[i]);
+                    if (account.IsSignedIn && Find(account.UserId) == null) saved.Add(account);
+                    if (seats && i < last.Length && account.IsSignedIn) last[i] = account.UserId;
+                }
+                if (!seats && data["last"] is JArray lasts)
+                    for (int i = 0; i < last.Length && i < lasts.Count; i++)
+                    {
+                        string value = lasts[i]?.Type == JTokenType.String ? (string)lasts[i] : "";
+                        last[i] = value == Guest || Find(value) != null ? value : "";
+                    }
+                while (saved.Count > SavedLimit) saved.RemoveAt(0);
             }
-            catch (Exception) { for (int i = 0; i < Seats.Length; i++) Seats[i] = new OurTaikoAccount(); }
+            catch (Exception)
+            {
+                saved.Clear();
+                for (int i = 0; i < last.Length; i++) last[i] = "";
+            }
         }
 
         public void Save()
         {
             if (path == null) return;
-            var json = new JObject { ["seats"] = new JArray(Seats.Select(s => (JToken)s.ToJson())) };
+            var json = new JObject
+            {
+                ["accounts"] = new JArray(saved.Select(s => (JToken)s.ToJson())),
+                ["last"] = new JArray(last.Select(l => (JToken)l)),
+            };
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             string temporary = path + ".tmp";
             File.WriteAllBytes(temporary, Encrypt(json.ToString(Newtonsoft.Json.Formatting.None)));
@@ -107,13 +200,13 @@ namespace OurTaiko.Online
 
         string Decrypt(byte[] data)
         {
-            if (data.Length < 16 + 16 + 32) throw new FanmadeException("ACCOUNT_FILE_INVALID");
+            if (data.Length < 16 + 16 + 32) throw new OnlineException("ACCOUNT_FILE_INVALID");
             byte[] body = data.Take(data.Length - 32).ToArray(), mac = data.Skip(data.Length - 32).ToArray();
             using var hmac = new HMACSHA256(macKey);
             byte[] expected = hmac.ComputeHash(body);
             int difference = 0;
             for (int i = 0; i < 32; i++) difference |= expected[i] ^ mac[i];
-            if (difference != 0) throw new FanmadeException("ACCOUNT_FILE_INVALID");
+            if (difference != 0) throw new OnlineException("ACCOUNT_FILE_INVALID");
             using var aes = Aes.Create();
             aes.Key = encryptionKey; aes.IV = body.Take(16).ToArray();
             using var decryptor = aes.CreateDecryptor();
@@ -121,23 +214,56 @@ namespace OurTaiko.Online
         }
     }
 
-    // The account center's game account routes (sso.ourtaiko.org /api/v1/game/...). The password
+    // The player's return from the account center's authorization page, told to the sign-in that
+    // waits for their answer there (AccountCenter.BrowserLoginAsync), which then asks the account
+    // center at once instead of at its next poll. From any thread.
+    public sealed class PageReturn
+    {
+        readonly object gate = new object();
+        TaskCompletionSource<bool> heard = Fresh();
+
+        static TaskCompletionSource<bool> Fresh() => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Signal()
+        {
+            lock (gate) heard.TrySetResult(true);
+        }
+
+        // Completes with the next return from now on: an earlier one is answered by the poll the
+        // caller is about to make.
+        internal Task Next()
+        {
+            lock (gate)
+            {
+                if (heard.Task.IsCompleted) heard = Fresh();
+                return heard.Task;
+            }
+        }
+    }
+
+    // The account center's game account routes (sso.ourtaiko.org /api/v1/game/...: the account
+    // center's own API, which has no version 2; the site's is ServerConfig.OwnRoot). The password
     // only ever goes here, never to a game server; the token it returns is traded here for a game
     // session of each server that names this account center in its catalog.
-    public sealed class AccountCenter : IDisposable
+    public sealed class AccountCenter
     {
+        const string DeviceStart = "/api/v1/game/account/device";
+        const string DeviceToken = DeviceStart + "/token";
         public const string DefaultIssuer = "https://sso.ourtaiko.org";
+        // Where the authorization page goes once the player has answered, when it was opened
+        // through Returning: an address of the game's own (RFC 8252, section 7.1), which the
+        // window showing the page takes as its end. It carries nothing and proves nothing: the
+        // account still comes only to the device code, which never leaves the game.
+        public const string ReturnScheme = "org.ourtaiko.play";
+        // A poll brought forward by the player's return, at most one in this long: the account
+        // center takes three polls in ten seconds, and the usual ones are five seconds apart.
+        static readonly TimeSpan EarlyPollEvery = TimeSpan.FromSeconds(10);
         public readonly string Issuer;
-        readonly HttpClient http;
 
         public AccountCenter(string issuer = DefaultIssuer)
         {
             Issuer = (issuer ?? DefaultIssuer).TrimEnd('/');
-            var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false };
-            http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         }
-
-        public void Dispose() => http.Dispose();
 
         // Signs in with a username and password; the account (with its token) on success. A wrong
         // password is HTTP 401, too many attempts 429.
@@ -145,32 +271,119 @@ namespace OurTaiko.Online
         {
             var body = new JObject { ["username"] = username ?? "", ["password"] = password ?? "", ["deviceName"] = deviceName ?? "" };
             var reply = await SendAsync(HttpMethod.Post, "/api/v1/game/account/login", null, body, cancel);
-            var account = new OurTaikoAccount { Token = Json.Str(reply, "token") };
-            if (!Json.HexId(account.Token, 64)) throw new FanmadeException("API_TOKEN_INVALID");
-            account.SetUser(reply["user"]);
-            return account;
+            return ReadAccount(reply);
         }
 
-        // Checks a remembered account and moves its expiry forward; the nickname and avatar are
-        // refreshed. HTTP 401 means the sign-in expired or was revoked.
-        public async Task RefreshAsync(OurTaikoAccount account, CancellationToken cancel = default)
+        // The authorization page for a window that ends at ReturnScheme: only what shows the
+        // page in such a window, on the device the game runs on, may open this address. The page
+        // answers with a redirect there, which leaves a browser that cannot follow it on the form.
+        public static string Returning(string page) => page + "&return=app";
+
+        // The authorization page for the player's browser on a device where ReturnScheme opens
+        // the game: the page shows the answer and opens the address from there. Neither is for
+        // a phone that read the page as a QR code, which is not where the game is.
+        public static string ReturningFromBrowser(string page) => page + "&return=browser";
+
+        // Signs in by the player's approval on the account center's page. authorize is given the
+        // page and the code the player checks on it, then the account center is asked every few
+        // seconds until they have answered, and at once when returned says they are back.
+        public async Task<OurTaikoAccount> BrowserLoginAsync(string deviceName, Action<string, string> authorize,
+            CancellationToken cancel, PageReturn returned = null)
         {
-            var reply = await SendAsync(HttpMethod.Get, "/api/v1/game/account/session", account.Token, null, cancel);
-            string token = account.Token;
+            JObject grant;
+            try
+            {
+                grant = await SendAsync(HttpMethod.Post, DeviceStart, null, new JObject { ["deviceName"] = deviceName }, cancel);
+            }
+            catch (HttpStatusException error) when (error.Status == 404)
+            {
+                throw new OnlineException("DEVICE_UNAVAILABLE", error);
+            }
+            string secret = Json.Str(grant, "deviceCode"), code = Json.Str(grant, "userCode");
+            if (!Json.HexId(secret, 64) || code.Length != 8 || !code.All(ch => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".Contains(ch)))
+                throw new OnlineException("API_TOKEN_INVALID");
+            int seconds = (int?)grant["expiresIn"] ?? 0, interval = (int?)grant["interval"] ?? 0;
+            if (seconds < 1 || seconds > 600 || interval < 1 || interval > seconds) throw new OnlineException("API_TOKEN_INVALID");
+            using var expires = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            expires.CancelAfter(TimeSpan.FromSeconds(seconds));
+            cancel.ThrowIfCancellationRequested();
+            var back = returned?.Next();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            TimeSpan? early = null;
+            authorize(Issuer + "/game/authorize/?code=" + code, code);
+            try
+            {
+                while (true)
+                {
+                    var due = Task.Delay(TimeSpan.FromSeconds(interval), expires.Token);
+                    if (back != null && (early == null || clock.Elapsed - early.Value >= EarlyPollEvery)
+                        && await Task.WhenAny(due, back) == back)
+                        early = clock.Elapsed;
+                    else
+                        await due;
+                    back = returned?.Next();
+                    try
+                    {
+                        var reply = await SendAsync(HttpMethod.Post, DeviceToken, null,
+                            new JObject { ["deviceCode"] = secret }, expires.Token);
+                        if ((bool?)reply["pending"] != true) return ReadAccount(reply);
+                    }
+                    catch (HttpStatusException error) when (error.Status == 410)
+                    {
+                        throw new OnlineException("DEVICE_EXPIRED", error);
+                    }
+                    catch (HttpStatusException error) when (error.Status == 403 && error.ErrorCode == "DEVICE_DENIED")
+                    {
+                        throw new OnlineException("DEVICE_DENIED", error);
+                    }
+                    catch (HttpStatusException error) when (error.Status == 429)
+                    {
+                        interval = Math.Min(seconds, Math.Max(interval + 5, error.RetryAfterSeconds));
+                    }
+                    catch (OnlineException error) when (error.Message is "NETWORK_ERROR" or "NETWORK_TIMEOUT")
+                    {
+                        interval = (int)Math.Min((long)interval * 2, seconds);
+                    }
+                }
+            }
+            catch (Exception) when (!cancel.IsCancellationRequested && expires.IsCancellationRequested)
+            {
+                throw new OnlineException("DEVICE_EXPIRED");
+            }
+        }
+
+        static OurTaikoAccount ReadAccount(JObject reply)
+        {
+            var account = new OurTaikoAccount { Token = Json.Str(reply, "token") };
+            if (!Json.HexId(account.Token, 64)) throw new OnlineException("API_TOKEN_INVALID");
             account.SetUser(reply["user"]);
-            account.Token = token;
+            return account;
         }
 
         public Task LogoutAsync(string token, CancellationToken cancel = default)
             => SendAsync(HttpMethod.Post, "/api/v1/game/account/logout", token, new JObject(), cancel);
 
         // A game session of one server (its catalog's sso.service), the same kind its own game/login gives.
+        // Every trade is a use of the account's token, which moves its expiry forward; HTTP 401
+        // means the sign-in expired or was revoked.
         public async Task<string> TradeAsync(string token, string service, CancellationToken cancel = default)
+            => (await TradeReplyAsync(token, service, cancel)).Session;
+
+        // The same for a remembered account, which the answer also checks: its nickname and avatar
+        // are refreshed from it.
+        public async Task<string> TradeAsync(OurTaikoAccount account, string service, CancellationToken cancel = default)
+        {
+            var (session, user) = await TradeReplyAsync(account.Token, service, cancel);
+            account.SetUser(user);
+            return session;
+        }
+
+        async Task<(string Session, JToken User)> TradeReplyAsync(string token, string service, CancellationToken cancel)
         {
             var reply = await SendAsync(HttpMethod.Post, "/api/v1/game/tokens", token, new JObject { ["service"] = service }, cancel);
             string session = Json.Str(reply, "accessToken");
-            if (!Json.HexId(session, 64)) throw new FanmadeException("API_TOKEN_INVALID");
-            return session;
+            if (!Json.HexId(session, 64)) throw new OnlineException("API_TOKEN_INVALID");
+            return (session, reply["user"]);
         }
 
         async Task<JObject> SendAsync(HttpMethod method, string path, string token, JObject body, CancellationToken cancel)
@@ -183,30 +396,44 @@ namespace OurTaiko.Online
             if (body != null) request.Content = new StringContent(body.ToString(Newtonsoft.Json.Formatting.None), Encoding.UTF8, "application/json");
             try
             {
-                using var response = await http.SendAsync(request, linked.Token);
+                using var response = await OurTaikoHttpClient.Shared.SendAsync(request, linked.Token);
                 int status = (int)response.StatusCode;
                 Log.Debug("Account", $"{method} {path}: {status}");
-                if (status < 200 || status >= 300) throw new HttpStatusException(status);
                 string text = await response.Content.ReadAsStringAsync();
-                if (text.Length > 64 * 1024) throw new FanmadeException("RESPONSE_SIZE_LIMIT_EXCEEDED");
+                if (status < 200 || status >= 300)
+                {
+                    var retryAfter = response.Headers.RetryAfter;
+                    double delay = (retryAfter?.Delta ?? (retryAfter?.Date - DateTimeOffset.UtcNow))?.TotalSeconds ?? 0;
+                    string code = null;
+                    if (text.Length <= 64 * 1024 && response.Content.Headers.ContentType?.MediaType == "application/json")
+                    {
+                        try
+                        {
+                            var value = JObject.Parse(text)["code"];
+                            if (value?.Type == JTokenType.String) code = (string)value;
+                        }
+                        catch (Newtonsoft.Json.JsonException) { /* A malformed error body still carries its HTTP status. */ }
+                    }
+                    throw new HttpStatusException(status, (int)Math.Clamp(Math.Ceiling(delay), 0, int.MaxValue), code);
+                }
+                if (text.Length > 64 * 1024) throw new OnlineException("RESPONSE_SIZE_LIMIT_EXCEEDED");
                 return Json.Parse(text);
             }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw new FanmadeException("DOWNLOAD_CANCELLED"); }
-            catch (OperationCanceledException error) { throw new FanmadeException("NETWORK_TIMEOUT", error); }
-            catch (HttpRequestException error) { throw new FanmadeException("NETWORK_ERROR", error); }
-            catch (IOException error) { throw new FanmadeException("NETWORK_ERROR", error); }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw new OnlineException("DOWNLOAD_CANCELLED"); }
+            catch (OperationCanceledException error) { throw new OnlineException("NETWORK_TIMEOUT", error); }
+            catch (HttpRequestException error) { throw new OnlineException("NETWORK_ERROR", error); }
+            catch (IOException error) { throw new OnlineException("NETWORK_ERROR", error); }
         }
     }
 
-    // A player's nameplate as the site keeps it (net.ourtaiko.org, /api/v1/users/...): the title worn
-    // (its text and band) and the highest 段位 shown.
+    // A player's nameplate as the site keeps it (net.ourtaiko.org, /api/v2/users/...): the title worn
+    // (its text, its layers, and the band of six an older site gives) and the highest 段位 shown.
     public sealed class ProfileNameplate
     {
-        // The game's title bands: frame_top 0..4, and the rainbow band.
-        static readonly string[] Bands = { "wood", "teal", "wood2", "purple", "gold" };
         public string Title = "";
-        public int TitleBackground;
-        public bool Rainbow;
+        public string BandStyle = "wood";
+        // The title's band, effect and icon (NameplateSlots ids); null from a site without them.
+        public TitleParts? Layers;
         public int Dan = -1;
         public bool Gold;
         // The ring of the emblem (PlayerInfo.danCombo): from the badge's verdict, 1..6.
@@ -222,8 +449,8 @@ namespace OurTaiko.Online
                 plate.Title = title["nameTranslations"]?[key]?.Type == JTokenType.String && ((string)title["nameTranslations"][key]).Length > 0
                     ? (string)title["nameTranslations"][key] : (string)title["name"];
                 string style = title["style"]?.Type == JTokenType.String ? (string)title["style"] : "";
-                plate.Rainbow = style == "rainbow";
-                plate.TitleBackground = Math.Max(0, Array.IndexOf(Bands, style));
+                plate.BandStyle = style;
+                plate.Layers = ReadLayers(title["layers"]);
             }
             if (value["dan"] is JObject dan && dan["index"]?.Type == JTokenType.Integer)
             {
@@ -238,39 +465,59 @@ namespace OurTaiko.Online
             }
             return plate;
         }
+
+        // {band, effect, icon, effectOverflow} as the site gives a title's layers: each an item of its
+        // own slot, the band there, and whether the effect is drawn over the whole plate (false from
+        // a site that does not say); anything else is no layers (the title is drawn as its style).
+        // "hashes" says which picture each part is ({band, effect, icon}: SHA-256), where the site
+        // gives it.
+        public static TitleParts? ReadLayers(JToken value)
+        {
+            if (value is not JObject layers) return null;
+            string Item(NameplateSlot slot)
+            {
+                var item = layers[NameplateSlots.Folder(slot)];
+                return item?.Type == JTokenType.String && NameplateSlots.TryParse((string)item, out var named, out _) && named == slot ? (string)item : null;
+            }
+            string band = Item(NameplateSlot.Band);
+            string effect = Item(NameplateSlot.Effect);
+            bool overflow = effect != null && layers["effectOverflow"]?.Type == JTokenType.Boolean && (bool)layers["effectOverflow"];
+            if (band == null) return null;
+            string Hash(NameplateSlot slot)
+            {
+                var hash = (layers["hashes"] as JObject)?[NameplateSlots.Folder(slot)];
+                return hash?.Type == JTokenType.String && ObjectCache.ValidHash((string)hash) ? (string)hash : null;
+            }
+            return new TitleParts(band, effect, Item(NameplateSlot.Icon), overflow).WithHashes(Hash(NameplateSlot.Band), Hash(NameplateSlot.Effect), Hash(NameplateSlot.Icon));
+        }
     }
 
     // The public reads of players the game needs. They are the site's own, of no song source.
-    public sealed class ProfileCenter : IDisposable
+    public sealed class ProfileCenter
     {
         public const string DefaultBase = ServerConfig.Site;
         public readonly string Base;
-        readonly HttpClient http;
 
         public ProfileCenter(string baseUrl = DefaultBase)
         {
             Base = (baseUrl ?? DefaultBase).TrimEnd('/');
-            var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false };
-            http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
         }
-
-        public void Dispose() => http.Dispose();
 
         public async Task<ProfileNameplate> NameplateAsync(string userId, string language, CancellationToken cancel = default)
         {
-            if (!Json.HexId(userId ?? "", 32)) throw new FanmadeException("API_USER_INVALID");
+            if (!Json.HexId(userId ?? "", 32)) throw new OnlineException("API_USER_INVALID");
             try
             {
-                using var response = await http.GetAsync(Base + "/api/v1/users/" + userId + "/nameplate", cancel);
+                using var response = await OurTaikoHttpClient.GetAsync(Base + "/api/v2/users/" + userId + "/nameplate", TimeSpan.FromSeconds(10), cancel);
                 int status = (int)response.StatusCode;
                 if (status < 200 || status >= 300) throw new HttpStatusException(status);
                 string text = await response.Content.ReadAsStringAsync();
-                if (text.Length > 64 * 1024) throw new FanmadeException("RESPONSE_SIZE_LIMIT_EXCEEDED");
+                if (text.Length > 64 * 1024) throw new OnlineException("RESPONSE_SIZE_LIMIT_EXCEEDED");
                 return ProfileNameplate.From(Json.Parse(text), language);
             }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw new FanmadeException("DOWNLOAD_CANCELLED"); }
-            catch (OperationCanceledException error) { throw new FanmadeException("NETWORK_TIMEOUT", error); }
-            catch (HttpRequestException error) { throw new FanmadeException("NETWORK_ERROR", error); }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw new OnlineException("DOWNLOAD_CANCELLED"); }
+            catch (OperationCanceledException error) { throw new OnlineException("NETWORK_TIMEOUT", error); }
+            catch (HttpRequestException error) { throw new OnlineException("NETWORK_ERROR", error); }
         }
     }
 }

@@ -19,11 +19,18 @@ namespace OurTaiko
         // A sliced rounded rectangle with corners of `radius` design pixels.
         public static Image Box(string name, Transform parent, Color color, float radius, bool outlined = false)
         {
-            var image = SkinUi.Image(name, parent, outlined ? Outline : Fill, 0, 0);
+            var image = SkinUi.Image(name, parent, null, 0, 0);
+            Shape(image, color, radius, outlined);
+            return image;
+        }
+
+        // Makes an image that is already there (a saved scene's) that rounded rectangle.
+        public static void Shape(Image image, Color color, float radius, bool outlined = false)
+        {
+            image.sprite = outlined ? Outline : Fill;
             image.type = Image.Type.Sliced;
             image.color = color;
             image.pixelsPerUnitMultiplier = Radius / Mathf.Max(1f, radius);
-            return image;
         }
 
         public static Image Dot(string name, Transform parent, Color color, float size, bool ring = false)

@@ -455,8 +455,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: +0ms
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 1448bfd5868014375beb7a2ddaf9faf2, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 2e6ac97cc3c254e2eac35188230f0b00, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: fe664c22ff91d4508b1e872ca7c61bcd, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 7cfaeb9994d3d4cbbb9fd140d0c9f1f2, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2916,6 +2916,7 @@ GameObject:
   - component: {fileID: 1422738283620355990}
   - component: {fileID: 3713387178059251672}
   - component: {fileID: 3046926371193345860}
+  - component: {fileID: 324833257468468057}
   m_Layer: 0
   m_Name: DrumrollCounter
   m_TagString: Untagged
@@ -3031,6 +3032,30 @@ CanvasGroup:
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
+--- !u!223 &324833257468468057
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4848263737089818021}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 2
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 1
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: 105
+  m_TargetDisplay: 0
 --- !u!1 &4849861848021211991
 GameObject:
   m_ObjectHideFlags: 0
@@ -6446,10 +6471,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8797724709606764172}
     m_Modifications:
-    - target: {fileID: 1358557477638948676, guid: 8581b4ca39d13425089dbc82ebbdcdb5, type: 3}
-      propertyPath: m_TextStyleHashCode
-      value: -1183493901
-      objectReference: {fileID: 0}
     - target: {fileID: 3217039868506801135, guid: 8581b4ca39d13425089dbc82ebbdcdb5, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -6529,10 +6550,6 @@ PrefabInstance:
     - target: {fileID: 3217039868506801135, guid: 8581b4ca39d13425089dbc82ebbdcdb5, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5888656627343498799, guid: 8581b4ca39d13425089dbc82ebbdcdb5, type: 3}
-      propertyPath: m_TextStyleHashCode
-      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 7052526075703801799, guid: 8581b4ca39d13425089dbc82ebbdcdb5, type: 3}
       propertyPath: m_Name

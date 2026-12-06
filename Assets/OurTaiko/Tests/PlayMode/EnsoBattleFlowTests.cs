@@ -101,10 +101,10 @@ namespace OurTaiko.Tests
                 yield return new WaitForSecondsRealtime(.4f);
                 if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                     TestCapture.Capture("RpgSpecialMoves.png");
-                switcher.Play(song, "Easy", true);
+                switcher.Play(PlayRequest.EnsoBattle(song, "Easy", true, 0));
                 yield return Waits.Until(() => SceneSwitcher.CurrentScene == SceneSwitcher.RpgPlayScene && !switcher.IsInputBlocked, seconds: 15);
                 var battle = Object.FindAnyObjectByType<PlayScene>();
-                yield return Waits.Until(() => { if (battle.IsPaused) battle.TogglePause(); return battle.Battle != null && battle.Battle.Damage > 0; }, seconds: 12);
+                yield return Waits.Until(() => { if (battle.IsPaused) battle.TogglePause(); return battle.Battle != null && battle.Battle.Round.Damage > 0; }, seconds: 12);
                 Assert.That(battle.IsBattle, Is.True);
                 Assert.That(battle.firstLane.soulGauge.gameObject.activeSelf, Is.False);
                 var rpgViewport = PlayfieldMask.FindViewport(battle.gameObject.scene);

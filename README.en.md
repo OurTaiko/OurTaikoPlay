@@ -4,7 +4,7 @@
 
 [![Project Status: Active Development](https://img.shields.io/badge/Project%20Status-Active%20Development-brightgreen.svg)](https://github.com/OurTaiko/OurTaikoPlay)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-[![Unity: 6000.3](https://img.shields.io/badge/Unity-6000.3-black.svg?logo=unity)](https://unity.com/)
+[![Unity: 6000.6](https://img.shields.io/badge/Unity-6000.6-black.svg?logo=unity)](https://unity.com/)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -30,16 +30,20 @@ OurTaikoPlay is an open-source Taiko rhythm game built from scratch in Unity (C#
 | Menus / Selection | Back | `Esc` |
 | Gameplay | Pause / Resume | `Space` or `Esc` |
 | Gameplay | Restart | `F1` |
+| Windows | Toggle fullscreen | `Alt` + `Enter` |
+| Android | Same as `Esc` | System Back button or gesture |
 
 - Supports touch screen drums and mouse clicks.
 - Big notes register fully on a single-side strike.
 - For charts with both Oni and Ura Oni, press Right 10 times consecutively on the Oni card to toggle.
 
+**Signing in**: Striking the drum to join (on Entry's credit screen, or as 2P on song select) opens the login panel. On its left is a ring of pedestals: this device's accounts ordered by when they were last used, the most recent one facing you, each with its Don as it looked at its last sign-in here; one step to the left is signing in to another account and one more is playing as a guest, to the right the accounts get older, and the ring closes back on the guest. Ka turns the ring and don confirms; a don on the other-account pedestal moves to the right half, where you sign in with this device's browser or by scanning a QR code with a phone, and a ka past either of those returns to the ring. Once you join as an account, its Don leaps from the pedestal to your side of the screen. Check the code shown in the game, the device and the account in the browser or on the phone before approving, then return to the game; on iPhone, iPad and Android the page opens over the game and closes by itself once you have approved, and on Windows the browser then asks whether to open OurTaikoPlay, which brings the game back. A newly signed-in account first asks whether to keep it on this device: a saved one can be picked directly next time, the other is used for this sitting only. 1P and 2P each choose, and one account cannot sit at both. The account settings sign a seat out, which also takes its account off this device.
+
 ## Running from Source
 
 ### Prerequisites
 
-- **Unity 6000.3.25f1** or compatible 6000.3 version
+- **Unity 6000.6.8f1** or compatible 6000.6 version
 - Unity Hub and Git
 
 ### Clone the Repository
@@ -88,7 +92,7 @@ Build the player using **OurTaiko → Build** inside Unity.
 
 ## Acknowledgments
 
-- **[Sigaer](https://github.com/Sigaer)** — Providing the [DDFont.ttf](https://github.com/OurTaiko/OurTaikoPlay/blob/main/Assets/OurTaiko/Art/DDFont.ttf) font.
+- **[Sigaer](https://github.com/Sigaer)** — Providing the [DDFont.ttf](https://github.com/OurTaiko/OurTaikoPlay/blob/aee145dac58debe0d016e58ecdb745723ed75ae2/Assets/OurTaiko/Art/DDFont.ttf) font.
 - **[TeamMajdata / MajdataPlay](https://github.com/TeamMajdata/MajdataPlay)** — Audio architecture inspiration and the [ManagedBass fork](https://github.com/TeamMajdata/ManagedBass).
 - **[YataiDON](https://github.com/Yonokid/YataiDON)** & **[OpenTaiko](https://github.com/0auBSQ/OpenTaiko)** — Gameplay and chart parsing references.
 - Authors and contributors of BASS, [unity-sqlite-net](https://github.com/gilzoide/unity-sqlite-net), [Material Symbols](Documentation/ThirdParty/MaterialSymbols/README.md), and community art/audio assets (see [NOTICE](NOTICE) and [ImportedAssets.json](Documentation/ImportedAssets.json)).

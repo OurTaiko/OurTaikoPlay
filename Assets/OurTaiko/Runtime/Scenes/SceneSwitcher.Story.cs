@@ -9,9 +9,10 @@ namespace OurTaiko
         public const string RpgSelectScene = "CourseSelect.RPG", RpgPlayScene = "Play.RPG", RpgResultScene = "Result.RPG";
 
         public bool BattlePick => CurrentScene == RpgSelectScene;
-        public bool PlaysBattle { get; private set; }
+        public bool PlaysBattle => Request?.Battle != null && !PracticeMode;
         internal BattleResultSummary PendingBattleResult { get; private set; }
         int battleSongs;
+        // The support level the picker left for the song about to be played (PlayRequest.EnsoBattle).
         internal int BattleSupportLevel { get; set; }
 
         public void PickBattleSong()

@@ -19,12 +19,19 @@ namespace OurTaiko
         // The drum this lane reads: its seat's, or the leading side (SceneSwitcher.Lead) for the first lane.
         public int DrumSeat { get; set; }
         public PlayerInput Input => InputManager.Players[DrumSeat];
+        // What this lane judges and scores, and what its HUD reports.
         public PlaySession Session { get; internal set; }
+        // Practice: what the paused lane draws while the stopped attempt stays in Session.
+        public PlaySession Preview { get; set; }
+        public PlaySession Shown => Preview ?? Session;
+        // Misses in a row; any other judged note ends the streak. The Don and the backdrop darken on it.
+        public int MissStreak { get; private set; }
+        public const int MissStreakDark = 6;
         public bool AutoPlay { get; }
         public PlayOptions Options { get; }
         // Every judged drum press of this play, sent with an online score (scoreReplayVersion 1).
         public Online.PlayRecord Record { get; }
-        // A recorded play striking this drum instead of the seat's input (PlayScene.Replay.cs).
+        // A recorded play striking this drum instead of the seat's input (PlayMode.ReplayOf: a replay, a ghost battle's recording).
         public ReplayFeed Replay { get; set; }
         public PlayResult Result { get; internal set; }
         // Drum sounds started so far.
@@ -41,10 +48,18 @@ namespace OurTaiko
         bool comboCarried;
         public int DisplayCombo => comboCarried ? ComboCarry + Session.Combo : Session.Combo;
         public double GaugePoints => SharedGauge?.Points ?? Session.GaugePoints;
+        // The judgement counts on the HUD: this song's plus what Carry brought in.
+        public (int good, int ok, int bad, int rolls) ShownCounts =>
+            (Carry.Good + Session.Good, Carry.Ok + Session.Ok, Carry.Bad + Session.Bad, Carry.Rolls + Session.Rolls);
+        // After the HUD shows new counts (a judgement, a reset); for panels outside the lane's own HUD.
+        public event System.Action HudUpdated;
         double GaugeThreshold => SharedGauge?.ClearThreshold ?? Session.ClearThreshold;
 
         readonly PlaySceneBase scene;
         NoteLaneRenderer renderer;
+        // The seat's 3D Don above (or, for a 2P lane, below) the lane; null where a scene has none.
+        public DonLaneDriver DonChara { get; private set; }
+        internal double JudgeOffset => scene.JudgeOffset;
         readonly List<INoteLaneOverlay> overlays = new List<INoteLaneOverlay>();
         bool hitKa, nextAutoRight = true;
         double feedbackTime = -10;
@@ -98,9 +113,24 @@ namespace OurTaiko
                 foreach (var overlay in overlays) renderer.AddOverlay(overlay);
             }
             renderer.Prepare(Session);
+            MissStreak = 0;
+            PrepareDon();
             scene.hitAudio.PrepareAudioEffects(Don, Ka);
             scene.hitAudio.PrepareAudioEffects(v.comboAnnounce.voices);
             UpdateHud();
+        }
+
+        // The Don stands on lanes that show a nameplate (play, practice, 段位); a 2P lane is the
+        // lower one. Settings → 3D Don off (or a scene without the slot) leaves it out.
+        void PrepareDon()
+        {
+            if (DonChara == null)
+            {
+                if (!SettingManager.EnsureInstance().Settings.display.chara3D) return;
+                bool lower = Views.transform is RectTransform rt && rt.anchoredPosition.y < -400;
+                DonChara = new DonLaneDriver(this, Views.transform, lower);
+            }
+            DonChara.Reset();
         }
 
         public void Release()
@@ -113,6 +143,7 @@ namespace OurTaiko
         {
             if (Session != null) Session.Judged -= OnJudged;
             Session = session;
+            Preview = null;
             ResetSoundAhead();
             if (Session != null) Session.Judged += OnJudged;
         }
@@ -158,6 +189,8 @@ namespace OurTaiko
         internal void UseBattleHitEffects(BattleView effects)
         {
             battleEffects = effects;
+            // The fight's count of defeated enemies stands where the Don does.
+            if (DonChara != null) DonChara.View.Alpha = 0;
             Views.hitFace.ResetDisplay();
             Views.hitRing.ResetDisplay();
             if (Views.noteArcs != null) Views.noteArcs.ResetDisplay();
@@ -183,6 +216,7 @@ namespace OurTaiko
             v.combo.ShowTime(time);
             v.comboAnnounce.ShowTime(time);
             for (int i = 0; i < v.drumFlashes.Length; i++) ShowFlash(i);
+            DonChara?.Update(time);
         }
 
         // A paused practice previews its routes; while it plays (or rewinds) it hides what the
@@ -190,8 +224,8 @@ namespace OurTaiko
         public void RenderNotes(double time, bool preview, bool hideSkipped)
         {
             ShiftJudge(time);
-            if (!renderer.Render(Session, time, preview, hideSkipped)) return;
-            if (Views.gogo != null) Views.gogo.ShowTime(Session, time, preview);
+            if (!renderer.Render(Shown, time, preview, hideSkipped)) return;
+            if (Views.gogo != null) Views.gogo.ShowTime(Shown, time, preview);
             ShowLaneAlpha(time, preview);
         }
 
@@ -214,7 +248,7 @@ namespace OurTaiko
                     .Select(c => c.TryGetComponent(out CanvasGroup group) ? group : c.gameObject.AddComponent<CanvasGroup>())
                     .ToArray();
             }
-            float alpha = (float)Session.LaneAlphaAt(time, preview) * scene.MovieLaneAlpha;
+            float alpha = (float)Shown.LaneAlphaAt(time, preview) * scene.MovieLaneAlpha;
             foreach (var group in laneBackground)
                 if (group.alpha != alpha) group.alpha = alpha;
         }
@@ -344,9 +378,15 @@ namespace OurTaiko
         {
             var v = Views;
             if (result == Judgment.Bad) comboCarried = false;
+            // Player::on_miss / on_note_correct: a drumroll or balloon hit neither adds to the streak nor ends it.
+            if (result == Judgment.Bad) MissStreak++;
+            else if (result != Judgment.Roll) MissStreak = 0;
+            DonChara?.OnJudged(index, result);
             var judged = Session.Chart.Notes[index];
+            if (result == Judgment.Roll && judged.IsDrumroll) scene.DrumrollHit(Seat);
             if (result != Judgment.Roll)
             {
+                scene.StageJudged(Seat, result == Judgment.Bad, Session.BpmAt(ChartTime));
                 // A mine is shown as 不可 but costs its own damage.
                 if (judged.IsMine) SharedGauge?.ApplyMine();
                 else SharedGauge?.ApplyJudgment(result, Session.GaugeRoute(index));
@@ -442,7 +482,11 @@ namespace OurTaiko
             var v = Views;
             var c = Carry;
             v.scoreCounter.Show(c.Score + Session.Score, Session.KiwamiThreshold);
-            if (v.judgeCounter != null) v.judgeCounter.Show(c.Good + Session.Good, c.Ok + Session.Ok, c.Bad + Session.Bad, c.Rolls + Session.Rolls);
+            if (v.judgeCounter != null)
+            {
+                var (good, ok, bad, rolls) = ShownCounts;
+                v.judgeCounter.Show(good, ok, bad, rolls);
+            }
             int combo = DisplayCombo;
             v.combo.Show(combo);
             // Announce at 50, then at each 100th combo, once per combo change.
@@ -452,17 +496,29 @@ namespace OurTaiko
                 if (voice != null) scene.hitAudio.PlayAudioOneShot(voice, AudioGroup.Voice);
             }
             lastCombo = combo;
+            HudUpdated?.Invoke();
         }
 
         void UpdateBranchLane(double time)
         {
             if (Views.branchLane == null) return;
-            Views.branchLane.Select(Session.DisplayBranchAt(time), time);
+            Views.branchLane.Select(Shown.DisplayBranchAt(time), time);
             Views.branchLane.ShowTime(time);
         }
         public void ShowBranchTime(double time)
         {
             if (Views.branchLane != null) Views.branchLane.ShowTime(time);
+        }
+
+        // Practice: the attempt stopped. Its score, counts, combo and gauge stay up; what was
+        // still animating on the chart clock does not.
+        public void StopAttempt()
+        {
+            ResetSoundAhead();
+            Views.comboAnnounce.Hide();
+            ResetEffects();
+            MissStreak = 0;
+            DonChara?.Reset();
         }
 
         // Practice: everything this lane shows starts over at a new attempt.
@@ -476,6 +532,8 @@ namespace OurTaiko
             lastCombo = DisplayCombo;
             v.comboAnnounce.Hide();
             ResetEffects();
+            MissStreak = 0;
+            DonChara?.Reset();
             v.soulGauge.Initialize(GaugeThreshold);
             if (GaugePoints > 0) v.soulGauge.SetPoints(GaugePoints, -1e6);
             UpdateHud();
@@ -502,7 +560,7 @@ namespace OurTaiko
         {
             if (Views.branchLane == null) return;
             Views.branchLane.Initialize(Session.Chart.Branches.Count > 0);
-            Views.branchLane.SetImmediate(Session.DisplayBranchAt(time));
+            Views.branchLane.SetImmediate(Shown.DisplayBranchAt(time));
         }
 
         // OpenTaiko draws the soul gauge after the lane and before the notes (t進行描画_ゲージ, then

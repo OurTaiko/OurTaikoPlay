@@ -116,16 +116,16 @@ namespace OurTaiko.Multi
         }
 
         // The built-in servers that are sources of the site: the site's sign-in is theirs.
-        static List<FanmadeEndpoint> SiteEndpoints()
+        static List<OnlineEndpoint> SiteEndpoints()
         {
             var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
-            return client == null ? new List<FanmadeEndpoint>() : client.Endpoints.Where(e => e.Config.site.Length > 0).ToList();
+            return client == null ? new List<OnlineEndpoint>() : client.Endpoints.Where(e => e.Config.site.Length > 0).ToList();
         }
 
         // The site's source a server is ("fanmade", "official"), and the server of a source.
         public static string SourceOf(string server)
             => SiteEndpoints().FirstOrDefault(e => e.Id == server)?.Config.SourceId ?? "";
-        public static FanmadeEndpoint EndpointOf(string source)
+        public static OnlineEndpoint EndpointOf(string source)
             => string.IsNullOrEmpty(source) ? null : SiteEndpoints().FirstOrDefault(e => e.Config.SourceId == source);
 
         // Whether the leading player is signed in to the site (rooms need an account).
@@ -146,19 +146,17 @@ namespace OurTaiko.Multi
             if (seat == null) throw new MultiException("SIGN_IN_REQUIRED");
             if (renew)
             {
-                if (seat.Renew == null) throw new MultiException("AUTH_REQUIRED");
-                string renewed;
-                try { renewed = await seat.Renew(cancel); }
+                // One session is good for every source of the site: they share it (GameSession).
+                var session = seat.Session;
+                if (session == null || !session.CanRenew) throw new MultiException("AUTH_REQUIRED");
+                try { return await session.RenewAsync(null, cancel); }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception error) { throw new MultiException("AUTH_REQUIRED", error); }
-                if (string.IsNullOrEmpty(renewed)) throw new MultiException("AUTH_REQUIRED");
-                // One session is good for every source of the site.
-                foreach (var e in site) if (e.Seats[index].IsAuthenticated) e.Seats[index].Token = renewed;
             }
             return seat.Token;
         }
 
-        // The environment override, else what the site says (GET /api/v1/game/multiplay).
+        // The environment override, else what the site says (GET /api/v2/game/multiplay).
         public static async Task<string> ResolveSiteAddressAsync(CancellationToken cancel)
         {
             JoinProtocol = Protocol;
@@ -166,10 +164,10 @@ namespace OurTaiko.Multi
             if (!string.IsNullOrWhiteSpace(fromEnvironment)) return fromEnvironment.Trim().TrimEnd('/');
             var endpoint = SiteEndpoints().FirstOrDefault() ?? throw new MultiException("NOT_AVAILABLE");
             Newtonsoft.Json.Linq.JObject reply;
-            try { reply = Json.Parse(await endpoint.SiteRequestAsync("/api/v1/game/multiplay", cancel)); }
+            try { reply = Json.Parse(await endpoint.SiteRequestAsync("/api/v2/game/multiplay", cancel)); }
             catch (HttpStatusException error) when (error.Status == 404) { throw new MultiException("NOT_AVAILABLE", error); }
             catch (OperationCanceledException) { throw; }
-            catch (FanmadeException error) { throw new MultiException("SERVER_UNREACHABLE", error); }
+            catch (OnlineException error) { throw new MultiException("SERVER_UNREACHABLE", error); }
             string url = reply["url"]?.Type == Newtonsoft.Json.Linq.JTokenType.String ? ((string)reply["url"]).Trim().TrimEnd('/') : "";
             if (url.Length == 0) throw new MultiException("NOT_AVAILABLE");
             // protocol is the oldest version a game may speak, maxProtocol the newest the server
@@ -275,7 +273,17 @@ namespace OurTaiko.Multi
         }
 
         // The stream dropped: the server keeps the player's place for 10 s, so join the room again.
+        // The stream dropped and the room is being joined again: the screens say so meanwhile.
+        public static bool IsReconnecting { get; private set; }
+
         static async Task ReconnectAsync()
+        {
+            IsReconnecting = true;
+            try { await RejoinAsync(); }
+            finally { IsReconnecting = false; }
+        }
+
+        static async Task RejoinAsync()
         {
             string code = Room?.Code;
             CloseLink();

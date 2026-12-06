@@ -43,6 +43,7 @@ namespace OurTaiko
             View = item, Saved = saved,
             PanelSize = item.panel.rectTransform.sizeDelta, GlowSize = item.glow.rectTransform.sizeDelta,
             TitlePosition = item.title.rectTransform.anchoredPosition,
+            OriginPosition = item.originTitle.rectTransform.anchoredPosition,
             CrownPosition = item.crown.rectTransform.anchoredPosition, CrownSize = item.crown.rectTransform.sizeDelta,
             RankPosition = item.scoreRank != null ? ((RectTransform)item.scoreRank.transform).anchoredPosition : Vector2.zero,
             RootOffset = saved ? item.Root.anchoredPosition - item.authoredWheelPosition : Vector2.zero,
@@ -92,23 +93,24 @@ namespace OurTaiko
             board.Slot = null; board.View = null;
         }
 
-        // A folder board shows its category and server; a もどる board only its label.
+        // A folder board shows its category and server; a もどる board only its label; a ランダム
+        // board its label and, open, how many songs it draws from.
         void BindFolder(Board board, FolderSlot slot)
         {
             var item = slot.View;
             restackBoards = true;
             board.FolderSlot = slot; board.Root = item.Root; board.Group = item.group; board.RootOffset = Vector2.zero;
             item.click.Clicked = () => Manager.SelectItem(board.Item);
-            bool back = board.Kind == ItemKind.Back, search = board.Kind == ItemKind.Search;
+            bool back = board.Kind == ItemKind.Back, search = board.Kind == ItemKind.Search, random = board.Kind == ItemKind.Random;
             var folder = board.Folder >= 0 ? Manager.Folders[board.Folder] : null;
-            item.panelClosed.sprite = back ? backBoard : boards[board.Genre];
+            item.panelClosed.sprite = back ? backBoard : random ? randomBoard : boards[board.Genre];
             item.panelClosed.Alpha(1);
             item.panelOpen.enabled = false;
             item.charaLeft.enabled = item.charaRight.enabled = false;
-            item.title.text = back ? SongSelectManager.BackLabel : search ? Manager.SearchFolderTitle : folder.Title;
+            item.title.text = back ? SongSelectManager.BackLabel : random ? (board.Item.Pick != null ? board.Item.Pick.Label : switcher.MultiPick ? Multi.MultiText.Get("pick.chance") : SongSelectManager.RandomLabel) : search ? Manager.SearchFolderTitle : folder.Title;
             item.title.Squeeze(860);
-            item.count.text = back ? "" : search ? Manager.SearchDescription(board.Item) : L10n.Format("Menu", "select.folderSongs", folder.SongCount, folder.ServerName);
-            if (!back)
+            item.count.text = back ? "" : random ? (folder == null ? "" : switcher.MultiPick ? Multi.MultiText.Get("pick.chanceInfo") : L10n.Format("Menu", "select.randomSongs", folder.Songs.Length)) : search ? Manager.SearchDescription(board.Item) : L10n.Format("Menu", "select.folderSongs", folder.SongCount, folder.ServerName);
+            if (!back && !random)
             {
                 item.panelOpen.sprite = folderBoards[board.Genre];
                 int chara = Mathf.Clamp(board.Genre, 0, charaLeft.Length - 1);
@@ -118,6 +120,7 @@ namespace OurTaiko
             item.count.Squeeze(860);
             item.count.enabled = false;
             item.coverMask.gameObject.SetActive(false);
+            ShowPick(item.Root, item.title, board.Item.Pick);
         }
 
         void Bind(Board board, Slot slot)
@@ -133,6 +136,8 @@ namespace OurTaiko
             board.Panel.sprite = boards[board.Genre];
             board.Title.text = board.Info.Title;
             board.Title.Squeeze(860);
+            ShowPick(item.Root, board.Title, board.Item.Pick);
+            item.originTitle.ShowOrigin(board.Info, 760);
             board.Subtitle.text = board.Info.Subtitle;
             board.Subtitle.Squeeze(860, 0.75f);
             board.Plates.Clear();
@@ -164,7 +169,7 @@ namespace OurTaiko
         {
             mark = view.mark; backboard = view.backboard; back = view.back; option = view.option;
             auto = view.auto; frame = view.frame; glow = view.glow; balloon = view.balloon; uraChange = view.uraChange;
-            header = view.header; headerSub = view.headerSub;
+            header = view.header; headerSub = view.headerSub; headerOrigin = view.headerOrigin;
             framePosition = frame.rectTransform.anchoredPosition;
             glowPosition = glow.rectTransform.anchoredPosition;
             balloonPosition = balloon.rectTransform.anchoredPosition;
@@ -190,10 +195,11 @@ namespace OurTaiko
         void DrawOverlays(double now)
         {
             if (Coins == null) return;
-            // coin_overlay: the invite shows while a 2P join would still be allowed (songs played < 2).
+            // coin_overlay: the invite shows while a 2P join would still be allowed (songs played < 2);
+            // a room and 演奏バトル have one player of this game.
             rpgWheel?.Draw((float)(now / 1000));
             battleSelect?.Draw((float)(now / 1000));
-            Coins.ShowInvite(!switcher.BattlePick && switcher.SongsPlayed < 2 && !switcher.IsSeated(Side.P2) && !switcher.PracticeMode, now);
+            Coins.ShowInvite(switcher.SongsPlayed < 2 && !switcher.IsSeated(Side.P2) && !switcher.PracticeMode && !switcher.MultiPick && !switcher.BattlePick, now);
         }
 
         void AddClick(Image image, Difficulty difficulty)

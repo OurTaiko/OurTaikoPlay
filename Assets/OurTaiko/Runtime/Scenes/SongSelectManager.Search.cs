@@ -56,13 +56,14 @@ namespace OurTaiko
             var online = OnlineManager.EnsureInstance();
             var library = LocalSongLibrary.EnsureInstance();
             string scope = SearchScope, server = scope != null && scope != LocalKey ? scope.Substring(ServerKey("").Length) : null;
-            var local = scope == null || scope == LocalKey
+            // Picking for a room, the local songs are not searched either.
+            var local = (scope == null || scope == LocalKey) && !Switcher.MultiPick
                 ? library.Songs.Concat(library.Folders.SelectMany(f => f.AllSongs())).Distinct().Where(query.MatchesLocal).ToList()
                 : new List<SongDefinition>();
             // The offline cache of unreachable servers is searched here, by the metadata it keeps.
             if (scope != LocalKey)
                 local.AddRange(online.OfflineSongs.Where(s => (server == null || s.onlineChart?.Server == server) && query.MatchesCached(s)));
-            var replies = scope == LocalKey ? Array.Empty<FanmadeSearchResult>() : await online.Client.SearchAsync(query, cancel, server);
+            var replies = scope == LocalKey ? Array.Empty<OnlineSearchResult>() : await online.Client.SearchAsync(query, cancel, server);
             cancel.ThrowIfCancellationRequested();
             if (version != searchVersion) return;
             var found = local;

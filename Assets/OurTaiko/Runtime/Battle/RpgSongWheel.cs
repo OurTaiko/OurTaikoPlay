@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,7 +15,8 @@ namespace OurTaiko.Battle
         static readonly string[] CourseKeys = { "easy", "normal", "hard", "oni", "ura" };
         readonly SongSelectManager manager;
         readonly Material[] categoryMaterials = new Material[9];
-        readonly Material[] titleMaterials = new Material[9];
+        // A category title's outline in its genre's colour, one per UI face it has been drawn in.
+        readonly Dictionary<(Material, int), Material> titleMaterials = new Dictionary<(Material, int), Material>();
         static readonly Color32[] TitleColors =
         {
             new(101,0,82,255), new(0,77,104,255), new(156,64,2,255),
@@ -55,8 +57,6 @@ namespace OurTaiko.Battle
             {
                 categoryMaterials[i] = new Material(Resources.Load<Shader>("RpgFolder"));
                 categoryMaterials[i].SetVector("_Target", (Vector4)(Color)CategoryColors[i]);
-                titleMaterials[i] = new Material(SkinUi.OutlineMaterial);
-                titleMaterials[i].SetColor(ShaderUtilities.ID_OutlineColor, TitleColors[i]);
             }
             var translations = Newtonsoft.Json.Linq.JObject.Parse(Resources.Load<TextAsset>("EnsoBattle/guide/labels").text);
             guideText = (string)translations[L10n.Language == "zh-Hans" ? "zh" : L10n.Language] ?? (string)translations["en"];
@@ -80,7 +80,7 @@ namespace OurTaiko.Battle
         public void Dispose()
         {
             foreach (var material in categoryMaterials) Object.Destroy(material);
-            foreach (var material in titleMaterials) Object.Destroy(material);
+            foreach (var material in titleMaterials.Values) Object.Destroy(material);
         }
 
         static int Genre(Item item) => item.Genre >= 0 && item.Genre < CategoryColors.Length ? item.Genre : 0;
@@ -317,7 +317,16 @@ namespace OurTaiko.Battle
             Label(Title(item), x, top + 417 * .5f, 40, 417, vertical: true);
             var label = labels[labelCount - 1];
             label.alignment = TextAlignmentOptions.Top;
-            label.fontSharedMaterial = titleMaterials[Genre(item)];
+            var face = UiFonts.FaceFor(label.text);
+            int genre = Genre(item);
+            if (!titleMaterials.TryGetValue((face.outline, genre), out var material))
+            {
+                material = new Material(face.outline);
+                material.SetColor(ShaderUtilities.ID_OutlineColor, TitleColors[genre]);
+                titleMaterials.Add((face.outline, genre), material);
+            }
+            label.font = face.font;
+            label.fontSharedMaterial = material;
             label.UpdateMeshPadding();
         }
 
@@ -389,7 +398,7 @@ namespace OurTaiko.Battle
             for (int i = 0; i < CourseKeys.Length; i++)
                 longest = Mathf.Max(longest, new System.Globalization.StringInfo(CourseName((Difficulty)i)).LengthInTextElements);
             float size = Mathf.Floor(Mathf.Min(width - 4, (height - 4) / (1 + (longest - 1) * .9f)) + (width > 30 ? 5 : 7));
-            var face = SkinUi.Font.faceInfo;
+            var face = UiFonts.Default.faceInfo;
             float baseline = top + 2 + face.ascentLine * size / face.pointSize * face.scale;
             var characters = System.Globalization.StringInfo.GetTextElementEnumerator(CourseName(difficulty));
             int index = 0;

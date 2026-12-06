@@ -1,15 +1,13 @@
 # Generated 2026-11-04 from DoublePlayScene at c3fe9be, before NoteLane became a prefab (play-lane-prefabs step 2).
 # Regenerated in step 3: each seat's HUD now sits under its own LaneHud, so 1P's six HUD pieces (SoulGauge..BalloonCounter)
 # draw before 2P's six instead of interleaved with them; the two halves do not overlap and every other line is unchanged.
+# Refreshed 2026-11-22: the judge counter has a 良率 row, and the drumroll counter draws over the HUD (Player::draw_overlays).
+# Refreshed 2026-11-22: the backdrop (header, scene, dancers, the dojo's band) is .otanim, whose graphics are made as it plays; its saved pictures are gone.
+# Refreshed 2026-11-25: the nameplate is built at run time (the complete Lumen composition), so its saved graphics are gone.
+# Refreshed 2026-11-25: the combo announce scroll draws over the judge counter panel (moved after it in LaneHud).
+# Refreshed 2026-12-01: the pause menu is a drawer drawn in code (PauseMenuView), so PausePanel holds no saved graphics.
+# Refreshed 2026-12-04: back to before PR #171: the GOGO fire and the hit face are in the lane canvas again (fire under the explosions, face under the notes), normal blending.
 Viewport1920x1080/Backdrop
-Viewport1920x1080/HeaderPattern0
-Viewport1920x1080/HeaderPattern2P0
-Viewport1920x1080/HeaderPattern1
-Viewport1920x1080/HeaderPattern2P1
-Viewport1920x1080/HeaderPattern2
-Viewport1920x1080/HeaderPattern2P2
-Viewport1920x1080/HeaderPattern3
-Viewport1920x1080/HeaderPattern2P3
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
 Viewport1920x1080/SongTitle
@@ -67,17 +65,6 @@ Viewport1920x1080/NoteLane/Combo/Glimmer/Row2/Rise/Gleam0
 Viewport1920x1080/NoteLane/Combo/Glimmer/Row2/Rise/Gleam1
 Viewport1920x1080/NoteLane/Combo/Glimmer/Row2/Rise/Gleam2
 Viewport1920x1080/NoteLane/Judgment
-Viewport1920x1080/NoteLane/Nameplate/Shadow
-Viewport1920x1080/NoteLane/Nameplate/BandUnder
-Viewport1920x1080/NoteLane/Nameplate/Band
-Viewport1920x1080/NoteLane/Nameplate/Outline
-Viewport1920x1080/NoteLane/Nameplate/DanBackground
-Viewport1920x1080/NoteLane/Nameplate/DanRing
-Viewport1920x1080/NoteLane/Nameplate/Dan
-Viewport1920x1080/NoteLane/Nameplate/Badge
-Viewport1920x1080/NoteLane/Nameplate/Title
-Viewport1920x1080/NoteLane/Nameplate/Name
-Viewport1920x1080/NoteLane/DrumrollCounter/Bubble
 Viewport1920x1080/NoteLane/ScoreCounter/Cover
 Viewport1920x1080/NoteLane/Ending/Layer0
 Viewport1920x1080/NoteLane/Ending/Layer1
@@ -128,17 +115,6 @@ Viewport1920x1080/NoteLane2P/Combo/Glimmer/Row2/Rise/Gleam0
 Viewport1920x1080/NoteLane2P/Combo/Glimmer/Row2/Rise/Gleam1
 Viewport1920x1080/NoteLane2P/Combo/Glimmer/Row2/Rise/Gleam2
 Viewport1920x1080/NoteLane2P/Judgment
-Viewport1920x1080/NoteLane2P/Nameplate/Shadow
-Viewport1920x1080/NoteLane2P/Nameplate/BandUnder
-Viewport1920x1080/NoteLane2P/Nameplate/Band
-Viewport1920x1080/NoteLane2P/Nameplate/Outline
-Viewport1920x1080/NoteLane2P/Nameplate/DanBackground
-Viewport1920x1080/NoteLane2P/Nameplate/DanRing
-Viewport1920x1080/NoteLane2P/Nameplate/Dan
-Viewport1920x1080/NoteLane2P/Nameplate/Badge
-Viewport1920x1080/NoteLane2P/Nameplate/Title
-Viewport1920x1080/NoteLane2P/Nameplate/Name
-Viewport1920x1080/NoteLane2P/DrumrollCounter/Bubble
 Viewport1920x1080/NoteLane2P/ScoreCounter/Cover
 Viewport1920x1080/NoteLane2P/Ending/Layer0
 Viewport1920x1080/NoteLane2P/Ending/Layer1
@@ -182,12 +158,9 @@ Viewport1920x1080/SoulGauge/Soul
 Viewport1920x1080/SoulGauge/SoulOverlay
 Viewport1920x1080/GaugeHitEffect/Burst
 Viewport1920x1080/GaugeHitEffect/Note
-Viewport1920x1080/ComboAnnounce/Background
-Viewport1920x1080/ComboAnnounce/Number/Digit0
-Viewport1920x1080/ComboAnnounce/Number/Digit1
-Viewport1920x1080/ComboAnnounce/Number/Digit2
-Viewport1920x1080/ComboAnnounce/Number/Text
 Viewport1920x1080/JudgeCounter
+Viewport1920x1080/JudgeCounter/Rate/Bar
+Viewport1920x1080/JudgeCounter/Rate/Label
 Viewport1920x1080/JudgeCounter/Good/Bar
 Viewport1920x1080/JudgeCounter/Good/Label
 Viewport1920x1080/JudgeCounter/Good/Count/Digit0
@@ -200,6 +173,11 @@ Viewport1920x1080/JudgeCounter/Bad/Count/Digit0
 Viewport1920x1080/JudgeCounter/Roll/Bar
 Viewport1920x1080/JudgeCounter/Roll/Label
 Viewport1920x1080/JudgeCounter/Roll/Count/Digit0
+Viewport1920x1080/ComboAnnounce/Background
+Viewport1920x1080/ComboAnnounce/Number/Digit0
+Viewport1920x1080/ComboAnnounce/Number/Digit1
+Viewport1920x1080/ComboAnnounce/Number/Digit2
+Viewport1920x1080/ComboAnnounce/Number/Text
 Viewport1920x1080/BalloonCounter/Body
 Viewport1920x1080/BalloonCounter/Bubble
 Viewport1920x1080/SoulGauge2P/Border
@@ -218,12 +196,9 @@ Viewport1920x1080/SoulGauge2P/Soul
 Viewport1920x1080/SoulGauge2P/SoulOverlay
 Viewport1920x1080/GaugeHitEffect2P/Burst
 Viewport1920x1080/GaugeHitEffect2P/Note
-Viewport1920x1080/ComboAnnounce2P/Background
-Viewport1920x1080/ComboAnnounce2P/Number/Digit0
-Viewport1920x1080/ComboAnnounce2P/Number/Digit1
-Viewport1920x1080/ComboAnnounce2P/Number/Digit2
-Viewport1920x1080/ComboAnnounce2P/Number/Text
 Viewport1920x1080/JudgeCounter2P
+Viewport1920x1080/JudgeCounter2P/Rate/Bar
+Viewport1920x1080/JudgeCounter2P/Rate/Label
 Viewport1920x1080/JudgeCounter2P/Good/Bar
 Viewport1920x1080/JudgeCounter2P/Good/Label
 Viewport1920x1080/JudgeCounter2P/Good/Count/Digit0
@@ -236,6 +211,11 @@ Viewport1920x1080/JudgeCounter2P/Bad/Count/Digit0
 Viewport1920x1080/JudgeCounter2P/Roll/Bar
 Viewport1920x1080/JudgeCounter2P/Roll/Label
 Viewport1920x1080/JudgeCounter2P/Roll/Count/Digit0
+Viewport1920x1080/ComboAnnounce2P/Background
+Viewport1920x1080/ComboAnnounce2P/Number/Digit0
+Viewport1920x1080/ComboAnnounce2P/Number/Digit1
+Viewport1920x1080/ComboAnnounce2P/Number/Digit2
+Viewport1920x1080/ComboAnnounce2P/Number/Text
 Viewport1920x1080/BalloonCounter2P/Body
 Viewport1920x1080/BalloonCounter2P/Bubble
 Viewport1920x1080/PauseButton
@@ -248,6 +228,8 @@ Viewport1920x1080/ResultPanel/Back
 Viewport1920x1080/ResultPanel/Back/Label
 Viewport1920x1080/FpsPanel
 Viewport1920x1080/FpsPanel/FpsCounter
+Viewport1920x1080/NoteLane/DrumrollCounter/Bubble
+Viewport1920x1080/NoteLane2P/DrumrollCounter/Bubble
 Viewport1920x1080/NoteLane/ScoreCounter/ScoreAddition/Digit0
 Viewport1920x1080/NoteLane/ScoreCounter/ScoreAddition/Digit1
 Viewport1920x1080/NoteLane/ScoreCounter/ScoreAddition/Digit2
@@ -274,25 +256,3 @@ Viewport1920x1080/NoteLane/ScoreCounter/PlayScoreRank/ScoreRank
 Viewport1920x1080/NoteLane2P/ScoreCounter/PlayScoreRank/ScoreRank
 Viewport1920x1080/Kusudama/Ball
 Viewport1920x1080/Kusudama/Renda
-PausePanel
-PausePanel/Back
-PausePanel/Back/Label
-PausePanel/Viewport1920x1080/Board
-PausePanel/Viewport1920x1080/Board/Title
-PausePanel/Viewport1920x1080/Board/ResumeButton
-PausePanel/Viewport1920x1080/Board/ResumeButton/Outline
-PausePanel/Viewport1920x1080/Board/ResumeButton/Selection
-PausePanel/Viewport1920x1080/Board/ResumeButton/Label
-PausePanel/Viewport1920x1080/Board/RestartButton
-PausePanel/Viewport1920x1080/Board/RestartButton/Outline
-PausePanel/Viewport1920x1080/Board/RestartButton/Selection
-PausePanel/Viewport1920x1080/Board/RestartButton/Label
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Outline
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Selection
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Label
-PausePanel/Viewport1920x1080/Board/BackButton
-PausePanel/Viewport1920x1080/Board/BackButton/Outline
-PausePanel/Viewport1920x1080/Board/BackButton/Selection
-PausePanel/Viewport1920x1080/Board/BackButton/Label
-PausePanel/Viewport1920x1080/Board/Hint

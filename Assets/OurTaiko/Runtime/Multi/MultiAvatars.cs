@@ -24,20 +24,19 @@ namespace OurTaiko.Multi
         const int SourceLimit = 2048;
 
         public static event Action Loaded;
-        // Fetches a picture's bytes. Tests may put their own here.
-        public static Func<string, CancellationToken, Task<byte[]>> Fetch { get; set; } = FetchAsync;
+        // Fetches a picture's bytes (DownloadAsync). Tests may put their own here.
+        public static Func<string, CancellationToken, Task<byte[]>> Fetch { get; set; } = DownloadAsync;
 
         static readonly Dictionary<string, (Sprite Disc, Sprite Square)> ready = new Dictionary<string, (Sprite, Sprite)>();
         static readonly List<string> order = new List<string>();
         // Asked for, and either still coming or not to be had.
         static readonly HashSet<string> asked = new HashSet<string>();
-        static HttpClient http;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             ready.Clear(); order.Clear(); asked.Clear();
-            Loaded = null; Fetch = FetchAsync;
+            Loaded = null; Fetch = DownloadAsync;
         }
 
         // The picture at an address as a disc, or null: not here yet, none to be had, or no address.
@@ -66,7 +65,7 @@ namespace OurTaiko.Multi
             {
                 if (!IsAllowed(url)) return;
                 byte[] bytes = await Fetch(url, CancellationToken.None);
-                var source = Decode(bytes);
+                var source = Online.Pictures.Decode(bytes, SourceLimit);
                 if (source == null) return;
                 var pixels = source.GetPixels32();
                 int width = source.width, height = source.height;
@@ -91,10 +90,21 @@ namespace OurTaiko.Multi
             }
         }
 
-        static async Task<byte[]> FetchAsync(string url, CancellationToken cancel)
+        // A picture's bytes. The account center gives full addresses; one on the canonical
+        // distribution root (https://distrib.ourtaiko.org/sso/avatars/...) is read from the same
+        // path on the player's root (the mirror in mainland China), and from the canonical address
+        // when that fails (Online.Distribution). Any other address is read as it is.
+        public static async Task<byte[]> DownloadAsync(string url, CancellationToken cancel)
         {
-            http ??= new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(15) };
-            using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancel);
+            string path = Online.Distribution.PathOf(url);
+            if (path == null) return await ReadAsync(url, cancel);
+            var address = await Online.Distribution.LocateAsync(path, cancel: cancel);
+            return await Online.Distribution.FetchAsync(address, u => ReadAsync(u, cancel), cancel);
+        }
+
+        static async Task<byte[]> ReadAsync(string url, CancellationToken cancel)
+        {
+            using var response = await Online.OurTaikoHttpClient.GetAsync(url, TimeSpan.FromSeconds(15), cancel, HttpCompletionOption.ResponseHeadersRead);
             if (!response.IsSuccessStatusCode) throw new IOException("HTTP " + (int)response.StatusCode);
             if ((response.Content.Headers.ContentLength ?? 0) > ByteLimit) throw new IOException("too large");
             using var stream = await response.Content.ReadAsStreamAsync();
@@ -108,28 +118,6 @@ namespace OurTaiko.Multi
                 output.Write(buffer, 0, read);
             }
             return output.ToArray();
-        }
-
-        // The picture's pixels: WebP by its header, anything else as Unity reads images (PNG, JPEG).
-        static Texture2D Decode(byte[] bytes)
-        {
-            if (bytes == null || bytes.Length < 16) return null;
-            bool webp = bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F' && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
-            if (webp)
-            {
-                WebP.Texture2DExt.GetWebPDimensions(bytes, out int width, out int height);
-                if (width <= 0 || height <= 0 || width > SourceLimit || height > SourceLimit) return null;
-                byte[] pixels = WebP.Texture2DExt.LoadRGBAFromWebP(bytes, ref width, ref height, false, out WebP.Error error);
-                if (error != WebP.Error.Success || pixels == null) return null;
-                var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-                texture.LoadRawTextureData(pixels);
-                texture.Apply(false, false);
-                return texture;
-            }
-            var other = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (other.LoadImage(bytes, false) && other.width <= SourceLimit && other.height <= SourceLimit) return other;
-            UnityEngine.Object.Destroy(other);
-            return null;
         }
 
         // The middle square of a picture, scaled to `size`; `disc` cuts it to a disc with a soft edge.

@@ -42,48 +42,16 @@ MonoBehaviour:
     m_Localized: Back to Song Select
     m_Metadata:
       m_Items: []
-  - m_Id: 133160966
-    m_Localized: "\u2191 / \u2193 \xB7 Enter   Space / Esc \xB7 Resume"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160967
-    m_Localized: Chart Branch
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160968
-    m_Localized: 'Ka: change branch    Don: choose measure'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160969
-    m_Localized: Playback Speed
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160970
-    m_Localized: 'Ka: change speed    Don: start practice'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160971
-    m_Localized: Measure
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160972
-    m_Localized: 'Ka: previous / next measure    Don: set speed'
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160973
-    m_Localized: Normal Branch
+    m_Localized: Normal
     m_Metadata:
       m_Items: []
   - m_Id: 133160974
-    m_Localized: Expert Branch
+    m_Localized: Expert
     m_Metadata:
       m_Items: []
   - m_Id: 133160975
-    m_Localized: Master Branch
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160976
-    m_Localized: Confirm
+    m_Localized: Master
     m_Metadata:
       m_Items: []
   - m_Id: 133160977
@@ -188,6 +156,70 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1290220925345797
     m_Localized: DRAW
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829423161344
+    m_Localized: Play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549952
+    m_Localized: Move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549953
+    m_Localized: Select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549954
+    m_Localized: Adjust
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549955
+    m_Localized: Change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549956
+    m_Localized: OK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549957
+    m_Localized: Undo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549958
+    m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549959
+    m_Localized: Practice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549960
+    m_Localized: Practice Setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549961
+    m_Localized: Measure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549962
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549963
+    m_Localized: Branch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549964
+    m_Localized: Start Practice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549965
+    m_Localized: "From measure {0} \xB7 {1} \xB7 2 s lead-in"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7261829431549966
+    m_Localized: Start
     m_Metadata:
       m_Items: []
   references:

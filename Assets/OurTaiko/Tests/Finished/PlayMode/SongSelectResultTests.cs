@@ -18,13 +18,15 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
             var switcher = SceneSwitcher.Instance;
-            switcher.LastDifficulty = -1;
+            switcher.LastDifficulty[0] = -1;
+            // Earlier tests may have saved a best for this course; this auto play must not add one.
+            int savedBefore = ScoreStore.Shared.Revision;
             switcher.SwitchScene(SceneSwitcher.SongSelectScene);
             yield return WaitForScene(SceneSwitcher.SongSelectScene);
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             Assert.That(select.Manager.Songs.Length, Is.EqualTo(3));
             // The local songs are in the Local folder: open it on the first one.
-            select.Manager.OpenFolderAt(0); select.Manager.Navigate(2);
+            select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
             Assert.That(select.Manager.FocusedSong.name, Is.EqualTo(TestSongs.TestPulse));
             Assert.That(select.Manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
             yield return new WaitForSecondsRealtime(1f);
@@ -91,8 +93,8 @@ namespace OurTaiko.Tests
             select.Manager.Confirm();
             Assert.That(select.Manager.Phase, Is.EqualTo(SongSelectManager.State.Decided));
             yield return WaitForScene(SceneSwitcher.GameScene, 30);
-            Assert.That(switcher.SelectedCourse, Is.EqualTo("Oni"));
-            Assert.That(switcher.AutoPlay && switcher.LastDifficulty == (int)Difficulty.Oni, Is.True);
+            Assert.That(switcher.Request.Seats[0].Course, Is.EqualTo("Oni"));
+            Assert.That(switcher.Request.Seats[0].AutoPlay && switcher.LastDifficulty[0] == (int)Difficulty.Oni, Is.True);
             Assert.That(switcher.ReturnScene, Is.EqualTo(SceneSwitcher.SongSelectScene));
 
             var play = Object.FindAnyObjectByType<PlayScene>();
@@ -105,7 +107,7 @@ namespace OurTaiko.Tests
             var result = Object.FindAnyObjectByType<ResultScene>();
             Assert.That(result.Result.Bad == 0 && result.Result.Ok == 0, Is.True);
             Assert.That(result.Result.GaugeState, Is.EqualTo(GaugeState.Full));
-            Assert.That(ScoreStore.Shared.Get(TestSongs.Load(TestSongs.TestPulse).ScoreKey, Difficulty.Oni), Is.Null, "Auto play is never saved.");
+            Assert.That(ScoreStore.Shared.Revision, Is.EqualTo(savedBefore), "Auto play is never saved.");
             yield return WaitUntil(() => result.Sequence.GaugeShown >= 30);
             Capture("ResultGaugeFilling.png");
             yield return WaitUntil(() => result.Sequence.RowsLanded >= 3);

@@ -24,16 +24,18 @@ entry.settings.info1,the game's settings!,かえられるよ！,游戏的设置�
 entry.credit.onePlayer,1 Player,１人プレイ,单人游玩,Entry credit row label
 entry.credit.twoPlayers,2 Players,２人プレイ,双人游玩,Entry credit row label
 entry.credit.start,Hit the drum to start!,太鼓をたたいてスタート！,敲击太鼓开始！,Entry credit row message
-entry.accountExpired,{0}'s OurTaiko sign-in has expired. Sign in again in the game settings.,{0}のOurTaikoのログインが切れました。ゲーム設定でもう一度ログインしてください。,{0} 的 OurTaiko 登录已过期，请在游戏设置中重新登录。,"Entry top bar; {0} = seat(s), e.g. 1P"
+entry.accountExpired,{0}'s OurTaiko sign-in has expired. Sign in again when you join.,{0}のOurTaikoのログインが切れました。参加するときにもう一度ログインしてください。,{0} 的 OurTaiko 登录已过期，请在加入时重新登录。,"Entry top bar; {0} = seat(s), e.g. 1P"
 entry.seatsAnd,{0} and {1},{0}と{1},{0} 和 {1},"Joins two seats in entry.accountExpired, e.g. 1P and 2P"
+entry.about.star,Like it? Give us a Star!,気に入ったら Star をお願い！,喜欢的话，点个 Star 吧！,"Entry top right, beside the GitHub star count: asks for a star"
 overlay.freePlay,Free Play,フリープレイ,自由游玩,Credit line at the bottom of Entry and results
 overlay.invitePlayer,2 Players,2人プレイ,双人游玩,"2P invite bubble, first line"
 overlay.inviteMessage,Hit the drum to start!,太鼓をたたいてスタート!,敲击太鼓开始！,"2P invite bubble, second line"
-presented.skipHint,Click / Tap: Skip,クリック / タップ：スキップ,点击 / 轻触：跳过,Startup title card hint
-presented.cancelling,Cancelling…,キャンセル中…,正在取消…,Startup title card status after a skip
+presented.contributors,Contributors,コントリビューター,贡献者,Startup credits card heading above the contributor names
 select.local,Local,ローカル,本地谱面,Song select folder of the local songs
 select.searchTitle,Search / Sort,検索・並べ替え,搜索／排序,Song select search board title
 select.searchDescription,Keyword · Difficulty · Stars · FC / AP,Keyword・むずかしさ・★・FC / AP,Keyword · 难度 · 星级 · FC / AP,Song select search board subline
+select.random,Random,ランダム,随机选曲,Song select board in a folder of songs: draws one of them
+select.randomSongs,One of these {0} songs,この {0} 曲から 1 曲,从这 {0} 首里随机一首,Under the open random board; {0} = how many songs it draws from
 select.folderSongs,{0} songs　{1},{0}曲　{1},{0} 首　{1},"Folder board subline; {0} = song count, {1} = server note (may be empty)"
 select.serverOffline,{0}: offline,{0}: オフライン,{0}：离线,Search status for a built-in server that is not connected; {0} = server name
 select.courseUra,Extreme (Ura),おに(裏),里魔王,Course card / song board plate of the Ura Oni chart
@@ -56,6 +58,7 @@ search.keywordTooLong,Keyword is too long (200 bytes).,Keyword が長すぎま�
 search.failed,Search failed: {0},検索失敗: {0},搜索失败：{0},Search dialog error; {0} = reason
 search.results,Results: {0},検索結果: {0},搜索结果：{0},Song select search summary; {0} = count
 search.hint.touchTyping,Close the keyboard to finish typing,キーボードを閉じて入力を終了,收起键盘，结束输入,Search dialog hint on phones while typing
+search.hint.hardwareTyping,A keyboard or controller is connected: no on-screen keyboard · Tap outside Keyword to finish,キーボード／コントローラー接続中は画面キーボードが出ません・キーワードの外をタップで終了,已连接外接键盘或控制器，屏幕键盘不会弹出 · 点按关键词以外的位置结束输入,Search dialog hint while typing with a hardware keyboard connected (iOS)
 search.hint.touchKeyword,Tap Keyword again to type,キーワードをもう一度タップして入力,再次点按关键词，开始输入,"Search dialog hint on phones, keyword row"
 search.hint.touchRows,Tap Keyword to select · Tap arrows to change filters,キーワードをタップして選択・矢印で条件を変更,点按选中关键词 · 点按箭头调整筛选,Search dialog hint on phones
 search.hint.keysTyping,Enter: finish typing,Enter：入力を終了,回车：结束输入,Search dialog hint while typing
@@ -101,6 +104,7 @@ loading.preparing,Preparing the chart…,譜面を準備中…,正在准备谱�
 loading.chartFile,Chart {0},譜面 {0},谱面 {0},Download status of the chart file; {0} = state or progress
 loading.audioFile,Audio {0},音源 {0},音频 {0},Download status of the audio file; {0} = state or progress
 loading.movieFile,Video {0},映像 {0},视频 {0},Download status of the movie file; {0} = state or progress
+loading.stageFile,Backdrop {0},背景 {0},背景 {0},Download status of the play backdrop's files; {0} = progress
 loading.waiting,waiting,待機中,等待中,Download file state
 loading.verifying,verifying,確認中,校验中,Download file state
 loading.cached,cached,キャッシュ済み,已缓存,Download file state
@@ -109,3 +113,28 @@ loading.downloadFailed,Download failed,ダウンロードに失敗しました,�
 loading.audioLoadFailed,Could not load the audio,音源を読み込めませんでした,无法加载音频,Loading curtain error (code AUDIO_LOAD_FAILED)
 loading.audioDecodeFailed,Could not decode the audio,音源をデコードできませんでした,无法解码音频,Loading curtain error (code AUDIO_DECODE_FAILED)
 loading.chartLoadFailed,Could not load the chart,譜面を読み込めませんでした,无法加载谱面,Loading curtain error (code CHART_LOAD_FAILED)
+login.title,{0}: who is playing?,{0}：だれがあそぶ？,{0}：选择游玩账号,"Login panel title; {0} = seat, e.g. 1P"
+login.saved,Accounts on this device,このデバイスのアカウント,本机账号,Login panel: header of the saved accounts
+login.guest,Play as a guest,ゲストであそぶ,游客游玩,Login panel: the row below the saved accounts
+login.inUse,{0} is playing,{0} が使用中,{0} 使用中,Login panel: a saved account the other seat plays as; {0} = that seat
+login.session,This sitting only,今回のみ,仅本次,Login panel: an account signed in to but not saved on the device
+login.other,Sign in to another account,ほかのアカウントでログイン,登录其他账号,Login panel: header of the right half
+login.browser,Sign in with the browser,ブラウザーでログイン,浏览器登录,Login panel choice
+login.browserHint,Authorize in this device's browser,このデバイスのブラウザーで許可します,在本机浏览器中授权,Login panel: under login.browser
+login.qr,Sign in with a QR code,QRコードでログイン,扫码登录,Login panel choice
+login.qrHint,Scan it with your phone,スマートフォンで読み取ります,用手机扫描二维码授权,Login panel: under login.qr
+login.starting,Asking the account center…,アカウントセンターに問い合わせ中…,正在向账号中心发起请求…,Login panel: before the code arrives
+login.waitBrowser,"Check that your browser shows this code, then confirm there.",ブラウザーに同じコードが表示されていることを確認して、許可してください。,请确认浏览器中显示相同的验证码，然后确认授权。,"Login panel: under the code, browser sign-in"
+login.waitQr,"Scan the code, check that the page shows this code, then confirm there.",QRコードを読み取り、同じコードが表示されていることを確認して、許可してください。,扫码后请确认页面显示相同的验证码，然后确认授权。,"Login panel: under the code, QR sign-in"
+login.keepTitle,Keep this account on this device?,このアカウントをこのデバイスに保存しますか？,要把这个账号保存在本机吗？,Login panel: asked after a new account signed in
+login.keep,Save,保存する,保存,Login panel: answer to login.keepTitle
+login.dontKeep,Not this time,今回のみ,仅本次使用,Login panel: answer to login.keepTitle
+login.keepHint,A saved account can be picked next time without signing in again.,保存すると、次回はログインなしでえらべます。,保存后下次可直接选择，无需重新登录。,Login panel: under the two answers
+login.signingIn,Signing in…,ログイン中…,正在登录…,Login panel: while the account signs in to the servers
+login.expired,{0}'s sign-in has expired. Sign in again.,{0} のログインが切れました。もう一度ログインしてください。,{0} 的登录已过期，请重新登录。,Login panel message; {0} = nickname
+login.timedOut,The authorization expired. Try again.,有効期限が切れました。もう一度お試しください。,授权已过期，请重新发起。,Login panel message
+login.denied,The authorization was declined.,ログインが拒否されました。,已拒绝本次授权。,Login panel message
+login.unavailable,Signing in is unavailable right now.,現在ログインできません。,暂时无法登录。,Login panel message
+login.keys,Ka: move      Don: confirm,カッ：えらぶ      ドン：けってい,咔：切换      咚：确认,Login panel footer
+login.reopen,Don: open the browser again,ドン：ブラウザーをもう一度開く,咚：重新打开浏览器,"Login panel button while a browser sign-in waits; names the key that does the same"
+login.cancel,Ka: cancel,カッ：やめる,咔：取消,"Login panel button while a sign-in waits; names the key that does the same"

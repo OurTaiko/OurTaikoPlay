@@ -21,6 +21,9 @@ namespace OurTaiko
     public sealed class LocalFolder
     {
         public string Key, Title, Genre = "", Path;
+        // The play backdrop its box.def asks for (#SCENEPRESET), for the charts in it and in the
+        // folders inside it that ask for none themselves; "" when it names none.
+        public string ScenePreset = "";
         public readonly List<LocalFolder> Folders = new List<LocalFolder>();
         public readonly List<LocalChart> Charts = new List<LocalChart>();
     }
@@ -202,12 +205,13 @@ namespace OurTaiko
         // CBoxDef.t読み込み: "#KEY:value" lines, the last of a key winning. #TITLE<LANG> (#TITLEJA,
         // #TITLEZH...) is the title in that language and #TITLE the default one (CLocalizationData);
         // #GENRE is the folder's genre, with OurTaikoPlayer's #COLLECTION standing in when there is
-        // none. A folder without a title shows its directory name.
+        // none. #SCENEPRESET is ours: the play backdrop for what is in the folder. A folder without
+        // a title shows its directory name.
         static LocalFolder ReadBoxDef(string dir, string language)
         {
             var folder = new LocalFolder { Title = Path.GetFileName(dir) };
             string localized = "#TITLE" + new string((language ?? "en").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
-            string text, title = null, titleLocalized = null, genre = null, collection = null;
+            string text, title = null, titleLocalized = null, genre = null, collection = null, preset = null;
             try { text = ReadText(File.ReadAllBytes(Path.Combine(dir, "box.def"))); }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { return folder; }
             foreach (string raw in text.Replace("\r", "").Split('\n'))
@@ -220,9 +224,11 @@ namespace OurTaiko
                 else if (key == localized) titleLocalized = value;
                 else if (key == "#GENRE") genre = value;
                 else if (key == "#COLLECTION") collection = value;
+                else if (key == "#SCENEPRESET") preset = value;
             }
             if (!string.IsNullOrEmpty(titleLocalized ?? title)) folder.Title = titleLocalized ?? title;
             folder.Genre = genre ?? collection ?? "";
+            folder.ScenePreset = preset ?? "";
             return folder;
         }
 

@@ -95,7 +95,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 154132499
-    m_Localized: '{0}''s OurTaiko sign-in has expired. Sign in again in the game settings.'
+    m_Localized: '{0}''s OurTaiko sign-in has expired. Sign in again when you join.'
     m_Metadata:
       m_Items: []
   - m_Id: 154132500
@@ -112,14 +112,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 154132503
     m_Localized: Hit the drum to start!
-    m_Metadata:
-      m_Items: []
-  - m_Id: 154132504
-    m_Localized: 'Click / Tap: Skip'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 154132505
-    m_Localized: "Cancelling\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 154132506
@@ -456,6 +448,130 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1422558715961345
     m_Localized: unfold as you play!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4325258893975552
+    m_Localized: Backdrop {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803735306240
+    m_Localized: '{0}: who is playing?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694848
+    m_Localized: Accounts on this device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694849
+    m_Localized: Play as a guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694850
+    m_Localized: '{0} is playing'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694851
+    m_Localized: This sitting only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694852
+    m_Localized: Sign in to another account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694853
+    m_Localized: Sign in with the browser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694854
+    m_Localized: Authorize in this device's browser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694855
+    m_Localized: Sign in with a QR code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694856
+    m_Localized: Scan it with your phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694857
+    m_Localized: "Asking the account center\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694858
+    m_Localized: Check that your browser shows this code, then confirm there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694859
+    m_Localized: Scan the code, check that the page shows this code, then confirm there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694860
+    m_Localized: Keep this account on this device?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694861
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694862
+    m_Localized: Not this time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694863
+    m_Localized: A saved account can be picked next time without signing in again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694864
+    m_Localized: "Signing in\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694865
+    m_Localized: '{0}''s sign-in has expired. Sign in again.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694866
+    m_Localized: The authorization expired. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694867
+    m_Localized: The authorization was declined.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694868
+    m_Localized: Signing in is unavailable right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694869
+    m_Localized: 'Ka: move      Don: confirm'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6577441676976128
+    m_Localized: 'Don: open the browser again'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6577441685364736
+    m_Localized: 'Ka: cancel'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7477590213255168
+    m_Localized: Contributors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8013993485524992
+    m_Localized: "A keyboard or controller is connected: no on-screen keyboard \xB7 Tap outside Keyword to finish"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8669968466960384
+    m_Localized: Like it? Give us a Star!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8707966235566080
+    m_Localized: Random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8707966243954688
+    m_Localized: One of these {0} songs
     m_Metadata:
       m_Items: []
   references:

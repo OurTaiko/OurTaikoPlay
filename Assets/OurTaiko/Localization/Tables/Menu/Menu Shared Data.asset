@@ -111,14 +111,6 @@ MonoBehaviour:
     m_Key: overlay.inviteMessage
     m_Metadata:
       m_Items: []
-  - m_Id: 154132504
-    m_Key: presented.skipHint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 154132505
-    m_Key: presented.cancelling
-    m_Metadata:
-      m_Items: []
   - m_Id: 154132506
     m_Key: select.local
     m_Metadata:
@@ -453,6 +445,130 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1422558715961345
     m_Key: entry.story.info1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4325258893975552
+    m_Key: loading.stageFile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803735306240
+    m_Key: login.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694848
+    m_Key: login.saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694849
+    m_Key: login.guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694850
+    m_Key: login.inUse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694851
+    m_Key: login.session
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694852
+    m_Key: login.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694853
+    m_Key: login.browser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694854
+    m_Key: login.browserHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694855
+    m_Key: login.qr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694856
+    m_Key: login.qrHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694857
+    m_Key: login.starting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694858
+    m_Key: login.waitBrowser
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694859
+    m_Key: login.waitQr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694860
+    m_Key: login.keepTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694861
+    m_Key: login.keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694862
+    m_Key: login.dontKeep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694863
+    m_Key: login.keepHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694864
+    m_Key: login.signingIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694865
+    m_Key: login.expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694866
+    m_Key: login.timedOut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694867
+    m_Key: login.denied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694868
+    m_Key: login.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6502803743694869
+    m_Key: login.keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6577441676976128
+    m_Key: login.reopen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6577441685364736
+    m_Key: login.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7477590213255168
+    m_Key: presented.contributors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8013993485524992
+    m_Key: search.hint.hardwareTyping
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8669968466960384
+    m_Key: entry.about.star
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8707966235566080
+    m_Key: select.random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8707966243954688
+    m_Key: select.randomSongs
     m_Metadata:
       m_Items: []
   m_Metadata:

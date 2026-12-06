@@ -15,13 +15,14 @@ namespace OurTaiko
     public sealed partial class SongSelectManager : MonoBehaviour
     {
         public enum State { Browsing, CourseSelect, Decided }
-        public enum ItemKind { Song, Folder, Back, Search }
+        public enum ItemKind { Song, Folder, Back, Search, Random }
         public enum Sound { Don, Ka, UraSwitch, Skip }
         public enum Voice { StartSong, Options, StartSong2P, Options2P, SecondJoined }
         public enum FocusReason { Navigate, FolderOpened, FolderClosed }
 
         // One board on the wheel. Folder is the folders[] index of a folder board, of the folder a
-        // もどる board closes (-1: the root もどる), or of the folder a song was opened from.
+        // もどる board closes (-1: the root もどる), of the folder a song was opened from, or of the
+        // folder a ランダム board draws from.
         public sealed class WheelItem
         {
             public ItemKind Kind;
@@ -30,6 +31,8 @@ namespace OurTaiko
             public int Folder = -1;
             // A song wears its folder's genre (the box.def or category it came from), else its own.
             public int Genre;
+            // In a room's draw: whose pick this board is.
+            public RoomPick Pick;
         }
 
         // Boards a folder open/close took off the wheel and put on it; Added start on Anchor's slot.
@@ -40,9 +43,15 @@ namespace OurTaiko
         }
 
         // CSongDict.tReinsertBackButtons: an open folder starts with もどる, and another comes before
-        // every seventh board after it.
+        // every seventh board after it. A folder's ランダム board follows each of them.
         const int BackEvery = 7;
         public static string BackLabel => L10n.Get("Common", "back");
+        public static string RandomLabel => L10n.Get("Menu", "select.random");
+        // A ランダム board draws one of its folder's songs: a number below the count it is given.
+        // Tests put their own in its place.
+        public Func<int, int> Draw = count => UnityEngine.Random.Range(0, count);
+        // The wheel is on its way to the song a ランダム board drew; its courses open when it is there.
+        public bool IsDrawing { get; private set; }
 
         public static SongSelectManager Instance { get; private set; }
 
@@ -158,6 +167,8 @@ namespace OurTaiko
         public void Load(int hitSounds)
         {
             hitSoundCount = hitSounds;
+            IsDrawing = false;
+            ResetRoom();
             Phase = State.Browsing;
             Array.Clear(cursors, 0, cursors.Length);
             Array.Clear(menus, 0, menus.Length);
@@ -174,12 +185,13 @@ namespace OurTaiko
                 all.Add(folder); holders.Add(parent);
                 foreach (var sub in folder.Folders) AddFolder(sub, index);
             }
-            foreach (var source in Sources(library, online)) AddFolder(source, -1);
+            // A room's song is one every player can download: the Local folder is not offered.
+            foreach (var source in Sources(library, online, !Switcher.MultiPick)) AddFolder(source, -1);
             folders = all.ToArray();
             parents = holders.ToArray();
             items.Clear();
             open.Clear();
-            var selected = Switcher.SelectedSong;
+            var selected = Switcher.Request?.Song;
             int remembered = -1;
             int reopen = Array.FindIndex(folders, f => f.Key == OpenFolderKey);
             if (reopen >= 0) for (int f = reopen; f >= 0; f = parents[f]) open.Insert(0, f);
@@ -193,11 +205,11 @@ namespace OurTaiko
             if (SearchActive) BuildSearchWheel(selected);
         }
 
-        static IEnumerable<SongFolder> Sources(LocalSongLibrary library, Online.OnlineManager online)
+        static IEnumerable<SongFolder> Sources(LocalSongLibrary library, Online.OnlineManager online, bool local)
         {
             // Read first: a pending cache scan rebuilds the online folders too.
             var offline = online.OfflineFolders.ToArray();
-            if (library.Songs.Count > 0 || library.Folders.Count > 0)
+            if (local && (library.Songs.Count > 0 || library.Folders.Count > 0))
                 yield return new SongFolder { Key = LocalKey, Title = LocalTitle, Songs = library.Songs.ToArray(), Folders = library.Folders.ToArray() };
             foreach (var server in online.Folders.Where(f => f.Server != null).GroupBy(f => f.Server))
                 yield return new SongFolder
@@ -236,6 +248,8 @@ namespace OurTaiko
 
         public void HandleInput(double nowMs)
         {
+            if (RoomDraw) TickDraw(nowMs);
+            if (IsDrawing) { if (WheelScrolling?.Invoke() != true) EndDraw(); return; }
             if (Switcher.IsInputBlocked || SearchDialogOpen) return;
             // song_select.cpp: the back key leaves for Entry from any state (an open option panel closes first).
             if (InputManager.GetKeyDown(InputKey.Back)) { Back(); return; }
@@ -279,6 +293,13 @@ namespace OurTaiko
         public void JoinSecond()
         {
             if (!CanJoinSecond) return;
+            // 2P is in once the login panel has seated them.
+            LoginPanel.Ask(1, joined => { if (joined) EnterSecond(); });
+        }
+
+        void EnterSecond()
+        {
+            if (this == null || Switcher.IsSeated(Side.P2) || Switcher.PracticeMode || Switcher.MultiPick || Phase == State.Decided) return;
             Switcher.Seat(Side.P2);
             if (Phase == State.CourseSelect) cursors[1] = NewCursor(1);
             VoiceRequested?.Invoke(Voice.SecondJoined);
@@ -287,7 +308,7 @@ namespace OurTaiko
 
         public bool AcceptsInput()
         {
-            if (Switcher.IsInputBlocked || SearchDialogOpen || Phase == State.Decided) return false;
+            if (Switcher.IsInputBlocked || SearchDialogOpen || Phase == State.Decided || IsDrawing || RoomWaiting) return false;
             // The course panel ignores input while it is still fading in.
             return Phase != State.CourseSelect || CourseReady == null || CourseReady();
         }
@@ -295,10 +316,17 @@ namespace OurTaiko
         public void Back()
         {
             if (SearchDialogOpen) return;
+            // In a room the back key closes what is open on the way, then asks to leave the room.
+            if (Switcher.MultiPick && (RoomWaiting || RoomCourse && !IsOptionPanelOpen || Phase == State.Browsing && open.Count == 0 && !SearchActive))
+            {
+                Multi.MultiDirector.Ensure().AskLeave();
+                return;
+            }
             if (Phase == State.Browsing && SearchActive && open.Count == 0) { ClearSearch(); return; }
             if (IsOptionPanelOpen) CloseOptions();
             else if (Phase == State.CourseSelect && Switcher.Seated.Count == 2 && IsOptionPanelOpenFor(1)) CloseOptions(1);
             else if (Phase == State.Browsing && open.Count > 0) { if (AcceptsInput()) { Play(Sound.Don); CloseFolder(); } }
+            else if (Switcher.MultiPick) Multi.MultiDirector.Ensure().AskLeave();
             else Switcher.SwitchScene(Switcher.SongSelectExit);
         }
 
@@ -347,8 +375,11 @@ namespace OurTaiko
             {
                 var focused = items[Focused];
                 if (focused.Kind == ItemKind.Search) RequestSearch(focused);
+                else if (focused.Kind == ItemKind.Random && Switcher.MultiPick) LeaveToChance();
+                else if (focused.Kind == ItemKind.Random) DrawSong(focused);
                 else if (focused.Kind == ItemKind.Folder) OpenFolderAt(Focused);
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && SearchActive) ClearSearch();
+                else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && Switcher.MultiPick) Multi.MultiDirector.Ensure().AskLeave();
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0) Switcher.SwitchScene(Switcher.SongSelectExit);
                 else if (focused.Kind == ItemKind.Back) CloseFolder();
                 // A room's song is one every player can download: a song of the site's sources.
@@ -358,6 +389,8 @@ namespace OurTaiko
             }
             switch (cursors[seat].Selected)
             {
+                // The drawn song's courses have no wheel to go back to: back is out of the room.
+                case Difficulty.Back when RoomCourse: Multi.MultiDirector.Ensure().AskLeave(); break;
                 case Difficulty.Back: ExitCourseSelect(); break;
                 case Difficulty.Modifier: OpenOptions(seat); break;
                 case Difficulty.Neiro: BattleSkillsRequested?.Invoke(); break;
@@ -365,8 +398,7 @@ namespace OurTaiko
                     if (Switcher.BattlePick && BattleSupportRequested?.Invoke() == true) return;
                     // Each seat decides on its own; the song starts once every seat has.
                     ready[seat] = true;
-                    if (seat == 0) Switcher.LastDifficulty = (int)cursors[0].Selected;
-                    else Switcher.LastDifficulty2P = (int)cursors[1].Selected;
+                    Switcher.LastDifficulty[seat] = (int)cursors[seat].Selected;
                     VoiceRequested?.Invoke(seat == 0 ? Voice.StartSong : Voice.StartSong2P);
                     if (Enumerable.Range(0, Seats).All(s => ready[s])) SetPhase(State.Decided);
                     break;
@@ -381,12 +413,22 @@ namespace OurTaiko
             // Picking for a room: the song and the course go to the room, which plays the song drawn.
             if (Switcher.MultiPick)
             {
-                if (!Multi.MultiDirector.Pick(FocusedSong, info.Course(cursors[0].Selected).Course)) Multi.MultiDirector.Ensure().Toast(Multi.MultiText.Get("pick.notShareable"));
-                Switcher.SwitchScene(Switcher.SongSelectExit);
+                if (!RoomWaiting) DecideForRoom(info);
                 return;
             }
-            string course2P = Switcher.Seated.Count == 2 ? info.Course(cursors[1].Selected).Course : null;
-            Switcher.Play(FocusedSong, info.Course(cursors[0].Selected).Course, AutoPlay, course2P, PlayOptions.Second.auto);
+            if (Switcher.BattlePick)
+            {
+                Switcher.Play(PlayRequest.EnsoBattle(FocusedSong, info.Course(cursors[0].Selected).Course, AutoPlay,
+                    Switcher.BattleSupportLevel, ScenePresetsOf(items[Focused])));
+                return;
+            }
+            // 2P plays 1P's course when it is not seated (PlayRequest).
+            string secondCourse = Switcher.Seated.Count == 2 ? info.Course(cursors[1].Selected).Course : null;
+            Switcher.Play(new PlayRequest(FocusedSong, new[]
+            {
+                new SeatPlay(info.Course(cursors[0].Selected).Course, AutoPlay),
+                new SeatPlay(secondCourse, PlayOptions.Second.auto),
+            }, ScenePresetsOf(items[Focused])));
         }
 
         // Leaving the scene keeps option changes made with the panel still open.
@@ -476,6 +518,34 @@ namespace OurTaiko
             FocusChanged?.Invoke(previous, FocusReason.Navigate);
         }
 
+        // ---------------------------------------------------------------- ランダム
+
+        // A folder that holds songs and no folders (an innermost one) has a ランダム board after
+        // each of its もどる boards once it is open, when there is more than one song to draw from.
+        bool HasRandom(int folder) => folders[folder].Songs.Length > 1 && !parents.Contains(folder);
+
+        // The ランダム board draws one of its folder's songs: the wheel goes to that song's board
+        // and its courses open as if the player had chosen it. Nothing is taken while the wheel is
+        // on its way.
+        void DrawSong(WheelItem board)
+        {
+            var songs = folders[board.Folder].Songs;
+            var drawn = songs[Mathf.Clamp(Draw(songs.Length), 0, songs.Length - 1)];
+            int target = items.FindIndex(item => item.Kind == ItemKind.Song && item.Folder == board.Folder && item.Song == drawn);
+            if (target < 0) return;
+            Play(Sound.Skip);
+            Navigate(target - Focused);
+            IsDrawing = true;
+            // Without a view there is no wheel to wait for.
+            if (WheelScrolling == null) EndDraw();
+        }
+
+        void EndDraw()
+        {
+            IsDrawing = false;
+            if (Phase == State.Browsing && items[Focused].Kind == ItemKind.Song) EnterCourseSelect();
+        }
+
         // ---------------------------------------------------------------- folders
 
         // As in OpenTaiko's song list (CActSelect曲リスト, tOpenBOX/tCloseBOX), an open folder's boards
@@ -492,6 +562,18 @@ namespace OurTaiko
         int AnchorOf(int folder) => items.FindIndex(item => item.Kind == ItemKind.Back && item.Folder == folder);
 
         // The folder a board lists in, -1 at the root.
+        // The backdrops asked for by the folders a board is in, the nearest first: its own folder,
+        // then each one that holds it. Folders that name none are not in it. A search lists songs
+        // out of their folders, so its boards have none.
+        public string[] ScenePresetsOf(WheelItem item)
+        {
+            var asked = new List<string>();
+            if (SearchActive) return asked.ToArray();
+            for (int folder = Holder(item); folder >= 0; folder = parents[folder])
+                if (!string.IsNullOrWhiteSpace(folders[folder].ScenePreset)) asked.Add(folders[folder].ScenePreset.Trim());
+            return asked.ToArray();
+        }
+
         int Holder(WheelItem item) => item.Kind == ItemKind.Folder ? parents[item.Folder] : item.Folder;
 
         bool Inside(int folder, int outer)
@@ -516,11 +598,12 @@ namespace OurTaiko
         void Rebuild()
         {
             var reuse = new Dictionary<(ItemKind kind, int folder, int ordinal, SongDefinition song), WheelItem>();
-            var backs = new Dictionary<int, int>();
+            // もどる and ランダム repeat through a folder: each is told apart by its place among its kind.
+            var repeats = new Dictionary<(ItemKind kind, int folder), int>();
             foreach (var item in items)
             {
                 int ordinal = 0;
-                if (item.Kind == ItemKind.Back) { backs.TryGetValue(item.Folder, out ordinal); backs[item.Folder] = ordinal + 1; }
+                if (item.Kind == ItemKind.Back || item.Kind == ItemKind.Random) { repeats.TryGetValue((item.Kind, item.Folder), out ordinal); repeats[(item.Kind, item.Folder)] = ordinal + 1; }
                 reuse.TryAdd((item.Kind, item.Folder, ordinal, item.Song), item);
             }
             WheelItem Take(ItemKind kind, int folder, int ordinal, SongDefinition song, Func<WheelItem> create) =>
@@ -535,10 +618,15 @@ namespace OurTaiko
                 for (int f = 0; f < folders.Length; f++) if (parents[f] == folder) AddFolder(boards, f);
                 foreach (var song in folders[folder].Songs) boards.Add(Take(ItemKind.Song, folder, 0, song, () => SongItem(song, folder)));
                 if (open[open.Count - 1] != folder) { list.AddRange(boards); return; }
-                int back = 0;
+                bool random = HasRandom(folder);
                 for (int i = 0; i <= boards.Count; i++)
                 {
-                    if (i % BackEvery == 0) list.Add(Take(ItemKind.Back, folder, back++, null, () => NewBack(folder)));
+                    if (i % BackEvery == 0)
+                    {
+                        int ordinal = i / BackEvery;
+                        list.Add(Take(ItemKind.Back, folder, ordinal, null, () => NewBack(folder)));
+                        if (random) list.Add(Take(ItemKind.Random, folder, ordinal, null, () => new WheelItem { Kind = ItemKind.Random, Folder = folder, Genre = folders[folder].Genre }));
+                    }
                     if (i < boards.Count) list.Add(boards[i]);
                 }
             }
@@ -631,7 +719,7 @@ namespace OurTaiko
         DifficultyCursor NewCursor(int seat)
         {
             var courses = items[Focused].Info.Courses().Select(c => c.Difficulty).ToList();
-            int preferred = seat == 0 ? Switcher.LastDifficulty : Switcher.LastDifficulty2P;
+            int preferred = Switcher.LastDifficulty[seat];
             if (SearchActive)
             {
                 var matching = items[Focused].Info.Courses().Where(SearchQuery.Matches).Select(c => c.Difficulty).ToList();

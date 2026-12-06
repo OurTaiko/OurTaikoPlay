@@ -6,22 +6,23 @@ using UnityEngine.InputSystem;
 namespace OurTaiko
 {
     // Where the settings overlay's focus is: the category rail, the page's rows, a row being
-    // adjusted in place, the side sheet, a text row being typed or a key being captured.
-    public enum SettingsZone { Rail, Rows, Adjust, Sheet, Typing, Capture }
+    // adjusted in place, the side sheet or a key being captured.
+    public enum SettingsZone { Rail, Rows, Adjust, Sheet, Capture }
 
     // The settings overlay's navigation, drum first. Ka (or up/down) moves within the focused list
     // and stops at either end (Bumped) instead of wrapping; a fresh press past the first or last row
     // returns to the rail, so the drum alone can leave a page (a held key's repeats only stop there).
     // Don (or Enter) confirms; Back (Esc) steps out one level. On the rail don opens the page; on a row it flips a toggle, starts adjusting a
     // choice or number (ka then changes it, don keeps it, Back restores it), opens the sheet of a
-    // list or key row, runs an action or starts typing. Left/right only change a value: they adjust
+    // list or key row, or runs an action. Left/right only change a value: they adjust
     // a choice, number or slider row and flip a toggle (right on, left off); anywhere else they do
     // nothing. The rail ends with Close.
     public sealed class SettingsNavigator
     {
         public enum Result { None, Moved, Bumped, Entered, Returned, Changed, Action, Close }
 
-        public IReadOnlyList<SettingPage> Pages { get; }
+        public IReadOnlyList<SettingPage> Pages { get; private set; }
+        internal IReadOnlyList<SettingPage> AllPages { get; }
         public GameSettings Settings { get; private set; }
         public SettingsZone Zone { get; private set; } = SettingsZone.Rail;
         // Pages.Count is the rail's Close entry.
@@ -30,9 +31,8 @@ namespace OurTaiko
         // The value shown while a row is adjusted, applied by don.
         public int AdjustValue { get; private set; }
         public int SheetIndex { get; private set; }
-        // The action the overlay should run after Result.Action, and the typed text for a password.
+        // The action the overlay should run after Result.Action.
         public string PendingAction { get; private set; }
-        public string PendingText { get; private set; }
 
         public bool OnClose => PageIndex == Pages.Count;
         public SettingPage Page => OnClose ? null : Pages[PageIndex];
@@ -41,9 +41,13 @@ namespace OurTaiko
         public SettingsNavigator(IReadOnlyList<SettingPage> pages, GameSettings settings)
         {
             Settings = settings?.Clone() ?? new GameSettings();
-            Pages = pages;
-            foreach (var page in Pages) page.Refresh(Settings);
+            AllPages = pages;
+            Pages = VisiblePages();
+            foreach (var page in AllPages) page.Refresh(Settings);
         }
+
+        List<SettingPage> VisiblePages() => AllPages.Where(p =>
+            p.Id == SettingsCatalog.Sidebar || !Settings.general.hiddenSettingsPages.Contains(p.Id)).ToList();
 
         // The sheet's entries: a list row's options, or a key row's binding actions.
         public IReadOnlyList<string> SheetOptions => Row?.Kind == SettingKind.Keys
@@ -142,11 +146,10 @@ namespace OurTaiko
                     SheetIndex = 0;
                     return Result.Entered;
                 case SettingKind.Action:
-                    PendingAction = row.ActionId; PendingText = null;
+                    PendingAction = row.ActionId;
                     return Result.Action;
                 default:
-                    Zone = SettingsZone.Typing;
-                    return Result.Entered;
+                    return Result.None;
             }
         }
 
@@ -200,7 +203,16 @@ namespace OurTaiko
         public void Refresh()
         {
             string id = Row?.Id;
-            foreach (var page in Pages) page.Refresh(Settings);
+            var selected = Page;
+            var visible = VisiblePages();
+            Pages = visible;
+            PageIndex = selected == null ? visible.Count : visible.IndexOf(selected);
+            if (PageIndex < 0)
+            {
+                PageIndex = RowIndex = 0;
+                Zone = SettingsZone.Rail;
+            }
+            foreach (var page in AllPages) page.Refresh(Settings);
             if (Page == null) return;
             int index = id == null ? -1 : Page.Rows.ToList().FindIndex(r => r.Id == id);
             RowIndex = index >= 0 ? index : Math.Min(RowIndex, Math.Max(0, Page.Rows.Count - 1));
@@ -217,26 +229,10 @@ namespace OurTaiko
             return Result.Changed;
         }
 
-        // The typed text of a text row is kept; a password row's goes to its action instead.
-        public Result SubmitText(string text)
-        {
-            if (Zone != SettingsZone.Typing) return Result.None;
-            Zone = SettingsZone.Rows;
-            if (Row.Kind == SettingKind.Password)
-            {
-                PendingAction = Row.ActionId; PendingText = text ?? "";
-                return Result.Action;
-            }
-            var settings = Settings.Clone();
-            Row.SetText(settings, text);
-            Settings = settings;
-            return Result.Changed;
-        }
-
         // Touch: a category tap selects it and leaves the focus on the rail; the focused one opens.
         public Result TapPage(int index)
         {
-            if (Zone == SettingsZone.Typing || Zone == SettingsZone.Capture || index < 0 || index > Pages.Count) return Result.None;
+            if (Zone == SettingsZone.Capture || index < 0 || index > Pages.Count) return Result.None;
             if (Zone == SettingsZone.Rail && index == PageIndex) return Confirm();
             bool moved = index != PageIndex;
             Zone = SettingsZone.Rail;
@@ -248,7 +244,7 @@ namespace OurTaiko
         // Touch: a row tap focuses it; tapping the focused row confirms it.
         public Result TapRow(int index)
         {
-            if (Zone == SettingsZone.Typing || Zone == SettingsZone.Capture || Page == null || index < 0 || index >= Page.Rows.Count) return Result.None;
+            if (Zone == SettingsZone.Capture || Page == null || index < 0 || index >= Page.Rows.Count) return Result.None;
             if (Zone == SettingsZone.Rows && index == RowIndex) return Confirm();
             Zone = SettingsZone.Rows;
             RowIndex = index;
@@ -265,7 +261,7 @@ namespace OurTaiko
         // Touch: a row's own control (a switch, a stepper button, a choice, a slider) changes it at once.
         public Result SetRow(int index, int value)
         {
-            if (Zone == SettingsZone.Typing || Zone == SettingsZone.Capture || Page == null || index < 0 || index >= Page.Rows.Count) return Result.None;
+            if (Zone == SettingsZone.Capture || Page == null || index < 0 || index >= Page.Rows.Count) return Result.None;
             Zone = SettingsZone.Rows;
             RowIndex = index;
             return Change(value);

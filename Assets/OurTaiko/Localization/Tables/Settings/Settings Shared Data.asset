@@ -27,10 +27,6 @@ MonoBehaviour:
     m_Key: value.unbound
     m_Metadata:
       m_Items: []
-  - m_Id: 133160963
-    m_Key: value.notSet
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160964
     m_Key: hint.number
     m_Metadata:
@@ -643,22 +639,6 @@ MonoBehaviour:
     m_Key: accounts.group.servers
     m_Metadata:
       m_Items: []
-  - m_Id: 133161117
-    m_Key: accounts.username
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161118
-    m_Key: accounts.usernameDesc
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161119
-    m_Key: accounts.password
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161120
-    m_Key: accounts.passwordDesc
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161121
     m_Key: accounts.signOut
     m_Metadata:
@@ -735,16 +715,8 @@ MonoBehaviour:
     m_Key: don.run
     m_Metadata:
       m_Items: []
-  - m_Id: 133161140
-    m_Key: don.type
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161141
     m_Key: row.onClose
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161142
-    m_Key: row.typeToSignIn
     m_Metadata:
       m_Items: []
   - m_Id: 133161143
@@ -757,14 +729,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 133161145
     m_Key: modal.captureHint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161146
-    m_Key: modal.passwordHint
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161147
-    m_Key: modal.textHint
     m_Metadata:
       m_Items: []
   - m_Id: 133161148
@@ -827,20 +791,132 @@ MonoBehaviour:
     m_Key: status.busy
     m_Metadata:
       m_Items: []
-  - m_Id: 133161163
-    m_Key: status.enterUsername
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133161164
-    m_Key: status.signedInAs
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161165
     m_Key: status.signedOut
     m_Metadata:
       m_Items: []
   - m_Id: 133161166
     m_Key: status.seatNotSignedIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1659643486003200
+    m_Key: display.chara3D
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1659643498586112
+    m_Key: display.chara3DDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2299837717209090
+    m_Key: sound.alsa.reserved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2299837717209091
+    m_Key: sound.alsa.device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2299837717209092
+    m_Key: sound.alsa.deviceDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2523232266608640
+    m_Key: sound.alsa.offNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2523232270802944
+    m_Key: sound.alsa.missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2523232270802945
+    m_Key: sound.alsa.missingNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2523232274997248
+    m_Key: audio.alsaExclusive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2523232274997249
+    m_Key: audio.alsaShared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2895769534193664
+    m_Key: sidebar.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2895769542582272
+    m_Key: sidebar.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2895769542582273
+    m_Key: sidebar.categories
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3580288037806080
+    m_Key: sound.balance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3580288042000384
+    m_Key: sound.balanceDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438389006336
+    m_Key: play.drumPadLayout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394944
+    m_Key: play.drumPadLayoutDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394945
+    m_Key: play.drumPadLayout.centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6696438397394946
+    m_Key: play.drumPadLayout.sides
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6700625462026240
+    m_Key: play.drumPadSize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6700625466220544
+    m_Key: play.drumPadSizeDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262330212352
+    m_Key: display.group.window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795264
+    m_Key: display.windowMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795265
+    m_Key: display.windowModeDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795266
+    m_Key: display.windowModeDesc.windows
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795267
+    m_Key: display.windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795268
+    m_Key: display.fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795269
+    m_Key: display.exclusiveFullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795270
+    m_Key: display.windowSize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7400262342795271
+    m_Key: display.windowSizeDesc
     m_Metadata:
       m_Items: []
   m_Metadata:

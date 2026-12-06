@@ -1,22 +1,16 @@
 # Original scene at 12f5bd5: runtime score additions at order 1; pause explicitly moved to front.
 # Refreshed 2026-10-24 after 3f7fdad (GogoTint -> GogoEffects), 96cb157 (Nameplate/DanRing) and d6f4e56 (Kusudama).
 # Refreshed 2026-10-29 for BackgroundMovie (practice plays the movie too).
+# Refreshed 2026-11-22: the judge counter has a 良率 row, and the drumroll counter draws over the HUD (Player::draw_overlays).
+# Refreshed 2026-11-22: the backdrop (header, scene, dancers, the dojo's band) is .otanim, whose graphics are made as it plays; its saved pictures are gone.
+# Refreshed 2026-11-25: the nameplate is built at run time (the complete Lumen composition), so its saved graphics are gone.
+# Refreshed 2026-11-25: the combo announce scroll draws over the judge counter panel (moved after it in LaneHud).
+# Refreshed 2026-11-26: the practice judgement panel (PracticeJudgments) in the bottom-left corner, the speed / measure band (PracticeStrip) above it and the progress bar (PracticeProgress) beside that, first under Hud.
+# Refreshed 2026-12-01: the pause menu is a drawer drawn in code (PauseMenuView), so PausePanel holds no saved graphics; the practice menu is its setup rows, so PracticeControls holds none either.
+# Refreshed 2026-12-04: back to before PR #171: the GOGO fire and the hit face are in the lane canvas again (fire under the explosions, face under the notes), normal blending.
 Viewport1920x1080/Backdrop
-Viewport1920x1080/HeaderPattern0
-Viewport1920x1080/HeaderPattern1
-Viewport1920x1080/HeaderPattern2
-Viewport1920x1080/HeaderPattern3
-Viewport1920x1080/FestivalBackground
-Viewport1920x1080/FestivalLights
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
-Viewport1920x1080/Dancers/Slot5/Dancer0_4/Layer0
-Viewport1920x1080/Dancers/Slot4/Dancer0_3/Layer0
-Viewport1920x1080/Dancers/Slot3/Dancer0_2/Layer0
-Viewport1920x1080/Dancers/Slot3/Dancer0_2/Layer1
-Viewport1920x1080/Dancers/Slot2/Dancer0_1/Layer0
-Viewport1920x1080/Dancers/Slot1/Dancer0_0/Layer0
-Viewport1920x1080/Footer
 Viewport1920x1080/SongTitle
 Viewport1920x1080/SongSubtitle
 Viewport1920x1080/NoteLane/LaneBackground
@@ -57,18 +51,30 @@ Viewport1920x1080/NoteLane/Combo/Glimmer/Row2/Rise/Gleam0
 Viewport1920x1080/NoteLane/Combo/Glimmer/Row2/Rise/Gleam1
 Viewport1920x1080/NoteLane/Combo/Glimmer/Row2/Rise/Gleam2
 Viewport1920x1080/NoteLane/Judgment
-Viewport1920x1080/NoteLane/Nameplate/Shadow
-Viewport1920x1080/NoteLane/Nameplate/BandUnder
-Viewport1920x1080/NoteLane/Nameplate/Band
-Viewport1920x1080/NoteLane/Nameplate/Outline
-Viewport1920x1080/NoteLane/Nameplate/DanBackground
-Viewport1920x1080/NoteLane/Nameplate/DanRing
-Viewport1920x1080/NoteLane/Nameplate/Dan
-Viewport1920x1080/NoteLane/Nameplate/Badge
-Viewport1920x1080/NoteLane/Nameplate/Title
-Viewport1920x1080/NoteLane/Nameplate/Name
-Viewport1920x1080/NoteLane/DrumrollCounter/Bubble
 Viewport1920x1080/NoteLane/ScoreCounter/Cover
+Viewport1920x1080/PracticeJudgments
+Viewport1920x1080/PracticeJudgments/Rate/Bar
+Viewport1920x1080/PracticeJudgments/Rate/Label
+Viewport1920x1080/PracticeJudgments/Good/Bar
+Viewport1920x1080/PracticeJudgments/Good/Label
+Viewport1920x1080/PracticeJudgments/Good/Count/Digit0
+Viewport1920x1080/PracticeJudgments/Ok/Bar
+Viewport1920x1080/PracticeJudgments/Ok/Label
+Viewport1920x1080/PracticeJudgments/Ok/Count/Digit0
+Viewport1920x1080/PracticeJudgments/Bad/Bar
+Viewport1920x1080/PracticeJudgments/Bad/Label
+Viewport1920x1080/PracticeJudgments/Bad/Count/Digit0
+Viewport1920x1080/PracticeJudgments/Roll/Bar
+Viewport1920x1080/PracticeJudgments/Roll/Label
+Viewport1920x1080/PracticeJudgments/Roll/Count/Digit0
+Viewport1920x1080/PracticeStrip/TempoLabel
+Viewport1920x1080/PracticeStrip/Tempo
+Viewport1920x1080/PracticeStrip/MeasureLabel
+Viewport1920x1080/PracticeStrip/Measure
+Viewport1920x1080/PracticeProgress
+Viewport1920x1080/PracticeProgress/Furthest
+Viewport1920x1080/PracticeProgress/Now
+Viewport1920x1080/PracticeProgress/GogoMarker
 Viewport1920x1080/SoulGauge/Border
 Viewport1920x1080/SoulGauge/Empty
 Viewport1920x1080/SoulGauge/Fill
@@ -85,12 +91,9 @@ Viewport1920x1080/SoulGauge/Soul
 Viewport1920x1080/SoulGauge/SoulOverlay
 Viewport1920x1080/GaugeHitEffect/Burst
 Viewport1920x1080/GaugeHitEffect/Note
-Viewport1920x1080/ComboAnnounce/Background
-Viewport1920x1080/ComboAnnounce/Number/Digit0
-Viewport1920x1080/ComboAnnounce/Number/Digit1
-Viewport1920x1080/ComboAnnounce/Number/Digit2
-Viewport1920x1080/ComboAnnounce/Number/Text
 Viewport1920x1080/JudgeCounter
+Viewport1920x1080/JudgeCounter/Rate/Bar
+Viewport1920x1080/JudgeCounter/Rate/Label
 Viewport1920x1080/JudgeCounter/Good/Bar
 Viewport1920x1080/JudgeCounter/Good/Label
 Viewport1920x1080/JudgeCounter/Good/Count/Digit0
@@ -103,6 +106,11 @@ Viewport1920x1080/JudgeCounter/Bad/Count/Digit0
 Viewport1920x1080/JudgeCounter/Roll/Bar
 Viewport1920x1080/JudgeCounter/Roll/Label
 Viewport1920x1080/JudgeCounter/Roll/Count/Digit0
+Viewport1920x1080/ComboAnnounce/Background
+Viewport1920x1080/ComboAnnounce/Number/Digit0
+Viewport1920x1080/ComboAnnounce/Number/Digit1
+Viewport1920x1080/ComboAnnounce/Number/Digit2
+Viewport1920x1080/ComboAnnounce/Number/Text
 Viewport1920x1080/BalloonCounter/Body
 Viewport1920x1080/BalloonCounter/Bubble
 Viewport1920x1080/PauseButton
@@ -115,16 +123,7 @@ Viewport1920x1080/ResultPanel/Back
 Viewport1920x1080/ResultPanel/Back/Label
 Viewport1920x1080/FpsPanel
 Viewport1920x1080/FpsPanel/FpsCounter
-Viewport1920x1080/PracticeControls
-Viewport1920x1080/PracticeControls/Heading
-Viewport1920x1080/PracticeControls/Value
-Viewport1920x1080/PracticeControls/Hint
-Viewport1920x1080/PracticeControls/Previous
-Viewport1920x1080/PracticeControls/Previous/Label
-Viewport1920x1080/PracticeControls/Next
-Viewport1920x1080/PracticeControls/Next/Label
-Viewport1920x1080/PracticeControls/Confirm
-Viewport1920x1080/PracticeControls/Confirm/Label
+Viewport1920x1080/NoteLane/DrumrollCounter/Bubble
 Viewport1920x1080/NoteLane/ScoreCounter/ScoreAddition/Digit0
 Viewport1920x1080/NoteLane/ScoreCounter/ScoreAddition/Digit1
 Viewport1920x1080/NoteLane/ScoreCounter/ScoreAddition/Digit2
@@ -139,25 +138,3 @@ Viewport1920x1080/NoteLane/TimingFeedback/Offset
 Viewport1920x1080/NoteLane/ScoreCounter/PlayScoreRank/ScoreRank
 Viewport1920x1080/Kusudama/Ball
 Viewport1920x1080/Kusudama/Renda
-PausePanel
-PausePanel/Back
-PausePanel/Back/Label
-PausePanel/Viewport1920x1080/Board
-PausePanel/Viewport1920x1080/Board/Title
-PausePanel/Viewport1920x1080/Board/ResumeButton
-PausePanel/Viewport1920x1080/Board/ResumeButton/Outline
-PausePanel/Viewport1920x1080/Board/ResumeButton/Selection
-PausePanel/Viewport1920x1080/Board/ResumeButton/Label
-PausePanel/Viewport1920x1080/Board/RestartButton
-PausePanel/Viewport1920x1080/Board/RestartButton/Outline
-PausePanel/Viewport1920x1080/Board/RestartButton/Selection
-PausePanel/Viewport1920x1080/Board/RestartButton/Label
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Outline
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Selection
-PausePanel/Viewport1920x1080/Board/ModeSwitchButton/Label
-PausePanel/Viewport1920x1080/Board/BackButton
-PausePanel/Viewport1920x1080/Board/BackButton/Outline
-PausePanel/Viewport1920x1080/Board/BackButton/Selection
-PausePanel/Viewport1920x1080/Board/BackButton/Label
-PausePanel/Viewport1920x1080/Board/Hint

@@ -36,6 +36,8 @@ namespace OurTaiko
         }
 
         public AudioClip don, ka, previewVoice;
+        [Tooltip("The play scenes' touch drum picture, shown over the overlay while the Drumpad Layout or Size row is focused.")]
+        public Sprite touchDrum;
 
         public SettingsNavigator Navigator { get; private set; }
         public SettingsOverlayView View { get; private set; }
@@ -45,7 +47,7 @@ namespace OurTaiko
 
         AudioSource sfx;
         string status = "";
-        int ignoreFrame = -1, openFrame = -1;
+        int openFrame = -1;
         InputKey? held;
         float heldAt, nextRepeat;
         // A change applied during a gesture, to be written when the gesture ends.
@@ -86,6 +88,7 @@ namespace OurTaiko
             var canvas = new GameObject("Canvas", typeof(RectTransform));
             canvas.transform.SetParent(transform, false);
             View = canvas.AddComponent<SettingsOverlayView>();
+            View.TouchDrum = touchDrum;
             View.Build();
             View.TapPage = i => Run(() => Navigator.TapPage(i));
             View.TapRow = i => Run(() => Navigator.TapRow(i));
@@ -93,9 +96,7 @@ namespace OurTaiko
             View.SetRow = (i, value) => Run(() => Navigator.SetRow(i, value));
             View.DragRow = (i, value) => Run(() => Navigator.SetRow(i, value), continuous: true);
             View.TapSheet = i => Run(() => Navigator.TapSheet(i));
-            View.TapShade = () => { if (Navigator != null && Navigator.Zone is SettingsZone.Sheet or SettingsZone.Capture or SettingsZone.Typing) Run(() => Navigator.Back()); };
-            View.SubmitText = text => { ignoreFrame = Time.frameCount; Run(() => Navigator.SubmitText(text)); };
-            View.CancelText = () => { ignoreFrame = Time.frameCount; if (Navigator?.Zone == SettingsZone.Typing) Run(() => Navigator.Back()); };
+            View.TapShade = () => { if (Navigator != null && Navigator.Zone is SettingsZone.Sheet or SettingsZone.Capture) Run(() => Navigator.Back()); };
         }
 
         // A scene loaded underneath (not through the overlay) takes the overlay with the old scene,
@@ -129,6 +130,9 @@ namespace OurTaiko
 
         void Show()
         {
+#if UNITY_EDITOR_LINUX || (UNITY_STANDALONE_LINUX && !UNITY_EDITOR)
+            LinuxAudioDevices.Forget();
+#endif
             Navigator = new SettingsNavigator(SettingsCatalog.Pages(SoundSettings.Platform), SettingManager.EnsureInstance().Settings);
             openedLanguage = L10n.Language;
             status = "";
@@ -147,7 +151,7 @@ namespace OurTaiko
             string sound = engine == null ? null
                 : !engine.Available ? T("audio.none", engine.Failure)
                 : engine.Silent ? T("audio.silent", engine.Failure)
-                : T("audio.current", engine.Backend);
+                : SettingsCatalog.OutputStatus(engine.Backend, engine.ExclusiveDevice, engine.ExclusiveFailure);
             bool pending = engine != null && engine.HasPendingDeviceChanges;
             if (pending) sound += "   ·   " + T("audio.pending");
             View.Show(Navigator, status, sound, pending);
@@ -160,7 +164,7 @@ namespace OurTaiko
             string Name(int seat) => accounts.Seats[seat].IsSignedIn
                 ? (accounts.Seats[seat].Nickname.Length > 0 ? accounts.Seats[seat].Nickname : accounts.Seats[seat].Username) : null;
             View.ShowSeats(Name(0), Name(1));
-            foreach (var row in Navigator.Pages.SelectMany(p => p.Rows))
+            foreach (var row in Navigator.AllPages.SelectMany(p => p.Rows))
                 if (row.ActionId != null && row.ActionId.StartsWith(SettingsCatalog.SignOut) && row.Id != runningId)
                 {
                     string name = Name(row.ActionId[SettingsCatalog.SignOut.Length] - '0');
@@ -180,7 +184,7 @@ namespace OurTaiko
             var switcher = SceneSwitcher.Instance;
             if (switcher != null && (switcher.IsSwitching || switcher.IsCovered)) return;
             // The key that opened the overlay must not also act in it.
-            if (Time.frameCount <= openFrame || Time.frameCount == ignoreFrame) return;
+            if (Time.frameCount <= openFrame) return;
             if (Navigator.Zone == SettingsZone.Capture)
             {
                 if (Keyboard.current == null) return;
@@ -188,8 +192,6 @@ namespace OurTaiko
                     if (key.wasPressedThisFrame) { Handle(Navigator.CaptureKey(key.keyCode)); break; }
                 return;
             }
-            // The text field takes every key, the drum letters included.
-            if (Navigator.Zone == SettingsZone.Typing) return;
 
             if (Down(InputKey.LeftDon) || Down(InputKey.RightDon) || Down(InputKey.Confirm)) Confirm();
             else if (Down(InputKey.Back)) Back();
@@ -254,7 +256,7 @@ namespace OurTaiko
                     break;
                 case SettingsNavigator.Result.Action:
                     Play(don);
-                    RunAction(Navigator.Row, Navigator.PendingAction, Navigator.PendingText);
+                    RunAction(Navigator.Row, Navigator.PendingAction);
                     break;
                 case SettingsNavigator.Result.Close:
                     Play(don);
@@ -336,29 +338,21 @@ namespace OurTaiko
                 catch (Exception reload) { Log.Warn("Scene", reload.Message); }
                 if (this == null || Navigator != null) return;
                 Show();
-                Navigator.TapPage(Navigator.Pages.ToList().FindIndex(p => p.ShowsAudioOutput));
+                var pages = Navigator.Pages.ToList();
+                int soundPage = pages.FindIndex(p => p.ShowsAudioOutput);
+                Navigator.Move(soundPage >= 0 ? soundPage : pages.FindIndex(p => p.Id == SettingsCatalog.Sidebar));
                 Navigator.Confirm();
                 status = error.Message;
                 Refresh();
             }
         }
 
-        // The username typed above was saved when it was entered, so the manager reads the current
-        // one. text is what a password row was given; it is passed on and not kept.
-        async void RunAction(SettingRow row, string action, string text)
+        async void RunAction(SettingRow row, string action)
         {
             var online = OnlineManager.EnsureInstance();
             if (runningId != null || online.IsBusy) { status = T("status.busy"); Refresh(); return; }
-            bool account = action.StartsWith(SettingsCatalog.SignIn) || action.StartsWith(SettingsCatalog.SignOut);
+            bool account = action.StartsWith(SettingsCatalog.SignOut);
             int seat = account ? action[action.Length - 1] - '0' : 0;
-            var settings = Navigator.Settings;
-            string username = seat == 0 ? settings.accounts.p1Username : settings.accounts.p2Username;
-            if (action.StartsWith(SettingsCatalog.SignIn) && (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(text)))
-            {
-                status = string.IsNullOrEmpty(username) ? T("status.enterUsername", seat + 1) : "";
-                Refresh();
-                return;
-            }
             runningId = row.Id;
             row.Status = T("status.working");
             Refresh();
@@ -371,19 +365,7 @@ namespace OurTaiko
                     await online.LoadSongListAsync(cancel.Token);
                     status = online.SongListSummary;
                 }
-                else if (action.StartsWith(SettingsCatalog.SignIn))
-                {
-                    try
-                    {
-                        await online.SignInAsync(seat, username, text, cancel.Token);
-                        status = T("status.signedInAs", seat + 1, online.Accounts.Seats[seat].Nickname, online.LoginSummary);
-                    }
-                    catch (Exception error) when (!cancel.IsCancellationRequested)
-                    {
-                        status = $"{seat + 1}P: " + OnlineManager.Describe(error);
-                    }
-                }
-                else if (action.StartsWith(SettingsCatalog.SignOut))
+                else if (account)
                 {
                     bool was = online.Accounts.Seats[seat].IsSignedIn;
                     await online.SignOutAsync(seat, cancel.Token);
@@ -412,7 +394,7 @@ namespace OurTaiko
         static string T(string key) => SettingsCatalog.T(key);
         static string T(string key, params object[] args) => SettingsCatalog.T(key, args);
 
-        SettingRow RowById(string id) => Navigator?.Pages.SelectMany(p => p.Rows).FirstOrDefault(r => r.Id == id);
+        SettingRow RowById(string id) => Navigator?.AllPages.SelectMany(p => p.Rows).FirstOrDefault(r => r.Id == id);
 
         // What a volume row plays through its group when it changes; null when there is no clip for it.
         AudioClip PreviewClip(AudioGroup group) => group switch
@@ -426,5 +408,9 @@ namespace OurTaiko
         {
             if (sfx != null && clip != null) sfx.PlayAudioOneShot(clip);
         }
+
+        // The menu's drum sounds for another layer drawn in code over the scenes (LoginPanel),
+        // which has no clips of its own: the don of a choice taken, or the ka of a move.
+        public void PlayMenuSound(bool taken) => Play(taken ? don : ka);
     }
 }

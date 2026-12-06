@@ -7,8 +7,8 @@ namespace OurTaiko
 {
     // How a settings row shows and edits its value. Toggle flips in place; Choice (a few short
     // options) and Number/Slider are adjusted in the row; List opens the side sheet; Keys opens a
-    // sheet of binding actions; Action runs; Text and Password are typed.
-    public enum SettingKind { Toggle, Choice, List, Number, Slider, Keys, Action, Text, Password }
+    // sheet of binding actions; Action runs.
+    public enum SettingKind { Toggle, Choice, List, Number, Slider, Keys, Action }
 
     // One row of the settings overlay. Toggle, Choice, List, Number and Slider rows read and write an
     // integer (a toggle is 0/1, a choice or list is the option's index).
@@ -37,8 +37,6 @@ namespace OurTaiko
         Func<GameSettings, int> get;
         Action<GameSettings, int> set;
         Func<int, string> format;
-        Func<GameSettings, string> getText;
-        Action<GameSettings, string> setText;
 
         SettingRow(string id, SettingKind kind, string label, string description)
         {
@@ -59,16 +57,12 @@ namespace OurTaiko
             SettingKind.Choice or SettingKind.List => value >= 0 && value < Options.Count ? Options[value] : "",
             _ => format != null ? format(value) : value.ToString(),
         };
-        public string GetText(GameSettings settings) => getText?.Invoke(settings) ?? "";
-        public void SetText(GameSettings settings, string text) => setText?.Invoke(settings, text ?? "");
 
         // The value as the row shows it.
         public string Display(GameSettings settings) => Kind switch
         {
             SettingKind.Keys => settings.general.keyboard.Get(Key).Count == 0 ? SettingsCatalog.T("value.unbound") : string.Join("  ", settings.general.keyboard.Get(Key)),
             SettingKind.Action => Status,
-            SettingKind.Text => GetText(settings).Length == 0 ? SettingsCatalog.T("value.notSet") : GetText(settings),
-            SettingKind.Password => "",
             _ => Format(Get(settings)),
         };
 
@@ -105,12 +99,6 @@ namespace OurTaiko
         public static SettingRow Action(string id, string label, string description, string actionLabel)
             => new SettingRow(id, SettingKind.Action, label, description) { ActionId = id, ActionLabel = actionLabel };
 
-        public static SettingRow Text(string id, string label, string description, Func<GameSettings, string> get, Action<GameSettings, string> set)
-            => new SettingRow(id, SettingKind.Text, label, description) { getText = get, setText = set };
-
-        // Typed and handed to the action at once, never kept (a password).
-        public static SettingRow Password(string id, string label, string description)
-            => new SettingRow(id, SettingKind.Password, label, description) { ActionId = id };
 
         public SettingRow OnClose() { AppliesOnClose = true; return this; }
         public SettingRow Previews(AudioGroup group) { Preview = group; return this; }
@@ -176,7 +164,7 @@ namespace OurTaiko
     {
         public const string RefreshSongList = "refresh-song-list", RefreshLogin = "refresh-login";
         // Followed by the seat: sign-in-0 is 1P's.
-        public const string SignIn = "sign-in-", SignOut = "sign-out-";
+        public const string SignOut = "sign-out-";
 
         // The overlay's text: Assets/OurTaiko/Localization/Strings/Settings.csv.
         public const string Table = "Settings";
@@ -185,7 +173,26 @@ namespace OurTaiko
 
         static string Signed(int ms) => (ms > 0 ? "+" : "") + ms + " ms";
 
-        public static IReadOnlyList<SettingPage> Pages(SoundPlatform platform) => new[]
+        internal const string Sidebar = "sidebar";
+
+        public static IReadOnlyList<SettingPage> Pages(SoundPlatform platform)
+        {
+            var categories = Categories(platform);
+            var sidebar = new SettingPage(Sidebar, () => T("sidebar.title"), () => T("sidebar.subtitle"), _ => new[]
+            {
+                new SettingGroup(T("sidebar.categories"), categories.Select(page =>
+                    SettingRow.Toggle("show-" + page.Id, page.Title, page.Subtitle,
+                        s => !s.general.hiddenSettingsPages.Contains(page.Id),
+                        (s, show) =>
+                        {
+                            s.general.hiddenSettingsPages.RemoveAll(id => id == page.Id);
+                            if (!show) s.general.hiddenSettingsPages.Add(page.Id);
+                        })).ToArray()),
+            });
+            return categories.Append(sidebar).ToArray();
+        }
+
+        static SettingPage[] Categories(SoundPlatform platform) => new[]
         {
             new SettingPage("general", () => T("general.title"), () => T("general.subtitle"), _ => new[]
             {
@@ -219,7 +226,13 @@ namespace OurTaiko
                         v => v == 0 ? T("value.off") : v + " ms", 0, PlaySettings.InputDelayMaxMs, stepText: "1 ms")),
                 new SettingGroup(T("play.group.touch"),
                     SettingRow.Toggle("drum-pad", T("play.drumPad"), T("play.drumPadDesc"),
-                        s => s.play.singlePlayerDrumPad, (s, on) => s.play.singlePlayerDrumPad = on)),
+                        s => s.play.singlePlayerDrumPad, (s, on) => s.play.singlePlayerDrumPad = on),
+                    SettingRow.Choice("drum-pad-layout", T("play.drumPadLayout"), T("play.drumPadLayoutDesc"),
+                        DrumPadLayoutNames(), s => (int)s.play.DrumPadLayout, (s, i) => s.play.drumPadLayout = (DrumPadLayout)i),
+                    SettingRow.Number("drum-pad-size", T("play.drumPadSize"), T("play.drumPadSizeDesc"),
+                        PlaySettings.DrumPadSizeDefault, PlaySettings.DrumPadSizeStep,
+                        s => s.play.DrumPadSizePercent, (s, v) => s.play.drumPadSizePercent = v, v => v + "%",
+                        PlaySettings.DrumPadSizeMin, PlaySettings.DrumPadSizeMax, slider: true, stepText: PlaySettings.DrumPadSizeStep + "%")),
                 new SettingGroup(T("play.group.hitFeedback"),
                     SettingRow.Choice("timing-display", T("play.timingDisplay"), T("play.timingDisplayDesc"),
                         TimingDisplayNames(), s => (int)s.play.TimingDisplay, (s, i) => s.play.timingDisplay = (TimingDisplay)i)),
@@ -227,23 +240,8 @@ namespace OurTaiko
                     SettingRow.Toggle("practice-timing-review", T("play.practiceReview"), T("play.practiceReviewDesc"),
                         s => s.play.practiceTimingReview, (s, on) => s.play.practiceTimingReview = on)),
             }),
-            new SettingPage("display", () => T("display.title"), () => T("display.subtitle"), _ => new[]
-            {
-                new SettingGroup(T("display.group.rendering"),
-                    SettingRow.Choice("frame-rate", T("display.frameRate"), T("display.frameRateDesc"),
-                        new[] { "120", "60", T("display.unlimited") },
-                        s => Array.IndexOf(DisplaySettings.FrameRates, s.display.targetFrameRate),
-                        (s, i) => s.display.targetFrameRate = DisplaySettings.FrameRates[i]),
-                    SettingRow.Toggle("vsync", T("display.vsync"), T("display.vsyncDesc"),
-                        s => s.display.vSync, (s, on) => s.display.vSync = on)),
-                new SettingGroup(T("display.group.movie"),
-                    SettingRow.Toggle("movie", T("display.movie"), T("display.movieDesc"),
-                        s => s.display.backgroundMovie, (s, on) => s.display.backgroundMovie = on),
-                    SettingRow.Number("lane-opacity", T("display.laneOpacity"), T("display.laneOpacityDesc"),
-                        DisplaySettings.MovieLaneOpacityDefault, DisplaySettings.MovieLaneOpacityStep,
-                        s => s.display.movieLaneOpacity, (s, v) => s.display.movieLaneOpacity = v, v => v + "%", 0, 100, slider: true, stepText: DisplaySettings.MovieLaneOpacityStep + "%")),
-            }),
-            new SettingPage("sound", () => T("sound.title"), () => T("sound.subtitle"), s => Sound(platform, s.audio.Backend), audioOutput: true),
+            new SettingPage("display", () => T("display.title"), () => T("display.subtitle"), s => Display(platform, s.display)),
+            new SettingPage("sound", () => T("sound.title"), () => T("sound.subtitle"), s => Sound(platform, s.audio.Backend, s.audio.linuxAlsaDevice), audioOutput: true),
             new SettingPage("accounts", () => T("accounts.title"), () => T("accounts.subtitle"), _ => new[]
             {
                 new SettingGroup("1P", Account(0)),
@@ -254,7 +252,69 @@ namespace OurTaiko
             }),
         };
 
+        static IReadOnlyList<SettingGroup> Display(SoundPlatform platform, DisplaySettings display)
+        {
+            var groups = new List<SettingGroup>();
+            groups.Add(new SettingGroup(T("display.group.rendering"), Rendering(platform).ToArray()));
+            if (IsDesktop(platform)) groups.Add(new SettingGroup(T("display.group.window"), Window(platform, display).ToArray()));
+            groups.Add(new SettingGroup(T("display.group.movie"),
+                SettingRow.Toggle("movie", T("display.movie"), T("display.movieDesc"),
+                    s => s.display.backgroundMovie, (s, on) => s.display.backgroundMovie = on),
+                SettingRow.Number("lane-opacity", T("display.laneOpacity"), T("display.laneOpacityDesc"),
+                    DisplaySettings.MovieLaneOpacityDefault, DisplaySettings.MovieLaneOpacityStep,
+                    s => s.display.movieLaneOpacity, (s, v) => s.display.movieLaneOpacity = v, v => v + "%", 0, 100, slider: true, stepText: DisplaySettings.MovieLaneOpacityStep + "%")));
+            return groups;
+        }
+
+        static bool IsDesktop(SoundPlatform platform) => platform != SoundPlatform.Android && platform != SoundPlatform.IOS;
+
+        // The window's mode, and its size while it is a window: the sizes that fit this display.
+        // Exclusive fullscreen is offered on Windows only (DisplayWindow).
+        static IEnumerable<SettingRow> Window(SoundPlatform platform, DisplaySettings display)
+        {
+            bool windows = platform == SoundPlatform.Windows;
+            var modes = windows
+                ? new[] { WindowMode.Windowed, WindowMode.Fullscreen, WindowMode.ExclusiveFullscreen }
+                : new[] { WindowMode.Windowed, WindowMode.Fullscreen };
+            yield return SettingRow.Choice("window-mode", T("display.windowMode"), T(windows ? "display.windowModeDesc.windows" : "display.windowModeDesc"),
+                modes.Select(mode => T(mode switch
+                {
+                    WindowMode.Fullscreen => "display.fullscreen",
+                    WindowMode.ExclusiveFullscreen => "display.exclusiveFullscreen",
+                    _ => "display.windowed",
+                })).ToArray(),
+                s => Array.IndexOf(modes, DisplayWindow.Supported(s.display.WindowMode, windows)),
+                (s, i) => s.display.windowMode = modes[i]);
+            if (display.WindowMode != WindowMode.Windowed) yield break;
+            var sizes = DisplayWindow.Available;
+            yield return SettingRow.Choice("window-size", T("display.windowSize"), T("display.windowSizeDesc"),
+                sizes.Select(size => size.x + " × " + size.y).ToArray(),
+                s => IndexOf(sizes, DisplayWindow.Fit(s.display.WindowSize, sizes)),
+                (s, i) => { s.display.windowWidth = sizes[i].x; s.display.windowHeight = sizes[i].y; }, list: true);
+        }
+
+        static int IndexOf(IReadOnlyList<Vector2Int> sizes, Vector2Int size)
+        {
+            for (int i = 0; i < sizes.Count; i++) if (sizes[i] == size) return i;
+            return 0;
+        }
+
+        static IEnumerable<SettingRow> Rendering(SoundPlatform platform)
+        {
+            yield return SettingRow.Choice("frame-rate", T("display.frameRate"), T("display.frameRateDesc"),
+                new[] { "120", "60", T("display.unlimited") },
+                s => Array.IndexOf(DisplaySettings.FrameRates, s.display.targetFrameRate),
+                (s, i) => s.display.targetFrameRate = DisplaySettings.FrameRates[i]);
+            // Phones ignore vSyncCount; they always wait for the display.
+            if (IsDesktop(platform))
+                yield return SettingRow.Toggle("vsync", T("display.vsync"), T("display.vsyncDesc"),
+                    s => s.display.vSync, (s, on) => s.display.vSync = on);
+            yield return SettingRow.Toggle("chara-3d", T("display.chara3D"), T("display.chara3DDesc"),
+                s => s.display.chara3D, (s, on) => s.display.chara3D = on);
+        }
+
         // TimingDisplays.Names in the selected language, in TimingDisplay order.
+        public static string[] DrumPadLayoutNames() => new[] { T("play.drumPadLayout.centre"), T("play.drumPadLayout.sides") };
         public static string[] TimingDisplayNames() => new[] { T("play.timingDisplay.goodAndOk"), L10n.Get("Common", "judge.ok"), T("value.off") };
 
         // Offset A, Offset B and the judgment windows, which the diagram under them draws. The three
@@ -291,18 +351,12 @@ namespace OurTaiko
 
         static SettingRow[] Seat(int seat) => KeyboardBindings.SettingsOrder.Where(k => k.IsDrum() && k.Seat() == seat).Select(SettingRow.Keys).ToArray();
 
-        // The username is saved; the password signs in as soon as it is entered and is not saved.
+        // A player signs in when they join (LoginPanel); here a seat's account is signed out, which
+        // also takes it off this device.
         static SettingRow[] Account(int seat)
         {
             string player = (seat + 1) + "P";
-            return new[]
-            {
-                SettingRow.Text("username-" + seat, T("accounts.username"), T("accounts.usernameDesc", player),
-                    s => seat == 0 ? s.accounts.p1Username : s.accounts.p2Username,
-                    (s, text) => { if (seat == 0) s.accounts.p1Username = text.Trim(); else s.accounts.p2Username = text.Trim(); }),
-                SettingRow.Password(SignIn + seat, T("accounts.password"), T("accounts.passwordDesc", player)),
-                SettingRow.Action(SignOut + seat, T("accounts.signOut"), T("accounts.signOutDesc", player), T("accounts.signOut")),
-            };
+            return new[] { SettingRow.Action(SignOut + seat, T("accounts.signOut"), T("accounts.signOutDesc", player), T("accounts.signOut")) };
         }
 
         static SettingRow Volume(string id, string label, string description, Func<SoundVolumes, float> get, Action<SoundVolumes, float> set)
@@ -329,7 +383,40 @@ namespace OurTaiko
         static SettingRow DeviceToggle(string id, string label, string description, Func<AudioOptions, bool> get, Action<AudioOptions, bool> set)
             => SettingRow.Toggle(id, label, description, s => get(s.audio), (s, v) => set(s.audio, v)).OnClose();
 
-        public static IReadOnlyList<SettingGroup> Sound(SoundPlatform platform, AudioBackend backend)
+        // The banner's text for an output that is playing.
+        public static string OutputStatus(AudioBackend backend, string exclusiveDevice, string exclusiveFailure)
+            => exclusiveDevice != null ? T("audio.current", T("audio.alsaExclusive", backend, exclusiveDevice))
+                : exclusiveFailure != null ? T("audio.current", T("audio.alsaShared", backend, exclusiveFailure))
+                : T("audio.current", backend);
+
+        // BassSimple's card on Linux. A saved card that is not connected stays selected, and saved.
+        static SettingRow LinuxAlsaDevice(string saved)
+        {
+            var devices = LinuxAudioDevices.Cached(out string failure);
+            bool missing = !string.IsNullOrEmpty(saved) && LinuxAudioDevices.Resolve(devices, saved) == null;
+            int first = missing ? 2 : 1;
+            var labels = new List<string> { T("value.off") };
+            var notes = new List<string> { failure ?? T("sound.alsa.offNote") };
+            if (missing)
+            {
+                labels.Add(T("sound.alsa.missing"));
+                notes.Add(T("sound.alsa.missingNote"));
+            }
+            foreach (var device in devices)
+            {
+                labels.Add(device.Name);
+                notes.Add(T("sound.alsa.reserved", device.Driver));
+            }
+            return SettingRow.Choice("linux-alsa-device", T("sound.alsa.device"), T("sound.alsa.deviceDesc"), labels, s =>
+            {
+                if (string.IsNullOrEmpty(s.audio.linuxAlsaDevice)) return 0;
+                var device = LinuxAudioDevices.Resolve(devices, s.audio.linuxAlsaDevice);
+                for (int i = 0; i < devices.Count; i++) if (devices[i] == device) return i + first;
+                return missing ? 1 : 0;
+            }, (s, i) => s.audio.linuxAlsaDevice = i == 0 ? "" : i < first ? saved : devices[i - first].Id, list: true, notes: notes).OnClose();
+        }
+
+        public static IReadOnlyList<SettingGroup> Sound(SoundPlatform platform, AudioBackend backend, string linuxAlsaDevice = "")
         {
             var backends = platform == SoundPlatform.Windows
                 // The cross-platform BassSimple output comes last.
@@ -348,7 +435,9 @@ namespace OurTaiko
                 Volume("track-volume", T("sound.track"), T("sound.trackDesc"), v => v.track, (v, n) => v.track = n),
                 Volume("drum-volume", T("sound.drum"), T("sound.drumDesc"), v => v.drum, (v, n) => v.drum = n).Previews(AudioGroup.Drum),
                 Volume("effects-volume", T("sound.effects"), T("sound.effectsDesc"), v => v.effects, (v, n) => v.effects = n),
-                Volume("voice-volume", T("sound.voice"), T("sound.voiceDesc"), v => v.voice, (v, n) => v.voice = n).Previews(AudioGroup.Voice));
+                Volume("voice-volume", T("sound.voice"), T("sound.voiceDesc"), v => v.voice, (v, n) => v.voice = n).Previews(AudioGroup.Voice),
+                SettingRow.Toggle("balance-loudness", T("sound.balance"), T("sound.balanceDesc"),
+                    s => s.audio.balanceLoudness, (s, v) => s.audio.balanceLoudness = v));
 
             var output = new List<SettingRow>
             {
@@ -363,6 +452,7 @@ namespace OurTaiko
             if (Array.IndexOf(backends, backend) < 0) backend = AudioBackend.Automatic;
             var selected = backend == AudioBackend.Automatic
                 ? (platform == SoundPlatform.Windows ? AudioBackend.BassWASAPI : AudioBackend.BassSimple) : backend;
+            if (platform == SoundPlatform.Linux) output.Add(LinuxAlsaDevice(linuxAlsaDevice));
             if (selected == AudioBackend.BassSimple)
             {
                 output.Add(Device("device-period", T("sound.devicePeriod"),
@@ -407,6 +497,33 @@ namespace OurTaiko
                     T("sound.clockNote.sent"),
                 });
             return new[] { volumes, new SettingGroup(T("sound.group.output"), output.ToArray()), new SettingGroup(T("sound.group.timing"), clock) };
+        }
+    }
+
+    // The touch drum preview over the settings overlay: the drum as the next play would show it,
+    // there only while the focus is on one of the rows that shape the drum.
+    public readonly struct DrumPadPreview
+    {
+        public static readonly string[] Rows = { "drum-pad-layout", "drum-pad-size" };
+        public readonly DrumPadLayout Layout;
+        public readonly int SizePercent;
+
+        DrumPadPreview(DrumPadLayout layout, int sizePercent) { Layout = layout; SizePercent = sizePercent; }
+
+        public static bool Shows(SettingsNavigator nav)
+            => (nav.Zone == SettingsZone.Rows || nav.Zone == SettingsZone.Adjust) && nav.Row != null && Array.IndexOf(Rows, nav.Row.Id) >= 0;
+
+        // With the value being adjusted (not kept yet) already applied, like JudgeDiagramState.
+        public static DrumPadPreview Previewed(SettingsNavigator nav)
+        {
+            var layout = nav.Settings.play.DrumPadLayout;
+            int size = nav.Settings.play.DrumPadSizePercent;
+            if (nav.Zone == SettingsZone.Adjust && nav.Row != null)
+            {
+                if (nav.Row.Id == "drum-pad-layout") layout = (DrumPadLayout)nav.AdjustValue;
+                else if (nav.Row.Id == "drum-pad-size") size = nav.AdjustValue;
+            }
+            return new DrumPadPreview(layout, size);
         }
     }
 

@@ -21,8 +21,8 @@ namespace OurTaiko
     // picture (DanIntroView.Reveal; YataiDON starts them with the screen; issue #39). No timer (user decision: the simulator does not limit the player's time).
     // Three pages (DanSelectPages): ローカル, Fanmade and Database, the online ones listing only the
     // official courses and ending with the 外伝 entry, where a course's code is typed to challenge
-    // it (GET /api/v1/game/dans/{code}); the course then joins the page.
-    public sealed class DanSelectScene : MonoBehaviour
+    // it (GET /api/v2/game/dans/{code}); the course then joins the page.
+    public sealed class DanSelectScene : MonoBehaviour, ISettledScreen
     {
         // The ribbon: chips every RibbonSpacing px around the centre (Nijiiro dan_ribbon x 960).
         public const float RibbonCenter = 960, RibbonSpacing = 96, ChipTop = 16;
@@ -54,6 +54,8 @@ namespace OurTaiko
         // The doors play once the cover has opened; the screen takes input after them.
         public bool FullIntro { get; private set; }
         public bool IntroDone => intro == null || !intro.IsPlaying && !double.IsNaN(introStartedAt);
+        // The doors have opened and no code is being typed.
+        public bool IsSettled => IntroDone && !HasLeft && !IsEnteringCode;
         // The music and the welcome voice wait for the board to show (issue #39).
         public bool MusicStarted { get; private set; }
         bool introSoundPlayed;
@@ -90,6 +92,9 @@ namespace OurTaiko
             int startPage = switcher.SelectedDan != null ? pages.FindIndex(p => p.Courses.Any(c => Same(c, switcher.SelectedDan))) : -1;
             OpenPage(Math.Max(0, startPage), startPage < 0 ? 0 : pages[startPage].Courses.FindIndex(c => Same(c, switcher.SelectedDan)));
             Bind();
+            // YataiDON DanSelectScreen draws the player's Don at song select's 1P spot.
+            if (view.nameplate != null)
+                Chara.DonStage.Place(view.nameplate, "Don", Chara.DonStage.SongSelect1P, switcher.Lead.Index(), false, Chara.DonAnim.Normal);
             switcher.SceneChanging += OnSceneChanging;
             FullIntro = switcher.FromScene == SceneSwitcher.EntryScene;
             if (intro != null) intro.Show(DanIntroView.Frame(FullIntro, 0));
@@ -139,7 +144,7 @@ namespace OurTaiko
             var standIns = DanCourseLoader.LoadServerTest(Path.Combine(GamePaths.Root, DanCourseLoader.ServerTestFolder), resolver);
             pages.Clear();
             pages.AddRange(DanSelectPages.Build(DanCourseLoader.LoadLocal(library.Roots, resolver), servers, standIns,
-                Online.ServerConfig.BuiltIn[0].Url, Online.ServerConfig.BuiltIn[1].Url));
+                Online.ServerConfig.BuiltIn[0].Url, Online.ServerConfig.BuiltIn[1].Url, DanText.LocalPageTitle, DanText.GaidenTitle));
             foreach (var entry in pages.SelectMany(p => p.Courses).Concat(servers).Distinct())
             {
                 if (entry.Error != null) Log.Warn("Dan", $"Dan course {entry.Path}: {entry.Error}");
@@ -417,7 +422,7 @@ namespace OurTaiko
             codeEntry.Say(L10n.Get("Dan", "code.searching"));
             codeEntry.field.interactable = false;
             lookupCode = code;
-            lookup = endpoint.RequestAsync("/api/v1/game/dans/" + code);
+            lookup = endpoint.RequestAsync("/api/v2/game/dans/" + code);
         }
 
         void PollLookup()
@@ -434,8 +439,8 @@ namespace OurTaiko
                 return;
             }
             DanCourseEntry entry;
-            try { entry = resolver.Resolve(DanCourse.From(Online.Json.Parse(task.Result), pages[Page].Server), pages[Page].Server + "/api/v1/game/dans/" + lookupCode); }
-            catch (Exception error) when (error is FormatException || error is Online.FanmadeException)
+            try { entry = resolver.Resolve(DanCourse.From(Online.Json.Parse(task.Result), pages[Page].Server), pages[Page].Server + "/api/v2/game/dans/" + lookupCode); }
+            catch (Exception error) when (error is FormatException || error is Online.OnlineException)
             {
                 codeEntry.Say(L10n.Format("Dan", "code.failed", error.Message));
                 return;
@@ -541,9 +546,9 @@ namespace OurTaiko
         // the course's own name (a local or unranked course). The plate carries the full name.
         public string ChipLabel(DanCourseEntry entry)
         {
-            if (entry.IsGaiden) return DanSelectPages.GaidenTitle;
+            if (entry.IsGaiden) return DanText.GaidenTitle;
             int rank = entry.Course.DanIndex;
-            return rank >= 0 ? DanResultFlow.RankName(rank) : entry.Course.Title(language);
+            return rank >= 0 ? DanText.RankName(rank) : entry.Course.Title(language);
         }
 
         // The yellow board opens like the song wheel's (animations 13–18); its contents fade in last.

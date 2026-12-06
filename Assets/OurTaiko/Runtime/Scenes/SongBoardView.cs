@@ -24,6 +24,10 @@ namespace OurTaiko
         public ScoreRankView scoreRank;
         public Vector2 rankOpenOffset = new Vector2(0, 69);
         public TextMeshProUGUI title, subtitle;
+        [Tooltip("The original title, small above a translated one.")]
+        public TextMeshProUGUI originTitle;
+        [Tooltip("How far a closed board moves both titles so that the pair sits in its middle.")]
+        public Vector2 originClosedOffset = new Vector2(0, -12);
         public PointerRelay click;
         public PlateView[] plates;
         [Tooltip("Additional height when the focused board opens.")]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
+using OurTaiko.Online;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,7 +19,7 @@ namespace OurTaiko
     // server, which the attempt is uploaded to (not under オート) and which asks OurTaikoProfile.
     // The result does not say what was granted; once Profile answers, 1P's nameplate is read
     // again. Local courses grant nothing.
-    public sealed class DanResultScene : MonoBehaviour
+    public sealed class DanResultScene : MonoBehaviour, ISettledScreen
     {
         public DanResultView view;
         public AudioSource bgm, sfx, voice;
@@ -35,8 +36,13 @@ namespace OurTaiko
         public bool Recorded { get; private set; }
         public bool HasLeft { get; private set; }
         public bool Celebrates { get; private set; }
+        // The player's 3D Don (YataiDON DanResultScreen's chara); for the celebration and the popup it
+        // stands on the drum in the middle, over the art (dan_result_draw.lua chara_pos 927, 923).
+        Chara.DonView donView;
+        bool donCentred;
+        static readonly Vector2 CelebrationDon = new Vector2(927, 923);
         public bool Congratulates { get; private set; }
-        // The upload of a server course's attempt (FanmadeClient queue key), null for none.
+        // The upload of a server course's attempt (OnlineClient queue key), null for none.
         public string DanUpload { get; private set; }
 
         bool awardAnswered;
@@ -54,6 +60,12 @@ namespace OurTaiko
 
         double Now => GameTimeline.FrameTime * 1000;
 
+        // Page 2 has come in, its stamp has landed and been called. A 昇段 is the end of this
+        // screen's show and a hit after it leaves, so a screen that celebrates never settles: what
+        // waits for it comes on the next screen.
+        public bool IsSettled => Flow != null && !HasLeft && !Celebrates && Flow.State == DanResultFlow.Phase.Totals
+            && Flow.PageTime(Now) >= Flow.VoiceAt;
+
         void Awake()
         {
             switcher = SceneSwitcher.EnsureInstance();
@@ -68,6 +80,8 @@ namespace OurTaiko
             try { Save(); }
             catch (Exception error) { Log.Exception("Dan", error, this); }
             Bind();
+            if (view.nameplate != null)
+                donView = Chara.DonStage.Place(view.nameplate, "Don", Chara.DonStage.DanResult, switcher.Lead.Index(), false, Chara.DonAnim.Normal);
             Show(Now);
         }
 
@@ -164,7 +178,18 @@ namespace OurTaiko
             // The plates shown at once land without a sound each (page1_plates_played = song_count).
             if (before == DanResultFlow.Phase.Songs) platesLanded = Result.Run.Count;
             if (before == DanResultFlow.Phase.Songs && Flow.State == DanResultFlow.Phase.Totals) Play(sfx, totalIntro, true);
+            if (before == DanResultFlow.Phase.Totals && Flow.State == DanResultFlow.Phase.Celebrating)
+                PlayRankClip("rankup_start");
+            if (before == DanResultFlow.Phase.Celebrating) PlayRankClip("rankup_end");
             if (Flow.State == DanResultFlow.Phase.Left) Leave();
+        }
+
+        void PlayRankClip(string phase)
+        {
+            int rank = Result.Run.Entry.Course.DanIndex;
+            string label = PlateComposition.RankLabel(rank);
+            if (view.nameplate == null || label == null) return;
+            view.nameplate.PlayLayerClip(NameplateSlot.Icon, label + "/" + phase, foreground: true);
         }
 
         public void Leave()
@@ -327,6 +352,8 @@ namespace OurTaiko
             Congratulates = Celebrates && rank >= 0 && highest >= 0 && rank == highest && previous <= 1;
             view.celebration.gameObject.SetActive(false);
             if (!Celebrates) return;
+            // This screen celebrates the badge itself: the site's reward for it is not shown again.
+            if (rank >= 0) RewardInbox.Shared.Claim(r => r.Kind == Reward.DanKind && r.DanIndex == rank);
             int verdict = Result.Verdict;
             view.shoudanBackground.sprite = verdict == 2 || verdict == 5 ? view.shoudanGold : verdict == 3 || verdict == 6 ? view.shoudanRainbow : view.shoudanWhite;
             var text = verdict > 3 ? view.textGold : view.textWhite;
@@ -666,6 +693,13 @@ namespace OurTaiko
             bool congrats = Flow.State == DanResultFlow.Phase.Congrats || Flow.State == DanResultFlow.Phase.Left && !double.IsNaN(Flow.CongratsAt);
             view.celebration.gameObject.SetActive(celebrating || congrats);
             if (!celebrating && !congrats) return;
+            if (donView != null && !donCentred)
+            {
+                donCentred = true;
+                donView.MoveTo(CelebrationDon.x, CelebrationDon.y);
+                donView.transform.SetAsLastSibling();
+                if (celebrating) donView.Chara?.SetAnim(Chara.DonAnim.FullCombo);
+            }
             var plate = view.nameplate.GetComponent<RectTransform>();
             plate.anchoredPosition = CelebrationPlate;
             view.congratsBackground.gameObject.SetActive(congrats);

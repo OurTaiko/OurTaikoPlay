@@ -2,7 +2,6 @@ key,en,ja,zh-Hans,comment
 value.on,On,オン,开,Toggle row value
 value.off,Off,オフ,关,"Toggle row value; also an option meaning off (Input Delay 0, Timing Offset)"
 value.unbound,Unbound,未設定,未绑定,Key row with no key bound
-value.notSet,Not set,未入力,未设置,Text row (username) left empty
 hint.number,Default {0}  ·  Step {1},初期値 {0}  ·  刻み {1},默认 {0}  ·  步长 {1},"Footer hint of a number/slider row; {0} default value, {1} step"
 hint.keys,Mouse and touch work even when unbound,割り当てがなくてもマウスとタッチで操作できます,未绑定时也可以用鼠标和触摸操作,Footer hint of a key row
 keys.desc,A key moves here from any other action it was bound to.,ほかの操作に割り当て済みのキーは、ここに移ります。,已绑定到其他操作的按键会移到这里。,Description of every key row
@@ -67,19 +66,36 @@ play.inputDelay,Input Delay,入力遅延,输入延迟,Row
 play.inputDelayDesc,"Delay drum hits before judgment, sound and effects, like the arcade.",アーケードのように、太鼓の入力を判定・音・演出の前に遅らせます。,像街机一样，在判定、声音和效果之前延迟击鼓输入。,Input Delay description
 play.drumPad,Drumpad in Single Player,ひとりプレイのタッチ太鼓,单人游玩触屏鼓,Row
 play.drumPadDesc,Show the touch drum in single player mode and let touches and clicks hit it.,ひとりプレイでタッチ太鼓を表示し、タッチやクリックで叩けるようにします。,在单人模式中显示触屏鼓，可以用触摸和点击敲击。,Drumpad row description
+play.drumPadLayout,Drumpad Layout,タッチ太鼓の配置,触屏鼓布局,Row: where the touch drum sits
+play.drumPadLayoutDesc,"Centre: one drum at the bottom centre. Sides: a drum in each bottom corner, easier to reach with both thumbs on a wide screen. Inside a drum is DON, outside is KA.",中央：画面下の中央に太鼓ひとつ。左右：画面下の両すみに太鼓をひとつずつ置き、横長の画面でも両手の親指で叩きやすくします。太鼓の内側がドン、外側がカッです。,中央：屏幕底部中间一面鼓。左右两侧：屏幕底部两角各一面鼓，宽屏上双手拇指更容易够到。鼓面内是咚，鼓面外是咔。,Drumpad Layout description
+play.drumPadLayout.centre,Centre,中央,中央,Drumpad Layout option: one drum at the bottom centre
+play.drumPadLayout.sides,Sides,左右,左右两侧,Drumpad Layout option: a drum in each bottom corner
+play.drumPadSize,Drumpad Size,タッチ太鼓の大きさ,触屏鼓大小,Row: the touch drum's size in percent
+play.drumPadSizeDesc,How large the touch drum is. 100% is the original size; the drum grows and shrinks from its centre.,タッチ太鼓の大きさです。100% が元の大きさで、太鼓の中心から拡大・縮小します。,触屏鼓的大小。100% 是原始大小，以鼓心为中心放大或缩小。,Drumpad Size description
 play.timingDisplay,Timing Offset,タイミング表示,偏差显示,Row: when the early/late ms shows beside the lane
 play.timingDisplayDesc,"Which hits show how many ms early (blue) or late (red) they were, beside the lane. BAD never shows it.",どの判定で、何 ms はやい（青）かおそい（赤）かをレーンの横に表示するかを選びます。不可では表示しません。,选择哪些击打在轨道旁显示早（蓝）或晚（红）了多少毫秒。不可从不显示。,Timing Offset description
 play.timingDisplay.goodAndOk,GOOD + OK,良 + 可,良 + 可,Timing Offset option: shown for GOOD and OK
 play.practiceReview,Practice Timing Review,練習のタイミング確認,练习偏差回顾,Row
 play.practiceReviewDesc,Show note timing offsets and missed-note marks while browsing a paused or finished practice attempt.,一時停止中や終了後の練習を見返すとき、音符ごとのタイミングと見逃しの印を表示します。,回看暂停或结束的练习时，显示每个音符的偏差和漏打标记。,Practice Timing Review description
 display.title,Display,画面,画面,Settings page
-display.subtitle,Frame rate and background movies,フレームレートと背景ムービー,帧率与背景视频,Display page subtitle
+display.subtitle,"Window, frame rate and background movies",ウィンドウ・フレームレート・背景ムービー,窗口、帧率与背景视频,Display page subtitle
+display.group.window,Window,ウィンドウ,窗口,Display group
+display.windowMode,Display Mode,表示モード,显示模式,Row
+display.windowModeDesc,"Show the game in a window, or over the whole display at its own resolution.",ゲームをウィンドウで表示するか、画面全体に画面の解像度で表示します。,在窗口中显示游戏，或以屏幕自身的分辨率铺满整个屏幕。,Display Mode description (macOS and Linux)
+display.windowModeDesc.windows,"Show the game in a window, or over the whole display at its own resolution. Exclusive Fullscreen gives the display to the game alone, which can lower latency; switching to other windows is slower.",ゲームをウィンドウで表示するか、画面全体に画面の解像度で表示します。排他的フルスクリーンは画面をゲームだけで使い、遅延が減ることがありますが、ほかのウィンドウへの切り替えは遅くなります。,在窗口中显示游戏，或以屏幕自身的分辨率铺满整个屏幕。独占全屏让游戏单独占用屏幕，可能降低延迟，但切换到其他窗口会变慢。,Display Mode description (Windows)
+display.windowed,Windowed,ウィンドウ,窗口,Display Mode option
+display.fullscreen,Fullscreen,フルスクリーン,全屏,Display Mode option
+display.exclusiveFullscreen,Exclusive Fullscreen,排他的フルスクリーン,独占全屏,Display Mode option (Windows only)
+display.windowSize,Window Size,ウィンドウサイズ,窗口大小,Row
+display.windowSizeDesc,The size of the game's window. Only sizes that fit this display are listed; dragging the window's edge also resizes it.,ゲームのウィンドウの大きさです。この画面に収まる大きさだけを表示します。ウィンドウの端をドラッグしても変えられます。,游戏窗口的大小。只列出能放进这块屏幕的尺寸；拖动窗口边缘也可以调整。,Window Size description
 display.group.rendering,Rendering,描画,渲染,Display group
 display.frameRate,Frame Rate,フレームレート,帧率,Row
 display.frameRateDesc,The highest frame rate the game renders at.,ゲームを描画する最大のフレームレートです。,游戏渲染的最高帧率。,Frame Rate description
 display.unlimited,Unlimited,無制限,无限制,Frame Rate option
 display.vsync,VSync,垂直同期,垂直同步,Row
 display.vsyncDesc,"Wait for the display refresh before each frame. While on, the refresh rate replaces Frame Rate.",毎フレーム、画面の更新を待ちます。オンの間はフレームレートの代わりにリフレッシュレートになります。,每帧等待显示器刷新。开启时以刷新率代替帧率设置。,VSync description
+display.chara3D,3D Don,3Dどんちゃん,3D 咚酱,Row
+display.chara3DDesc,"Show the 3D Don beside the lane, in song select, Entry and the results. Dress it up on net.ourtaiko.org.",レーンの横・選曲・エントリー・リザルトに3Dのどんちゃんを表示します。きせかえは net.ourtaiko.org で。,在轨道旁、选曲、入场和结算画面显示 3D 咚酱。换装请到 net.ourtaiko.org。,3D Don description
 display.group.movie,Background Movie,背景ムービー,背景视频,Display group
 display.movie,Background Movie,背景ムービー,背景视频,Row
 display.movieDesc,"Play the chart's movie behind the lanes, and download it with online charts.",譜面のムービーをレーンの後ろに再生し、オンライン譜面ではムービーもダウンロードします。,在轨道后方播放谱面的视频，下载在线谱面时也一并下载。,Background Movie description
@@ -103,6 +119,8 @@ sound.effects,Effects,効果音,音效,Volume row
 sound.effectsDesc,"Menu feedback, balloon pops and result effects.",メニューの操作音、風船の破裂、成績発表の効果音。,菜单操作音、气球破裂和成绩画面的音效。,Volume row description
 sound.voice,Voice,ボイス,语音,Volume row
 sound.voiceDesc,"Entry, song selection, combo and result voices.",エントリー・曲えらび・コンボ・成績発表のボイス。,开始画面、选曲、连击和成绩画面的语音。,Volume row description
+sound.balance,Even Out Song Volume,曲の音量をそろえる,统一歌曲音量,Toggle row
+sound.balanceDesc,"Plays every song at a similar loudness. Off: each song plays as loud as its file allows.",どの曲も同じくらいの大きさで再生します。オフ：曲ごとにファイルの最大音量で再生します。,让每首歌以相近的响度播放。关闭时，每首歌按文件允许的最大音量播放。,Toggle row description
 sound.backend,Output Backend,出力方式,输出后端,Row; options keep the backend names except Automatic
 sound.backendDesc,How the game talks to the audio device. ASIO requires a driver.,オーディオデバイスへの出力方法です。ASIO にはドライバが必要です。,游戏与音频设备通信的方式。ASIO 需要驱动。,Output Backend description
 sound.automatic,Automatic,自動,自动,Option of Output Backend and Song Clock
@@ -111,6 +129,12 @@ sound.backendNote.autoOther,BassSimple on this device,このデバイスでは B
 sound.backendNote.wasapi,"Windows audio, shared or exclusive",Windows のオーディオ（共有／排他）,Windows 音频，共享或独占,Note under BassWASAPI
 sound.backendNote.asio,Requires an installed ASIO driver,ASIO ドライバのインストールが必要,需要已安装的 ASIO 驱动,Note under BassASIO
 sound.backendNote.simple,Cross-platform output,クロスプラットフォームの出力,跨平台输出,Note under BassSimple
+sound.alsa.offNote,Plays through the shared system output,システムの共有出力で再生します,通过系统共享输出播放,ALSA Exclusive Output option: off
+sound.alsa.missing,Saved card (not connected),保存したカード（未接続）,已保存的声卡（未连接）,ALSA Exclusive Output option: the saved card is absent
+sound.alsa.missingNote,Uses the shared output until this card is connected again,このカードを再接続するまで共有出力を使います,重新连接此声卡前使用共享输出,Note under the absent saved card
+sound.alsa.reserved,{0} · Card output and inputs reserved,{0} · カードの出力と入力を予約,{0} · 预留声卡输出及输入,{0} driver name
+sound.alsa.device,ALSA Exclusive Output,ALSA 排他出力,ALSA 独占输出,BassSimple row (Linux only)
+sound.alsa.deviceDesc,Reserves the entire card: other apps cannot use its output or microphone. Requires a ReserveDevice1 manager. USB port changes require reselection.,カード全体を予約します。他のアプリはその出力やマイクを使えません。ReserveDevice1 マネージャーが必要です。USB ポートを変えた場合は選び直してください。,预留整个声卡：其他应用无法使用其输出或麦克风。需要 ReserveDevice1 管理器。更换 USB 接口后需重新选择。,ALSA whole-card warning
 sound.devicePeriod,Output Period,出力周期,输出周期,Row
 sound.devicePeriodDesc.windows,Shorter periods reduce delay but may crackle. Windows controls the actual period.,短いほど遅延が減りますが、音が割れることがあります。実際の周期は Windows が決めます。,周期越短延迟越低，但可能出现爆音。实际周期由 Windows 决定。,Output Period description (Windows)
 sound.devicePeriodDesc.other,Shorter periods reduce delay but may crackle. The device may choose a different period.,短いほど遅延が減りますが、音が割れることがあります。デバイスが別の周期を選ぶことがあります。,周期越短延迟越低，但可能出现爆音。设备可能选择不同的周期。,Output Period description (other platforms)
@@ -154,14 +178,10 @@ sound.clockNote.autoSent,Sent on {0},{0} では送出した音,{0} 上为送出,
 sound.clockNote.heard,The music coming out of the speakers now. Autoplay drums start early to match.,いまスピーカーから出ている音楽。オートの太鼓音はそれに合わせて早めに鳴ります。,此刻从扬声器发出的音乐。自动演奏的鼓声会提前播放以对齐。,Note under Heard
 sound.clockNote.sent,The music handed to the device now. The picture runs ahead by the output latency.,いまデバイスに渡している音楽。表示は出力遅延の分だけ先に進みます。,此刻交给设备的音乐。画面会领先一个输出延迟。,Note under Sent
 accounts.title,Accounts,アカウント,账号,Settings page
-accounts.subtitle,OurTaiko accounts for 1P and 2P,1P と 2P の OurTaiko アカウント,1P 与 2P 的 OurTaiko 账号,Accounts page subtitle
+accounts.subtitle,Players sign in when they join; sign a seat out here,ログインは参加するときに行います。ここではログアウトできます,加入时登录；这里可以退出登录,Accounts page subtitle
 accounts.group.servers,Servers,サーバー,服务器,Accounts group
-accounts.username,Username,ユーザー名,用户名,Row; also the text field's placeholder
-accounts.usernameDesc,{0}'s OurTaiko account (sso.ourtaiko.org). Enter the password below to sign in.,{0} の OurTaiko アカウント（sso.ourtaiko.org）。下でパスワードを入力するとログインします。,{0} 的 OurTaiko 账号（sso.ourtaiko.org）。在下方输入密码即可登录。,Username description; {0} seat (1P/2P)
-accounts.password,Password,パスワード,密码,Row; also the text field's placeholder
-accounts.passwordDesc,Signs in as soon as it is entered. The password is not saved; the sign-in lasts while {0} plays at least once every 30 days.,入力するとすぐにログインします。パスワードは保存しません。{0} が 30 日に 1 回以上プレイしていればログインは続きます。,输入后立即登录。密码不会保存；只要 {0} 每 30 天至少游玩一次，登录就会保持。,Password description; {0} seat (1P/2P)
 accounts.signOut,Sign Out,ログアウト,退出登录,Row and its button
-accounts.signOutDesc,Sign {0} out of its OurTaiko account on this device.,このデバイスで {0} の OurTaiko アカウントからログアウトします。,在本设备上退出 {0} 的 OurTaiko 账号。,Sign Out description; {0} seat (1P/2P)
+accounts.signOutDesc,Sign {0} out and take its account off this device.,{0} をログアウトし、アカウントをこのデバイスから削除します。,退出 {0} 的登录，并把该账号从本机移除。,Sign Out row description; {0} = seat
 accounts.refreshSongList,Refresh Song List,曲リストを更新,刷新歌曲列表,Row
 accounts.refreshSongListDesc,Load the built-in servers' song lists again.,内蔵サーバーの曲リストを読み込み直します。,重新加载内置服务器的歌曲列表。,Refresh Song List description
 accounts.refreshLogin,Refresh Login,ログインを更新,刷新登录,Row
@@ -179,14 +199,10 @@ don.choose,Choose,えらぶ,选择,Footer Don hint in a sheet / list row
 don.flip,Flip,切りかえ,切换,Footer Don hint on a toggle
 don.adjust,Adjust,調整,调整,Footer Don hint on a choice/number row
 don.run,Run,実行,执行,Footer Don hint on an action row
-don.type,Type,入力,输入,Footer Don hint on a text row
 row.onClose,On close,閉じると反映,关闭时生效,Badge on device rows applied when the overlay closes
-row.typeToSignIn,Type to sign in,入力してログイン,输入以登录,Value shown on a password row
 sheet.appliesOnClose,Applies when you close Settings.,設定を閉じると反映されます。,关闭设置时生效。,Appended to a device row's description in the sheet
 modal.pressKey,Press a key for {0},{0} のキーを押してください,请按下 {0} 的按键,Key capture card title; {0} action name
 modal.captureHint,"Any key is added, including Enter and Escape. Tap outside this card to cancel.",Enter や Escape も含め、押したキーが追加されます。取り消すにはカードの外をタップします。,任何按键都会被添加，包括 Enter 和 Escape。点击卡片外部可取消。,Key capture card text
-modal.passwordHint,Enter signs in. The password is not saved.  Esc: cancel,Enter でログイン。パスワードは保存しません。  Esc：取り消し,按 Enter 登录。密码不会保存。  Esc：取消,Password card text
-modal.textHint,Enter: save   Esc: cancel,Enter：保存   Esc：取り消し,Enter：保存   Esc：取消,Text card text
 diagram.note,NOTE,音符,音符,Judgment window diagram: label over the note line
 diagram.early,EARLY  {0},はやい  {0},早  {0},"Diagram axis, left end; {0} ms"
 diagram.late,{0}  LATE,{0}  おそい,{0}  晚,"Diagram axis, right end; {0} ms"
@@ -196,13 +212,16 @@ diagram.standard,Standard windows of Oni and Ura. Easy and Normal are wider: 42 
 audio.none,No audio output: {0},音声出力なし：{0},无音频输出：{0},Sound page banner; {0} reason
 audio.silent,No output device (silent): {0},出力デバイスなし（無音）：{0},无输出设备（静音）：{0},Sound page banner; {0} reason
 audio.current,Current output: {0},現在の出力：{0},当前输出：{0},Sound page banner; {0} backend name
+audio.alsaExclusive,{0} · ALSA Exclusive · {1},{0} · ALSA 排他 · {1},{0} · ALSA 独占 · {1},Sound page banner; {0} backend name; {1} sound card
+audio.alsaShared,{0} · Not exclusive: {1},{0} · 排他なし：{1},{0} · 未能独占：{1},Sound page banner; {0} backend name; {1} reason
 audio.pending,Output changes apply when you close Settings,出力の変更は設定を閉じると反映されます,输出更改将在关闭设置时生效,Sound page banner suffix
 status.signedIn,Signed in: {0},ログイン中：{0},已登录：{0},Sign Out row status; {0} nickname
 status.notSignedIn,Not signed in,未ログイン,未登录,Sign Out row status and header seat chip
 status.working,Working…,処理中…,处理中…,Action row status while running
 status.done,Done,完了,完成,Action row status when finished
 status.busy,Still busy with the previous request.,前の処理がまだ終わっていません。,上一个请求仍在进行中。,Footer message
-status.enterUsername,Enter {0}P's username first.,先に {0}P のユーザー名を入力してください。,请先输入 {0}P 的用户名。,Footer message; {0} seat number
-status.signedInAs,{0}P signed in as {1}.   ·   {2},{0}P が {1} でログインしました。   ·   {2},{0}P 已以 {1} 登录。   ·   {2},"Footer message; {0} seat number, {1} nickname, {2} login summary"
 status.signedOut,{0}P signed out.,{0}P がログアウトしました。,{0}P 已退出登录。,Footer message; {0} seat number
 status.seatNotSignedIn,{0}P is not signed in.,{0}P はログインしていません。,{0}P 未登录。,Footer message; {0} seat number
+sidebar.title,Settings Sidebar,設定サイドバー,侧栏,Settings category title
+sidebar.subtitle,Choose which categories appear in the sidebar.,サイドバーに表示する項目を選びます。,选择要在侧栏中显示的分类。,Settings category subtitle
+sidebar.categories,Visible categories,表示する項目,显示的分类,Group of sidebar visibility switches

@@ -171,24 +171,12 @@ MonoBehaviour:
     m_Key: banner.left
     m_Metadata:
       m_Items: []
-  - m_Id: 653254695
-    m_Key: pick.choose
-    m_Metadata:
-      m_Items: []
-  - m_Id: 653254696
-    m_Key: pick.chooseInfo
-    m_Metadata:
-      m_Items: []
   - m_Id: 653254697
     m_Key: pick.chance
     m_Metadata:
       m_Items: []
   - m_Id: 653254698
     m_Key: pick.chanceInfo
-    m_Metadata:
-      m_Items: []
-  - m_Id: 653254699
-    m_Key: pick.done
     m_Metadata:
       m_Items: []
   - m_Id: 653254700
@@ -453,6 +441,54 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 139777075568640
     m_Key: error.LEFT_BEHIND
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7428476150734848
+    m_Key: play.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153662619648
+    m_Key: code.paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008256
+    m_Key: code.pasteNothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008257
+    m_Key: room.kickConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008258
+    m_Key: room.openConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008259
+    m_Key: room.copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008260
+    m_Key: room.copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7452717814374400
+    m_Key: pick.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7452717822763009
+    m_Key: draw.unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327836590080
+    m_Key: stamp.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784384
+    m_Key: stamp.from
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784385
+    m_Key: notice.reconnecting
     m_Metadata:
       m_Items: []
   m_Metadata:

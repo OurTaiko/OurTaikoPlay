@@ -99,7 +99,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 653254675
-    m_Localized: Press Back again to leave the room.
+    m_Localized: Press again to leave the room.
     m_Metadata:
       m_Items: []
   - m_Id: 653254676
@@ -174,24 +174,12 @@ MonoBehaviour:
     m_Localized: '{0} s left'
     m_Metadata:
       m_Items: []
-  - m_Id: 653254695
-    m_Localized: Choose a Song
-    m_Metadata:
-      m_Items: []
-  - m_Id: 653254696
-    m_Localized: One of everyone's picks is drawn.
-    m_Metadata:
-      m_Items: []
   - m_Id: 653254697
     m_Localized: Surprise Me
     m_Metadata:
       m_Items: []
   - m_Id: 653254698
     m_Localized: Any song may come up.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 653254699
-    m_Localized: "Picked. Waiting for the others\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 653254700
@@ -215,7 +203,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 653254705
-    m_Localized: Press Back again to leave the room.
+    m_Localized: Press again to leave the room.
     m_Metadata:
       m_Items: []
   - m_Id: 653254706
@@ -255,11 +243,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 653254716
-    m_Localized: Sign in to your OurTaiko account first (Settings > Accounts).
+    m_Localized: Online rooms need an OurTaiko account. Pick a room again to sign in.
     m_Metadata:
       m_Items: []
   - m_Id: 653254717
-    m_Localized: Your sign-in has expired. Sign in again in Settings.
+    m_Localized: Your sign-in has expired. Pick a room again to sign in.
     m_Metadata:
       m_Items: []
   - m_Id: 653254718
@@ -456,6 +444,54 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 139777075568640
     m_Localized: The next song started before you were back. You are out of the room.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7428476150734848
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153662619648
+    m_Localized: Paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008256
+    m_Localized: There is no room number on the clipboard.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008257
+    m_Localized: Press again to remove {0} from the room.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008258
+    m_Localized: Press again to open the room to anyone. This cannot be undone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008259
+    m_Localized: Copy Number
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7430153671008260
+    m_Localized: Room number {0} copied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7452717814374400
+    m_Localized: "Waiting for the others\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7452717822763009
+    m_Localized: ???
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327836590080
+    m_Localized: "Stamps (\u2191)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784384
+    m_Localized: '{0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7464327840784385
+    m_Localized: "Connection lost. Reconnecting\u2026"
     m_Metadata:
       m_Items: []
   references:

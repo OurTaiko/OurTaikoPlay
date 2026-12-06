@@ -5,10 +5,19 @@ run-name: OurTaikoPlay ${{ github.ref_name }}
 # The Windows and macOS builds also go live in the RhythmHub launcher: v* tags on its stable channel,
 # main on its nightly channel (only the latest nightly is kept). See sparkbarry/MajdataHub.
 # Tests do not gate builds; run the Test workflow manually when needed.
+# A push to main that only touches documentation, the AOCI index (read by coding agents only) or
+# the Test workflow and its image builds nothing; one other file in the push builds as usual. GitHub does not apply path filters
+# to tag pushes. Keep this list in step with CONTRIBUTING.md.
 on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "aoci*.txt"
+      - ".aoci/**"
+      - ".github/workflows/test.yml"
+      - ".github/unity-test/**"
   workflow_dispatch:
 
 permissions:
@@ -79,6 +88,9 @@ jobs:
           - name: Windows
             platform: StandaloneWindows64
             method: OurTaiko.Editor.PlayerBuilds.BuildWindows
+          - name: Linux x64
+            platform: StandaloneLinux64
+            method: OurTaiko.Editor.PlayerBuilds.BuildLinux
           - name: Android
             platform: Android
             method: OurTaiko.Editor.PlayerBuilds.BuildAndroid
@@ -157,10 +169,15 @@ jobs:
           elif [[ "${{ matrix.platform }}" == StandaloneOSX ]]; then
             # Keep the app bundle's executable permissions and symbolic links in the archive.
             (cd "$DIR" && zip -qry "$GITHUB_WORKSPACE/out/$BUILD_NAME-$DISPLAY_VERSION-macOS-universal.zip" "$BUILD_NAME.app")
-          else
+          elif [[ "${{ matrix.platform }}" == StandaloneLinux64 ]]; then
+            bash .github/scripts/package-linux.sh "$DIR" "$BUILD_NAME" "$DISPLAY_VERSION" "$GITHUB_WORKSPACE/out"
+          elif [[ "${{ matrix.platform }}" == StandaloneWindows64 ]]; then
             # Ship the whole folder: the exe needs its _Data directory and the BASS DLLs.
             (cd "$DIR" && zip -qry "$GITHUB_WORKSPACE/out/$BUILD_NAME-$DISPLAY_VERSION-Windows-x64.zip" . \
               -x '*_BurstDebugInformation_DoNotShip/*' '*_BackUpThisFolder_ButDontShipItWithYourGame/*')
+          else
+            echo "::error::Unsupported package platform: ${{ matrix.platform }}"
+            exit 1
           fi
           ls -la out
 
@@ -220,19 +237,20 @@ jobs:
           prune-previous: ${{ steps.rhythmhub.outputs.prune }}
 
   # iOS: Unity exports the Xcode project on a macOS runner; with the Apple secrets set, fastlane
-  # signs it manually (Apple Distribution + an App Store profile), builds the IPA and uploads it to
-  # TestFlight on every run, manual ones included. Signing credentials are required. The nightly
-  # release does not wait for it and never carries the IPA: TestFlight is its distribution.
+  # signs it manually (Apple Distribution + an App Store profile) and builds the IPA. Signing
+  # credentials are required. The testflight job uploads it to TestFlight on every run, manual ones
+  # included; publish-ios adds it to the GitHub release.
   ios:
-    name: Build (iOS) and TestFlight
+    name: Build (iOS)
     runs-on: macos-26
     timeout-minutes: 120
     needs: [version]
+    outputs:
+      version: ${{ steps.ipa.outputs.version }}
+      number: ${{ steps.ipa.outputs.number }}
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPSTORE_PROFILE_NAME: ${{ secrets.APPSTORE_PROFILE_NAME }}
-      # A TestFlight external group to distribute each build to; empty = internal testers only.
-      TESTFLIGHT_GROUP: ${{ vars.TESTFLIGHT_GROUP }}
       BUNDLE_ID: org.ourtaiko.play
       EXPORT_DIR: ${{ github.workspace }}/build/iOS/OurTaikoPlay
       IPA_DIR: ${{ github.workspace }}/build/ipa
@@ -271,6 +289,20 @@ jobs:
           key: Library-iOS-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'ProjectSettings/**', 'Packages/manifest.json', 'Packages/packages-lock.json') }}
           restore-keys: |
             Library-iOS-
+
+      # game-ci installs the Editor with `Unity Hub -- --headless install`, which Unity Hub 4
+      # (Homebrew's unity-hub since 2026-11-21) no longer has. Unity's standalone CLI installs it
+      # instead, at the path game-ci checks first (/Applications/Unity/Hub/Editor/<version>), so
+      # game-ci uses it and skips its own install.
+      - name: Install the Unity Editor
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)
+          export UNITY_CLI_HOME="$RUNNER_TEMP/unity-cli"
+          curl -fsSL https://unity.com/install.sh | bash
+          "$UNITY_CLI_HOME/bin/unity" install "$VERSION" --module ios --architecture arm64 \
+            --yes --accept-eula --non-interactive --no-banner
+          test -x "/Applications/Unity/Hub/Editor/$VERSION/Unity.app/Contents/MacOS/Unity"
 
       # CFBundleShortVersionString must be plain dotted numbers, so iOS takes the bare version;
       # the build number (CFBundleVersion) is the commit count, set by PlayerBuilds.
@@ -340,13 +372,48 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa-iOS
+          path: ${{ env.IPA_DIR }}/OurTaikoPlay.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+  # Separate from the iOS build, so Apple's processing time or an upload failure does not hold
+  # back the IPA on the GitHub release.
+  testflight:
+    name: TestFlight
+    runs-on: macos-26
+    timeout-minutes: 90
+    needs: [ios]
+    env:
+      # A TestFlight external group to distribute each build to; empty = internal testers only.
+      TESTFLIGHT_GROUP: ${{ vars.TESTFLIGHT_GROUP }}
+      BUNDLE_ID: org.ourtaiko.play
+      IPA_DIR: ${{ github.workspace }}/build/ipa
+      BUNDLE_GEMFILE: ${{ github.workspace }}/fastlane/Gemfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa-iOS
+          path: ${{ env.IPA_DIR }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Install fastlane
+        run: bundle install
+
       - name: Upload to TestFlight
         env:
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
-          APP_VERSION: ${{ steps.ipa.outputs.version }}
-          BUILD_NUMBER: ${{ steps.ipa.outputs.number }}
+          APP_VERSION: ${{ needs.ios.outputs.version }}
+          BUILD_NUMBER: ${{ needs.ios.outputs.number }}
         run: |
           set -euo pipefail
           if [[ -z "$APPSTORE_KEY_ID" || -z "$APPSTORE_PRIVATE_KEY" ]]; then
@@ -354,14 +421,6 @@ jobs:
             exit 1
           fi
           bundle exec fastlane ios deliver_beta
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ipa-iOS
-          path: ${{ env.IPA_DIR }}/OurTaikoPlay.ipa
-          if-no-files-found: ignore
-          retention-days: 7
 
   publish:
     name: Publish ${{ startsWith(github.ref, 'refs/tags/') && 'release' || 'nightly' }}
@@ -397,3 +456,34 @@ jobs:
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" collected/* --verify-tag \
             --title "OurTaikoPlay $DISPLAY_VERSION" --generate-notes
+
+  # Adds the IPA once the iOS build is done, so the other platforms' release neither waits for it
+  # nor fails with it. The IPA carries the App Store signature: players re-sign it or install it
+  # with TrollStore; it does not install directly.
+  publish-ios:
+    name: Publish IPA
+    runs-on: ubuntu-latest
+    needs: [version, ios, publish]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DISPLAY_VERSION: ${{ needs.version.outputs.display }}
+      RELEASE_TAG: ${{ github.ref == 'refs/heads/main' && 'nightly' || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa-iOS
+          path: ipa
+
+      - name: Add the IPA to the release
+        run: |
+          set -euo pipefail
+          # A newer run may have replaced the nightly since this run published it.
+          SHA=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)
+          if [[ "$SHA" != "$GITHUB_SHA" ]]; then
+            echo "::warning::$RELEASE_TAG is now $SHA; not adding this run's IPA."
+            exit 0
+          fi
+          FILE="$BUILD_NAME-$DISPLAY_VERSION-iOS-arm64.ipa"
+          mv ipa/OurTaikoPlay.ipa "$FILE"
+          gh release upload "$RELEASE_TAG" "$FILE" --clobber
