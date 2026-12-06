@@ -87,7 +87,7 @@ namespace OurTaiko
             var judge = (RectTransform)lane.noteLayer.parent.parent.Find("JudgeCircle");
             var hud = scene.resultPanel.GetComponentInParent<Canvas>();
             hud.sortingOrder = HudOrder;
-            view = new BattleView(viewport, (RectTransform)hud.transform, judge, lane.hitRing.image.material, Round);
+            view = new BattleView(viewport, (RectTransform)hud.transform, judge, lane.hitRing.image.material, Round, before.BestPower);
             scene.Lane1.UseBattleHitEffects(view);
             scene.Session.Judged += Judged;
         }

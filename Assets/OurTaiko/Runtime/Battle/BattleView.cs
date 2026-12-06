@@ -33,24 +33,17 @@ namespace OurTaiko.Battle
         readonly Material additive;
         readonly PackAudio audio = new(key => Resources.Load<TextAsset>(Root + "sound/" + key));
         readonly System.Random random = new();
-        readonly Queue<Enemy> alive = new();
-        readonly List<Enemy> fallen = new();
-        readonly Queue<Vector2> spots = new();
-        readonly string[] enemyNames;
-        float lastSpawn, hitAt = -100, endAt = float.PositiveInfinity;
+        readonly BattleEnemies enemies;
+        readonly BattleCounters counters;
+        float endAt = float.PositiveInfinity;
         int drawnKills, playedSkill, skillChests;
-        bool chestDrop;
         int shownBossHp;
         float gaugeBumped = float.NegativeInfinity;
 
-        sealed class Enemy
-        {
-            public string Key;
-            public Vector2 Position;
-            public float Spawn, Scale, Fall, Impact = float.NegativeInfinity;
-        }
-
-        public BattleView(RectTransform viewport, RectTransform foreground, RectTransform judge, Material additive, BattleRound round)
+        // bestPower: the player's best battle power before this song (below 0: none kept), for the
+        // banner when the song passes it.
+        public BattleView(RectTransform viewport, RectTransform foreground, RectTransform judge, Material additive, BattleRound round,
+            int bestPower = -1)
         {
             this.round = round;
             this.additive = additive;
@@ -63,31 +56,21 @@ namespace OurTaiko.Battle
             hits = new BattleHitEffects(foreground, judge, additive, hud, random);
             var onField = new BattlePainter(field, hud, additive, audio);
             cutin = new BattleCutin(onField);
-            ending = new BattleEnding(new BattlePainter(front, hud, additive, audio));
+            var onFront = new BattlePainter(front, hud, additive, audio);
+            ending = new BattleEnding(onFront);
+            counters = new BattleCounters(onFront, onField, hud, random, bestPower);
             if (round.IsBoss)
             {
                 boss = new BattleBoss(onField, round.Stage);
                 intercept = BattleIntercept.Load(round.Stage, hud, additive, audio);
             }
-            enemyNames = Enemies[Math.Min((round.Stage - 1) / 2, Enemies.Length - 1)];
-            // Space out the opening line, then recycle positions in attack order.
-            for (int depth = 0; depth < 2; depth++)
-                for (int column = 0; column < 5; column++)
-                    spots.Enqueue(new Vector2(665 + column * 130 + random.Next(-24, 24), 502 + depth * 132 + random.Next(-27, 27)));
-            lastSpawn = -0.12f;
-            foreach (int kind in round.Field) Spawn(kind, 0);
+            enemies = new BattleEnemies(onField, hud, random,
+                Enemies[Math.Min((round.Stage - 1) / 2, Enemies.Length - 1)].Select(name => "enemy_" + name).ToArray());
+            enemies.Open(0, round.Field);
             back.Put(stages, "stage_" + Stages[round.Stage - 1]);
             if (round.Stage == 4) back.Put(stages, "stage_rocky_spires", 463, -159, center: false);
             back.End();
             Draw(0);
-        }
-
-        void Spawn(int kind, float time)
-        {
-            var point = spots.Dequeue();
-            lastSpawn = Mathf.Max(lastSpawn + .12f, time);
-            alive.Enqueue(new Enemy { Key = "enemy_" + enemyNames[kind], Position = point, Spawn = lastSpawn,
-                Scale = Mathf.Lerp(.5f, .7f, Mathf.InverseLerp(470, 660, point.y)) });
         }
 
         public static Sprite LaneCover(int side)
@@ -99,12 +82,11 @@ namespace OurTaiko.Battle
         public void Hit(float now, int value, Judgment judgment, bool critical, bool ka, bool big)
         {
             if (value == 0) return;
-            hitAt = now;
-            if (alive.TryPeek(out var enemy)) enemy.Impact = now;
+            enemies.Hit(now * 1000.0);
             hits.Hit(now, value, judgment, critical, ka, big, round.IsBoss);
             boss?.Hit(now * 1000.0);
             if (critical) audio.Effect("se_critical");
-            UpdateEnemies(now);
+            UpdateEnemies(now, false);
         }
 
         public void SetGogo(float time, bool on) => intercept?.SetGogo(time * 1000.0, on);
@@ -116,13 +98,14 @@ namespace OurTaiko.Battle
             if (playedSkill < round.SkillsFired)
             {
                 playedSkill = round.SkillsFired;
-                chestDrop = round.Chests > skillChests;
+                if (round.Chests > skillChests) counters.DropChest(round.LastSkillStarted.Value * 1000);
                 skillChests = round.Chests;
                 cutin.Start(round.LastMove);
                 boss?.Special(round.LastSkillStarted.Value * 1000);
             }
-            UpdateEnemies(time);
-            float hitAge = time - hitAt;
+            // Kills that no hit of this frame made are the special's.
+            UpdateEnemies(time, true);
+            double ms = time * 1000.0;
             float skillAge = round.LastSkillStarted is double start ? time - (float)start : 99;
             field.Begin();
             field.Put(hud, "amitie", dy: Mathf.Sin(time * 2.5f) * 2, frame: skillAge < BattleRound.SkillImpact ? 2 : skillAge < 2.42f ? 3 : 0);
@@ -132,98 +115,31 @@ namespace OurTaiko.Battle
                 // The strikes are not drawn on a boss a special is throwing about.
                 if (!boss.Knocked) hits.DrawBoss(field, time, BattleBoss.Voices.ContainsKey(round.Stage));
             }
-            else
-            {
-                fallen.RemoveAll(enemy => time - enemy.Fall >= .45f);
-                foreach (var enemy in fallen)
-                {
-                    float p = Mathf.Clamp01((time - enemy.Fall) / .45f);
-                    float middle = EnemyCenterY(enemy);
-                    field.Put(hud, enemy.Key, enemy.Position.x + 570 * p, middle - 190 * (1 - (1 - p) * (1 - p)),
-                        scale: enemy.Scale, opacity: 1 - p, angle: -30 - 105 * p);
-                    field.Put(hud, "defeat_flash", enemy.Position.x, middle, scale: .6f + .8f * p,
-                        opacity: 1 - p, material: additive);
-                }
-                foreach (var enemy in alive.OrderBy(enemy => enemy.Position.y))
-                {
-                    float t = time - enemy.Spawn;
-                    float appear = Mathf.Clamp01(t / .18f);
-                    float escape = Mathf.Clamp01((time - endAt) / .5f);
-                    float lift = 26 * Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.18f, .55f, t));
-                    float attackAge = time - enemy.Impact;
-                    bool tilt = attackAge < .067f;
-                    float shake = !tilt && attackAge < .2f ? Mathf.Sin(attackAge * 140) : 0;
-                    field.Put(hud, enemy.Key, enemy.Position.x + 56 * (1 - appear) + (tilt ? 10 : 0) + shake + 50 * escape,
-                        enemy.Position.y - lift, bottom: true, scale: enemy.Scale, opacity: appear * (1 - escape),
-                        angle: tilt ? -30 : 0);
-                    if (attackAge < .2f)
-                    {
-                        float progress = attackAge / .2f;
-                        field.Put(hud, "defeat_flash", enemy.Position.x, EnemyCenterY(enemy),
-                            scale: .4f + .3f * progress, opacity: 1 - progress, material: additive);
-                    }
-                }
-            }
-            DrawSkill(skillAge);
+            enemies.Draw(ms, time >= endAt ? endAt * 1000.0 : null);
+            counters.DrawChests(ms);
+            cutin.Draw(skillAge * 1000);
             field.End();
 
             front.Begin();
-            intercept?.Draw(front, time * 1000.0, time >= endAt);
+            intercept?.Draw(front, ms, time >= endAt);
+            counters.DrawChestCount(ms);
             hits.DrawFront(front, time, judgeShift);
-            if (round.IsBoss)
-            {
-                DrawBossGauge(time);
-            }
-            else
-            {
-                front.Put(hud, "kill_panel");
-                front.Number(hud, "kill_digits", round.Kills, 413, 90, 48);
-            }
-            ending.Draw(time * 1000.0);
-            front.Put(hud, "power_panel");
-            front.Number(hud, "power_digits", round.Power, 94, 208, 22);
-            front.Put(hud, "skill_gauge_bubble");
-            front.Put(hud, "skill_gauge_fill", fill: round.SkillFill);
-            front.Put(hud, "skill_gauge_frame");
-            if (round.SkillFill >= 1) front.Put(hud, "skill_gauge_full", opacity: .6f + .4f * Mathf.Sin(time * 12));
-            if (round.Chests > 0)
-            {
-                front.Put(hud, "chest_count_icon", 172, 260);
-                front.Put(hud, "chest_count_badge", 193, 234);
-                front.Number(hud, "chest_count_digits", round.Chests, 192, 234, 13);
-            }
+            counters.Tick(ms, round.Power);
+            if (round.IsBoss) DrawBossGauge(time);
+            else counters.DrawKills(ms);
+            ending.Draw(ms);
+            counters.DrawPower(ms);
+            counters.DrawGauge(ms, round.SkillFill);
             front.End();
             hits.DrawArcs(time);
         }
 
-        float EnemyCenterY(Enemy enemy) => enemy.Position.y - hud.Read(enemy.Key, 0).Crop.height * enemy.Scale / 2;
-
-        void UpdateEnemies(float time)
+        // The round's new kills leave the field and are counted, and those that take their places pop in.
+        void UpdateEnemies(float time, bool special)
         {
-            int newKills = round.Kills - drawnKills;
-            if (newKills > 0)
-            {
-                int remove = Math.Min(newKills, alive.Count);
-                for (int i = 0; i < remove; i++)
-                {
-                    var enemy = alive.Dequeue();
-                    enemy.Fall = time;
-                    fallen.Add(enemy);
-                    spots.Enqueue(enemy.Position);
-                }
-                foreach (int kind in round.Field.Skip(alive.Count)) Spawn(kind, time);
-                drawnKills = round.Kills;
-                audio.Effect("se_defeat");
-            }
-        }
-
-        // The cut-in, and the chest a special may leave behind.
-        void DrawSkill(float age)
-        {
-            cutin.Draw(age * 1000);
-            if (!chestDrop || age < BattleRound.SkillImpact || age >= BattleCutin.Length / 1000) return;
-            float fade = 1 - Mathf.Clamp01((age - BattleCutin.Out / 1000) / .303f);
-            field.Put(hud, "chest", 672, 660 - 67 * Mathf.Sin(Mathf.PI * Mathf.Clamp01((age - 1.167f) / .5f)), bottom: true, opacity: fade);
+            double ms = time * 1000.0;
+            for (; drawnKills < round.Kills; drawnKills++) counters.Kill(ms, special, enemies.Kill(ms));
+            foreach (int kind in round.Field.Skip(enemies.Count).ToArray()) enemies.Pop(ms, kind);
         }
 
         // draw_boss_gauge: what is left of the boss's life stands at the right of the bar, over the
@@ -341,8 +257,9 @@ namespace OurTaiko.Battle
                 float ax = .5f, float ay = .5f, int frame = 0)
             {
                 if (fade <= 0) return;
-                var crop = art.Read(key, frame).Crop;
-                Put(art, key, x + crop.width * sx * (.5f - ax), y + crop.height * sy * (.5f - ay), scaleX: sx, scaleY: sy,
+                // A picture's own place in the skin's layout adds to where it is put.
+                var (_, crop, baseX, baseY) = art.Read(key, frame);
+                Put(art, key, baseX + x + crop.width * sx * (.5f - ax), baseY + y + crop.height * sy * (.5f - ay), scaleX: sx, scaleY: sy,
                     opacity: Mathf.Clamp01(fade), frame: frame, angle: -rot, material: material);
             }
 

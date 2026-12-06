@@ -33,6 +33,8 @@ namespace OurTaiko.Battle
         readonly Layer layer;
         readonly Art art;
         readonly Material additive;
+        public Layer Layer => layer;
+        public Material Additive => additive;
         readonly PackAudio audio;
 
         public BattlePainter(Layer layer, Art art, Material additive, PackAudio audio)
