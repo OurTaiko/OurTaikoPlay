@@ -10,7 +10,8 @@ namespace OurTaiko.Tests
     // Each special move set in the first slot fires in a real battle and draws its own effect.
     public sealed class EnsoBattleMovesFlowTests
     {
-        const string Key = "EnsoBattle.v1.P1.";
+        // The guest P1's progress in the series being played.
+        static string Key => OurTaiko.Battle.BattleProgress.Prefix(OurTaiko.Battle.BattleSeriesCatalog.Current, "P1");
         static readonly string[] Saved = { "skill.0", "skill.1", "skill.2", "moves", "orbRewards", "power" };
         readonly int?[] before = new int?[Saved.Length];
 

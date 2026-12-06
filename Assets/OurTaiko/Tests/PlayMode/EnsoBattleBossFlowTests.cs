@@ -10,7 +10,8 @@ namespace OurTaiko.Tests
     // Each boss throws its own things across the lane, one set in normal time and another in GOGO time.
     public sealed class EnsoBattleBossFlowTests
     {
-        const string Key = "EnsoBattle.v1.P1.";
+        // The guest P1's progress in the series being played.
+        static string Key => OurTaiko.Battle.BattleProgress.Prefix(OurTaiko.Battle.BattleSeriesCatalog.Current, "P1");
         static readonly string[] Saved = { "stage", "bond", "hp", "exp", "beaten", "orbs", "orbRewards", "power", "stones", "moves" };
         readonly int?[] before = new int?[Saved.Length];
 

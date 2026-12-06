@@ -70,13 +70,15 @@ namespace OurTaiko.Tests
         static readonly string[] ProgressKeys =
             { "stage", "bond", "exp", "power", "hp", "stones", "moves", "beaten", "orbs", "orbRewards", "skill.0", "skill.1", "skill.2" };
 
-        static void Forget(string player)
+        // series: the first series when null.
+        static void Forget(string player, BattleSeries series = null)
         {
-            foreach (string key in ProgressKeys) UnityEngine.PlayerPrefs.DeleteKey("EnsoBattle.v1." + player + "." + key);
+            foreach (string key in ProgressKeys) UnityEngine.PlayerPrefs.DeleteKey(BattleProgress.Prefix(series ?? Enso, player) + key);
             UnityEngine.PlayerPrefs.Save();
         }
 
-        static void Save(string player, string key, int value) => UnityEngine.PlayerPrefs.SetInt("EnsoBattle.v1." + player + "." + key, value);
+        static void Save(string player, string key, int value, BattleSeries series = null) =>
+            UnityEngine.PlayerPrefs.SetInt(BattleProgress.Prefix(series ?? Enso, player) + key, value);
 
         [Test]
         public void WhiteChestsDropOnlyDuringTheEventAndTheirOrbsPayForItsRewards()
@@ -385,7 +387,7 @@ namespace OurTaiko.Tests
             Assert.That(clamped.OrbChests, Is.Zero);
 
             const string player = "EnsoBattleTests.Series";
-            Forget(player);
+            Forget(player, series);
             try
             {
                 var progress = new BattleProgress(player, series);
@@ -421,8 +423,9 @@ namespace OurTaiko.Tests
                 Assert.That(progress.MoveCost, Is.EqualTo(-1), "Both moves are unlocked");
                 Assert.That(BattleMoves.SlotItems(series, progress.Moves, false), Is.EqualTo(new[] { 1, 0, BattleMoves.Random, BattleMoves.None }));
                 Assert.That(new BattleProgress(player, series).Stage, Is.EqualTo(3), "Kept");
+                Assert.That(new BattleProgress(player, Enso).Stage, Is.EqualTo(1), "Another series' progress is its own");
             }
-            finally { Forget(player); }
+            finally { Forget(player, series); }
         }
 
         [Test]
@@ -510,17 +513,17 @@ namespace OurTaiko.Tests
                 return listing;
             }
             const string player = "EnsoBattleTests.LittleStories";
-            Forget(player);
+            Forget(player, series);
             try
             {
                 var first = Listed(new BattleProgress(player, series));
                 Assert.That(first.Stories.Select(story => story.Id), Is.EqualTo(new[] { "dawn" }), "Another series' ids mean nothing here");
-                Save(player, "stage", 3);
+                Save(player, "stage", 3, series);
                 var last = Listed(new BattleProgress(player, series));
                 Assert.That(last.Stories.Select(story => story.Id), Is.EqualTo(new[] { "dusk", "dawn" }));
                 Assert.That(last.Due, Is.EqualTo(new[] { "dawn" }), "What was seen is not due");
             }
-            finally { Forget(player); }
+            finally { Forget(player, series); }
         }
 
         // A story of a kind the series plays itself goes to the series' player; one of any other kind

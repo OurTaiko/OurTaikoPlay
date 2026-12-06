@@ -8,7 +8,8 @@ namespace OurTaiko.Tests
     // The battle's result board shows what the song earned: levels, a new special move, a beaten boss.
     public sealed class EnsoBattleResultFlowTests
     {
-        const string Key = "EnsoBattle.v1.P1.";
+        // The guest P1's progress in the series being played.
+        static string Key => OurTaiko.Battle.BattleProgress.Prefix(OurTaiko.Battle.BattleSeriesCatalog.Current, "P1");
         static readonly string[] Saved = { "stage", "bond", "exp", "hp", "beaten", "orbs", "orbRewards", "power", "stones", "moves", "skill.0", "skill.1", "skill.2" };
         readonly int?[] before = new int?[Saved.Length];
 

@@ -22,7 +22,11 @@ namespace OurTaiko.Battle
 
         public static BattleProgress For(Side side, BattleSeries series = null) => new BattleProgress(KeyFor(side), series);
 
-        readonly string key;
+        // Where `player`'s progress in `series` is kept on this device: each series has its own,
+        // so one player's campaigns never share a field.
+        public static string Prefix(BattleSeries series, string player) => "Battle.v1." + series.Id + "." + player + ".";
+
+        readonly string prefix;
         public BattleSeries Series { get; }
         public int Stage { get; private set; }
         public int Bond { get; private set; }
@@ -64,21 +68,21 @@ namespace OurTaiko.Battle
         public BattleProgress(string player, BattleSeries series = null)
         {
             Series = series ?? BattleSeriesCatalog.Current;
-            key = "EnsoBattle.v1." + player;
-            Stage = Mathf.Clamp(PlayerPrefs.GetInt(key + ".stage", 1), 1, Series.StageCount);
-            Bond = Mathf.Clamp(PlayerPrefs.GetInt(key + ".bond", 1), 1, Series.MostBond);
-            Experience = Mathf.Max(0, PlayerPrefs.GetInt(key + ".exp"));
-            BestPower = Mathf.Max(0, PlayerPrefs.GetInt(key + ".power"));
-            BossHp = Mathf.Clamp(PlayerPrefs.GetInt(key + ".hp", BossMax), 0, BossMax);
-            Stones = Mathf.Max(0, PlayerPrefs.GetInt(key + ".stones"));
-            Moves = Mathf.Clamp(PlayerPrefs.GetInt(key + ".moves", 1), 1, Series.UnlockOrder.Count);
-            Orbs = Mathf.Max(0, PlayerPrefs.GetInt(key + ".orbs"));
-            OrbRewards = Mathf.Clamp(PlayerPrefs.GetInt(key + ".orbRewards"), 0, OrbRewardCount);
-            beaten = PlayerPrefs.GetInt(key + ".beaten");
+            prefix = Prefix(Series, player);
+            Stage = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "stage", 1), 1, Series.StageCount);
+            Bond = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "bond", 1), 1, Series.MostBond);
+            Experience = Mathf.Max(0, PlayerPrefs.GetInt(prefix + "exp"));
+            BestPower = Mathf.Max(0, PlayerPrefs.GetInt(prefix + "power"));
+            BossHp = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "hp", BossMax), 0, BossMax);
+            Stones = Mathf.Max(0, PlayerPrefs.GetInt(prefix + "stones"));
+            Moves = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "moves", 1), 1, Series.UnlockOrder.Count);
+            Orbs = Mathf.Max(0, PlayerPrefs.GetInt(prefix + "orbs"));
+            OrbRewards = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "orbRewards"), 0, OrbRewardCount);
+            beaten = PlayerPrefs.GetInt(prefix + "beaten");
             // The bosses behind the player were beaten, whatever was saved.
             for (int stage = 1; stage < Stage; stage++)
                 if (Series.IsBoss(stage)) beaten |= 1 << stage;
-            foreach (string id in PlayerPrefs.GetString(key + ".seen").Split(',', StringSplitOptions.RemoveEmptyEntries)) seen.Add(id);
+            foreach (string id in PlayerPrefs.GetString(prefix + "seen").Split(',', StringSplitOptions.RemoveEmptyEntries)) seen.Add(id);
         }
 
         // The stories watched from the game's own files.
@@ -88,7 +92,7 @@ namespace OurTaiko.Battle
         public void MarkSeen(string story)
         {
             if (!seen.Add(story)) return;
-            PlayerPrefs.SetString(key + ".seen", string.Join(",", seen.OrderBy(id => id, StringComparer.Ordinal)));
+            PlayerPrefs.SetString(prefix + "seen", string.Join(",", seen.OrderBy(id => id, StringComparer.Ordinal)));
             PlayerPrefs.Save();
         }
 
@@ -123,7 +127,7 @@ namespace OurTaiko.Battle
                 BossHp = Mathf.Min(Read("bossHp", 0, int.MaxValue), BossMax);
                 if (kept["skills"] is JArray skills)
                     for (int slot = 0; slot < BattleMoves.SlotCount && slot < skills.Count; slot++)
-                        PlayerPrefs.SetInt(key + ".skill." + slot, (int?)skills[slot] ?? BattleMoves.None);
+                        PlayerPrefs.SetInt(prefix + "skill." + slot, (int?)skills[slot] ?? BattleMoves.None);
             }
             BestPower = Math.Max(BestPower, Read("bestPower", 0, int.MaxValue));
             Moves = Math.Max(Moves, Read("moves", 1, Series.UnlockOrder.Count));
@@ -132,7 +136,7 @@ namespace OurTaiko.Battle
             int known = seen.Count;
             foreach (var id in kept["seenStories"] as JArray ?? new JArray())
                 if ((string)id is { Length: > 0 } story) seen.Add(story);
-            if (seen.Count != known) PlayerPrefs.SetString(key + ".seen", string.Join(",", seen.OrderBy(id => id, StringComparer.Ordinal)));
+            if (seen.Count != known) PlayerPrefs.SetString(prefix + "seen", string.Join(",", seen.OrderBy(id => id, StringComparer.Ordinal)));
             Save();
             return !JToken.DeepEquals(Export(), Normal(kept));
         }
@@ -150,7 +154,7 @@ namespace OurTaiko.Battle
         public int SkillAt(int slot)
         {
             int unset = slot == 0 ? Series.StartMove : BattleMoves.None;
-            int stored = PlayerPrefs.GetInt(key + ".skill." + slot, unset);
+            int stored = PlayerPrefs.GetInt(prefix + "skill." + slot, unset);
             return BattleMoves.SlotItems(Series, Moves, EventMoveGiven).Contains(stored) ? stored : unset;
         }
 
@@ -163,7 +167,7 @@ namespace OurTaiko.Battle
 
         public void SetSkill(int slot, int skill)
         {
-            PlayerPrefs.SetInt(key + ".skill." + slot, skill);
+            PlayerPrefs.SetInt(prefix + "skill." + slot, skill);
             PlayerPrefs.Save();
         }
 
@@ -203,16 +207,16 @@ namespace OurTaiko.Battle
 
         void Save()
         {
-            PlayerPrefs.SetInt(key + ".stage", Stage);
-            PlayerPrefs.SetInt(key + ".bond", Bond);
-            PlayerPrefs.SetInt(key + ".exp", Experience);
-            PlayerPrefs.SetInt(key + ".power", BestPower);
-            PlayerPrefs.SetInt(key + ".hp", BossHp);
-            PlayerPrefs.SetInt(key + ".stones", Stones);
-            PlayerPrefs.SetInt(key + ".moves", Moves);
-            PlayerPrefs.SetInt(key + ".beaten", beaten);
-            PlayerPrefs.SetInt(key + ".orbs", Orbs);
-            PlayerPrefs.SetInt(key + ".orbRewards", OrbRewards);
+            PlayerPrefs.SetInt(prefix + "stage", Stage);
+            PlayerPrefs.SetInt(prefix + "bond", Bond);
+            PlayerPrefs.SetInt(prefix + "exp", Experience);
+            PlayerPrefs.SetInt(prefix + "power", BestPower);
+            PlayerPrefs.SetInt(prefix + "hp", BossHp);
+            PlayerPrefs.SetInt(prefix + "stones", Stones);
+            PlayerPrefs.SetInt(prefix + "moves", Moves);
+            PlayerPrefs.SetInt(prefix + "beaten", beaten);
+            PlayerPrefs.SetInt(prefix + "orbs", Orbs);
+            PlayerPrefs.SetInt(prefix + "orbRewards", OrbRewards);
             PlayerPrefs.Save();
         }
 

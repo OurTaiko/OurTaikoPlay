@@ -11,7 +11,8 @@ namespace OurTaiko.Battle
     // that the engine never names a series' stage, move, boss or story.
     public abstract class BattleSeries
     {
-        // Stable: it will name the series in saves and packages.
+        // Stable: it names the series in saves (on the device and on the site) and packages. 1 to 32
+        // of a-z, 0-9 and _, as the site takes it in its path.
         public abstract string Id { get; }
 
         // The folder under Resources that holds the series' pictures, sounds and words, ending in
