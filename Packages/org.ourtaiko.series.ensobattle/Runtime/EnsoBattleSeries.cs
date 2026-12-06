@@ -12,7 +12,7 @@ namespace OurTaiko.Battle
     [Preserve]
     internal sealed class EnsoBattleSeries : BattleSeries
     {
-        // The version of the content (Resources/EnsoBattle, a private repository of its own: see the
+        // The version of the content (Resources/EnsoBattle, a repository of its own: see the
         // package's README) this code is written for; content.json there must say the same. Raise
         // both together when a change needs code and content to move as one.
         public const int ContentVersion = 1;

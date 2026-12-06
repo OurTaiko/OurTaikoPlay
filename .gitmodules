@@ -3,5 +3,4 @@
 	url = https://github.com/TeamMajdata/ManagedBass.git
 [submodule "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle"]
 	path = Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle
-	url = git@github.com:OurTaiko/OurTaikoSeries-EnsoBattle.git
-	update = none
+	url = https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle.git

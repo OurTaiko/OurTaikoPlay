@@ -2,17 +2,17 @@
 
 `org.ourtaiko.series.ensobattle` 是 OurTaikoPlay 对战模式的第一个系列（id `enso_battle`）：规则与关卡、对战和结算用的图和音效、剧情。游戏启动时它把自己注册进 `BattleSeriesCatalog`，引擎里没有任何地方点它的名字。
 
-代码（`Runtime/*.cs`）在游戏的公开仓库里；**内容**（`Runtime/Resources/EnsoBattle/` 整个文件夹：图、声音、烘焙的图样、剧情脚本）是一个单独的私有仓库，作为 git submodule 挂在这个位置：
+代码（`Runtime/*.cs`）在游戏的公开仓库里；**内容**（`Runtime/Resources/EnsoBattle/` 整个文件夹：图、声音、烘焙的图样、剧情脚本）是一个单独的仓库，作为 git submodule 挂在这个位置：
 
-> 内容仓库：<https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle>（私有，git submodule，地址写在根目录 `.gitmodules`）。普通的克隆和 `git submodule update --init --recursive` 不取它（`.gitmodules` 里它是 `update = none`），所以没有权限的人照常克隆不会出错；有权限时用 `git submodule update --init --checkout Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle` 取，之后更新也用这条命令
+> 内容仓库：<https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle>（git submodule，地址写在根目录 `.gitmodules`）。`git clone --recurse-submodules` 或 `git submodule update --init --recursive` 会取它
 
 ## 没有内容时
 
-没有权限的贡献者、fork 和 CI 拿到的这个文件夹是空的。这是正常、受支持的状态：
+克隆时没有取 submodule 的话，这个文件夹是空的。这是受支持的状态：
 
 - 系列只在内容装好、而且版本对得上时才注册（见下「内容的清单与版本」）。没有内容时启动日志里只有一行 Info：`[Battle] Battle series enso_battle is not installed: …`，不报错。
 - 游戏里于是没有任何系列，也就没有对战模式：Entry 上没有「ストーリー」的牌子，其余的牌子按原来的顺序接上（ゲーム設定 仍在最后），`Story.Room`、`CourseSelect.RPG`、`Play.RPG`、`Result.RPG` 都进不去（`SceneSwitcher.Offers`）。其余的游戏照常构建、运行。
-- 需要这些内容的测试报告为忽略（Ignored），原因是 `The 演奏バトル content is not installed (private submodule)`；只用测试自己的系列（`PocketSeries`、`LittleSeries`）的测试照常运行。见 `CONTRIBUTING.md`。
+- 需要这些内容的测试报告为忽略（Ignored），原因是 `The 演奏バトル content is not installed (its submodule was not fetched)`；只用测试自己的系列（`PocketSeries`、`LittleSeries`）的测试照常运行。见 `CONTRIBUTING.md`。
 
 ## 内容的清单与版本
 
@@ -39,7 +39,7 @@
 | 路径 | 内容 |
 |------|------|
 | `Runtime/` | 程序集 `OurTaiko.Series.EnsoBattle`：`EnsoBattleSeries`（`Register` 在启动时注册系列；关卡、数值、剧情何时解锁与顺序）、`BattleBoss.cs`（对战里的 Boss，和它在登场剧情里的入场 `BattleBossEntrance`）、`BattleCutin.cs`（必杀技过场）、`Amitie.cs`（搭档）；`AssemblyInfo.cs` 让裁剪不把它整个去掉 |
-| `Runtime/Resources/EnsoBattle/` | 系列的资源根目录（`ResourceRoot` 是 `"EnsoBattle/"`；私有的内容仓库，见上），引擎用 `Resources.Load("EnsoBattle/…")` 读：清单 `content.json`，选曲、关卡、HUD、结算的图，`sound`／`result_sound` 的音效（编码过的 `.bytes`），Boss 拦截图样 `intercept/*.json` |
+| `Runtime/Resources/EnsoBattle/` | 系列的资源根目录（`ResourceRoot` 是 `"EnsoBattle/"`；内容仓库，见上），引擎用 `Resources.Load("EnsoBattle/…")` 读：清单 `content.json`，选曲、关卡、HUD、结算的图，`sound`／`result_sound` 的音效（编码过的 `.bytes`），Boss 拦截图样 `intercept/*.json` |
 | `Runtime/Resources/EnsoBattle/story/` | 54 个剧情：`scripts/<id>.json` 每个剧情一个脚本，脚本点到的图片 `art/<名字>.png` 和声音 `sound/<名字>.bytes`（编码过的音频），同名的只存一份、所有剧情共用。剧情随游戏发布（`StoryPack`、`StoryService`） |
 
 ## 系列要提供什么、从游戏得到什么
