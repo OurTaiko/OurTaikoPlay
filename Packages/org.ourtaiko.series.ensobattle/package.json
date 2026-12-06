@@ -1,0 +1,15 @@
+{
+  "name": "org.ourtaiko.series.ensobattle",
+  "displayName": "OurTaiko Series: Enso Battle",
+  "version": "0.1.0",
+  "unity": "6000.6",
+  "unityRelease": "8f1",
+  "description": "演奏バトル (Enso Battle), a battle series for OurTaikoPlay: its rules, stages, pictures, sounds and stories. The code is adapted from YataiDON (GPL-3.0); the pictures, dialogue and sounds come from the PyTaikoGreen skin and keep their rightsholders' attribution. Needs OurTaikoPlay's engine assemblies (OurTaiko.Runtime, OurTaiko.Core), which are in the game's Assets folder and not a package, so it builds only inside OurTaikoPlay.",
+  "author": {
+    "name": "OurTaiko"
+  },
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
+    "com.unity.ugui": "2.6.0"
+  }
+}

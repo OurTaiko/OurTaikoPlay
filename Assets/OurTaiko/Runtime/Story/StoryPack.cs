@@ -5,7 +5,7 @@ using UnityEngine;
 namespace OurTaiko.Story
 {
     // One story ready to play: its script and its pictures by name. A story is made as a folder
-    // (Assets/OurTaiko/Series/<series>/Stories/<id>: story.json and PNGs) and shipped as that folder's
+    // (<the series' package>/Stories/<id>: story.json and PNGs) and shipped as that folder's
     // AssetBundle, which the site hands out (StoryService).
     public sealed class StoryPack
     {

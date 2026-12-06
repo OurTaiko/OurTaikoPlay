@@ -45,7 +45,7 @@
 
 2026-12-05 对齐（`BattleIntercept.cs`）。六个 Boss（阶段 2、4、6、8、10、11）在自己的战斗里往轨道上扔东西，普通时段一套、GOGO 时段一套，按循环的时间表出现，换时段或曲终时淡出；魔王另有一张全程漂在轨道后的脸。
 
-原版的图样是皮肤里的 Lua 代码（`enso_intercepts.lua`）。这里不在游戏里跑 Lua，而是导入时用 `Documentation/bake-enso-intercepts.lua` 把每个图样逐帧（60 帧每秒）画进记录器，写成 `Assets/OurTaiko/Series/EnsoBattle/Resources/EnsoBattle/intercept/intercept_<阶段>.json`（格式写在脚本开头，需要本机有 `lua`）；游戏只照 `draw_intercept` 的调度播放。所以画面与原版 60 帧时逐帧相同，原版改了脚本重新导入即可。Boss 出场语音（`vo_*_begin`）一并加上。
+原版的图样是皮肤里的 Lua 代码（`enso_intercepts.lua`）。这里不在游戏里跑 Lua，而是导入时用 `Documentation/bake-enso-intercepts.lua` 把每个图样逐帧（60 帧每秒）画进记录器，写成 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/intercept/intercept_<阶段>.json`（格式写在脚本开头，需要本机有 `lua`）；游戏只照 `draw_intercept` 的调度播放。所以画面与原版 60 帧时逐帧相同，原版改了脚本重新导入即可。Boss 出场语音（`vo_*_begin`）一并加上。
 
 ## Boss 本体与曲终
 
@@ -119,7 +119,7 @@
 
 Boss 伤害框右上角的黑色区域保持和上游一致（2026-12-06 仓库所有者定）：把上游的 `battle_result.lua` 原样离线跑了一遍、用它的贴图合成画面，那里同样是黑的。
 
-结算用的音效放在 `Assets/OurTaiko/Series/EnsoBattle/Resources/EnsoBattle/result_sound`，和对战的 `sound` 分开：两边有同名但内容不同的文件（`vo_boss_win`）。
+结算用的音效放在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/result_sound`，和对战的 `sound` 分开：两边有同名但内容不同的文件（`vo_boss_win`）。
 
 ## 剧情的演出
 
@@ -141,7 +141,7 @@ Boss 伤害框右上角的黑色区域保持和上游一致（2026-12-06 仓库�
 
 旧的通用图层播放器 `StoryPresentationPlayer` 只剩给没有 `scene` 的剧情包用（现在没有这样的包），留着是为了读旧包。
 
-剧情是从打好的包（`Build/StoryBundles/<系列 id>/<平台>/story_<id>`）播放的：改了某个系列的 `Stories`（本系列是 `Assets/OurTaiko/Series/EnsoBattle/Stories`）之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。目录结构见下「系列的入口与剧情包」。
+剧情是从打好的包（`Build/StoryBundles/<系列 id>/<平台>/story_<id>`）播放的：改了某个系列的 `Stories`（本系列是 `Packages/org.ourtaiko.series.ensobattle/Stories`）之后要重新打包（菜单 OurTaiko › Stories › Build Bundles）才看得到。目录结构见下「系列的入口与剧情包」。
 
 ## 音乐
 
@@ -176,6 +176,7 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 - **选哪个系列**：`BattleSeriesCatalog.All` 列出注册的全部系列，按 id 的序数顺序（各程序集注册的先后不固定，列表和默认项不能随之变）。每个玩家玩的系列记在本机 `Battle.Series.v1.<玩家>`（`BattleSeriesCatalog.ChoiceKey`，玩家与存档键相同：`account.<UserId>` 或 `P1`／`P2`；不在任何系列的 `Battle.v1.<系列 id>.` 之下）。`CurrentFor(玩家)` 取记住的那个，没选过或那个系列已不在游戏里时取第一个；`Choose(玩家, 系列)` 记下；`Current` 是领头玩家的。`BattleProgress.For(side)`、`new BattleProgress(玩家)` 不给系列时取该玩家的当前系列。`Unregister` 只给测试撤掉自己注册的系列。
 - **系列的展示**：`BattleSeries.Names`（ja／en／zh）和 `Name(语言)`（缺了按英文、日文，最后用 id）；`CardPicture` 是资源根目录下的一张图（`Card` 读出来，没有就只写名字）。本系列叫「演奏バトル」（Enso Battle／演奏对战），卡面是第一关的背景 `stage/stage_plains`。剧情列表里去对战的按钮写的就是当前系列的名字（原先是场景里写死的同一组文字）。
 - **Story.Room 里选**：注册的系列多于一个时，来源声明的卡之后出现选系列的画面（`StoryScene.Phase.Series`，用 `PlateUi` 画，一页三个；咔左右、咚确定、Back 回 Entry），焦点在上次选的那个；选定后才同步那个系列的存档、取它的剧情。从对战选曲或结算回到 Story.Room 时不再问。剧情列表里多一个「シリーズ／Series／系列」按钮回到这个画面（回去之前把当前系列的存档发给站点，同离开时一样）。只有一个系列时这个画面和按钮都不出现，取剧情仍在卡片显示期间开始，流程与之前相同。界面文字在 `Story.csv` 的 `series.*`。
+- **系列是一个 Unity 包**（2026-12-06）：本系列住在嵌入式包 `Packages/org.ourtaiko.series.ensobattle/`：`Runtime/` 是程序集 `OurTaiko.Series.EnsoBattle`（按名字引用游戏 `Assets/` 里的 `OurTaiko.Runtime`、`OurTaiko.Core`，所以离开 OurTaikoPlay 用不了）和资源根目录 `Runtime/Resources/EnsoBattle/`，`Stories/` 是剧情源目录；说明见包里的 `README.md`。以后搬到独立仓库只需把这个文件夹原样移走、在 `Packages/manifest.json` 里按 git 地址引用。游戏这边仍写着它路径的只有 Editor 的贴图导入规则 `BattleTextureImport`（`BattleSceneAssets.cs`）和根目录 `.gitattributes` 的两条 LFS 规则；包的路径 `Packages/org.ourtaiko.series.ensobattle/…` 在改成 git 引用后不变。
 - **剧情源目录**：系列的包里有个 `Stories` 文件夹，里面一个 `series.json`（`{"series": "<系列 id>"}`）说明它属于哪个系列，其余每个子文件夹是一个剧情。`StoryBundles.Sources()` 找出项目里（`Assets` 和 `Packages`）所有 `…/Stories/series.json`，同一个系列有两个源目录时报错；新增系列不用改引擎或 Editor 工具。图片导入规则（`StoryPictureImport`）认的也是「带 `series.json` 的 `Stories` 下的剧情文件夹」。
 - **输出目录**（都被 git 忽略）：`Build/StoryBundles/<系列 id>/<平台>/story_<id>`；`Build/StoryPacks/<系列 id>/catalog.json` 和 `Build/StoryPacks/<系列 id>/<id>/<平台>.bundle`（`-storyPacks <dir>` 时写到 `<dir>/<系列 id>/…`）。每个系列一份 `catalog.json`；一个系列的文件夹就是站点 `internal/story/packs` 的布局，现在给站点更新包时把 `<系列 id>/` 下的内容拷过去。运行时 `LocalStoryPacks` 只读当前系列的那个文件夹（`persistentDataPath/StoryPacks/<系列 id>/`，Editor 里另加 `Build/StoryPacks/<系列 id>/`），所以别的系列的剧情不会出现在列表里。
 - **站点的剧情接口这次没动**：`/api/v1/game/story` 还不分系列，回答的剧情经 `ApplyProgress` 按当前系列的 `StoryUnlocked` 过滤。以后站点按系列分时，接口带上系列 id、站点的包目录多一层 `<系列 id>/`，与本机的结构一致。

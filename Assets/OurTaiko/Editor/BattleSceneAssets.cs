@@ -82,7 +82,7 @@ namespace OurTaiko.Editor
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/OurTaiko/Series/EnsoBattle/Resources/EnsoBattle/", StringComparison.Ordinal)) return;
+            if (!assetPath.StartsWith("Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/", StringComparison.Ordinal)) return;
             var texture = (TextureImporter)assetImporter;
             texture.mipmapEnabled = false;
             texture.npotScale = TextureImporterNPOTScale.None;
