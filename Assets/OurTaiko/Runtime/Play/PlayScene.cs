@@ -81,6 +81,8 @@ namespace OurTaiko
         // OpenTaiko judges and draws at a whole millisecond of the play clock (cut toward zero).
         internal double ChartTime => TjaTime.Truncate(SongTime - audioOffset * songClock.Rate);
         internal override double ChartTimeNow => ChartTime;
+        PressTimeMap pressTimes;
+        internal override double ChartTimeAt(double inputTime) => TjaTime.Truncate(pressTimes.At(inputTime));
         internal override double JudgeOffset => judgeOffset * songClock.Rate;
         internal override double ClockRate => songClock.Rate;
         internal override bool AcceptsHits => songClock.Started && !switcher.IsInputBlocked && !IsPaused && !IsFinished;
@@ -330,6 +332,7 @@ namespace OurTaiko
             // track was at that time.
             if (playback.HasValue) playback -= (GameTimeline.AudioNow - GameTimeline.AudioFrameTime) * songClock.Rate;
             songClock.Update(GameTimeline.AudioFrameTime, playback);
+            pressTimes.Frame(GameTimeline.InputFrameTime, SongTime - audioOffset * songClock.Rate, Time.frameCount);
             StartDueMusic();
             if (movie != null) movie.Show(SongTime - movieOffset, songClock.Rate, !IsPaused);
         }

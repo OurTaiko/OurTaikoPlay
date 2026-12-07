@@ -19,7 +19,7 @@ namespace OurTaiko
     public readonly struct InputPress
     {
         public readonly InputKey Key;
-        // Input System time (seconds, same base as InputState.currentTime).
+        // When it happened, on the Input System's clock (seconds; GameTimeline.InputNow).
         public readonly double Time;
         public InputPress(InputKey key, double time) { Key = key; Time = time; }
     }
@@ -259,7 +259,8 @@ namespace OurTaiko
         {
             changes.Clear();
             source.Drain(changes);
-            double offset = InputState.currentTime - source.Now;
+            // Both clocks read now: the Input System's own current time is the last update's.
+            double offset = GameTimeline.InputNow - source.Now;
             foreach (var change in changes)
             {
                 bool bound = reverse.TryGetValue(change.Key, out var key);

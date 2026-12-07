@@ -32,6 +32,9 @@ namespace OurTaiko
 
         // The chart time judgments and effects use this frame, in seconds.
         internal abstract double ChartTimeNow { get; }
+        // The chart time a press of this frame is judged at: where the chart was at `inputTime`
+        // (InputPress.Time, with the input delay it waited).
+        internal abstract double ChartTimeAt(double inputTime);
         internal abstract double JudgeOffset { get; }
         internal abstract bool AcceptsHits { get; }
         // Chart seconds per real second (practice speed).

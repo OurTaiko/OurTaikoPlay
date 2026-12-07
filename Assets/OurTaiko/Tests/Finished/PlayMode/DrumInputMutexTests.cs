@@ -109,14 +109,16 @@ namespace OurTaiko.Tests
                 Assert.That(play.firstLane.drumFlashes.Any(f => f.enabled), Is.False);
 
                 // Four drum keys in one frame: only the earliest (left ka) is judged.
+                double frameBefore = play.SongTime;
                 Press(Key.D, Key.F, Key.J, Key.K);
                 yield return null;
                 Assert.That(InputManager.PressesThisFrame.Count(p => p.Key.IsDrum()), Is.EqualTo(4));
                 Assert.That(play.Session.Rolls, Is.EqualTo(1), "Later presses in the same frame must be dropped.");
                 Assert.That(play.DrumSounds, Is.EqualTo(1));
                 Assert.That(play.Record.Inputs.Count, Is.EqualTo(1));
-                Assert.That(play.Record.Inputs[0].Ms, Is.EqualTo((double)TjaTime.Ms(play.SongTime - song.audioOffsetMs / 1000.0)).Within(0.000001),
-                    "The event timestamp only orders presses; judgment uses this frame's song time.");
+                Assert.That(play.Record.Inputs[0].Ms, Is.InRange((double)TjaTime.Ms(frameBefore - song.audioOffsetMs / 1000.0),
+                    (double)TjaTime.Ms(play.SongTime - song.audioOffsetMs / 1000.0)),
+                    "The press is judged where the chart was when it happened: between the frame before and this one.");
                 // drumFlashes: left don, right don, left ka, right ka.
                 Assert.That(play.firstLane.drumFlashes.Select(f => f.enabled), Is.EqualTo(new[] { false, false, true, false }));
 

@@ -171,9 +171,11 @@ namespace OurTaiko
             // Each recorded press is judged at its own time, before the frame's, as the play judged it.
             if (Replay != null)
                 while (Replay.TryTake(time, out double at, out bool ka, out bool right)) ReplayHit(ka, right, at);
+            // A press is judged where the chart was when it happened, before the frame's own time passes
+            // the notes it could still hit: the order a recorded press is judged in too.
+            if (!AutoPlay && Replay == null) HitFirstDrumPress();
             Session.Advance(time, AutoPlay);
             UpdateBranchLane(time);
-            if (!AutoPlay && Replay == null) HitFirstDrumPress();
         }
 
         void ReplayHit(bool isKa, bool right, double time)
@@ -261,13 +263,14 @@ namespace OurTaiko
             foreach (var press in Input.PressesThisFrame)
             {
                 bool ka = press.Key.IsKa();
-                if (first) { Hit(ka, press.Key.IsRight()); first = false; continue; }
-                if (kadonDone || Session == null || !Session.AwaitsKadon(ka, ChartTime))
+                double time = scene.ChartTimeAt(press.Time + InputManager.DrumDelay);
+                if (first) { Hit(ka, press.Key.IsRight(), time); first = false; continue; }
+                if (kadonDone || Session == null || !Session.AwaitsKadon(ka, time))
                 {
                     InputLog.Drop(Seat, press, "an earlier press this frame was judged");
                     continue;
                 }
-                Hit(ka, press.Key.IsRight());
+                Hit(ka, press.Key.IsRight(), time);
                 kadonDone = true;
             }
         }
@@ -341,19 +344,22 @@ namespace OurTaiko
             if (note.IsAdLib && scene.adLibHit != null) scene.hitAudio.PlayAudioOneShot(scene.adLibHit, AudioGroup.Drum);
         }
 
-        // The drum sounds in the frame that judges the press, so it waits out the input delay with the judgment.
-        public void Hit(bool isKa, bool right)
+        // A strike with no time of its own (a test's, a mode's): at the frame's chart time.
+        public void Hit(bool isKa, bool right) => Hit(isKa, right, ChartTime);
+
+        // The drum sounds in the frame that judges the press, so it waits out the input delay with the
+        // judgment. `time`: the chart time the press is judged at.
+        void Hit(bool isKa, bool right, double time)
         {
             if (Session == null || !scene.AcceptsHits || AutoPlay)
             {
                 if (InputLog.Enabled)
-                    InputLog.Judge(Seat, isKa, right, ChartTime, Session == null ? "no chart" : AutoPlay ? "autoplay" : "not accepting hits");
+                    InputLog.Judge(Seat, isKa, right, time, Session == null ? "no chart" : AutoPlay ? "autoplay" : "not accepting hits");
                 return;
             }
             PlayDrum(isKa);
             Feedback(isKa, right);
             hitKa = isKa;
-            double time = ChartTime;
             Record.Inputs.Add(((time - scene.JudgeOffset) * 1000, Online.PlayRecord.TypeOf(isKa, right)));
             var result = Session.Hit(isKa, time);
             if (InputLog.Enabled) InputLog.Judge(Seat, isKa, right, time, result.ToString());
