@@ -500,8 +500,10 @@ namespace OurTaiko
             static int Order(Difficulty d) => d == Difficulty.Ura ? (int)Difficulty.Oni : (int)d;
         }
 
-        // The Oni／Ura switch button (touch): shown while the focused song has both charts.
-        public bool HasUraSwitch => Phase != State.Browsing && items.Count > 0
+        // The Oni／Ura switch button (touch): shown while the focused song has both charts and one
+        // player is choosing; with two, a shared button could not say whose column it turns, so each
+        // drum's ten right presses do it.
+        public bool HasUraSwitch => Phase != State.Browsing && Seats < 2 && items.Count > 0
             && items[Focused].Info is { } info && info.Has(Difficulty.Oni) && info.Has(Difficulty.Ura);
 
         public bool CanSwitchUra() => AcceptsInput() && Phase == State.CourseSelect && !IsOptionPanelOpen && HasUraSwitch;

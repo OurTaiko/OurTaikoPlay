@@ -84,6 +84,23 @@ namespace OurTaiko.Tests
             yield return null;
             Assert.That(manager.FocusedSong.name, Is.EqualTo(TestSongs.Calibration));
             Assert.That(button.Visible, Is.False);
+
+            // Two players: the button goes when 2P joins, and a stray call changes nobody's column.
+            manager.SelectCourse(Difficulty.Back);
+            yield return Waits.Until(() => manager.Phase == SongSelectManager.State.Browsing && manager.AcceptsInput(), seconds: 5);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Focus(manager, TestSongs.TestPulse);
+            yield return new WaitForSecondsRealtime(0.6f);
+            manager.Confirm();
+            yield return Waits.Until(() => manager.AcceptsInput() && select.CourseFade >= 1, seconds: 5);
+            yield return null;
+            Assert.That(button.Visible, Is.True);
+            manager.JoinSecond();
+            Assert.That(SceneSwitcher.Instance.Seated.Count, Is.EqualTo(2));
+            yield return null;
+            Assert.That(button.Visible, Is.False);
+            manager.SwitchUra();
+            Assert.That((manager.CursorOf(0).IsUra, manager.CursorOf(1).IsUra), Is.EqualTo((false, false)));
         }
 
         static void Focus(SongSelectManager manager, string song)
