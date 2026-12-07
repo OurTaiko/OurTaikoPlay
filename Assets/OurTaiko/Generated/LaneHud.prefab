@@ -85,7 +85,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1065956246006566568}
   - component: {fileID: 8529263588941526195}
-  - component: {fileID: 1790607006613209064}
+  - component: {fileID: 6861830242878974870}
   m_Layer: 0
   m_Name: Grid
   m_TagString: Untagged
@@ -120,7 +120,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 829811002585248895}
   m_CullTransparentMesh: 1
---- !u!114 &1790607006613209064
+--- !u!114 &6861830242878974870
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -129,9 +129,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 829811002585248895}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Script: {fileID: 11500000, guid: af6ec408a08b24b31b89d0924a5ec65b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.SoulGaugeTicks
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 0.15}
   m_RaycastTarget: 0
@@ -140,16 +140,13 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 8be82f003a3ce4f9badcfc2da8c627c9, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  tick: {fileID: 21300000, guid: be9f8ee7ff0ac45b8b3cc0156bd405f9, type: 3}
+  firstX: 12
+  spacing: 21
+  longTop: 12
+  shortTop: 45
+  bottom: 79
+  longFrom: 51
 --- !u!1 &971868524619024642
 GameObject:
   m_ObjectHideFlags: 0
@@ -3914,23 +3911,19 @@ MonoBehaviour:
   styles:
   - border: {fileID: 21300000, guid: bf91b4537687b40078482f7b79504412, type: 3}
     empty: {fileID: 21300000, guid: 61e4802a53c8f4385b20fc2aaaf999b6, type: 3}
-    grid: {fileID: 21300000, guid: c899b91a1651e462f9979ad1e68c0dd7, type: 3}
     rainbow: {fileID: 7400000, guid: d8ddb12ae007d430cb0125aa2ee152ee, type: 2}
     clearLabelX: 1350
   - border: {fileID: 21300000, guid: e1b8026eadfe349e5b7d8130a868c5ca, type: 3}
     empty: {fileID: 21300000, guid: 4620b477d7b3245be8b32f5c7c542042, type: 3}
-    grid: {fileID: 21300000, guid: f6bf3f4b91bae47f0a7200434d0e9bc2, type: 3}
     rainbow: {fileID: 7400000, guid: 01cdc0a3090514ea0a2944ded8602249, type: 2}
     clearLabelX: 1455
   - border: {fileID: 21300000, guid: 5702d72a2276941489cd3855d88d009d, type: 3}
     empty: {fileID: 21300000, guid: 6892d639b89604796a08c65c8416336b, type: 3}
-    grid: {fileID: 21300000, guid: 8be82f003a3ce4f9badcfc2da8c627c9, type: 3}
     rainbow: {fileID: 7400000, guid: 8c11bd2913a1f43b8abaf3aa0e0e6cb2, type: 2}
     clearLabelX: 1560
   danStyle:
     border: {fileID: 0}
     empty: {fileID: 0}
-    grid: {fileID: 0}
     rainbow: {fileID: 0}
     clearLabelX: 0
   border: {fileID: 8629323677639719451}
@@ -3942,11 +3935,12 @@ MonoBehaviour:
   rainbowA: {fileID: 5360691607546843901}
   rainbowB: {fileID: 5429685121285258868}
   cellFade: {fileID: 3182946772185512078}
-  grid: {fileID: 1790607006613209064}
   clearLabel: {fileID: 2428053744208239891}
   soul: {fileID: 2986771582461037125}
   fire: {fileID: 8800593242660794302}
   soulOverlay: {fileID: 167601048229816812}
+  ticks: {fileID: 6861830242878974870}
+  danLongTicksFrom: 40
   rainbowSampler: {fileID: 2439792412593239766}
   redFade: {fileID: 21300000, guid: ae386b0111bf24de0a542f16b87cdc8a, type: 3}
   capFade: {fileID: 21300000, guid: 8f5b29e647f914d73955f4a65e3aace5, type: 3}

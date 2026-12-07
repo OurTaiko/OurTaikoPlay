@@ -8863,10 +8863,6 @@ PrefabInstance:
     m_TransformParent: {fileID: 1566821733}
     m_Modifications:
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.grid
-      value: 
-      objectReference: {fileID: 21300000, guid: 8be82f003a3ce4f9badcfc2da8c627c9, type: 3}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: danStyle.empty
       value: 
       objectReference: {fileID: 21300000, guid: 38fdd1979eadc40c99a7e7c8184686e6, type: 3}
