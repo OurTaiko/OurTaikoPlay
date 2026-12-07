@@ -10,7 +10,7 @@ namespace OurTaiko
     {
         static long origin = Stopwatch.GetTimestamp();
         static int sampledFrame = -1;
-        static double frameTime;
+        static double frameTime, inputFrameTime;
 
         public static double Realtime => (Stopwatch.GetTimestamp() - origin) / (double)Stopwatch.Frequency;
         // BASS has no scheduled start; AudioBus starts playback when this clock reaches the time.
@@ -30,13 +30,21 @@ namespace OurTaiko
         {
             get { UpdateFrame(); return frameTime; }
         }
+        // The clock input is stamped with (the Input System's event times, InputPress.Time): Unity's
+        // real time since startup. InputFrameTime is that clock at the moment FrameTime was taken, so a
+        // press can be placed against the frames (PressTimeMap).
+        public static double InputNow => Time.realtimeSinceStartupAsDouble;
+        public static double InputFrameTime
+        {
+            get { UpdateFrame(); return inputFrameTime; }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             origin = Stopwatch.GetTimestamp();
             sampledFrame = -1;
-            frameTime = 0;
+            frameTime = inputFrameTime = 0;
         }
 
         // Samples this frame's time once; later calls in the same frame change nothing. GameLoop
@@ -46,6 +54,7 @@ namespace OurTaiko
             if (sampledFrame == Time.frameCount) return;
             sampledFrame = Time.frameCount;
             frameTime = Realtime;
+            inputFrameTime = InputNow;
         }
     }
 }

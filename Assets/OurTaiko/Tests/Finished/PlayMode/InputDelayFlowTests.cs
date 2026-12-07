@@ -97,6 +97,65 @@ namespace OurTaiko.Tests
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
         }
 
+        // Without a delay: a press is judged where the chart was when it happened, between the frame
+        // before and the frame that learned of it, not at that frame's time.
+        [UnityTest]
+        public IEnumerator PlaySceneJudgesAPressWhereTheChartWasWhenItHappened()
+        {
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Press Time\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n5,\n0,\n0,\n0,\n8,\n#END");
+            int vSync = QualitySettings.vSyncCount, frameRate = Application.targetFrameRate;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+                yield return null;
+                yield return TestPlay.Open(song);
+                float deadline = Time.realtimeSinceStartup + 20;
+                while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene)
+                {
+                    yield return null;
+                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                }
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                // Frames long enough to tell a press inside one from its end.
+                QualitySettings.vSyncCount = 0; Application.targetFrameRate = 30;
+                deadline = Time.realtimeSinceStartup + 10;
+                while (play.SongTime < 0.5)
+                {
+                    if (play.IsPaused) play.TogglePause();
+                    yield return null;
+                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                }
+                Key[] keys = { Key.F, Key.J, Key.F, Key.J, Key.F, Key.J };
+                double[] into = { 0.002, 0.006, 0.010, 0.014, 0.018, 0.022 };
+                int early = 0;
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    // This frame's time on the input clock and in the song; the press comes a little after it.
+                    double frame = GameTimeline.InputFrameTime, frameSong = play.SongTime, pressed = frame + into[i];
+                    while (GameTimeline.InputNow < pressed) { }
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys[i]), pressed);
+                    yield return null;
+                    Assert.That(play.Record.Inputs.Count, Is.EqualTo(i + 1));
+                    double next = GameTimeline.InputFrameTime, nextSong = play.SongTime;
+                    Assert.That(next, Is.GreaterThan(pressed), "The next frame came after the press.");
+                    double expected = frameSong + (nextSong - frameSong) * (pressed - frame) / (next - frame);
+                    Assert.That(play.Record.Inputs[i].Ms, Is.EqualTo(expected * 1000).Within(1.01), "press " + i);
+                    if (play.Record.Inputs[i].Ms < (double)TjaTime.Ms(nextSong) - 5) early++;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(), GameTimeline.InputNow);
+                    yield return null;
+                }
+                Assert.That(play.Session.Rolls, Is.EqualTo(keys.Length));
+                Assert.That(early, Is.GreaterThanOrEqualTo(4), "At 30 frames a second most of these are well before their frame's time.");
+            }
+            finally
+            {
+                QualitySettings.vSyncCount = vSync; Application.targetFrameRate = frameRate;
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                Object.Destroy(song.chart); Object.Destroy(song);
+            }
+        }
+
         [UnityTest]
         public IEnumerator PlaySceneJudgesAHitAfterTheConfiguredDelay()
         {
@@ -142,8 +201,10 @@ namespace OurTaiko.Tests
                 Assert.That(play.Session.Rolls, Is.EqualTo(1));
                 Assert.That(play.DrumSounds, Is.EqualTo(1), "The judged hit sounds once, in the frame it is judged.");
                 Assert.That(play.firstLane.drumFlashes[0].enabled, Is.True);
-                Assert.That(play.Record.Inputs[0].Ms, Is.EqualTo((double)TjaTime.Ms(play.SongTime)).Within(0.000001),
-                    "Judgment uses the song time of the frame that publishes the hit.");
+                Assert.That(play.Record.Inputs[0].Ms, Is.LessThanOrEqualTo((double)TjaTime.Ms(play.SongTime)),
+                    "The hit is judged where the chart was once its delay had passed, not at the frame that found that out.");
+                Assert.That(play.Record.Inputs[0].Ms, Is.EqualTo((pressedSong + 0.1) * 1000).Within(8),
+                    "That is the delay after the press, whatever the frame rate.");
                 Assert.That(play.SongTime - pressedSong, Is.GreaterThanOrEqualTo(0.09));
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
 

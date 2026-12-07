@@ -4,12 +4,16 @@ namespace OurTaiko
 {
     // Song progress shares one origin with the audio clock. Only Update advances Time, so every
     // judgment and effect in a frame sees the same value.
-    // Like MajdataPlay's GamePlayManager, the track starts once the clock reaches it, the clock
-    // restarts from that moment, and BassSimple pulls 80% of the drift in for two seconds.
+    // Like MajdataPlay's GamePlayManager, the track starts once the clock reaches it and the clock
+    // restarts from that moment. From the first position the track is heard at, the clock is locked
+    // to it for as long as it plays (AudioLockedClock): what it differs by at the start goes over
+    // SyncSeconds at least, and it then keeps the audio's own rate, so a long song does not drift.
+    // Without a heard position (no audio, an output that gives none) it runs on the real clock.
     public sealed class SongClock
     {
+        // The least time the difference found at the track's start takes to go.
         public const double SyncSeconds = 2;
-        const double SyncStrength = 0.8;
+        readonly AudioLockedClock locked = new AudioLockedClock();
         double origin, runningSince, trackPosition, trackStart = double.NaN;
         bool paused, trackWaiting;
         public bool Started { get; private set; }
@@ -27,18 +31,28 @@ namespace OurTaiko
             WaitForTrack(0);
         }
 
+        // How far the clock is from the heard position (heard − clock, song seconds), and the rate it
+        // runs at against the real clock; zero and one while it is not locked.
+        public double AudioDifference => locked.IsSet ? locked.Difference * Rate : 0;
+        public double LockRate => locked.IsSet ? locked.Rate : 1;
+
         public void Update(double now, double? playbackPosition = null)
         {
             // Start/resume can happen after this frame was sampled.
             if (!Started || paused || now < runningSince) return;
+            if (locked.IsSet)
+            {
+                Time = locked.Tick(now, playbackPosition / Rate) * Rate;
+                return;
+            }
             Time = (now - origin) * Rate;
-            // MajdataPlay corrects after publishing the frame, so the change shows from the next one.
-            double sinceTrackStart = (Time - trackStart) / Rate;
-            if (playbackPosition.HasValue && sinceTrackStart >= 0 && sinceTrackStart <= SyncSeconds)
-                origin -= (playbackPosition.Value - Time) * SyncStrength / Rate;
+            // The track is heard once its position has moved from where it was started. This frame keeps
+            // the real clock's time, so the lock shows from the next one and nothing steps.
+            if (playbackPosition.HasValue && playbackPosition.Value > trackStart)
+                locked.Set(now, Time / Rate, playbackPosition.Value / Rate, SyncSeconds);
         }
 
-        public void Pause() { paused = true; trackWaiting = false; }
+        public void Pause() { paused = true; trackWaiting = false; locked.Clear(); }
 
         // Seeking is deliberately paused; publishing a new position must never judge skipped notes.
         public void Seek(double position, double rate = 1)
@@ -46,6 +60,7 @@ namespace OurTaiko
             if (double.IsNaN(position) || double.IsInfinity(position)) throw new ArgumentOutOfRangeException(nameof(position));
             if (double.IsNaN(rate) || double.IsInfinity(rate) || rate <= 0) throw new ArgumentOutOfRangeException(nameof(rate));
             Started = true; paused = true; trackWaiting = false; Time = position; Rate = rate;
+            locked.Clear();
         }
 
         public void Resume(double now)
@@ -73,16 +88,18 @@ namespace OurTaiko
             trackWaiting = false;
             trackStart = trackPosition;
             origin = now + heardAfter - trackPosition / Rate;
+            locked.Clear();
         }
 
         // Nothing is left to play (no audio, or the position is past its end): the clock runs on alone.
-        public void SkipTrack() { trackWaiting = false; trackStart = double.NaN; }
+        public void SkipTrack() { trackWaiting = false; trackStart = double.NaN; locked.Clear(); }
 
         void WaitForTrack(double position)
         {
             trackWaiting = true;
             trackPosition = position;
             trackStart = double.NaN;
+            locked.Clear();
         }
     }
 }
