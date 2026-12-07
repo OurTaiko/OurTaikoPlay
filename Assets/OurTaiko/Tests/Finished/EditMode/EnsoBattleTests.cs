@@ -176,8 +176,10 @@ namespace OurTaiko.Tests
                 var progress = new BattleProgress(player);
                 Assert.That(progress.Moves, Is.EqualTo(1));
                 Assert.That(progress.Slots(), Is.EqualTo(new[] { 0, BattleMoves.None, BattleMoves.None }));
+                // The arcade game's costs, in the order the moves unlock.
+                Assert.That(Enumerable.Range(1, 8).Select(Enso.MoveStones), Is.EqualTo(new[] { 70, 100, 140, 140, 140, 140, 140, 140 }));
                 int cost = progress.MoveCost;
-                Assert.That(cost, Is.GreaterThan(0));
+                Assert.That(cost, Is.EqualTo(70));
                 // A move that is not unlocked cannot be kept in a slot.
                 progress.SetSkill(1, 1);
                 Assert.That(progress.SkillAt(1), Is.EqualTo(BattleMoves.None));
@@ -186,11 +188,14 @@ namespace OurTaiko.Tests
                 {
                     var round = new BattleRound(progress.Stage, progress.Bond, 0, 0, 0, new System.Random(guard));
                     for (int i = 0; i < 600; i++) { round.Hit(Judgment.Ok, i); round.Advance(i + 2); }
-                    stones += round.Chests;
+                    stones += round.Chests * Enso.ChestStones;
                     progress.Complete(round);
+                    if (progress.Moves == 1) Assert.That(progress.Stones, Is.EqualTo(stones), "A chest holds the series' stones");
                 }
+                Assert.That(stones, Is.GreaterThanOrEqualTo(cost));
                 Assert.That(progress.Moves, Is.EqualTo(2));
-                Assert.That(progress.Stones, Is.EqualTo(stones - cost));
+                Assert.That(progress.Stones, Is.Zero, "The stones all go for the move");
+                Assert.That(progress.MoveCost, Is.EqualTo(100));
                 Assert.That(progress.SkillAt(1), Is.EqualTo(1), "The new move can now be set");
                 Assert.That(new BattleProgress(player).Moves, Is.EqualTo(2), "Kept");
             }
@@ -363,7 +368,7 @@ namespace OurTaiko.Tests
             public override int EnemyBond(int stage) => 1;
             public override int MoveCount => 2;
             public override IReadOnlyList<int> UnlockOrder => new[] { 1, 0 };
-            public override int MoveStones => 1;
+            public override int MoveStones(int moves) => 1;
             public override string Backdrop(int stage) => "little";
             public override IReadOnlyList<string> Enemies(int stage) => new[] { "a", "b" };
 

@@ -97,8 +97,10 @@ namespace OurTaiko.Battle
         public int StartMove => UnlockOrder[0];
         // A move outside the unlock order that the event gives (BattleEvent.MoveReward); -1: none.
         public virtual int EventMove => -1;
-        // The まほう石 each next move asks for.
-        public abstract int MoveStones { get; }
+        // The まほう石 the next move asks for of a player with `moves` unlocked (1 to one less than
+        // UnlockOrder's count), and the まほう石 one chest holds.
+        public abstract int MoveStones(int moves);
+        public virtual int ChestStones => 1;
 
         // The series' event, or null without one.
         public virtual BattleEvent Event => null;

@@ -74,8 +74,12 @@ namespace OurTaiko.Battle
         public override IReadOnlyList<int> UnlockOrder => Unlocks;
         // ハッチャケファイヤー is not in the unlock order: the event's first reward gives it.
         public override int EventMove => 4;
-        // YataiDON's server sets this figure and does not publish it; this one is ours.
-        public override int MoveStones => 5;
+        // The arcade game's costs (YataiDON's server sets its own and does not publish them): 70 for
+        // the second move, 100 for the third, 140 for each after.
+        static readonly int[] MoveCosts = { 70, 100, 140, 140, 140, 140, 140, 140 };
+        public override int MoveStones(int moves) => MoveCosts[Math.Clamp(moves, 1, MoveCosts.Length) - 1];
+        // What a chest held there is not recorded; this figure is ours.
+        public override int ChestStones => 20;
 
         // マオウ's event: its first reward is ハッチャケファイヤー, its second opens the EX stage.
         // YataiDON's event asks for 100 ふしぎ玉 a reward (its event story says so). What a white

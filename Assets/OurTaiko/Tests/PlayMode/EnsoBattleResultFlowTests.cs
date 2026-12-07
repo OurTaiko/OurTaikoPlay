@@ -68,7 +68,7 @@ namespace OurTaiko.Tests
             PlayerPrefs.SetInt(Key + "orbs", 0);
             PlayerPrefs.SetInt(Key + "orbRewards", 0);
             PlayerPrefs.SetInt(Key + "power", 0);
-            PlayerPrefs.SetInt(Key + "stones", 5);
+            PlayerPrefs.SetInt(Key + "stones", 70);
             PlayerPrefs.SetInt(Key + "moves", 1);
             yield return PlayToResult(false);
             var result = Object.FindAnyObjectByType<RpgResultScene>();

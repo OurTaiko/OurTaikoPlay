@@ -54,7 +54,7 @@ namespace OurTaiko.Battle
         // The reward the last completed song's ふしぎ玉 paid for: 1 or 2, 0 when none (not saved).
         public int OrbRewardGiven { get; private set; }
         // まほう石 the next move asks for; -1 once all are unlocked.
-        public int MoveCost => Moves >= Series.UnlockOrder.Count ? -1 : Series.MoveStones;
+        public int MoveCost => Moves >= Series.UnlockOrder.Count ? -1 : Series.MoveStones(Moves);
         // Bit n: stage n's boss was beaten. A beaten boss of the stage the player is on (the last
         // stage's while the EX stage is shut, the EX stage's) is fought again at full life.
         int beaten;
@@ -179,7 +179,7 @@ namespace OurTaiko.Battle
         {
             if (round.Stage != Stage) return;
             BestPower = Math.Max(BestPower, round.Power);
-            Stones += round.Chests;
+            Stones += round.Chests * Series.ChestStones;
             var found = new int[round.OrbChests];
             int chestOrbs = Series.Event?.ChestOrbs ?? 0;
             for (int i = 0; i < found.Length; i++) { found[i] = chestOrbs; Orbs += chestOrbs; }
@@ -187,8 +187,9 @@ namespace OurTaiko.Battle
             OrbRewardGiven = 0;
             // One reward a song, as the board shows one: what is left over stays for the next.
             if (OrbCost > 0 && Orbs >= OrbCost) { Orbs -= OrbCost; OrbRewardGiven = ++OrbRewards; }
-            // The stones pay for the next moves as soon as there are enough.
-            while (MoveCost > 0 && Stones >= MoveCost) { Stones -= MoveCost; Moves++; }
+            // The stones pay for the next move as soon as there are enough, and all go for it: one
+            // move a song, as the board shows one.
+            if (MoveCost > 0 && Stones >= MoveCost) { Stones = 0; Moves++; }
             Experience += round.IsBoss ? (round.InitialBossHp - round.BossHp) / Math.Max(1, Series.Attack(Bond)) : round.Kills;
             while (NextExperience > 0 && Experience >= NextExperience)
             {

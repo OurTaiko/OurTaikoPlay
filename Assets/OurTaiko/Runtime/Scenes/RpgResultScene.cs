@@ -564,8 +564,8 @@ namespace OurTaiko
             {
                 float at = at0 + i * ChestStep, x = ChestX[i], y = ChestY + dy;
                 if (frames < at) { o.Spr(pre + "chest_closed", x, y, fade: fade); continue; }
-                // A stone chest holds one stone here; a white chest says how many ふしぎ玉 it held.
-                int n = orbs ? after.OrbsFound[i] : 1;
+                // A stone chest holds what the series' chests do; a white chest says how many ふしぎ玉 it held.
+                int n = orbs ? after.OrbsFound[i] : after.Series.ChestStones;
                 count += n;
                 float t = frames - at;
                 float glow = t < 72 ? Blend(1, .578f, t / 72) : .578f + .422f * Bulge((t - 72) % 104 / 104);

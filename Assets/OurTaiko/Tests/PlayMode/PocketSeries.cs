@@ -28,7 +28,7 @@ namespace OurTaiko.Tests
         public override int EnemyBond(int stage) => 1;
         public override int MoveCount => 1;
         public override IReadOnlyList<int> UnlockOrder => new[] { 0 };
-        public override int MoveStones => 1;
+        public override int MoveStones(int moves) => 1;
         public override string Backdrop(int stage) => "";
         public override IReadOnlyList<string> Enemies(int stage) => new string[0];
         public override IBattleBoss CreateBoss(BattlePainter field, int stage) => null;
