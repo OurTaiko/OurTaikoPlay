@@ -8,7 +8,8 @@ namespace OurTaiko
         [Serializable]
         public sealed class Style
         {
-            public Sprite border, empty;
+            [Tooltip("The border and the empty cells, each a narrow sprite and the runs it stretches.")]
+            public SoulGaugeStrip.Art border, empty;
             [Tooltip("SoulRainbow<Style>.anim: the full-gauge crossfade on RainbowA/RainbowB.")]
             public AnimationClip rainbow;
             public float clearLabelX;
@@ -17,7 +18,8 @@ namespace OurTaiko
         public Style[] styles;
         [Tooltip("段位道場's gauge (game/gauge_dan): used when the clear threshold is the whole gauge. Empty in the other play scenes.")]
         public Style danStyle;
-        public UnityEngine.UI.Image border, empty, red, clearCap, goldTop, goldBottom;
+        public SoulGaugeStrip border, empty;
+        public UnityEngine.UI.Image red, clearCap, goldTop, goldBottom;
         public UnityEngine.UI.Image rainbowA, rainbowB, cellFade, clearLabel, soul, fire, soulOverlay;
         [Tooltip("The cell dividers: long from the clear cell on.")]
         public SoulGaugeTicks ticks;
@@ -47,12 +49,12 @@ namespace OurTaiko
         {
             threshold = clearThreshold;
             clearPoints = clearThreshold * SoulGauge.MaximumPoints;
-            bool dan = threshold >= 1 && danStyle != null && danStyle.border != null;
+            bool dan = threshold >= 1 && danStyle?.border?.sprite != null;
             style = dan ? danStyle : styles[threshold < 0.7 ? 0 : threshold < 0.8 ? 1 : 2];
             // A 段位 gauge has no norma zone: no クリア mark, only the full gauge counts.
             clearLabel.gameObject.SetActive(!dan);
-            border.sprite = style.border;
-            empty.sprite = style.empty;
+            border.Current = style.border;
+            empty.Current = style.empty;
             ticks.LongFrom = dan ? danLongTicksFrom : (int)Math.Round(threshold * Cells);
             rainbowSampler.clip = style.rainbow;
             clearLabel.rectTransform.anchoredPosition = new Vector2(style.clearLabelX, clearLabelY);
