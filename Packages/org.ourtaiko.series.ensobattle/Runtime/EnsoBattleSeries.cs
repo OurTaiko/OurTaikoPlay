@@ -83,9 +83,10 @@ namespace OurTaiko.Battle
 
         // マオウ's event: its first reward is ハッチャケファイヤー, its second opens the EX stage.
         // YataiDON's event asks for 100 ふしぎ玉 a reward (its event story says so). What a white
-        // chest holds is its server's and not published; this figure is ours.
+        // chest holds is its server's and not published; this figure is ours. In the arcade game no
+        // white chest dropped before stage 2.
         static readonly BattleEvent Maou = new BattleEvent(goal: 100, chestOrbs: 10, rewards: 2, moveReward: 1, exReward: 2,
-            exTip: "battle_tip_maou");
+            exTip: "battle_tip_maou", fromStage: 2);
         public override BattleEvent Event => Maou;
 
         static readonly string[] Backdrops = { "plains", "forest", "rocky", "rocky_night", "seaside", "undersea", "volcano", "lava", "lands_end", "final", "maou" };
@@ -117,7 +118,7 @@ namespace OurTaiko.Battle
             if (id == "bond_max") return progress.Bond >= MostBond && progress.Cleared;
             if (id == "boss_rules") return progress.Stage >= 2;
             if (id is "battle_power" or "stones") return progress.Bond >= 3;
-            // マオウ's event is explained once chests and their stones have been, while it runs.
+            // マオウ's event is explained once chests and their stones have been, when it has begun.
             if (id == "event") return progress.Bond >= 3 && (progress.OrbCost > 0 || progress.OrbsDone);
             string[] parts = id.Split('_');
             if (parts.Length < 2 || !int.TryParse(parts[1], out int stage)) return true;

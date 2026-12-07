@@ -91,9 +91,10 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator TheEventsOrbsGiveItsMoveAndThenOpenTheExStage()
         {
-            // The goal is already met, so the song gives the reward though it drops no chest.
-            PlayerPrefs.SetInt(Key + "stage", 1);
-            PlayerPrefs.SetInt(Key + "bond", 1);
+            // The goal is already met, so the song gives the reward though it drops no chest. The
+            // event has begun: the player is past stage 1.
+            PlayerPrefs.SetInt(Key + "stage", 3);
+            PlayerPrefs.SetInt(Key + "bond", 14);
             PlayerPrefs.SetInt(Key + "exp", 0);
             PlayerPrefs.SetInt(Key + "beaten", 0);
             PlayerPrefs.SetInt(Key + "stones", 0);

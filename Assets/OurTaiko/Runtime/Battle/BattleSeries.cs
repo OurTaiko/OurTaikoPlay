@@ -174,7 +174,8 @@ namespace OurTaiko.Battle
         public BattleFanfare(string win, string jingle, string line) { Win = win; Jingle = jingle; Line = line; }
     }
 
-    // An event of white chests: their ふしぎ玉 pay for a run of rewards, each costing Goal. One
+    // An event of white chests: their ふしぎ玉 pay for a run of rewards, each costing Goal. It
+    // begins once the player is on FromStage: before that no white chest drops. One
     // reward gives the series' event move, one opens its EX stage (0: no reward does); the result
     // board explains the latter with ExTip, a key of the series' result labels.
     public sealed class BattleEvent
@@ -185,9 +186,11 @@ namespace OurTaiko.Battle
         public int MoveReward { get; }
         public int ExReward { get; }
         public string ExTip { get; }
+        public int FromStage { get; }
 
-        public BattleEvent(int goal, int chestOrbs, int rewards, int moveReward, int exReward, string exTip = null)
+        public BattleEvent(int goal, int chestOrbs, int rewards, int moveReward, int exReward, string exTip = null, int fromStage = 1)
         {
+            FromStage = fromStage;
             Goal = goal; ChestOrbs = chestOrbs; Rewards = rewards; MoveReward = moveReward; ExReward = exReward; ExTip = exTip;
         }
     }

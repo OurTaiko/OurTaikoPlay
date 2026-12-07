@@ -43,9 +43,9 @@ namespace OurTaiko.Battle
         public bool EventMoveGiven => Series.Event is { MoveReward: > 0 } run && OrbRewards >= run.MoveReward;
         // Without an event there is nothing to be done, nor anything to show done.
         public bool OrbsDone => Series.Event != null && OrbRewards >= Series.Event.Rewards;
-        // ふしぎ玉 the next reward asks for; -1 once all are given (or without an event), when
-        // white chests stop dropping.
-        public int OrbCost => Series.Event == null || OrbsDone ? -1 : Series.Event.Goal;
+        // ふしぎ玉 the next reward asks for; -1 while no white chest drops: without an event, before
+        // the stage it begins on, and once all its rewards are given.
+        public int OrbCost => Series.Event == null || Stage < Series.Event.FromStage || OrbsDone ? -1 : Series.Event.Goal;
         int OrbRewardCount => Series.Event?.Rewards ?? 0;
         // The EX stage opens past the last stage once the event's reward for it was given.
         bool ExOpen => Series.HasExStage && (Series.Event is not { ExReward: > 0 } run || OrbRewards >= run.ExReward);

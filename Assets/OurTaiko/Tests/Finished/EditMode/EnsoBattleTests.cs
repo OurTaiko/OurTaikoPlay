@@ -87,6 +87,9 @@ namespace OurTaiko.Tests
             Forget(player);
             try
             {
+                Assert.That(new BattleProgress(player).OrbCost, Is.EqualTo(-1), "No white chest before stage 2");
+                Save(player, "stage", 2);
+                Save(player, "bond", 14);
                 var progress = new BattleProgress(player);
                 Assert.That(progress.OrbCost, Is.EqualTo(Enso.Event.Goal), "The event runs until both rewards are given");
                 Assert.That(progress.EventMoveGiven, Is.False);
@@ -626,7 +629,7 @@ namespace OurTaiko.Tests
                 ("Just begun", 1, 1, 0, 0,
                     "prologue"),
                 ("Bond 3", 1, 3, 0, 0,
-                    "battle_power chat_1_1 event prologue stones"),
+                    "battle_power chat_1_1 prologue stones"),
                 ("On stage 2", 2, 14, 0, 0,
                     "battle_power boss_2 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 event prologue stones"),
                 ("Stage 5 at bond 30", 5, 30, 0, 0,
