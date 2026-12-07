@@ -26,46 +26,111 @@ namespace OurTaiko.Tests
             Assert.That(clock.Time, Is.EqualTo(0.03).Within(1e-9));
         }
 
-        [Test]
-        public void BassSimpleDriftIsPulledInFromTheNextFrameForTwoSeconds()
+        // Frames at `fps` from `from` for `seconds`; heard(now) is the track position heard at a frame's time.
+        static void Run(SongClock clock, double from, double seconds, System.Func<double, double?> heard, double fps = 60,
+            System.Action<double> eachFrame = null)
         {
-            var clock = new SongClock();
-            clock.Start(8, 2);
-            clock.Update(9, 0.5); // No track yet: playback means nothing.
-            Assert.That(clock.Time, Is.EqualTo(-1));
-            clock.TrackStarted(10);
-            clock.Update(10.1, 0.08);
-            Assert.That(clock.Time, Is.EqualTo(0.1).Within(1e-9));
-            clock.Update(10.2);
-            Assert.That(clock.Time, Is.EqualTo(0.184).Within(1e-9)); // 0.2 - 0.8 * 0.02
-
-            // The window holds up to exactly two seconds after the track start.
-            clock = new SongClock();
-            clock.Start(8, 2);
-            clock.TrackStarted(10);
-            clock.Update(12, 1.5);
-            Assert.That(clock.Time, Is.EqualTo(2));
-            clock.Update(12.5, 9);
-            Assert.That(clock.Time, Is.EqualTo(2.1).Within(1e-9)); // 2.5 - 0.8 * 0.5
-            clock.Update(13, 9);
-            Assert.That(clock.Time, Is.EqualTo(2.6).Within(1e-9));
+            int frames = (int)System.Math.Round(seconds * fps);
+            for (int i = 1; i <= frames; i++)
+            {
+                double now = from + i / fps, before = clock.Time;
+                clock.Update(now, heard(now));
+                Assert.That(clock.Time, Is.GreaterThan(before), "the clock never stops or runs backwards");
+                eachFrame?.Invoke(now);
+            }
         }
 
         [Test]
-        public void PracticeRateKeepsTheWindowInRealSeconds()
+        public void TheDifferenceAtTheTrackStartGoesWithoutAStep()
+        {
+            var clock = new SongClock();
+            clock.Start(8, 2);
+            clock.Update(9, 0.5); // No track yet: a position means nothing.
+            Assert.That(clock.Time, Is.EqualTo(-1));
+            clock.TrackStarted(10);
+            // Started but not heard to move yet: the real clock.
+            clock.Update(10.05, 0);
+            Assert.That(clock.Time, Is.EqualTo(0.05).Within(1e-9));
+            Assert.That(clock.LockRate, Is.EqualTo(1));
+            // The track is heard 20 ms behind the real clock. The frame that finds out keeps its time.
+            double Heard(double now) => now - 10 - 0.02;
+            clock.Update(10.1, Heard(10.1));
+            Assert.That(clock.Time, Is.EqualTo(0.1).Within(1e-9));
+            Assert.That(clock.LockRate, Is.LessThan(1).And.GreaterThan(0.95));
+            // Half of it is left after half of SyncSeconds, none after all of it.
+            Run(clock, 10.1, SongClock.SyncSeconds / 2, now => Heard(now));
+            Assert.That(clock.Time - Heard(10.1 + SongClock.SyncSeconds / 2), Is.EqualTo(0.01).Within(1e-6));
+            Run(clock, 10.1 + SongClock.SyncSeconds / 2, SongClock.SyncSeconds / 2 + 1, now => Heard(now));
+            Assert.That(clock.Time, Is.EqualTo(Heard(13.1)).Within(0.0005));
+            Assert.That(clock.AudioDifference, Is.EqualTo(0).Within(0.0005));
+        }
+
+        // The output's clock is not the computer's: 500 parts in a million apart is 60 ms after two
+        // minutes on the real clock.
+        [TestCase(1.0005)]
+        [TestCase(0.9995)]
+        public void ALongSongStaysOnTheAudio(double audioRate)
+        {
+            var clock = new SongClock();
+            clock.Start(8, 2);
+            clock.TrackStarted(10);
+            double Heard(double now) => (now - 10) * audioRate;
+            double worst = 0;
+            Run(clock, 10, 120, now => Heard(now), 60, now => { if (now > 20) worst = System.Math.Max(worst, System.Math.Abs(clock.Time - Heard(now))); });
+            Assert.That(worst, Is.LessThan(0.002));
+            Assert.That(clock.LockRate, Is.EqualTo(audioRate).Within(0.0001));
+        }
+
+        // BASS reports the position in steps of the device period.
+        [TestCase(60, 0.008)]
+        [TestCase(120, 0.008)]
+        [TestCase(144, 0.016)]
+        public void APositionInStepsIsFollowedSmoothly(double fps, double step)
+        {
+            var clock = new SongClock();
+            clock.Start(8, 2);
+            clock.TrackStarted(10);
+            double Stepped(double now) => System.Math.Floor((now - 10) / step) * step;
+            double last = double.NaN, worstFrame = 0;
+            Run(clock, 10, 30, now => Stepped(now), fps, now =>
+            {
+                // Every frame is as long as a real one to within half a percent, whatever the steps do.
+                if (!double.IsNaN(last) && now > 13) worstFrame = System.Math.Max(worstFrame, System.Math.Abs((clock.Time - last) * fps - 1));
+                last = clock.Time;
+            });
+            Assert.That(worstFrame, Is.LessThan(0.0051));
+            // On the middle of the steps: the position reads half a step late on average.
+            Assert.That(clock.Time, Is.EqualTo(30 - step / 2).Within(0.002));
+        }
+
+        [Test]
+        public void PracticeRateIsFollowedInTrackSeconds()
         {
             var clock = new SongClock();
             clock.Seek(10, 0.5);
             clock.Resume(100);
             Assert.That(clock.TrackDue(100), Is.EqualTo(10));
             clock.TrackStarted(100);
-            clock.Update(102, 10.5); // Two real seconds are one track second.
-            Assert.That(clock.Time, Is.EqualTo(11));
-            clock.Update(103);
-            Assert.That(clock.Time, Is.EqualTo(11.1).Within(1e-9)); // 11.5 - 0.8 * 0.5
-            clock.Update(104, 20);
-            clock.Update(105);
-            Assert.That(clock.Time, Is.EqualTo(12.1).Within(1e-9));
+            // Two real seconds are one track second; the track is heard 10 ms of itself behind.
+            double Heard(double now) => 10 + (now - 100) * 0.5 - 0.01;
+            Run(clock, 100, 6, now => Heard(now));
+            Assert.That(clock.Rate, Is.EqualTo(0.5));
+            Assert.That(clock.Time, Is.EqualTo(Heard(106)).Within(0.0005));
+        }
+
+        [Test]
+        public void TheClockRunsOnWhenTheTrackEnds()
+        {
+            var clock = new SongClock();
+            clock.Start(8, 2);
+            clock.TrackStarted(10);
+            double Heard(double now) => (now - 10) * 1.0005;
+            Run(clock, 10, 30, now => Heard(now));
+            double at = clock.Time;
+            // Nothing is heard any more: no step, and the rate comes back to the real clock's.
+            Run(clock, 40, 5, now => null);
+            Assert.That(clock.Time - at, Is.EqualTo(5).Within(0.003));
+            Assert.That(clock.LockRate, Is.EqualTo(1));
         }
 
         [Test]
@@ -87,8 +152,12 @@ namespace OurTaiko.Tests
             clock.TrackStarted(120.01);
             clock.Update(121.01, 1.9);
             Assert.That(clock.Time, Is.EqualTo(2).Within(1e-9));
+            // The difference goes only between two frames that both heard the track.
             clock.Update(121.11);
-            Assert.That(clock.Time, Is.EqualTo(2.02).Within(1e-9));
+            Assert.That(clock.Time, Is.EqualTo(2.1).Within(1e-9));
+            clock.Update(121.21, 2.1);
+            clock.Update(121.31, 2.2);
+            Assert.That(clock.Time, Is.LessThan(2.3).And.GreaterThan(2.29));
         }
 
         [Test]

@@ -326,6 +326,9 @@ namespace OurTaiko
             var engine = AudioEngine.EnsureInstance();
             double? playback = engine.Backend == AudioBackend.BassSimple && music.IsAudioPlaying()
                 ? music.AudioPosition() + engine.Timing.PositionLead * songClock.Rate : null;
+            // The position is read a moment after the frame's time was taken; the clock is told where the
+            // track was at that time.
+            if (playback.HasValue) playback -= (GameTimeline.AudioNow - GameTimeline.AudioFrameTime) * songClock.Rate;
             songClock.Update(GameTimeline.AudioFrameTime, playback);
             StartDueMusic();
             if (movie != null) movie.Show(SongTime - movieOffset, songClock.Rate, !IsPaused);
