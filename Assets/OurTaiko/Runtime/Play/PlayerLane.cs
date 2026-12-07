@@ -278,7 +278,9 @@ namespace OurTaiko
         void PlayDrum(bool isKa)
         {
             var clip = isKa ? Ka : Don;
+            StallWatch.Doing("play: starting a drum sound");
             if (clip != null) scene.hitAudio.PlayAudioOneShot(clip, AudioGroup.Drum);
+            StallWatch.Doing("play");
             DrumSounds++;
         }
 
