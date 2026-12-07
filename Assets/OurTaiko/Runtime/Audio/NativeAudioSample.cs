@@ -161,11 +161,27 @@ namespace OurTaiko
         // source is moved the same way (BASS_Mixer_ChannelSetPosition would reset it in the mixer).
         [AOT.MonoPInvokeCallback(typeof(SyncProcedure))]
         static void Repeat(int sync, int channel, int data, IntPtr user) => Bass.ChannelSetPosition(channel, user.ToInt64());
+        // One delegate for every sync, kept for as long as the game runs: BASS holds its address.
+        static readonly SyncProcedure repeat = Repeat;
+        // BASS's own functions, not ManagedBass's ChannelSetSync. That one keeps the callback it is
+        // handed and, to drop it with the channel, sets a sync of its own on the first one
+        // (ChannelReferences.Callback): a method without MonoPInvokeCallback, which IL2CPP cannot hand
+        // to native code. On iOS and Android the first looping play of music that names its part threw
+        // NotSupportedException there (the Entry's and the song list's music; the song list never
+        // finished starting). The callback here is static and needs no keeping.
+#if UNITY_IOS && !UNITY_EDITOR
+        const string BassLibrary = "__Internal";
+#else
+        const string BassLibrary = "bass";
+#endif
+        [DllImport(BassLibrary)] static extern int BASS_ChannelSetSync(int handle, SyncFlags type, long parameter, SyncProcedure procedure, IntPtr user);
+        // Mixed outputs are Windows' (BassWASAPI, BassASIO).
+        [DllImport("bassmix")] static extern int BASS_Mixer_ChannelSetSync(int handle, SyncFlags type, long parameter, SyncProcedure procedure, IntPtr user);
         int Sync(SyncFlags type, long position)
         {
             type |= SyncFlags.Mixtime;
-            int sync = mixed ? BassMix.ChannelSetSync(stream, type, position, Repeat, new IntPtr(loopStart))
-                : Bass.ChannelSetSync(stream, type, position, Repeat, new IntPtr(loopStart));
+            int sync = mixed ? BASS_Mixer_ChannelSetSync(stream, type, position, repeat, new IntPtr(loopStart))
+                : BASS_ChannelSetSync(stream, type, position, repeat, new IntPtr(loopStart));
             Check(sync != 0, "Set loop point");
             return sync;
         }

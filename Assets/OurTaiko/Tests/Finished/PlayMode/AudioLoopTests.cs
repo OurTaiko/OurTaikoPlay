@@ -101,6 +101,23 @@ namespace OurTaiko.Tests
             sample.Stop();
         }
 
+        // ManagedBass keeps a callback it is handed, and to drop it with the channel sets a sync of its
+        // own on the first one: a method IL2CPP cannot hand to native code (it is not marked for it), so
+        // on iOS and Android the play threw there. The sample's loop syncs are its own static method and
+        // are set past that bookkeeping; this is what can be seen of it where the code is not IL2CPP's.
+        [Test]
+        public void TheLoopSyncsAreNotHandedToManagedBassToKeep()
+        {
+            var kept = (System.Collections.ICollection)typeof(ChannelReferences)
+                .GetField("Procedures", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+            int before = kept.Count;
+            using var sample = new NativeAudioSample(File.ReadAllBytes(Audio + "entry/bgm.ogg"), Engine(), false);
+            sample.Play(0.0001f, true, sample.LoopStart);
+            Assert.That(sample.Playing, Is.True);
+            Assert.That(kept.Count, Is.EqualTo(before));
+            sample.Stop();
+        }
+
         [UnityTest]
         public IEnumerator MusicThatNamesNoPartGoesRoundWhole()
         {
