@@ -83,6 +83,22 @@ MonoBehaviour:
     m_Key: unreadable
     m_Metadata:
       m_Items: []
+  - m_Id: 7932902401630208
+    m_Key: touch.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7932902410018816
+    m_Key: touch.pages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7932902410018817
+    m_Key: touch.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7932902410018818
+    m_Key: touch.skip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

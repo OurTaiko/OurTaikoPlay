@@ -21,6 +21,7 @@ namespace OurTaiko.Tests
         {
             kept?.Restore();
             kept = null;
+            StoryScene.TouchOverride = null;
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
         }
@@ -101,6 +102,53 @@ namespace OurTaiko.Tests
                 if (screen.Shown == StoryScene.Phase.Playing) screen.Confirm();
             }
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List), "The story never ends");
+        }
+
+        // A touch screen without a keyboard has no rim: a tap is the one way on.
+        static readonly string[] Tapped = { "chat_1_1", "stones", "stage_3" };
+
+        [UnityTest]
+        public IEnumerator ByTouchATapGoesOnToTheEndOfAnyStory([ValueSource(nameof(Tapped))] string id)
+        {
+            StoryScene.TouchOverride = true;
+            yield return Open(id);
+            var screen = Object.FindAnyObjectByType<StoryScene>();
+            Assert.That(OurTaiko.Story.StoryReveal.DrumHints, Is.False, "The scenes' drum hints give way to the screen's own");
+            var skip = screen.Player.Root.parent.Find("Skip");
+            Assert.That(skip.gameObject.activeInHierarchy, Is.True);
+            Assert.That(skip.GetSiblingIndex(), Is.GreaterThan(screen.Player.Root.GetSiblingIndex()), "Over the story");
+            bool graphics = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            bool captured = false;
+            for (float waited = 0; screen.Shown == StoryScene.Phase.Playing && waited < 90; waited += .7f)
+            {
+                yield return new WaitForSecondsRealtime(.7f);
+                if (screen.Shown != StoryScene.Phase.Playing) break;
+                if (graphics && !captured && waited > 6) { captured = true; TestCapture.Capture("StoryTouch_" + id + ".png"); }
+                screen.TapStory(.5f);
+            }
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List), "Taps alone never end the story");
+            Assert.That(kept.Progress.HasSeen(id), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ByTouchPagesTurnBackAndSkipLeavesTheStoryUnwatched()
+        {
+            StoryScene.TouchOverride = true;
+            yield return Open("stones");
+            var screen = Object.FindAnyObjectByType<StoryScene>();
+            Assert.That(screen.Player.Paged, Is.True);
+            // Past the opening, onto the second page.
+            yield return Waits.Until(() => { screen.TapStory(.5f); return screen.Player.HasPrevious; }, "The pages never turn", seconds: 30);
+            // A swipe to the right, or a tap on the left edge, turns back to the first.
+            yield return Waits.Until(() => { screen.Swipe(-1); return !screen.Player.HasPrevious; }, "No way back a page", seconds: 10);
+            yield return Waits.Until(() => { screen.Swipe(1); return screen.Player.HasPrevious; }, "A swipe does not turn the page", seconds: 10);
+            yield return Waits.Until(() => { screen.TapStory(.1f); return !screen.Player.HasPrevious; }, "The left edge does not turn back", seconds: 10);
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.Playing));
+            // The Skip button is Back: the story stays due.
+            var skip = screen.Player.Root.parent.Find("Skip").GetComponent<PointerRelay>();
+            skip.Clicked();
+            Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
+            Assert.That(kept.Progress.HasSeen("stones"), Is.False);
         }
     }
 }

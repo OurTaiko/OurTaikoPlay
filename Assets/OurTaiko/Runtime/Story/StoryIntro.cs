@@ -122,6 +122,8 @@ namespace OurTaiko.Story
         }
 
         void Turn(int to, float f) { page = to; pageAt = f; }
+        public override bool HasNext => !Done && page < pages.Count;
+        public override bool HasPrevious => !Done && page > 1;
 
         // The rim turns the pages; on the opening any press moves it on.
         public override void Advance(int direction = 1)

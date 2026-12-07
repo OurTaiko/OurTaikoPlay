@@ -86,6 +86,22 @@ MonoBehaviour:
     m_Localized: The story's data could not be read.
     m_Metadata:
       m_Items: []
+  - m_Id: 7932902401630208
+    m_Localized: 'Tap: Next'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7932902410018816
+    m_Localized: "Tap: Next\u3000\u3000Swipe: Turn pages"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7932902410018817
+    m_Localized: 'Tap: Continue'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7932902410018818
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

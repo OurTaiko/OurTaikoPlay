@@ -127,6 +127,18 @@ namespace OurTaiko.Story
             Next();
         }
 
+        // The one way on a touch has: the next line or page while there is one, then the end.
+        public void Forward()
+        {
+            if (presentation != null && presentation.HasNext) presentation.Advance(1);
+            else Advance();
+        }
+
+        // A page before this one can be turned back to.
+        public bool HasPrevious => presentation?.HasPrevious ?? false;
+        // The story is read in pages that turn both ways.
+        public bool Paged => presentation is StoryIntro or StoryPresentationPlayer;
+
         public void Move(int delta)
         {
             if (presentation is StoryReveal) presentation.Advance(delta);

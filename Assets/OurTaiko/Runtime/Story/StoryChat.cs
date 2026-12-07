@@ -69,6 +69,7 @@ namespace OurTaiko.Story
 
         public override bool Ready => !Done && phrase > 0 && Frame - phraseAt >= SkipWait;
         bool Last => phrase == said.Count;
+        public override bool HasNext => !Done && !Last;
         float TalkAt => route == null ? 0 : Wait + Move + Open;
 
         public StoryChat(RectTransform parent, StoryPack pack, string language, BattleSeries series)
@@ -375,7 +376,7 @@ namespace OurTaiko.Story
         void DrawHint(float f)
         {
             float fade = Clamp01((f - phraseAt - (Last ? 9 : 45)) / 15);
-            if (fade <= 0) return;
+            if (fade <= 0 || !DrumHints) return;
             var text = Last ? hintEnd : hintNext;
             Put(Last ? "hint_face" : "hint_rim", 0, 0, fade: fade);
             Show(text, 1157 - WidthOf(text) / 2, 70, 1, fade);

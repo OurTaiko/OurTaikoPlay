@@ -9,6 +9,8 @@ namespace OurTaiko
         IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public Action Clicked;
+        // The click with where it was pressed: 0 at the rect's left edge to 1 at its right.
+        public Action<float> ClickedAt;
         public Action<int> Swiped;
         int pointerId;
         bool pressed, suppressClick;
@@ -34,7 +36,11 @@ namespace OurTaiko
         public void OnPointerClick(PointerEventData data)
         {
             if (data.button == PointerEventData.InputButton.Left && data.pointerId == pointerId && !suppressClick)
+            {
                 Clicked?.Invoke();
+                var rect = ((RectTransform)transform).rect;
+                ClickedAt?.Invoke(rect.width > 0 ? Mathf.Clamp01((start.x - rect.xMin) / rect.width) : 0);
+            }
         }
         public void OnBeginDrag(PointerEventData data) { if (data.pointerId == pointerId) suppressClick = true; }
         public void OnDrag(PointerEventData data) { }

@@ -6,6 +6,10 @@ credits.0,The story mode is ported from the story feature of,このモードは,
 credits.1,Yonokid/YataiDON,Yonokid/YataiDON,Yonokid/YataiDON,"Credits card, line 2 of 4: the project it comes from (do not translate)"
 credits.2,https://github.com/Yonokid/YataiDON,のストーリー機能を移植したものです。,的剧情模式，,"Credits card, line 3 of 4"
 credits.3,and is distributed under the GNU General Public License v3.,GNU General Public License v3 に従って配布されています。,并遵循 GNU General Public License v3 协议发布。,"Credits card, line 4 of 4: the license"
+touch.next,Tap: Next,タップ：つぎへ,点击：继续,How to go on in a story on a touch screen without a keyboard (in place of the drum hints)
+touch.pages,Tap: Next　　Swipe: Turn pages,タップ：つぎへ　　スワイプ：ページをめくる,点击：继续　　左右滑动：翻页,The same for a story read in pages that turn both ways
+touch.continue,Tap: Continue,タップ：すすむ,点击：继续,How to pass the credits card on a touch screen
+touch.skip,Skip,スキップ,跳过,Button that leaves a story before its end on a touch screen (it stays unwatched)
 credits.hint,Don: Continue,ドン：すすむ,咚：继续,Key hint on the credits card
 loading,Loading…,よみこみちゅう…,读取中…,Shown while the player's progress is brought from the site before the story list
 empty,There are no stories yet.,ストーリーは まだ ありません。,还没有剧情。,Story list with nothing in it

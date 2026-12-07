@@ -18,6 +18,10 @@ namespace OurTaiko.Story
         void Advance(int direction = 1);
         // The face: on, or the end where the story waits for it.
         void Decide();
+        // Whether the rim has a page or line to go on to, or back to. A touch has one way on, so it
+        // goes by these: the rim while there is more, the face at the end (ChatPlayer.Forward).
+        bool HasNext { get; }
+        bool HasPrevious { get; }
         void Dispose();
     }
 
@@ -128,6 +132,8 @@ namespace OurTaiko.Story
         }
 
         public void Decide() => Advance();
+        public bool HasNext => !Done && Index < data.Pages.Count - 1;
+        public bool HasPrevious => !Done && Index > 0;
 
         public void Advance(int direction = 1)
         {

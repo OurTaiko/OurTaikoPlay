@@ -31,6 +31,9 @@ namespace OurTaiko
     //
     // Don (Enter) goes on; ka (← →) moves in the list; Back skips a story (it stays unwatched) or
     // leaves the list (or the choice of series).
+    // By touch a story has one way on: a tap anywhere is the next line or page and, after the last,
+    // the end; a swipe turns pages both ways, as a tap on the left edge turns back; a Skip button
+    // stands in for Back. The lists turn their pages by swipe too.
     public sealed class StoryScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
@@ -60,6 +63,12 @@ namespace OurTaiko
         RectTransform storyLayer;
         Image cover;
         TextMeshProUGUI cardText, hint;
+        RectTransform skip;
+        // A tap this near the left edge (a share of the width) turns a page back.
+        const float BackEdge = 0.2f;
+        // Whether the player has no drum to go by: a touch screen without a keyboard. Tests set it.
+        public static bool? TouchOverride;
+        static bool ByTouch => TouchOverride ?? (Application.isMobilePlatform && !InputManager.HardwareKeyboardConnected);
         CancellationTokenSource cancel;
         Task<StoryListing> listing;
         readonly Queue<StoryEntry> queue = new Queue<StoryEntry>();
@@ -81,6 +90,8 @@ namespace OurTaiko
 
             var background = SkinUi.Image("Background", stage, art.background, 1920, 1080);
             background.rectTransform.Center(960, 540);
+            background.raycastTarget = true;
+            background.gameObject.AddComponent<ResultPointerControl>().Swiped = Swipe;
             var title = SkinUi.Text("Title", stage, 58);
             title.alignment = TextAlignmentOptions.Left;
             title.rectTransform.pivot = new Vector2(0, 0.5f);
@@ -94,7 +105,20 @@ namespace OurTaiko
             storyTap.rectTransform.TopLeft(0, 0);
             storyTap.color = Color.clear;
             storyTap.raycastTarget = true;
-            storyTap.gameObject.AddComponent<PointerRelay>().Clicked = Confirm;
+            var touch = storyTap.gameObject.AddComponent<ResultPointerControl>();
+            touch.ClickedAt = TapStory;
+            touch.Swiped = Swipe;
+            var skipBox = SettingsShapes.Box("Skip", storyLayer, new Color(0, 0, 0, 0.6f), 24);
+            skip = skipBox.rectTransform;
+            skip.sizeDelta = new Vector2(220, 76);
+            skip.Center(1780, 66);
+            skipBox.raycastTarget = true;
+            skipBox.gameObject.AddComponent<PointerRelay>().Clicked = Back;
+            var skipText = SkinUi.Text("Text", skip, 32);
+            skipText.rectTransform.sizeDelta = skip.sizeDelta;
+            skipText.rectTransform.Center(110, 38);
+            skipText.text = StoryText.Get("touch.skip");
+            skipText.raycastTarget = false;
             cover = SkinUi.Image("Cover", stage, null, 1920, 1080);
             cover.rectTransform.Center(960, 540);
             cover.color = Color.black;
@@ -142,8 +166,15 @@ namespace OurTaiko
             storyLayer.gameObject.SetActive(phase == Phase.Playing);
             cardText.enabled = card;
             cardText.text = phase == Phase.Credits ? Credits() : card ? StoryText.Get("loading") : "";
-            bool demoChat = phase == Phase.Playing && Player.Pack.Script.Presentation == null;
-            hint.text = phase == Phase.Credits ? StoryText.Get("credits.hint") : demoChat ? StoryText.Get("chat.hint")
+            bool demoChat = phase == Phase.Playing && Player.Pack.Script.Presentation == null, touch = ByTouch;
+            // By touch the screen says how to go on, and the scenes' own drum hints stay away.
+            StoryReveal.DrumHints = !touch;
+            skip.gameObject.SetActive(touch);
+            skip.SetAsLastSibling();
+            hint.text = touch
+                ? phase == Phase.Credits ? StoryText.Get("touch.continue")
+                    : phase == Phase.Playing ? StoryText.Get(Player.Paged ? "touch.pages" : "touch.next") : ""
+                : phase == Phase.Credits ? StoryText.Get("credits.hint") : demoChat ? StoryText.Get("chat.hint")
                 : phase == Phase.List ? StoryText.Get("hint") : phase == Phase.Series ? StoryText.Get("series.hint") : "";
             // Over the card and the story, under nothing.
             cardText.rectTransform.SetAsLastSibling();
@@ -414,6 +445,37 @@ namespace OurTaiko
                     control.Press?.Invoke();
                     return;
             }
+        }
+
+        // A tap or click on a story: on, or back a page from the left edge where there is one.
+        public void TapStory(float x)
+        {
+            if (Shown == Phase.Playing && x < BackEdge && Player.HasPrevious) Move(-1);
+            else Forward();
+        }
+
+        // The one way on by touch: the next line or page of the story, then its end.
+        public void Forward()
+        {
+            if (Shown != Phase.Playing) { Confirm(); return; }
+            if (HasLeft || switcher.IsInputBlocked) return;
+            Play(art.don);
+            Player.Forward();
+            if (Player.IsDone) FinishStory(watched: true);
+        }
+
+        // A swipe: 1 brings the next page in (dragged to the left), -1 the one before.
+        public void Swipe(int direction)
+        {
+            if (HasLeft || switcher.IsInputBlocked) return;
+            if (Shown == Phase.Playing) { if (Player.Paged) Move(direction); return; }
+            bool series = Shown == Phase.Series;
+            if (!Plates) return;
+            int at = series ? seriesPage : page, size = series ? SeriesPageSize : PageSize;
+            int count = series ? BattleSeriesCatalog.All.Count : Listing?.Stories.Count ?? 0;
+            if (at + direction < 0 || (at + direction) * size >= count) return;
+            Play(art.ka);
+            if (series) ChangeSeriesPage(direction); else ChangePage(direction);
         }
 
         // A tap or click on a plate of the list.

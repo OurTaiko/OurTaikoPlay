@@ -259,9 +259,14 @@ namespace OurTaiko.Story
         // The "hit to end" pill at the bottom, once the scene may be ended.
         protected void ShowHint() => ShowPill(690, ("hint_face", "battle_story_end"));
 
+        // Whether the scenes say which part of the drum does what. A player with no drum (a touch
+        // screen without a keyboard) is told how to go on by the screen instead (StoryScene).
+        public static bool DrumHints = true;
+
         // A black pill of hints centred at y: each a drum picture and the skin's words for it.
         protected void ShowPill(float y, params (string Icon, string Word)[] parts)
         {
+            if (!DrumHints) { if (hint != null) hint.gameObject.SetActive(false); return; }
             string key = y + string.Join("|", System.Array.ConvertAll(parts, p => p.Word));
             if (key != hintShown)
             {
@@ -329,6 +334,8 @@ namespace OurTaiko.Story
         }
 
         public virtual void Advance(int direction = 1) { }
+        public virtual bool HasNext => false;
+        public virtual bool HasPrevious => false;
 
         public void Dispose()
         {
