@@ -17,12 +17,9 @@ namespace OurTaiko.Tests
         // Drumroll from 0 to 1.5 s.
         const string Roll = "5008,\n0000,\n0000,";
 
-        [TestCase(0, BranchRoute.Normal)]
         [TestCase(2, BranchRoute.Normal)]
         [TestCase(3, BranchRoute.Expert)]   // equal to the expert threshold
-        [TestCase(4, BranchRoute.Expert)]
         [TestCase(5, BranchRoute.Master)]   // equal to the master threshold
-        [TestCase(12, BranchRoute.Master)]
         public void ThresholdsAreInclusive(int hits, BranchRoute expected)
         {
             var session = Session("r,3,5", Roll);

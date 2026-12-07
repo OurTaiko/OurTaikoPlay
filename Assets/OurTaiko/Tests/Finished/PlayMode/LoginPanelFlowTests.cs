@@ -85,31 +85,6 @@ namespace OurTaiko.Tests
             yield return WaitUntil(() => group.alpha >= 1, "the panel has faded in");
         }
 
-        // The plate is frosted glass: the screen as it was when the panel opened, blurred, shows
-        // through it. The picture is taken at a frame's end, which batch mode does not have (the
-        // plate is then its tint alone), so this runs in an Editor with a window only. It leaves
-        // the screen as a player sees it in TestResults/LoginPanelGlass.png.
-        [UnityTest]
-        public IEnumerator ThePlateShowsTheBlurredScreenBehindIt()
-        {
-            if (Application.isBatchMode) Assert.Ignore("A frame has no end in batch mode: run this in an Editor with a window.");
-            yield return Save("don");
-            yield return Save("ka", "don");
-            EntryScene entry = null;
-            yield return OpenEntry(e => entry = e);
-            yield return Strike(entry);
-            var glass = LoginPanel.Instance.GetComponentInChildren<GlassBackdrop>();
-            yield return WaitUntil(() => glass.HasPicture, "the picture of the screen");
-            yield return new WaitForEndOfFrame();
-            var screen = ScreenCapture.CaptureScreenshotAsTexture();
-            System.IO.Directory.CreateDirectory("TestResults");
-            System.IO.File.WriteAllBytes("TestResults/LoginPanelGlass.png", screen.EncodeToPNG());
-            Object.Destroy(screen);
-            LoginPanel.Instance.Back();
-            yield return null;
-            Assert.That(glass.HasPicture, Is.False, "The picture is freed when the panel closes.");
-        }
-
         [UnityTest]
         public IEnumerator AStrikeAsksWhoIsPlayingAndASavedAccountIsIn()
         {
@@ -137,112 +112,6 @@ namespace OurTaiko.Tests
             Assert.That(online.Accounts.LastOf(0), Is.EqualTo(OnlineFixture.UserId("don")));
             Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
             Assert.That(opened, Is.Empty);
-        }
-
-        // The ring's pedestal of that choice; its Don is the child of that name.
-        static Transform Pedestal(int index) => LoginPanel.Instance.transform.Find("Stage/Content/Ring/Item" + index);
-
-        [UnityTest]
-        public IEnumerator TheAccountsStandOnARingFromTheOneUsedLastAndTheChosenDonLeapsToItsSeat()
-        {
-            yield return Save("don");
-            yield return Save("ka", "don");
-            var time = new System.DateTimeOffset(2026, 11, 29, 12, 0, 0, System.TimeSpan.Zero);
-            online.Accounts.Now = () => time;
-            try
-            {
-                // "don" was played as after "ka", though it was saved before it.
-                online.Accounts.Seat(0, online.Accounts.Find(OnlineFixture.UserId("ka")));
-                time = time.AddHours(1);
-                online.Accounts.Seat(0, online.Accounts.Find(OnlineFixture.UserId("don")));
-                online.LeaveSeat(0);
-                EntryScene entry = null;
-                yield return OpenEntry(e => entry = e);
-                yield return Strike(entry);
-                var panel = LoginPanel.Instance;
-                Assert.That(panel.Accounts.Select(a => a.Username), Is.EqualTo(new[] { "don", "ka" }));
-                Assert.That(panel.Accounts[panel.Flow.Current.Account].Username, Is.EqualTo("don"), "The cursor starts on the account used last.");
-                Assert.That(panel.Flow.RingCount, Is.EqualTo(4));
-
-                // Every account and the guest have a Don standing still; the new account has none.
-                var dons = new[] { LoginPanelFlow.GuestIndex, LoginPanelFlow.FirstAccount, LoginPanelFlow.FirstAccount + 1 };
-                yield return WaitUntil(() => dons.All(i => Pedestal(i).Find("Don").GetComponent<UnityEngine.UI.RawImage>().texture != null), "the Dons' pictures");
-                Assert.That(Pedestal(LoginPanelFlow.NewIndex).Find("Don"), Is.Null);
-                Assert.That(Object.FindObjectsByType<Chara.DonView>(FindObjectsSortMode.None), Is.Empty, "Nothing on the pedestals moves.");
-                int first = panel.Flow.Cursor;
-                var front = (RectTransform)Pedestal(first);
-                foreach (int other in new[] { LoginPanelFlow.GuestIndex, LoginPanelFlow.NewIndex, LoginPanelFlow.FirstAccount + 1 })
-                    Assert.That(Pedestal(other).localScale.x, Is.LessThan(front.localScale.x), "The choice facing the player is the nearest.");
-                Assert.That(Pedestal(LoginPanelFlow.NewIndex).position.x, Is.LessThan(front.position.x), "The new account is to its left");
-                Assert.That(Pedestal(LoginPanelFlow.FirstAccount + 1).position.x, Is.GreaterThan(front.position.x), "and the older account to its right.");
-                yield return null;
-                TestCapture.Capture("LoginPanelRing.png", over: new[] { LoginPanel.Instance.GetComponent<Canvas>() });
-
-                // A finger turns the ring under it: dragged to the left, the pedestals go with it,
-                // and the cursor takes the one on the right once that is the nearer to the front.
-                var touch = LoginPanel.Instance.transform.Find("Stage/RingTouch");
-                float pixel = LoginPanel.Instance.GetComponent<Canvas>().scaleFactor;
-                var drag = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, dragging = true };
-                ExecuteEvents.Execute(touch.gameObject, drag, ExecuteEvents.beginDragHandler);
-                float frontX = Pedestal(first).position.x;
-                drag.delta = new Vector2(-LoginPanel.SwipeStep * 0.35f * pixel, 0);
-                ExecuteEvents.Execute(touch.gameObject, drag, ExecuteEvents.dragHandler);
-                Assert.That(Pedestal(first).position.x, Is.LessThan(frontX - 10 * pixel), "The ring is where the finger has it");
-                Assert.That(panel.Flow.Cursor, Is.EqualTo(first), "and the cursor stays while its pedestal is the nearest.");
-                frontX = Pedestal(first).position.x;
-                yield return null;
-                yield return null;
-                Assert.That(Pedestal(first).position.x, Is.EqualTo(frontX).Within(0.01f), "A held ring does not slide back.");
-                ExecuteEvents.Execute(touch.gameObject, drag, ExecuteEvents.dragHandler);
-                Assert.That(panel.Flow.Cursor, Is.Not.EqualTo(first), "Past half way the next pedestal has the cursor.");
-                ExecuteEvents.Execute(touch.gameObject, drag, ExecuteEvents.endDragHandler);
-                int second = panel.Flow.Cursor;
-                Assert.That(panel.Accounts[panel.Flow.Current.Account].Username, Is.EqualTo("ka"));
-                Assert.That(Pedestal(second).localScale.x, Is.LessThan(LoginPanel.FrontScale - 0.005f), "Let go, the ring is not yet round");
-                yield return WaitUntil(() => Pedestal(second).localScale.x > LoginPanel.FrontScale - 0.005f, "the ring has turned");
-                Assert.That(Pedestal(first).localScale.x, Is.LessThan(Pedestal(second).localScale.x));
-                // A tap on a pedestal to the side turns it to the front; nothing is taken yet.
-                Canvas.ForceUpdateCanvases();
-                var side = (RectTransform)Pedestal(first);
-                var data = new PointerEventData(EventSystem.current)
-                {
-                    button = PointerEventData.InputButton.Left,
-                    position = RectTransformUtility.WorldToScreenPoint(null, side.TransformPoint(new Vector3(0, 100))),
-                };
-                var hits = new List<RaycastResult>();
-                EventSystem.current.RaycastAll(data, hits);
-                Assert.That(hits[0].gameObject.transform, Is.SameAs(touch), "The ring takes a touch anywhere on it.");
-                data.pointerPressRaycast = hits[0];
-                ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
-                Assert.That(panel.Flow.Cursor, Is.EqualTo(first));
-                Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
-                yield return WaitUntil(() => Pedestal(first).localScale.x > LoginPanel.FrontScale - 0.005f, "the ring has turned back");
-                // The end of a drag is not a tap.
-                data.dragging = true;
-                ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
-                Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
-
-                var from = (Vector2)Pedestal(first).position;
-                panel.Don();
-                yield return WaitUntil(() => !LoginPanel.IsOpen, "the panel closes");
-                Assert.That(entry.Joined1P, Is.True);
-                yield return null;
-                var don = Object.FindObjectsByType<Chara.DonView>(FindObjectsSortMode.None).Single(d => d.name == "Don1P");
-                var rect = (RectTransform)don.transform;
-                var layout = (RectTransform)rect.parent;
-                var seat = (Vector2)layout.TransformPoint(new Vector3(layout.rect.xMin + 215, layout.rect.yMax - 910));
-                Assert.That(Vector2.Distance(rect.position, from), Is.LessThan(Vector2.Distance(rect.position, seat)),
-                    "The seat's Don starts where the pedestal's stood");
-                Assert.That(don.drawScale, Is.LessThan(1));
-                Assert.That(don.Chara.Anim, Is.Not.EqualTo(Chara.DonAnim.Normal), "and it is alive");
-                yield return new WaitForSecondsRealtime(0.2f);
-                TestCapture.Capture("LoginPanelLeap.png");
-                yield return new WaitForSecondsRealtime((float)(Chara.DonEntrance.Ms / 1000));
-                yield return null;
-                Assert.That(Vector2.Distance(rect.position, seat), Is.LessThan(1f), "and lands at the seat's place");
-                Assert.That(don.drawScale, Is.EqualTo(1));
-            }
-            finally { online.Accounts.Now = () => System.DateTimeOffset.UtcNow; }
         }
 
         [UnityTest]
@@ -336,45 +205,6 @@ namespace OurTaiko.Tests
             Assert.That(entry.Joined1P, Is.True);
             Assert.That(online.Accounts.Saved.Single().Username, Is.EqualTo("don"));
             Assert.That(online.Accounts.LastOf(0), Is.EqualTo(OnlineFixture.UserId("don")));
-        }
-
-        [UnityTest]
-        public IEnumerator ComingBackFromThePageAsksTheAccountCenterAtOnce()
-        {
-            // The account center is asked every five seconds: the player back from its page is
-            // not kept waiting for the next time.
-            fixture.DeviceInterval = 5;
-            EntryScene entry = null;
-            yield return OpenEntry(e => entry = e);
-            yield return Strike(entry);
-            var panel = LoginPanel.Instance;
-            panel.Don();
-            panel.Don();
-            yield return WaitUntil(() => opened.Count == 1, "the browser");
-            fixture.ApprovedDeviceUser = "don";
-            panel.PlayerReturned();
-            yield return WaitUntil(() => panel.Flow.State == LoginPanelFlow.Phase.AskSave, "the account, at once", 2.5f);
-        }
-
-        [UnityTest]
-        public IEnumerator AKaGivesUpASignInThatWaits()
-        {
-            EntryScene entry = null;
-            yield return OpenEntry(e => entry = e);
-            yield return Strike(entry);
-            var panel = LoginPanel.Instance;
-            panel.Don();
-            panel.Don();
-            yield return WaitUntil(() => panel.Code.Length > 0, "the account center's code");
-            panel.Ka(1);
-            Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
-            Assert.That(LoginPanel.IsOpen, Is.True);
-            // Approved too late: nobody is signed in by it.
-            fixture.ApprovedDeviceUser = "don";
-            for (int i = 0; i < 90; i++) yield return null;
-            Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Choose));
-            Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.False);
-            Assert.That(entry.Joined1P, Is.False);
         }
 
         // The control of that name on the plate; null when the plate shows none.

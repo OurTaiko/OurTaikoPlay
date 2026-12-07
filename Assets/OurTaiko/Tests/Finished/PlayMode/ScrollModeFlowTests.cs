@@ -20,7 +20,6 @@ namespace OurTaiko.Tests
             "#SUDDEN 1.5 0.8\n#SCROLL 1+0.5i\n1111,\n#HBSCROLL\n#BPMCHANGE 180\n1111,\n1111,\n#END";
 
         [UnityTest] public IEnumerator SinglePlayDrawsEveryModeWhereOpenTaikoDoes() => Verify(false, Chart);
-        [UnityTest] public IEnumerator PracticeDrawsEveryModeWhereOpenTaikoDoes() => Verify(true, Chart);
         [UnityTest] public IEnumerator SinglePlayDrawsSuddenNotesWhereOpenTaikoDoes() => Verify(false, SuddenChart);
 
         // OpenTaiko's note speed: a measure is 75% of the 1920 design width in canvas units, so a

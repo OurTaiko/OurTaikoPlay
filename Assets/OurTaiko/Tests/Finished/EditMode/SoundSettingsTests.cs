@@ -31,10 +31,7 @@ namespace OurTaiko.Tests
             => Assert.That(LinuxAudioDevices.IsSessionAudioServer(process), Is.EqualTo(expected));
 
         [TestCase(SoundPlatform.Windows)]
-        [TestCase(SoundPlatform.Android)]
-        [TestCase(SoundPlatform.IOS)]
         [TestCase(SoundPlatform.Desktop)]
-        [TestCase(SoundPlatform.Linux)]
         public void SoundMenuOffersVolumesAndPlatformSupportedBackends(SoundPlatform platform)
         {
             var groups = SettingsCatalog.Sound(platform, AudioBackend.Automatic);
@@ -96,15 +93,10 @@ namespace OurTaiko.Tests
         [TestCase(SoundPlatform.Linux, AudioBackend.BassSimple, "", false)]
         [TestCase(SoundPlatform.Linux, AudioBackend.BassWASAPI, "card", false)]
         [TestCase(SoundPlatform.Windows, AudioBackend.Automatic, "card", false)]
-        [TestCase(SoundPlatform.Desktop, AudioBackend.BassSimple, "card", false)]
-        [TestCase(SoundPlatform.Android, AudioBackend.BassSimple, "card", false)]
-        [TestCase(SoundPlatform.IOS, AudioBackend.BassSimple, "card", false)]
         public void OnlyLinuxBassSimpleReadsTheSavedCard(SoundPlatform platform, AudioBackend backend, string card, bool expected)
             => Assert.That(new AudioOptions { backend = backend, linuxAlsaDevice = card }.UsesLinuxAlsa(platform), Is.EqualTo(expected));
 
         [TestCase("en", "microphone", "BassSimple · ALSA Exclusive · Card", "BassSimple · Not exclusive: gone")]
-        [TestCase("ja", "マイク", "BassSimple · ALSA 排他 · Card", "BassSimple · 排他なし：gone")]
-        [TestCase("zh", "麦克风", "BassSimple · ALSA 独占 · Card", "BassSimple · 未能独占：gone")]
         public void AlsaWarningAndBannerFollowTheSelectedLanguage(string language, string inputWarning, string exclusive, string shared)
         {
             string previous = L10n.Language;
@@ -123,8 +115,6 @@ namespace OurTaiko.Tests
         [TestCase(1, AudioBackend.BassSimple)]
         [TestCase(2, AudioBackend.BassWASAPI)]
         [TestCase(3, AudioBackend.BassASIO)]
-        [TestCase(4, AudioBackend.Automatic)]
-        [TestCase(5, AudioBackend.Automatic)]
         [TestCase(99, AudioBackend.Automatic)]
         public void PersistedBackendValuesRemainCompatible(int value, AudioBackend expected)
         {

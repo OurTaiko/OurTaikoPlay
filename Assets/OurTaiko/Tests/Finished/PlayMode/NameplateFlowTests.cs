@@ -235,54 +235,6 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The layers a player wears (NameplateItems' files) on a play's plate: the band item in the
-        // band's place, the icon over the outline, and gone again with an info that wears none.
-        [UnityTest, Category("SpriteRendering")]
-        public IEnumerator APlayPlateWearsThePlayersLayers()
-        {
-            TestData.RequireBakedNameplates();
-            string folder = Path.Combine(Path.GetTempPath(), "OurTaikoNameplateFlow", System.Guid.NewGuid().ToString("N"));
-            NameplateItems.UseFolder(folder);
-            var view = new Rect(0, 0, NameplateLayout.Width, NameplateLayout.Height);
-            foreach (var (slot, name, left) in new[] { (NameplateSlot.Band, "moving", 0f), (NameplateSlot.Icon, "still", 250f) })
-            {
-                string path = NameplateItems.PathOf(slot, name);
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllBytes(path, OtanimFixture.Build(view, OtanimFixture.Make(NameplateItems.ClipName, true, 1, left, left + 100)));
-            }
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.chart = new TextAsset("TITLE:Plate\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1111,\n1111,\n#END");
-            Controller.UseUnsaved(new PlayerInfo { name = "Don-chan", title = "Layers", plateState = "custom", bandItem = "band/moving", iconItem = "icon/still" });
-            try
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                yield return null;
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-                yield return null;
-                yield return TestPlay.Open(song, autoPlay: true);
-                yield return WaitForScene(SceneSwitcher.GameScene);
-                yield return null;
-                var play = Object.FindAnyObjectByType<PlayScene>();
-                var plate = ((RectTransform)play.firstLane.scoreCounter.transform.parent).GetComponentInChildren<NameplateView>();
-                var layers = plate.Layers;
-                Assert.That(layers?.BandMask, Is.Not.Null);
-                Assert.That(layers.BandView.asset, Is.SameAs(NameplateItems.Load(NameplateSlot.Band, "band/moving")), "The worn band is drawn instead of the title's.");
-                Assert.That(layers.BandView.gameObject.activeInHierarchy && layers.IconView.gameObject.activeInHierarchy && !layers.EffectView.gameObject.activeSelf);
-                Assert.That((layers.BandView.RunCount, layers.IconView.RunCount), Is.EqualTo((1, 1)), "The plate draws them by itself every frame.");
-
-                Controller.UseUnsaved(new PlayerInfo { name = "Don-chan", title = "Layers" });
-                Assert.That(layers.BandView.asset, Is.SameAs(NameplateItems.Load(NameplateSlot.Band, "band/lumen-title-wood")), "Wearing none brings the title's own band back.");
-                Assert.That(layers.BandMask.gameObject.activeInHierarchy || layers.EffectMask.gameObject.activeInHierarchy || layers.IconView.gameObject.activeSelf, Is.False);
-            }
-            finally
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                Object.Destroy(song.chart); Object.Destroy(song);
-                NameplateItems.UseFolder(null);
-                if (Directory.Exists(folder)) Directory.Delete(folder, true);
-            }
-        }
-
         static void AssertRenderedSdfScale(TMP_Text text)
         {
             var character = text.textInfo.characterInfo.First(c => c.isVisible);

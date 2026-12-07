@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,6 +23,14 @@ namespace OurTaiko.Tests
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
                 var select = Object.FindAnyObjectByType<SongSelectScene>();
+                var overlays = select.coursePanel.parent.Find("GlobalOverlays");
+                Assert.That(overlays, Is.Not.Null);
+                // draw_overlays comes after the player's course and option panels.
+                Assert.That(overlays.GetSiblingIndex(), Is.EqualTo(select.coursePanel.GetSiblingIndex() + 1));
+                Assert.That(select.Coins.FreePlay, Is.Null, "Song select shows no credit line.");
+                Assert.That(GameObject.Find("QrChip"), Is.Null, "Song select shows no QR chip.");
+                Assert.That(select.Coins.HasInvite, Is.True);
+                Assert.That(overlays.Find("Timer"), Is.Null, "Song select shows no timer.");
                 select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
                 yield return new WaitForSecondsRealtime(1f);
                 song = select.Manager.FocusedSong; original = song.chart; song.chart = chart;
@@ -38,6 +45,12 @@ namespace OurTaiko.Tests
                 yield return null;
                 Assert.That(board.DisplayedRank, Is.EqualTo(resultData.Rank));
                 Assert.That(board.DisplayedRank, Is.EqualTo(ScoreRank.PurpleMiyabi));
+                // An unplayed neighbour's board shows no rank.
+                select.Manager.Right();
+                yield return new WaitForSecondsRealtime(.6f);
+                Assert.That((int)select.view.songBoards[System.Array.IndexOf(select.Manager.Songs, select.Manager.FocusedSong)].scoreRank.DisplayedRank, Is.Zero);
+                select.Manager.Left();
+                yield return new WaitForSecondsRealtime(.6f);
                 select.Manager.Confirm();
                 yield return new WaitForSecondsRealtime(1.4f);
                 var card = select.view.cards[(int)Difficulty.Oni].scoreRank;
@@ -60,6 +73,11 @@ namespace OurTaiko.Tests
                 while (SceneManager.GetActiveScene().name != SceneSwitcher.ResultScene || SceneSwitcher.Instance.IsInputBlocked)
                 { Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(deadline)); yield return null; }
                 var result = Object.FindAnyObjectByType<ResultScene>();
+                Assert.That(result.Coins, Is.Not.Null);
+                Assert.That(result.Coins.FreePlay.text, Is.EqualTo(L10n.Get("Menu", "overlay.freePlay")));
+                Assert.That(result.Coins.HasInvite, Is.False);
+                // The credit line is drawn over the result's wipe.
+                Assert.That(result.Coins.FreePlay.transform.parent.GetSiblingIndex(), Is.GreaterThan(result.stage.Find("FadeIn").GetSiblingIndex()));
                 while (!result.Sequence.CanSkip)
                 { Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(deadline)); yield return null; }
                 result.Don(); yield return null; yield return null;
@@ -75,64 +93,5 @@ namespace OurTaiko.Tests
             }
         }
 
-        [UnityTest]
-        public IEnumerator RankAppearsInAllThreePlacesAndClearsOnUnplayedSongs()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
-            var select = Object.FindAnyObjectByType<SongSelectScene>();
-            select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
-            yield return new WaitForSecondsRealtime(1f);
-            var song = select.Manager.FocusedSong;
-            // Saved board i shows local song i.
-            var board = select.view.songBoards[System.Array.IndexOf(select.Manager.Songs, song)];
-            Assert.That((int)board.scoreRank.DisplayedRank, Is.Zero);
-            ScoreStore.Shared.Save(new PlayResult { ChartKey = song.ScoreKey, Difficulty = Difficulty.Oni,
-                Score = 960000, IsClear = true, Good = 890, Ok = 15, Bad = 0 });
-            yield return null;
-            Assert.That((int)board.scoreRank.DisplayedRank, Is.EqualTo(6));
-            Assert.That(board.scoreRank.image.sprite.name, Is.EqualTo("s84"));
-            Assert.That(board.scoreRank.image.raycastTarget, Is.False);
-            TestCapture.Capture("ScoreRankSongBoard.png");
-            select.Manager.Right();
-            yield return new WaitForSecondsRealtime(.6f);
-            Assert.That((int)select.view.songBoards[System.Array.IndexOf(select.Manager.Songs, select.Manager.FocusedSong)].scoreRank.DisplayedRank, Is.Zero);
-            select.Manager.Left();
-            yield return new WaitForSecondsRealtime(.6f);
-            select.Manager.Confirm();
-            yield return new WaitForSecondsRealtime(1.4f);
-            var card = select.view.cards[(int)Difficulty.Oni].scoreRank;
-            Assert.That((int)card.DisplayedRank, Is.EqualTo(6));
-            Assert.That(card.image.sprite, Is.SameAs(board.scoreRank.image.sprite));
-            Assert.That(((RectTransform)card.transform).anchorMin, Is.EqualTo(new Vector2(0, 1)));
-            Assert.That(((RectTransform)card.transform).anchoredPosition, Is.EqualTo(new Vector2(80, -42)));
-            TestCapture.Capture("ScoreRankCourse.png");
-            var resultData = new PlayResult { Title = "SCORE RANK", ChartKey = song.ScoreKey, Difficulty = Difficulty.Oni,
-                Score = 960000, Good = 890, Ok = 15, Rolls = 12, GaugePoints = 9000, IsClear = true };
-            var switcher = SceneSwitcher.Instance;
-            switcher.ShowResult(resultData);
-            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != SceneSwitcher.ResultScene; i++) yield return null;
-            var result = Object.FindAnyObjectByType<ResultScene>();
-            Assert.That(result, Is.Not.Null);
-            double deadline = Time.realtimeSinceStartupAsDouble + 25;
-            while (!result.Sequence.RankAtMs.HasValue || result.Sequence.Now < result.Sequence.RankAtMs.Value + 400)
-            {
-                Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(deadline));
-                yield return null;
-            }
-            Assert.That((int)result.view.scoreRank.DisplayedRank, Is.EqualTo(6));
-            Assert.That(result.view.scoreRank.animationView.layers.Any(i => i.enabled && i.sprite.name == "s84"), Is.True);
-            Assert.That(result.view.crown.enabled, Is.False, "Rank appears before the crown.");
-            TestCapture.Capture("ScoreRankResultAnimation.png");
-            result.Don();
-            yield return null; yield return null;
-            Assert.That(result.Sequence.Skipped, Is.True);
-            Assert.That(result.view.scoreRank.animationView.layers.Count(i => i.enabled), Is.EqualTo(1));
-            Assert.That((int)result.view.scoreRank.DisplayedRank, Is.EqualTo(6));
-            Assert.That(((RectTransform)result.view.scoreRank.transform).anchorMin, Is.EqualTo(new Vector2(0, 1)));
-            yield return new WaitForSecondsRealtime(.8f);
-            TestCapture.Capture("ScoreRankResult.png");
-        }
     }
 }

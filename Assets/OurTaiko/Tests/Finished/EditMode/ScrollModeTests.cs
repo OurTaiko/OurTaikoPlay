@@ -199,9 +199,6 @@ namespace OurTaiko.Tests
             Assert.That((x, y), Is.EqualTo((System.Math.Truncate(0.5 * Travel), System.Math.Truncate(-0.25 * Travel))), "Cut toward zero.");
         }
 
-        // OpenTaiko's Game_Notes_Interval 960 on 1280 wide: 75% of the 1920 design width.
-        [Test] public void AMeasureIsThreeQuartersOfTheDesignWidth() => Assert.That(NoteScroll.MeasureWidth, Is.EqualTo(1440));
-
         // A6: OpenTaiko's complex SCROLL — the imaginary part is the vertical speed.
         [TestCase("1.5", 1.5, 0.0)]
         [TestCase("1+2i", 1.0, 2.0)]

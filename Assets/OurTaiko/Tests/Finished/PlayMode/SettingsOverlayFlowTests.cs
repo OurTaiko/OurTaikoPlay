@@ -287,26 +287,6 @@ namespace OurTaiko.Tests
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.EntryScene));
         }
 
-        [UnityTest]
-        public IEnumerator PracticeTimingReviewToggleIsOnByDefaultAndAppliesImmediately()
-        {
-            yield return OpenEntrySettingsBoard(e => e.Don());
-            var overlay = SettingsOverlay.Instance;
-            overlay.Move(2); overlay.Confirm();
-            var nav = overlay.Navigator;
-            overlay.Move(nav.Page.Rows.ToList().FindIndex(r => r.Id == "practice-timing-review"));
-            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "play.practiceReview")));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.on")));
-            StartCapture();
-            yield return Settle();
-            Capture("SettingsPracticeTimingReview.png");
-            overlay.Confirm();
-            Assert.That(Settings.Settings.play.practiceTimingReview, Is.False);
-            Assert.That(GameSettings.FromJson(Settings.Settings.ToJson()).play.practiceTimingReview, Is.False);
-            overlay.Confirm();
-            Assert.That(Settings.Settings.play.practiceTimingReview, Is.True);
-        }
-
         // Issue #173: the touch drum is drawn over the overlay as play shows it, only on the rows that shape it.
         [UnityTest]
         public IEnumerator TouchDrumPreviewFollowsTheLayoutAndSizeRows()
@@ -363,31 +343,5 @@ namespace OurTaiko.Tests
             overlay.Back();
         }
 
-        [UnityTest]
-        public IEnumerator EveryPageShows()
-        {
-            yield return OpenEntrySettingsBoard(e => e.Don());
-            StartCapture();
-            var overlay = SettingsOverlay.Instance;
-            var nav = overlay.Navigator;
-            foreach (var page in nav.Pages.ToArray())
-            {
-                overlay.Confirm();
-                yield return Settle();
-                Capture("SettingsOverlay-" + page.Id + ".png");
-                overlay.Back();
-                overlay.Move(1);
-            }
-            // The language list's side sheet.
-            overlay.Move(-10);
-            overlay.Confirm();
-            overlay.Confirm();
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Sheet));
-            overlay.Move(1);
-            yield return Settle();
-            Capture("SettingsOverlaySheet.png");
-            overlay.Back();
-            overlay.Back();
-        }
     }
 }

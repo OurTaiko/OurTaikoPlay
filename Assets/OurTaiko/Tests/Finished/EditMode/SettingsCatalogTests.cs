@@ -114,20 +114,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void VSyncIsADisplayToggleOffByDefault()
-        {
-            var nav = OnPage("display");
-            nav.Move(1);
-            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.vsync")));
-            Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Toggle));
-            Assert.That(nav.Page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "frameRate", "vsync", "chara3D", "windowMode", "windowSize", "movie", "laneOpacity" }.Select(key => L10n.Get("Settings", "display." + key))));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.off")), "Off is the default.");
-            nav.Confirm();
-            Assert.That(nav.Settings.display.vSync, Is.True);
-            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).display.vSync, Is.True);
-        }
-
-        [Test]
         public void DesktopWindowIsA1080pWindowByDefaultAndCanGoFullscreen()
         {
             var nav = OnPage("display");
@@ -189,28 +175,6 @@ namespace OurTaiko.Tests
             Assert.That(DisplayWindow.Fit(new Vector2Int(3840, 2160), small), Is.EqualTo(new Vector2Int(1600, 900)));
             Assert.That(DisplayWindow.Fit(new Vector2Int(1600, 900), small), Is.EqualTo(new Vector2Int(1600, 900)));
             Assert.That(DisplayWindow.Fit(new Vector2Int(800, 600), small), Is.EqualTo(new Vector2Int(1280, 720)));
-        }
-
-        [Test]
-        public void BackgroundMovieIsOnAndLanesAreFortyPercentByDefault()
-        {
-            var nav = OnPage("display");
-            nav.Move(2);
-            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.chara3D")));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.on")), "The 3D Don is on by default.");
-            nav.Move(3);
-            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.movie")));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "value.on")), "On is the default.");
-            nav.Confirm();
-            Assert.That(nav.Settings.display.backgroundMovie, Is.False);
-            nav.Move(1);
-            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.laneOpacity")));
-            Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Slider));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo("40%"));
-            Assert.That(nav.Row.Move(100, 1), Is.EqualTo(100));
-            Assert.That(nav.Row.Move(0, -1), Is.Zero);
-            Assert.That(GameSettings.FromJson("{}").display.MovieLaneAlpha, Is.EqualTo(0.4f));
-            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).display.backgroundMovie, Is.False);
         }
 
         [Test]

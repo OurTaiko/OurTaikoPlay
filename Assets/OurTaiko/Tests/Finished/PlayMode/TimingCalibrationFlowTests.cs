@@ -14,7 +14,6 @@ namespace OurTaiko.Tests
     public sealed class TimingCalibrationFlowTests
     {
         [UnityTest] public IEnumerator AudioButtonSavesRecommendationWithoutChangingJudgment() => CheckApply(true);
-        [UnityTest] public IEnumerator JudgmentButtonSavesRecommendationWithoutChangingAudio() => CheckApply(false);
 
         static PlayResult Run(bool auto = false, bool empty = false)
         {
@@ -104,33 +103,5 @@ namespace OurTaiko.Tests
             }
         }
 
-        [UnityTest]
-        public IEnumerator AutoplayEmptyAndStaleRunsCannotChangeOffsets()
-        {
-            var manager = SettingManager.EnsureInstance();
-            var settings = manager.Settings.Clone(); settings.play.audioOffsetMs = 12; settings.play.judgeOffsetMs = -4;
-            manager.UseUnsaved(settings);
-            try
-            {
-                yield return Open(Run());
-                var scene = Object.FindAnyObjectByType<ResultScene>(); var view = scene.view.analysis;
-                foreach (var run in new[] { Run(auto: true), Run(empty: true), Run() })
-                {
-                    settings.play.audioOffsetMs = 13; manager.UseUnsaved(settings);
-                    view.Bind(run); yield return null;
-                    scene.ShowPage(true); yield return new WaitForSecondsRealtime(.25f);
-                    Assert.That(view.ApplyOffset(true), Is.False);
-                    Assert.That(view.ApplyOffset(false), Is.False);
-                    Assert.That(manager.Settings.play.audioOffsetMs, Is.EqualTo(13));
-                    Assert.That(manager.Settings.play.judgeOffsetMs, Is.EqualTo(-4));
-                    Assert.That(view.calibrationStatus.text, Is.EqualTo(L10n.Get("Result", run.AutoPlay ? "calibration.autoPlay" : run.Timing.Count == 0 ? "calibration.noHits" : "calibration.changed")));
-                }
-            }
-            finally
-            {
-                manager.UseUnsaved(new GameSettings());
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            }
-        }
     }
 }

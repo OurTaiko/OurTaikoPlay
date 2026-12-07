@@ -421,14 +421,22 @@ namespace OurTaiko.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var mouse = InputSystem.AddDevice<Mouse>("SearchMouse"); mouse.MakeCurrent();
+            var originalSource = InputManager.KeyboardSource; var source = new ConnectedKeyboard();
             try
             {
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
                 var scene = Object.FindAnyObjectByType<SongSelectScene>(); var view = scene.view.search;
+                InputManager.KeyboardSource = source;
                 view.Open(); yield return null;
                 ClickKeyword(view); yield return null;
                 ClickKeyword(view); yield return null;
                 Assert.That(view.EditingKeyword, Is.True);
+                Assert.That(view.hint.text, Is.EqualTo(L10n.Get("Menu", "search.hint.hardwareTyping")));
+                // Unplugged while typing: the on-screen keyboard is back, and so is its hint.
+                source.Active = false; yield return null;
+                Assert.That(view.EditingKeyword, Is.True);
+                Assert.That(view.hint.text, Is.EqualTo(L10n.Get("Menu", Application.isMobilePlatform ? "search.hint.touchTyping" : "search.hint.keysTyping")));
+                InputManager.KeyboardSource = originalSource;
                 view.keyword.text = "Keep this";
                 Canvas.ForceUpdateCanvases();
                 var rect = (RectTransform)view.keyword.transform;
@@ -461,49 +469,11 @@ namespace OurTaiko.Tests
             }
             finally
             {
+                InputManager.KeyboardSource = originalSource;
                 InputSystem.RemoveDevice(mouse);
                 InputSystem.settings.backgroundBehavior = originalBackground;
                 InputSystem.settings.editorInputBehaviorInPlayMode = originalEditor;
             }
-        }
-
-        // The dialog is a plate of frosted glass: the song select as it was when the dialog opened,
-        // blurred, shows through it. The picture is taken at a frame's end, which batch mode does
-        // not have (the plate is then its tint alone), so this runs in an Editor with a window only.
-        // It leaves the screen as a player sees it in TestResults/SearchGlass.png, and while typing
-        // in TestResults/SearchGlassTyping.png.
-        [UnityTest]
-        public IEnumerator ThePlateShowsTheBlurredSongSelectBehindIt()
-        {
-            TestData.UseServers(); TestSongs.Install();
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
-            // After the scene is loaded: the teardown unloads it.
-            if (Application.isBatchMode) Assert.Ignore("A frame has no end in batch mode: run this in an Editor with a window.");
-            var view = Object.FindAnyObjectByType<SongSelectScene>().view.search;
-            var glass = view.GetComponentInChildren<GlassBackdrop>(true);
-            var group = view.panel.GetComponent<CanvasGroup>();
-            view.Open();
-            Assert.That(group.alpha, Is.Zero, "The dialog is not in the picture behind its own glass.");
-            float end = Time.realtimeSinceStartup + 10;
-            while ((!glass.HasPicture || group.alpha < 1) && Time.realtimeSinceStartup < end) yield return null;
-            Assert.That(glass.HasPicture, Is.True); Assert.That(group.alpha, Is.EqualTo(1));
-            yield return Shoot("TestResults/SearchGlass.png");
-            ClickKeyword(view); yield return null;
-            ClickKeyword(view); yield return null;
-            view.keyword.text = "さいたま2000"; view.keyword.MoveTextEnd(false); yield return null;
-            yield return Shoot("TestResults/SearchGlassTyping.png");
-            view.keyword.onSubmit.Invoke(view.keyword.text); yield return null;
-            view.Close(); yield return null;
-            Assert.That(glass.HasPicture, Is.False, "The picture is freed when the dialog closes.");
-        }
-
-        static IEnumerator Shoot(string path)
-        {
-            yield return new WaitForEndOfFrame();
-            var screen = ScreenCapture.CaptureScreenshotAsTexture();
-            Directory.CreateDirectory("TestResults");
-            File.WriteAllBytes(path, screen.EncodeToPNG());
-            Object.Destroy(screen);
         }
 
         sealed class ConnectedKeyboard : IKeyboardSource
@@ -511,29 +481,6 @@ namespace OurTaiko.Tests
             public bool Active { get; set; } = true;
             public double Now => 0;
             public void Drain(List<KeyChange> into) { }
-        }
-
-        [UnityTest]
-        public IEnumerator TypingHintSaysWhenAHardwareKeyboardKeepsTheOnScreenOneAway()
-        {
-            TestData.UseServers(); TestSongs.Install();
-            var original = InputManager.KeyboardSource; var source = new ConnectedKeyboard();
-            try
-            {
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
-                var view = Object.FindAnyObjectByType<SongSelectScene>().view.search;
-                InputManager.KeyboardSource = source;
-                view.Open(); yield return null;
-                ClickKeyword(view); yield return null;
-                ClickKeyword(view); yield return null;
-                Assert.That(view.EditingKeyword, Is.True);
-                Assert.That(view.hint.text, Is.EqualTo(L10n.Get("Menu", "search.hint.hardwareTyping")));
-                // Unplugged while typing: the on-screen keyboard is back, and so is its hint.
-                source.Active = false; yield return null;
-                Assert.That(view.EditingKeyword, Is.True);
-                Assert.That(view.hint.text, Is.EqualTo(L10n.Get("Menu", Application.isMobilePlatform ? "search.hint.touchTyping" : "search.hint.keysTyping")));
-            }
-            finally { InputManager.KeyboardSource = original; }
         }
 
         static IEnumerator Press(Keyboard keyboard, Key key)

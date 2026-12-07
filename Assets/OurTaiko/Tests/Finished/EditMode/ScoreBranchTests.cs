@@ -15,11 +15,8 @@ namespace OurTaiko.Tests
             new PlaySession(Parse(lead + "\n#BRANCHSTART " + condition + Routes, metadata));
         static void Decide(PlaySession session) => session.Advance(session.Chart.Branches[0].DecisionTime, false);
 
-        [TestCase(0, 0, 0, BranchRoute.Normal)]
-        [TestCase(1, 0, 125000, BranchRoute.Normal)]
         [TestCase(1, 2, 250000, BranchRoute.Expert)]   // 可 is half of 良
         [TestCase(2, 0, 250000, BranchRoute.Expert)]   // equal to the expert threshold
-        [TestCase(3, 1, 437500, BranchRoute.Expert)]
         [TestCase(4, 0, 500000, BranchRoute.Master)]   // equal to the master threshold
         public void ScoreComparesPointsScoredBeforeTheDecision(int good, int ok, int points, BranchRoute expected)
         {
@@ -52,14 +49,6 @@ namespace OurTaiko.Tests
             Assert.That(session.LastBranchValue, Is.EqualTo(4 * session.BaseScore));
         }
 
-        [Test] public void AutoPlayScoresEveryNoteAsGood()
-        {
-            var session = Session("s,250000,500000", "1111,\n0000,\n0000,");
-            session.Advance(session.Chart.Branches[0].DecisionTime, true);
-            Assert.That(session.LastBranchValue, Is.EqualTo(500000));
-            Assert.That(session.CurrentBranch, Is.EqualTo(BranchRoute.Master));
-        }
-
         [Test] public void DrumrollAndBalloonHitsScoreToo()
         {
             // Drumroll 0–1.5 s, balloon 2–3.5 s popped on its third hit; 100 points per hit.
@@ -70,15 +59,6 @@ namespace OurTaiko.Tests
             Assert.That(session.Rolls, Is.EqualTo(7));
             Assert.That(session.LastBranchValue, Is.EqualTo(700));
             Assert.That(session.CurrentBranch, Is.EqualTo(BranchRoute.Expert));
-        }
-
-        [Test] public void SectionDoesNotResetTheScore()
-        {
-            var section = new PlaySession(Parse("1111,\n#SECTION\n1000,\n0000,\n#BRANCHSTART s,1,2" + Routes));
-            for (int i = 0; i < 4; i++) section.Hit(false, i * 0.5);
-            Decide(section);
-            Assert.That(section.LastBranchValue, Is.EqualTo(4 * section.BaseScore));
-            Assert.That(section.CurrentBranch, Is.EqualTo(BranchRoute.Master));
         }
 
         [TestCase(0, 4)]

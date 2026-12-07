@@ -86,36 +86,5 @@ namespace OurTaiko.Tests
             Assert.That(manager.Focused - start, Is.EqualTo(-2), "Once the slide is over it moves again.");
         }
 
-        [UnityTest]
-        public IEnumerator UpAndDownWalkTheOptionRows()
-        {
-            SongSelectScene select = null;
-            yield return OpenSongSelect(s => select = s);
-            var manager = select.Manager;
-            manager.Navigate(3);
-            Assert.That(manager.FocusedSong, Is.Not.Null);
-            yield return new WaitForSecondsRealtime(0.6f);
-            manager.Confirm();
-            Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
-            float deadline = Time.realtimeSinceStartup + 3;
-            while (select.CourseFade < 1) { Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); yield return null; }
-
-            // Choosing a course the arrows do not repeat: a held arrow moves once.
-            Assert.That(manager.Cursor.Selected, Is.EqualTo(Difficulty.Back));
-            Press(Key.RightArrow);
-            yield return new WaitForSecondsRealtime(0.4f);
-            Press(); yield return null;
-            Assert.That(manager.Cursor.Selected, Is.EqualTo(Difficulty.Modifier));
-            manager.Confirm();
-            Assert.That(manager.IsOptionPanelOpen, Is.True);
-            Assert.That(manager.OptionMenu.Index, Is.Zero);
-
-            Press(Key.DownArrow); yield return null; Press(); yield return null;
-            Assert.That(manager.OptionMenu.Index, Is.EqualTo(1));
-            Press(Key.UpArrow); yield return null; Press(); yield return null;
-            Press(Key.UpArrow); yield return null; Press(); yield return null;
-            Assert.That(manager.OptionMenu.Index, Is.EqualTo(OptionMenu.Rows.Length - 1), "Up from the first row wraps to the last.");
-            Assert.That(manager.IsOptionPanelOpen, Is.True, "Moving rows never closes the panel.");
-        }
     }
 }

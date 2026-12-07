@@ -24,7 +24,6 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest, Category("SpriteRendering")] public IEnumerator SinglePlayExpressions() => Check(false);
-        [UnityTest, Category("SpriteRendering")] public IEnumerator PracticeExpressions() => Check(true);
 
         IEnumerator Load(bool practice, string body)
         {

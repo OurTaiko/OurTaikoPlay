@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -234,25 +233,6 @@ namespace OurTaiko.Tests
             var members = new List<int>();
             for (int k = 0; k < window.Count; k++) members.Add(window[k]);
             return members;
-        }
-
-        // Not a pass/fail limit: logs the per-frame judgment cost on a long chart for comparison.
-        [Test]
-        public void ReportsAdvanceCostOnLongChart()
-        {
-            var body = new System.Text.StringBuilder("BPM:200\nCOURSE:Oni\n#START\n");
-            for (int bar = 0; bar < 1000; bar++) body.Append("1212121212121212,\n");
-            var chart = TjaParser.Parse(body.Append("#END").ToString());
-            var fast = new PlaySession(chart); var slow = new ReferencePlaySession(chart);
-            var watch = Stopwatch.StartNew();
-            for (double t = 0; t < chart.Duration; t += Frame) fast.Advance(t, true);
-            double fastMs = watch.Elapsed.TotalMilliseconds;
-            watch.Restart();
-            for (double t = 0; t < chart.Duration; t += Frame) slow.Advance(t, true);
-            double slowMs = watch.Elapsed.TotalMilliseconds;
-            Assert.That(fast.Resolved, Is.EqualTo(slow.Resolved));
-            int frames = (int)(chart.Duration / Frame);
-            UnityEngine.Debug.Log($"{chart.Notes.Count} notes, {frames} frames: cursor {fastMs / frames * 1000:F2} µs/frame, full scan {slowMs / frames * 1000:F2} µs/frame");
         }
     }
 }

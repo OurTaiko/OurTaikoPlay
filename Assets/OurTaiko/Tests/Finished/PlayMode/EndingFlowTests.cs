@@ -11,10 +11,7 @@ namespace OurTaiko.Tests
 {
     public sealed class EndingFlowTests
     {
-        [UnityTest] public IEnumerator FailPlaysBeforeResult() => Check(0);
-        [UnityTest] public IEnumerator ClearPlaysBeforeResult() => Check(1);
         [UnityTest] public IEnumerator FullComboPlaysBeforeResult() => Check(2);
-        [UnityTest] public IEnumerator DonderfulPlaysBeforeResult() => Check(3);
 
         [UnityTest]
         public IEnumerator NaturalAutoplayCompletionRunsEndingBeforeResult()

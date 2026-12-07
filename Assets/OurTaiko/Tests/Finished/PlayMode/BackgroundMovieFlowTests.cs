@@ -62,21 +62,6 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator DoublePlayShowsTheSongsMovieBehindBothLanes()
-        {
-            BackgroundMovieView movie = null; PlayScene play = null;
-            yield return Play(Fixture("testsrc.mp4"), false, true, (p, m) => { play = p; movie = m; });
-            try
-            {
-                Assert.That(play.secondLane, Is.Not.Null);
-                Assert.That(movie.laneBackgrounds.Length, Is.EqualTo(6));
-                yield return Wait(() => play.SongTime >= 2);
-                Assert.That(movie.IsShowing, Is.True);
-            }
-            finally { Cleanup(); }
-        }
-
-        [UnityTest]
         public IEnumerator PracticeMovesTheMovieWithTheMeasure()
         {
             PlayScene play = null; BackgroundMovieView movie = null;

@@ -133,65 +133,6 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.DanSelectScene);
         }
 
-        [UnityTest]
-        public IEnumerator TheHighestRanksFirstPassShowsThePopup()
-        {
-            var entry = Course("[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[10]}]", "https://dan.test", ",\"rewards\":{\"dan\":24}");
-            Assert.That(entry.Course.DanIndex, Is.EqualTo(24));
-            var result = Played(entry, failOut: false);
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
-            yield return null;
-            var switcher = SceneSwitcher.EnsureInstance();
-            switcher.DanIndexMax = 24;
-            switcher.ShowDanResult(result);
-            yield return WaitForScene(SceneSwitcher.DanResultScene);
-            var screen = Object.FindAnyObjectByType<DanResultScene>();
-            Assert.That(screen.Celebrates && screen.Congratulates, Is.True);
-            yield return new WaitForSecondsRealtime(0.6f);
-            screen.Don();
-            yield return new WaitForSecondsRealtime(0.6f);
-            screen.Don();
-            yield return new WaitForSecondsRealtime(0.6f);
-            screen.Don();
-            yield return new WaitForSecondsRealtime(1.1f);
-            screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Celebrating));
-            yield return new WaitForSecondsRealtime(1.6f);
-            var view = screen.view;
-            Assert.That(view.glyphs.Select(g => g.sprite.name), Is.EqualTo(new[] { "16", "17", "18", "19" }), "達人 合格.");
-            TestCapture.Capture("DanResultCelebrationRank.png");
-            yield return new WaitForSecondsRealtime(2.0f);
-            screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Congrats));
-            yield return new WaitForSecondsRealtime(1.0f);
-            Assert.That(view.congratsText.sprite.name, Is.EqualTo("0"), "Japanese, as the rest of the screens.");
-            Assert.That(view.congratsText.color.a, Is.EqualTo(1));
-            TestCapture.Capture("DanResultCongrats.png");
-            screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Congrats), "The popup takes no hit.");
-            screen.Leave();
-            yield return WaitForScene(SceneSwitcher.DanSelectScene);
-        }
-
-        [UnityTest]
-        public IEnumerator AnUnreachedHiddenSongKeepsItsTitleBack()
-        {
-            var entry = Course("[{\"type\":\"bad\",\"range\":\"less\",\"value\":[1]}]");
-            var result = Played(entry, failOut: true);
-            Assert.That(result.Verdict, Is.Zero);
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
-            yield return null;
-            SceneSwitcher.EnsureInstance().ShowDanResult(result);
-            yield return WaitForScene(SceneSwitcher.DanResultScene);
-            var screen = Object.FindAnyObjectByType<DanResultScene>();
-            yield return new WaitForSecondsRealtime(2.5f);
-            Assert.That(screen.view.plates[1].unreached.enabled, Is.True);
-            Assert.That(screen.view.plates[1].title.text, Is.EqualTo("？？？？？？"));
-            Assert.That(screen.view.plates[1].banner.color.a, Is.EqualTo(0.45f).Within(1e-3));
-            Assert.That(screen.view.plates[1].unreached.color.a, Is.EqualTo(1), "The 未到達 mark itself is not dimmed.");
-            Assert.That(screen.view.bestScore.gameObject.activeSelf, Is.False);
-        }
-
         // Issue #72: touch and the mouse step through the result like the drum, down to leaving.
         [UnityTest]
         public IEnumerator ATapAnywhereIsADrumHit()

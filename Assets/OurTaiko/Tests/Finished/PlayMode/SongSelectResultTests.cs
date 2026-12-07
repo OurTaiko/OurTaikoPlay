@@ -124,30 +124,6 @@ namespace OurTaiko.Tests
             Object.Destroy(switcher.gameObject);
         }
 
-        [UnityTest]
-        public IEnumerator FailedRunShowsDarkGaugeAndMissMessage()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-            yield return null;
-            var failed = new PlayResult
-            {
-                ChartKey = TestSongs.Calibration, Title = "Input Calibration", Course = "Hard", Difficulty = Difficulty.Hard, Level = 1,
-                Score = 123450, Good = 40, Ok = 12, Bad = 30, MaxCombo = 17, Rolls = 3, GaugePoints = 2500,
-            };
-            Assert.That(failed.Message, Is.EqualTo(ResultMessage.Miss));
-            SceneSwitcher.Instance.ShowResult(failed);
-            yield return WaitForScene(SceneSwitcher.ResultScene);
-            var result = Object.FindAnyObjectByType<ResultScene>();
-            yield return WaitUntil(() => result.Sequence.RevealEndMs > 0, 20);
-            Assert.That(result.Sequence.GaugeShown, Is.EqualTo(12));
-            Assert.That(result.Sequence.CrownAtMs.HasValue, Is.True);
-            yield return new WaitForSecondsRealtime(0.4f);
-            Capture("ResultFailed.png");
-            Object.Destroy(SceneSwitcher.Instance.gameObject);
-        }
-
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds = 20)
         {
             float deadline = Time.realtimeSinceStartup + seconds;

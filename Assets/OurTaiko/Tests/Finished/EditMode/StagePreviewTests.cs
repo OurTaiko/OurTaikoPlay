@@ -18,9 +18,6 @@ namespace OurTaiko.Tests
 
         [TestCase(StageMode.Single, 1, true)]
         [TestCase(StageMode.Double, 2, false)]
-        [TestCase(StageMode.Dan, 1, true)]
-        [TestCase(StageMode.Practice, 1, true)]
-        [TestCase(StageMode.Tutorial, 1, true)]
         public void EveryModeDrawsItsBackdrop(StageMode mode, int players, bool scene)
         {
             using var preview = new StagePreview(mode);

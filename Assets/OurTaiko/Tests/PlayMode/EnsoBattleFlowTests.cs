@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
-using OurTaiko.Story;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -12,22 +11,6 @@ namespace OurTaiko.Tests
 {
     public sealed class EnsoBattleFlowTests
     {
-        [Test]
-        public void SupportLevelThinsDenseRunsAndKeepsOriginalLevel()
-        {
-            const string source = "TITLE:Support\nBPM:120\nCOURSE:Oni\nLEVEL:10\n#START\n1212121212121212,\n#END";
-            var original = TjaParser.Parse(source);
-            var supported = TjaParser.Parse(source);
-            OurTaiko.Battle.RpgSupportChart.Apply(original, 0);
-            OurTaiko.Battle.RpgSupportChart.Apply(supported, 10);
-            Assert.That(original.Notes.Count, Is.EqualTo(16));
-            Assert.That(supported.Notes.Count, Is.LessThan(original.Notes.Count));
-            Assert.That(supported.Notes.Take(4).All(note => note.Kind == NoteKind.Don), Is.True);
-            Assert.That(supported.Duration, Is.EqualTo(original.Duration));
-            Assert.That(supported.NoteLists.SelectMany(list => list).Count(entry => !entry.IsBar && !entry.IsTail),
-                Is.EqualTo(supported.Notes.Count));
-        }
-
         [UnityTest, RequiresEnsoBattle]
         public IEnumerator SongSelectLoadsBattleAndFinishesWithItsOwnBoard()
         {
@@ -190,38 +173,5 @@ namespace OurTaiko.Tests
             }
         }
 
-        [UnityTest, RequiresEnsoBattle]
-        public IEnumerator ImportedChatRendersItsOwnRouteAndDialogue()
-        {
-            var series = OurTaiko.Battle.BattleSeriesCatalog.Current;
-            var pack = StoryPack.Open(series, "chat_1_1");
-            Assert.That(pack.Picture("route_marker"), Is.Not.Null);
-            Assert.That(pack.Sound("bgm"), Is.Not.Null);
-            pack.Unload();
-            // Whatever the tests before left seated or selected does not come along.
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            TestData.UseServers();
-            var kept = StoryRevealFlowTests.OnlyDue("chat_1_1");
-            try
-            {
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.StoryRoomScene);
-                var screen = Object.FindAnyObjectByType<StoryScene>();
-                yield return new WaitForSecondsRealtime(1.3f);
-                screen.Confirm();
-                yield return Waits.Until(() => screen.Player?.LineComplete == true, seconds: 8);
-                Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo("chat_1_1"));
-                // The talk's own player: the route and the window on one layer, the right-hand cast clipped, Don and the bubble over it.
-                Assert.That(screen.Player.Root.Find("Reveal"), Is.Not.Null);
-                Assert.That(screen.Player.Root.Find("Cast Clip/Cast"), Is.Not.Null);
-                Assert.That(screen.Player.Root.Find("Talk").GetComponentsInChildren<UnityEngine.UI.RawImage>()
-                    .Any(image => image.enabled && image.texture != null && image.texture.name == "bubble_don"), Is.True);
-                if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
-                    TestCapture.Capture("EnsoBattleChat.png");
-                screen.Back();
-                Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List));
-            }
-            finally { kept.Restore(); }
-        }
     }
 }

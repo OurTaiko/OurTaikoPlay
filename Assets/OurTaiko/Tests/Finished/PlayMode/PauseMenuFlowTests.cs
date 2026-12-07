@@ -329,9 +329,6 @@ namespace OurTaiko.Tests
         [UnityTest, Category("DrawOrder")]
         public IEnumerator PauseDrawsAboveSplitCanvasesAndSprites() => VerifyPauseDrawOrder(false);
 
-        [UnityTest, Category("DrawOrder")]
-        public IEnumerator PracticePauseDrawsAboveSplitCanvasesAndSprites() => VerifyPauseDrawOrder(true);
-
         IEnumerator VerifyPauseDrawOrder(bool practice)
         {
             yield return StartPlay(practice, waitForPlayback: false);

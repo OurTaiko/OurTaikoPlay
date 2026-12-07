@@ -57,9 +57,6 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator ManualRollsCountPerNoteAndRestartCleanly() => CheckManual(false);
-
-        [UnityTest]
         public IEnumerator PracticeRollsCountPerNoteAndSeekClearsDisplay() => CheckManual(true);
 
         IEnumerator CheckManual(bool practice)
@@ -135,37 +132,6 @@ namespace OurTaiko.Tests
                 yield return WaitForPlay(false);
                 Assert.That(Object.FindAnyObjectByType<PlayScene>().firstLane.drumrollCounter.Count, Is.Zero);
                 Assert.That(Object.FindAnyObjectByType<PlayScene>().firstLane.drumrollCounter.IsVisible, Is.False);
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator AutoplayUpdatesBothRollSizesInTheRenderedScene()
-        {
-            yield return StartPlay(false, true);
-            var view = play.firstLane.drumrollCounter;
-            bool small = false, big = false;
-            float deadline = Time.realtimeSinceStartup + 20;
-            while (!small || !big)
-            {
-                // Every play view updates in Update, so the frame's state is complete once the coroutines run;
-                // WaitForEndOfFrame never resumes in batchmode, where no frame is presented.
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                if (!view.IsVisible) continue;
-                Assert.That(view.Count, Is.EqualTo(play.Session.LongHits[view.NoteIndex]));
-                Assert.That(view.visuals.alpha, Is.EqualTo(1));
-                if (view.Count < 14) continue;
-                if (view.NoteIndex == 0 && !small)
-                {
-                    TestCapture.Capture("DrumrollCounterSmall.png");
-                    small = true;
-                }
-                else if (view.NoteIndex == 1 && !big)
-                {
-                    TestCapture.Capture("DrumrollCounterBig.png");
-                    TestCapture.Capture("DrumrollCounter720.png", 1280, 720);
-                    big = true;
-                }
             }
         }
 

@@ -87,6 +87,9 @@ namespace OurTaiko.Tests
             int ghost = System.Array.FindIndex(entry.Modes, m => m.Scene == SceneSwitcher.GhostSelectScene);
             Assert.That(entry.IsSinglePlayerOnly(ghost), Is.True);
             Assert.That(entry.view.boards[ghost].title.color.r, Is.LessThan(0.5f), "ゴーストバトル is one player against a recording.");
+            int dan = System.Array.FindIndex(entry.Modes, m => m.Scene == SceneSwitcher.DanSelectScene);
+            Assert.That(entry.IsSinglePlayerOnly(dan), Is.True);
+            Assert.That(entry.view.boards[dan].title.color.r, Is.LessThan(0.5f), "段位道場 is greyed once 2P is in.");
             for (int i = 0; i < entry.view.boards.Length && entry.Flow.SelectedMode != practice; i++) entry.Ka(1);
             Assert.That(entry.Flow.SelectedMode, Is.EqualTo(practice));
             entry.Don();

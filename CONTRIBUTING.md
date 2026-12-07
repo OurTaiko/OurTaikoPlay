@@ -89,7 +89,6 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 
 | 测试类 | 为什么不必过 |
 |---|---|
-| `DonFlowTests` | `DrawingOnlyTheDonsPartOfItsAreaGivesTheSamePicture` 在 macOS 的 batchmode 下差 2 个像素（允许 1），在 Editor 里通过；`EachLaneOfTwoPlayersHasItsDon` 有一次超过了 180 秒的测试时限 |
 | `LinuxAlsaAudioTests` | 只在 Linux 上运行，独占输出那条还要用 `OURTAIKO_TEST_ALSA_DEVICE` 指定空闲的 ALSA 硬件 |
 | `MultiLiveServerTests` | 要本地的房间服务器（`OURTAIKO_MULTIPLAY_URL`、`OURTAIKO_MULTIPLAY_TOKEN`），没有时跳过 |
 

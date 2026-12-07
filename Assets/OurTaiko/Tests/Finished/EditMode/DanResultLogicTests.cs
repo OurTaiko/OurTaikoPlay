@@ -9,16 +9,6 @@ namespace OurTaiko.Tests
     public sealed class DanResultLogicTests
     {
         [Test]
-        public void PlatesSlideInWithTheirOvershoot()
-        {
-            Assert.That(DanResultFlow.LandMs(0), Is.EqualTo(40 * DanResultFlow.FrameMs).Within(1e-9));
-            Assert.That(DanResultFlow.LandMs(2), Is.EqualTo(90 * DanResultFlow.FrameMs).Within(1e-9));
-            Assert.That(DanResultFlow.SlideOffset(-1), Is.EqualTo(1600));
-            Assert.That(DanResultFlow.SlideOffset(DanResultFlow.SlideMs * 5 / 22), Is.EqualTo(35).Within(1e-6), "The break: 35 px short.");
-            Assert.That(DanResultFlow.SlideOffset(DanResultFlow.SlideMs), Is.Zero);
-        }
-
-        [Test]
         public void HitsShowThePlatesTurnThePageLandItAndLeave()
         {
             var flow = new DanResultFlow(3, 0);

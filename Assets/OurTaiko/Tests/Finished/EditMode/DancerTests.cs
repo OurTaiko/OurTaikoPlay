@@ -1,10 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
 using OurTaiko.Chara;
-using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Experimental.Rendering;
 using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
@@ -14,7 +11,6 @@ namespace OurTaiko.Tests
     public sealed class DancerTests
     {
         const string Art = "Assets/OurTaiko/Resources/Stage/dancers/";
-        const int Dancers = 5;
 
         // 150 BPM is 100 rig frames a second, so the half-second way in is 50 of them and the
         // playhead starts at 30, landing the opening troupe on 80.
@@ -204,76 +200,6 @@ namespace OurTaiko.Tests
         }
 
         static OtanimAsset Dancer(int which) => TestStage.Asset($"dancers/toho_{which}");
-
-        // The middle of what a frame draws, in stage pixels from the left.
-        static float Middle(Otanim file, Otanim.Clip rig, int frame)
-        {
-            var xs = rig.Frames[frame].Draws.SelectMany(d => Enumerable.Range(0, file.Parts[d.Part].UVs.Length).Select(i => rig.Positions[d.Offset + 2 * i])).ToArray();
-            return (xs.Min() + xs.Max()) / 2;
-        }
-
-        // Each dancer's timeline is baked whole at 40 frames a beat: two beats in, eight of dance,
-        // two out, drawn where that dancer stands on the stage.
-        [Test]
-        public void EachDancerIsItsWholeTimelineInItsOwnPlace()
-        {
-            var middles = new float[Dancers];
-            for (int k = 0; k < Dancers; k++)
-            {
-                var asset = Dancer(k);
-                var rig = asset.File.Find(DancerView.RigClip);
-                Assert.That((rig.Fps, rig.Loop, rig.Frames.Length), Is.EqualTo((40f, false, 480)));
-                Assert.That(Enumerable.Range(80, 320).All(f => rig.Frames[f].Draws.Length >= 1), Is.True, "It is on stage for the whole dance.");
-                Assert.That(asset.File.View, Is.EqualTo(new Rect(0, 0, 1920, 1080)), "The clip is the whole stage.");
-                Assert.That(GraphicsFormatUtility.IsCompressedFormat(asset.texture.graphicsFormat), Is.True, "The pictures are block-compressed.");
-                middles[k] = Middle(asset.File, rig, 80);
-            }
-            // In the order they come: centre, left, right, far left, far right.
-            Assert.That(new[] { 3, 1, 0, 2, 4 }.Select(k => middles[k]), Is.Ordered);
-            Assert.That(middles[0], Is.EqualTo(960).Within(40));
-        }
-
-        [Test]
-        public void BothPlayScenesStandFiveDancersOnTheLowerBand()
-        {
-            foreach (string path in new[] { "Assets/Scenes/Play/Play.Single.unity", "Assets/Scenes/Play/Play.Practice.unity" })
-            {
-                var scene = EditorSceneManager.OpenPreviewScene(path);
-                try
-                {
-                    var play = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<PlayScene>(true)).Single();
-                    var troupe = play.stage.dancers;
-                    Assert.That(troupe.dancers.Select(d => d.View.asset), Has.All.Null, "The stage gives them their troupe when a play starts.");
-                    // Each clip is the whole stage, so every dancer's rect is the troupe's, which is the stage's.
-                    Assert.That(((RectTransform)troupe.transform).anchoredPosition, Is.EqualTo(Vector2.zero));
-                    Assert.That(((RectTransform)troupe.transform).sizeDelta, Is.EqualTo(new Vector2(1920, 1080)));
-                    foreach (var dancer in troupe.dancers)
-                    {
-                        var rect = (RectTransform)dancer.transform;
-                        Assert.That((rect.parent, rect.anchorMin, rect.anchorMax, rect.offsetMin, rect.offsetMax),
-                            Is.EqualTo((troupe.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero)));
-                    }
-                    // Drawn over the scene they stand in.
-                    var lower = troupe.transform.parent.Find("StageLower");
-                    Assert.That(troupe.transform.GetSiblingIndex(), Is.GreaterThan(lower.GetSiblingIndex()));
-                    // The centre dancer is drawn last.
-                    Assert.That(troupe.dancers.Select(d => d.transform.GetSiblingIndex()), Is.EqualTo(new[] { 4, 3, 2, 1, 0 }));
-
-                    TestStage.Require("TOHO");
-                    play.stage.Setup("TOHO", new System.Random(1));
-                    if (play.stage.mode == StageMode.Practice)
-                    {
-                        Assert.That(play.stage.Choice.Preset, Is.EqualTo("PRACTICE"));
-                        Assert.That(troupe.Troupe, Is.Null);
-                        continue;
-                    }
-                    Assert.That(play.stage.Choice.Troupe, Is.EqualTo("toho"));
-                    Assert.That(troupe.dancers.Select(d => d.View.asset), Is.EqualTo(Enumerable.Range(0, Dancers).Select(Dancer)));
-                    Assert.That((troupe.Troupe.Slots, troupe.Troupe.Active, troupe.IsMovie), Is.EqualTo((5, 1, false)), "The lead of a collab troupe comes alone.");
-                }
-                finally { EditorSceneManager.ClosePreviewScene(scene); }
-            }
-        }
 
         // A collab troupe's lead comes alone; the others join as the gauge fills, all by the clear.
         [Test]

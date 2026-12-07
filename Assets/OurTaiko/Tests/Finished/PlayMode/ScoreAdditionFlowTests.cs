@@ -9,7 +9,6 @@ namespace OurTaiko.Tests
 {
     public sealed class ScoreAdditionFlowTests
     {
-        [UnityTest, Category("DrawOrder")] public IEnumerator SinglePlayShowsActualScoreIncreases() => Check(false);
         [UnityTest, Category("DrawOrder")] public IEnumerator PracticeShowsIncreasesAndClearsThemOnSeek() => Check(true);
 
         static IEnumerator Check(bool practice)

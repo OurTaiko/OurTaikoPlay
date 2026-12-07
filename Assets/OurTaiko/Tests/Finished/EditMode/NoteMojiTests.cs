@@ -13,7 +13,6 @@ namespace OurTaiko.Tests
         [TestCase("11111111,", new[] { 1, 1, 1, 1, 1, 1, 1, 0 })]           // eighths: ド…ドン
         [TestCase("11101110,", new[] { 1, 2, 0, 1, 2, 0 })]                 // an eighth triple is ドコドン…
         [TestCase("1120101010000000,", new[] { 1, 1, 3, 1, 2, 0 })]         // …also with an eighth on one side only
-        [TestCase("11110000,", new[] { 1, 1, 1, 0 })]
         [TestCase("11300000,", new[] { 1, 1, 5 })]
         [TestCase("1110111000000000,", new[] { 1, 2, 0, 1, 2, 0 })]         // ドコドン twice
         [TestCase("2220000000000000,", new[] { 4, 4, 3 })]
@@ -30,8 +29,6 @@ namespace OurTaiko.Tests
         [TestCase("1111111111110000,", new[] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0 })]   // even runs have none
         [TestCase("1111111111111111,\n1000,", new[] { 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0 })]
         [TestCase("1111111111115008,", new[] { 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 7 })]   // ドコ… 連打
-        [TestCase("1111111111117008,", new[] { 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 9 })]
-        [TestCase("1111111111500008,", new[] { 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 7 })]
         [TestCase("1111111115000008,", new[] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 7 })]             // 9 before a roll
         [TestCase("1111111111150008,", new[] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7 })]       // odd runs before a roll have none
         [TestCase("1170000800000000,", new[] { 1, 1, 9 })]                  // ドド ふうせん

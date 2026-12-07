@@ -106,16 +106,45 @@ namespace OurTaiko.Tests
                 entry.Don();
                 yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3);
                 yield return new WaitForSecondsRealtime(1f);
+                // 演奏ゲーム open at the centre, 段位道場 closed one slot below (kanban_3: +50, +305).
+                var boards = entry.Board.Boards;
+                Assert.That(boards[1].Openness, Is.EqualTo(0).Within(1e-3));
+                Assert.That(boards[1].Root.gameObject.activeSelf, Is.True);
                 Vector2? openAt = null;
+                float? openY = null;
                 for (int selected = 0; selected < entry.Modes.Length; selected++)
                 {
                     if (selected > 0) entry.Ka(1);
-                    yield return new WaitForSecondsRealtime(0.7f);
+                    if (selected == 1)
+                    {
+                        // Right ka slides the list up; the 段位道場 board opens after the slide.
+                        yield return new WaitForSecondsRealtime(0.08f);
+                        Assert.That(boards[1].Position.y, Is.InRange(1f, 304f), "Mid-slide.");
+                        Assert.That(boards[1].Openness, Is.EqualTo(0).Within(1e-3), "Opens only after the slide.");
+                        yield return new WaitForSecondsRealtime(0.62f);
+                        Assert.That(boards[1].Position, Is.EqualTo(Vector2.zero));
+                        Assert.That(boards[0].Position, Is.EqualTo(new Vector2(-50, -305)));
+                        Assert.That(boards[0].Openness, Is.EqualTo(0).Within(1e-3));
+                    }
+                    else yield return new WaitForSecondsRealtime(0.7f);
                     Assert.That(entry.Flow.SelectedMode, Is.EqualTo(selected));
                     var open = entry.Board.Boards[selected];
                     Assert.That(open.Openness, Is.EqualTo(1).Within(1e-3), open.Mode.Title);
                     openAt ??= open.Root.anchoredPosition;
                     Assert.That(Vector2.Distance(open.Root.anchoredPosition, openAt.Value), Is.LessThan(0.5f), "Each opens where the first did: " + open.Mode.Title);
+                    // As on the arcade, the list never shifts as a group: the open board keeps the
+                    // centre slot at either end, and every board stays shown in its slot.
+                    Canvas.ForceUpdateCanvases();
+                    float y = StageY(entry, open.Hit.rectTransform);
+                    openY ??= y;
+                    Assert.That(y, Is.EqualTo(openY.Value).Within(.5f), "The open board keeps its place.");
+                    Assert.That(y, Is.EqualTo(entry.stage.rect.height / 2).Within(60), "The open board sits at the stage's middle.");
+                    MenuBoardLayoutTests.AssertTopHit(open.Hit.gameObject, open.Hit.rectTransform);
+                    foreach (var board in entry.Board.Boards)
+                    {
+                        Assert.That(board.Root.gameObject.activeInHierarchy, Is.True);
+                        Assert.That(board.Fade, Is.GreaterThan(.99));
+                    }
                     if (selected + 1 < entry.Modes.Length)
                         Assert.That(entry.Board.Boards[selected + 1].Position, Is.EqualTo(new Vector2(50, 305)), "The next board one slot below");
                     Assert.That(story.root.gameObject.activeSelf, Is.False, "ストーリー is never shown");
@@ -134,6 +163,13 @@ namespace OurTaiko.Tests
             {
                 foreach (var series in before) BattleSeriesCatalog.Register(series);
             }
+        }
+
+        // A rect's centre, in design pixels from the stage's top.
+        static float StageY(EntryScene entry, RectTransform rect)
+        {
+            var point = entry.stage.InverseTransformPoint(rect.TransformPoint(rect.rect.center));
+            return entry.stage.rect.yMax - point.y;
         }
 
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)

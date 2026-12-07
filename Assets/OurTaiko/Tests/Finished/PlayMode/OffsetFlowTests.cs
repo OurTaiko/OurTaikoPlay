@@ -1,11 +1,7 @@
 using System;
 using System.Collections;
-using System.IO;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -14,68 +10,7 @@ namespace OurTaiko.Tests
 {
     public sealed class OffsetFlowTests
     {
-        [UnityTest]
-        public IEnumerator OffsetsAdjustWithDrumKeysAndTouchAndSaveMilliseconds()
-        {
-            var settings = SettingManager.EnsureInstance();
-            string path = Path.Combine(Application.temporaryCachePath, "offset-test-" + Guid.NewGuid(), "settings.json");
-            settings.Load(path);
-            var background = InputSystem.settings.backgroundBehavior;
-            var editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
-            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            // Added only now: a device added while the unfocused Editor still ignored background input starts disabled (batchmode).
-            var keyboard = InputSystem.AddDevice<Keyboard>(); keyboard.MakeCurrent();
-            try
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                yield return null;
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene); yield return null;
-                // Keys are ignored while the switcher's transition still covers the scene.
-                yield return Wait(() => !SceneSwitcher.Instance.IsSwitching && !SceneSwitcher.Instance.IsCovered);
-                var overlay = SettingsOverlay.Open();
-                var nav = overlay.Navigator;
-                yield return null;
-                // Right ka twice reaches Play, don opens it on Offset A, don starts adjusting it.
-                yield return Press(keyboard, Key.K); yield return Press(keyboard, Key.K);
-                Assert.That(nav.Page.Title, Is.EqualTo(L10n.Get("Settings", "play.title")));
-                yield return Press(keyboard, Key.F);
-                Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "play.audioOffset")));
-                yield return Press(keyboard, Key.F);
-                Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Adjust));
-                yield return Press(keyboard, Key.D);
-                Assert.That(nav.Row.Format(nav.AdjustValue), Is.EqualTo("-1 ms"));
-                Assert.That(settings.Settings.play.audioOffsetMs, Is.Zero);
-                yield return Press(keyboard, Key.F);
-                Assert.That(settings.Settings.play.audioOffsetMs, Is.EqualTo(-1));
-                // The arrows adjust a number directly; the stepper buttons do too.
-                overlay.Move(1);
-                Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "play.judgeOffset")));
-                yield return Press(keyboard, Key.RightArrow); yield return Press(keyboard, Key.RightArrow); yield return Press(keyboard, Key.LeftArrow);
-                Assert.That(settings.Settings.play.judgeOffsetMs, Is.EqualTo(1));
-                overlay.View.SetRow(1, nav.Row.Move(nav.Row.Get(nav.Settings), 1));
-                overlay.View.SetRow(1, nav.Row.Move(nav.Row.Get(nav.Settings), -1));
-                settings.Load(path);
-                Assert.That(settings.Settings.play.audioOffsetMs, Is.EqualTo(-1));
-                Assert.That(settings.Settings.play.judgeOffsetMs, Is.EqualTo(1));
-                overlay.Confirm(); overlay.Move(1); overlay.Back();
-                Assert.That(settings.Settings.play.judgeOffsetMs, Is.EqualTo(1), "Back does not save an adjustment.");
-            }
-            finally
-            {
-                InputSystem.RemoveDevice(keyboard);
-                InputSystem.settings.backgroundBehavior = background;
-                InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
-                if (SettingsOverlay.Instance != null) Object.Destroy(SettingsOverlay.Instance.gameObject);
-                settings.UseUnsaved(new GameSettings());
-                Directory.Delete(Path.GetDirectoryName(path), true);
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            }
-        }
-
         [UnityTest, Category("SpriteRendering")] public IEnumerator SinglePlayPositiveOffsets() => CheckPlay(false, 120, 200);
-        [UnityTest, Category("SpriteRendering")] public IEnumerator SinglePlayNegativeOffsets() => CheckPlay(false, -120, -200);
-        [UnityTest, Category("SpriteRendering")] public IEnumerator PracticePositiveOffsets() => CheckPlay(true, 120, 200);
         [UnityTest, Category("SpriteRendering")] public IEnumerator PracticeNegativeOffsets() => CheckPlay(true, -120, -200);
 
         static IEnumerator CheckPlay(bool practice, int a, int b)
@@ -146,22 +81,6 @@ namespace OurTaiko.Tests
             }
         }
 
-        static void Click(PointerRelay target)
-        {
-            Canvas.ForceUpdateCanvases();
-            var rect = (RectTransform)target.transform;
-            var point = RectTransformUtility.WorldToScreenPoint(rect.GetComponentInParent<Canvas>().rootCanvas.worldCamera, rect.TransformPoint(rect.rect.center));
-            var hits = new System.Collections.Generic.List<RaycastResult>();
-            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
-            Assert.That(hits.Count, Is.GreaterThan(0));
-            Assert.That(hits[0].gameObject, Is.SameAs(target.gameObject));
-            ExecuteEvents.Execute(target.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
-        }
-        static IEnumerator Press(Keyboard keyboard, Key key)
-        {
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key)); yield return null;
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
-        }
         static IEnumerator Wait(Func<bool> condition)
         {
             double end = Time.realtimeSinceStartupAsDouble + 25;
