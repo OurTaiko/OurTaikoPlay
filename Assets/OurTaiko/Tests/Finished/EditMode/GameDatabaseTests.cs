@@ -63,6 +63,34 @@ namespace OurTaiko.Tests
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(migrated), "Opening a current file again writes nothing.");
         }
 
+        // The game of early October 2026 (commits cdf32a83 to 7c03b27c) wrote user_version 1 itself, once
+        // it had read the scores.json of the game before it. Such a file said "version 1" before the
+        // tables had versions: the first step never ran for it, and a table no later game happened to
+        // make while each store still made its own (AudioLevels, unless the game was played between
+        // #114 and #142) was missing for good: "no such table: AudioLevels" at every song.
+        [Test] public void AFileTheOctoberGameMarkedVersionOneGetsItsMissingTables()
+        {
+            using (var db = new SQLiteConnection(path))
+            {
+                db.Execute(Unversioned[1]);
+                db.Execute("INSERT INTO BestScores (key, score, good, ok, bad, maxCombo, rolls, crown, adLibGood, adLibOk, mines) VALUES ('Local/Oni', 123456, 400, 20, 3, 410, 15, 2, 0, 0, 0)");
+                db.Execute("PRAGMA user_version = 1");
+            }
+
+            var database = new GameDatabase(path);
+            using (var db = database.Open())
+            {
+                Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
+                Assert.That(db.QueryScalars<string>("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
+                    Is.EqualTo(Unversioned), "Every table is there, as a new file has them.");
+            }
+            Assert.That(new ScoreStore(database).Get("Local", Difficulty.Oni).score, Is.EqualTo(123456), "Its rows stay.");
+            var levels = new AudioLevelStore(database);
+            levels.Save(AudioHash, new AudioLevel(0.5f, -14.25));
+            Assert.That(levels.TryGet(AudioHash, out var level), Is.True);
+            Assert.That(level.Loudness, Is.EqualTo(-14.25));
+        }
+
         [Test] public void NewFileHasTheUnversionedTablesAtTheCurrentVersion()
         {
             var database = new GameDatabase(Path.Combine(root, "new", "scores.sqlite3"));

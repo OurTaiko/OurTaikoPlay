@@ -22,7 +22,7 @@ namespace OurTaiko
     public sealed class GameDatabase
     {
         public const string FileName = "scores.sqlite3";
-        public const int Version = 1;
+        public const int Version = 2;
         public static string DefaultPath => Path.Combine(GamePaths.Root, FileName);
 
         public string FilePath { get; }
@@ -38,12 +38,19 @@ namespace OurTaiko
 
         // Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
         // appends one for every table it touches, Online's included, since their rows are declared here.
-        static readonly Action<SQLiteConnection>[] Steps = { CreateTables };
+        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables };
 
         // 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
         // missing table and adds the columns an older game did not have (their rows read 0 or null),
         // so every file an earlier version wrote comes out the same. It works from today's models: a
         // later step that renames or drops a column must first pin that table's version-1 SQL here.
+        //
+        // 1 → 2: the same again, for the files that were at 1 without it. The game of early October 2026
+        // (cdf32a83 to 7c03b27c) wrote user_version 1 itself, when it had read the scores.json before
+        // it, so its files were taken for migrated and the first step never ran for them. What a later
+        // game had made while each store still made its own table was there; AudioLevels was not,
+        // unless the game was played between #114 and #142, and every song then logged "no such table:
+        // AudioLevels". On a file the first step did run for, this changes nothing.
         static void CreateTables(SQLiteConnection db)
         {
             db.CreateTable<ScoreStore.Record>();
