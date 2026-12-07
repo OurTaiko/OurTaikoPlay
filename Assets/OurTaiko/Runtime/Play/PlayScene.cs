@@ -322,17 +322,20 @@ namespace OurTaiko
             if (time >= SongEndNow()) Finish();
         }
 
-        // Keep the intentional frame-based judgment; input event timestamps only sort hits.
+        // The frame's song time, and what a press of this frame is placed against (PressTimeMap).
         internal void TickSong()
         {
             var engine = AudioEngine.EnsureInstance();
+            StallWatch.Doing("play: reading the music's position");
             double? playback = engine.Backend == AudioBackend.BassSimple && music.IsAudioPlaying()
                 ? music.AudioPosition() + engine.Timing.PositionLead * songClock.Rate : null;
+            StallWatch.Doing("play");
             // The position is read a moment after the frame's time was taken; the clock is told where the
             // track was at that time.
             if (playback.HasValue) playback -= (GameTimeline.AudioNow - GameTimeline.AudioFrameTime) * songClock.Rate;
             songClock.Update(GameTimeline.AudioFrameTime, playback);
             pressTimes.Frame(GameTimeline.InputFrameTime, SongTime - audioOffset * songClock.Rate, Time.frameCount);
+            LogProgress();
             StartDueMusic();
             if (movie != null) movie.Show(SongTime - movieOffset, songClock.Rate, !IsPaused);
         }
@@ -457,13 +460,28 @@ namespace OurTaiko
             if (mode.ShowResult()) return;
             switcher.ShowResult(song, lanes.Select(lane => new SeatResult(lane.Result, lane.Record)).ToArray());
         }
+        // Every ten seconds of a play at Debug level: where the song is and how the clock stands on the
+        // audio. A log that ends in the middle of a play then says how far the play had come.
+        const double ProgressSeconds = 10;
+        double progressLoggedAt = double.NegativeInfinity;
+
+        void LogProgress()
+        {
+            if (IsPaused || !Log.Enabled(LogLevel.Debug) || GameTimeline.FrameTime - progressLoggedAt < ProgressSeconds) return;
+            progressLoggedAt = GameTimeline.FrameTime;
+            Log.Debug("Play", $"At {SongTime:F2} s, frame {Time.frameCount}; clock {songClock.AudioDifference * 1000:+0.0;-0.0;0.0} ms from the audio, "
+                + $"rate {(songClock.LockRate - 1) * 1e6:+0;-0;0} ppm");
+        }
+
         public void Restart()
         {
+            Log.Info("Play", $"Restart asked at {SongTime:F2} s");
             if (mode.Restart()) return;
             LeavePlay(() => SceneSwitcher.EnsureInstance().Restart());
         }
         public void Back()
         {
+            Log.Info("Play", $"Back asked at {SongTime:F2} s");
             if (mode.Back()) return;
             LeavePlay(() => SceneSwitcher.EnsureInstance().SwitchScene(SceneSwitcher.SongSelectScene));
         }
@@ -507,12 +525,14 @@ namespace OurTaiko
         // Stops the clock and every sound where they are.
         internal void HaltPlayback()
         {
+            if (!IsPaused) Log.Info("Play", $"Stopped at {SongTime:F2} s");
             songClock.Pause(); IsPaused = true;
             music.StopAudio(); hitAudio.StopAudio();
         }
         // Runs the clock on from where it stands; the music starts once the clock reaches it.
         internal void ResumePlayback()
         {
+            Log.Info("Play", $"Goes on from {SongTime:F2} s");
             songClock.Resume(GameTimeline.AudioNow);
             IsPaused = false;
             resumeFrame = Time.frameCount;

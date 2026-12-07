@@ -143,6 +143,7 @@ namespace OurTaiko
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
+            unheard = 0;
             pending.Clear(); frame.Clear(); playerFrame.Clear(); pads.Clear();
             foreach (var player in players) player.frame.Clear();
             Array.Clear(pressedThisFrame, 0, KeyCount); Array.Clear(held, 0, KeyCount);
@@ -167,7 +168,8 @@ namespace OurTaiko
         static void OnInputEvent(InputEventPtr eventPtr, InputDevice device)
         {
             InputLog.OnEvent(eventPtr, device);
-            if (!(device is Keyboard keyboard) || SourceActive) return;
+            if (!(device is Keyboard keyboard)) return;
+            if (SourceActive) { CountUnheard(eventPtr, keyboard); return; }
             if (InputState.currentUpdateType == InputUpdateType.Editor) return;
             if (!eventPtr.IsA<StateEvent>() && !eventPtr.IsA<DeltaStateEvent>()) return;
             foreach (var pair in reverse)
@@ -188,12 +190,16 @@ namespace OurTaiko
             frame.Clear();
             Array.Clear(pressedThisFrame, 0, KeyCount);
             Array.Clear(held, 0, KeyCount);
-            if (SourceActive) PollSource(KeyboardSource);
+            StallWatch.Doing("input: asking the keyboard source");
+            bool source = SourceActive;
+            StallWatch.Doing("input: reading keys");
+            if (source) PollSource(KeyboardSource);
             else
             {
                 DiscardSource();
                 PollKeyboard();
             }
+            StallWatch.Doing("input");
             PollPads();
             Array.Clear(recorded, 0, KeyCount);
             PublishDue(InputState.currentTime);
@@ -254,11 +260,30 @@ namespace OurTaiko
             }
         }
 
+        // The source says a keyboard is connected, Unity's Keyboard reports keys going down, and the
+        // source gives none of them: every key is dead while this lasts (Unity's are not read then).
+        // Said once per spell, so a log shows it; issue #129 was this, found only by asking the player.
+        const int UnheardBeforeWarning = 8;
+        static int unheard;
+
+        static void CountUnheard(InputEventPtr eventPtr, Keyboard keyboard)
+        {
+            if (!eventPtr.IsA<StateEvent>() && !eventPtr.IsA<DeltaStateEvent>()) return;
+            foreach (var key in keyboard.allKeys)
+            {
+                if (key.isPressed || !key.ReadValueFromEvent(eventPtr, out float value) || !key.IsValueConsideredPressed(value)) continue;
+                if (++unheard == UnheardBeforeWarning)
+                    Log.Warn(InputLog.Tag, $"The keyboard source gave no key change while Unity's keyboard reported {unheard} keys going down: keys are not reaching the game");
+                return;
+            }
+        }
+
         // Every key-down the source reports is a press, stamped on the Input System clock.
         static void PollSource(IKeyboardSource source)
         {
             changes.Clear();
             source.Drain(changes);
+            if (changes.Count > 0) unheard = 0;
             // Both clocks read now: the Input System's own current time is the last update's.
             double offset = GameTimeline.InputNow - source.Now;
             foreach (var change in changes)

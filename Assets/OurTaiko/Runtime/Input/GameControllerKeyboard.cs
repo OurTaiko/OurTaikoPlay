@@ -48,7 +48,7 @@ namespace OurTaiko
         }
 
 #if UNITY_IOS && !UNITY_EDITOR
-        bool started, failed;
+        bool started, failed, wasConnected;
         int attachments;
 
         public bool Active
@@ -64,6 +64,11 @@ namespace OurTaiko
                     attachments = count;
                     Log.Info(InputLog.Tag, $"GameController keyboard: handler put on the system's keyboard ({count})");
                 }
+                if (connected != wasConnected)
+                {
+                    wasConnected = connected;
+                    Log.Info(InputLog.Tag, connected ? "GameController keyboard: connected" : "GameController keyboard: no longer connected");
+                }
                 return connected;
             }
         }
@@ -75,7 +80,7 @@ namespace OurTaiko
             try
             {
                 bool connected = OurTaikoKeyboard_Start() != 0;
-                started = true;
+                started = true; wasConnected = connected;
                 Log.Info(InputLog.Tag, "GameController keyboard started; " + (connected ? "a keyboard is connected" : "no keyboard yet"));
                 return true;
             }

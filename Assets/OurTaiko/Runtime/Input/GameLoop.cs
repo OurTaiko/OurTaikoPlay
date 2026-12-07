@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Publish the frame's time before collecting input and updating scenes.
+    // Publish the frame's time before collecting input and updating scenes. Also what the log knows
+    // of the application's state: each frame's beat for StallWatch, and when the system pauses the
+    // game or takes its focus (said as it happens: the Input System's device lines for the same
+    // thing are only written once the game is back).
     [DefaultExecutionOrder(-32000)]
     sealed class GameLoop : MonoBehaviour
     {
@@ -15,12 +18,27 @@ namespace OurTaiko
             var root = new GameObject(nameof(GameLoop)) { hideFlags = HideFlags.HideInHierarchy };
             DontDestroyOnLoad(root);
             root.AddComponent<GameLoop>();
+            StallWatch.Start();
         }
 
         void Update()
         {
             GameTimeline.UpdateFrame();
+            StallWatch.Beat(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            StallWatch.Doing("input");
             InputManager.OnPreUpdate();
+            StallWatch.Doing("scene scripts");
         }
+
+        // First of the late updates: what follows is the other scripts' late update and the drawing.
+        void LateUpdate() => StallWatch.Doing("late update and drawing");
+
+        void OnApplicationPause(bool paused)
+        {
+            StallWatch.Paused(paused);
+            Log.Info("App", paused ? "Paused by the system" : "Resumed");
+        }
+
+        void OnApplicationFocus(bool focused) => Log.Info("App", focused ? "Has the focus" : "Lost the focus");
     }
 }
