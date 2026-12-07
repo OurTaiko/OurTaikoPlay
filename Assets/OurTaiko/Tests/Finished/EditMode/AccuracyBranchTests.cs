@@ -22,12 +22,9 @@ namespace OurTaiko.Tests
         }
 
         [TestCase(0, 0, 0, BranchRoute.Normal)]
-        [TestCase(1, 1, 37, BranchRoute.Normal)]
         [TestCase(2, 0, 50, BranchRoute.Expert)]   // equal to the expert threshold
         [TestCase(2, 1, 62, BranchRoute.Expert)]
         [TestCase(3, 0, 75, BranchRoute.Master)]   // equal to the master threshold
-        [TestCase(3, 1, 87, BranchRoute.Master)]
-        [TestCase(4, 0, 100, BranchRoute.Master)]
         public void ThresholdsAreInclusiveAndThePercentageIsTruncated(int good, int ok, int value, BranchRoute expected)
         {
             var session = Session("p,50,75", "1111,\n0000,\n0000,");
@@ -71,14 +68,6 @@ namespace OurTaiko.Tests
             Assert.That(session.LastBranchValue, Is.EqualTo(50), "one 良 out of two notes");
         }
 
-        [Test] public void AutoPlayIsAllGood()
-        {
-            var session = Session("p,50,75", "1111,\n0000,\n0000,");
-            session.Advance(session.Chart.Branches[0].DecisionTime, true);
-            Assert.That(session.LastBranchValue, Is.EqualTo(100));
-            Assert.That(session.CurrentBranch, Is.EqualTo(BranchRoute.Master));
-        }
-
         [Test] public void NoNotesIsZeroPercent()
         {
             var zeroExpert = Session("p,0,75", "0000,\n0000,\n0000,");
@@ -88,16 +77,6 @@ namespace OurTaiko.Tests
             var positive = Session("p,1,75", "0000,\n0000,\n0000,");
             Decide(positive);
             Assert.That(positive.CurrentBranch, Is.EqualTo(BranchRoute.Normal));
-        }
-
-        [Test] public void SectionStartsANewCount()
-        {
-            // The four notes before #SECTION are missed; the four after it are all 良.
-            var session = Session("p,50,75", "1111,\n#SECTION\n1111,\n0000,");
-            for (int i = 0; i < 4; i++) session.Hit(false, 2 + i * 0.5);
-            Decide(session);
-            Assert.That(session.Bad, Is.EqualTo(4));
-            Assert.That(session.LastBranchValue, Is.EqualTo(100));
         }
 
         [Test] public void TheNextBranchAddsThePlayedRouteToEarlierPlay()

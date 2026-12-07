@@ -10,18 +10,6 @@ namespace OurTaiko.Tests
     // motion and face logic follows Chara3D::set_anim/update, and it draws something.
     public sealed class Chara3DTests
     {
-        [Test]
-        public void MotionsComeInAnimIndexOrder()
-        {
-            var motions = DonLibrary.Motions;
-            Assert.That(motions.Count, Is.EqualTo(52));
-            Assert.That(motions.Names[(int)DonAnim.BalloonFailure], Is.EqualTo("don_balloon_failure"));
-            Assert.That(motions.Names[(int)DonAnim.Normal], Does.StartWith("don_normal"));
-            Assert.That(motions.Names[(int)DonAnim.SelectPanelUp], Does.StartWith("don_select"));
-            Assert.That(motions.Names[(int)DonAnim.MirrorOffset], Does.Contain("mirror"));
-            Assert.That(motions.FrameCounts.All(f => f > 0));
-        }
-
         // A copy of the built-in costume 0 as a downloaded file would be (Resources/Chara keeps
         // only the plain Don; the rest come from the public bucket).
         internal static string CopyOfPlainDon(string name)

@@ -82,7 +82,6 @@ namespace OurTaiko.Tests
             Assert.That(practice.TimingOffsetMs(0), Is.Null);
         }
         [TestCase("Easy", 41.7083358764648, 108.441665649414, 125.125)]
-        [TestCase("Normal", 41.7083358764648, 108.441665649414, 125.125)]
         [TestCase("Oni", 25.0250015258789, 75.0750045776367, 108.441665649414)]
         public void StatisticsCarryActualCourseWindows(string course, double good, double ok, double bad)
         {

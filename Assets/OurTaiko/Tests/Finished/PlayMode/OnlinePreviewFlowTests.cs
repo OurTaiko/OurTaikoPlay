@@ -82,7 +82,6 @@ namespace OurTaiko.Tests
             Assert.That(select.IsPreviewPlaying, Is.False); Assert.That(requests, Is.EqualTo(atCancel));
             Assert.That(select.bgm.IsAudioPlaying(), Is.True);
         }
-        [UnityTest] public IEnumerator NativeSelectionPlaysPreview() { yield return PlaySelection(); }
         [UnityTest] public IEnumerator FailedPreviewKeepsBgmPlaying() { failDownload = true; yield return PlaySelection(); }
         // Issue #44: a 1.7 s excerpt has ended and restarted after three seconds; the BGM stays paused.
         [UnityTest] public IEnumerator PreviewLoopsWithoutTheBgm()

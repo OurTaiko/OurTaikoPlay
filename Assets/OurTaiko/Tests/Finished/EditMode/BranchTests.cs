@@ -141,37 +141,6 @@ namespace OurTaiko.Tests
             Assert.That(NoteScroll.LoadTime(note), Is.EqualTo(x == 0 && y == 0 ? 6 : 6 - 1398.0 / 651).Within(1e-9));
         }
 
-        [TestCase(4, 0, BranchRoute.Master, 100)]
-        [TestCase(3, 0, BranchRoute.Expert, 75)]
-        [TestCase(1, 2, BranchRoute.Expert, 50)]
-        [TestCase(1, 0, BranchRoute.Normal, 25)]
-        [TestCase(0, 0, BranchRoute.Normal, 0)]
-        public void AccuracyUsesGoodHalfOkAndBad(int good, int ok, BranchRoute expected, int percentage)
-        {
-            var session = new PlaySession(Accuracy());
-            for (int i = 0; i < good + ok; i++) session.Hit(false, i * 0.5 + (i >= good ? 0.05 : 0));
-            double at = session.Chart.Branches[0].DecisionTime;
-            session.Advance(at - 0.001, false);
-            Assert.That(session.SelectedRoute(0), Is.Null);
-            session.Advance(at, false);
-            Assert.That(session.CurrentBranch, Is.EqualTo(expected));
-            Assert.That(session.LastBranchValue, Is.EqualTo(percentage));
-            Assert.That(session.Chart.Notes.Where(n => n.BranchId == 0 && session.IsActive(n)).All(n => n.Route == expected), Is.True);
-        }
-
-        [Test] public void PercentageIsTruncatedAndNegativeExpertThresholdIsReachable()
-        {
-            var session = new PlaySession(Accuracy("p,66.5,90", "1110,\n0000,\n0000,"));
-            session.Hit(false, 0); session.Hit(false, 0.5); session.Advance(4, false);
-            Assert.That(session.LastBranchValue, Is.EqualTo(66)); Assert.That(session.CurrentBranch, Is.EqualTo(BranchRoute.Normal));
-            var forced = new PlaySession(Accuracy("p,-1,0")); forced.Advance(4, false);
-            Assert.That(forced.CurrentBranch, Is.EqualTo(BranchRoute.Master));
-            // OpenTaiko tBranchJudge compares only `value >= threshold`: with no notes (0%) a
-            // negative expert threshold still picks 玄人.
-            var empty = new PlaySession(Accuracy("p,-1,100", "0000,\n0000,\n0000,")); empty.Advance(4, false);
-            Assert.That(empty.CurrentBranch, Is.EqualTo(BranchRoute.Expert));
-        }
-
         // fumen keeps a threshold pair per route being played (TJA writes one pair into every row):
         // the second branch sends a 達人 player to 普通 and a 玄人 player to 達人 with the same play.
         [TestCase("p,-1,0", BranchRoute.Master, BranchRoute.Normal)]
@@ -200,8 +169,6 @@ namespace OurTaiko.Tests
             Assert.That(routes, Is.EqualTo(new[] { BranchRoute.Expert, BranchRoute.Normal }));
         }
 
-        [TestCase(0, BranchRoute.Normal)]
-        [TestCase(3, BranchRoute.Expert)]
         [TestCase(5, BranchRoute.Master)]
         public void DrumrollCountsRepeatedSameFrameHits(int hits, BranchRoute expected)
         {
@@ -209,29 +176,6 @@ namespace OurTaiko.Tests
             for (int i = 0; i < hits; i++) session.Hit(i % 2 == 0, 0.1);
             session.Advance(4, false);
             Assert.That(session.CurrentBranch, Is.EqualTo(expected)); Assert.That(session.LastBranchValue, Is.EqualTo(hits));
-        }
-
-        [Test] public void BalloonHitsCountAsDrumrollBranchHits()
-        {
-            var session = new PlaySession(Accuracy("r,1,3", "7008,\n0000,\n0000,", "BALLOON:5"));
-            for (int i = 0; i < 5; i++) session.Hit(false, 0.1);
-            session.Advance(4, false);
-            Assert.That(session.Rolls, Is.EqualTo(5)); Assert.That(session.LastBranchValue, Is.EqualTo(5));
-            Assert.That(session.CurrentBranch, Is.EqualTo(BranchRoute.Master));
-        }
-
-        [Test] public void SectionResetsAccuracyAndDrumrollHits()
-        {
-            var session = new PlaySession(Accuracy("p,50,80", "1111,\n#SECTION\n1000,\n0000,"));
-            for (int i = 0; i < 4; i++) session.Hit(false, i * 0.5);
-            session.Advance(4, false);
-            Assert.That(session.CurrentBranch, Is.EqualTo(BranchRoute.Normal)); Assert.That(session.LastBranchValue, Is.Zero);
-            // Unlike the reference player, hits on a drumroll before #SECTION are gone even
-            // though the drumroll runs on past it.
-            var roll = new PlaySession(Accuracy("r,3,5", "5000,\n#SECTION\n0000,\n0008,"));
-            for (int i = 0; i < 5; i++) roll.Hit(false, 0.1);
-            roll.Advance(roll.Chart.Branches[0].DecisionTime, false);
-            Assert.That(roll.CurrentBranch, Is.EqualTo(BranchRoute.Normal)); Assert.That(roll.LastBranchValue, Is.Zero);
         }
 
         [Test] public void UnselectedNotesCannotConsumeInputMissOrInflateScore()

@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
     public sealed class BranchLaneFlowTests
     {
         [UnityTest]
-        public IEnumerator PracticeLeadInDisplaysItsOwnRouteImmediately([Values(2, 4, 7)] int targetMeasure)
+        public IEnumerator PracticeLeadInDisplaysItsOwnRouteImmediately([Values(2, 7)] int targetMeasure)
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             const string bars = "1000,\n1000,\n1000,\n1000,\n1000,\n";

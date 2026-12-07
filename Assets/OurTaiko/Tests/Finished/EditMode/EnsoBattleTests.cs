@@ -816,5 +816,21 @@ namespace OurTaiko.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
+
+        [Test]
+        public void SupportLevelThinsDenseRunsAndKeepsOriginalLevel()
+        {
+            const string source = "TITLE:Support\nBPM:120\nCOURSE:Oni\nLEVEL:10\n#START\n1212121212121212,\n#END";
+            var original = TjaParser.Parse(source);
+            var supported = TjaParser.Parse(source);
+            OurTaiko.Battle.RpgSupportChart.Apply(original, 0);
+            OurTaiko.Battle.RpgSupportChart.Apply(supported, 10);
+            Assert.That(original.Notes.Count, Is.EqualTo(16));
+            Assert.That(supported.Notes.Count, Is.LessThan(original.Notes.Count));
+            Assert.That(supported.Notes.Take(4).All(note => note.Kind == NoteKind.Don), Is.True);
+            Assert.That(supported.Duration, Is.EqualTo(original.Duration));
+            Assert.That(supported.NoteLists.SelectMany(list => list).Count(entry => !entry.IsBar && !entry.IsTail),
+                Is.EqualTo(supported.Notes.Count));
+        }
     }
 }

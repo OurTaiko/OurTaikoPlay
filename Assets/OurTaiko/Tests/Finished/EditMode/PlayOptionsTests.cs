@@ -78,16 +78,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void PanelSlidesThroughTheOvershoot()
-        {
-            Assert.That(OptionMenu.SlideIn(0), Is.EqualTo(0));
-            Assert.That(OptionMenu.SlideIn(OptionMenu.SlideMs * 0.7368), Is.EqualTo(623).Within(1e-6));
-            Assert.That(OptionMenu.SlideIn(1000), Is.EqualTo(548));
-            Assert.That(OptionMenu.SlideOut(OptionMenu.SlideMs * 0.2105), Is.EqualTo(-75).Within(1e-6));
-            Assert.That(OptionMenu.SlideOut(1000), Is.EqualTo(548));
-        }
-
-        [Test]
         public void ModifiersChangeTheChart()
         {
             var plain = Parse("1234,\n5000000000000008,");

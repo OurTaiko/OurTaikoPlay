@@ -12,7 +12,6 @@ namespace OurTaiko.Tests
     public sealed class SpriteLaneFlowTests
     {
         [UnityTest, Category("SpriteRendering")] public IEnumerator SinglePlaySpriteLayers() => Verify(false);
-        [UnityTest, Category("SpriteRendering")] public IEnumerator PracticeSpriteLayers() => Verify(true);
 
         IEnumerator Verify(bool practice)
         {

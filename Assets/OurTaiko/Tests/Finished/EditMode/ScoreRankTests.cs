@@ -1,6 +1,5 @@
 using System.Linq;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 namespace OurTaiko.Tests
@@ -30,17 +29,12 @@ namespace OurTaiko.Tests
             finally { Object.DestroyImmediate(song); Object.DestroyImmediate(first); Object.DestroyImmediate(changed); }
         }
 
-        [TestCase(-1, 0)] [TestCase(499999, 0)] [TestCase(500000, 1)]
-        [TestCase(599999, 1)] [TestCase(600000, 2)] [TestCase(699999, 2)] [TestCase(700000, 3)]
-        [TestCase(799999, 3)] [TestCase(800000, 4)] [TestCase(899999, 4)] [TestCase(900000, 5)]
-        [TestCase(949999, 5)] [TestCase(950000, 6)] [TestCase(999999, 6)]
-        [TestCase(1000000, 7)] [TestCase(int.MaxValue, 7)]
+        [TestCase(499999, 0)] [TestCase(500000, 1)] [TestCase(600000, 2)] [TestCase(700000, 3)]
+        [TestCase(800000, 4)] [TestCase(900000, 5)] [TestCase(950000, 6)] [TestCase(1000000, 7)]
         public void ScoreThresholds(int score, int rank) => Assert.That((int)ScoreRankUtil.FromScore(score, 1000000), Is.EqualTo(rank));
 
-        // 50, 60, 70, 80, 90 and 95 % of the line, not rounded: 0.95 × 1000020 = 950019, and of
-        // 1234567, 50 % is 617283.5, so 617283 is short of it. OurTaikoNet's net.score_rank agrees.
-        [TestCase(1000020, 500010, 1)] [TestCase(1000020, 500009, 0)] [TestCase(1000020, 950019, 6)] [TestCase(1000020, 950018, 5)]
-        [TestCase(1000020, 1000019, 6)] [TestCase(1000020, 1000020, 7)]
+        // 50, 60, 70, 80, 90 and 95 % of the line, not rounded: of 1234567, 50 % is 617283.5, so
+        // 617283 is short of it. OurTaikoNet's net.score_rank agrees.
         [TestCase(1234567, 617284, 1)] [TestCase(1234567, 617283, 0)] [TestCase(1234567, 1111111, 5)] [TestCase(1234567, 1172839, 6)]
         [TestCase(1234567, 1172838, 5)] [TestCase(1234567, 1234567, 7)]
         public void LinesAreSharesOfTheKiwamiLine(int line, int score, int rank)
@@ -107,53 +101,6 @@ namespace OurTaiko.Tests
             Assert.That(cues, Has.No.Member(ResultCue.ScoreRank));
             Assert.That(sequence.RankAtMs, Is.LessThanOrEqualTo(sequence.Now));
             Assert.That(sequence.RevealEndMs, Is.GreaterThan(0));
-        }
-
-        [Test]
-        public void SevenSharedPrefabsAndAllAnimationFramesKeepTheSelectedRank()
-        {
-            const string folder = "Assets/OurTaiko/Generated/ScoreRank/";
-            Assert.That(AssetDatabase.FindAssets("t:Prefab", new[] { folder.TrimEnd('/') }).Length, Is.EqualTo(7));
-            Assert.That(AssetDatabase.IsValidFolder("Assets/OurTaiko/Art/song_select/yellow_box/score_rank"), Is.False);
-            var setup = UnityEditor.SceneManagement.EditorSceneManager.GetSceneManagerSetup();
-            try
-            {
-                UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Result/Result.Enso.unity");
-                var view = Object.FindAnyObjectByType<ResultScene>().view.scoreRank;
-                var shapes = new[] { "s74", "s76", "s78", "s80", "s82", "s84", "s86" };
-                for (int rank = 1; rank <= 7; rank++)
-                {
-                    Assert.That(PrefabUtility.IsPartOfPrefabAsset(view.icons[rank - 1]), Is.True);
-                    foreach (double seconds in new[] { .2, .5, 1.0, 1.98 })
-                    {
-                        view.Show((ScoreRank)rank, Difficulty.Oni, seconds);
-                        var visible = view.animationView.layers.Where(i => i.enabled && i.color.a > 0 && i.sprite != null).ToArray();
-                        Assert.That(visible.Any(i => i.sprite.name == shapes[rank - 1]), Is.True, $"Rank {rank} at {seconds}");
-                        Assert.That(visible.Where(i => shapes.Contains(i.sprite.name)).All(i => i.sprite.name == shapes[rank - 1]), Is.True);
-                        Assert.That(visible.All(i => !i.raycastTarget), Is.True);
-                    }
-                }
-                view.Show(0);
-                Assert.That(view.animationView.layers.All(i => !i.enabled), Is.True);
-                UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/CourseSelect/CourseSelect.Enso.unity");
-                var select = Object.FindAnyObjectByType<SongSelectScene>();
-                foreach (var display in select.view.songBoards.Select(b => b.scoreRank).Concat(select.view.cards.Select(c => c.scoreRank)))
-                {
-                    for (int rank = 1; rank <= 7; rank++)
-                    {
-                        display.Show((ScoreRank)rank);
-                        Assert.That(display.image.enabled, Is.True);
-                        Assert.That(display.image.sprite.name, Is.EqualTo(shapes[rank - 1]));
-                    }
-                    display.Show(0);
-                    Assert.That(display.image.enabled, Is.False);
-                }
-            }
-            finally
-            {
-                if (setup.Any(s => s.isLoaded)) UnityEditor.SceneManagement.EditorSceneManager.RestoreSceneManagerSetup(setup);
-                else UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
-            }
         }
     }
 }

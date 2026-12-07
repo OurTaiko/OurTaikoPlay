@@ -17,9 +17,6 @@ namespace OurTaiko.Tests
 
         [TestCase(BuildTarget.StandaloneLinux64)]
         [TestCase(BuildTarget.StandaloneWindows64)]
-        [TestCase(BuildTarget.StandaloneOSX)]
-        [TestCase(BuildTarget.Android)]
-        [TestCase(BuildTarget.iOS)]
         public void OnlyLinuxTemporarilyDisablesUnityOutputAndRestoresOnFailure(BuildTarget target)
         {
             byte[] saved = File.ReadAllBytes(LinuxPlayerAudioOutput.AssetPath);

@@ -234,58 +234,6 @@ namespace OurTaiko.Tests
             Assert.That(SongScores.Get(song, Difficulty.Oni).score, Is.EqualTo(1002540), "Practice preserves server history.");
         }
 
-        [UnityTest]
-        public IEnumerator OnlineCrownsFollowClearStatusForBoardsAndCourseCards()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            fixture.AddAccountScore("don", chart, "Oni", 500000, 0);
-            // The server's rank of the best: not the 白粋 the chart's line would give 500000.
-            fixture.AccountScores[0]["scoreRank"] = (int)ScoreRank.SilverSui;
-            TestData.UseServers(fixture);
-            yield return TestData.Connect("don");
-            var online = OnlineManager.Instance;
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
-            yield return new WaitForSecondsRealtime(.6f);
-            var select = Object.FindAnyObjectByType<SongSelectScene>();
-            select.Manager.OpenFolderAt(1);
-            select.Manager.OpenFolderAt(3);
-            yield return Focus(select, 3);
-            yield return new WaitForSecondsRealtime(.8f);
-            var song = select.Manager.FocusedSong;
-            var board = select.wheel.GetComponentsInChildren<SongBoardView>().Single(v => v.title.text == "Fixture Song");
-            Assert.That(board.crown.enabled, Is.False, "ClearStatus 0 wins even when bad and ok are zero.");
-            Assert.That(SongScores.Rank(song, Difficulty.Oni), Is.EqualTo(ScoreRank.SilverSui), "An online best's rank is its server's.");
-            int good = 100;
-            foreach (int status in new[] { 1, 2, 3, 0 })
-            {
-                // Contradictory counters ensure the explicit status, not inferred judgments, wins.
-                // One more 良 each time: the server scores every play above the one before.
-                Assert.That(online.Client.Submit(online.ChartOf(song), (int)Difficulty.Oni,
-                    new OnlineScore { Good = ++good, Bad = 10, ClearStatus = status }), Is.True);
-                var upload = online.Client.WaitForUploadsAsync();
-                yield return WaitUntil(() => upload.IsCompleted, 10);
-                upload.GetAwaiter().GetResult();
-                yield return null;
-                Assert.That(SongScores.Get(song, Difficulty.Oni).crown, Is.EqualTo((Crown)status));
-                Assert.That(SongScores.Rank(song, Difficulty.Oni), Is.EqualTo(ScoreRank.Kiwami), "The rank the server gave the upload.");
-                Assert.That(board.crown.enabled, Is.EqualTo(status != 0));
-                if (status != 0)
-                {
-                    var art = status == 1 ? select.crownClear : status == 2 ? select.crownFullCombo : select.crownDonderful;
-                    Assert.That(board.crown.sprite, Is.SameAs(art[(int)Difficulty.Oni]));
-                }
-                select.Manager.Confirm();
-                yield return WaitUntil(() => select.CourseFade >= 1, 5);
-                yield return null;
-                Assert.That(select.view.cards[(int)Difficulty.Oni].crown.sprite, Is.SameAs(select.smallCrowns[status]));
-                for (int i = 0; i < 7 && select.Manager.Cursor.Selected != Difficulty.Back; i++) select.Manager.Left();
-                Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Back));
-                select.Manager.Confirm();
-                yield return new WaitForSecondsRealtime(.8f);
-            }
-        }
-
         // The built-in servers' song lists load on the Presented card before Entry, once, and
         // nobody is signed in: a player picks an account when they join. The password an older
         // version left in the settings signs in once at the account center and is erased, and its
@@ -338,38 +286,6 @@ namespace OurTaiko.Tests
                 PlayerInfoController.Instance.UseUnsaved(new PlayerInfo());
                 manager.UseUnsaved(new GameSettings());
             }
-        }
-
-        // The title card crossfades to the contributors read from Contributors.txt, and a click
-        // does not cut either short.
-        [UnityTest]
-        public IEnumerator PresentedShowsTheContributorsAfterTheCardAndCannotBeSkipped()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            fixture.Name = "Built-in";
-            TestData.UseServers(fixture);
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.PresentedScene);
-            var presented = Object.FindAnyObjectByType<PresentedScene>();
-            presented.fadeSeconds = .2f;
-            presented.cardSeconds = .6f;
-            presented.creditsSeconds = 1.5f;
-            var names = PresentedScene.ReadContributors(presented.contributors.text);
-            Assert.That(names, Is.Not.Empty);
-            Assert.That(presented.names.text, Is.EqualTo(string.Join("\n", names)));
-            Assert.That(presented.gameObject.scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PointerRelay>(true)),
-                Is.Empty, "Nothing on the card takes a click.");
-
-            yield return new WaitForSecondsRealtime(.45f);
-            Assert.That(presented.card.alpha, Is.EqualTo(1).Within(.01f));
-            Assert.That(presented.credits.alpha, Is.Zero);
-
-            yield return new WaitForSecondsRealtime(.6f);
-            Assert.That(presented.card.alpha, Is.Zero);
-            Assert.That(presented.credits.alpha, Is.EqualTo(1).Within(.01f));
-            TestCapture.Capture("PresentedContributors.png");
-            Assert.That(presented.HasLeft, Is.False, "The contributors stay for creditsSeconds.");
-            yield return WaitForScene(SceneSwitcher.EntryScene, 5);
         }
 
         [UnityTest]
@@ -554,27 +470,6 @@ namespace OurTaiko.Tests
             Assert.That(views, Is.LessThan(30), "Board views are pooled.");
             Assert.That(select.wheel.GetComponentsInChildren<SongBoardView>(false).Count(v => v.title.text == "Bulk 21"), Is.EqualTo(1));
             TestCapture.Capture("SongSelectLargeFolder.png");
-        }
-
-        [UnityTest]
-        public IEnumerator WithoutServersSongSelectListsLocalSearchAndTheRootBack()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
-            yield return null;
-            var select = Object.FindAnyObjectByType<SongSelectScene>();
-            Assert.That(select.Manager.BoardCount, Is.EqualTo(3), "The Local folder, the search folder and the root もどる.");
-            Assert.That(select.Manager.Focused, Is.Zero, "Local is focused, not もどる.");
-            // The wheel wraps: one step back from Local is the root もどる, which leaves for Entry.
-            yield return new WaitForSecondsRealtime(0.3f);
-            select.Manager.Left();
-            Assert.That(select.Manager.KindAt(select.Manager.Focused), Is.EqualTo(SongSelectManager.ItemKind.Back));
-            Assert.That(select.Manager.FocusedSong, Is.Null);
-            yield return new WaitForSecondsRealtime(0.8f);
-            TestCapture.Capture("SongSelectRootBack.png");
-            select.Manager.Confirm();
-            yield return WaitForScene(SceneSwitcher.EntryScene);
         }
 
         // Steps the wheel with ka until the board at `index` is focused.

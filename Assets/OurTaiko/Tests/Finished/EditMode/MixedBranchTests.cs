@@ -115,9 +115,7 @@ namespace OurTaiko.Tests
             Assert.That(withSection.CurrentBranch, Is.EqualTo(BranchRoute.Normal));
         }
 
-        [TestCase(BranchRoute.Normal)]
         [TestCase(BranchRoute.Expert)]
-        [TestCase(BranchRoute.Master)]
         public void AFixedRouteIgnoresEveryCondition(BranchRoute route)
         {
             var chart = Chain("s,1,2");

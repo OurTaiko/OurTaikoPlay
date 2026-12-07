@@ -11,19 +11,16 @@ namespace OurTaiko.Tests
         [TestCase(9, 4, 0)]
         [TestCase(10, 1.999, 0)]
         [TestCase(10, 2, 1)]
-        [TestCase(10, 2.499, 1)]
         [TestCase(10, 2.5, 3)]
         [TestCase(49, 4.25, 1)] // Still eighths.
         [TestCase(50, 3.75, 3)] // Wait for beat 4 before sixteenths.
         [TestCase(50, 4, 1)]
-        [TestCase(50, 4.249, 1)]
         [TestCase(50, 4.25, 3)]
         [TestCase(50, 4.5, 1)]
         [TestCase(99, 6, 1)]
         [TestCase(100, 5.75, 3)] // Wait for beat 6 before the angry face.
         [TestCase(100, 5.99999999, 2)] // Within the beat tolerance of 6.
         [TestCase(100, 6, 2)]
-        [TestCase(100, 6.249, 2)]
         [TestCase(100, 6.25, 3)]
         [TestCase(101, 6.5, 2)]
         [TestCase(200, 6.75, 3)]

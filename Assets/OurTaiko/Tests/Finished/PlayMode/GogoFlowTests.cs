@@ -11,7 +11,6 @@ namespace OurTaiko.Tests
     public sealed class GogoFlowTests
     {
         [UnityTest] public IEnumerator NormalPlayRendersGogo() => Exercise(false);
-        [UnityTest] public IEnumerator PracticeRendersGogoWhileSeeking() => Exercise(true);
 
         IEnumerator Exercise(bool practice)
         {

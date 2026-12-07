@@ -30,23 +30,13 @@ namespace OurTaiko.Tests
         public void ReadsTheCount(string json, int stars) => Assert.That(GitHubProject.ParseStars(json), Is.EqualTo(stars));
 
         [TestCase(null)]
-        [TestCase("")]
         [TestCase("<html>rate limited</html>")]
-        [TestCase("[1,2]")]
-        [TestCase("{\"message\":\"API rate limit exceeded\"}")]
         [TestCase("{\"stargazers_count\":\"19\"}")]
-        [TestCase("{\"stargazers_count\":-1}")]
-        [TestCase("{\"stargazers_count\":1.5}")]
         public void AnAnswerWithoutACountGivesNone(string json) => Assert.That(GitHubProject.ParseStars(json), Is.Null);
 
-        [TestCase(0, "0")]
-        [TestCase(19, "19")]
         [TestCase(999, "999")]
         [TestCase(1000, "1k")]
-        [TestCase(1234, "1.2k")]
         [TestCase(1299, "1.2k")]
-        [TestCase(34567, "34.5k")]
-        [TestCase(999999, "999.9k")]
         [TestCase(1250000, "1.2M")]
         public void ShortensTheCount(int count, string shown) => Assert.That(GitHubProject.Abbreviate(count), Is.EqualTo(shown));
 

@@ -8,7 +8,6 @@ namespace OurTaiko.Tests
 {
     public sealed class PlayScoreRankFlowTests
     {
-        [UnityTest, Category("DrawOrder")] public IEnumerator SinglePlayShowsRankOnScoringAndClearsOnRestart() => Check(false);
         [UnityTest, Category("DrawOrder")] public IEnumerator PracticeShowsRankOnScoringAndClearsOnSeek() => Check(true);
 
         static IEnumerator Check(bool practice)

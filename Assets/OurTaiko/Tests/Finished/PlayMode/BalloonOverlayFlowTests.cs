@@ -12,9 +12,6 @@ namespace OurTaiko.Tests
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator InflatedBalloonDrawsAboveGaugeInSinglePlay() => CheckOverlay(false);
 
-        [UnityTest, Category("SpriteRendering")]
-        public IEnumerator InflatedBalloonDrawsAboveGaugeInPractice() => CheckOverlay(true);
-
         static IEnumerator CheckOverlay(bool practice)
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();

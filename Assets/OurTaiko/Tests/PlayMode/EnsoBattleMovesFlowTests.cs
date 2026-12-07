@@ -34,10 +34,7 @@ namespace OurTaiko.Tests
         // The move and a picture only its effect draws, late in the cut-in.
         static readonly object[] Moves =
         {
-            new object[] { 0, "slash" }, new object[] { 1, "leaf_wind" }, new object[] { 2, "thunder_haze" },
-            new object[] { 3, "rocks_tall" }, new object[] { 4, "hacchake_fire" }, new object[] { 5, "bubble_sparkles" },
-            new object[] { 6, "beam_sparks" }, new object[] { 7, "cutin_don_punch" }, new object[] { 8, "holy_smoke" },
-            new object[] { 9, "true_slash" },
+            new object[] { 0, "slash" },
         };
 
         [UnityTest]

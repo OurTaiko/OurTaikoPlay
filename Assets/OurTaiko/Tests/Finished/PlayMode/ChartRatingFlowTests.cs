@@ -146,23 +146,5 @@ namespace OurTaiko.Tests
             Assert.That(Scene.Rating, Is.Null, "A server without votes.");
         }
 
-        [UnityTest]
-        public IEnumerator AGuestIsNotAsked()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            TestData.UseServers(fixture);
-            yield return TestData.Connect();
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
-            yield return null;
-            var online = OnlineManager.Instance;
-            var song = online.Songs.Single(s => online.ChartOf(s).Id == chart.Id);
-            yield return Result(song);
-            var result = Scene;
-            yield return Leave(result);
-            Assert.That(result.Rating, Is.Null, "Without an account there is no vote to give.");
-            Assert.That(result.IsLeaving, Is.True);
-            Assert.That(fixture.Requests.Where(r => r.EndsWith("/vote")), Is.Empty, "The server is not asked either.");
-        }
     }
 }

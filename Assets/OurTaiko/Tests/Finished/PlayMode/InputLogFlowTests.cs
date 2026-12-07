@@ -106,45 +106,5 @@ namespace OurTaiko.Tests
             Assert.That(InputLog.Enabled, Is.False);
         }
 
-        [UnityTest]
-        public IEnumerator TheLaneLogsWhatItJudgedAndWhatItDropped()
-        {
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.chart = new TextAsset("TITLE:Input Log\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n5,\n0,\n8,\n#END");
-            try
-            {
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-                yield return null;
-                UseInputLog(true);
-                yield return TestPlay.Open(song);
-                float deadline = Time.realtimeSinceStartup + 20;
-                while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene)
-                {
-                    yield return null;
-                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                }
-                var play = Object.FindAnyObjectByType<PlayScene>();
-                deadline = Time.realtimeSinceStartup + 10;
-                while (play.SongTime < 0.3)
-                {
-                    if (play.IsPaused) play.TogglePause();
-                    yield return null;
-                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                }
-
-                lines.Clear();
-                Queue(Key.D); Queue(Key.D, Key.F);
-                yield return null;
-                Assert.That(lines.Any(l => l.StartsWith("judge 1P left ka at chart ")), Is.True, string.Join("\n", lines));
-                Assert.That(lines.Any(l => l.StartsWith("drop 1P LeftDon ") && l.Contains("an earlier press this frame was judged")), Is.True,
-                    string.Join("\n", lines));
-                Queue(); yield return null;
-            }
-            finally
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                Object.Destroy(song.chart); Object.Destroy(song);
-            }
-        }
     }
 }

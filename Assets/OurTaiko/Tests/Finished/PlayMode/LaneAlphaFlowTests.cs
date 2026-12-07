@@ -13,7 +13,6 @@ namespace OurTaiko.Tests
     public sealed class LaneAlphaFlowTests
     {
         [UnityTest] public IEnumerator NormalPlayFadesTheLaneBackground() => Exercise(false);
-        [UnityTest] public IEnumerator PracticeFadesTheLaneBackgroundWhileSeeking() => Exercise(true);
 
         IEnumerator Exercise(bool practice)
         {

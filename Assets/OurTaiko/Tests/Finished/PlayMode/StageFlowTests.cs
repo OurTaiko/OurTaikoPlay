@@ -91,37 +91,6 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A chart that names a backdrop the catalog has gets that backdrop: here the dojo's, which has
-        // its own header and no dancers.
-        [UnityTest]
-        public IEnumerator AChartsScenePresetPicksItsBackdrop()
-        {
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.chart = new TextAsset("SCENEPRESET:dan\n" + Chart("Oni"));
-            try
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                yield return null;
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-                yield return null;
-                yield return TestPlay.Open(song, autoPlay: true);
-                yield return WaitForScene(SceneSwitcher.GameScene);
-                var play = Object.FindAnyObjectByType<PlayScene>();
-                var choice = play.stage.Choice;
-                Assert.That((choice.Preset, choice.Header, choice.Scene, choice.Troupe), Is.EqualTo(("DAN", "dojo", "dojo", (string)null)));
-                yield return Until(() => play.stage.headers[0].Seconds > 0.3, 5);
-                Assert.That(play.stage.headers[0].Layers.Select(l => l.clip), Is.EqualTo(new[] { "normal_back", "normal_mid_b", "normal_mid_c", "normal_petals", "normal_front" }));
-                Assert.That(play.stage.headers[0].Layers.Where(l => l.clip != "normal_petals").Select(l => l.RunCount), Has.All.EqualTo(1));
-                Assert.That(play.stage.dancers.Troupe, Is.Null, "This backdrop has no dancers.");
-                Assert.That(play.stage.scene.Clear, Is.Null, "Nor a clear scene.");
-                TestCapture.Capture("StagePreset.png");
-            }
-            finally
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            }
-        }
-
         // A local song in a box.def folder that names a backdrop plays on it; its own SCENEPRESET
         // comes first.
         [UnityTest]

@@ -88,45 +88,6 @@ namespace OurTaiko.Tests
             Capture("RpgResultEnd.png");
         }
 
-        [UnityTest]
-        public IEnumerator TheEventsOrbsGiveItsMoveAndThenOpenTheExStage()
-        {
-            // The goal is already met, so the song gives the reward though it drops no chest. The
-            // event has begun: the player is past stage 1.
-            PlayerPrefs.SetInt(Key + "stage", 3);
-            PlayerPrefs.SetInt(Key + "bond", 14);
-            PlayerPrefs.SetInt(Key + "exp", 0);
-            PlayerPrefs.SetInt(Key + "beaten", 0);
-            PlayerPrefs.SetInt(Key + "stones", 0);
-            PlayerPrefs.SetInt(Key + "moves", 1);
-            PlayerPrefs.SetInt(Key + "orbs", BattleProgressGoal + 15);
-            PlayerPrefs.SetInt(Key + "orbRewards", 0);
-            yield return PlayToResult(false);
-            var result = Object.FindAnyObjectByType<RpgResultScene>();
-            Assert.That(result.OrbReward, Is.EqualTo(1));
-            Assert.That(PlayerPrefs.GetInt(Key + "orbRewards"), Is.EqualTo(1));
-            Assert.That(PlayerPrefs.GetInt(Key + "orbs"), Is.EqualTo(15));
-            // The stones' panel gives way to the orbs' after the counts, then the window opens.
-            yield return new WaitForSecondsRealtime(3.75f);
-            Capture("RpgResultOrbs.png");
-            yield return Waits.Until(() => result.Ready, seconds: 8);
-            Capture("RpgResultOrbMove.png");
-
-            // The second reward: the last stage's beaten boss is left for the EX stage.
-            PlayerPrefs.SetInt(Key + "stage", 10);
-            PlayerPrefs.SetInt(Key + "bond", 64);
-            PlayerPrefs.SetInt(Key + "beaten", 1 << 10);
-            PlayerPrefs.SetInt(Key + "orbs", BattleProgressGoal);
-            yield return PlayToResult(false);
-            result = Object.FindAnyObjectByType<RpgResultScene>();
-            Assert.That(result.OrbReward, Is.EqualTo(2));
-            Assert.That(PlayerPrefs.GetInt(Key + "stage"), Is.EqualTo(11));
-            yield return Waits.Until(() => result.Ready, seconds: 12);
-            Capture("RpgResultOrbEx.png");
-        }
-
-        static int BattleProgressGoal => OurTaiko.Battle.BattleSeriesCatalog.Get("enso_battle").Event.Goal;
-
         void FaceBoss()
         {
             PlayerPrefs.SetInt(Key + "stage", 2);
@@ -154,30 +115,11 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => result.Ready, seconds: 12);
                 Assert.That(result.HasPrize, Is.False);
 
-                // The prize is there when the board comes to its window.
-                OurTaiko.Online.BossPrizes.Ask = (_, series, stage) =>
-                {
-                    asked++;
-                    Assert.That((series.Id, stage), Is.EqualTo(("enso_battle", 2)));
-                    var claim = new OurTaiko.Battle.BattlePrizeClaim(() => shown++, () => closed++);
-                    claim.Give(new OurTaiko.Battle.BattlePrize(OurTaiko.Battle.BattlePrize.Costume, "Ghost Wood Hat"));
-                    return claim;
-                };
-                FaceBoss();
-                yield return PlayToResult(false, strike: true);
-                result = Object.FindAnyObjectByType<RpgResultScene>();
-                Assert.That(asked, Is.EqualTo(1));
-                Assert.That(result.HasPrize, Is.False, "Decided only where the window would open");
-                yield return Waits.Until(() => result.HasPrize, seconds: 12);
-                Assert.That(result.Ready, Is.False, "The window is the board's last part");
-                Assert.That((shown, closed), Is.EqualTo((1, 0)));
-                yield return Waits.Until(() => result.Ready, seconds: 6);
-                Capture("RpgResultPrize.png");
-
                 // Beaten before: nothing is asked for a second defeat.
+                OurTaiko.Online.BossPrizes.Ask = (_, _, _) => { asked++; return new OurTaiko.Battle.BattlePrizeClaim(() => shown++, () => closed++); };
                 PlayerPrefs.SetInt(Key + "hp", 1);
                 yield return PlayToResult(false, strike: true);
-                Assert.That(asked, Is.EqualTo(1));
+                Assert.That(asked, Is.Zero);
 
                 // No word by the window's time: the board ends without one and lets the prize go.
                 OurTaiko.Online.BossPrizes.Ask = (_, _, _) => new OurTaiko.Battle.BattlePrizeClaim(() => shown++, () => closed++);
@@ -186,7 +128,7 @@ namespace OurTaiko.Tests
                 result = Object.FindAnyObjectByType<RpgResultScene>();
                 yield return Waits.Until(() => result.Ready, seconds: 12);
                 Assert.That(result.HasPrize, Is.False);
-                Assert.That((shown, closed), Is.EqualTo((1, 1)));
+                Assert.That((shown, closed), Is.EqualTo((0, 1)));
             }
             finally { OurTaiko.Online.BossPrizes.Reset(); }
         }

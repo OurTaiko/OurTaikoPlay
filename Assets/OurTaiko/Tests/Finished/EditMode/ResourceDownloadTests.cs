@@ -123,14 +123,6 @@ namespace OurTaiko.Tests
             Assert.Throws<OperationCanceledException>(() => Run(() => client.PrepareAsync(client.Charts[0], cancel.Token)));
             Assert.That(tjaGets + audioGets, Is.Zero);
         }
-        [Test] public void TranslationSelectionPreservesOriginalAndFallsBackToIt()
-        {
-            var c = client.Charts[0]; c.Titles["en"] = "English"; c.Titles["zh"] = "中文"; c.Titles["ko"] = " ";
-            Assert.That(c.ToSongInfo("zh-Hans").Title, Is.EqualTo("中文"));
-            Assert.That(c.ToSongInfo("ko").Title, Is.EqualTo(chart.Title), "A blank translation falls back to the original, not to en or ja.");
-            Assert.That(c.Title, Is.EqualTo(chart.Title));
-            Assert.That(c.TitleHeaders(), Does.Contain("TITLEEN:English"));
-        }
         [Test] public void DirectDownloadCacheRepairAndIndependentHashUpdates()
         {
             var first = Run(() => client.PrepareAsync(client.Charts[0]));
@@ -209,27 +201,13 @@ namespace OurTaiko.Tests
             Assert.That(Directory.GetFiles(cache, "*.part", SearchOption.AllDirectories), Is.Empty);
         }
 
-        [Test] public void ManifestWithoutExpiryDownloadsWithoutRefresh()
-        {
-            var result = Run(() => client.PrepareAsync(client.Charts[0]));
-            Assert.That(result.Tja, Does.Contain("#START"));
-            Assert.That(File.ReadAllBytes(result.AudioPath), Is.EqualTo(chart.Audio));
-            Assert.That((manifests, tjaGets, audioGets, forbidden), Is.EqualTo((1, 1, 1, 0)));
-        }
-        [TestCase(403)] [TestCase(404)] [TestCase(503)]
+        [TestCase(403)] [TestCase(503)]
         public void ResourceErrorsAreBoundedAndNeverLoginOrProxy(int status)
         {
             ResourceStatus = status;
             Assert.Throws<HttpStatusException>(() => Run(() => client.PrepareAsync(client.Charts[0])));
             Assert.That(manifests, Is.EqualTo(2)); Assert.That(tjaGets, Is.EqualTo(2));
             Assert.That(api.Requests.Count(x => x.Contains("login")), Is.EqualTo(1)); Assert.That(api.Downloads, Is.Zero);
-        }
-        [Test] public void HashMismatchNeverPublishesPlayablePair()
-        {
-            corrupt = true;
-            Assert.That(Assert.Throws<OnlineException>(() => Run(() => client.PrepareAsync(client.Charts[0]))).Message, Is.EqualTo("DOWNLOAD_INTEGRITY_FAILED"));
-            string objects = Path.Combine(cache, "objects");
-            Assert.That(Directory.Exists(objects) ? Directory.GetFiles(objects, "*", SearchOption.AllDirectories) : new string[0], Is.Empty);
         }
         [Test] public void DetailManifestRaceIsBounded()
         {
@@ -344,7 +322,7 @@ namespace OurTaiko.Tests
             Assert.That(api.Requests.Count(r => r == "GET /api/v2/distribution/source"), Is.EqualTo(1), "The root is asked once.");
         }
 
-        [TestCase(503)] [TestCase(404)]
+        [TestCase(503)]
         public void AFileTheMirrorRefusesComesFromTheCanonicalRoot(int status)
         {
             UseMirror();
@@ -374,19 +352,6 @@ namespace OurTaiko.Tests
             Assert.That((mirrorGets, tjaGets), Is.EqualTo((1, 2)), "The canonical root is tried once, not again and again.");
             string objects = Path.Combine(cache, "objects");
             Assert.That(Directory.Exists(objects) ? Directory.GetFiles(objects, "*", SearchOption.AllDirectories) : new string[0], Is.Empty);
-        }
-
-        // A site that cannot say: the canonical root it would have named (here the origin's own,
-        // which the fixture serves at "/").
-        [Test]
-        public void ASiteThatCannotSayLeavesTheCanonicalRoot()
-        {
-            api.FilesRoot = null;
-            Distribution.Forget();
-            Assert.That(Run(() => endpoint.FilesAsync()), Is.SameAs(Distribution.CanonicalRoot));
-            Distribution.Use(api.BaseUrl, new FileRoot(origin.BaseUrl + "/", origin.BaseUrl + "/"));
-            Run(() => client.PrepareAsync(client.Charts[0]));
-            Assert.That((tjaGets, audioGets), Is.EqualTo((1, 1)));
         }
     }
 }

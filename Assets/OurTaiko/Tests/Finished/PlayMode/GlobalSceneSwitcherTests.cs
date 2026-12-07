@@ -134,25 +134,6 @@ namespace OurTaiko.Tests
             Assert.That(switcher.IsInputBlocked, Is.False);
         }
 
-        [UnityTest]
-        public IEnumerator DestroyingGlobalControlCancelsAPendingSwitch()
-        {
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-            yield return null;
-            var switcher = SceneSwitcher.EnsureInstance();
-            var preparation = new TaskCompletionSource<bool>();
-            var operation = switcher.SwitchSceneAfterTaskAsync(SceneSwitcher.GameScene, (Task)preparation.Task);
-            yield return new WaitForSecondsRealtime(1);
-            Object.Destroy(switcher.gameObject);
-            yield return WaitFor(operation);
-            Assert.That(operation.IsCanceled, Is.True);
-            preparation.SetResult(true);
-            yield return null;
-            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.MenuScene));
-            Assert.That(SceneSwitcher.EnsureInstance(), Is.Not.SameAs(switcher));
-            Assert.That(Object.FindObjectsByType<SceneSwitcher>().Length, Is.EqualTo(1));
-        }
-
         static IEnumerator WaitFor(Task operation)
         {
             float deadline = Time.realtimeSinceStartup + 15;

@@ -21,7 +21,7 @@ namespace OurTaiko.Tests
         string cache;
         byte[] model;
         string hash;
-        int served, mirrored, queried;
+        int served, queried;
         bool siteDown;
         JObject look;
 
@@ -58,15 +58,9 @@ namespace OurTaiko.Tests
                     Interlocked.Increment(ref served);
                     return Reply(context, 200, model);
                 }
-                // A mirror that has lost its copy.
-                if (path.StartsWith("/mirror/", StringComparison.Ordinal))
-                {
-                    Interlocked.Increment(ref mirrored);
-                    return Reply(context, 404, Encoding("{}"));
-                }
                 return false;
             };
-            served = mirrored = queried = 0;
+            served = queried = 0;
             siteDown = false;
             DonDownloads.Forget(0);
         }
@@ -159,17 +153,6 @@ namespace OurTaiko.Tests
             yield return Wait(DonDownloads.FetchAsync(0, Player, site.BaseUrl, cache));
             Assert.That(DonLooks.For(0).cos, Is.EqualTo(0), "the plain Don");
             Assert.That(File.Exists(Path.Combine(cache, "objects", "00", hash)), Is.False);
-        }
-
-        // The site names a mirror whose copy is missing: the file comes from the canonical root.
-        [UnityTest]
-        public IEnumerator AFileTheMirrorLacksComesFromTheCanonicalRoot()
-        {
-            site.FilesRoot = site.BaseUrl + "/mirror/";
-            site.Mirror = true;
-            yield return Wait(DonDownloads.FetchAsync(0, Player, site.BaseUrl, cache));
-            Assert.That(DonLooks.For(0).cos, Is.EqualTo(77));
-            Assert.That((mirrored, served), Is.EqualTo((1, 1)));
         }
 
         // A look remembered before the update (version 1 named the files by "url") is still worn

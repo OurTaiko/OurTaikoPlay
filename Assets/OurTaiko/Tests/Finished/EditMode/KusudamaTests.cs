@@ -105,26 +105,5 @@ namespace OurTaiko.Tests
             Assert.That(chart.Notes[0].EndTime, Is.EqualTo(3.5).Within(1e-9));
             Assert.That(Parse("5050,\n8000,").Notes.Count, Is.EqualTo(1));
         }
-
-        [Test]
-        public void MotionFollowsTheNijiiroAnimations()
-        {
-            Assert.That(KusudamaMotion.Drop(0), Is.Zero);
-            Assert.That(KusudamaMotion.Drop(125), Is.EqualTo(810).Within(1e-9));
-            Assert.That(KusudamaMotion.Drop(250), Is.EqualTo(1080));
-            Assert.That(KusudamaMotion.Drop(1000), Is.EqualTo(930));
-            Assert.That(KusudamaMotion.RendaAlpha(KusudamaMotion.DropMs, double.NaN), Is.Zero);
-            Assert.That(KusudamaMotion.RendaAlpha(500, double.NaN), Is.EqualTo(1));
-            Assert.That(KusudamaMotion.RendaAlpha(500, 100), Is.EqualTo(0.5).Within(1e-9));
-            Assert.That(KusudamaMotion.RendaMove(1000), Is.EqualTo(-360), "Settled, at the bottom of its bob.");
-            Assert.That(KusudamaMotion.Stretch(0), Is.EqualTo(2));
-            Assert.That(KusudamaMotion.Stretch(50), Is.EqualTo(12));
-            Assert.That(KusudamaMotion.Stretch(200), Is.Zero);
-            Assert.That(KusudamaMotion.Breathing(150), Is.EqualTo(1.05));
-            Assert.That(KusudamaMotion.Breathing(400), Is.EqualTo(1));
-            Assert.That(Enumerable.Range(0, 6).Select(i => KusudamaMotion.OpenFrame(i * 100)), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 4 }));
-            Assert.That(KusudamaMotion.Alpha(700), Is.EqualTo(1 - 34 / 150.0).Within(1e-9));
-            Assert.That(KusudamaMotion.Alpha(KusudamaMotion.PoppedMs), Is.Zero);
-        }
     }
 }

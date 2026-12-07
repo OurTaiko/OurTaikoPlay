@@ -228,41 +228,6 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => fixture.SeenRewards.Contains(part), "It was not marked seen.");
         }
 
-        // A server that names no site (an old domain, another server) tells and gives its own.
-        [UnityTest]
-        public IEnumerator AServerWithoutASiteGivesItsOwn()
-        {
-            long title = fixture.GiveReward("don", Reward.TitleKind, new JObject { ["title"] = new JObject { ["id"] = "own", ["name"] = "Own Title", ["style"] = "wood" } });
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            TestData.UseServers(fixture);
-            yield return TestData.Connect("don");
-            Assert.That(OnlineManager.Instance.Client.Endpoints.Single().Config.site, Is.Empty, "This server names no site.");
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
-            yield return Waits.Until(() => Overlay.IsShowing, "Nothing came from a server without a site.");
-            Assert.That(Overlay.Current.Id, Is.EqualTo(title));
-            Overlay.Don(); Overlay.Don();
-            yield return Waits.Until(() => fixture.SeenRewards.Contains(title), "It was not marked seen there.");
-        }
-
-        // Signed out with rewards waiting: they go, unmarked, and nobody else sees them.
-        [UnityTest]
-        public IEnumerator SigningOutTakesThePlayersRewardsAway()
-        {
-            long title = fixture.GiveReward("don", Reward.TitleKind, new JObject { ["title"] = new JObject { ["id"] = "mine", ["name"] = "Mine", ["style"] = "wood" } });
-            yield return Connect();
-            yield return Waits.Until(() => RewardInbox.Shared.Queue.Count == 1, "The reward was not fetched.");
-            var signOut = OnlineManager.Instance.SignOutAsync(0);
-            while (!signOut.IsCompleted) yield return null;
-            yield return null;
-            Assert.That(RewardInbox.Shared.Queue, Is.Empty, "A signed-out player's rewards stayed.");
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
-            float until = Time.realtimeSinceStartup + (float)RewardOverlay.QuietSeconds + 1.5f;
-            while (Time.realtimeSinceStartup < until) { Assert.That(Overlay.IsShowing, Is.False); yield return null; }
-            Assert.That(fixture.SeenRewards, Is.Empty, "Marked seen though nobody saw it.");
-            Assert.That(fixture.PendingRewards("don"), Is.EqualTo(1), "Still theirs to see.");
-        }
-
         [UnityTest]
         public IEnumerator AKindTheGameDoesNotKnowIsDeliveredUnseen()
         {

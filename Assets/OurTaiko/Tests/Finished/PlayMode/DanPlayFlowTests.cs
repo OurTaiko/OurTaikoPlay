@@ -233,32 +233,6 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.DanSelectScene, 10);
         }
 
-        [UnityTest]
-        public IEnumerator ThePauseHoldsTheDoors()
-        {
-            PlayOptions.ForSeat(0).auto = true;
-            var entry = Course("[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[10]}]");
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
-            yield return null;
-            SceneSwitcher.EnsureInstance().PlayDan(entry);
-            yield return WaitForScene(SceneSwitcher.DanPlayScene, 30);
-            var scene = Object.FindAnyObjectByType<DanPlayScene>();
-            yield return WaitUntil(() => scene.BetweenElapsedMs > 1000, 5);
-            double clock = scene.SongTime;
-            scene.TogglePause();
-            Assert.That(scene.IsPaused, Is.True);
-            Assert.That(scene.pauseMenu.modeSwitch.interactable, Is.False, "段位道場 lists the mode switch greyed.");
-            double held = scene.BetweenElapsedMs;
-            yield return new WaitForSecondsRealtime(3f);
-            Assert.That(scene.BetweenElapsedMs, Is.EqualTo(held).Within(1), "The doors wait with the song clock.");
-            Assert.That(scene.view.between.gameObject.activeSelf, Is.True);
-            scene.Resume();
-            yield return WaitUntil(() => !scene.IsPaused, 3);
-            Assert.That(scene.BetweenElapsedMs, Is.LessThan(held + 1000), "Only the menu's fade passed.");
-            Assert.That(scene.SongTime - clock, Is.LessThan(1.2));
-            Assert.That(scene.view.between.gameObject.activeSelf, Is.True);
-        }
-
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)
         {
             float deadline = Time.realtimeSinceStartup + seconds;

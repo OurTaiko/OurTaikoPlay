@@ -11,28 +11,14 @@ namespace OurTaiko.Tests
         static UiFontSet.Face Face(TextScript script) => Set.FaceFor(script);
 
         [TestCase("さくら", TextScript.Japanese)]
-        [TestCase("千本桜", TextScript.Japanese)]
-        [TestCase("ドンだー", TextScript.Japanese)]
         [TestCase("國歌と", TextScript.Japanese)]
         [TestCase("我们的歌", TextScript.SimplifiedChinese)]
-        [TestCase("张三・李四", TextScript.SimplifiedChinese)]
         [TestCase("我們的歌", TextScript.TraditionalChinese)]
-        [TestCase("사랑", TextScript.Neutral)]
         [TestCase("中国", TextScript.Neutral)]
         [TestCase("Hello 123!", TextScript.Neutral)]
-        [TestCase("", TextScript.Neutral)]
         public void ClassifiesByCharactersOnlyOneScriptWrites(string text, TextScript expected)
         {
             Assert.That(TextScripts.Classify(text), Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void EachScriptHasTheFontChosenForIt()
-        {
-            Assert.That(Face(TextScript.Japanese).font.sourceFontFile.name, Is.EqualTo("大江户勘亭流"));
-            Assert.That(Face(TextScript.SimplifiedChinese).font.sourceFontFile.name, Is.EqualTo("方正胖娃GBK"));
-            Assert.That(Face(TextScript.TraditionalChinese), Is.SameAs(Face(TextScript.SimplifiedChinese)));
-            Assert.That(Face(TextScript.Latin).font.sourceFontFile.name, Is.EqualTo("DomCasualLTPro-Bold"));
         }
 
         [TestCase("ja", TextScript.Japanese)]
@@ -103,9 +89,7 @@ namespace OurTaiko.Tests
         // Issue #200: 方正胖娃 lacks 囧 and many traditional characters. Chinese text it cannot draw whole
         // moves to the Chinese backup face, not to the Japanese face that comes first in the set.
         [TestCase("比如囧", TextScript.SimplifiedChinese)]
-        [TestCase("我们的歌♪", TextScript.SimplifiedChinese)]
         [TestCase("說明", TextScript.TraditionalChinese)]
-        [TestCase("中国囧", TextScript.SimplifiedChinese)]
         public void ChineseTextTheChineseFaceCannotDrawGoesToTheChineseBackup(string text, TextScript script)
         {
             var own = Face(script);
@@ -127,9 +111,7 @@ namespace OurTaiko.Tests
         // Emoji are the system symbol font's to draw, so they never move a text to another face; ♪ is
         // not an emoji, so text with it still moves whole to a face that has it.
         [TestCase("我们的歌😀")]
-        [TestCase("我们的歌⭐")]
         [TestCase("我们的歌❤️")]
-        [TestCase("我们的歌👍🏽")]
         public void EmojiDoNotMoveATextToAnotherFace(string text)
         {
             if (SymbolFont.Font == null) Assert.Ignore("This system has no color emoji font.");

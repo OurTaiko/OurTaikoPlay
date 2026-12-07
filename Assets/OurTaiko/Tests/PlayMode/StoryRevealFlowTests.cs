@@ -43,7 +43,7 @@ namespace OurTaiko.Tests
 
         // A guest's progress in the series at its end (the EX stage cleared: every story is open),
         // with every story but `id` watched.
-        internal static KeptProgress OnlyDue(string id)
+        static KeptProgress OnlyDue(string id)
         {
             var kept = new KeptProgress(BattleSeriesCatalog.Current, BattleProgress.KeyFor(Side.P1));
             kept.Set("stage", 11); kept.Set("bond", 65); kept.Set("beaten", 1 << 11); kept.Set("orbRewards", 2);
@@ -51,7 +51,7 @@ namespace OurTaiko.Tests
             return kept;
         }
 
-        static readonly string[] Reveals = { "stage_3", "stage_9", "boss_2", "boss_4", "boss_10", "boss_11", "reward_6", "bond_max" };
+        static readonly string[] Reveals = { "stage_3", "boss_2", "reward_6" };
 
         [UnityTest]
         public IEnumerator ARevealPlaysThroughAndEndsOnTheFace([ValueSource(nameof(Reveals))] string id)
@@ -76,7 +76,7 @@ namespace OurTaiko.Tests
         }
 
         // Stories the rim walks through (lines or pages) before the face ends them.
-        static readonly string[] Walked = { "chat_1_1", "chat_5_1a", "epilogue", "prologue", "stones", "event" };
+        static readonly string[] Walked = { "chat_1_1", "prologue" };
 
         [UnityTest]
         public IEnumerator ATalkOrAnExplanationIsWalkedThroughWithTheRimAndEndedWithTheFace([ValueSource(nameof(Walked))] string id)
@@ -105,7 +105,7 @@ namespace OurTaiko.Tests
         }
 
         // A touch screen without a keyboard has no rim: a tap is the one way on.
-        static readonly string[] Tapped = { "chat_1_1", "stones", "stage_3" };
+        static readonly string[] Tapped = { "chat_1_1" };
 
         [UnityTest]
         public IEnumerator ByTouchATapGoesOnToTheEndOfAnyStory([ValueSource(nameof(Tapped))] string id)

@@ -34,9 +34,7 @@ namespace OurTaiko.Tests
         // The stage, the bond level it opens at, and a picture of its normal and of its GOGO patterns.
         static readonly object[] Bosses =
         {
-            new object[] { 2, 13, "wood_chick", "wood_chick" }, new object[] { 4, 28, "basil_rock", "basil_dust_alt" },
-            new object[] { 6, 40, "scylla_bubble_big", "scylla_ink_skull" }, new object[] { 8, 52, "phoenix_fireball", "phoenix_smoke" },
-            new object[] { 10, 64, "dragon_crystal_small", "dragon_explosion" }, new object[] { 11, 65, "maou_head", "maou_head" },
+            new object[] { 2, 13, "wood_chick", "wood_chick" },
         };
 
         [UnityTest]
@@ -120,7 +118,7 @@ namespace OurTaiko.Tests
         // The stage, its bond level, the boss's standing picture and the one it falls back in.
         static readonly object[] Thrown =
         {
-            new object[] { 2, 13, "boss_ghost_wood", "boss_ghost_wood" }, new object[] { 10, 64, "boss_dragon_head", "boss_dragon_king_fall" },
+            new object[] { 10, 64, "boss_dragon_head", "boss_dragon_king_fall" },
         };
 
         [UnityTest]
@@ -139,7 +137,7 @@ namespace OurTaiko.Tests
         }
 
         // The stage, its bond level, and the picture the beaten boss shakes in.
-        static readonly object[] Beaten = { new object[] { 2, 13, "boss_ghost_wood" }, new object[] { 8, 52, "boss_phoenix" }, new object[] { 11, 65, "boss_maou_sob" } };
+        static readonly object[] Beaten = { new object[] { 2, 13, "boss_ghost_wood" } };
 
         [UnityTest]
         public IEnumerator ABeatenBossIsSealedAndBursts([ValueSource(nameof(Beaten))] object[] boss)

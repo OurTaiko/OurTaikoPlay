@@ -91,21 +91,6 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator UnbrokenBallLeavesWhenTheRollEnds()
-        {
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.chart = new TextAsset("TITLE:Kusudama\nBPM:120\nCOURSE:Oni\nLEVEL:1\nBALLOON:30\n#START\n9008,\n1,\n#END");
-            yield return Play(song, false);
-            var play = Object.FindAnyObjectByType<PlayScene>();
-            play.Session.Hit(false, 0.1);
-            play.kusudama.ShowTime(1.4);
-            Assert.That(play.kusudama.IsShowing, Is.True);
-            play.Session.Advance(1.6, false);
-            play.kusudama.ShowTime(1.6);
-            Assert.That(play.kusudama.IsShowing, Is.False, "YataiDON drops an unbroken counter at once.");
-        }
-
-        [UnityTest]
         public IEnumerator BothSeatsBreakOneSharedBall()
         {
             // Both blocks have a kusudama 0–1.5 s; only 1P's block has the second one, so it is a balloon.

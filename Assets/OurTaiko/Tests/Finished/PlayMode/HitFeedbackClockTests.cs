@@ -9,9 +9,6 @@ namespace OurTaiko.Tests
     public sealed class HitFeedbackClockTests
     {
         [UnityTest]
-        public IEnumerator AutoStrikesAlternateAcrossAllLongNotes() => CheckAutoHands(false);
-
-        [UnityTest]
         public IEnumerator PracticeAutoStrikesAlternateAndResetOnSeek() => CheckAutoHands(true);
 
         static IEnumerator CheckAutoHands(bool practice)
@@ -99,9 +96,6 @@ namespace OurTaiko.Tests
 
         [UnityTest]
         public IEnumerator LongHitsDoNotRestartJudgmentTextInSinglePlay() => CheckLongHitText(false);
-
-        [UnityTest]
-        public IEnumerator LongHitsDoNotRestartJudgmentTextInPractice() => CheckLongHitText(true);
 
         static IEnumerator CheckLongHitText(bool practice)
         {

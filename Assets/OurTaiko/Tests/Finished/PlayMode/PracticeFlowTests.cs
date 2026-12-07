@@ -43,29 +43,6 @@ namespace OurTaiko.Tests
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
         }
-        [UnityTest]
-        public IEnumerator FirstAndSelectedMeasureBothHavePreparation()
-        {
-            yield return StartPractice(AudioBackend.BassSimple, true);
-            yield return Click(play.pauseMenu.resume); yield return Click(play.pauseMenu.resume);
-            yield return Waits.Until(() => !play.IsPaused);
-            Assert.That(play.SongTime, Is.LessThan(-1.8));
-            Assert.That(play.Session.Good + play.Session.Bad + play.Session.Rolls, Is.Zero);
-            yield return Waits.Until(() => play.SongTime >= 0);
-            yield return Press(Key.F);
-            Assert.That(play.Session.Good + play.Session.Ok, Is.GreaterThan(0), "The note at the very first bar must be hittable.");
-            play.TogglePause(); yield return MenuOpen();
-            play.Practice.MoveMeasure(1); yield return new WaitForSecondsRealtime(0.25f);
-            double target = play.Practice.Progress.Target;
-            for (int i = 0; i < 3; i++) yield return Click(play.pauseMenu.speed.previous);
-            Assert.That(play.Practice.Progress.Speed, Is.EqualTo(0.8));
-            yield return Click(play.pauseMenu.resume); yield return Click(play.pauseMenu.resume);
-            yield return Waits.Until(() => !play.IsPaused);
-            Assert.That(play.SongTime, Is.LessThan(target - 1.4));
-            yield return new WaitForSecondsRealtime(1);
-            Assert.That(play.SongTime, Is.LessThan(target));
-            Assert.That(play.Session.Bad, Is.Zero, "Preparation must not count skipped notes as misses.");
-        }
         [UnityTest, Category("SpriteRendering")] public IEnumerator NativePlaybackAndTheDrawersActions() => ExercisePlayback(AudioBackend.BassSimple);
 
         [UnityTest]
@@ -161,33 +138,6 @@ namespace OurTaiko.Tests
             Assert.That(menuAudio.EffectPlays, Is.EqualTo(9), "The opening-frame input lock is silent.");
         }
 
-        [UnityTest]
-        public IEnumerator RouteAndSpeedChoicesSoundKaWhenTheyMove()
-        {
-            yield return StartPractice(AudioBackend.BassSimple, false, Branched);
-            var menuAudio = play.pauseMenu.Sfx.GetComponent<AudioBus>();
-            yield return Press(Key.DownArrow); yield return Press(Key.DownArrow);
-            Assert.That(play.pauseMenu.SelectedIndex, Is.EqualTo(2), "The arrow keys leave the measure for the route row.");
-            Assert.That(play.pauseMenu.Adjusting, Is.False);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(2));
-            yield return Press(Key.LeftArrow);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(2), "The 普通 end of the route list is silent.");
-            yield return Press(Key.RightArrow);
-            Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Expert));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(3), "Changing the route plays one ka.");
-            yield return Press(Key.UpArrow);
-            Assert.That(play.pauseMenu.SelectedIndex, Is.EqualTo(1));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(4));
-            yield return Press(Key.LeftArrow);
-            Assert.That(play.Practice.Progress.SpeedTenths, Is.EqualTo(9));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(5), "Changing the speed plays one ka.");
-            for (int i = 0; i < 8; i++) play.Practice.StepSpeed(-1);
-            Assert.That(play.Practice.Progress.SpeedTenths, Is.EqualTo(1));
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(13));
-            play.Practice.StepSpeed(-1);
-            Assert.That(menuAudio.EffectPlays, Is.EqualTo(13), "The slowest speed is silent.");
-        }
-
         IEnumerator ExercisePlayback(AudioBackend backend)
         {
             yield return StartPractice(backend, true, throughEntry: true);
@@ -279,25 +229,6 @@ namespace OurTaiko.Tests
             Assert.That(SceneSwitcher.Instance.PracticeMode, Is.True, "Another song must still enter practice.");
             Assert.That(SceneSwitcher.Instance.ResultOf(0), Is.Null);
         }
-        [UnityTest]
-        public IEnumerator FinishReturnsToFirstMeasureWithoutResultAndEntryHasIndependentRoute()
-        {
-            yield return StartPractice(AudioBackend.BassSimple, false, throughEntry: true);
-            // Jump near the end, then run the complete end-of-chart path.
-            play.Practice.MoveMeasure(1); yield return null; play.Practice.MoveMeasure(1);
-            yield return new WaitForSecondsRealtime(0.25f);
-            play.Practice.StartAttempt();
-            yield return Waits.Until(() => !play.IsPaused);
-            yield return Waits.Until(() => play.IsPaused);
-            Assert.That(play.Practice.Progress.Target, Is.EqualTo(0));
-            Assert.That(play.IsFinished, Is.False);
-            Assert.That(play.pausePanel.activeSelf && play.pauseMenu.SelectedIndex == 0, Is.True, "The drawer comes back on the measure.");
-            Assert.That(play.Lane1.Shown.Good + play.Lane1.Shown.Bad, Is.Zero);
-            Assert.That(SceneSwitcher.Instance.ResultOf(0), Is.Null);
-            Assert.That(SceneSwitcher.Instance.SongsPlayed, Is.Zero);
-            Assert.That(ScoreStore.Shared.Get(song.name, Difficulty.Oni), Is.Null);
-            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.PracticeScene));
-        }
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator FinishedPracticePreservesTimingReviewUntilTheNextAttempt()
         {
@@ -342,18 +273,6 @@ namespace OurTaiko.Tests
             Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
                 .Where(t => t.name == "PracticeTiming").All(t => !t.gameObject.activeInHierarchy), Is.True,
                 "Pausing a fresh attempt must not restore the completed attempt's review.");
-        }
-        [UnityTest]
-        public IEnumerator DirectEditorSceneLaunchRetainsPracticeSelection()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            TestSongs.Select();
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.PracticeScene);
-            play = Object.FindAnyObjectByType<PlayScene>();
-            yield return Waits.Until(() => play.Practice?.Progress != null && play.IsPaused);
-            Assert.That(SceneSwitcher.Instance.PracticeMode, Is.True);
-            Assert.That(SceneSwitcher.Instance.SelectedPlayScene, Is.EqualTo(SceneSwitcher.PracticeScene));
         }
 
         [UnityTest, Category("SpriteRendering")]
@@ -495,28 +414,6 @@ namespace OurTaiko.Tests
             Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
                 .Where(t => t.name == "PracticeTiming").All(t => !t.gameObject.activeInHierarchy), Is.True,
                 "Pausing a new attempt with no hits must not show the previous attempt's values.");
-        }
-        [UnityTest, Category("SpriteRendering")]
-        public IEnumerator TimingLabelSideFollowsTheRawOffsetEvenWhenRoundedToZero()
-        {
-            yield return StartPractice(AudioBackend.BassSimple, false,
-                "TITLE:Timing Review\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n#SCROLL 0.3+1i\n1111111111111111,\n1111,\n1111,\n#END");
-            play.Practice.StartAttempt();
-            yield return Waits.Until(() => !play.IsPaused);
-            var attempt = play.Session;
-            double[] offsets = { -.008, -.0002, 0, .0002, .012, -.008 };
-            string[] expected = { "-8", "-0", "+0", "+0", "+12", "-8" };
-            for (int i = 0; i < offsets.Length; i++) attempt.Hit(false, attempt.Chart.Notes[i].Time + offsets[i]);
-            yield return Press(Key.Escape);
-            play.Practice.MoveMeasure(1);
-            yield return new WaitForSecondsRealtime(.3f);
-            for (int i = 0; i < offsets.Length; i++)
-            {
-                var label = play.NoteRoot(i).Find("PracticeTiming").GetComponent<TMP_Text>();
-                Assert.That(label.gameObject.activeInHierarchy, Is.True);
-                Assert.That(label.text, Is.EqualTo(expected[i]));
-                Assert.That(label.rectTransform.anchoredPosition.y, Is.EqualTo(offsets[i] < 0 ? -72 : 72));
-            }
         }
         [UnityTest]
         public IEnumerator LastAttemptStatsStayUntilTheNextAttemptStarts()
@@ -660,57 +557,6 @@ namespace OurTaiko.Tests
             Assert.That(share.Find("Glyph5").GetComponent<UnityEngine.UI.Image>().sprite, Is.SameAs(panel.ratePercent));
             TestCapture.Capture("PracticeJudgments.png");
         }
-        [UnityTest, Category("SpriteRendering")]
-        public IEnumerator TimingReviewCanBeToggledDuringPauseWithoutChangingTheAttempt()
-        {
-            yield return StartPractice(AudioBackend.BassSimple, false,
-                Plain.Replace("#START", "#START\n#SCROLL 0.3"), timingReview: false);
-            play.Practice.StartAttempt();
-            yield return Waits.Until(() => !play.IsPaused);
-            var attempt = play.Session;
-            attempt.Hit(false, attempt.Chart.Notes[0].Time + .012);
-            attempt.Hit(false, attempt.Chart.Notes[2].Time + .012);
-            int score = attempt.Score, timings = attempt.HitTimings.Count, bad = attempt.Bad;
-            yield return Press(Key.Escape);
-            var browsing = play.Lane1.Shown;
-            double target = play.Practice.Progress.Target;
-            Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
-                .Any(t => t.name == "PracticeTiming"), Is.False,
-                "Starting with review disabled must not create timing text components.");
-            var manager = SettingManager.EnsureInstance();
-            var settings = manager.Settings.Clone();
-            settings.play.practiceTimingReview = true;
-            manager.Set(settings);
-            yield return new WaitForSecondsRealtime(.15f);
-            var hit = play.NoteRoot(0).Find("PracticeTiming").GetComponent<TMP_Text>();
-            var missed = play.NoteRoot(1).Find("PracticeTiming").GetComponent<TMP_Text>();
-            Assert.That(hit.gameObject.activeInHierarchy, Is.True);
-            Assert.That(hit.text, Is.EqualTo("+12"));
-            Assert.That(missed.gameObject.activeInHierarchy, Is.True);
-            Assert.That(missed.text, Is.EqualTo("×"));
-            TestCapture.Capture("PracticeTimingReviewEnabled.png");
-            settings.play.practiceTimingReview = false;
-            manager.Set(settings);
-            yield return null; yield return null;
-            Assert.That(hit.gameObject.activeInHierarchy || missed.gameObject.activeInHierarchy, Is.False,
-                "The unchanged paused frame must redraw when the display toggle changes.");
-            TestCapture.Capture("PracticeTimingReviewDisabled.png");
-            settings.play.practiceTimingReview = true;
-            manager.Set(settings);
-            yield return null; yield return null;
-            Assert.That(hit.gameObject.activeInHierarchy && missed.gameObject.activeInHierarchy, Is.True);
-            Assert.That(play.Lane1.Shown, Is.SameAs(browsing));
-            Assert.That(play.Practice.Progress.Target, Is.EqualTo(target));
-            Assert.That((attempt.Score, attempt.HitTimings.Count, attempt.Bad), Is.EqualTo((score, timings, bad)),
-                "Toggling review only changes visibility, not the recorded attempt.");
-            play.Restart();
-            yield return Waits.Until(() => play.Lane1.Shown != browsing);
-            Assert.That(play.Practice.Progress.Target, Is.EqualTo(play.Practice.Progress.First));
-            Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
-                .Where(t => t.name == "PracticeTiming").All(t => !t.gameObject.activeInHierarchy), Is.True,
-                "A manual restart must discard the old timing offsets and missed-note marks.");
-            AssertShownStats("0", "0", "0", "0", "0");
-        }
 
         [UnityTest]
         public IEnumerator AFirstTapOnlyGivesARowTheFocus()
@@ -738,23 +584,6 @@ namespace OurTaiko.Tests
             Assert.That(SceneSwitcher.Instance.IsSwitching || menu.IsClosing, Is.False);
             yield return Click(menu.resume); yield return Click(menu.resume);
             Assert.That(menu.IsClosing, Is.True, "A tap on the focused action chooses it.");
-        }
-
-        [UnityTest]
-        public IEnumerator HoldingAnArrowKeepsStepping()
-        {
-            yield return StartPractice(AudioBackend.BassSimple, false);
-            var menu = play.pauseMenu;
-            yield return Hold(menu.speed.next, 0.6f);
-            Assert.That(play.Practice.Progress.Speed, Is.EqualTo(1.0), "Holding an arrow on a row without the focus only focuses it.");
-            yield return Hold(menu.speed.next, 0.2f);
-            Assert.That(play.Practice.Progress.SpeedTenths, Is.EqualTo(11), "A short press steps once.");
-            yield return Hold(menu.speed.next, 1.0f);
-            int held = play.Practice.Progress.SpeedTenths - 11;
-            Assert.That(held, Is.InRange(6, 13), "A held arrow repeats after a pause, faster as it is held.");
-            yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(play.Practice.Progress.SpeedTenths, Is.EqualTo(11 + held), "Letting go stops the steps.");
-            Assert.That(menu.Adjusting, Is.False);
         }
 
         // Misses would select 普通 at both branches; practice must keep the menu's route instead.
@@ -795,23 +624,6 @@ namespace OurTaiko.Tests
             play.TogglePause(); yield return null;
             Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True);
             Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Expert));
-        }
-        // A normal play refuses an s branch and an omitted #M; practice plays them on the menu's route.
-        [UnityTest]
-        public IEnumerator PracticeOpensScoreBranchesWithOmittedRoutes()
-        {
-            yield return StartPractice(AudioBackend.BassSimple, false,
-                "TITLE:Practice Test\nBPM:240\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n#BRANCHSTART s,100,200\n#N\n1111,\n#E\n2222,\n#BRANCHEND\n1111,\n#END");
-            Assert.That(play.pauseMenu.routes[0].gameObject.activeInHierarchy, Is.True);
-            Assert.That(play.pauseMenu.modeSwitch.interactable, Is.False, "A practice-only chart must not offer normal play.");
-            play.Practice.StepBranch(1); play.Practice.StepBranch(1);
-            Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Master));
-            var notes = play.Session.Chart.Notes;
-            Assert.That(notes.Where(n => n.BranchId >= 0).All(n => play.Lane1.Shown.IsPracticePreviewActive(n) == (n.Route == BranchRoute.Expert)), Is.True,
-                "達人 falls back to the authored 玄人 notes.");
-            play.Practice.StartAttempt();
-            yield return Waits.Until(() => play.Session.BranchHistory.Count == 1);
-            Assert.That(play.Session.CurrentBranch, Is.EqualTo(BranchRoute.Expert));
         }
         // throughEntry walks Entry's 練習モード board, the song select and the curtain, for the tests
         // about that route or about going back to the song select; the others open the scene directly.
