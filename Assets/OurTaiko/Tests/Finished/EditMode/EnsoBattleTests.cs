@@ -597,10 +597,9 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The stories this series opens and their order, as the engine worked them out before the
-        // series said them itself (recorded from that code): moving them must change nothing.
+        // The stories this series opens at points along its campaign, and their order.
         [Test, RequiresEnsoBattle]
-        public void TheSeriesOpensItsStoriesAndOrdersThemAsItAlwaysHas()
+        public void TheSeriesOpensItsStoriesAlongTheCampaignInItsOrder()
         {
             var ids = Stories;
             Assert.That(ids.Length, Is.EqualTo(54));
@@ -620,15 +619,15 @@ namespace OurTaiko.Tests
             var points = new (string Name, int Stage, int Bond, int Beaten, int OrbRewards, string Opened)[]
             {
                 ("Just begun", 1, 1, 0, 0,
-                    "chat_1_1 prologue"),
+                    "prologue"),
                 ("Bond 3", 1, 3, 0, 0,
-                    "battle_power chat_1_1 chat_1_2 event prologue stones"),
-                ("On stage 2", 2, 13, 0, 0,
+                    "battle_power chat_1_1 event prologue stones"),
+                ("On stage 2", 2, 14, 0, 0,
                     "battle_power boss_2 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 event prologue stones"),
                 ("Stage 5 at bond 30", 5, 30, 0, 0,
-                    "battle_power boss_2 boss_4 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b event prologue stage_3 stage_5 stones"),
+                    "battle_power boss_2 boss_4 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b chat_5_2a event prologue stage_3 stage_5 stones"),
                 ("Stage 5 at bond 30, the event's rewards all given", 5, 30, 0, 2,
-                    "battle_power boss_2 boss_4 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b event prologue stage_3 stage_5 stones"),
+                    "battle_power boss_2 boss_4 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b chat_5_2a event prologue stage_3 stage_5 stones"),
                 ("Stage 7 at bond 44", 7, 44, 0, 1,
                     "battle_power boss_2 boss_4 boss_6 boss_rules chat_1_1 chat_1_2 chat_1_3 chat_1_4 chat_1_5 chat_3_1 chat_3_2 chat_3_3 chat_3_4 chat_3_5 chat_5_1a chat_5_1b chat_5_2a chat_5_2b chat_5_3a chat_5_3b chat_5_4a chat_5_4b chat_5_5 chat_7_1a chat_7_1b chat_7_2a chat_7_2b event prologue reward_6 stage_3 stage_5 stage_7 stones"),
                 ("Stage 10's boss beaten", 10, 64, 1 << 10, 1,
@@ -646,6 +645,52 @@ namespace OurTaiko.Tests
                     Save(player, "beaten", point.Beaten); Save(player, "orbRewards", point.OrbRewards);
                     var progress = new BattleProgress(player, Enso);
                     Assert.That(string.Join(" ", ids.Where(id => Enso.StoryUnlocked(id, progress))), Is.EqualTo(point.Opened), point.Name);
+                }
+            }
+            finally { Forget(player); }
+        }
+
+        // The arcade game's figures: a boss's stage opens at bond 14, 26, 38, 50 and 62, the first
+        // two fields' talks at the bonds players recorded, and every later talk at the bond the talk
+        // before it says the next one comes at.
+        [Test, RequiresEnsoBattle]
+        public void StagesAndTalksOpenAtTheArcadeGamesBonds()
+        {
+            Assert.That(Enumerable.Range(1, Enso.StageCount).Where(Enso.IsBoss).Select(Enso.StageBond), Is.EqualTo(new[] { 14, 26, 38, 50, 62, 65 }));
+            Assert.That(new[] { 1, 3, 5, 7, 9 }.Select(Enso.StageBond), Is.EqualTo(new[] { 1, 14, 29, 41, 53 }));
+            const string player = "EnsoBattleTests.Talks";
+            try
+            {
+                // The lowest bond a talk is open at, on its own stage.
+                int OpensAt(string id, int stage)
+                {
+                    for (int bond = 1; bond <= Enso.MostBond; bond++)
+                    {
+                        Forget(player);
+                        Save(player, "stage", stage); Save(player, "bond", bond);
+                        if (Enso.StoryUnlocked(id, new BattleProgress(player, Enso))) return bond;
+                    }
+                    return -1;
+                }
+                Assert.That(Enumerable.Range(1, 5).Select(node => OpensAt("chat_1_" + node, 1)), Is.EqualTo(new[] { 3, 7, 9, 11, 13 }));
+                Assert.That(Enumerable.Range(1, 5).Select(node => OpensAt("chat_3_" + node, 3)), Is.EqualTo(new[] { 16, 18, 20, 22, 24 }));
+                foreach (int stage in new[] { 1, 3, 5, 7, 9 })
+                {
+                    var talks = Stories.Where(id => id.StartsWith("chat_" + stage + "_", System.StringComparison.Ordinal)).OrderBy(Enso.StoryOrder).ToArray();
+                    Assert.That(talks, Is.Not.Empty);
+                    for (int i = 0; i < talks.Length; i++)
+                    {
+                        int opens = OpensAt(talks[i], stage);
+                        Assert.That(opens, Is.InRange(Enso.StageBond(stage), Enso.StageBond(stage + 1) - 1), talks[i] + " opens on its own stage");
+                        if (i == 0) continue;
+                        Assert.That(opens, Is.GreaterThanOrEqualTo(OpensAt(talks[i - 1], stage)), talks[i] + " comes after the talk before it");
+                        var pack = StoryPack.Open(Enso, talks[i - 1]);
+                        try
+                        {
+                            if ((int?)pack.Script.Scene?["next_bond"] is int said) Assert.That(opens, Is.EqualTo(said), talks[i] + " comes when " + talks[i - 1] + " says");
+                        }
+                        finally { pack.Unload(); }
+                    }
                 }
             }
             finally { Forget(player); }

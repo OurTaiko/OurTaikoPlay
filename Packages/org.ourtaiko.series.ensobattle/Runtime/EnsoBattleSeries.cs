@@ -33,7 +33,10 @@ namespace OurTaiko.Battle
         // The first field, where every player's campaign begins.
         public override string CardPicture => "stage/stage_plains";
 
-        static readonly int[] StageBonds = { 1, 13, 14, 28, 29, 40, 41, 52, 53, 64, 65 };
+        // The bond each stage is reached at, as the arcade game had them (YataiDON keeps them on its
+        // server): a boss's stage opens at 14, 26, 38, 50 and 62, the field after it starts at
+        // least at the bond its enemies are set for.
+        static readonly int[] StageBonds = { 1, 14, 14, 26, 29, 38, 41, 50, 53, 62, 65 };
         public override int LastStage => 10;
         public override bool HasExStage => true;
         // Every second stage is a boss's, and マオウ waits on the EX stage.
@@ -118,10 +121,22 @@ namespace OurTaiko.Battle
             if (parts[0] is "stage" or "boss") return progress.Stage >= stage;
             if (parts[0] != "chat") return true;
             if (progress.Stage > stage) return true;
-            if (progress.Stage < stage || parts.Length < 3 || !int.TryParse(parts[2].TrimEnd('a', 'b'), out int node)) return false;
-            // A field stage's talks open one every two bonds from the stage's own, a second half one after the first.
-            return progress.Bond >= StageBond(stage) + (node - 1) * 2 + (parts[2].EndsWith("b", StringComparison.Ordinal) ? 1 : 0);
+            return progress.Stage == stage && ChatBonds.TryGetValue(id, out int bond) && progress.Bond >= bond;
         }
+
+        // The bond each talk of a field stage opens at. The arcade game's: the first two stages' as
+        // players recorded them, the others' as YataiDON's talks say when the next one comes
+        // (nextBond); a stage's first talk, which nothing dates, opens with the stage.
+        static readonly Dictionary<string, int> ChatBonds = new()
+        {
+            ["chat_1_1"] = 3, ["chat_1_2"] = 7, ["chat_1_3"] = 9, ["chat_1_4"] = 11, ["chat_1_5"] = 13,
+            ["chat_3_1"] = 16, ["chat_3_2"] = 18, ["chat_3_3"] = 20, ["chat_3_4"] = 22, ["chat_3_5"] = 24,
+            ["chat_5_1a"] = 29, ["chat_5_1b"] = 29, ["chat_5_2a"] = 30, ["chat_5_2b"] = 31, ["chat_5_3a"] = 33,
+            ["chat_5_3b"] = 34, ["chat_5_4a"] = 35, ["chat_5_4b"] = 36, ["chat_5_5"] = 37,
+            ["chat_7_1a"] = 41, ["chat_7_1b"] = 41, ["chat_7_2a"] = 42, ["chat_7_2b"] = 43, ["chat_7_3a"] = 45,
+            ["chat_7_3b"] = 46, ["chat_7_4a"] = 47, ["chat_7_4b"] = 48, ["chat_7_5"] = 49,
+            ["chat_9_1"] = 53, ["chat_9_2"] = 54, ["chat_9_3"] = 57, ["chat_9_4"] = 60, ["chat_9_5"] = 61,
+        };
 
         public override int StoryOrder(string id)
         {

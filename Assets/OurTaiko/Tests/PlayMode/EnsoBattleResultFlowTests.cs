@@ -129,7 +129,7 @@ namespace OurTaiko.Tests
         void FaceBoss()
         {
             PlayerPrefs.SetInt(Key + "stage", 2);
-            PlayerPrefs.SetInt(Key + "bond", 13);
+            PlayerPrefs.SetInt(Key + "bond", 14);
             PlayerPrefs.SetInt(Key + "exp", 0);
             PlayerPrefs.SetInt(Key + "beaten", 0);
             PlayerPrefs.SetInt(Key + "orbs", 0);
@@ -194,7 +194,7 @@ namespace OurTaiko.Tests
         public IEnumerator ASkipShowsTheBeatenBossAtOnce()
         {
             PlayerPrefs.SetInt(Key + "stage", 2);
-            PlayerPrefs.SetInt(Key + "bond", 13);
+            PlayerPrefs.SetInt(Key + "bond", 14);
             PlayerPrefs.SetInt(Key + "exp", 0);
             PlayerPrefs.SetInt(Key + "beaten", 0);
             PlayerPrefs.SetInt(Key + "orbs", 0);

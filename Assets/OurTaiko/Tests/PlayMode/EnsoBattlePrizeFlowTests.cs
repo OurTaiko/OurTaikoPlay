@@ -64,7 +64,7 @@ namespace OurTaiko.Tests
             key = BattleProgress.Prefix(Series, BattleProgress.KeyFor(Side.P1));
             Forget();
             PlayerPrefs.SetInt(key + "stage", Stage);
-            PlayerPrefs.SetInt(key + "bond", 13);
+            PlayerPrefs.SetInt(key + "bond", 14);
             PlayerPrefs.SetInt(key + "hp", 1);
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Enso Battle Prize\nBPM:240\nCOURSE:Easy\nLEVEL:1\n#START\n1000,\n#END");
