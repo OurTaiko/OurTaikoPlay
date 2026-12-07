@@ -1,13 +1,31 @@
 {
   "version": 1,
   "created_at": "2026-11-19T21:29:00Z",
-  "updated_at": "2026-12-02T06:36:13Z",
+  "updated_at": "2026-12-07T14:12:42Z",
   "files": {
     ".gitattributes": {
       "role": "index",
-      "sha256": "55cf067967457c37fdf7213850bb37b9cc168f6d2b47a9b93a7a27768c99bf82",
-      "size": 4910,
-      "normalized_sha256": "55cf067967457c37fdf7213850bb37b9cc168f6d2b47a9b93a7a27768c99bf82"
+      "sha256": "af0dc0a5290572c3389848113f52ebd9571652850b08dee9893d8fc0d31ecd64",
+      "size": 4976,
+      "normalized_sha256": "af0dc0a5290572c3389848113f52ebd9571652850b08dee9893d8fc0d31ecd64"
+    },
+    ".github/ISSUE_TEMPLATE/bug_report.yml": {
+      "role": "index",
+      "sha256": "285bdd15d1775a5cab65a066ff202b08b21e4556db37c870929eeed3158609b0",
+      "size": 3104,
+      "normalized_sha256": "285bdd15d1775a5cab65a066ff202b08b21e4556db37c870929eeed3158609b0"
+    },
+    ".github/ISSUE_TEMPLATE/config.yml": {
+      "role": "index",
+      "sha256": "0285ddcf64f60867ff62094959b5033f7ee4fb0b61a0b6d9416db5fd11c37682",
+      "size": 118,
+      "normalized_sha256": "0285ddcf64f60867ff62094959b5033f7ee4fb0b61a0b6d9416db5fd11c37682"
+    },
+    ".github/ISSUE_TEMPLATE/feature_request.yml": {
+      "role": "index",
+      "sha256": "cfd091e0e7592ab69fc6951e9eb39decc1fc125e6f9f53626643162d965fe718",
+      "size": 1740,
+      "normalized_sha256": "cfd091e0e7592ab69fc6951e9eb39decc1fc125e6f9f53626643162d965fe718"
     },
     ".github/actions/lfs-pull/action.yml": {
       "role": "index",
@@ -59,9 +77,9 @@
     },
     ".github/workflows/build.yml": {
       "role": "index",
-      "sha256": "09474d8e5a759b61578d662346d0f6f33fbf31740d49365fa5857971ae90f4fe",
-      "size": 20306,
-      "normalized_sha256": "09474d8e5a759b61578d662346d0f6f33fbf31740d49365fa5857971ae90f4fe"
+      "sha256": "9617b6d038511125c42e0bd0964bc4cab25bef636328f4679ccfc7a63397fa28",
+      "size": 20363,
+      "normalized_sha256": "9617b6d038511125c42e0bd0964bc4cab25bef636328f4679ccfc7a63397fa28"
     },
     ".github/workflows/stage-bundles.yml": {
       "role": "index",
@@ -83,15 +101,15 @@
     },
     ".gitmodules": {
       "role": "index",
-      "sha256": "7ef7bbe83a5b3b1d7bfa194086096b088538d9b8287193923d9e84993d16a4e0",
-      "size": 130,
-      "normalized_sha256": "7ef7bbe83a5b3b1d7bfa194086096b088538d9b8287193923d9e84993d16a4e0"
+      "sha256": "00944991569defe389db11547515c9d4a00568e90fb3ee18debf65b81d0a0bfc",
+      "size": 355,
+      "normalized_sha256": "00944991569defe389db11547515c9d4a00568e90fb3ee18debf65b81d0a0bfc"
     },
     "AGENTS.md": {
       "role": "index",
-      "sha256": "a1d9a6f0263ce86b7a291b8674cc5055593253b94ff44a391804d78c5113c795",
-      "size": 21617,
-      "normalized_sha256": "a1d9a6f0263ce86b7a291b8674cc5055593253b94ff44a391804d78c5113c795"
+      "sha256": "141c559597e008fc8ee9b44abb432cef98d1f78f14e35fafd1216794581e0f42",
+      "size": 21988,
+      "normalized_sha256": "141c559597e008fc8ee9b44abb432cef98d1f78f14e35fafd1216794581e0f42"
     },
     "Assets/OurTaiko/Editor/AndroidLoginReturn.cs": {
       "role": "index",
@@ -110,6 +128,12 @@
       "sha256": "c69fa967ce1b686ce9e533ff8569cba812c8394a33ac4fee5aba17efc46350a2",
       "size": 5760,
       "normalized_sha256": "c69fa967ce1b686ce9e533ff8569cba812c8394a33ac4fee5aba17efc46350a2"
+    },
+    "Assets/OurTaiko/Editor/BattleSceneAssets.cs": {
+      "role": "index",
+      "sha256": "75f256fb2c839aaece367c4bacc2a6dc827416d77ca4e9bff426987f39b7aef3",
+      "size": 6693,
+      "normalized_sha256": "75f256fb2c839aaece367c4bacc2a6dc827416d77ca4e9bff426987f39b7aef3"
     },
     "Assets/OurTaiko/Editor/DonPreview.cs": {
       "role": "index",
@@ -233,9 +257,9 @@
     },
     "Assets/OurTaiko/Editor/UiFontBuilder.cs": {
       "role": "index",
-      "sha256": "9ff1998f060385b0bb8640123a8e4a37b05d8fa5b5265bc3f0016619679bcfb6",
-      "size": 6217,
-      "normalized_sha256": "9ff1998f060385b0bb8640123a8e4a37b05d8fa5b5265bc3f0016619679bcfb6"
+      "sha256": "2285d51a67e64dc96bc41c63c303613ed96883755180026069c24a2c569f2aca",
+      "size": 6972,
+      "normalized_sha256": "2285d51a67e64dc96bc41c63c303613ed96883755180026069c24a2c569f2aca"
     },
     "Assets/OurTaiko/Localization/Strings/Common.csv": {
       "role": "index",
@@ -251,15 +275,15 @@
     },
     "Assets/OurTaiko/Localization/Strings/Menu.csv": {
       "role": "index",
-      "sha256": "f9ec7e156b8c86772b8f8fd87b4d913f8a6a9c2d4b15bb7965c9cc6038a00063",
-      "size": 15079,
-      "normalized_sha256": "f9ec7e156b8c86772b8f8fd87b4d913f8a6a9c2d4b15bb7965c9cc6038a00063"
+      "sha256": "a52e6719e51ac8d46aa6692c906deb6683678ae60fdc2b83ddd97b6397f689cd",
+      "size": 16273,
+      "normalized_sha256": "a52e6719e51ac8d46aa6692c906deb6683678ae60fdc2b83ddd97b6397f689cd"
     },
     "Assets/OurTaiko/Localization/Strings/Multi.csv": {
       "role": "index",
-      "sha256": "30b2896e37ce6d204bb16fb1c37306a590bfc820a342a99fa12d299b9a8f018f",
-      "size": 13416,
-      "normalized_sha256": "30b2896e37ce6d204bb16fb1c37306a590bfc820a342a99fa12d299b9a8f018f"
+      "sha256": "8a52c9d2b0ee1f89225977990ba4984e34256f4c133be717a44db62d3cc09f21",
+      "size": 15006,
+      "normalized_sha256": "8a52c9d2b0ee1f89225977990ba4984e34256f4c133be717a44db62d3cc09f21"
     },
     "Assets/OurTaiko/Localization/Strings/Online.csv": {
       "role": "index",
@@ -284,6 +308,12 @@
       "sha256": "a2507c85d99a804ac3b9297923993b4b1cc9c669dd14804c74f26e52f9fb9121",
       "size": 34895,
       "normalized_sha256": "a2507c85d99a804ac3b9297923993b4b1cc9c669dd14804c74f26e52f9fb9121"
+    },
+    "Assets/OurTaiko/Localization/Strings/Story.csv": {
+      "role": "index",
+      "sha256": "ec68e81ceed315032ebd1ee4b21b4801e6455880ec76e4f31539e0bf30fcad04",
+      "size": 2923,
+      "normalized_sha256": "ec68e81ceed315032ebd1ee4b21b4801e6455880ec76e4f31539e0bf30fcad04"
     },
     "Assets/OurTaiko/Resources/Chara/DonComposite.shader": {
       "role": "index",
@@ -333,6 +363,12 @@
       "size": 2520,
       "normalized_sha256": "a50946d5fa74368195c86b912cbe32c13f31c9898765ea5c0848b083e2aec92b"
     },
+    "Assets/OurTaiko/Resources/RpgFolder.shader": {
+      "role": "index",
+      "sha256": "a88470362bdfb6676952cee1baa27a9e6384180b955db0e934c7f5e2ef891f1b",
+      "size": 2239,
+      "normalized_sha256": "a88470362bdfb6676952cee1baa27a9e6384180b955db0e934c7f5e2ef891f1b"
+    },
     "Assets/OurTaiko/Runtime/Audio/AudioAssetCatalog.cs": {
       "role": "index",
       "sha256": "7e07c81565ea229ca8a369ed6c5ae584dd74ae6c357b495bc8a4ca3d009e1688",
@@ -341,15 +377,15 @@
     },
     "Assets/OurTaiko/Runtime/Audio/AudioBus.cs": {
       "role": "index",
-      "sha256": "9bd6629087f2c1e4438c873b3911d733415a2e0faf91d79592c05a5fec58f429",
-      "size": 9421,
-      "normalized_sha256": "9bd6629087f2c1e4438c873b3911d733415a2e0faf91d79592c05a5fec58f429"
+      "sha256": "98d166b33446a62ce6afe3bf2975e075eb51fbc89af9e849a9e98bc293aeef14",
+      "size": 11475,
+      "normalized_sha256": "98d166b33446a62ce6afe3bf2975e075eb51fbc89af9e849a9e98bc293aeef14"
     },
     "Assets/OurTaiko/Runtime/Audio/AudioEngine.cs": {
       "role": "index",
-      "sha256": "17a8ea70d96243da0e47698e2ba8595f56415c57d129000c435f8999ed5f0a2a",
-      "size": 22915,
-      "normalized_sha256": "17a8ea70d96243da0e47698e2ba8595f56415c57d129000c435f8999ed5f0a2a"
+      "sha256": "a80026b7f24d0cbd81ab1c6639521d9cb53e39a223afe844caa49b89f6af6f5d",
+      "size": 24096,
+      "normalized_sha256": "a80026b7f24d0cbd81ab1c6639521d9cb53e39a223afe844caa49b89f6af6f5d"
     },
     "Assets/OurTaiko/Runtime/Audio/AudioLevel.cs": {
       "role": "index",
@@ -389,15 +425,165 @@
     },
     "Assets/OurTaiko/Runtime/Audio/NativeAudioSample.cs": {
       "role": "index",
-      "sha256": "5394c83b69fecd64c55fa4ff0124ce4bdee71815e7cde8bcf24de79d4828daa1",
-      "size": 9429,
-      "normalized_sha256": "5394c83b69fecd64c55fa4ff0124ce4bdee71815e7cde8bcf24de79d4828daa1"
+      "sha256": "ee60ef0afdfb921c39f3cc3116c5bdef2c31af666b3b8a6dae66ed21263a358d",
+      "size": 19637,
+      "normalized_sha256": "ee60ef0afdfb921c39f3cc3116c5bdef2c31af666b3b8a6dae66ed21263a358d"
+    },
+    "Assets/OurTaiko/Runtime/Audio/PackAudio.cs": {
+      "role": "index",
+      "sha256": "fc462f734434f22ae8280defbee8e47be8446d1013456e8c27a518d1fdbc1b9c",
+      "size": 2346,
+      "normalized_sha256": "fc462f734434f22ae8280defbee8e47be8446d1013456e8c27a518d1fdbc1b9c"
     },
     "Assets/OurTaiko/Runtime/Audio/SoundSettings.cs": {
       "role": "index",
       "sha256": "ecb161155324514123b7101b063b4753b55db9f0f174388be15af9b5b405d2cb",
       "size": 1398,
       "normalized_sha256": "ecb161155324514123b7101b063b4753b55db9f0f174388be15af9b5b405d2cb"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleCounters.cs": {
+      "role": "index",
+      "sha256": "a42321954a4b756f018bd0d273ac00f91427dbd7d0f11e8c7587b74f59c0adc9",
+      "size": 15451,
+      "normalized_sha256": "a42321954a4b756f018bd0d273ac00f91427dbd7d0f11e8c7587b74f59c0adc9"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleDraw.cs": {
+      "role": "index",
+      "sha256": "740cba69bfe8fbc207dd4bf18546ca950203fa407d0831166b28874167579d91",
+      "size": 3515,
+      "normalized_sha256": "740cba69bfe8fbc207dd4bf18546ca950203fa407d0831166b28874167579d91"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleEnding.cs": {
+      "role": "index",
+      "sha256": "d924e3c59d48f474b3f9a3296c53c384c7e119d0550fdf1932d9855fcaccde97",
+      "size": 11583,
+      "normalized_sha256": "d924e3c59d48f474b3f9a3296c53c384c7e119d0550fdf1932d9855fcaccde97"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleEnemies.cs": {
+      "role": "index",
+      "sha256": "d7ee02b955cfed7ffb34c9ca65153a95f02d2f7c00499c5835cf1813b7898e6a",
+      "size": 6082,
+      "normalized_sha256": "d7ee02b955cfed7ffb34c9ca65153a95f02d2f7c00499c5835cf1813b7898e6a"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleHitEffects.cs": {
+      "role": "index",
+      "sha256": "d5426c6fa92a0ccee9ed195ff410d4708d68e4b708e0a038c2f0d63cd906cd0f",
+      "size": 9275,
+      "normalized_sha256": "d5426c6fa92a0ccee9ed195ff410d4708d68e4b708e0a038c2f0d63cd906cd0f"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleIntercept.cs": {
+      "role": "index",
+      "sha256": "59712bd4b154c30b4f79ddc4dfe563d0daf15fdfb858ff57a3a25ca7690f153b",
+      "size": 7972,
+      "normalized_sha256": "59712bd4b154c30b4f79ddc4dfe563d0daf15fdfb858ff57a3a25ca7690f153b"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleMoves.cs": {
+      "role": "index",
+      "sha256": "182c3e44ed8912ef8e4f8b5f869c4e00f139d4a2338d087a257d6d7afa121fc4",
+      "size": 2003,
+      "normalized_sha256": "182c3e44ed8912ef8e4f8b5f869c4e00f139d4a2338d087a257d6d7afa121fc4"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattlePrize.cs": {
+      "role": "index",
+      "sha256": "c5c875e489c460d31a40963115855f1f07e83ce6e519b955085d6ba3eb5412a0",
+      "size": 2310,
+      "normalized_sha256": "c5c875e489c460d31a40963115855f1f07e83ce6e519b955085d6ba3eb5412a0"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleProgress.cs": {
+      "role": "index",
+      "sha256": "b41f739e59a25787045fa8c770feaf1fb869f56c7d8198a175270b011506554a",
+      "size": 13093,
+      "normalized_sha256": "b41f739e59a25787045fa8c770feaf1fb869f56c7d8198a175270b011506554a"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleResultSummary.cs": {
+      "role": "index",
+      "sha256": "689fef43ddfa006e7b9651658d8f40945d65579670f5fa38e0bf3b63f386e5b0",
+      "size": 988,
+      "normalized_sha256": "689fef43ddfa006e7b9651658d8f40945d65579670f5fa38e0bf3b63f386e5b0"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleRound.cs": {
+      "role": "index",
+      "sha256": "2c7e84aa503b1443f1f99251ed5952730df0a8a7783e694e8b926b63726bbe37",
+      "size": 6146,
+      "normalized_sha256": "2c7e84aa503b1443f1f99251ed5952730df0a8a7783e694e8b926b63726bbe37"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleSelectView.cs": {
+      "role": "index",
+      "sha256": "07db2313bdf4990328d8cbcaefc8d5ed98e40e400f515b6d6158122f5a58eac4",
+      "size": 6042,
+      "normalized_sha256": "07db2313bdf4990328d8cbcaefc8d5ed98e40e400f515b6d6158122f5a58eac4"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleSeries.cs": {
+      "role": "index",
+      "sha256": "eba0a61f678d4fbcbea322e684755122d3ef5c47237b1e49f5acee0889d4865c",
+      "size": 10750,
+      "normalized_sha256": "eba0a61f678d4fbcbea322e684755122d3ef5c47237b1e49f5acee0889d4865c"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleSeriesCatalog.cs": {
+      "role": "index",
+      "sha256": "3350daae2e70c55482366b89b7795ff8da87229928158659b249886928e3f354",
+      "size": 6267,
+      "normalized_sha256": "3350daae2e70c55482366b89b7795ff8da87229928158659b249886928e3f354"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleSeriesContent.cs": {
+      "role": "index",
+      "sha256": "09a5933ef89f01ce7a84ddcf82fcf73a8e38a683d42cccd08fc618aa40d35425",
+      "size": 2481,
+      "normalized_sha256": "09a5933ef89f01ce7a84ddcf82fcf73a8e38a683d42cccd08fc618aa40d35425"
+    },
+    "Assets/OurTaiko/Runtime/Battle/BattleView.cs": {
+      "role": "index",
+      "sha256": "84a483505e9d31028e7bae42c524dfd074d30269e0dc647b89e875baa460fcb9",
+      "size": 16113,
+      "normalized_sha256": "84a483505e9d31028e7bae42c524dfd074d30269e0dc647b89e875baa460fcb9"
+    },
+    "Assets/OurTaiko/Runtime/Battle/IBattleBoss.cs": {
+      "role": "index",
+      "sha256": "2e6c0bc32e652a420bce90952f29b7d53279dd0d7448a80a7e224c0236c50c93",
+      "size": 957,
+      "normalized_sha256": "2e6c0bc32e652a420bce90952f29b7d53279dd0d7448a80a7e224c0236c50c93"
+    },
+    "Assets/OurTaiko/Runtime/Battle/IBattleBossEntrance.cs": {
+      "role": "index",
+      "sha256": "419160f2c938fc5f9fcc54dea1285341ed50100c5780ad8c97364dd789561388",
+      "size": 591,
+      "normalized_sha256": "419160f2c938fc5f9fcc54dea1285341ed50100c5780ad8c97364dd789561388"
+    },
+    "Assets/OurTaiko/Runtime/Battle/IBattleCutin.cs": {
+      "role": "index",
+      "sha256": "2b792b2487e9791bb66d984fa0e2c047972df68e966d0c00d839b59e7ef3663f",
+      "size": 626,
+      "normalized_sha256": "2b792b2487e9791bb66d984fa0e2c047972df68e966d0c00d839b59e7ef3663f"
+    },
+    "Assets/OurTaiko/Runtime/Battle/IBattlePartner.cs": {
+      "role": "index",
+      "sha256": "b12a967c3355c42c454eb06a04b3a08ec6826b1b06e98688e11419bdab3d67ee",
+      "size": 1052,
+      "normalized_sha256": "b12a967c3355c42c454eb06a04b3a08ec6826b1b06e98688e11419bdab3d67ee"
+    },
+    "Assets/OurTaiko/Runtime/Battle/RpgSkillPicker.cs": {
+      "role": "index",
+      "sha256": "cde7f7b6e7618f813ea346dc9ee22f612f3924e1d4f60a59d175ebe0c8dc359e",
+      "size": 5790,
+      "normalized_sha256": "cde7f7b6e7618f813ea346dc9ee22f612f3924e1d4f60a59d175ebe0c8dc359e"
+    },
+    "Assets/OurTaiko/Runtime/Battle/RpgSongWheel.cs": {
+      "role": "index",
+      "sha256": "2780f05fbc01cb75579c9d81188af779e6a73471076875851d7d1cde57cc23d7",
+      "size": 26589,
+      "normalized_sha256": "2780f05fbc01cb75579c9d81188af779e6a73471076875851d7d1cde57cc23d7"
+    },
+    "Assets/OurTaiko/Runtime/Battle/RpgSupportChart.cs": {
+      "role": "index",
+      "sha256": "91295a5ef6610cb1a80330ccfe9719fdc7be1f21366c95ce5f34366f766d0007",
+      "size": 4618,
+      "normalized_sha256": "91295a5ef6610cb1a80330ccfe9719fdc7be1f21366c95ce5f34366f766d0007"
+    },
+    "Assets/OurTaiko/Runtime/Battle/RpgSupportPicker.cs": {
+      "role": "index",
+      "sha256": "c218d503ad4dd1ae2f85716e2a45e39ba93cac34bdf0b07fbe80ec64cf1b9a73",
+      "size": 5426,
+      "normalized_sha256": "c218d503ad4dd1ae2f85716e2a45e39ba93cac34bdf0b07fbe80ec64cf1b9a73"
     },
     "Assets/OurTaiko/Runtime/Chara/Chara3D.cs": {
       "role": "index",
@@ -501,6 +687,12 @@
       "size": 5803,
       "normalized_sha256": "b6d570b185e7eabf60e8041dcb3aa7ef996c3a784b579dc8d17dc75a4c86e8f1"
     },
+    "Assets/OurTaiko/Runtime/Core/AudioLockedClock.cs": {
+      "role": "index",
+      "sha256": "9c1818d24645a741e2656a2cfeda811342b2a564697cf5e462e200e620aa3ad3",
+      "size": 8326,
+      "normalized_sha256": "9c1818d24645a741e2656a2cfeda811342b2a564697cf5e462e200e620aa3ad3"
+    },
     "Assets/OurTaiko/Runtime/Core/BranchConditions.cs": {
       "role": "index",
       "sha256": "d90dfc77b3eb3549e39e891bb7cc1b77b4d7367c1f5ae9605aee49c05fa0dc15",
@@ -587,9 +779,9 @@
     },
     "Assets/OurTaiko/Runtime/Core/DifficultyCursor.cs": {
       "role": "index",
-      "sha256": "ffa785e1fb53e6ef28748acf509d886a9b60d0c833b4f36f671c911d2f9346bb",
-      "size": 4443,
-      "normalized_sha256": "ffa785e1fb53e6ef28748acf509d886a9b60d0c833b4f36f671c911d2f9346bb"
+      "sha256": "20f9b6dd81d45fdefe35770b6b68d6c8a1e83184aa2a0b5e314b0b5b38cf22c3",
+      "size": 4733,
+      "normalized_sha256": "20f9b6dd81d45fdefe35770b6b68d6c8a1e83184aa2a0b5e314b0b5b38cf22c3"
     },
     "Assets/OurTaiko/Runtime/Core/DisplayRefreshRate.cs": {
       "role": "index",
@@ -611,9 +803,9 @@
     },
     "Assets/OurTaiko/Runtime/Core/GameDatabase.cs": {
       "role": "index",
-      "sha256": "61bf0a8dd8832108885361a1b84f74b958749be7cfabb17f5b8da4ed1f37541e",
-      "size": 3628,
-      "normalized_sha256": "61bf0a8dd8832108885361a1b84f74b958749be7cfabb17f5b8da4ed1f37541e"
+      "sha256": "793169aa722e3cbffd94a1f8155ee00e68cb2bd87718a6c240a7913b399c2c4a",
+      "size": 4256,
+      "normalized_sha256": "793169aa722e3cbffd94a1f8155ee00e68cb2bd87718a6c240a7913b399c2c4a"
     },
     "Assets/OurTaiko/Runtime/Core/GameLoop.cs": {
       "role": "index",
@@ -635,9 +827,9 @@
     },
     "Assets/OurTaiko/Runtime/Core/GameTimeline.cs": {
       "role": "index",
-      "sha256": "d3104cfc298e7f2da4e89700a4d481fbdf113e11da8f2131533d627468d2d2ab",
-      "size": 1922,
-      "normalized_sha256": "d3104cfc298e7f2da4e89700a4d481fbdf113e11da8f2131533d627468d2d2ab"
+      "sha256": "f893a8707a866756018b49a3690dfb05686599ab7ea596c2d08b248a69a659db",
+      "size": 2465,
+      "normalized_sha256": "f893a8707a866756018b49a3690dfb05686599ab7ea596c2d08b248a69a659db"
     },
     "Assets/OurTaiko/Runtime/Core/GameVersion.cs": {
       "role": "index",
@@ -767,9 +959,9 @@
     },
     "Assets/OurTaiko/Runtime/Core/OptionMenu.cs": {
       "role": "index",
-      "sha256": "cf85a57cfdb171754084ae8736e2856ab8fa3632f5547742464df6b4004c86bf",
-      "size": 4986,
-      "normalized_sha256": "cf85a57cfdb171754084ae8736e2856ab8fa3632f5547742464df6b4004c86bf"
+      "sha256": "fe0671cd0ac32b7d87efac8bbcd086d743220fc0c8d6297e10b84de5ff47ce4f",
+      "size": 5250,
+      "normalized_sha256": "fe0671cd0ac32b7d87efac8bbcd086d743220fc0c8d6297e10b84de5ff47ce4f"
     },
     "Assets/OurTaiko/Runtime/Core/OurTaiko.Core.asmdef": {
       "role": "index",
@@ -818,6 +1010,12 @@
       "sha256": "f728fdafbf24a96dd0ee5491e963832ea40a561c1f336e8ad9cb99e06114df08",
       "size": 3423,
       "normalized_sha256": "f728fdafbf24a96dd0ee5491e963832ea40a561c1f336e8ad9cb99e06114df08"
+    },
+    "Assets/OurTaiko/Runtime/Core/PressTimeMap.cs": {
+      "role": "index",
+      "sha256": "a8e99bc6c242420092b79caaab69ba2a9ae524114cb40d46725163490c1a90b9",
+      "size": 2284,
+      "normalized_sha256": "a8e99bc6c242420092b79caaab69ba2a9ae524114cb40d46725163490c1a90b9"
     },
     "Assets/OurTaiko/Runtime/Core/QrCode.cs": {
       "role": "index",
@@ -875,9 +1073,9 @@
     },
     "Assets/OurTaiko/Runtime/Core/SongClock.cs": {
       "role": "index",
-      "sha256": "ccf9a5cd863096fc7c4b541803d2a3be8096a465a5929c64a8f88d219005731a",
-      "size": 3743,
-      "normalized_sha256": "ccf9a5cd863096fc7c4b541803d2a3be8096a465a5929c64a8f88d219005731a"
+      "sha256": "d0ea5d90cec6fb4dd1738a8f2f8ba0bf4c4e920a6301e889c71aedce2a261473",
+      "size": 5790,
+      "normalized_sha256": "d0ea5d90cec6fb4dd1738a8f2f8ba0bf4c4e920a6301e889c71aedce2a261473"
     },
     "Assets/OurTaiko/Runtime/Core/SongDefinition.cs": {
       "role": "index",
@@ -927,6 +1125,18 @@
       "size": 2067,
       "normalized_sha256": "02dc226069062a7b2ec3b7b18ea728189790ced7fef5c77776076bb148672808"
     },
+    "Assets/OurTaiko/Runtime/Core/StallWatch.cs": {
+      "role": "index",
+      "sha256": "3fb40fe3130a6c14464e9ad5a22af05379ccbb93f06c77d37a526c2176b0ddaf",
+      "size": 3910,
+      "normalized_sha256": "3fb40fe3130a6c14464e9ad5a22af05379ccbb93f06c77d37a526c2176b0ddaf"
+    },
+    "Assets/OurTaiko/Runtime/Core/SystemDiagnostics.cs": {
+      "role": "index",
+      "sha256": "d33da00d4f0226aed07e69b6825a86585545ab0c0254ee6f2353ceedf7f7f7d3",
+      "size": 2181,
+      "normalized_sha256": "d33da00d4f0226aed07e69b6825a86585545ab0c0254ee6f2353ceedf7f7f7d3"
+    },
     "Assets/OurTaiko/Runtime/Core/TimingCalibration.cs": {
       "role": "index",
       "sha256": "b54033c8c9d930aef54bcc3afb76f8515d354fe443c52d9401ac0081823991af",
@@ -941,15 +1151,15 @@
     },
     "Assets/OurTaiko/Runtime/Input/GameControllerKeyboard.cs": {
       "role": "index",
-      "sha256": "f94e5d0f11fcfdae962565a7e251985e6a1434aee74bbb488ab91decec30227f",
-      "size": 6496,
-      "normalized_sha256": "f94e5d0f11fcfdae962565a7e251985e6a1434aee74bbb488ab91decec30227f"
+      "sha256": "fb5fc6e1d8633913c69efe4cbd9c6d1db385f5b94e2324349a535cbf1bff1008",
+      "size": 6808,
+      "normalized_sha256": "fb5fc6e1d8633913c69efe4cbd9c6d1db385f5b94e2324349a535cbf1bff1008"
     },
     "Assets/OurTaiko/Runtime/Input/GameLoop.cs": {
       "role": "index",
-      "sha256": "3aece703c63c3b69afa8465f42aee8f58b64e2427cf7d593dad9e551100aa910",
-      "size": 789,
-      "normalized_sha256": "3aece703c63c3b69afa8465f42aee8f58b64e2427cf7d593dad9e551100aa910"
+      "sha256": "51a44d5320440e731934401bf7dd01c0d9e996b4ea9f8a86d41364c3da5b8027",
+      "size": 1744,
+      "normalized_sha256": "51a44d5320440e731934401bf7dd01c0d9e996b4ea9f8a86d41364c3da5b8027"
     },
     "Assets/OurTaiko/Runtime/Input/InputLog.cs": {
       "role": "index",
@@ -959,9 +1169,9 @@
     },
     "Assets/OurTaiko/Runtime/Input/InputManager.cs": {
       "role": "index",
-      "sha256": "32b8a7490c0af58d606fb0a6da898a4a3faf063e2c819367c83140c662a8f1f0",
-      "size": 15304,
-      "normalized_sha256": "32b8a7490c0af58d606fb0a6da898a4a3faf063e2c819367c83140c662a8f1f0"
+      "sha256": "5e8945ac5eb39fe04de951eb09e1e539fc9f194ab9af3ba28689fd7e65e42a31",
+      "size": 17050,
+      "normalized_sha256": "5e8945ac5eb39fe04de951eb09e1e539fc9f194ab9af3ba28689fd7e65e42a31"
     },
     "Assets/OurTaiko/Runtime/Input/KeyboardBindings.cs": {
       "role": "index",
@@ -995,9 +1205,9 @@
     },
     "Assets/OurTaiko/Runtime/Multi/MultiArt.cs": {
       "role": "index",
-      "sha256": "a209057c9761addacae165fbfc753782995173b66b62324534b0a24f40e9d29e",
-      "size": 4373,
-      "normalized_sha256": "a209057c9761addacae165fbfc753782995173b66b62324534b0a24f40e9d29e"
+      "sha256": "acb784ac7f678507a0fa8556b951058f7e9b1576d9638a94630c24d15c5002ee",
+      "size": 4533,
+      "normalized_sha256": "acb784ac7f678507a0fa8556b951058f7e9b1576d9638a94630c24d15c5002ee"
     },
     "Assets/OurTaiko/Runtime/Multi/MultiAvatars.cs": {
       "role": "index",
@@ -1007,15 +1217,21 @@
     },
     "Assets/OurTaiko/Runtime/Multi/MultiDirector.cs": {
       "role": "index",
-      "sha256": "7b7af546be613e77a2cbf9c8fd8428bc4628356e4d52b45d7cfdf86be4d33e4f",
-      "size": 11213,
-      "normalized_sha256": "7b7af546be613e77a2cbf9c8fd8428bc4628356e4d52b45d7cfdf86be4d33e4f"
+      "sha256": "a4cbf813cbea37eaa4a90a146ed5f08aae4805ebdb1646ebd4e18ba1c9777276",
+      "size": 24129,
+      "normalized_sha256": "a4cbf813cbea37eaa4a90a146ed5f08aae4805ebdb1646ebd4e18ba1c9777276"
+    },
+    "Assets/OurTaiko/Runtime/Multi/MultiPickViews.cs": {
+      "role": "index",
+      "sha256": "9f90caba31f0f36228c909e34b37e4b5366f979b2646b84bd78ee238a00d014e",
+      "size": 7242,
+      "normalized_sha256": "9f90caba31f0f36228c909e34b37e4b5366f979b2646b84bd78ee238a00d014e"
     },
     "Assets/OurTaiko/Runtime/Multi/MultiSession.cs": {
       "role": "index",
-      "sha256": "89208232f77785799a0c209241f92eec699772f9ed666d7e3c7713289110b6cb",
-      "size": 21314,
-      "normalized_sha256": "89208232f77785799a0c209241f92eec699772f9ed666d7e3c7713289110b6cb"
+      "sha256": "196744d92ac922362b76274b195b5b675a5048b110a410f13e0f6a10f298a149",
+      "size": 21660,
+      "normalized_sha256": "196744d92ac922362b76274b195b5b675a5048b110a410f13e0f6a10f298a149"
     },
     "Assets/OurTaiko/Runtime/Multi/MultiTransport.cs": {
       "role": "index",
@@ -1034,6 +1250,18 @@
       "sha256": "9d66fe8b90dcd1d1c0a79aff0c72dc030ddc14caa7eb90ae3ffe652ee8572bf5",
       "size": 1842,
       "normalized_sha256": "9d66fe8b90dcd1d1c0a79aff0c72dc030ddc14caa7eb90ae3ffe652ee8572bf5"
+    },
+    "Assets/OurTaiko/Runtime/Online/BattleSaves.cs": {
+      "role": "index",
+      "sha256": "302c1653161711e22470076e536942861ef5d4c4a9d24e41148f187dd3f33117",
+      "size": 3953,
+      "normalized_sha256": "302c1653161711e22470076e536942861ef5d4c4a9d24e41148f187dd3f33117"
+    },
+    "Assets/OurTaiko/Runtime/Online/BossPrizes.cs": {
+      "role": "index",
+      "sha256": "fb606d2a2129eee4aa7d7a14276f57d13baa172bc554722c3f978cad171a8439",
+      "size": 3474,
+      "normalized_sha256": "fb606d2a2129eee4aa7d7a14276f57d13baa172bc554722c3f978cad171a8439"
     },
     "Assets/OurTaiko/Runtime/Online/Distribution.cs": {
       "role": "index",
@@ -1106,6 +1334,12 @@
       "sha256": "cf1c5cb4f22ad76dd4e71f17001db35038b81428ee54308b8e257ea7c5cd769d",
       "size": 3394,
       "normalized_sha256": "cf1c5cb4f22ad76dd4e71f17001db35038b81428ee54308b8e257ea7c5cd769d"
+    },
+    "Assets/OurTaiko/Runtime/Online/GitHubProject.cs": {
+      "role": "index",
+      "sha256": "94890a8e74aa815f2c7a6af924e9e882177b38040b2ce9bee7f0a520e7651428",
+      "size": 4226,
+      "normalized_sha256": "94890a8e74aa815f2c7a6af924e9e882177b38040b2ce9bee7f0a520e7651428"
     },
     "Assets/OurTaiko/Runtime/Online/NameplateArt.cs": {
       "role": "index",
@@ -1229,9 +1463,9 @@
     },
     "Assets/OurTaiko/Runtime/Online/RewardInbox.cs": {
       "role": "index",
-      "sha256": "2398f7691c155b2fddc6b22357feb595b06e1928c2fa87cd84fe0caec8224327",
-      "size": 14387,
-      "normalized_sha256": "2398f7691c155b2fddc6b22357feb595b06e1928c2fa87cd84fe0caec8224327"
+      "sha256": "fec81fe2d86d2c86204c0d3064732e6463238adfdfc46ffa7bce8d5d0fbb70d1",
+      "size": 18239,
+      "normalized_sha256": "fec81fe2d86d2c86204c0d3064732e6463238adfdfc46ffa7bce8d5d0fbb70d1"
     },
     "Assets/OurTaiko/Runtime/Online/ServerConfig.cs": {
       "role": "index",
@@ -1263,6 +1497,12 @@
       "size": 4289,
       "normalized_sha256": "54e9bcd66e7514dda015e2e6350711058d1dc5d85a1e5137cc4beb9298fed44c"
     },
+    "Assets/OurTaiko/Runtime/Play/BattleMode.cs": {
+      "role": "index",
+      "sha256": "c800d569dafcd337ec0bea1685398f7dc6e7ee8228eef6076f63c5e6ede44ea1",
+      "size": 7830,
+      "normalized_sha256": "c800d569dafcd337ec0bea1685398f7dc6e7ee8228eef6076f63c5e6ede44ea1"
+    },
     "Assets/OurTaiko/Runtime/Play/BranchLaneView.cs": {
       "role": "index",
       "sha256": "a2d85f132946e185af1d4e76aea99612c034e4855c92ba3fcc454f2c7f18b817",
@@ -1289,9 +1529,9 @@
     },
     "Assets/OurTaiko/Runtime/Play/DanPlayScene.cs": {
       "role": "index",
-      "sha256": "d34f8e4ef84565764dfc41dfa01f7a9c64492323b4431c48b2228e2dc892cf26",
-      "size": 29587,
-      "normalized_sha256": "d34f8e4ef84565764dfc41dfa01f7a9c64492323b4431c48b2228e2dc892cf26"
+      "sha256": "e5350162217dcb3125d852b8de91493a9d47a8ec09ffd3049f5a5acf2d62450a",
+      "size": 30200,
+      "normalized_sha256": "e5350162217dcb3125d852b8de91493a9d47a8ec09ffd3049f5a5acf2d62450a"
     },
     "Assets/OurTaiko/Runtime/Play/DanPlayView.cs": {
       "role": "index",
@@ -1355,9 +1595,9 @@
     },
     "Assets/OurTaiko/Runtime/Play/GogoView.cs": {
       "role": "index",
-      "sha256": "dc94733d8a069feaed6df2d1534587a4426f3412f6f1bb76415468c9d9246201",
-      "size": 1756,
-      "normalized_sha256": "dc94733d8a069feaed6df2d1534587a4426f3412f6f1bb76415468c9d9246201"
+      "sha256": "ea88b1d765410baa70c9442aa18ff3c6183c6a90bd0b4aefa020c30855fd05c8",
+      "size": 1470,
+      "normalized_sha256": "ea88b1d765410baa70c9442aa18ff3c6183c6a90bd0b4aefa020c30855fd05c8"
     },
     "Assets/OurTaiko/Runtime/Play/HitFaceView.cs": {
       "role": "index",
@@ -1433,15 +1673,15 @@
     },
     "Assets/OurTaiko/Runtime/Play/MultiHudView.cs": {
       "role": "index",
-      "sha256": "a9ccfddd6a3fe3c536ce9579984684ffba4f7af21f04882a4da38e8f0b500ea4",
-      "size": 9937,
-      "normalized_sha256": "a9ccfddd6a3fe3c536ce9579984684ffba4f7af21f04882a4da38e8f0b500ea4"
+      "sha256": "4853d2387a29437243ab85f4142cb6b3648882abce1abafc9e3a213be60bdaf8",
+      "size": 13730,
+      "normalized_sha256": "4853d2387a29437243ab85f4142cb6b3648882abce1abafc9e3a213be60bdaf8"
     },
     "Assets/OurTaiko/Runtime/Play/MultiMode.cs": {
       "role": "index",
-      "sha256": "d6e12784a1d9d81c46eb7e4c220783b301393a7060c740b32693d6e40e71987e",
-      "size": 8018,
-      "normalized_sha256": "d6e12784a1d9d81c46eb7e4c220783b301393a7060c740b32693d6e40e71987e"
+      "sha256": "4606b6018a783c463e9b438842d759b41e39785fc543a0c69b9db9ef6e266031",
+      "size": 8734,
+      "normalized_sha256": "4606b6018a783c463e9b438842d759b41e39785fc543a0c69b9db9ef6e266031"
     },
     "Assets/OurTaiko/Runtime/Play/NoteArcView.cs": {
       "role": "index",
@@ -1469,9 +1709,9 @@
     },
     "Assets/OurTaiko/Runtime/Play/PlayMode.cs": {
       "role": "index",
-      "sha256": "c3f5b73dd25330b8850cd938d5e3bb565a0054b318ce38513e6c8b5142328329",
-      "size": 4416,
-      "normalized_sha256": "c3f5b73dd25330b8850cd938d5e3bb565a0054b318ce38513e6c8b5142328329"
+      "sha256": "5bdf26f849e7a213e58c01a198f18fa1e69392d1f7a520d1fe13e0e16c7f9268",
+      "size": 5138,
+      "normalized_sha256": "5bdf26f849e7a213e58c01a198f18fa1e69392d1f7a520d1fe13e0e16c7f9268"
     },
     "Assets/OurTaiko/Runtime/Play/PlayScene.Ghost.cs": {
       "role": "index",
@@ -1505,15 +1745,15 @@
     },
     "Assets/OurTaiko/Runtime/Play/PlayScene.cs": {
       "role": "index",
-      "sha256": "0d574884caceaf6a1b0c7c30b74a0eb9126aabc2d9370ec45bfd3ffdf43b2a7f",
-      "size": 26838,
-      "normalized_sha256": "0d574884caceaf6a1b0c7c30b74a0eb9126aabc2d9370ec45bfd3ffdf43b2a7f"
+      "sha256": "85946db41ad247e4c7c3b1776eac4dad6c97fe13a1e5a56ad19cae5bbc5e00d1",
+      "size": 29571,
+      "normalized_sha256": "85946db41ad247e4c7c3b1776eac4dad6c97fe13a1e5a56ad19cae5bbc5e00d1"
     },
     "Assets/OurTaiko/Runtime/Play/PlaySceneBase.cs": {
       "role": "index",
-      "sha256": "32998e2dd59fc0505465d56b45c86717491ff3e4fb0cdacc8257852e44d6ab7c",
-      "size": 2715,
-      "normalized_sha256": "32998e2dd59fc0505465d56b45c86717491ff3e4fb0cdacc8257852e44d6ab7c"
+      "sha256": "69c05cb4ac6bf944ba3850ffbbeb34f7e1e9eff32c2e22a2962ef10f0c841d3f",
+      "size": 2938,
+      "normalized_sha256": "69c05cb4ac6bf944ba3850ffbbeb34f7e1e9eff32c2e22a2962ef10f0c841d3f"
     },
     "Assets/OurTaiko/Runtime/Play/PlayScoreRankView.cs": {
       "role": "index",
@@ -1523,9 +1763,9 @@
     },
     "Assets/OurTaiko/Runtime/Play/PlayerLane.cs": {
       "role": "index",
-      "sha256": "307cdf2c3c2c063877aaa8e18b5c9edef000c322b4fec91d4e8a4e0d6ad8d913",
-      "size": 29365,
-      "normalized_sha256": "307cdf2c3c2c063877aaa8e18b5c9edef000c322b4fec91d4e8a4e0d6ad8d913"
+      "sha256": "4432db5adf3b1c628b2850558825798cb8caef01ca29748d5835c5cc46c7283e",
+      "size": 30901,
+      "normalized_sha256": "4432db5adf3b1c628b2850558825798cb8caef01ca29748d5835c5cc46c7283e"
     },
     "Assets/OurTaiko/Runtime/Play/PlayfieldMask.cs": {
       "role": "index",
@@ -1707,23 +1947,29 @@
       "size": 13734,
       "normalized_sha256": "69ebe30ad18d5755b96151ea6436281bcb7ed6124c7e9c6bcbf692608b75139a"
     },
+    "Assets/OurTaiko/Runtime/Scenes/EntryAbout.cs": {
+      "role": "index",
+      "sha256": "cd17ade893251a5f09f86147765f21c7ac83f39d802ad0110d963d3feb7d3020",
+      "size": 8434,
+      "normalized_sha256": "cd17ade893251a5f09f86147765f21c7ac83f39d802ad0110d963d3feb7d3020"
+    },
     "Assets/OurTaiko/Runtime/Scenes/EntryScene.cs": {
       "role": "index",
-      "sha256": "ea30702b9b082ab7af6ff5f00121e00e21b156ccf0e1833e8330fcb69638a3e9",
-      "size": 18007,
-      "normalized_sha256": "ea30702b9b082ab7af6ff5f00121e00e21b156ccf0e1833e8330fcb69638a3e9"
+      "sha256": "991bfa8a5320671df5294e9b0cddbbff754ba7adc772a7cee9e078ce3717f06d",
+      "size": 18642,
+      "normalized_sha256": "991bfa8a5320671df5294e9b0cddbbff754ba7adc772a7cee9e078ce3717f06d"
     },
     "Assets/OurTaiko/Runtime/Scenes/EntryView.cs": {
       "role": "index",
-      "sha256": "941b1605f7aaae77c2df258f331a31c7a6611e96a87a741df2d77b1554091e7e",
-      "size": 2579,
-      "normalized_sha256": "941b1605f7aaae77c2df258f331a31c7a6611e96a87a741df2d77b1554091e7e"
+      "sha256": "cdc34bc290653872c4f38c5e56a2f0a34e0cdb74aa46b15c4909f503fd2c1fe3",
+      "size": 2571,
+      "normalized_sha256": "cdc34bc290653872c4f38c5e56a2f0a34e0cdb74aa46b15c4909f503fd2c1fe3"
     },
     "Assets/OurTaiko/Runtime/Scenes/EntryViews.cs": {
       "role": "index",
-      "sha256": "8b1125ba20613fec75527cdc26ca40940d45e7cb8c20447483fbbbddfb31bec1",
-      "size": 16318,
-      "normalized_sha256": "8b1125ba20613fec75527cdc26ca40940d45e7cb8c20447483fbbbddfb31bec1"
+      "sha256": "de6c7e122b0bda952083ddd756e3a633bc94f468456ee6eb5aeed7cb3407afd9",
+      "size": 16900,
+      "normalized_sha256": "de6c7e122b0bda952083ddd756e3a633bc94f468456ee6eb5aeed7cb3407afd9"
     },
     "Assets/OurTaiko/Runtime/Scenes/FolderBoardView.cs": {
       "role": "index",
@@ -1755,11 +2001,17 @@
       "size": 5891,
       "normalized_sha256": "aba46c6d6d55762934baf05a92bd83223487883a628b3d21e8b6401fdcf33e0c"
     },
+    "Assets/OurTaiko/Runtime/Scenes/GlassPalette.cs": {
+      "role": "index",
+      "sha256": "3ebc29bea758ddec28da23868eb555e41b68ebecf34b4ac6dfb5ce0e2b4191bb",
+      "size": 1234,
+      "normalized_sha256": "3ebc29bea758ddec28da23868eb555e41b68ebecf34b4ac6dfb5ce0e2b4191bb"
+    },
     "Assets/OurTaiko/Runtime/Scenes/GlobalOverlays.cs": {
       "role": "index",
-      "sha256": "a0834baaf4d43a42ec37392107bffc8aff7816f215abd02981ce2b65f608a0cc",
-      "size": 6396,
-      "normalized_sha256": "a0834baaf4d43a42ec37392107bffc8aff7816f215abd02981ce2b65f608a0cc"
+      "sha256": "947b23b2827df47ad6390c9f4c09c0980be39b398cc9a2d5f438afceaa7a47d4",
+      "size": 6129,
+      "normalized_sha256": "947b23b2827df47ad6390c9f4c09c0980be39b398cc9a2d5f438afceaa7a47d4"
     },
     "Assets/OurTaiko/Runtime/Scenes/LocalSongLibrary.cs": {
       "role": "index",
@@ -1775,21 +2027,21 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/LoginPanel.cs": {
       "role": "index",
-      "sha256": "0a06c49a0abaada0acb8e8bb6abad6ebc0d27bf1340f11215c1c00d6762925a3",
-      "size": 47128,
-      "normalized_sha256": "0a06c49a0abaada0acb8e8bb6abad6ebc0d27bf1340f11215c1c00d6762925a3"
+      "sha256": "62f90cff00469c427da24d3ed16367b6cd5b5e0f2cf2ea993df67806284dc2e1",
+      "size": 46712,
+      "normalized_sha256": "62f90cff00469c427da24d3ed16367b6cd5b5e0f2cf2ea993df67806284dc2e1"
     },
     "Assets/OurTaiko/Runtime/Scenes/MultiRoomScene.Build.cs": {
       "role": "index",
-      "sha256": "c305ed7220b367474b833e36916b17b3fcaefd3dd65bc0ef652df74df5a2ba4b",
-      "size": 22938,
-      "normalized_sha256": "c305ed7220b367474b833e36916b17b3fcaefd3dd65bc0ef652df74df5a2ba4b"
+      "sha256": "1ed11fc0ebac4624d4a2c05198c44e29116a06a40f8db8053fe2a0c82a8d5972",
+      "size": 21480,
+      "normalized_sha256": "1ed11fc0ebac4624d4a2c05198c44e29116a06a40f8db8053fe2a0c82a8d5972"
     },
     "Assets/OurTaiko/Runtime/Scenes/MultiRoomScene.cs": {
       "role": "index",
-      "sha256": "914f71a9781a4a92ca1ff7ab9961b9fbcd2988d06e29dcf165b19c9225b60893",
-      "size": 13511,
-      "normalized_sha256": "914f71a9781a4a92ca1ff7ab9961b9fbcd2988d06e29dcf165b19c9225b60893"
+      "sha256": "96808afdda824224804470347914b62f24f0b9290124f46a9278acb0b9ea0016",
+      "size": 18355,
+      "normalized_sha256": "96808afdda824224804470347914b62f24f0b9290124f46a9278acb0b9ea0016"
     },
     "Assets/OurTaiko/Runtime/Scenes/NameplateItems.cs": {
       "role": "index",
@@ -1817,9 +2069,9 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/OptionPanel.cs": {
       "role": "index",
-      "sha256": "d51d613805053cabc29bab8fcb0d6265aa54d401d8e8b759a37d76a5ebd0d41c",
-      "size": 8419,
-      "normalized_sha256": "d51d613805053cabc29bab8fcb0d6265aa54d401d8e8b759a37d76a5ebd0d41c"
+      "sha256": "d49f52cef898860d8283512f8aa5bee59ce3bddd521b20187073114ea2942e65",
+      "size": 9364,
+      "normalized_sha256": "d49f52cef898860d8283512f8aa5bee59ce3bddd521b20187073114ea2942e65"
     },
     "Assets/OurTaiko/Runtime/Scenes/OptionPanelView.cs": {
       "role": "index",
@@ -1835,15 +2087,15 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/PlateUi.cs": {
       "role": "index",
-      "sha256": "7c1f9600b39cacfd71d810240a637217f2f0850a464a947578619b4a398006d2",
-      "size": 9917,
-      "normalized_sha256": "7c1f9600b39cacfd71d810240a637217f2f0850a464a947578619b4a398006d2"
+      "sha256": "e56d08a0f927fa02a474a67ae0b29af311816189d644b5b3df2d9a08d6a4cdcd",
+      "size": 11868,
+      "normalized_sha256": "e56d08a0f927fa02a474a67ae0b29af311816189d644b5b3df2d9a08d6a4cdcd"
     },
     "Assets/OurTaiko/Runtime/Scenes/PlayRequest.cs": {
       "role": "index",
-      "sha256": "f7bc1b7c9b126b12776b278b508b8ce77f6fd0a3b0ec79d95af2950f17ea3efc",
-      "size": 6976,
-      "normalized_sha256": "f7bc1b7c9b126b12776b278b508b8ce77f6fd0a3b0ec79d95af2950f17ea3efc"
+      "sha256": "e0a883b481173ba34f51b2df45294b5fdefd2526efd67ee97cab444633148b6f",
+      "size": 7590,
+      "normalized_sha256": "e0a883b481173ba34f51b2df45294b5fdefd2526efd67ee97cab444633148b6f"
     },
     "Assets/OurTaiko/Runtime/Scenes/PlayerInfoController.cs": {
       "role": "index",
@@ -1895,9 +2147,9 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/ResultPointerControl.cs": {
       "role": "index",
-      "sha256": "dd3a92708b4ded7fde323bc1c27acd105fc16ce520422592278b191a04b55d6b",
-      "size": 2046,
-      "normalized_sha256": "dd3a92708b4ded7fde323bc1c27acd105fc16ce520422592278b191a04b55d6b"
+      "sha256": "ea8151b53d2e9521a3e6220529231eb43c760638792d96e84fb299dec9cfe44a",
+      "size": 2374,
+      "normalized_sha256": "ea8151b53d2e9521a3e6220529231eb43c760638792d96e84fb299dec9cfe44a"
     },
     "Assets/OurTaiko/Runtime/Scenes/ResultScene.Rating.cs": {
       "role": "index",
@@ -1907,9 +2159,9 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/ResultScene.cs": {
       "role": "index",
-      "sha256": "522d1302afdaf32b8c34d76b5592435b28da470a3c71611f336eeef74d7a3b1d",
-      "size": 22134,
-      "normalized_sha256": "522d1302afdaf32b8c34d76b5592435b28da470a3c71611f336eeef74d7a3b1d"
+      "sha256": "369928c87e86b798f87f1fa50e22dff1827adc23c7df0ea4d018245560edd966",
+      "size": 22128,
+      "normalized_sha256": "369928c87e86b798f87f1fa50e22dff1827adc23c7df0ea4d018245560edd966"
     },
     "Assets/OurTaiko/Runtime/Scenes/ResultView.cs": {
       "role": "index",
@@ -1919,9 +2171,15 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/RewardOverlay.cs": {
       "role": "index",
-      "sha256": "997ba89f146ae7eb9540f68659b1a1a3a34a06c5645086ed7ad5bead109e9718",
-      "size": 21286,
-      "normalized_sha256": "997ba89f146ae7eb9540f68659b1a1a3a34a06c5645086ed7ad5bead109e9718"
+      "sha256": "2dc79b81dfe9fb09366de8d293a7ed10a8c7a8307e3551ae533023035ddbb343",
+      "size": 21316,
+      "normalized_sha256": "2dc79b81dfe9fb09366de8d293a7ed10a8c7a8307e3551ae533023035ddbb343"
+    },
+    "Assets/OurTaiko/Runtime/Scenes/RpgResultScene.cs": {
+      "role": "index",
+      "sha256": "b2838d7d40236136b9e3f7ecb231dc1d52673dcaecb3defe4112a1e5b73e0603",
+      "size": 34519,
+      "normalized_sha256": "b2838d7d40236136b9e3f7ecb231dc1d52673dcaecb3defe4112a1e5b73e0603"
     },
     "Assets/OurTaiko/Runtime/Scenes/SceneSwitcher.Ghost.cs": {
       "role": "index",
@@ -1937,15 +2195,21 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/SceneSwitcher.Multi.cs": {
       "role": "index",
-      "sha256": "6d485df45cf6279b83419d5b903ee6898c10d1836910d31e52c8d55612f3d24a",
-      "size": 494,
-      "normalized_sha256": "6d485df45cf6279b83419d5b903ee6898c10d1836910d31e52c8d55612f3d24a"
+      "sha256": "3e58635ecb249e0f8f6b041436eb51f1f319e0f4519e4521eaf33c57ac054dab",
+      "size": 591,
+      "normalized_sha256": "3e58635ecb249e0f8f6b041436eb51f1f319e0f4519e4521eaf33c57ac054dab"
+    },
+    "Assets/OurTaiko/Runtime/Scenes/SceneSwitcher.Story.cs": {
+      "role": "index",
+      "sha256": "7a3c094e5e874a535a7e868bfdbd61f06d11b7b0dbdcefcac7bcc3fae904b0f4",
+      "size": 1931,
+      "normalized_sha256": "7a3c094e5e874a535a7e868bfdbd61f06d11b7b0dbdcefcac7bcc3fae904b0f4"
     },
     "Assets/OurTaiko/Runtime/Scenes/SceneSwitcher.cs": {
       "role": "index",
-      "sha256": "9c73acad4601a7d76040d827c65f0314e8a71a8feb0efdcbe0d43326b212a405",
-      "size": 27709,
-      "normalized_sha256": "9c73acad4601a7d76040d827c65f0314e8a71a8feb0efdcbe0d43326b212a405"
+      "sha256": "678c880f167e03ec9bb37aeb097d17eb2206707a4a9feaa1d71d31fd697e4244",
+      "size": 28054,
+      "normalized_sha256": "678c880f167e03ec9bb37aeb097d17eb2206707a4a9feaa1d71d31fd697e4244"
     },
     "Assets/OurTaiko/Runtime/Scenes/ScoreRankAnimation.cs": {
       "role": "index",
@@ -1979,15 +2243,15 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/SongBoardView.cs": {
       "role": "index",
-      "sha256": "12b51dba52480cac3cf6ecd8c8dff0131aaee55b52935ca4516693a94aaedc11",
-      "size": 1283,
-      "normalized_sha256": "12b51dba52480cac3cf6ecd8c8dff0131aaee55b52935ca4516693a94aaedc11"
+      "sha256": "a5d152c10098c64f4155930654d67c3acd85e0a791dace89c22eaecdbd4a523b",
+      "size": 1562,
+      "normalized_sha256": "a5d152c10098c64f4155930654d67c3acd85e0a791dace89c22eaecdbd4a523b"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongDisplay.cs": {
       "role": "index",
-      "sha256": "84b17a4a96ce78ed1ea195493ea0fdf0bcc4bba4d1d9e0b451f0492122bc3fe9",
-      "size": 404,
-      "normalized_sha256": "84b17a4a96ce78ed1ea195493ea0fdf0bcc4bba4d1d9e0b451f0492122bc3fe9"
+      "sha256": "1b6970b985cac5b6a7c2382ef0f2f9b7f9fe8ad9f7e7c39bbd0eb6b18c157b02",
+      "size": 2347,
+      "normalized_sha256": "1b6970b985cac5b6a7c2382ef0f2f9b7f9fe8ad9f7e7c39bbd0eb6b18c157b02"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongLoadingScene.cs": {
       "role": "index",
@@ -2009,39 +2273,51 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSearchView.cs": {
       "role": "index",
-      "sha256": "3aa61f43a418967e4ef94ff5b56105aa5611b7daea234ecc67026268f0731386",
-      "size": 13855,
-      "normalized_sha256": "3aa61f43a418967e4ef94ff5b56105aa5611b7daea234ecc67026268f0731386"
+      "sha256": "0c1813c39013423d5a66542b0bc4e64ea6eec1bbd3589e9fd5af726211d07ec1",
+      "size": 19641,
+      "normalized_sha256": "0c1813c39013423d5a66542b0bc4e64ea6eec1bbd3589e9fd5af726211d07ec1"
+    },
+    "Assets/OurTaiko/Runtime/Scenes/SongSelectManager.Multi.cs": {
+      "role": "index",
+      "sha256": "a2982cfe34491d11907866be8f2bf371d2026caf82147fc65c88830f52caba13",
+      "size": 7052,
+      "normalized_sha256": "a2982cfe34491d11907866be8f2bf371d2026caf82147fc65c88830f52caba13"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectManager.Search.cs": {
       "role": "index",
-      "sha256": "434add89ea04aa8d95d8f6cf14cd2a3a7242e069b673ec07412978f2ace08c1e",
-      "size": 7676,
-      "normalized_sha256": "434add89ea04aa8d95d8f6cf14cd2a3a7242e069b673ec07412978f2ace08c1e"
+      "sha256": "c79a0a06fb4c25e7773a09f576fcd96ac7c3bdca7c54f5319b55ea6634cf1546",
+      "size": 7777,
+      "normalized_sha256": "c79a0a06fb4c25e7773a09f576fcd96ac7c3bdca7c54f5319b55ea6634cf1546"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectManager.cs": {
       "role": "index",
-      "sha256": "27e632fc1af242cfe3286d8bd111d91ee416e44242a4fbe9b0a1b53449214f06",
-      "size": 37428,
-      "normalized_sha256": "27e632fc1af242cfe3286d8bd111d91ee416e44242a4fbe9b0a1b53449214f06"
+      "sha256": "342055aac281093cc0e734abf059108b2fecc467eff749bb11f9afcda1257a76",
+      "size": 41874,
+      "normalized_sha256": "342055aac281093cc0e734abf059108b2fecc467eff749bb11f9afcda1257a76"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectOverlayView.cs": {
       "role": "index",
-      "sha256": "0bf9e11b828f7229a1ca59f006314565bdb6bacc230f25044023c02cf20396ad",
-      "size": 501,
-      "normalized_sha256": "0bf9e11b828f7229a1ca59f006314565bdb6bacc230f25044023c02cf20396ad"
+      "sha256": "dec9dcacf33d1ad9ada0795d797d6432ab43f5f165f9b1c88818c88574ad761f",
+      "size": 473,
+      "normalized_sha256": "dec9dcacf33d1ad9ada0795d797d6432ab43f5f165f9b1c88818c88574ad761f"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectScene.Boards.cs": {
       "role": "index",
-      "sha256": "5d61bedff575bab179ad0bbc68b71cefd6317268947e5585adf46628c1cb1897",
-      "size": 10933,
-      "normalized_sha256": "5d61bedff575bab179ad0bbc68b71cefd6317268947e5585adf46628c1cb1897"
+      "sha256": "dc85207e671b88e271fa68199890d08d682df77b3b463a7f7518fc631cb60d04",
+      "size": 11917,
+      "normalized_sha256": "dc85207e671b88e271fa68199890d08d682df77b3b463a7f7518fc631cb60d04"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectScene.Drawing.cs": {
       "role": "index",
-      "sha256": "e84b74166845659872951af27862a614a9642f560a563e36f669ec46c58dbd1a",
-      "size": 22477,
-      "normalized_sha256": "e84b74166845659872951af27862a614a9642f560a563e36f669ec46c58dbd1a"
+      "sha256": "f138d24a324a7253931d4fc1633439edda10d6d7c65bef8db3fb0759292313ad",
+      "size": 23354,
+      "normalized_sha256": "f138d24a324a7253931d4fc1633439edda10d6d7c65bef8db3fb0759292313ad"
+    },
+    "Assets/OurTaiko/Runtime/Scenes/SongSelectScene.Multi.cs": {
+      "role": "index",
+      "sha256": "a4ac7e83a3b8562d8b108ec5be3de1ae25466de2fac7bcc44cca12a828ff877c",
+      "size": 1512,
+      "normalized_sha256": "a4ac7e83a3b8562d8b108ec5be3de1ae25466de2fac7bcc44cca12a828ff877c"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectScene.Swipe.cs": {
       "role": "index",
@@ -2051,21 +2327,27 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectScene.cs": {
       "role": "index",
-      "sha256": "91ca8a17ad755a39ed56e844de51b90c880ed8e22d95116c11d6a0da04e5a357",
-      "size": 26499,
-      "normalized_sha256": "91ca8a17ad755a39ed56e844de51b90c880ed8e22d95116c11d6a0da04e5a357"
+      "sha256": "33d47b39f0015d590fc1370d697ecda4de762d2c8d29c77277220b1efb9861ef",
+      "size": 29616,
+      "normalized_sha256": "33d47b39f0015d590fc1370d697ecda4de762d2c8d29c77277220b1efb9861ef"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongSelectView.cs": {
       "role": "index",
-      "sha256": "7a34cede311d65f4bd11f0ca722a5a851172f6280efae937d3a945c6be960cf1",
-      "size": 2397,
-      "normalized_sha256": "7a34cede311d65f4bd11f0ca722a5a851172f6280efae937d3a945c6be960cf1"
+      "sha256": "dff0bb7e6efa71c0db8e30f8eb3ae1778a9b867c7b300847fadc42e4bc4f8f6d",
+      "size": 2411,
+      "normalized_sha256": "dff0bb7e6efa71c0db8e30f8eb3ae1778a9b867c7b300847fadc42e4bc4f8f6d"
     },
     "Assets/OurTaiko/Runtime/Scenes/SongTransition.cs": {
       "role": "index",
       "sha256": "33b8fe334099822fbead6a4cd891af344a4c873c7e6f1ee6d720451d61c92d97",
       "size": 7547,
       "normalized_sha256": "33b8fe334099822fbead6a4cd891af344a4c873c7e6f1ee6d720451d61c92d97"
+    },
+    "Assets/OurTaiko/Runtime/Scenes/StoryScene.cs": {
+      "role": "index",
+      "sha256": "3c6d36bade1a875cb63be103be821bcdc85a259b5aea00e9fda513232c44ae03",
+      "size": 24279,
+      "normalized_sha256": "3c6d36bade1a875cb63be103be821bcdc85a259b5aea00e9fda513232c44ae03"
     },
     "Assets/OurTaiko/Runtime/Scenes/SwipeRelay.cs": {
       "role": "index",
@@ -2093,9 +2375,9 @@
     },
     "Assets/OurTaiko/Runtime/Scenes/WheelSwipe.cs": {
       "role": "index",
-      "sha256": "464c2e7d4e969934e322bc5ee93f7667212998cc853a8b137a208d21fda94083",
-      "size": 2425,
-      "normalized_sha256": "464c2e7d4e969934e322bc5ee93f7667212998cc853a8b137a208d21fda94083"
+      "sha256": "3a8374cdce8576d5bb06a54add5180c31c7048da9bf4265db58cf155c9883c68",
+      "size": 2493,
+      "normalized_sha256": "3a8374cdce8576d5bb06a54add5180c31c7048da9bf4265db58cf155c9883c68"
     },
     "Assets/OurTaiko/Runtime/Scenes/WindowsLoginReturn.cs": {
       "role": "index",
@@ -2135,27 +2417,105 @@
     },
     "Assets/OurTaiko/Runtime/Settings/SettingsShapes.cs": {
       "role": "index",
-      "sha256": "6d6c7344891bf5ebf70c1d30a4d418bea4b5784a79d96a1449726465a9f39dcf",
-      "size": 4140,
-      "normalized_sha256": "6d6c7344891bf5ebf70c1d30a4d418bea4b5784a79d96a1449726465a9f39dcf"
+      "sha256": "197deb577f853dcca0e491cc69d6fd38fd232af61a21b64b94a871693141f0a7",
+      "size": 4431,
+      "normalized_sha256": "197deb577f853dcca0e491cc69d6fd38fd232af61a21b64b94a871693141f0a7"
+    },
+    "Assets/OurTaiko/Runtime/Story/ChatPlayer.cs": {
+      "role": "index",
+      "sha256": "3886166ff0cf2eae08969e587f4d7221abaf903be097dced2ff7c06ba915c085",
+      "size": 7198,
+      "normalized_sha256": "3886166ff0cf2eae08969e587f4d7221abaf903be097dced2ff7c06ba915c085"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryBossReveal.cs": {
+      "role": "index",
+      "sha256": "c4e06674cb0261c8cb9caf58f8060ce51fb59b7fd8f514d55769687eeb992a1e",
+      "size": 13893,
+      "normalized_sha256": "c4e06674cb0261c8cb9caf58f8060ce51fb59b7fd8f514d55769687eeb992a1e"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryChat.cs": {
+      "role": "index",
+      "sha256": "c2e8cbb323705be024bbdc33772815cd981e6a876b740d76636f67628db3eeb0",
+      "size": 20266,
+      "normalized_sha256": "c2e8cbb323705be024bbdc33772815cd981e6a876b740d76636f67628db3eeb0"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryIntro.cs": {
+      "role": "index",
+      "sha256": "36771d946d47ddb0d768c827ab379c14845a49430c6b724ff920775edf27220f",
+      "size": 14190,
+      "normalized_sha256": "36771d946d47ddb0d768c827ab379c14845a49430c6b724ff920775edf27220f"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryPack.cs": {
+      "role": "index",
+      "sha256": "aa0ae4d58649494e142b35a3dd52e9d0e85bacf00c27ba6e1830d940d39047c9",
+      "size": 3552,
+      "normalized_sha256": "aa0ae4d58649494e142b35a3dd52e9d0e85bacf00c27ba6e1830d940d39047c9"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryPresentation.cs": {
+      "role": "index",
+      "sha256": "120895951bc50d16e0a988d3dc596e988dbc239aef33537dea0f88cfb1ee9e2a",
+      "size": 2645,
+      "normalized_sha256": "120895951bc50d16e0a988d3dc596e988dbc239aef33537dea0f88cfb1ee9e2a"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryPresentationPlayer.cs": {
+      "role": "index",
+      "sha256": "8027f1154e8e638de2aa7e88c7056fd74a704e590a49e3e9148537ddcd7717c3",
+      "size": 9033,
+      "normalized_sha256": "8027f1154e8e638de2aa7e88c7056fd74a704e590a49e3e9148537ddcd7717c3"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryReveal.cs": {
+      "role": "index",
+      "sha256": "43480b790815816e6fb8332f83bb7bc378737dd67b1ff9f804e5f41e69f447f4",
+      "size": 17964,
+      "normalized_sha256": "43480b790815816e6fb8332f83bb7bc378737dd67b1ff9f804e5f41e69f447f4"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryReward.cs": {
+      "role": "index",
+      "sha256": "27a18f7b2da47c8e49426e5abc1e277e2de1650b9c4e4d02a1805550bb285edb",
+      "size": 8116,
+      "normalized_sha256": "27a18f7b2da47c8e49426e5abc1e277e2de1650b9c4e4d02a1805550bb285edb"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryScript.cs": {
+      "role": "index",
+      "sha256": "9091d4bee12d7cb9907d04c71528c1251097d94cc7d1ecc0f1ee7c194f1b1128",
+      "size": 6731,
+      "normalized_sha256": "9091d4bee12d7cb9907d04c71528c1251097d94cc7d1ecc0f1ee7c194f1b1128"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryService.cs": {
+      "role": "index",
+      "sha256": "6d6481786b75e134fcb8770890bb2718d023dacbc50f617724b32b5e4b488cd6",
+      "size": 3516,
+      "normalized_sha256": "6d6481786b75e134fcb8770890bb2718d023dacbc50f617724b32b5e4b488cd6"
+    },
+    "Assets/OurTaiko/Runtime/Story/StoryStageReveal.cs": {
+      "role": "index",
+      "sha256": "d8ec1ec3d8b891a825bcd7f02ea59603fb05236859597188b7f8036cc639822f",
+      "size": 5992,
+      "normalized_sha256": "d8ec1ec3d8b891a825bcd7f02ea59603fb05236859597188b7f8036cc639822f"
+    },
+    "Assets/OurTaiko/Runtime/Text/SymbolFont.cs": {
+      "role": "index",
+      "sha256": "c78a58cef26454af55cccb3c1efe53ab6e3c83785faa7b7f5a9d2fc0d3c5855b",
+      "size": 7628,
+      "normalized_sha256": "c78a58cef26454af55cccb3c1efe53ab6e3c83785faa7b7f5a9d2fc0d3c5855b"
     },
     "Assets/OurTaiko/Runtime/Text/TextScripts.cs": {
       "role": "index",
-      "sha256": "ddbbe2e0f056583e12ef7a6374c034e554c68916ae0b47099a36dbc64ab1960f",
-      "size": 2962,
-      "normalized_sha256": "ddbbe2e0f056583e12ef7a6374c034e554c68916ae0b47099a36dbc64ab1960f"
+      "sha256": "3188f33c7e37dc9e3d15548b63fd28f782b49b1e8af34d62ff566070747f748e",
+      "size": 3238,
+      "normalized_sha256": "3188f33c7e37dc9e3d15548b63fd28f782b49b1e8af34d62ff566070747f748e"
     },
     "Assets/OurTaiko/Runtime/Text/UiFontSet.cs": {
       "role": "index",
-      "sha256": "6a3aaa8c96694ca344fa99422c81a37b8c22259a84f44f5b1a76749f291d5643",
-      "size": 4245,
-      "normalized_sha256": "6a3aaa8c96694ca344fa99422c81a37b8c22259a84f44f5b1a76749f291d5643"
+      "sha256": "370e91b9a0713728b938daa3f83b03bb21cfc29fa827689912dc64a73afd16a6",
+      "size": 5439,
+      "normalized_sha256": "370e91b9a0713728b938daa3f83b03bb21cfc29fa827689912dc64a73afd16a6"
     },
     "Assets/OurTaiko/Runtime/Text/UiFonts.cs": {
       "role": "index",
-      "sha256": "7bca96abfa33030ad6e83fe8e78b9d88108cebfadcf51037be8cf1d698db4ba5",
-      "size": 7084,
-      "normalized_sha256": "7bca96abfa33030ad6e83fe8e78b9d88108cebfadcf51037be8cf1d698db4ba5"
+      "sha256": "20ba6960eceda01a1d02715bbe08e475373391e41e9e1203c45a6a7ba4c7bd29",
+      "size": 7943,
+      "normalized_sha256": "20ba6960eceda01a1d02715bbe08e475373391e41e9e1203c45a6a7ba4c7bd29"
     },
     "Assets/OurTaiko/Tests/EditMode/AccuracyBranchTests.cs": {
       "role": "index",
@@ -2661,6 +3021,12 @@
       "size": 4086,
       "normalized_sha256": "7f952672635094a328ed6a7ca6d00f26c89c6ccd47a9aefabe93fdbdfa4c97d1"
     },
+    "Assets/OurTaiko/Tests/Finished/EditMode/AudioLockedClockTests.cs": {
+      "role": "index",
+      "sha256": "1e2b789fff52fe885aa0885f9a375c54529de19db92b826a14342090fb3ee59c",
+      "size": 3669,
+      "normalized_sha256": "1e2b789fff52fe885aa0885f9a375c54529de19db92b826a14342090fb3ee59c"
+    },
     "Assets/OurTaiko/Tests/Finished/EditMode/AudioOptionsTests.cs": {
       "role": "index",
       "sha256": "083703239b8ddc144596064a4ea72d9eeed6216d8832e244645b20e6a5a6a3e2",
@@ -2793,6 +3159,12 @@
       "size": 5084,
       "normalized_sha256": "b2e119143c98d32f1daa4114b4c5c719f104a32d7ad154ca3165d06507e471a9"
     },
+    "Assets/OurTaiko/Tests/Finished/EditMode/EnsoBattleTests.cs": {
+      "role": "index",
+      "sha256": "33c58cc6afb0a3ea729ca6af6653fe5ab7a2c15425463ef0d4ce18fab5370656",
+      "size": 49240,
+      "normalized_sha256": "33c58cc6afb0a3ea729ca6af6653fe5ab7a2c15425463ef0d4ce18fab5370656"
+    },
     "Assets/OurTaiko/Tests/Finished/EditMode/EntryTests.cs": {
       "role": "index",
       "sha256": "0732d98905024be7f226e11c10e062bd11371a76fd6d219fff427a8b722f9bfc",
@@ -2801,9 +3173,15 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/GameDatabaseTests.cs": {
       "role": "index",
-      "sha256": "a9142d05e4973833a13e71ccfb7668109dc285e2c2fe309954375f36dc265633",
-      "size": 7162,
-      "normalized_sha256": "a9142d05e4973833a13e71ccfb7668109dc285e2c2fe309954375f36dc265633"
+      "sha256": "3e4413301c3acf7d7d22d8039f1a58a9663dc78dc4334c3bd84776b640ccb693",
+      "size": 8995,
+      "normalized_sha256": "3e4413301c3acf7d7d22d8039f1a58a9663dc78dc4334c3bd84776b640ccb693"
+    },
+    "Assets/OurTaiko/Tests/Finished/EditMode/GitHubProjectTests.cs": {
+      "role": "index",
+      "sha256": "9fb9e8227292a6f4e49913162796b578bb636e691fb1b978e56e04c390beabf5",
+      "size": 2857,
+      "normalized_sha256": "9fb9e8227292a6f4e49913162796b578bb636e691fb1b978e56e04c390beabf5"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/GogoTests.cs": {
       "role": "index",
@@ -2813,9 +3191,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/GogoVisualTests.cs": {
       "role": "index",
-      "sha256": "3e973c9ea5cc192d9627dac5a0bc55048c74a48e7f74bdc3620ede66fb9c5193",
-      "size": 7127,
-      "normalized_sha256": "3e973c9ea5cc192d9627dac5a0bc55048c74a48e7f74bdc3620ede66fb9c5193"
+      "sha256": "b75966970510275a852e2d882086cc2adccdba1b1a01e9c978b7b72c2ab77c0f",
+      "size": 6324,
+      "normalized_sha256": "b75966970510275a852e2d882086cc2adccdba1b1a01e9c978b7b72c2ab77c0f"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/HidUsageTests.cs": {
       "role": "index",
@@ -2825,9 +3203,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/HitFaceTests.cs": {
       "role": "index",
-      "sha256": "69913cb8af6fe96167bce6bf6f7c3eaf6b5bf681bb3fe5b6cfa9f33ed01df244",
-      "size": 4126,
-      "normalized_sha256": "69913cb8af6fe96167bce6bf6f7c3eaf6b5bf681bb3fe5b6cfa9f33ed01df244"
+      "sha256": "8c4548d0b62f0e7c882d7cb4b239743d646ce6f6547819caa09796fa00fd3ffb",
+      "size": 4005,
+      "normalized_sha256": "8c4548d0b62f0e7c882d7cb4b239743d646ce6f6547819caa09796fa00fd3ffb"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/IosExportScopeTests.cs": {
       "role": "index",
@@ -2843,9 +3221,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/JudgeShiftTests.cs": {
       "role": "index",
-      "sha256": "7e6b81e0e9be03602252a042e26daa4608b356c94712f02046bc83170f0e076d",
-      "size": 2832,
-      "normalized_sha256": "7e6b81e0e9be03602252a042e26daa4608b356c94712f02046bc83170f0e076d"
+      "sha256": "f3241434fa2e843d2ba77261f45ab02f1395a019fc7cb7a967f5a6188ee00a80",
+      "size": 3078,
+      "normalized_sha256": "f3241434fa2e843d2ba77261f45ab02f1395a019fc7cb7a967f5a6188ee00a80"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/KadonTests.cs": {
       "role": "index",
@@ -3035,9 +3413,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/PlayOptionsTests.cs": {
       "role": "index",
-      "sha256": "19f9b3a71af4b4c573e4f371db4e1abc261d4d74fac71cc429c185ff9e86f66e",
-      "size": 6715,
-      "normalized_sha256": "19f9b3a71af4b4c573e4f371db4e1abc261d4d74fac71cc429c185ff9e86f66e"
+      "sha256": "befdd947c996aa96a940deb0490abe1fca46766639499123896ca62fc971a029",
+      "size": 7415,
+      "normalized_sha256": "befdd947c996aa96a940deb0490abe1fca46766639499123896ca62fc971a029"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/PracticeTests.cs": {
       "role": "index",
@@ -3050,6 +3428,12 @@
       "sha256": "9d5e6cbd1f8d37e3d596c3aafbfea1ea874abf9a5c1f770da6b229b98b59e146",
       "size": 779,
       "normalized_sha256": "9d5e6cbd1f8d37e3d596c3aafbfea1ea874abf9a5c1f770da6b229b98b59e146"
+    },
+    "Assets/OurTaiko/Tests/Finished/EditMode/PressTimeMapTests.cs": {
+      "role": "index",
+      "sha256": "c11cecb65bde3e3523e0f2a3e1627c9df55f4c7f9d14beabfd640d61e9bbf764",
+      "size": 3177,
+      "normalized_sha256": "c11cecb65bde3e3523e0f2a3e1627c9df55f4c7f9d14beabfd640d61e9bbf764"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/QrCodeTests.cs": {
       "role": "index",
@@ -3083,9 +3467,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/RewardInboxTests.cs": {
       "role": "index",
-      "sha256": "21c551b42a17b839998afce584850ab219b4629c61c701bce518a75613dad682",
-      "size": 12198,
-      "normalized_sha256": "21c551b42a17b839998afce584850ab219b4629c61c701bce518a75613dad682"
+      "sha256": "5e0f282381c40195e40aec904cd9a0749717dabbd134cb11030f7a4d7531be4c",
+      "size": 16271,
+      "normalized_sha256": "5e0f282381c40195e40aec904cd9a0749717dabbd134cb11030f7a4d7531be4c"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/ScoreAdditionClipTests.cs": {
       "role": "index",
@@ -3137,9 +3521,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/SongClockTests.cs": {
       "role": "index",
-      "sha256": "48080a25e6128024af687785874bef128407de7656391cf493ea76c60ccbb9b7",
-      "size": 4653,
-      "normalized_sha256": "48080a25e6128024af687785874bef128407de7656391cf493ea76c60ccbb9b7"
+      "sha256": "e9fc218f40ef90b0b921677a7d6b853d859062f4bc0763cd47c9d8783c1b0497",
+      "size": 10956,
+      "normalized_sha256": "e9fc218f40ef90b0b921677a7d6b853d859062f4bc0763cd47c9d8783c1b0497"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/SongEndTests.cs": {
       "role": "index",
@@ -3149,9 +3533,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/SongLanguageTests.cs": {
       "role": "index",
-      "sha256": "f80f61a36a91565f888cc485ac2753339760cbdbc98d0cb6f0dc2be0aeef5066",
-      "size": 5089,
-      "normalized_sha256": "f80f61a36a91565f888cc485ac2753339760cbdbc98d0cb6f0dc2be0aeef5066"
+      "sha256": "2b32e798641013eaaef8c4f5fb901f1455558fb6e40fb707ce44d4edc9daf96e",
+      "size": 6534,
+      "normalized_sha256": "2b32e798641013eaaef8c4f5fb901f1455558fb6e40fb707ce44d4edc9daf96e"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/SongLibraryPathsTests.cs": {
       "role": "index",
@@ -3173,9 +3557,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/SongSelectSavedAssetTests.cs": {
       "role": "index",
-      "sha256": "2b36d27d26a17cb739a01186b6064cbd8d6cb52c0dea353d562f83e3873f5d0a",
-      "size": 6615,
-      "normalized_sha256": "2b36d27d26a17cb739a01186b6064cbd8d6cb52c0dea353d562f83e3873f5d0a"
+      "sha256": "fb276c6bad980a69df871f28ce20ba45f38c154af9d126faa0de88cc14461c3e",
+      "size": 6630,
+      "normalized_sha256": "fb276c6bad980a69df871f28ce20ba45f38c154af9d126faa0de88cc14461c3e"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/SongSelectWheelGapTests.cs": {
       "role": "index",
@@ -3231,6 +3615,18 @@
       "size": 6107,
       "normalized_sha256": "a6b1590754f04304c86197331fc61e21e414de86edcdddebc230b66f9658bdf3"
     },
+    "Assets/OurTaiko/Tests/Finished/EditMode/StallDetectorTests.cs": {
+      "role": "index",
+      "sha256": "4494d773f881d01953e4ca745ec8df7306106ac6d860a93bed9ca651c07fca8d",
+      "size": 3708,
+      "normalized_sha256": "4494d773f881d01953e4ca745ec8df7306106ac6d860a93bed9ca651c07fca8d"
+    },
+    "Assets/OurTaiko/Tests/Finished/EditMode/StoryScriptTests.cs": {
+      "role": "index",
+      "sha256": "53b3a7c8f27ff06dc0720099dc9c3a5dc02ea99b8a80429c2d08bf56e440f56e",
+      "size": 5994,
+      "normalized_sha256": "53b3a7c8f27ff06dc0720099dc9c3a5dc02ea99b8a80429c2d08bf56e440f56e"
+    },
     "Assets/OurTaiko/Tests/Finished/EditMode/SuddenTests.cs": {
       "role": "index",
       "sha256": "b4862e072b714c87db54ac165e6254abb3c37ea70fdbb235489617d14739e1ca",
@@ -3251,9 +3647,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/UiFontTests.cs": {
       "role": "index",
-      "sha256": "c010afc228c26c8b3f8e1caf585f0b428a24da572c9b0b112f58f022669f089e",
-      "size": 6905,
-      "normalized_sha256": "c010afc228c26c8b3f8e1caf585f0b428a24da572c9b0b112f58f022669f089e"
+      "sha256": "a791a0c396fcb6b0c25efa6e1740f0696d9be2c8a38aa8460fc6be5892d5e022",
+      "size": 9913,
+      "normalized_sha256": "a791a0c396fcb6b0c25efa6e1740f0696d9be2c8a38aa8460fc6be5892d5e022"
     },
     "Assets/OurTaiko/Tests/Finished/EditMode/VerticalGradientGraphicTests.cs": {
       "role": "index",
@@ -3278,6 +3674,12 @@
       "sha256": "533a01da7f9ca408f6f509bc692879d8bf86c185eb562070e11f13e83d7df353",
       "size": 3033,
       "normalized_sha256": "533a01da7f9ca408f6f509bc692879d8bf86c185eb562070e11f13e83d7df353"
+    },
+    "Assets/OurTaiko/Tests/Finished/PlayMode/AudioLoopTests.cs": {
+      "role": "index",
+      "sha256": "34fdc5cff49f9ea278687e0ca4dfc3f084a096f52afc9d9550bdb91234038f10",
+      "size": 6986,
+      "normalized_sha256": "34fdc5cff49f9ea278687e0ca4dfc3f084a096f52afc9d9550bdb91234038f10"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/AutoSoundAheadFlowTests.cs": {
       "role": "index",
@@ -3335,9 +3737,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/DanSelectFlowTests.cs": {
       "role": "index",
-      "sha256": "8f140e219f92bd922d094f3c6adc476be542b39717cbce222d2122488cd91605",
-      "size": 17925,
-      "normalized_sha256": "8f140e219f92bd922d094f3c6adc476be542b39717cbce222d2122488cd91605"
+      "sha256": "97aefb4c0ed84a5df9c9106cfe061f4ff3666124a5a900d88d1ef3be4174c0be",
+      "size": 18106,
+      "normalized_sha256": "97aefb4c0ed84a5df9c9106cfe061f4ff3666124a5a900d88d1ef3be4174c0be"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/DoublePlayFlowTests.cs": {
       "role": "index",
@@ -3347,9 +3749,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/DrumInputMutexTests.cs": {
       "role": "index",
-      "sha256": "ef1828b59e3df736af5daa105bb14c7ea1e5de8547e153a1acd27041ad6a20f9",
-      "size": 7454,
-      "normalized_sha256": "ef1828b59e3df736af5daa105bb14c7ea1e5de8547e153a1acd27041ad6a20f9"
+      "sha256": "3a309fe6920b03a02c5d110bab3fac8cf4796f1a5f7131bc448c4a9a9dc2ed0e",
+      "size": 7590,
+      "normalized_sha256": "3a309fe6920b03a02c5d110bab3fac8cf4796f1a5f7131bc448c4a9a9dc2ed0e"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/DrumrollCounterFlowTests.cs": {
       "role": "index",
@@ -3363,11 +3765,17 @@
       "size": 9876,
       "normalized_sha256": "263afb4e24de9e3b99c724b3a6dbed415d6f0930b779ba13cdcf5b8d11d22fe7"
     },
+    "Assets/OurTaiko/Tests/Finished/PlayMode/EntryAboutFlowTests.cs": {
+      "role": "index",
+      "sha256": "451b8bc73b4e3b8a37b9a6912950b8d0e784b70d02e18528662f5ad1a88cb4dd",
+      "size": 5645,
+      "normalized_sha256": "451b8bc73b4e3b8a37b9a6912950b8d0e784b70d02e18528662f5ad1a88cb4dd"
+    },
     "Assets/OurTaiko/Tests/Finished/PlayMode/EntryFlowTests.cs": {
       "role": "index",
-      "sha256": "1559b2d063e2d15a2170e927bdfc388f6084fee9b048f6717ace2f4aca705e66",
-      "size": 4750,
-      "normalized_sha256": "1559b2d063e2d15a2170e927bdfc388f6084fee9b048f6717ace2f4aca705e66"
+      "sha256": "90168aee9573a069adc27a0149ec072ccae5e8e95cbce57946b8bca4bd60ae9f",
+      "size": 8684,
+      "normalized_sha256": "90168aee9573a069adc27a0149ec072ccae5e8e95cbce57946b8bca4bd60ae9f"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/EntryTouchFlowTests.cs": {
       "role": "index",
@@ -3389,9 +3797,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/GlobalOverlayFlowTests.cs": {
       "role": "index",
-      "sha256": "1f5528a45b042f6e441969370a77e070bf6a19454b8cd281eea119afb3cd11a7",
-      "size": 3243,
-      "normalized_sha256": "1f5528a45b042f6e441969370a77e070bf6a19454b8cd281eea119afb3cd11a7"
+      "sha256": "18fff74abe8879a499b63a8a34eda22484a72a834220677fec7c6a8e9d33046f",
+      "size": 3222,
+      "normalized_sha256": "18fff74abe8879a499b63a8a34eda22484a72a834220677fec7c6a8e9d33046f"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/GlobalSceneSwitcherTests.cs": {
       "role": "index",
@@ -3419,9 +3827,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/InputDelayFlowTests.cs": {
       "role": "index",
-      "sha256": "9a9de69a0f59decc3c51e35061398d1b6c46749efcb78c4fcd5b823d0958429d",
-      "size": 10051,
-      "normalized_sha256": "9a9de69a0f59decc3c51e35061398d1b6c46749efcb78c4fcd5b823d0958429d"
+      "sha256": "0fc2def98b33d8ecbef235998009e30ea0ef72f174bfbdd6be8e2ef43f3c2e75",
+      "size": 13930,
+      "normalized_sha256": "0fc2def98b33d8ecbef235998009e30ea0ef72f174bfbdd6be8e2ef43f3c2e75"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/InputLogFlowTests.cs": {
       "role": "index",
@@ -3479,15 +3887,21 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/MenuBoardLayoutTests.cs": {
       "role": "index",
-      "sha256": "8f7acc43c374751bf3861e6a5b97632825b4a1796dd0028eda00e4422dd6e43a",
-      "size": 5916,
-      "normalized_sha256": "8f7acc43c374751bf3861e6a5b97632825b4a1796dd0028eda00e4422dd6e43a"
+      "sha256": "661f3c13e6bddc66d065c853d4cbe7c16ac341192d6306e704f657614a4555d3",
+      "size": 5999,
+      "normalized_sha256": "661f3c13e6bddc66d065c853d4cbe7c16ac341192d6306e704f657614a4555d3"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/MultiRoomFlowTests.cs": {
       "role": "index",
-      "sha256": "a3de8b13be9d7cc994df5abf9d54a482a810df175b980c7a1f76c959a57e7c96",
-      "size": 43353,
-      "normalized_sha256": "a3de8b13be9d7cc994df5abf9d54a482a810df175b980c7a1f76c959a57e7c96"
+      "sha256": "f8c54f2b8e946b7cb1aef441bdc71a4ec0dda4408af12731496cce60f3912435",
+      "size": 60694,
+      "normalized_sha256": "f8c54f2b8e946b7cb1aef441bdc71a4ec0dda4408af12731496cce60f3912435"
+    },
+    "Assets/OurTaiko/Tests/Finished/PlayMode/MusicLeadInFlowTests.cs": {
+      "role": "index",
+      "sha256": "aaadc4bc8332c6a5ed72dcc5bd58159b26fd623c16ebff9a097ebcf525c57f16",
+      "size": 3321,
+      "normalized_sha256": "aaadc4bc8332c6a5ed72dcc5bd58159b26fd623c16ebff9a097ebcf525c57f16"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/NameplateFlowTests.cs": {
       "role": "index",
@@ -3497,9 +3911,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/NativeAudioTests.cs": {
       "role": "index",
-      "sha256": "72b193bb32a88954b4cee3705b1b75890807bed28f64aa47a16bdfc21af17aaf",
-      "size": 3739,
-      "normalized_sha256": "72b193bb32a88954b4cee3705b1b75890807bed28f64aa47a16bdfc21af17aaf"
+      "sha256": "5ca571a26a30f235332625f038559ba3b15adb6e18cfd1512a2439cc26bbbc15",
+      "size": 8372,
+      "normalized_sha256": "5ca571a26a30f235332625f038559ba3b15adb6e18cfd1512a2439cc26bbbc15"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/NativeDecoderTests.cs": {
       "role": "index",
@@ -3509,9 +3923,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/NestedFolderFlowTests.cs": {
       "role": "index",
-      "sha256": "2c92120bd9c60c3c8d012bd9dfa2896b30432cc78779be1c40704ac45dc08a06",
-      "size": 9377,
-      "normalized_sha256": "2c92120bd9c60c3c8d012bd9dfa2896b30432cc78779be1c40704ac45dc08a06"
+      "sha256": "bcfe0ca481a32c2dd74a5f666ef9f263534368fef172154f1994d093627b00ad",
+      "size": 15303,
+      "normalized_sha256": "bcfe0ca481a32c2dd74a5f666ef9f263534368fef172154f1994d093627b00ad"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/NoteArcFlowTests.cs": {
       "role": "index",
@@ -3545,9 +3959,15 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/OnlineSongFlowTests.cs": {
       "role": "index",
-      "sha256": "1e90b3f043ef2f063e484f3ad5e06d7c4b21d3d95924e9fc4e9569e05ca1e6b8",
-      "size": 38650,
-      "normalized_sha256": "1e90b3f043ef2f063e484f3ad5e06d7c4b21d3d95924e9fc4e9569e05ca1e6b8"
+      "sha256": "96646014d12a4dfdf6d1b9f3526356332576ff79e7ab252807de9c200186fd3d",
+      "size": 38908,
+      "normalized_sha256": "96646014d12a4dfdf6d1b9f3526356332576ff79e7ab252807de9c200186fd3d"
+    },
+    "Assets/OurTaiko/Tests/Finished/PlayMode/OriginTitleFlowTests.cs": {
+      "role": "index",
+      "sha256": "1ead91351092570c6aced1f7206e62a0a70430ae384ef7c4c3be4447d46533c2",
+      "size": 4694,
+      "normalized_sha256": "1ead91351092570c6aced1f7206e62a0a70430ae384ef7c4c3be4447d46533c2"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/OurTaiko.FinishedPlayModeTests.asmdef": {
       "role": "index",
@@ -3611,9 +4031,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SceneFlowTests.cs": {
       "role": "index",
-      "sha256": "d8575dd10249f48ea68efaccee5c332ba2b401bfe8d3e6542e0218ea6a77beb4",
-      "size": 50233,
-      "normalized_sha256": "d8575dd10249f48ea68efaccee5c332ba2b401bfe8d3e6542e0218ea6a77beb4"
+      "sha256": "a65821457744dede249b25cf0844b10129e7f05e2abbd78f501f645e1b693989",
+      "size": 50434,
+      "normalized_sha256": "a65821457744dede249b25cf0844b10129e7f05e2abbd78f501f645e1b693989"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/ScoreAdditionFlowTests.cs": {
       "role": "index",
@@ -3629,9 +4049,9 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/ScoreRankFlowTests.cs": {
       "role": "index",
-      "sha256": "345bfaffb53f282492cb1eed2d9b1a097c5c9ba97cedc87c8a01878ca72b147c",
+      "sha256": "dac532dcbae2dda12125f7384caa447c5298864900e8e98c8b689853f4d63aca",
       "size": 8377,
-      "normalized_sha256": "345bfaffb53f282492cb1eed2d9b1a097c5c9ba97cedc87c8a01878ca72b147c"
+      "normalized_sha256": "dac532dcbae2dda12125f7384caa447c5298864900e8e98c8b689853f4d63aca"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/ScrollModeFlowTests.cs": {
       "role": "index",
@@ -3641,15 +4061,15 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SettingsBoardFlowTests.cs": {
       "role": "index",
-      "sha256": "9f1f15c28d2c0fc14f4304d94f72ec649d8811b47366d072f3d3ad4b281ef158",
-      "size": 8790,
-      "normalized_sha256": "9f1f15c28d2c0fc14f4304d94f72ec649d8811b47366d072f3d3ad4b281ef158"
+      "sha256": "52bea397065a9eac0848628a951121abaf5df1461397e97b195522e62313da37",
+      "size": 9137,
+      "normalized_sha256": "52bea397065a9eac0848628a951121abaf5df1461397e97b195522e62313da37"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SettingsOverlayFlowTests.cs": {
       "role": "index",
-      "sha256": "3d48d1b13e83c6a0cd426996a846534c01ff2212ff3d9764444a9f6117f8d623",
+      "sha256": "5cf96078655739617ce8a996373b42079ebcc219bb52ba4d770052d345d9c3ba",
       "size": 18923,
-      "normalized_sha256": "3d48d1b13e83c6a0cd426996a846534c01ff2212ff3d9764444a9f6117f8d623"
+      "normalized_sha256": "5cf96078655739617ce8a996373b42079ebcc219bb52ba4d770052d345d9c3ba"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SongLanguageFlowTests.cs": {
       "role": "index",
@@ -3671,21 +4091,21 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SongSearchFlowTests.cs": {
       "role": "index",
-      "sha256": "111359471787418822448ada9b7b8a5a272fa2c2dcdc5ac33c5c5cd1865d9a54",
-      "size": 30704,
-      "normalized_sha256": "111359471787418822448ada9b7b8a5a272fa2c2dcdc5ac33c5c5cd1865d9a54"
+      "sha256": "2acbe5dd36cb91e2fa34511cd862fc4e64d4a54351c97269938c986ce82a9016",
+      "size": 38610,
+      "normalized_sha256": "2acbe5dd36cb91e2fa34511cd862fc4e64d4a54351c97269938c986ce82a9016"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SongSelectKeyRepeatFlowTests.cs": {
       "role": "index",
-      "sha256": "6ca75ea1013663d7b7aa6da98adbabc36832c74cc9463522b67a5a3bbe44eed7",
+      "sha256": "1518da2a5789229905b12011e0abf9adf3e20178bb9ea9ad6ff31fec8ae820df",
       "size": 5899,
-      "normalized_sha256": "6ca75ea1013663d7b7aa6da98adbabc36832c74cc9463522b67a5a3bbe44eed7"
+      "normalized_sha256": "1518da2a5789229905b12011e0abf9adf3e20178bb9ea9ad6ff31fec8ae820df"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SongSelectResultTests.cs": {
       "role": "index",
-      "sha256": "3b4e67cc3702b592957bac186e3933a6d6686fdd39c4ce9bbfb2e7b8f27cc4f4",
+      "sha256": "b2532b247fc743c71abe1e9fb79f393d9f3d351dea06e9c5cce3b25c599b6a54",
       "size": 11317,
-      "normalized_sha256": "3b4e67cc3702b592957bac186e3933a6d6686fdd39c4ce9bbfb2e7b8f27cc4f4"
+      "normalized_sha256": "b2532b247fc743c71abe1e9fb79f393d9f3d351dea06e9c5cce3b25c599b6a54"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/SongSelectSavedLayoutTests.cs": {
       "role": "index",
@@ -3731,15 +4151,15 @@
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/TwoPlayerMenuFlowTests.cs": {
       "role": "index",
-      "sha256": "9b8f2cf601ee44323ad48bc10f4d098bc2a60b07595fca976af82d3d4054f2d6",
+      "sha256": "d51f2ce834cc8f70a7f5c9ee7e0ef79f63d3cef6d885d47542daca996c14e776",
       "size": 11175,
-      "normalized_sha256": "9b8f2cf601ee44323ad48bc10f4d098bc2a60b07595fca976af82d3d4054f2d6"
+      "normalized_sha256": "d51f2ce834cc8f70a7f5c9ee7e0ef79f63d3cef6d885d47542daca996c14e776"
     },
     "Assets/OurTaiko/Tests/Finished/PlayMode/UiFontFlowTests.cs": {
       "role": "index",
-      "sha256": "b4c816692ce3b9796cc274af712c1e7fcd6853020f60cabc5b34386c5c6ba1cd",
-      "size": 5031,
-      "normalized_sha256": "b4c816692ce3b9796cc274af712c1e7fcd6853020f60cabc5b34386c5c6ba1cd"
+      "sha256": "f3109a21b4dc23d92e9e7170894a2d4e30cafc1ebd86ff511ca6590bcd09cfad",
+      "size": 7704,
+      "normalized_sha256": "f3109a21b4dc23d92e9e7170894a2d4e30cafc1ebd86ff511ca6590bcd09cfad"
     },
     "Assets/OurTaiko/Tests/PlayMode/AccountSettingsFlowTests.cs": {
       "role": "index",
@@ -3831,6 +4251,42 @@
       "size": 9874,
       "normalized_sha256": "00edbc28af7c1039b1402a02fb800da08ec5d834cc2ea1a2dc387cf9d1f4d88a"
     },
+    "Assets/OurTaiko/Tests/PlayMode/EnsoBattleBossFlowTests.cs": {
+      "role": "index",
+      "sha256": "8499d5fcec79c686a890e4af58dfcc70fc9dd1e0f1d2f90f4032a622170d7afe",
+      "size": 10517,
+      "normalized_sha256": "8499d5fcec79c686a890e4af58dfcc70fc9dd1e0f1d2f90f4032a622170d7afe"
+    },
+    "Assets/OurTaiko/Tests/PlayMode/EnsoBattleFlowTests.cs": {
+      "role": "index",
+      "sha256": "a17da69bf7ec8c667af4abd28c27176bba52fecec9e849e248580d0415563879",
+      "size": 14195,
+      "normalized_sha256": "a17da69bf7ec8c667af4abd28c27176bba52fecec9e849e248580d0415563879"
+    },
+    "Assets/OurTaiko/Tests/PlayMode/EnsoBattleMovesFlowTests.cs": {
+      "role": "index",
+      "sha256": "7079676ba2ae8741fd09119d9138e56479c5efc85954b117e2b34ad139674907",
+      "size": 6853,
+      "normalized_sha256": "7079676ba2ae8741fd09119d9138e56479c5efc85954b117e2b34ad139674907"
+    },
+    "Assets/OurTaiko/Tests/PlayMode/EnsoBattlePrizeFlowTests.cs": {
+      "role": "index",
+      "sha256": "2c17897a8a48fd1ceeb78a66f69e1ebee0ee6b802c801e460396e24edc67cee2",
+      "size": 6298,
+      "normalized_sha256": "2c17897a8a48fd1ceeb78a66f69e1ebee0ee6b802c801e460396e24edc67cee2"
+    },
+    "Assets/OurTaiko/Tests/PlayMode/EnsoBattleResultFlowTests.cs": {
+      "role": "index",
+      "sha256": "a72fe51b0dfe5cff9a32c1fd900d733b8c956721cc690898e62d757a2f38cffe",
+      "size": 11419,
+      "normalized_sha256": "a72fe51b0dfe5cff9a32c1fd900d733b8c956721cc690898e62d757a2f38cffe"
+    },
+    "Assets/OurTaiko/Tests/PlayMode/EnsoBattleSaveFlowTests.cs": {
+      "role": "index",
+      "sha256": "250b3e76cbc4f4e10c3bdd8baeff973d5109e146787ced8a256dd6d08cc3c6f0",
+      "size": 9107,
+      "normalized_sha256": "250b3e76cbc4f4e10c3bdd8baeff973d5109e146787ced8a256dd6d08cc3c6f0"
+    },
     "Assets/OurTaiko/Tests/PlayMode/GameTimelineTests.cs": {
       "role": "index",
       "sha256": "c2a37b7cffb1df22084f2c0bf083756eacd6b9ddb02553695bf6191ce19a6e15",
@@ -3878,6 +4334,12 @@
       "sha256": "b1ce91f06a0e7c4ee0600d36ceb91a1cc66f23b4292c6b1ee298d1d38edd94fa",
       "size": 5832,
       "normalized_sha256": "b1ce91f06a0e7c4ee0600d36ceb91a1cc66f23b4292c6b1ee298d1d38edd94fa"
+    },
+    "Assets/OurTaiko/Tests/PlayMode/KeptProgress.cs": {
+      "role": "index",
+      "sha256": "569a82a6c13f24a075965213c7d68103fc1064ba24ad81e504c5b8e40c009b85",
+      "size": 2166,
+      "normalized_sha256": "569a82a6c13f24a075965213c7d68103fc1064ba24ad81e504c5b8e40c009b85"
     },
     "Assets/OurTaiko/Tests/PlayMode/KeyboardBindingsFlowTests.cs": {
       "role": "index",
@@ -3999,6 +4461,12 @@
       "size": 7186,
       "normalized_sha256": "ce57e3c1e33b8004cd4a6fba5eccba09c04c830c849a8a0143afd9bf59ad0c28"
     },
+    "Assets/OurTaiko/Tests/PlayMode/PocketSeries.cs": {
+      "role": "index",
+      "sha256": "a0c2c49c218b901a80ca0e796b284dafe2e676447adabdea1187c20add53be8c",
+      "size": 2615,
+      "normalized_sha256": "a0c2c49c218b901a80ca0e796b284dafe2e676447adabdea1187c20add53be8c"
+    },
     "Assets/OurTaiko/Tests/PlayMode/PracticeFlowTests.cs": {
       "role": "index",
       "sha256": "e777b5f313ec439ced0705b4a3f0ed39b004b636b4e6eb590a212f0feaafef41",
@@ -4101,6 +4569,18 @@
       "size": 12080,
       "normalized_sha256": "ce3bb0e70cfb33491aeba444ad6b34dcf6b8a5e77cd04b1f3c935bfcc764dfad"
     },
+    "Assets/OurTaiko/Tests/PlayMode/StoryFlowTests.cs": {
+      "role": "index",
+      "sha256": "f21a6dbe5ade9df79e471dfb7a8bcc2eb0ab1bcf1588d9875389a60be86e012b",
+      "size": 26660,
+      "normalized_sha256": "f21a6dbe5ade9df79e471dfb7a8bcc2eb0ab1bcf1588d9875389a60be86e012b"
+    },
+    "Assets/OurTaiko/Tests/PlayMode/StoryRevealFlowTests.cs": {
+      "role": "index",
+      "sha256": "bf2e6f99835d1754b0e028c23339e84bee53f3dfb9e47307cfb671712066ab7f",
+      "size": 8516,
+      "normalized_sha256": "bf2e6f99835d1754b0e028c23339e84bee53f3dfb9e47307cfb671712066ab7f"
+    },
     "Assets/OurTaiko/Tests/PlayMode/TestScoreStore.cs": {
       "role": "index",
       "sha256": "790ce59bf601cdda3d3037d269d6599f1fdd4e2fb3e40727d451b8af85724003",
@@ -4137,6 +4617,12 @@
       "size": 2689,
       "normalized_sha256": "56c5856ec35856130c6fd4343cf1cfd16521e382b22f0e7bb90d9330fbed3348"
     },
+    "Assets/OurTaiko/Tests/Shared/EnsoBattleContent.cs": {
+      "role": "index",
+      "sha256": "953631644736660290a14d955c5ef09d231265eecff3377f30c7d2a598e3fd88",
+      "size": 1667,
+      "normalized_sha256": "953631644736660290a14d955c5ef09d231265eecff3377f30c7d2a598e3fd88"
+    },
     "Assets/OurTaiko/Tests/Shared/FanmadeFixture.cs": {
       "role": "index",
       "sha256": "c17a1dd0b9a7360ac7e447bcb8f1d52106381868de446d3b2e5bf48094449f1f",
@@ -4145,9 +4631,9 @@
     },
     "Assets/OurTaiko/Tests/Shared/OnlineFixture.cs": {
       "role": "index",
-      "sha256": "901ebca0c079b6a255a8bc9b662d57b3d347b7af16c4aef578f647f26af445ff",
-      "size": 42371,
-      "normalized_sha256": "901ebca0c079b6a255a8bc9b662d57b3d347b7af16c4aef578f647f26af445ff"
+      "sha256": "8072b22e159ca71425fdd778153f275c782fd79c0e998cdcfdca70e1b922d342",
+      "size": 45008,
+      "normalized_sha256": "8072b22e159ca71425fdd778153f275c782fd79c0e998cdcfdca70e1b922d342"
     },
     "Assets/OurTaiko/Tests/Shared/OtanimFixture.cs": {
       "role": "index",
@@ -4377,6 +4863,12 @@
       "size": 709,
       "normalized_sha256": "f1531f8e0b34b51d9f8d23da2bade2d8f6c28e80fa0ca197f0699bb315adb482"
     },
+    "Assets/Plugins/iOS/OurTaikoDiagnostics.mm": {
+      "role": "index",
+      "sha256": "96b4a8bbaaf1b5d4bc25bf51ab3f5e0a8cc048b08f1e53391c2e765222764f3c",
+      "size": 2193,
+      "normalized_sha256": "96b4a8bbaaf1b5d4bc25bf51ab3f5e0a8cc048b08f1e53391c2e765222764f3c"
+    },
     "Assets/Plugins/iOS/OurTaikoDisplay.mm": {
       "role": "index",
       "sha256": "4b43522e37167f16ae543a4384263fbdf2ba46f1e8584439fd2bf4dba7e8b310",
@@ -4409,15 +4901,21 @@
     },
     "CONTRIBUTING.md": {
       "role": "index",
-      "sha256": "0beb4654afa94a6c7044da0d15c3f4d3890079bf825391740b79a8410849337c",
-      "size": 11501,
-      "normalized_sha256": "0beb4654afa94a6c7044da0d15c3f4d3890079bf825391740b79a8410849337c"
+      "sha256": "cec076affd2d4548aa04427860bf5c5f002a65bd64f15ca261c1cf0a3efd5f47",
+      "size": 13333,
+      "normalized_sha256": "cec076affd2d4548aa04427860bf5c5f002a65bd64f15ca261c1cf0a3efd5f47"
     },
     "Documentation/LinuxAudio.md": {
       "role": "index",
       "sha256": "e94a23f7193f455ca57fd2134a686cd34a26244d78e4d620412ad5ad974f34a4",
       "size": 9783,
       "normalized_sha256": "e94a23f7193f455ca57fd2134a686cd34a26244d78e4d620412ad5ad974f34a4"
+    },
+    "Documentation/RpgPortCoverage.md": {
+      "role": "index",
+      "sha256": "21ccb5c7ea36555d171ceba41ed4fc8d191e174d5c1525f4a27a013e1274d9c1",
+      "size": 34646,
+      "normalized_sha256": "21ccb5c7ea36555d171ceba41ed4fc8d191e174d5c1525f4a27a013e1274d9c1"
     },
     "Documentation/ghost-art.swift": {
       "role": "index",
@@ -4431,17 +4929,29 @@
       "size": 26128,
       "normalized_sha256": "535f7145272bdb6314880e11dfcd4a2cf561ae787900031fade26d3cadc9c048"
     },
+    "Documentation/random-board-art.swift": {
+      "role": "index",
+      "sha256": "0e4598510bf4abfc90e5132d28c7b219fef258508dcc376f100d2676d77f715a",
+      "size": 3613,
+      "normalized_sha256": "0e4598510bf4abfc90e5132d28c7b219fef258508dcc376f100d2676d77f715a"
+    },
     "Documentation/rating-art.swift": {
       "role": "index",
       "sha256": "fc0668c010607fe404cf58afb49bbaf7584dd9bb2cef10c3020f061822a34bed",
       "size": 8052,
       "normalized_sha256": "fc0668c010607fe404cf58afb49bbaf7584dd9bb2cef10c3020f061822a34bed"
     },
+    "Documentation/story-art.swift": {
+      "role": "index",
+      "sha256": "b7295f85cfbce6052eabbc89000b20bccc3f969138141233c9b5947883749766",
+      "size": 10025,
+      "normalized_sha256": "b7295f85cfbce6052eabbc89000b20bccc3f969138141233c9b5947883749766"
+    },
     "Packages/manifest.json": {
       "role": "index",
-      "sha256": "4aaece96d19069557e1b019304ad5cffd33d1356d953b05ba676d6636e94ab96",
+      "sha256": "5dd715477730ca66bcb4ae6edf3fbe6eb33159bb3a85a3742d5250ac7f2805b2",
       "size": 3046,
-      "normalized_sha256": "4aaece96d19069557e1b019304ad5cffd33d1356d953b05ba676d6636e94ab96"
+      "normalized_sha256": "5dd715477730ca66bcb4ae6edf3fbe6eb33159bb3a85a3742d5250ac7f2805b2"
     },
     "ProjectSettings/ProjectVersion.txt": {
       "role": "index",
@@ -4469,9 +4979,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "343220075767aff8b120b29d4c8e251e32a4d9e5b2c0bf27a8603a366dea6b3c",
-      "size": 254680,
-      "normalized_sha256": "343220075767aff8b120b29d4c8e251e32a4d9e5b2c0bf27a8603a366dea6b3c"
+      "sha256": "afaef1b36d45ba3fc5260725ee466dafd1ecc62720da55ba0bcce3bd8c8cc96f",
+      "size": 307313,
+      "normalized_sha256": "afaef1b36d45ba3fc5260725ee466dafd1ecc62720da55ba0bcce3bd8c8cc96f"
     },
     "aoci.meta.txt": {
       "role": "index",
