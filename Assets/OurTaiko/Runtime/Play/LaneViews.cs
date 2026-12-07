@@ -17,7 +17,7 @@ namespace OurTaiko
         public HitRingView hitRing;
         [Tooltip("This seat's LaneHud under Hud (drawn above the shared Kusudama).")]
         public LaneHudViews hud;
-        [Tooltip("drum_don_l/r, drum_kat_l/r; each plays DrumFlash.anim from its own hit.")]
+        [Tooltip("Left don, right don, left ka, right ka; the right ones are drum_don/drum_kat mirrored. Each plays DrumFlash.anim from its own hit.")]
         public UnityEngine.UI.Image[] drumFlashes;
         public ScoreCounterView scoreCounter;
         public ComboView combo;
