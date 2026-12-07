@@ -295,6 +295,7 @@ namespace OurTaiko
                 uraChange.sprite = cells[Math.Min(UraCells - 1, (int)(ura / UraChangeMs * UraCells))];
             }
             auto.enabled = Manager.AutoPlay;
+            uraButton.Show(Manager.HasUraSwitch && !Manager.IsOptionPanelOpen, cursor.IsUra);
 
             // draw_selector: the course frame / button glow under the boards, the 1P bubble above.
             float x = column >= 0 ? cards[column].Board.rectTransform.anchoredPosition.x

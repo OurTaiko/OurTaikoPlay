@@ -91,6 +91,20 @@ namespace OurTaiko.Tests
                     && manager.Phase == SongSelectManager.State.CourseSelect, seconds: 4);
                 if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                     TestCapture.Capture("RpgDifficultySelect.png");
+                // TEST PULSE has Oni and Ura: the switch on the box's corner turns the Oni tower (issue #179).
+                var uraSwitch = selectViewport.Find("RPG Ura Switch/Ura Switch").GetComponent<PointerRelay>();
+                Assert.That(manager.HasUraSwitch && uraSwitch.gameObject.activeSelf, Is.True);
+                var before = manager.Cursor.Selected;
+                uraSwitch.Clicked();
+                Assert.That((manager.Cursor.Selected, manager.Cursor.IsUra), Is.EqualTo((Difficulty.Ura, true)));
+                yield return new WaitForSecondsRealtime(.2f);
+                if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                    TestCapture.Capture("RpgUraSwitch.png");
+                uraSwitch.Clicked();
+                Assert.That(manager.Cursor.IsUra, Is.False);
+                // Back where the flow below expects the cursor (selecting a course it is on would confirm it).
+                for (int guard = 0; guard < 8 && manager.Cursor.Selected != before; guard++) manager.Cursor.Left();
+                Assert.That(manager.Cursor.Selected, Is.EqualTo(before));
                 manager.SelectCourse(Difficulty.Oni);
                 yield return new WaitForSecondsRealtime(.6f);
                 if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)

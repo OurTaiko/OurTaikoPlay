@@ -443,7 +443,7 @@ namespace OurTaiko
 
         void ToggledUra(int seat = 0)
         {
-            // Both drum input and long presses use the same 90-frame card flip; the other seat follows.
+            // The drum and the touch button use the same 90-frame card flip; the other seat follows.
             int other = 1 - seat;
             if (cursors[other] != null && !ready[other]) cursors[other].SyncUra(cursors[seat].IsUra);
             Play(Sound.UraSwitch);
@@ -500,12 +500,15 @@ namespace OurTaiko
             static int Order(Difficulty d) => d == Difficulty.Ura ? (int)Difficulty.Oni : (int)d;
         }
 
-        public bool CanLongPressOni() => AcceptsInput() && Phase == State.CourseSelect && !IsOptionPanelOpen
-            && items[Focused].Info.Has(Difficulty.Oni) && items[Focused].Info.Has(Difficulty.Ura);
+        // The Oni／Ura switch button (touch): shown while the focused song has both charts.
+        public bool HasUraSwitch => Phase != State.Browsing && items.Count > 0
+            && items[Focused].Info is { } info && info.Has(Difficulty.Oni) && info.Has(Difficulty.Ura);
 
-        public void LongPressOni()
+        public bool CanSwitchUra() => AcceptsInput() && Phase == State.CourseSelect && !IsOptionPanelOpen && HasUraSwitch;
+
+        public void SwitchUra()
         {
-            if (CanLongPressOni() && Cursor.TryToggleUra()) ToggledUra();
+            if (CanSwitchUra() && Cursor.TryToggleUra()) ToggledUra();
         }
 
         // ---------------------------------------------------------------- wheel

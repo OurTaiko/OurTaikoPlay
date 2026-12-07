@@ -571,6 +571,14 @@ MonoBehaviour:
     m_Key: select.randomSongs
     m_Metadata:
       m_Items: []
+  - m_Id: 9472160329359360
+    m_Key: select.uraSwitch.toUra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9472160333553664
+    m_Key: select.uraSwitch.toOni
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

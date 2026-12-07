@@ -39,6 +39,8 @@ select.randomSongs,One of these {0} songs,この {0} 曲から 1 曲,从这 {0} 
 select.folderSongs,{0} songs　{1},{0}曲　{1},{0} 首　{1},"Folder board subline; {0} = song count, {1} = server note (may be empty)"
 select.serverOffline,{0}: offline,{0}: オフライン,{0}：离线,Search status for a built-in server that is not connected; {0} = server name
 select.courseUra,Extreme (Ura),おに(裏),里魔王,Course card / song board plate of the Ura Oni chart
+select.uraSwitch.toUra,Switch to Ura,裏へきりかえ,切换到里谱面,Touch button under the Oni card while it shows Oni: flips the column to Ura
+select.uraSwitch.toOni,Switch to Extreme,表へきりかえ,切换到表谱面,Touch button under the Oni card while it shows Ura: flips the column back to Oni
 select.practiceMode,Practice Mode,練習モード,练习模式,Song select top label in practice
 select.bestScore,Personal Best,自己ベスト,个人最佳,Song select best score window caption
 search.title,Song search,曲をさがす,歌曲搜索,Search dialog title

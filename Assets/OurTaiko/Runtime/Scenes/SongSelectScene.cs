@@ -143,6 +143,10 @@ namespace OurTaiko
         LumenClip folderClip;
         bool restackBoards;
         readonly CourseCard[] cards = new CourseCard[4];
+        static readonly Vector2 UraSwitchSize = new Vector2(250, 64);
+        const float UraSwitchDrop = 40;
+        UraSwitchButton uraButton;
+        public UraSwitchButton UraButton => uraButton;
         LumenClip songBoard, glowClip, uraLoop;
         SceneSwitcher switcher;
         double startedAt, genreChangedAt = -10000, courseEnteredAt, uraChangedAt = -1;

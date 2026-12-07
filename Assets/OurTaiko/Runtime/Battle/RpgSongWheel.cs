@@ -37,6 +37,9 @@ namespace OurTaiko.Battle
         readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[100];
         readonly Image[] taps = new Image[13];
         readonly WheelSwipe swipe;
+        // The Oni／Ura switch on the yellow box's lower-right corner: the Oni tower's drum fills the space under it.
+        readonly UraSwitchButton uraSwitch;
+        float uraSwitchOpacity; // 0 while hidden
         readonly RpgSkillPicker skills;
         readonly RpgSupportPicker support;
         readonly string side, lang;
@@ -77,6 +80,13 @@ namespace OurTaiko.Battle
             input.TopLeft(0, -35);
             for (int i = 0; i < taps.Length; i++) taps[i] = HitArea("Select", input, 0, 0, 0, 0);
             for (int i = 0; i < labels.Length; i++) labels[i] = SkinUi.Text("Wheel Label", wheel.Root, 20);
+            // Its own layer above the wheel's artwork and input, below the support and skill pickers.
+            var buttons = SkinUi.Rect("RPG Ura Switch", viewport, 1280, 720);
+            buttons.pivot = new Vector2(0, 1);
+            buttons.TopLeft(0, 0);
+            buttons.localScale = Vector3.one * 1.5f;
+            uraSwitch = new UraSwitchButton(buttons, 140, 42, manager.SwitchUra);
+            uraSwitch.Root.Center(965, 557);
             support = new RpgSupportPicker(viewport, manager, seat, series);
             skills = new RpgSkillPicker(viewport, seat);
         }
@@ -141,6 +151,7 @@ namespace OurTaiko.Battle
             contentFade = Mathf.Clamp01((age - moveDuration - .133f) / .200f);
             wheel.Opacity = labelOpacity = 1;
             labelCount = tapCount = 0;
+            uraSwitchOpacity = 0;
             wheel.Begin();
             Item focused = manager.FocusedItem;
             if (focused != null)
@@ -164,6 +175,7 @@ namespace OurTaiko.Battle
             wheel.End();
             for (int i = labelCount; i < labels.Length; i++) labels[i].enabled = false;
             for (int i = tapCount; i < taps.Length; i++) taps[i].raycastTarget = false;
+            uraSwitch.Show(uraSwitchOpacity > 0, manager.Cursor?.IsUra == true, uraSwitchOpacity);
             swipe.GetComponent<Image>().raycastTarget = browsing && !modal;
             // Input sits above artwork and underneath the option/search modals.
             swipe.transform.SetAsLastSibling();
@@ -355,6 +367,7 @@ namespace OurTaiko.Battle
             wheel.Put(art, "option_" + lang);
             wheel.Put(battleArt, "skill_box");
             bool active = manager.Phase == State.CourseSelect && !modal;
+            if (active && manager.HasUraSwitch) uraSwitchOpacity = labelOpacity;
             if (active)
             {
                 Tap(243, 110, 70, 320, () => manager.SelectCourse(Difficulty.Back));
@@ -381,8 +394,7 @@ namespace OurTaiko.Battle
                     wheel.Put(art, target == Difficulty.Ura ? "branch_indicator_ura" : "branch_indicator_diff", dx: dx);
                 DifficultyLabel(target, 501.5f + dx, 158, 53, 152);
                 if (active && course != null)
-                    Tap(450 + dx, 132, 104, 400, () => manager.SelectCourse(target),
-                        i == 3 ? () => manager.LongPressOni() : null);
+                    Tap(450 + dx, 132, 104, 400, () => manager.SelectCourse(target));
             }
             Difficulty selected = manager.Cursor.Selected;
             if (selected >= Difficulty.Easy)
@@ -487,16 +499,13 @@ namespace OurTaiko.Battle
             label.enabled = true;
         }
 
-        void Tap(float x, float y, float w, float h, System.Action press, System.Action longPress = null)
+        void Tap(float x, float y, float w, float h, System.Action press)
         {
             var tap = taps[tapCount++];
             tap.rectTransform.sizeDelta = new Vector2(w, h);
             tap.rectTransform.TopLeft(x, y);
             tap.raycastTarget = true;
-            var pointer = tap.GetComponent<PointerRelay>();
-            pointer.Clicked = press;
-            pointer.LongPressed = longPress;
-            pointer.CanLongPress = longPress == null ? null : manager.CanLongPressOni;
+            tap.GetComponent<PointerRelay>().Clicked = press;
         }
     }
 }

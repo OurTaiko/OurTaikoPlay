@@ -185,6 +185,11 @@ namespace OurTaiko
                     Level = saved.level, Bar = saved.bar, Branch = saved.branch, Dots = saved.dots, Name = saved.name };
                 AddClick(saved.board, (Difficulty)i);
             }
+            uraButton = new UraSwitchButton(coursePanel, UraSwitchSize.x, UraSwitchSize.y, Manager.SwitchUra);
+            // Centred under the Oni card, across the panel's bottom edge.
+            var oni = cards[3].Board.rectTransform;
+            var bottom = coursePanel.InverseTransformPoint(oni.TransformPoint(new Vector3(oni.rect.center.x, oni.rect.yMin)));
+            uraButton.Root.localPosition = bottom + Vector3.down * UraSwitchDrop;
             optionPanel = new OptionPanel(view.options, optionArt);
             optionPanel.RowTapped += Manager.TapOptionRow;
             optionPanel.OutsideTapped += Manager.CloseOptions;
@@ -205,13 +210,7 @@ namespace OurTaiko
         void AddClick(Image image, Difficulty difficulty)
         {
             image.raycastTarget = true;
-            var pointer = image.GetComponent<PointerRelay>();
-            if (difficulty == Difficulty.Oni)
-            {
-                pointer.CanLongPress = Manager.CanLongPressOni;
-                pointer.LongPressed = Manager.LongPressOni;
-            }
-            pointer.Clicked = () => Manager.SelectCourse(difficulty);
+            image.GetComponent<PointerRelay>().Clicked = () => Manager.SelectCourse(difficulty);
         }
     }
 }

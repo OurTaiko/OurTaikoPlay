@@ -574,6 +574,14 @@ MonoBehaviour:
     m_Localized: One of these {0} songs
     m_Metadata:
       m_Items: []
+  - m_Id: 9472160329359360
+    m_Localized: Switch to Ura
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9472160333553664
+    m_Localized: Switch to Extreme
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
