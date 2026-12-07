@@ -45,6 +45,31 @@ namespace OurTaiko
         public double OutputLatency { get; set; }
         // The clock setting (AudioOptions.clock) for this output; read live.
         public ClockTiming Timing => new ClockTiming(SettingManager.EnsureInstance().Settings.audio.HeardClock(Backend), Backend, OutputLatency);
+        // How long what the game's mixer hands the device now takes to be heard, asked of the device as
+        // it stands (MajdataPlay's GetOutputLatencySeconds): the data WASAPI has queued, ASIO's latency.
+        // 0 where the output has no mixer of the game's, and where the device cannot say.
+        public double MixerDelay
+        {
+            get
+            {
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+                if (asioInitialized)
+                {
+                    double rate = BassAsio.Rate;
+                    int samples = BassAsio.GetLatency(false);
+                    return samples > 0 && rate > 0 ? samples / rate : 0;
+                }
+                if (wasapiInitialized)
+                {
+                    int queued = BassWasapi.GetData(IntPtr.Zero, (int)DataFlags.Available);
+                    if (queued <= 0 || !BassWasapi.GetInfo(out var info)) return 0;
+                    double bytesPerSecond = (double)info.Frequency * info.Channels * sizeof(float);
+                    return bytesPerSecond > 0 ? queued / bytesPerSecond : 0;
+                }
+#endif
+                return 0;
+            }
+        }
         public float[,] MixingMatrix { get; private set; }
         AudioOptions appliedOptions;
         public bool HasPendingDeviceChanges => appliedOptions != null && !appliedOptions.SameDeviceSettings(SettingManager.EnsureInstance().Settings.audio);

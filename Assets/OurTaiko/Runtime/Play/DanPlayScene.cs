@@ -250,9 +250,7 @@ namespace OurTaiko
 
         void TickSong()
         {
-            var engine = AudioEngine.EnsureInstance();
-            double? playback = engine.Backend == AudioBackend.BassSimple && music.IsAudioPlaying()
-                ? music.AudioPosition() + engine.Timing.PositionLead * songClock.Rate : null;
+            double? playback = music.AudioClockPosition(songClock.Rate);
             // The position is read a moment after the frame's time was taken; the clock is told where the
             // track was at that time.
             if (playback.HasValue) playback -= (GameTimeline.AudioNow - GameTimeline.AudioFrameTime) * songClock.Rate;

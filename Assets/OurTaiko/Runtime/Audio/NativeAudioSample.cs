@@ -128,7 +128,8 @@ namespace OurTaiko
                     if (mixed)
                     {
                         int rate = (int)Bass.ChannelGetAttribute(engine.Mixer, ChannelAttribute.Frequency);
-                        resampler = BassMix.CreateMixerStream(rate, 2, BassFlags.Decode | BassFlags.Float);
+                        // MixerPositionEx: the mixer remembers where its source was, for MixedPosition.
+                        resampler = BassMix.CreateMixerStream(rate, 2, BassFlags.Decode | BassFlags.Float | BassFlags.MixerPositionEx);
                         if (resampler == 0) throw new InvalidOperationException("BASS resampler: " + Bass.LastError);
                         System.Threading.Interlocked.Increment(ref liveStreams);
                         Bass.ChannelSetAttribute(resampler, ChannelAttribute.Buffer, 0);
@@ -228,6 +229,33 @@ namespace OurTaiko
             if (loopEnd < Bass.ChannelGetLength(stream)) loopSyncs[0] = Sync(SyncFlags.Position, loopEnd);
             loopSyncs[1] = Sync(SyncFlags.End, 0);
         }
+        // On a mixed output (BassWASAPI, BassASIO): the track position `delay` seconds behind what the
+        // mixer is handed now, which is the position heard when `delay` is the output's delay, and the
+        // position sent to the device when it is 0. After MajdataPlay's BassAudioSample
+        // .TryGetHeardPosition: the mixer's own count of its source, which allows for its buffering,
+        // looked up `delay` back; where BASS cannot give that, the channel's position less the delay.
+        // Null while the track is not being mixed (stopped, ended) or on another output. The pause flag
+        // is not asked: MajdataPlay found it could stay set while the track was audible.
+        public double? MixedPosition(double delay)
+        {
+            if (disposed || !mixed || Bass.ChannelIsActive(stream) != PlaybackState.Playing) return null;
+            long position = BassMix.ChannelGetPosition(stream);
+            if (position < 0)
+            {
+                position = Bass.ChannelGetPosition(stream);
+                if (position < 0) return null;
+                if (delay > 0) position -= Bass.ChannelSeconds2Bytes(stream, delay);
+            }
+            else if (delay > 0)
+            {
+                var info = Bass.ChannelGetInfo(resampler);
+                int back = (int)Math.Min(int.MaxValue, delay * info.Frequency * info.Channels * sizeof(float));
+                long delayed = BassMix.ChannelGetPosition(stream, PositionFlags.Bytes, back);
+                position = delayed >= 0 ? delayed : position - Bass.ChannelSeconds2Bytes(stream, delay);
+            }
+            return Bass.ChannelBytes2Seconds(stream, Math.Max(0, position));
+        }
+
         // What is played: the song's own mixer where it has one.
         int Played => Leads ? output : stream;
         public float OutputVolume => disposed ? 0 : (float)Bass.ChannelGetAttribute(Played, ChannelAttribute.Volume);
