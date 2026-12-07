@@ -81,6 +81,39 @@ namespace OurTaiko.Tests
             Assert.That(song.Position, Is.EqualTo(song.Length).Within(0.01));
         }
 
+        // What a song clock follows: nothing while nothing plays; on BassSimple the heard position, and a
+        // latency on from it when the player's clock is the one sent to the device.
+        [UnityTest]
+        public IEnumerator TheClockPositionIsTheHeardOneOrALatencyOnAndNothingWhileStopped()
+        {
+            var engine = AudioEngine.Instance;
+            Assume.That(engine.Available && engine.Backend == AudioBackend.BassSimple, Is.True, engine.Diagnostics);
+            var settings = SettingManager.EnsureInstance();
+            double latency = engine.OutputLatency;
+            try
+            {
+                engine.OutputLatency = 0.05;
+                settings.UseUnsaved(new GameSettings());
+                Assert.That(source.AudioClockPosition(1), Is.Null, "Not playing.");
+                source.SeekAudio(1);
+                source.PlayAudio();
+                yield return new WaitForSecondsRealtime(0.2f);
+                double heard = source.AudioClockPosition(1).Value;
+                Assert.That(heard, Is.EqualTo(source.AudioPosition()).Within(0.02));
+                var sent = new GameSettings(); sent.audio.clock = AudioClock.Sent;
+                settings.UseUnsaved(sent);
+                Assert.That(source.AudioClockPosition(1).Value - source.AudioPosition(), Is.EqualTo(0.05).Within(0.02));
+                Assert.That(source.AudioClockPosition(0.5).Value - source.AudioPosition(), Is.EqualTo(0.025).Within(0.02), "At half speed the latency is half as much of the track.");
+                source.StopAudio();
+                Assert.That(source.AudioClockPosition(1), Is.Null);
+            }
+            finally
+            {
+                engine.OutputLatency = latency;
+                settings.UseUnsaved(new GameSettings());
+            }
+        }
+
         [UnityTest]
         public IEnumerator NativeOutputSchedulesSeeksStopsAndReplaysWithoutUnityMixer()
         {

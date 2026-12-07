@@ -53,6 +53,18 @@ namespace OurTaiko
         }
         public bool IsPlaying => ActiveVoices > 0;
         public double Position => pending ? seek : main?.Position ?? seek;
+        // The main sound's position for a clock to follow while it plays: the one heard, or the one sent
+        // to the device, as the player's clock setting says (AudioOptions.clock); null while nothing
+        // plays. BassSimple gives the heard position, and the sent one is a latency on (`rate`: track
+        // seconds a real second, for that); a mixed output is asked for either (NativeAudioSample
+        // .MixedPosition).
+        public double? ClockPosition(double rate)
+        {
+            if (pending || main == null) return null;
+            if (engine.Backend != AudioBackend.BassSimple)
+                return main.MixedPosition(settings.Settings.audio.HeardClock(engine.Backend) ? engine.MixerDelay : 0);
+            return main.Playing ? main.Position + engine.Timing.PositionLead * rate : (double?)null;
+        }
         internal static AudioBus Get(AudioSource source)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
@@ -192,6 +204,7 @@ namespace OurTaiko
         public static void PauseAudio(this AudioSource source) { if (source != null) AudioBus.Get(source).Pause(); }
         public static bool IsAudioPlaying(this AudioSource source) => source != null && AudioBus.Get(source).IsPlaying;
         public static double AudioPosition(this AudioSource source) => AudioBus.Get(source).Position;
+        public static double? AudioClockPosition(this AudioSource source, double rate) => AudioBus.Get(source).ClockPosition(rate);
         public static void SeekAudio(this AudioSource source, double seconds) => AudioBus.Get(source).Seek(seconds);
         public static void PrepareAudio(this AudioSource source) => AudioBus.Get(source).PrepareMain();
         public static void PrepareAudioTracks(this AudioSource source, params AudioClip[] clips) => AudioBus.Get(source).PrepareTracks(clips);

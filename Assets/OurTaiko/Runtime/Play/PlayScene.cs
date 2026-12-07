@@ -337,10 +337,8 @@ namespace OurTaiko
         // The frame's song time, and what a press of this frame is placed against (PressTimeMap).
         internal void TickSong()
         {
-            var engine = AudioEngine.EnsureInstance();
             StallWatch.Doing("play: reading the music's position");
-            double? playback = engine.Backend == AudioBackend.BassSimple && music.IsAudioPlaying()
-                ? music.AudioPosition() + engine.Timing.PositionLead * songClock.Rate : null;
+            double? playback = music.AudioClockPosition(songClock.Rate);
             StallWatch.Doing("play");
             // The position is read a moment after the frame's time was taken; the clock is told where the
             // track was at that time.
