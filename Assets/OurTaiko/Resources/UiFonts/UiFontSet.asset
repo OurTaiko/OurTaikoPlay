@@ -22,3 +22,7 @@ MonoBehaviour:
   - font: {fileID: 11400000, guid: 4f0a871fe18144e6fbd7fffb730fc129, type: 2}
     outline: {fileID: 2100000, guid: 14dc8b1aaf399441098d7d85003112cd, type: 2}
     scripts: 04000000i
+  - font: {fileID: 11400000, guid: 925ab9c45f49343d2a66db66f76a0a2a, type: 2}
+    outline: {fileID: 2100000, guid: ec6761099b58a4db4bc350f957abd464, type: 2}
+    scripts: 0200000003000000i
+  colorGlyphShader: {fileID: 4800000, guid: cf81c85f95fe47e1a27f6ae460cf182c, type: 3}

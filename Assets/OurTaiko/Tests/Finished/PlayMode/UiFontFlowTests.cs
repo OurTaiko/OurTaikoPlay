@@ -47,6 +47,52 @@ namespace OurTaiko.Tests
             }
         }
 
+        // Emoji come from the system's color emoji font one by one; the rest of the text stays in its
+        // own face, outlined, and the emoji keep their colors (Runtime/Text/SymbolFont.cs).
+        [UnityTest]
+        public IEnumerator EmojiAreDrawnInColorFromTheSystemFontInsideTheTextsOwnFace()
+        {
+            if (SymbolFont.Font == null) Assert.Ignore("This system has no color emoji font.");
+            Assert.That(TMP_Settings.emojiFallbackTextAssets, Does.Contain(SymbolFont.Font));
+            Assert.That(TMP_Settings.fallbackFontAssets, Does.Contain(SymbolFont.Font));
+            var simplified = UiFonts.Set.FaceFor(TextScript.SimplifiedChinese);
+            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler));
+            try
+            {
+                var text = SkinUi.Text("Text", canvas.transform, 96);
+                text.rectTransform.anchorMin = text.rectTransform.anchorMax = text.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                text.rectTransform.anchoredPosition = Vector2.zero;
+                text.rectTransform.sizeDelta = new Vector2(1600, 200);
+                text.alignment = TextAlignmentOptions.Center;
+                const string content = "我们的歌😀⭐";
+                text.color = Color.black;
+                text.text = content;
+                yield return null;
+                Assert.That(text.font, Is.SameAs(simplified.font));
+                Assert.That(UiFonts.IsOutlined(text), Is.True);
+                var info = text.textInfo;
+                Assert.That(info.characterCount, Is.EqualTo(6));
+                for (int i = 0; i < 4; i++)
+                {
+                    Assert.That(info.characterInfo[i].fontAsset, Is.SameAs(simplified.font), "character " + i);
+                    Assert.That(info.characterInfo[i].vertex_BL.color, Is.EqualTo((Color32)Color.black), "character " + i);
+                }
+                for (int i = 4; i < 6; i++)
+                {
+                    Assert.That(info.characterInfo[i].fontAsset, Is.SameAs(SymbolFont.Font), "emoji " + i);
+                    Assert.That(info.characterInfo[i].vertex_BL.color, Is.EqualTo(new Color32(255, 255, 255, 255)), "an emoji keeps its colors");
+                }
+                Assert.That(SymbolFont.Font.atlasTexture.format, Is.EqualTo(TextureFormat.RGBA32), "a color atlas");
+                text.color = Color.white;
+                yield return null;
+                TestCapture.Capture("EmojiFont.png", canvas: canvas.GetComponent<Canvas>());
+            }
+            finally
+            {
+                Object.Destroy(canvas);
+            }
+        }
+
         // In English, text of no particular script is drawn in the Latin face (Dom Casual), and text
         // with kana or ideographs stays in its own script's face.
         [UnityTest]

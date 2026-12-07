@@ -19,6 +19,8 @@ namespace OurTaiko.Editor
         public const string Folder = "Assets/OurTaiko/Resources/UiFonts";
         public const string SetPath = Folder + "/UiFontSet.asset";
         const int SamplingPointSize = 64, AtlasPadding = 32, AtlasSize = 1024;
+        // TMP's color glyph shader, for the system emoji font SymbolFont makes at run time.
+        const string ColorGlyphShaderPath = "Assets/TextMesh Pro/Shaders/TMP_Sprite.shader";
 
         sealed class Spec
         {
@@ -36,12 +38,15 @@ namespace OurTaiko.Editor
             public string OutlinePath => Folder + "/" + Name + " SDF Outline.mat";
         }
 
-        // In UiFontSet order: the first face is also the one for scripts no face lists.
+        // In UiFontSet order: the first face is also the one for scripts no face lists, and a script's
+        // first face is its own; a later face for the same script is its backup (Resource Han Rounded
+        // has every GBK and Big5 ideograph that 方正胖娃 lacks).
         static readonly Spec[] Specs =
         {
             new Spec("Edo", "Assets/OurTaiko/Art/大江户勘亭流.otf", TextScript.Japanese),
             new Spec("PangWa", "Assets/OurTaiko/Art/方正胖娃GBK.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
             new Spec("DomCasual", "Assets/OurTaiko/Art/DomCasualLTPro-Bold.ttf", TextScript.Latin),
+            new Spec("HanRounded", "Assets/OurTaiko/Art/ResourceHanRoundedCN-Heavy.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
         };
 
         [MenuItem("OurTaiko/Build UI Fonts")]
@@ -73,6 +78,8 @@ namespace OurTaiko.Editor
                 for (int j = 0; j < Specs[i].Scripts.Length; j++)
                     scripts.GetArrayElementAtIndex(j).enumValueIndex = (int)Specs[i].Scripts[j];
             }
+            serialized.FindProperty("colorGlyphShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(ColorGlyphShaderPath)
+                ?? throw new InvalidOperationException("Missing " + ColorGlyphShaderPath);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
             UiFontAtlas.Regenerate();

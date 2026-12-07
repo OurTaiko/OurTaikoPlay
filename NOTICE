@@ -44,6 +44,11 @@ The pause_circle icon is from Google's Material Symbols Outlined, licensed
 under Apache License 2.0. The original SVG, license, source URL and local
 rasterization details are in Documentation/ThirdParty/MaterialSymbols.
 
+The backup Chinese UI font is Resource Han Rounded CN Heavy 0.990 by Cyano Hao, a
+derivative of Adobe's Source Han Sans (Reserved Font Name 'Source'), included
+unmodified under the SIL Open Font License 1.1. The license, copyright notices
+and source are in Documentation/ThirdParty/ResourceHanRounded.
+
 Online rooms (マルチ演奏) connect with gRPC: Google.Protobuf 3.36.2 (BSD-3-Clause),
 Grpc.Core.Api, Grpc.Net.Client and Grpc.Net.Common 2.85.0 (Apache License 2.0) and
 System.IO.Pipelines 10.0.14 (MIT) are included as unmodified NuGet binaries; versions and

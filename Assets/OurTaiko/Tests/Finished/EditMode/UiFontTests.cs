@@ -100,6 +100,57 @@ namespace OurTaiko.Tests
             foreach (char c in text) Assert.That(face.Has(c), Is.True, c.ToString());
         }
 
+        // Issue #200: 方正胖娃 lacks 囧 and many traditional characters. Chinese text it cannot draw whole
+        // moves to the Chinese backup face, not to the Japanese face that comes first in the set.
+        [TestCase("比如囧", TextScript.SimplifiedChinese)]
+        [TestCase("我们的歌♪", TextScript.SimplifiedChinese)]
+        [TestCase("說明", TextScript.TraditionalChinese)]
+        [TestCase("中国囧", TextScript.SimplifiedChinese)]
+        public void ChineseTextTheChineseFaceCannotDrawGoesToTheChineseBackup(string text, TextScript script)
+        {
+            var own = Face(script);
+            var face = Set.Pick(text, script);
+            Assert.That(face, Is.Not.SameAs(own), text);
+            Assert.That(face.IsFor(script), Is.True, text);
+            Assert.That(face.font.sourceFontFile.name, Is.EqualTo("ResourceHanRoundedCN-Heavy"), text);
+            foreach (char c in text) Assert.That(face.Has(c), Is.True, text + " " + c);
+        }
+
+        [Test]
+        public void TheChineseBackupDrawsOnlyWhatTheChineseFaceCannot()
+        {
+            Assert.That(Set.Pick("我们的歌", TextScript.SimplifiedChinese), Is.SameAs(Face(TextScript.SimplifiedChinese)));
+            Assert.That(Set.Pick("さくら♪", TextScript.SimplifiedChinese), Is.SameAs(Face(TextScript.Japanese)));
+            Assert.That(Set.Pick("中国", TextScript.Latin), Is.SameAs(Face(TextScript.Japanese)));
+        }
+
+        // Emoji are the system symbol font's to draw, so they never move a text to another face; ♪ is
+        // not an emoji, so text with it still moves whole to a face that has it.
+        [TestCase("我们的歌😀")]
+        [TestCase("我们的歌⭐")]
+        [TestCase("我们的歌❤️")]
+        [TestCase("我们的歌👍🏽")]
+        public void EmojiDoNotMoveATextToAnotherFace(string text)
+        {
+            if (SymbolFont.Font == null) Assert.Ignore("This system has no color emoji font.");
+            Assert.That(Set.Pick(text, TextScript.SimplifiedChinese), Is.SameAs(Face(TextScript.SimplifiedChinese)), text);
+            Assert.That(Set.Pick(text + "♪", TextScript.SimplifiedChinese), Is.Not.SameAs(Face(TextScript.SimplifiedChinese)), text);
+        }
+
+        [Test]
+        public void TheSymbolFontIsTheSystemsColorEmojiFont()
+        {
+            Assert.That(Set.ColorGlyphShader, Is.Not.Null);
+            Assert.That(Set.ColorGlyphShader.name, Is.EqualTo("TextMeshPro/Sprite"));
+            if (SymbolFont.Font == null) Assert.Ignore("This system has no color emoji font.");
+            Assert.That(SymbolFont.Has(0x1F600), Is.True, "😀");
+            Assert.That(SymbolFont.Has('们'), Is.False);
+            Assert.That(SymbolFont.Draws(0x1F600, 0), Is.True);
+            Assert.That(SymbolFont.Draws(0x2764, 0xFE0F), Is.True, "❤ with the emoji selector");
+            Assert.That(SymbolFont.Draws(0x2764, 0), Is.False, "❤ alone is text");
+            Assert.That(SymbolFont.Draws('A', 0), Is.False);
+        }
+
         [Test]
         public void ATextFollowsItsContentAndIsDrawnInOneFace()
         {
