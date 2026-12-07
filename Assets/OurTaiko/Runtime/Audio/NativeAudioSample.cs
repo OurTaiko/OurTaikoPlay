@@ -37,6 +37,15 @@ namespace OurTaiko
         public string Format { get; private set; }
         GCHandle data;
         int stream, decode, resampler;
+        // A song played by BassSimple (speedChange, not mixed) goes through a mixer of its own, in the
+        // song's own format, so the track can enter it a set time after it starts: silence before the
+        // music in one stream, exact to the sample (Play's lead-in). `lead` and `from` are that
+        // silence and the track position it leads to, in seconds, while it plays.
+        int output;
+        double lead, from, leadSpeed = 1;
+        bool Leads => output != 0;
+        // Whether Play can put silence before the track.
+        public bool CanLeadIn => !disposed && Leads;
         // The repeating part in bytes of `stream` (LoopEnd 0: the whole file) and the sync that turns it.
         long loopStart, loopEnd;
         readonly int[] loopSyncs = new int[2];
@@ -47,9 +56,21 @@ namespace OurTaiko
         readonly bool mixed;
         bool disposed => IsDisposed;
         readonly bool speedChange;
-        public bool Playing => !disposed && Bass.ChannelIsActive(stream) == PlaybackState.Playing
+        public bool Playing => !disposed && Bass.ChannelIsActive(Leads ? output : stream) == PlaybackState.Playing
             && (!mixed || !BassMix.ChannelHasFlag(stream, BassFlags.MixerChanPause));
-        public double Position => disposed ? 0 : Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetPosition(stream));
+        // The track position heard; before the track, in its lead-in, less than where it starts.
+        public double Position
+        {
+            get
+            {
+                if (disposed) return 0;
+                if (!Leads) return Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetPosition(stream));
+                double heard = Bass.ChannelBytes2Seconds(output, Bass.ChannelGetPosition(output));
+                if (heard < lead) return from - (lead - heard) * leadSpeed;
+                long position = BassMix.ChannelGetPosition(stream);
+                return position < 0 ? from : Bass.ChannelBytes2Seconds(stream, position);
+            }
+        }
         static int Open(IntPtr address, long size, BassFlags flags)
         {
             int handle = Bass.CreateStream(address, 0, size, flags);
@@ -85,13 +106,22 @@ namespace OurTaiko
                     if (normalize) Level = Measure(data.AddrOfPinnedObject(), encoded.LongLength);
                     if (speedChange)
                     {
-                        stream = BassFx.TempoCreate(decode, mixed ? BassFlags.Decode : BassFlags.Default);
+                        stream = BassFx.TempoCreate(decode, BassFlags.Decode);
                         if (stream == 0) throw new InvalidOperationException("BASS FX: " + Bass.LastError);
                         System.Threading.Interlocked.Increment(ref liveStreams);
+                        if (!mixed)
+                        {
+                            var info = Bass.ChannelGetInfo(stream);
+                            // It ends with the track, as the track played by itself did.
+                            output = BassMix.CreateMixerStream(info.Frequency, info.Channels, BassFlags.MixerEnd);
+                            if (output == 0) throw new InvalidOperationException("BASS song mixer: " + Bass.LastError);
+                            System.Threading.Interlocked.Increment(ref liveStreams);
+                            Check(Bass.ChannelSetAttribute(output, ChannelAttribute.Buffer, 0), "Disable stream buffering");
+                        }
                     }
                     else stream = mixed ? decode : Open(data.AddrOfPinnedObject(), encoded.LongLength, BassFlags.Prescan | BassFlags.AsyncFile);
                     // Decode-only channels have no playback buffer; BASS may return BASS_ERROR_ILLTYPE.
-                    if (mixed) Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0);
+                    if (mixed || Leads) Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0);
                     else Check(Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0), "Disable stream buffering");
                     Length = Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetLength(stream));
                     ReadLoop();
@@ -106,7 +136,7 @@ namespace OurTaiko
                         Check(BassMix.MixerAddChannel(engine.Mixer, resampler, BassFlags.MixerChanMatrix), "Attach resampler");
                         Check(BassMix.ChannelSetMatrix(resampler, engine.MixingMatrix), "Set output matrix");
                     }
-                    else Bass.ChannelStop(stream);
+                    else if (!Leads) Bass.ChannelStop(stream);
                 }
                 catch { Dispose(); throw; }
                 samples.Add(this);
@@ -198,18 +228,35 @@ namespace OurTaiko
             if (loopEnd < Bass.ChannelGetLength(stream)) loopSyncs[0] = Sync(SyncFlags.Position, loopEnd);
             loopSyncs[1] = Sync(SyncFlags.End, 0);
         }
-        public float OutputVolume => disposed ? 0 : (float)Bass.ChannelGetAttribute(stream, ChannelAttribute.Volume);
+        // What is played: the song's own mixer where it has one.
+        int Played => Leads ? output : stream;
+        public float OutputVolume => disposed ? 0 : (float)Bass.ChannelGetAttribute(Played, ChannelAttribute.Volume);
         public void SetVolume(float volume)
         {
-            if (!disposed) Check(Bass.ChannelSetAttribute(stream, ChannelAttribute.Volume, Math.Max(0, volume) * Gain), "Set volume");
+            if (!disposed) Check(Bass.ChannelSetAttribute(Played, ChannelAttribute.Volume, Math.Max(0, volume) * Gain), "Set volume");
         }
-        public void Play(float volume, bool loop, double position = 0, float speed = 1)
+        // `leadIn` (CanLeadIn only): seconds of silence played first, so `position` is heard that long
+        // after the play starts, to the sample. Position counts up to it through the silence.
+        public void Play(float volume, bool loop, double position = 0, float speed = 1, double leadIn = 0)
         {
             if (disposed) throw new ObjectDisposedException(nameof(NativeAudioSample));
+            if (leadIn > 0 && !Leads) throw new InvalidOperationException("This sound cannot be led in");
             SetVolume(volume);
             SetLoop(loop);
             if (speedChange) Bass.ChannelSetAttribute(stream, ChannelAttribute.Tempo, (speed - 1) * 100);
-            if (mixed)
+            if (Leads)
+            {
+                Bass.ChannelStop(output);
+                BassMix.MixerRemoveChannel(stream);
+                Check(Bass.ChannelSetPosition(stream, Bass.ChannelSeconds2Bytes(stream, position)), "Seek sample");
+                // The mixer counts from nothing again, and the track joins it `leadIn` on. No ramp: a
+                // track played by itself starts at once.
+                Bass.ChannelSetPosition(output, 0);
+                lead = Math.Max(0, leadIn); from = position; leadSpeed = speed;
+                Check(BassMix.MixerAddChannel(output, stream, BassFlags.MixerChanNoRampin, Bass.ChannelSeconds2Bytes(output, lead), 0), "Attach song");
+                Check(Bass.ChannelPlay(output, true), "Play sample");
+            }
+            else if (mixed)
             {
                 Check(BassMix.ChannelSetPosition(stream, Bass.ChannelSeconds2Bytes(stream, position)), "Seek sample");
                 BassMix.ChannelRemoveFlag(stream, BassFlags.MixerChanPause);
@@ -223,7 +270,14 @@ namespace OurTaiko
         public void Stop()
         {
             if (disposed || stream == 0) return;
-            if (mixed) BassMix.ChannelAddFlag(stream, BassFlags.MixerChanPause);
+            if (Leads)
+            {
+                Bass.ChannelStop(output);
+                BassMix.MixerRemoveChannel(stream);
+                Bass.ChannelSetPosition(output, 0);
+                lead = from = 0;
+            }
+            else if (mixed) BassMix.ChannelAddFlag(stream, BassFlags.MixerChanPause);
             else Bass.ChannelStop(stream);
             Bass.ChannelSetPosition(stream, 0);
         }
@@ -240,9 +294,9 @@ namespace OurTaiko
                 Stop(); IsDisposed = true;
                 samples.Remove(this);
                 if (resampler != 0) BassMix.MixerRemoveChannel(resampler);
-                Free(resampler); Free(stream);
+                Free(output); Free(resampler); Free(stream);
                 if (decode != stream) Free(decode);
-                stream = decode = resampler = 0;
+                stream = decode = resampler = output = 0;
                 if (data.IsAllocated) data.Free();
             }
         }

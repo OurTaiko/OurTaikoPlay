@@ -200,8 +200,9 @@ namespace OurTaiko
             }
             // The full countdown starts only after the global cover has opened. Both seats play the same
             // file, so one OFFSET leads the song in.
-            songClock.Start(GameTimeline.AudioNow, Math.Max(2, Session.Chart.Offset + 2 - audioOffset - Math.Min(0, judgeOffset)));
-            if (!mode.Begin()) StartDueMusic();
+            double countdown = Math.Max(2, Session.Chart.Offset + 2 - audioOffset - Math.Min(0, judgeOffset));
+            songClock.Start(GameTimeline.AudioNow, countdown);
+            if (!mode.Begin()) LeadInMusic(countdown);
         }
 
         // The one place a play mode is registered, each with its data from the request. A direct Editor
@@ -285,6 +286,17 @@ namespace OurTaiko
             var chart = song.Song.ParseBlock(song.Course, song.Side);
             ChartModifiers.Apply(chart, PlayOptions.ForSeat(InputManager.Lead.Index()), new System.Random());
             return chart;
+        }
+
+        // The music starts now behind `countdown` of silence where the output can do that (after
+        // MajdataPlay's pre-roll): the clock is on the audio before the first sound. Where it cannot,
+        // the track starts when the clock reaches it.
+        void LeadInMusic(double countdown)
+        {
+            music.StopAudio();
+            music.SeekAudio(0);
+            if (music.AudioLength() > 0 && music.PlayAudioAfter(countdown)) songClock.TrackLeadsIn(GameTimeline.AudioNow, countdown);
+            else StartDueMusic();
         }
 
         // MajdataPlay plays the track once the clock reaches it and restarts the clock from there.

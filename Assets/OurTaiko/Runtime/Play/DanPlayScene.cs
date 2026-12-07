@@ -198,7 +198,11 @@ namespace OurTaiko
             ShowBetweenText(hidden ? "？？？" : displayInfo.Title, hidden ? "" : displayInfo.Subtitle);
             hitAudio.PlayAudioOneShot(fusumaClose);
             songClock.Start(GameTimeline.AudioNow, lead);
-            StartDueMusic();
+            // Behind the lead as silence where the output can (PlayScene.LeadInMusic).
+            music.StopAudio();
+            music.SeekAudio(0);
+            if (music.AudioLength() > 0 && music.PlayAudioAfter(lead)) songClock.TrackLeadsIn(GameTimeline.AudioNow, lead);
+            else StartDueMusic();
         }
 
         void StartDueMusic()

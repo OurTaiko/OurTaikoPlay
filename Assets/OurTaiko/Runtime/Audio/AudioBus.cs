@@ -113,6 +113,18 @@ namespace OurTaiko
             scheduledAt = at ?? GameTimeline.AudioNow; pending = true;
             Update();
         }
+        // Starts the main sound now with `seconds` of silence before it, in one stream: the position
+        // set by Seek is heard exactly that long from now, and Position counts up to it meanwhile, so
+        // a clock can be set on the audio before the music is heard. False (and nothing played) where
+        // the sound cannot do that: only a song played by BassSimple can.
+        public bool PlayAfter(double seconds)
+        {
+            PrepareMain();
+            if (main == null || !main.CanLeadIn || seconds <= 0) return false;
+            pending = false;
+            main.Play(MainVolume, source.loop, seek, source.pitch, seconds);
+            return true;
+        }
         void Update()
         {
             // Like MajdataPlay's game clock, trigger native playback when the countdown expires.
@@ -143,7 +155,7 @@ namespace OurTaiko
         // Stops the main sound where it is, so the next Play resumes from there.
         public void Pause()
         {
-            double at = Position; Stop(); seek = at;
+            double at = Math.Max(0, Position); Stop(); seek = at;
         }
         public void Release()
         {
@@ -166,6 +178,7 @@ namespace OurTaiko
         public static void SetAudioSong(this AudioSource source, SongDefinition song, bool gameplay = true) => AudioBus.Get(source).SetSong(song, gameplay);
         public static double AudioLength(this AudioSource source) => AudioBus.Get(source).Length;
         public static void PlayAudio(this AudioSource source) => AudioBus.Get(source).Play();
+        public static bool PlayAudioAfter(this AudioSource source, double seconds) => AudioBus.Get(source).PlayAfter(seconds);
         public static void SetAudioFade(this AudioSource source, float fade) => AudioBus.Get(source).SetFade(fade);
         public static float AudioFade(this AudioSource source) => AudioBus.Get(source).Fade;
         public static void PlayAudioScheduled(this AudioSource source, double clockTime) => AudioBus.Get(source).Play(clockTime);
