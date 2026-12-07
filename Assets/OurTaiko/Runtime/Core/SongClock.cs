@@ -14,6 +14,9 @@ namespace OurTaiko
         // The least time the difference found at the track's start takes to go.
         public const double SyncSeconds = 2;
         readonly AudioLockedClock locked = new AudioLockedClock();
+        // The least time the difference found when the track is first heard takes to go: SyncSeconds,
+        // less when the track leads in with silence that ends sooner.
+        double settle = SyncSeconds;
         double origin, runningSince, trackPosition, trackStart = double.NaN;
         bool paused, trackWaiting;
         public bool Started { get; private set; }
@@ -49,7 +52,7 @@ namespace OurTaiko
             // The track is heard once its position has moved from where it was started. This frame keeps
             // the real clock's time, so the lock shows from the next one and nothing steps.
             if (playbackPosition.HasValue && playbackPosition.Value > trackStart)
-                locked.Set(now, Time / Rate, playbackPosition.Value / Rate, SyncSeconds);
+                locked.Set(now, Time / Rate, playbackPosition.Value / Rate, settle);
         }
 
         public void Pause() { paused = true; trackWaiting = false; locked.Clear(); }
@@ -91,6 +94,19 @@ namespace OurTaiko
             locked.Clear();
         }
 
+        // The track was started with `silence` real seconds before it (AudioBus.PlayAfter), to reach
+        // the position the clock waits for when the clock does: its position is heard from now, before
+        // the music, so the clock is set on the audio during the countdown and stands on it when the
+        // music comes. What they differ by goes within half of the silence.
+        public void TrackLeadsIn(double now, double silence)
+        {
+            if (!Started || paused || !trackWaiting || silence <= 0 || (now - origin) * Rate >= trackPosition) return;
+            trackWaiting = false;
+            trackStart = trackPosition - silence * Rate;
+            settle = Math.Min(SyncSeconds, silence / 2);
+            locked.Clear();
+        }
+
         // Nothing is left to play (no audio, or the position is past its end): the clock runs on alone.
         public void SkipTrack() { trackWaiting = false; trackStart = double.NaN; locked.Clear(); }
 
@@ -99,6 +115,7 @@ namespace OurTaiko
             trackWaiting = true;
             trackPosition = position;
             trackStart = double.NaN;
+            settle = SyncSeconds;
             locked.Clear();
         }
     }

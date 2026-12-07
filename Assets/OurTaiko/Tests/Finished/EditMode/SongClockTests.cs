@@ -118,6 +118,54 @@ namespace OurTaiko.Tests
             Assert.That(clock.Time, Is.EqualTo(Heard(106)).Within(0.0005));
         }
 
+        // The music starts behind silence as the countdown does: its position is heard from then on,
+        // and the clock stands on the audio by the time the music comes.
+        [Test]
+        public void ATrackThatLeadsInHasTheClockOnItBeforeTheMusic()
+        {
+            var clock = new SongClock();
+            clock.Start(100, 3);
+            clock.TrackLeadsIn(100.001, 3);
+            Assert.That(clock.TrackDue(103.5), Is.Null, "It is already playing: nothing is started at zero.");
+            // Heard 20 ms behind the real clock, from three seconds before the music.
+            double Heard(double now) => System.Math.Max(-3, now - 103 - 0.02);
+            clock.Update(100.01, Heard(100.01));
+            Assert.That(clock.LockRate, Is.EqualTo(1), "Not heard to move yet.");
+            clock.Update(100.03, Heard(100.03));
+            Assert.That(clock.Time, Is.EqualTo(-2.97).Within(1e-9));
+            Assert.That(clock.LockRate, Is.LessThan(1), "Set on the audio in the silence.");
+            // Gone within half of the silence, not SyncSeconds.
+            Run(clock, 100.03, 1.6, now => Heard(now));
+            Assert.That(clock.Time, Is.LessThan(-1.3));
+            Assert.That(clock.Time, Is.EqualTo(Heard(101.63)).Within(0.0005));
+            Run(clock, 101.63, 1.5, now => Heard(now));
+            Assert.That(clock.Time, Is.EqualTo(Heard(103.13)).Within(0.0005), "At the music: on the audio.");
+            Assert.That(clock.AudioDifference, Is.EqualTo(0).Within(0.0005));
+        }
+
+        [Test]
+        public void LeadingInIsOnlyForATrackTheClockStillWaitsFor()
+        {
+            // Past the track's start: it is started the usual way.
+            var clock = new SongClock();
+            clock.Start(100, 3);
+            clock.Update(103.01);
+            clock.TrackLeadsIn(103.01, 3);
+            Assert.That(clock.TrackDue(103.02), Is.EqualTo(0));
+            // After a pause the track starts where the clock stopped, and the difference takes SyncSeconds again.
+            clock = new SongClock();
+            clock.Start(100, 3);
+            clock.TrackLeadsIn(100, 3);
+            clock.Update(101, -2.01);
+            clock.Pause();
+            clock.Resume(110);
+            Assert.That(clock.TrackDue(111.99), Is.Null);
+            Assert.That(clock.TrackDue(112), Is.EqualTo(0));
+            clock.TrackStarted(112);
+            clock.Update(112.1, 0.09);
+            Assert.That(clock.LockRate, Is.EqualTo(1 - 0.01 / SongClock.SyncSeconds).Within(1e-9));
+        }
+
         [Test]
         public void TheClockRunsOnWhenTheTrackEnds()
         {

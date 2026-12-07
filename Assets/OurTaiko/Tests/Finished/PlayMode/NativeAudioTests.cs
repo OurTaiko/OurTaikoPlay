@@ -35,6 +35,52 @@ namespace OurTaiko.Tests
 
             Assert.That(AudioBus.LiveNativeStreams, Is.EqualTo(streamsBefore), "Native streams must be released on scene/object destruction.");
         }
+        // A song (played by BassSimple through a mixer of its own) can start behind silence: the track
+        // position is counted up to through the silence and carries on without a step when the music comes.
+        [UnityTest]
+        public IEnumerator ASongLeadsInWithSilenceAndItsPositionRunsThroughIt()
+        {
+            var engine = AudioEngine.Instance;
+            Assert.That(engine.Available, Is.True, engine.Diagnostics);
+            byte[] bytes = System.IO.File.ReadAllBytes("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            using (var effect = new NativeAudioSample(bytes, engine, false))
+            {
+                Assert.That(effect.CanLeadIn, Is.False, "Only a song has the mixer.");
+                Assert.Throws<System.InvalidOperationException>(() => effect.Play(0.0001f, false, 0, 1, 0.5));
+            }
+            using var song = new NativeAudioSample(bytes, engine, false, true);
+            Assume.That(engine.Backend, Is.EqualTo(AudioBackend.BassSimple));
+            Assert.That(song.CanLeadIn, Is.True);
+            double start = GameTimeline.Realtime;
+            song.Play(0.0001f, false, 1.0, 1, 0.5);
+            Assert.That(song.Playing, Is.True);
+            Assert.That(song.Position, Is.InRange(0.5, 0.56), "Half a second before the place it leads to.");
+            double last = song.Position, largestStep = 0;
+            while (GameTimeline.Realtime - start < 1.0)
+            {
+                yield return null;
+                double now = song.Position;
+                Assert.That(now, Is.GreaterThanOrEqualTo(last));
+                largestStep = System.Math.Max(largestStep, now - last);
+                last = now;
+            }
+            Assert.That(last, Is.InRange(1.4, 1.6), "The track came after the silence and went on.");
+            Assert.That(largestStep, Is.LessThan(0.1), "No step where the silence ends.");
+            // Without silence it starts where it is told, and stopping rewinds it.
+            song.Play(0.0001f, false, 2.0);
+            Assert.That(song.Position, Is.InRange(2.0, 2.05));
+            yield return new WaitForSecondsRealtime(0.2f);
+            Assert.That(song.Position, Is.InRange(2.1, 2.35));
+            song.Stop();
+            Assert.That(song.Playing, Is.False);
+            Assert.That(song.Position, Is.Zero);
+            // It ends with the track.
+            song.Play(0.0001f, false, song.Length - 0.2, 1, 0.1);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(song.Playing, Is.False);
+            Assert.That(song.Position, Is.EqualTo(song.Length).Within(0.01));
+        }
+
         [UnityTest]
         public IEnumerator NativeOutputSchedulesSeeksStopsAndReplaysWithoutUnityMixer()
         {
