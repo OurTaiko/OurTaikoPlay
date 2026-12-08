@@ -226,7 +226,9 @@ namespace OurTaiko
                     SongSelectManager.EnsureInstance().Reset();
                     LocalSongLibrary.EnsureInstance().Refresh();
                 }
-                switcher.SwitchScene(scene);
+                // 段位道場's whole door intro begins on black (its scrim, frames 5–45): the cover leaves it
+                // at once rather than fading black off black before the doors start.
+                switcher.SwitchScene(scene, skipReveal: scene == SceneSwitcher.DanSelectScene);
             }
             Show(now);
         }

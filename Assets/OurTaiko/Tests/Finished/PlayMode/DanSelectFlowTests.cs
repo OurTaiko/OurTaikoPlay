@@ -101,7 +101,12 @@ namespace OurTaiko.Tests
             yield return new WaitForSecondsRealtime(0.8f);
             TestCapture.Capture("EntryDanBoard.png");
             entry.Don();
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneSwitcher.DanSelectScene, 5);
+            float loaded = Time.realtimeSinceStartup;
             yield return WaitForScene(SceneSwitcher.DanSelectScene);
+            // The whole intro begins on black, so the fade over it goes at once (not 0.8 s of black
+            // fading off black before the doors start).
+            Assert.That(Time.realtimeSinceStartup - loaded, Is.LessThan(0.4f));
 
             var scene = Object.FindAnyObjectByType<DanSelectScene>();
             var view = scene.view;

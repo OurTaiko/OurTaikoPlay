@@ -368,10 +368,16 @@ namespace OurTaiko
             return song != null;
         }
 
-        public void SwitchScene(string sceneName, bool autoFadeOut = true) => SwitchScene(sceneName, TransitionStyle.Fade, autoFadeOut);
-        public async void SwitchScene(string sceneName, TransitionStyle style, bool autoFadeOut = true)
+        // skipCover / skipReveal: the fade cover goes up over the old scene, or away from the new
+        // one, at once instead of fading. For a scene whose first
+        // picture is already black (CourseSelect.Dan's whole door intro after Entry), a fade-out
+        // would only fade black off black while the scene waits for it. Only the plain fade cuts:
+        // the song curtain and the dan doors always play.
+        public void SwitchScene(string sceneName, bool autoFadeOut = true, bool skipCover = false, bool skipReveal = false)
+            => SwitchScene(sceneName, TransitionStyle.Fade, autoFadeOut, skipCover, skipReveal);
+        public async void SwitchScene(string sceneName, TransitionStyle style, bool autoFadeOut = true, bool skipCover = false, bool skipReveal = false)
         {
-            try { await BeginSwitch(sceneName, Task.CompletedTask, autoFadeOut, style); }
+            try { await BeginSwitch(sceneName, Task.CompletedTask, autoFadeOut, style, null, skipCover, skipReveal); }
             catch (OperationCanceledException) { }
             catch (Exception error) { Log.Exception("Scene", error, this); }
         }
@@ -392,7 +398,8 @@ namespace OurTaiko
         public Task SwitchSceneAfterFadeAsync(string sceneName, Func<Task> prepare)
             => BeginSwitch(sceneName, Task.CompletedTask, true, TransitionStyle.Fade, prepare);
 
-        Task BeginSwitch(string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade = null)
+        Task BeginSwitch(string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade = null,
+            bool skipCover = false, bool skipReveal = false)
         {
             if (IsSwitching) return switchTask;
             if (preparation == null) return Task.FromException(new ArgumentNullException(nameof(preparation)));
@@ -403,18 +410,20 @@ namespace OurTaiko
             IsSwitching = true;
             var completion = new TaskCompletionSource<bool>();
             switchTask = completion.Task;
-            _ = CompleteSwitchAsync(completion, sceneName, preparation, autoFadeOut, style, afterFade);
+            _ = CompleteSwitchAsync(completion, sceneName, preparation, autoFadeOut, style, afterFade, skipCover, skipReveal);
             return switchTask;
         }
 
-        async Task CompleteSwitchAsync(TaskCompletionSource<bool> completion, string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade)
+        async Task CompleteSwitchAsync(TaskCompletionSource<bool> completion, string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade,
+            bool skipCover, bool skipReveal)
         {
-            try { await SwitchSceneInternalAsync(sceneName, preparation, autoFadeOut, style, afterFade); completion.TrySetResult(true); }
+            try { await SwitchSceneInternalAsync(sceneName, preparation, autoFadeOut, style, afterFade, skipCover, skipReveal); completion.TrySetResult(true); }
             catch (OperationCanceledException) { completion.TrySetCanceled(); }
             catch (Exception error) { completion.TrySetException(error); }
         }
 
-        async Task SwitchSceneInternalAsync(string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade)
+        async Task SwitchSceneInternalAsync(string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade,
+            bool skipCover, bool skipReveal)
         {
             var lifetime = destroyCancellationToken;
             try
@@ -422,7 +431,7 @@ namespace OurTaiko
                 EventSystem.current?.SetSelectedGameObject(null);
                 SceneChanging?.Invoke(sceneName);
                 SetLoadingText("");
-                await StartTransitionAsync(true, style);
+                await StartTransitionAsync(true, style, skipCover);
                 while (!preparation.IsCompleted) await Awaitable.NextFrameAsync(lifetime);
                 await preparation;
                 if (afterFade != null) await afterFade();
@@ -436,7 +445,7 @@ namespace OurTaiko
                 await Awaitable.NextFrameAsync(lifetime);
                 double openAt = GameTimeline.FrameTime + 0.05f;
                 while (GameTimeline.FrameTime < openAt) await Awaitable.NextFrameAsync(lifetime);
-                if (autoFadeOut) await StartTransitionAsync(false);
+                if (autoFadeOut) await StartTransitionAsync(false, cut: skipReveal);
             }
             catch
             {
@@ -477,7 +486,7 @@ namespace OurTaiko
 
         // A cover keeps its style until it opens: a parked curtain stays closed for the next
         // switch and is the one that opens over the new scene.
-        Task StartTransitionAsync(bool closing, TransitionStyle style = TransitionStyle.Fade)
+        Task StartTransitionAsync(bool closing, TransitionStyle style = TransitionStyle.Fade, bool cut = false)
         {
             if (closing && IsCurtainClosed) return transitionTask = Task.CompletedTask;
             transitionCancellation?.Cancel();
@@ -486,6 +495,11 @@ namespace OurTaiko
             bool dan = danCover != null && (closing ? style == TransitionStyle.Dan : danCover.IsVisible);
             if (dan) return transitionTask = danCover.PlayAsync(closing, transitionCancellation.Token);
             bool curtain = songTransition != null && (closing ? style == TransitionStyle.Curtain : songTransition.IsVisible);
+            if (!curtain && cut)
+            {
+                SetTransitionState(closing);
+                return transitionTask = Task.CompletedTask;
+            }
             // The curtain's own full-screen raycast target blocks clicks while it is shown.
             return transitionTask = curtain ? songTransition.PlayAsync(closing, transitionCancellation.Token)
                 : AnimateTransitionAsync(closing, transitionCancellation.Token);
