@@ -12,18 +12,20 @@ namespace OurTaiko
     // each text (SkinUi.UseUiFont).
     public sealed class PageTabs
     {
-        public const float Top = 8, Width = 180, Height = 40, Gap = 10;
+        // Stacked right of the ribbon, above the yellow board (where the arcade has its OK button and
+        // timer): the ribbon's 20 places end at x 1544, the board's top is at y 182.
+        public const float Left = 1640, Top = 24, Width = 240, Height = 40, Gap = 8;
         public readonly RectTransform root;
         public readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
         public readonly List<Image> backs = new List<Image>();
 
         public PageTabs(RectTransform canvas, IReadOnlyList<string> titles, Action<int> tapped)
         {
-            root = DanSelectUi.Rect("PageTabs", canvas, 1920 - titles.Count * (Width + Gap), Top, titles.Count * (Width + Gap), Height);
+            root = DanSelectUi.Rect("PageTabs", canvas, Left, Top, Width, titles.Count * (Height + Gap) - Gap);
             for (int i = 0; i < titles.Count; i++)
             {
                 int index = i;
-                var back = DanSelectUi.Box("Tab" + i, root, i * (Width + Gap), 0, Width, Height, new Color(0, 0, 0, 0.55f));
+                var back = DanSelectUi.Box("Tab" + i, root, 0, i * (Height + Gap), Width, Height, new Color(0, 0, 0, 0.55f));
                 var label = DanSelectUi.Text("Label", back.rectTransform, titles[i], 26, 0, 0, Width, Height);
                 var hit = back.gameObject.AddComponent<PointerRelay>();
                 hit.Clicked = () => tapped(index);
@@ -118,11 +120,12 @@ namespace OurTaiko
         public static readonly Vector2 SelectPlateCenter = new Vector2(117 + WoodCenterX, 171 + WoodCenterY);
         public static readonly Vector2 LoadingPlateCenter = new Vector2(1557 + WoodCenterX, 40 + WoodCenterY);
         public const float PlateWidth = 200, PlateHeight = 440, PlateFontMax = 96, PlateFontMin = 36;
-        // The arcade's chip shows two characters stacked with next to no gap around y 115 of the
-        // 184 px folder.
-        public const float ChipFontSize = 54, ChipFontMin = 10, ChipTextTop = 72, ChipTextHeight = 112;
+        // The arcade's chip (TaikoNauts screenshot, in 1920×1080 px) writes each character about 35 px
+        // wide and 32 tall, their tops 40 px apart, the pair centred 0.65 of the way down the chip;
+        // at the ribbon's ChipScale that is this size and pitch.
+        public const float ChipFontSize = 43, ChipFontMin = 10, ChipTextTop = 72, ChipTextHeight = 112;
         // The distance between two lines' baselines, in em (Write).
-        public const float PlateLinePitch = 1.35f, ChipLinePitch = 1.12f;
+        public const float PlateLinePitch = 1.35f, ChipLinePitch = 1.07f;
 
         // A name's characters one per line.
         public static string Vertical(string name) => string.Join("\n", (name ?? "").Where(c => !char.IsWhiteSpace(c)).Select(c => c.ToString()));

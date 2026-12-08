@@ -4,6 +4,22 @@ namespace OurTaiko.Tests
 {
     public sealed class DanSelectLogicTests
     {
+        // The ribbon shows RibbonChips courses of a longer page and scrolls only as far as brings the
+        // selected one into view; a page that fits never scrolls.
+        [Test]
+        public void TheRibbonScrollsOnlyToKeepTheSelectedCourseInView()
+        {
+            int shown = DanSelectScene.RibbonChips;
+            Assert.That(DanSelectScene.FirstShown(5, 0, shown, shown), Is.Zero);
+            Assert.That(DanSelectScene.FirstShown(shown - 1, 0, 30, shown), Is.Zero, "the last place of the row");
+            Assert.That(DanSelectScene.FirstShown(shown, 0, 30, shown), Is.EqualTo(1), "one past it scrolls one");
+            Assert.That(DanSelectScene.FirstShown(12, 5, 30, shown), Is.EqualTo(5), "in view: no scroll");
+            Assert.That(DanSelectScene.FirstShown(3, 5, 30, shown), Is.EqualTo(3));
+            Assert.That(DanSelectScene.FirstShown(29, 0, 30, shown), Is.EqualTo(30 - shown), "a wrap to the end");
+            Assert.That(DanSelectScene.FirstShown(0, 30 - shown, 30, shown), Is.Zero, "and back to the start");
+            Assert.That(DanSelectScene.ChipX(3, 1), Is.EqualTo(DanSelectScene.RibbonLeft + 2 * DanSelectScene.RibbonPitch));
+        }
+
         [Test]
         public void KaWrapsTheRibbonAndDonOpensOnlyPlayableCourses()
         {

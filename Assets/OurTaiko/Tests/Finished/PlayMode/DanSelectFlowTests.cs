@@ -129,10 +129,21 @@ namespace OurTaiko.Tests
 
             // The first course: its chip under the cursor, its songs and exams on the board.
             Assert.That(view.chips.Count(c => c.root.gameObject.activeSelf), Is.EqualTo(3));
-            Assert.That(view.cursor.rectTransform.anchoredPosition.x, Is.EqualTo(DanSelectScene.RibbonCenter).Within(0.01f));
+            // The arcade's row: the courses in order from the left, the selected (first) one dropped.
+            var shownChips = view.chips.Where(c => c.root.gameObject.activeSelf).ToList();
+            Assert.That(shownChips.Select(c => c.root.anchoredPosition), Is.EqualTo(new[]
+            {
+                new Vector2(DanSelectScene.RibbonLeft, -DanSelectScene.SelectedDrop),
+                new Vector2(DanSelectScene.RibbonLeft + DanSelectScene.RibbonPitch, 0),
+                new Vector2(DanSelectScene.RibbonLeft + 2 * DanSelectScene.RibbonPitch, 0),
+            }));
+            Assert.That(view.cursor.rectTransform.anchoredPosition.x, Is.EqualTo(DanSelectScene.RibbonLeft).Within(0.01f));
+            // The page tabs stand clear of the row.
+            var tabs = view.board.parent.Find("PageTabs") as RectTransform;
+            Assert.That(tabs.anchoredPosition.x, Is.GreaterThan(DanSelectScene.RibbonLeft + (DanSelectScene.RibbonChips - 0.5f) * DanSelectScene.RibbonPitch));
             Assert.That(view.contents.alpha, Is.EqualTo(1));
             Assert.That(view.horiName.text, Is.EqualTo("十\n段"), "the plate reads top to bottom");
-            Assert.That(view.chips.First(c => c.root.gameObject.activeSelf && Mathf.Abs(c.root.anchoredPosition.x - DanSelectScene.RibbonCenter) < 0.5f).name.text, Is.EqualTo("十\n段"), "a local course's chip carries its name");
+            Assert.That(view.chips.First(c => c.root.gameObject.activeSelf && Mathf.Abs(c.root.anchoredPosition.x - DanSelectScene.RibbonLeft) < 0.5f).name.text, Is.EqualTo("十\n段"), "a local course's chip carries its name");
             Assert.That(view.songs[0].title.text, Is.EqualTo("TEST PULSE"));
             Assert.That(view.songs[1].title.text, Is.EqualTo("？？？"), "Hidden songs keep their title back.");
             Assert.That(view.songs[2].title.text, Is.EqualTo("Branch Training"));

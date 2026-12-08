@@ -24,8 +24,15 @@ namespace OurTaiko
     // it (GET /api/v2/game/dans/{code}); the course then joins the page.
     public sealed class DanSelectScene : MonoBehaviour, ISettledScreen
     {
-        // The ribbon: chips every RibbonSpacing px around the centre (Nijiiro dan_ribbon x 960).
-        public const float RibbonCenter = 960, RibbonSpacing = 96, ChipTop = 16;
+        // The ribbon, as the arcade lays it out: every course of the page in order from the left, the
+        // first chip's centre at RibbonLeft and each next one RibbonPitch to the right; the selected
+        // chip stands SelectedDrop lower. The arcade's chips are 63×157 px, the folder art's 69×162
+        // (opaque), so the chips are drawn at ChipScale. A page of more than RibbonChips courses
+        // shows RibbonChips of them and scrolls to keep the selected one in view.
+        public const float RibbonLeft = 220, RibbonPitch = 68, ChipScale = 0.92f, SelectedDrop = 24;
+        public const int RibbonChips = 20;
+        // The arrows stand ArrowOffset either side of the selected chip's centre.
+        const float ArrowOffset = 55;
         // Yellow board (animations 13–18): left/right/width over 116.67 ms, then top/height over 133.33 ms.
         const double BoxOutMs = 116.67, BoxUpMs = 133.33, ContentsDelayMs = 116.67 + 16.67 + 133.33, ContentsMs = 116.67;
         const double ConfirmDelayMs = 183.33, ConfirmFadeMs = 183.33;
@@ -73,7 +80,12 @@ namespace OurTaiko
         Task<string> lookup;
         string lookupCode;
         int fieldKeyFrame = -1;
+        // ribbonFrom/To: the first course shown (fractional while the ribbon scrolls); dropFrom: the
+        // course selected before the last move, rising back into line.
         double ribbonFrom, ribbonTo, ribbonMovedAt = double.NegativeInfinity, boardShownAt, introStartedAt = double.NaN;
+        int dropFrom = -1;
+        // The cursor's and the arrows' saved heights (the chip's top, the chip's middle), unscaled.
+        float cursorY, arrowY;
         int shownCourse = -1;
         string language = "ja";
 
@@ -158,7 +170,8 @@ namespace OurTaiko
             Page = Math.Max(0, Math.Min(pages.Count - 1, index));
             courses = pages[Page].Courses;
             Flow = new DanSelectFlow(courses.Count, i => courses[i].IsPlayable, Math.Max(0, selected));
-            ribbonFrom = ribbonTo = Flow.Selected; ribbonMovedAt = double.NegativeInfinity;
+            ribbonFrom = ribbonTo = FirstShown(Flow.Selected, 0, courses.Count, RibbonChips);
+            ribbonMovedAt = double.NegativeInfinity; dropFrom = -1;
             shownCourse = -1;
             tabs?.Show(Page);
         }
@@ -199,6 +212,8 @@ namespace OurTaiko
             optionPanel.RowTapped += TapOptionRow;
             optionPanel.OutsideTapped += CloseOptions;
             view.confirm.gameObject.SetActive(false);
+            cursorY = view.cursor.rectTransform.anchoredPosition.y;
+            arrowY = view.arrowLeft.rectTransform.anchoredPosition.y;
             var canvas = view.board.parent as RectTransform;
             // The chips name the rank in two big characters, stacked tightly as the arcade does.
             foreach (var chip in view.chips) DanPlateText.StyleChip(chip.name);
@@ -316,9 +331,11 @@ namespace OurTaiko
             if (Flow.State == DanSelectFlow.Phase.Browsing)
             {
                 double at = Ribbon(now);
+                int before = Flow.Selected;
                 if (!Flow.Move(delta, now)) return;
                 Play(sfx, ka, true);
-                ribbonFrom = at; ribbonTo += delta; ribbonMovedAt = now;
+                ribbonFrom = at; ribbonTo = FirstShown(Flow.Selected, (int)ribbonTo, courses.Count, RibbonChips);
+                ribbonMovedAt = now; dropFrom = before;
             }
             else if (Flow.MoveChoice(delta, now)) Play(sfx, ka, true);
         }
@@ -340,9 +357,7 @@ namespace OurTaiko
             if (index < 0 || index >= chipCourse.Length || chipCourse[index] < 0 || Flow.State != DanSelectFlow.Phase.Browsing) return;
             int course = chipCourse[index];
             if (course == Flow.Selected) { Don(); return; }
-            int delta = course - Flow.Selected, n = courses.Count;
-            if (delta > n / 2) delta -= n; else if (delta < -n / 2) delta += n;
-            Ka(delta);
+            Ka(course - Flow.Selected);
         }
 
         void TapChoice(DanSelectFlow.Choice choice)
@@ -465,11 +480,28 @@ namespace OurTaiko
 
         int[] chipCourse = Array.Empty<int>();
 
-        // The ribbon's centre as a course index (fractional while sliding).
-        double Ribbon(double now)
+        // The first course shown so the selected one is in view: the current first if it already is,
+        // else as little a scroll as brings it in.
+        public static int FirstShown(int selected, int first, int count, int shown)
         {
-            double t = Math.Min(1, Math.Max(0, (now - ribbonMovedAt) / DanSelectFlow.SlideMs));
-            return ribbonFrom + (ribbonTo - ribbonFrom) * t;
+            if (count <= shown) return 0;
+            first = Math.Max(Math.Min(first, selected), selected - shown + 1);
+            return Math.Max(0, Math.Min(count - shown, first));
+        }
+
+        // A course's chip centre with `first` the first course shown.
+        public static float ChipX(int index, double first) => RibbonLeft + (float)((index - first) * RibbonPitch);
+
+        double Slide(double now) => Math.Min(1, Math.Max(0, (now - ribbonMovedAt) / DanSelectFlow.SlideMs));
+
+        // The first course shown (fractional while sliding).
+        double Ribbon(double now) => ribbonFrom + (ribbonTo - ribbonFrom) * Slide(now);
+
+        // How far below the row a course's chip stands: the selected one drops as the previous rises.
+        float Drop(int course, double now)
+        {
+            float t = (float)Slide(now);
+            return course == Flow.Selected ? SelectedDrop * t : course == dropFrom ? SelectedDrop * (1 - t) : 0;
         }
 
         void Show(double now)
@@ -489,17 +521,18 @@ namespace OurTaiko
         {
             if (chipCourse.Length != view.chips.Length) chipCourse = new int[view.chips.Length];
             int n = courses.Count, used = 0;
-            double center = Ribbon(now);
+            double first = Ribbon(now);
             for (int i = 0; i < n && used < view.chips.Length; i++)
             {
-                double d = i - center;
-                d -= Math.Round(d / n) * n;
-                float x = RibbonCenter + (float)d * RibbonSpacing;
-                if (x < -RibbonSpacing || x > 1920 + RibbonSpacing) continue;
+                float x = ChipX(i, first);
+                // Only the RibbonChips places of the row; while it scrolls, a chip leaving or coming in
+                // is shown until it is a whole place outside them.
+                if (x <= RibbonLeft - RibbonPitch || x >= RibbonLeft + RibbonChips * RibbonPitch) continue;
                 var chip = view.chips[used];
                 chipCourse[used++] = i;
                 chip.root.gameObject.SetActive(true);
-                chip.root.anchoredPosition = new Vector2(x, 0);
+                chip.root.anchoredPosition = new Vector2(x, -Drop(i, now));
+                chip.root.localScale = new Vector3(ChipScale, ChipScale, 1);
                 var entry = courses[i];
                 chip.folder.sprite = view.folders[Mathf.Clamp(entry.Course.Color, 0, view.folders.Length - 1)];
                 chip.folder.color = entry.IsPlayable ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1);
@@ -512,15 +545,18 @@ namespace OurTaiko
             view.arrowLeft.gameObject.SetActive(any);
             view.arrowRight.gameObject.SetActive(any);
             if (!any) return;
-            float cx = RibbonCenter + (float)((Flow.Selected - center) - Math.Round((Flow.Selected - center) / n) * n) * RibbonSpacing;
-            view.cursor.rectTransform.anchoredPosition = new Vector2(cx, view.cursor.rectTransform.anchoredPosition.y);
+            float cx = ChipX(Flow.Selected, first), drop = Drop(Flow.Selected, now);
+            // The cursor lies on the selected chip, scaled and dropped with it.
+            view.cursor.rectTransform.localScale = new Vector3(ChipScale, ChipScale, 1);
+            view.cursor.rectTransform.anchoredPosition = new Vector2(cx, cursorY * ChipScale - drop);
             view.cursor.Alpha(CursorAlpha(now));
-            // box/arrow_r, arrow_l (80×96, centred 55 px either side). The arrows drift 10 px outward over a second after a move and fade out over its second half.
+            // box/arrow_r, arrow_l (80×96) either side of the chip's middle. The arrows drift 10 px outward over a second after a move and fade out over its second half.
             double af = double.IsInfinity(ribbonMovedAt) ? 60 : (now - ribbonMovedAt) * 0.06;
             float drift = (float)(Math.Min(60, af) / 60 * 10);
             float aa = af > 60 ? 0 : af <= 30 ? 1 : (float)(1 - (af - 30) / 30);
-            view.arrowRight.rectTransform.anchoredPosition = new Vector2(cx + 55 + drift, view.arrowRight.rectTransform.anchoredPosition.y);
-            view.arrowLeft.rectTransform.anchoredPosition = new Vector2(cx - 55 - drift, view.arrowLeft.rectTransform.anchoredPosition.y);
+            float ay = arrowY * ChipScale - drop;
+            view.arrowRight.rectTransform.anchoredPosition = new Vector2(cx + ArrowOffset + drift, ay);
+            view.arrowLeft.rectTransform.anchoredPosition = new Vector2(cx - ArrowOffset - drift, ay);
             view.arrowRight.Alpha(aa);
             view.arrowLeft.Alpha(aa);
         }
