@@ -6,6 +6,7 @@ using ManagedBass.Aac;
 using ManagedBass.Opus;
 using ManagedBass.Fx;
 using ManagedBass.Mix;
+using OurTaiko.Offset;
 
 namespace OurTaiko
 {
@@ -35,6 +36,9 @@ namespace OurTaiko
         public bool BalanceLoudness { get; set; }
         public float Gain => Level.Gain(BalanceLoudness);
         public string Format { get; private set; }
+        // The track's onsets (OTOffset), for measuring a chart's OFFSET against it (AutoOffset);
+        // null unless the decode was asked for them, or when the track is too short to have any.
+        public OnsetEnvelope Onsets { get; private set; }
         GCHandle data;
         int stream, decode, resampler;
         // A song played by BassSimple (speedChange, not mixed) goes through a mixer of its own, in the
@@ -88,8 +92,11 @@ namespace OurTaiko
         {
             if (!success) throw new InvalidOperationException(action + ": " + Bass.LastError);
         }
-        public NativeAudioSample(byte[] encoded, AudioEngine engine, bool normalize = true, bool speedChange = false, int? generation = null)
+        public NativeAudioSample(byte[] encoded, AudioEngine engine, bool normalize = true, bool speedChange = false, int? generation = null,
+            bool onsets = false)
         {
+            float[] onsetPcm = null;
+            int onsetSamples = 0;
             lock (AudioEngine.DeviceLock)
             {
                 if ((generation.HasValue && generation != engine.Generation) || !engine.Available)
@@ -104,6 +111,7 @@ namespace OurTaiko
                     decode = Open(data.AddrOfPinnedObject(), encoded.LongLength, BassFlags.Decode | BassFlags.Prescan | BassFlags.AsyncFile);
                     Format = Bass.ChannelGetInfo(decode).ChannelType.ToString();
                     if (normalize) Level = Measure(data.AddrOfPinnedObject(), encoded.LongLength);
+                    if (onsets) onsetPcm = DecodeForOnsets(data.AddrOfPinnedObject(), encoded.LongLength, out onsetSamples);
                     if (speedChange)
                     {
                         stream = BassFx.TempoCreate(decode, BassFlags.Decode);
@@ -142,6 +150,36 @@ namespace OurTaiko
                 catch { Dispose(); throw; }
                 samples.Add(this);
             }
+            // The spectral work needs no channel, so it runs after the device is let go.
+            if (onsetSamples >= OnsetEnvelope.FrameLength * 2)
+                Onsets = OnsetEnvelope.Build(new ReadOnlySpan<float>(onsetPcm, 0, onsetSamples));
+        }
+        // Decodes the whole file once more, apart from the playing channels, as OTOffset reads it:
+        // mono at OnsetEnvelope.SampleRate, the channels mixed down and resampled by a mixer of its own.
+        static float[] DecodeForOnsets(IntPtr address, long size, out int count)
+        {
+            int channel = Open(address, size, BassFlags.Decode | BassFlags.Float), mixer = 0;
+            try
+            {
+                mixer = BassMix.CreateMixerStream(OnsetEnvelope.SampleRate, 1, BassFlags.Decode | BassFlags.Float | BassFlags.MixerEnd);
+                if (mixer == 0) throw new InvalidOperationException("BASS onset mixer: " + Bass.LastError);
+                System.Threading.Interlocked.Increment(ref liveStreams);
+                Check(BassMix.MixerAddChannel(mixer, channel, BassFlags.MixerChanDownMix | BassFlags.MixerChanNoRampin), "Attach onset source");
+                double seconds = Bass.ChannelBytes2Seconds(channel, Bass.ChannelGetLength(channel));
+                var pcm = new float[(int)Math.Ceiling(Math.Max(0, seconds) * OnsetEnvelope.SampleRate) + 16384];
+                var buffer = new float[16384];
+                count = 0;
+                int read;
+                while ((read = Bass.ChannelGetData(mixer, buffer, buffer.Length * sizeof(float))) > 0)
+                {
+                    int samples = read / sizeof(float);
+                    if (count + samples > pcm.Length) Array.Resize(ref pcm, Math.Max(pcm.Length * 2, count + samples));
+                    Array.Copy(buffer, 0, pcm, count, samples);
+                    count += samples;
+                }
+                return pcm;
+            }
+            finally { Free(mixer); Free(channel); }
         }
         // Decodes the whole file once more as float, apart from the playing channels, for its
         // loudness and peak; the samples are clamped to full scale as the 16-bit playback decode clips them.

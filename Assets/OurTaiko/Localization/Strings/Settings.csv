@@ -53,6 +53,8 @@ play.group.hitFeedback,Hit Feedback,判定表示,击打反馈,Play group
 play.group.practice,Practice,練習,练习,Play group
 play.audioOffset,Offset A (Audio),オフセット A（音）,偏移 A（音频）,Row
 play.audioOffsetDesc,Move the chart relative to the music. Negative: earlier; positive: later.,曲に対して譜面をずらします。マイナスで早く、プラスで遅くなります。,相对音乐移动谱面。负数：提前；正数：推迟。,Offset A description
+play.autoOffset,Auto Chart Offset,譜面オフセット自動補正,自动校正谱面偏移,Row
+play.autoOffsetDesc,"Measure each song's chart against its music while it loads, and move the chart when the measurement is sure. Offset A still applies on top.",読み込み時に譜面と曲のずれを測り、確かな結果のときだけ譜面を動かします。オフセット A はその上にかかります。,加载时测量谱面与音乐的偏差，结果可靠时才移动谱面。偏移 A 仍在其上生效。,Auto Chart Offset description
 play.judgeOffset,Offset B (Judgment),オフセット B（判定）,偏移 B（判定）,Row
 play.judgeOffsetDesc,Move the judgment window only. Negative: earlier; positive: later.,判定の幅だけをずらします。マイナスで早く、プラスで遅くなります。,只移动判定范围。负数：提前；正数：推迟。,Offset B description
 play.judgeCustom,Custom Judgment Window,判定幅カスタム,自定义判定范围,Row

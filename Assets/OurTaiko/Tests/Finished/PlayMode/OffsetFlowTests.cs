@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.IO;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -77,6 +79,50 @@ namespace OurTaiko.Tests
                 if (play != null) Object.Destroy(play.gameObject);
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
                 Object.Destroy(song.chart); Object.Destroy(song);
+                SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
+            }
+        }
+
+        // The automatic offset: the loading scene measures the song, here TEST PULSE with its chart
+        // started 25 ms after the music, and the play moves the chart by what it measured, on top of A.
+        // Off, nothing is measured and nothing earlier is left over.
+        [UnityTest] public IEnumerator AutoOffsetMovesTheChartByWhatTheLoadingMeasured() => CheckAuto(true);
+        [UnityTest] public IEnumerator WithoutAutoOffsetTheChartStaysWhereItIs() => CheckAuto(false);
+
+        static IEnumerator CheckAuto(bool on)
+        {
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings
+                { play = new PlaySettings { audioOffsetMs = 7, autoOffset = on, inputDelayMs = 0 } });
+            TestSongs.Install();
+            try
+            {
+                string path = TestSongs.ChartPath(TestSongs.TestPulse);
+                string text = File.ReadAllText(path);
+                var offset = new Regex(@"^OFFSET:0\r?$", RegexOptions.Multiline);
+                Assert.That(offset.IsMatch(text), Is.True, "TEST PULSE's notes sit on its pulses at OFFSET:0.");
+                File.WriteAllText(path, offset.Replace(text, "OFFSET:-0.025"));
+                LocalSongLibrary.Instance.Refresh();
+                var song = TestSongs.Load(TestSongs.TestPulse);
+                song.SetPreparedAudio(null);
+                song.measuredOffsetMs = 123;
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene); yield return null;
+                var switcher = SceneSwitcher.Instance;
+                Assert.That(switcher.Play(new PlayRequest(song)), Is.True);
+                yield return Wait(() => !switcher.IsInputBlocked && SceneManager.GetActiveScene().name == switcher.SelectedPlayScene);
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                yield return Wait(() => play.Session != null);
+                if (on) Assert.That(song.measuredOffsetMs, Is.EqualTo(-25).Within(2), "The chart moves 25 ms earlier, onto the music.");
+                else Assert.That(song.measuredOffsetMs, Is.Zero);
+                Assert.That(play.Record.AudioOffsetMs, Is.EqualTo((int)Math.Round(song.measuredOffsetMs + 7)), "A replay keeps the whole offset.");
+            }
+            finally
+            {
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                if (play != null) Object.Destroy(play.gameObject);
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                TestSongs.Uninstall();
                 SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             }
         }

@@ -24,6 +24,9 @@ namespace OurTaiko
         [Tooltip("Positive values delay judgments relative to the music, in milliseconds.")]
         public float audioOffsetMs;
         public float visualOffsetMs;
+        // What the loading scene measured between this song's chart and its audio (AutoOffset), in
+        // the sense of audioOffsetMs; 0 when the setting is off or the measurement was not sure.
+        [System.NonSerialized] public float measuredOffsetMs;
         [Tooltip("Song-select board colour: the Nijiiro genre frame (0 default ... 9).")]
         [Range(0, 9)] public int genre;
         [System.NonSerialized] public Online.OnlineChart onlineChart;

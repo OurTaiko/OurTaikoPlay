@@ -1,6 +1,6 @@
 {
   "name": "OurTaiko.FinishedTests",
-  "references": ["OurTaiko.Runtime", "OurTaiko.Core", "OurTaiko.TjaParser", "OurTaiko.TestSupport", "OurTaiko.Editor", "Unity.InputSystem", "Unity.TextMeshPro", "Unity.ugui", "Gilzoide.SqliteNet", "Unity.Localization", "Unity.ResourceManager"],
+  "references": ["OurTaiko.Runtime", "OurTaiko.Core", "OurTaiko.TjaParser", "OurTaiko.Offset", "OurTaiko.TestSupport", "OurTaiko.Editor", "Unity.InputSystem", "Unity.TextMeshPro", "Unity.ugui", "Gilzoide.SqliteNet", "Unity.Localization", "Unity.ResourceManager"],
   "includePlatforms": ["Editor"],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"],

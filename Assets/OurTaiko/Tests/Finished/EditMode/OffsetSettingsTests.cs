@@ -58,7 +58,7 @@ namespace OurTaiko.Tests
             Assert.That(nav.AdjustValue, Is.Zero);
             nav.Move(1); nav.Confirm();
             Assert.That(nav.Settings.play.audioOffsetMs, Is.EqualTo(1));
-            nav.Move(1);
+            nav.Move(2);
             nav.Side(-1);
             var restored = GameSettings.FromJson(nav.Settings.ToJson());
             Assert.That(restored.play.audioOffsetMs, Is.EqualTo(1));
@@ -99,7 +99,7 @@ namespace OurTaiko.Tests
             var nav = OnPage("play");
             var group = nav.Page.Groups.Single(g => g.Title == L10n.Get("Settings", "play.group.hitFeedback"));
             Assert.That(group.Rows.Single().Id, Is.EqualTo("timing-display"));
-            Assert.That(nav.Page.Rows.ToList().FindIndex(r => r.Id == "drum-pad"), Is.EqualTo(4), "The rows before it keep their places.");
+            Assert.That(nav.Page.Rows.ToList().FindIndex(r => r.Id == "drum-pad"), Is.EqualTo(5), "The rows before it keep their places.");
             nav.Move(nav.Page.Rows.ToList().FindIndex(r => r.Id == "timing-display"));
             Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Choice));
             var names = new[] { L10n.Get("Settings", "play.timingDisplay.goodAndOk"), L10n.Get("Common", "judge.ok"), L10n.Get("Settings", "value.off") };
@@ -130,7 +130,7 @@ namespace OurTaiko.Tests
             Assert.That(new GameSettings().play.inputDelayMs, Is.Zero);
             Assert.That(GameSettings.FromJson("{\"play\":{\"judgeOffsetMs\":3}}").play.inputDelayMs, Is.Zero, "Older files get the default.");
             var nav = OnPage("play");
-            nav.Move(3); nav.Confirm();
+            nav.Move(4); nav.Confirm();
             Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "play.inputDelay")));
             Assert.That(nav.AdjustValue, Is.Zero);
             for (int i = 0; i < 5; i++) nav.Move(1);
@@ -150,13 +150,13 @@ namespace OurTaiko.Tests
             Assert.That(play.CustomJudgeWindows, Is.Null, "Off: every course keeps its own standard windows.");
             Assert.That(GameSettings.FromJson("{\"play\":{\"judgeOffsetMs\":3}}").play.judgeBadMs, Is.EqualTo(108), "Older files get the default.");
             var nav = OnPage("play");
-            Assert.That(nav.Page.Rows.Select(r => r.Id).Take(4), Is.EqualTo(new[] { "audio-offset", "judge-offset", SettingsCatalog.JudgeCustom, "input-delay" }),
+            Assert.That(nav.Page.Rows.Select(r => r.Id).Take(5), Is.EqualTo(new[] { "audio-offset", "auto-offset", "judge-offset", SettingsCatalog.JudgeCustom, "input-delay" }),
                 "The three window rows exist only while the custom windows are on.");
-            nav.Move(2);
+            nav.Move(3);
             Assert.That(nav.Row.Id, Is.EqualTo(SettingsCatalog.JudgeCustom));
             nav.Confirm();
             Assert.That(nav.Settings.play.customJudgeWindow, Is.True);
-            Assert.That(nav.Page.Rows.Select(r => r.Id).Skip(1).Take(5),
+            Assert.That(nav.Page.Rows.Select(r => r.Id).Skip(2).Take(5),
                 Is.EqualTo(new[] { "judge-offset", SettingsCatalog.JudgeCustom, "judge-good", "judge-ok", "judge-bad" }));
             nav.Move(1); nav.Confirm();
             Assert.That(nav.Row.Id, Is.EqualTo("judge-good"));

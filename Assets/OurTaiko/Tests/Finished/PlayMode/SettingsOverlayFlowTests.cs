@@ -265,7 +265,7 @@ namespace OurTaiko.Tests
             overlay.Confirm();
             Assert.That(Settings.Settings.play.audioOffsetMs, Is.EqualTo(-12));
 
-            overlay.Move(4);
+            overlay.Move(5);
             bool drumPad = Settings.Settings.play.singlePlayerDrumPad;
             overlay.Confirm();
             Assert.That(Settings.Settings.play.singlePlayerDrumPad, Is.EqualTo(!drumPad), "Don flips the drum pad.");

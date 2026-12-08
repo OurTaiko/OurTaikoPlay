@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Threading;
+using System.Threading.Tasks;
 using OurTaiko.Online;
 using UnityEngine;
 
@@ -139,8 +140,11 @@ namespace OurTaiko
             catch (Exception error) { Error = "AUDIO_LOAD_FAILED"; Log.Exception("Loading", error); }
             if (Error != null) yield break;
             string path = song.audioPath;
+            song.measuredOffsetMs = 0;
+            // TextAsset.text is the main thread's; the measurement reads the copy.
+            string chartText = SettingManager.EnsureInstance().Settings.play.autoOffset && song.chart != null ? song.chart.text : null;
             // A cancelled scene still releases a completed native decode.
-            using (var decode = new BackgroundAudioDecode(() => encoded ?? System.IO.File.ReadAllBytes(path), engine, true))
+            using (var decode = new BackgroundAudioDecode(() => encoded ?? System.IO.File.ReadAllBytes(path), engine, true, onsets: chartText != null))
             {
                 while (!decode.IsDone) yield return null;
                 if (decode.Succeeded)
@@ -148,9 +152,24 @@ namespace OurTaiko
                     var audio = decode.Take();
                     RecordLevel(song, audio.Level);
                     song.SetPreparedAudio(audio);
+                    if (chartText != null) yield return MeasureOffset(song, audio.Onsets, chartText);
                 }
                 else { Error = "AUDIO_DECODE_FAILED"; Log.Exception("Loading", decode.Error); }
             }
+        }
+
+        // AutoOffset off the main thread; a chart it cannot read keeps its own OFFSET.
+        static IEnumerator MeasureOffset(SongDefinition song, Offset.OnsetEnvelope onsets, string chartText)
+        {
+            var task = Task.Run(() => AutoOffset.Measure(onsets, chartText));
+            while (!task.IsCompleted) yield return null;
+            if (!task.IsCompletedSuccessfully)
+            {
+                Log.Warn("AutoOffset", song.name + ": not measured: " + task.Exception?.GetBaseException().Message);
+                yield break;
+            }
+            song.measuredOffsetMs = AutoOffset.Correction(task.Result);
+            if (task.Result != null) Log.Info("AutoOffset", song.name + ": " + task.Result + (song.measuredOffsetMs != 0 ? " (applied)" : ""));
         }
 
         // A server song's preview plays at its full audio's level from now on (AudioLevelStore).

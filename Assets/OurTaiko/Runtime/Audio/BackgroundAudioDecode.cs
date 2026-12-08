@@ -18,11 +18,12 @@ namespace OurTaiko
         public bool Succeeded => task.IsCompletedSuccessfully;
         public Exception Error => task.Exception?.GetBaseException();
 
-        // `read` runs on the worker too, so a file read does not block the frame.
-        public BackgroundAudioDecode(Func<byte[]> read, AudioEngine engine, bool speedChange, CancellationToken cancel = default)
+        // `read` runs on the worker too, so a file read does not block the frame. `onsets`: the
+        // sample carries its onsets for AutoOffset (NativeAudioSample.Onsets).
+        public BackgroundAudioDecode(Func<byte[]> read, AudioEngine engine, bool speedChange, CancellationToken cancel = default, bool onsets = false)
         {
             int generation = Generation = engine.Generation;
-            task = Task.Run(() => new NativeAudioSample(read(), engine, true, speedChange, generation), cancel);
+            task = Task.Run(() => new NativeAudioSample(read(), engine, true, speedChange, generation, onsets), cancel);
         }
 
         public NativeAudioSample Take()

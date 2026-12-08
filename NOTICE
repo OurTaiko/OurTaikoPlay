@@ -24,6 +24,10 @@ BassHelper, BassSimpleAudioSample and BassAudioSample. Copyright remains with
 TeamMajdata and its contributors; these adaptations are distributed under GPLv3.
 https://github.com/TeamMajdata/MajdataPlay
 
+The automatic chart offset (OurTaiko/OTOffset, the org.ourtaiko.otoffset package) is
+written after TeamMajdata/MajOffset's design and is distributed under GPLv3.
+https://github.com/TeamMajdata/MajOffset
+
 ManagedBass is included as the unmodified TeamMajdata/ManagedBass Git submodule
 at 5944aad3842484d78f588d63d5bdc8a85569495b, under its included MIT license.
 System.Runtime.CompilerServices.Unsafe 6.1.2 is Microsoft's MIT-licensed binary

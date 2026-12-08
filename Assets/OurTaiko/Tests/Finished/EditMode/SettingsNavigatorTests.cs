@@ -43,7 +43,7 @@ namespace OurTaiko.Tests
             var nav = OnPage("play");
             Assert.That(nav.Row.Id, Is.EqualTo("audio-offset"));
             Assert.That(nav.Move(-1, repeat: true), Is.EqualTo(SettingsNavigator.Result.Bumped), "A held key's repeats stop at the first row.");
-            Assert.That(nav.Move(10), Is.EqualTo(SettingsNavigator.Result.Moved));
+            Assert.That(nav.Move(11), Is.EqualTo(SettingsNavigator.Result.Moved));
             Assert.That(nav.Row.Id, Is.EqualTo("practice-timing-review"), "The last row, not a Return entry.");
             Assert.That(nav.Move(1, repeat: true), Is.EqualTo(SettingsNavigator.Result.Bumped));
             Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows));
@@ -259,9 +259,9 @@ namespace OurTaiko.Tests
             Assert.That(nav.TapPage(2), Is.EqualTo(SettingsNavigator.Result.Moved));
             Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rail));
             Assert.That(nav.TapPage(2), Is.EqualTo(SettingsNavigator.Result.Entered), "Tapping the selected category opens it.");
-            Assert.That(nav.TapRow(4), Is.EqualTo(SettingsNavigator.Result.Moved));
+            Assert.That(nav.TapRow(5), Is.EqualTo(SettingsNavigator.Result.Moved));
             Assert.That(nav.Row.Id, Is.EqualTo("drum-pad"));
-            Assert.That(nav.TapRow(4), Is.EqualTo(SettingsNavigator.Result.Changed));
+            Assert.That(nav.TapRow(5), Is.EqualTo(SettingsNavigator.Result.Changed));
             Assert.That(nav.SetRow(0, 7), Is.EqualTo(SettingsNavigator.Result.Changed));
             Assert.That(nav.Settings.play.audioOffsetMs, Is.EqualTo(7));
             Assert.That(nav.TapPage(nav.Pages.Count), Is.EqualTo(SettingsNavigator.Result.Moved));
