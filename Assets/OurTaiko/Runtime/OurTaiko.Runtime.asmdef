@@ -4,6 +4,8 @@
   "references": [
     "OurTaiko.Core",
     "OurTaiko.TjaParser",
+    "OurTaiko.Offset",
+    "OurTaiko.Offset.Tja",
     "Unity.TextMeshPro",
     "Unity.ugui",
     "Unity.InputSystem",

@@ -157,7 +157,7 @@ namespace OurTaiko
             SongIndex = index;
             song = Run.Song(index);
             var playSettings = SettingManager.EnsureInstance().Settings.play;
-            audioOffset = (song.audioOffsetMs + (double)playSettings.audioOffsetMs) / 1000.0;
+            audioOffset = (song.audioOffsetMs + song.measuredOffsetMs + (double)playSettings.audioOffsetMs) / 1000.0;
             visualOffset = song.visualOffsetMs / 1000.0;
             var session = new PlaySession(Run.Charts[index], judgeOffset, null, 1, judgeWindows);
             foreach (string warning in session.Chart.Warnings) Log.Warn("Play", "Ignored TJA command: " + warning);

@@ -922,6 +922,14 @@ MonoBehaviour:
     m_Localized: The size of the game's window. Only sizes that fit this display are listed; dragging the window's edge also resizes it.
     m_Metadata:
       m_Items: []
+  - m_Id: 9783110592880640
+    m_Localized: Auto Chart Offset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9783110601269248
+    m_Localized: Measure each song's chart against its music while it loads, and move the chart when the measurement is sure. Offset A still applies on top.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

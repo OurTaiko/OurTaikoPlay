@@ -370,6 +370,13 @@
         "com.unity.ugui": "2.6.0"
       }
     },
+    "org.ourtaiko.otoffset": {
+      "version": "https://github.com/OurTaiko/OTOffset.git#v0.1.0",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "57763a59663ff9a16d529ae3386958f2bf9267f7"
+    },
     "org.ourtaiko.tjaparser": {
       "version": "https://github.com/OurTaiko/TJAParser.git#v0.19.1",
       "depth": 0,

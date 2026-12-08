@@ -325,6 +325,8 @@ namespace OurTaiko
             {
                 SettingRow.Number("audio-offset", T("play.audioOffset"), T("play.audioOffsetDesc"),
                     PlaySettings.OffsetDefaultMs, PlaySettings.OffsetStepMs, s => s.play.audioOffsetMs, (s, v) => s.play.audioOffsetMs = v, Signed, stepText: "1 ms"),
+                SettingRow.Toggle("auto-offset", T("play.autoOffset"), T("play.autoOffsetDesc"),
+                    s => s.play.autoOffset, (s, on) => s.play.autoOffset = on),
                 SettingRow.Number("judge-offset", T("play.judgeOffset"), T("play.judgeOffsetDesc"),
                     PlaySettings.OffsetDefaultMs, PlaySettings.OffsetStepMs, s => s.play.judgeOffsetMs, (s, v) => s.play.judgeOffsetMs = v, Signed, stepText: "1 ms"),
                 SettingRow.Toggle(JudgeCustom, T("play.judgeCustom"), T("play.judgeCustomDesc"),

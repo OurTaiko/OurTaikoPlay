@@ -129,7 +129,7 @@ namespace OurTaiko
             autoPlay = request.Seats[0].AutoPlay;
             var playSettings = SettingManager.EnsureInstance().Settings.play;
             playedAudioOffsetMs = playSettings.audioOffsetMs;
-            audioOffset = (song.audioOffsetMs + (double)playSettings.audioOffsetMs) / 1000.0;
+            audioOffset = (song.audioOffsetMs + song.measuredOffsetMs + (double)playSettings.audioOffsetMs) / 1000.0;
             visualOffset = song.visualOffsetMs / 1000.0;
             judgeOffset = autoPlay || !mode.KeepsJudgeOffset ? 0 : playSettings.judgeOffsetMs / 1000.0;
             // A record or a room's round is played by the standard rules: standard windows, no オート.

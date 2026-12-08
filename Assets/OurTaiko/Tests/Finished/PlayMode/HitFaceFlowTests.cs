@@ -32,7 +32,7 @@ namespace OurTaiko.Tests
 
                 // The session is driven directly; the views are timed from the frozen chart clock
                 // (the song clock less the audio offset, at a whole millisecond).
-                double now = TjaTime.Truncate(play.SongTime - (song.audioOffsetMs + (double)SettingManager.EnsureInstance().Settings.play.audioOffsetMs) / 1000);
+                double now = TjaTime.Truncate(play.SongTime - (song.audioOffsetMs + song.measuredOffsetMs + (double)SettingManager.EnsureInstance().Settings.play.audioOffsetMs) / 1000);
 
                 // A timed-out note is 不可 and draws no face.
                 play.Session.Advance(0.2, false);

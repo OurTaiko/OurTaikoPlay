@@ -35,6 +35,26 @@ namespace OurTaiko.Tests
 
             Assert.That(AudioBus.LiveNativeStreams, Is.EqualTo(streamsBefore), "Native streams must be released on scene/object destruction.");
         }
+        // The onsets AutoOffset reads come from the file as it was made: a 44.1 kHz stereo file goes
+        // through BASS's own downmix and resampling to OTOffset's rate without moving its hits, and only
+        // a decode asked for them carries them.
+        [Test]
+        public void TheDecodedTrackMeasuresAsItsFileWasMade()
+        {
+            var engine = AudioEngine.Instance;
+            Assert.That(engine.Available, Is.True, engine.Diagnostics);
+            // The audio follows OFFSET:-1.2; the chart says -1.18, its notes 20 ms before the music.
+            byte[] wav = ClickTrack.Wav(ClickTrack.Hits(44100, ClickTrack.Notes(-1.2)), 44100);
+            using (var plain = new NativeAudioSample(wav, engine, false))
+                Assert.That(plain.Onsets, Is.Null);
+            using var sample = new NativeAudioSample(wav, engine, false, onsets: true);
+            Assert.That(sample.Onsets, Is.Not.Null);
+            Assert.That(sample.Onsets.Duration, Is.EqualTo(sample.Length).Within(0.02));
+            var result = AutoOffset.Measure(sample.Onsets, ClickTrack.Tja(-1.18));
+            Assert.That(result.Confidence, Is.EqualTo(Offset.OffsetConfidence.High), result.ToString());
+            Assert.That(AutoOffset.Correction(result), Is.EqualTo(20).Within(2), result.ToString());
+        }
+
         // A song (played by BassSimple through a mixer of its own) can start behind silence: the track
         // position is counted up to through the silence and carries on without a step when the music comes.
         [UnityTest]
