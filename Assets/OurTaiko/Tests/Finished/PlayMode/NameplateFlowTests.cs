@@ -235,6 +235,48 @@ namespace OurTaiko.Tests
             }
         }
 
+        // The name stands on its row in every interface language's face. The faces' line boxes sit
+        // differently around their glyphs (the Latin face's far below its capitals), so the name is
+        // placed by its capitals, not by its line box.
+        [UnityTest]
+        public IEnumerator TheNameIsCentredOnItsRowInEveryLanguagesFace()
+        {
+            TestData.RequireBakedNameplates();
+            var settings = SettingManager.EnsureInstance().Settings.general;
+            string saved = settings.language, shown = L10n.Language;
+            Controller.UseUnsaved(new PlayerInfo { name = "Don-chan" });
+            try
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+                yield return null;
+                SceneSwitcher.Instance.SwitchScene(SceneSwitcher.SongSelectScene);
+                yield return WaitForScene(SceneSwitcher.SongSelectScene);
+                var plate = Object.FindAnyObjectByType<SongSelectScene>().view.nameplate;
+                var faces = new System.Collections.Generic.HashSet<TMP_FontAsset>();
+                foreach (string language in new[] { "ja", "zh", "en" })
+                {
+                    settings.language = language;
+                    L10n.SetLanguage(language);
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    var name = plate.playerName;
+                    name.ForceMeshUpdate();
+                    faces.Add(name.font);
+                    var capital = name.textInfo.characterInfo[0];
+                    Assert.That((capital.bottomLeft.y + capital.topRight.y) / 2, Is.EqualTo(name.rectTransform.rect.center.y).Within(1.5f),
+                        language + ": the D of " + name.text + " in " + name.font.name);
+                    TestCapture.Capture("NameplateFace_" + language + ".png");
+                }
+                Assert.That(faces.Count, Is.EqualTo(3), "each language draws the name in its own face");
+            }
+            finally
+            {
+                settings.language = saved;
+                L10n.SetLanguage(shown);
+            }
+        }
+
         static void AssertRenderedSdfScale(TMP_Text text)
         {
             var character = text.textInfo.characterInfo.First(c => c.isVisible);

@@ -258,6 +258,9 @@ namespace OurTaiko
             text.characterSpacing = NameplateLayout.TextSpacing * 100 / text.fontSize;
             text.rectTransform.sizeDelta = new Vector2((float)row["width"], text.fontSize * 1.6f);
             text.rectTransform.Center((float)row["x"], (float)row["y"] - NameplateLayout.TextLift(text.fontSize));
+            // Centred by its capitals: the faces' line boxes sit differently around their glyphs (the
+            // Latin face's far below them), and a line box's middle would move the text with the face.
+            text.verticalAlignment = VerticalAlignmentOptions.Capline;
             text.text = value;
             UiFonts.Use(text, outlined: (float)row["stroke"] > 0);
             text.Squeeze((float)row["width"]);
