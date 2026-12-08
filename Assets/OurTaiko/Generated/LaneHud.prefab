@@ -657,10 +657,13 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 6892d639b89604796a08c65c8416336b, type: 3}
     stretches:
     - column: 20
+      span: 8
       width: 805
-    - column: 48
+    - column: 55
+      span: 8
       width: 210
-    - column: 51
+    - column: 65
+      span: 8
       width: 136
 --- !u!1 &1681271701436734144
 GameObject:
@@ -3912,19 +3915,25 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: bf91b4537687b40078482f7b79504412, type: 3}
       stretches:
       - column: 20
+        span: 8
         width: 595
-      - column: 50
+      - column: 57
+        span: 8
         width: 418
-      - column: 53
+      - column: 67
+        span: 8
         width: 136
     empty:
       sprite: {fileID: 21300000, guid: 61e4802a53c8f4385b20fc2aaaf999b6, type: 3}
       stretches:
       - column: 20
+        span: 8
         width: 595
-      - column: 50
+      - column: 57
+        span: 8
         width: 418
-      - column: 53
+      - column: 67
+        span: 8
         width: 136
     rainbow: {fileID: 7400000, guid: d8ddb12ae007d430cb0125aa2ee152ee, type: 2}
     clearLabelX: 1350
@@ -3932,19 +3941,25 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: e1b8026eadfe349e5b7d8130a868c5ca, type: 3}
       stretches:
       - column: 20
+        span: 8
         width: 700
-      - column: 49
+      - column: 56
+        span: 8
         width: 314
-      - column: 52
+      - column: 66
+        span: 8
         width: 136
     empty:
       sprite: {fileID: 21300000, guid: 4620b477d7b3245be8b32f5c7c542042, type: 3}
       stretches:
       - column: 20
+        span: 8
         width: 700
-      - column: 49
+      - column: 56
+        span: 8
         width: 314
-      - column: 52
+      - column: 66
+        span: 8
         width: 136
     rainbow: {fileID: 7400000, guid: 01cdc0a3090514ea0a2944ded8602249, type: 2}
     clearLabelX: 1455
@@ -3952,19 +3967,25 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: 5702d72a2276941489cd3855d88d009d, type: 3}
       stretches:
       - column: 20
+        span: 8
         width: 805
-      - column: 48
+      - column: 55
+        span: 8
         width: 210
-      - column: 51
+      - column: 65
+        span: 8
         width: 136
     empty:
       sprite: {fileID: 21300000, guid: 6892d639b89604796a08c65c8416336b, type: 3}
       stretches:
       - column: 20
+        span: 8
         width: 805
-      - column: 48
+      - column: 55
+        span: 8
         width: 210
-      - column: 51
+      - column: 65
+        span: 8
         width: 136
     rainbow: {fileID: 7400000, guid: 8c11bd2913a1f43b8abaf3aa0e0e6cb2, type: 2}
     clearLabelX: 1560
@@ -4179,10 +4200,13 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 5702d72a2276941489cd3855d88d009d, type: 3}
     stretches:
     - column: 20
+      span: 8
       width: 805
-    - column: 48
+    - column: 55
+      span: 8
       width: 210
-    - column: 51
+    - column: 65
+      span: 8
       width: 136
 --- !u!1 &8656839498052788698
 GameObject:

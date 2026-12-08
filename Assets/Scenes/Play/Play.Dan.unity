@@ -8887,6 +8887,22 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
+      propertyPath: danStyle.empty.stretches.Array.data[0].span
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
+      propertyPath: danStyle.empty.stretches.Array.data[1].span
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
+      propertyPath: danStyle.border.stretches.Array.data[0].span
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
+      propertyPath: danStyle.border.stretches.Array.data[1].span
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: danStyle.empty.stretches.Array.data[0].width
       value: 1042
       objectReference: {fileID: 0}
@@ -8908,7 +8924,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: danStyle.empty.stretches.Array.data[1].column
-      value: 47
+      value: 54
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: danStyle.border.stretches.Array.data[0].column
@@ -8916,7 +8932,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: danStyle.border.stretches.Array.data[1].column
-      value: 47
+      value: 54
       objectReference: {fileID: 0}
     - target: {fileID: 1744382936900919469, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: lane

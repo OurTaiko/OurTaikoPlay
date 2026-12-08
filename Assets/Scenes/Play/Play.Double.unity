@@ -3222,11 +3222,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[0].empty.stretches.Array.data[1].column
-      value: 48
+      value: 55
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[0].empty.stretches.Array.data[2].column
-      value: 51
+      value: 65
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[1].empty.stretches.Array.data[0].column
@@ -3234,11 +3234,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[1].empty.stretches.Array.data[1].column
-      value: 47
+      value: 54
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[1].empty.stretches.Array.data[2].column
-      value: 50
+      value: 64
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[2].empty.stretches.Array.data[0].column
@@ -3246,11 +3246,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[2].empty.stretches.Array.data[1].column
-      value: 46
+      value: 53
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: styles.Array.data[2].empty.stretches.Array.data[2].column
-      value: 49
+      value: 63
       objectReference: {fileID: 0}
     - target: {fileID: 300936590615791814, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -3598,11 +3598,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5207532179530285392, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: art.stretches.Array.data[1].column
-      value: 46
+      value: 53
       objectReference: {fileID: 0}
     - target: {fileID: 5207532179530285392, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: art.stretches.Array.data[2].column
-      value: 49
+      value: 63
       objectReference: {fileID: 0}
     - target: {fileID: 6087604164460579055, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: m_Pivot.x

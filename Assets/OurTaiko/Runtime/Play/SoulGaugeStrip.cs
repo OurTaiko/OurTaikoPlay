@@ -5,8 +5,10 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     // A soul gauge strip (the empty cells or the border) drawn from a narrow sprite. The full-width
-    // art is long runs of identical columns; the sprite keeps one column of each run and Art.stretches
+    // art is long runs of identical columns; the sprite keeps a few columns of each run and Art.stretches
     // says how wide each was, so this draws the run as one stretched quad and every other column as is.
+    // A run keeps 8 columns, not 1: then a whole 4 x 4 block holds only the run's colour and block
+    // compression (BC7, ASTC) keeps it exact, where one column would share blocks with its neighbours.
     // The art's full width and height fill the rect, as an Image of the full-width sprite would.
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SoulGaugeStrip : MaskableGraphic
@@ -14,8 +16,10 @@ namespace OurTaiko
         [Serializable]
         public struct Stretch
         {
-            [Tooltip("The sprite column that stands for the run.")]
+            [Tooltip("The first sprite column that stands for the run.")]
             public int column;
+            [Tooltip("How many sprite columns stand for it.")]
+            public int span;
             [Tooltip("The run's width in the full art.")]
             public int width;
         }
@@ -32,7 +36,7 @@ namespace OurTaiko
                 get
                 {
                     float width = sprite.rect.width;
-                    foreach (var s in stretches) width += s.width - 1;
+                    foreach (var s in stretches) width += s.width - s.span;
                     return width;
                 }
             }
@@ -89,15 +93,15 @@ namespace OurTaiko
             foreach (var s in art.stretches)
             {
                 Copy(column, s.column);
-                // The whole run samples the middle of its one column, so it stays that column's colour.
+                // The whole run samples the middle of its kept columns, so it stays that colour.
                 float width = s.width * scaleX;
-                if (s.column >= left && s.column + 1 <= right)
+                if (s.column >= left && s.column + s.span <= right)
                 {
-                    float u = U(s.column + 0.5f);
+                    float u = U(s.column + s.span / 2f);
                     Quad(x, x + width, u, u);
                 }
                 x += width;
-                column = s.column + 1;
+                column = s.column + s.span;
             }
             Copy(column, spriteWidth);
         }
