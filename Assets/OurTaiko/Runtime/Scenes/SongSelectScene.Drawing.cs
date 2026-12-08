@@ -352,7 +352,8 @@ namespace OurTaiko
             for (int i = 0; i < UraCells; i++)
             {
                 var rect = new Rect(i % 10 * 340, sheet.height - (i / 10 + 1) * 400, 340, 400);
-                cells[i] = Sprite.Create(sheet, rect, new Vector2(0.5f, 0.5f), 100);
+                // FullRect: the default Tight mesh traces every cell's pixels, about 4.7 s for the two sheets on scene load.
+                cells[i] = Sprite.Create(sheet, rect, new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
             }
             return cells;
         }
