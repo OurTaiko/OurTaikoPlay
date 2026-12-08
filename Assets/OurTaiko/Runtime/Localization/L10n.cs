@@ -21,6 +21,19 @@ namespace OurTaiko
         static bool ready;
         static readonly HashSet<string> warnedMissing = new HashSet<string>();
 
+        // The project enters Play mode without a domain reload, so these statics outlive a Play session,
+        // while the package resets its own state (initialization, preloaded tables) on leaving and entering
+        // Play mode. Without this a second session would skip waiting for the restarted initialization,
+        // and a language change during it (SettingManager applying the settings) would drop the string
+        // preload the initialization is waiting on: "could not preload string tables".
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            ready = false;
+            notified = null;
+            warnedMissing.Clear();
+        }
+
         // The locale of a GeneralSettings language code.
         public static string LocaleOf(string language) => language == "zh" ? "zh-Hans" : language == "ja" ? "ja" : "en";
 
@@ -41,6 +54,8 @@ namespace OurTaiko
             ready = true;
             var initialization = LocalizationSettings.InitializationOperation;
             if (!initialization.IsDone) initialization.WaitForCompletion();
+            // The settings asset keeps its subscribers across Play sessions too.
+            LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
             LocalizationSettings.SelectedLocaleChanged += OnSelectedLocaleChanged;
             // The startup selectors only run in Play mode and players; in the Editor outside Play mode (edit-mode
             // tests) there is no locale until one is chosen, so choose the settings' one.
