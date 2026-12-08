@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TMPro;
@@ -37,7 +36,7 @@ namespace OurTaiko
         public void SetCourse(string title, int color)
         {
             if (rank is TMPro.TextMeshProUGUI plate) DanPlateText.StylePlate(plate, DanPlateText.LoadingPlateCenter);
-            rank.text = string.Join("\n", (title ?? "").Where(c => !char.IsWhiteSpace(c)).Select(c => c.ToString()));
+            DanPlateText.Write(rank, title, DanPlateText.PlateLinePitch);
             if (plaques != null && plaques.Length > 0) plaque.sprite = plaques[Mathf.Clamp(color, 0, plaques.Length - 1)];
             SetStatus("");
         }

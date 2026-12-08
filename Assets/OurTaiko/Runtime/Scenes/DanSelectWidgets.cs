@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,8 +8,8 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     // The 段位道場 select's page tabs (ローカル / Fanmade / Database) and the 外伝 code entry. Both are
-    // built at run time over the saved scene, in its 1920×1080 top-left pixels, from the scene's
-    // own text style (the "empty" caption) so the font and material match.
+    // built at run time over the saved scene, in its 1920×1080 top-left pixels, in the UI face of
+    // each text (SkinUi.UseUiFont).
     public sealed class PageTabs
     {
         public const float Top = 8, Width = 180, Height = 40, Gap = 10;
@@ -16,14 +17,14 @@ namespace OurTaiko
         public readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
         public readonly List<Image> backs = new List<Image>();
 
-        public PageTabs(RectTransform canvas, TextMeshProUGUI style, IReadOnlyList<string> titles, Action<int> tapped)
+        public PageTabs(RectTransform canvas, IReadOnlyList<string> titles, Action<int> tapped)
         {
             root = DanSelectUi.Rect("PageTabs", canvas, 1920 - titles.Count * (Width + Gap), Top, titles.Count * (Width + Gap), Height);
             for (int i = 0; i < titles.Count; i++)
             {
                 int index = i;
                 var back = DanSelectUi.Box("Tab" + i, root, i * (Width + Gap), 0, Width, Height, new Color(0, 0, 0, 0.55f));
-                var label = DanSelectUi.Text("Label", back.rectTransform, style, titles[i], 26, 0, 0, Width, Height);
+                var label = DanSelectUi.Text("Label", back.rectTransform, titles[i], 26, 0, 0, Width, Height);
                 var hit = back.gameObject.AddComponent<PointerRelay>();
                 hit.Clicked = () => tapped(index);
                 backs.Add(back);
@@ -37,7 +38,6 @@ namespace OurTaiko
             {
                 bool on = i == current;
                 labels[i].color = on ? Color.white : new Color(1, 1, 1, 0.55f);
-                labels[i].fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
                 backs[i].color = on ? new Color(0.1f, 0.45f, 0.3f, 0.9f) : new Color(0, 0, 0, 0.55f);
             }
         }
@@ -50,15 +50,15 @@ namespace OurTaiko
         public readonly TextMeshProUGUI title, message;
         readonly Action<string> submit;
 
-        public CodeEntry(RectTransform canvas, TextMeshProUGUI style, Action<string> submit, Action cancel, Action keyConsumed)
+        public CodeEntry(RectTransform canvas, Action<string> submit, Action cancel, Action keyConsumed)
         {
             this.submit = submit;
             root = DanSelectUi.Rect("CodeEntry", canvas, 0, 0, 1920, 1080);
             var scrim = DanSelectUi.Box("Scrim", root, 0, 0, 1920, 1080, new Color(0, 0, 0, 0.6f));
             scrim.gameObject.AddComponent<PointerRelay>().Clicked = cancel;
             var box = DanSelectUi.Box("Box", root, 560, 300, 800, 320, new Color(0.08f, 0.08f, 0.1f, 0.96f));
-            title = DanSelectUi.Text("Title", box.rectTransform, style, L10n.Get("Dan", "code.title"), 36, 0, 24, 800, 50);
-            // TMP's stock input field, restyled: six capitals, wide spacing, the scene's font.
+            title = DanSelectUi.Text("Title", box.rectTransform, L10n.Get("Dan", "code.title"), 36, 0, 24, 800, 50);
+            // TMP's stock input field, restyled: six capitals, wide spacing, the UI face.
             var resources = new TMP_DefaultControls.Resources();
             var fieldObject = TMP_DefaultControls.CreateInputField(resources);
             fieldObject.name = "Code";
@@ -75,16 +75,16 @@ namespace OurTaiko
             image.color = new Color(1, 1, 1, 0.95f);
             foreach (var text in fieldObject.GetComponentsInChildren<TextMeshProUGUI>(true))
             {
-                text.font = style.font;
-                text.fontSharedMaterial = style.fontSharedMaterial;
                 text.fontSize = 40;
                 text.characterSpacing = 20;
                 text.alignment = TextAlignmentOptions.Center;
                 text.color = text == field.textComponent ? new Color(0.1f, 0.1f, 0.1f) : new Color(0.5f, 0.5f, 0.5f);
+                // Dark text on the white field: the plain face, no outline.
+                UiFonts.Use(text, outlined: false);
             }
             if (field.placeholder is TextMeshProUGUI placeholder) placeholder.text = "ABC123";
-            message = DanSelectUi.Text("Message", box.rectTransform, style, "", 24, 0, 200, 800, 40);
-            var hint = DanSelectUi.Text("Hint", box.rectTransform, style, L10n.Get("Dan", "code.hint"), 22, 0, 250, 800, 40);
+            message = DanSelectUi.Text("Message", box.rectTransform, "", 24, 0, 200, 800, 40);
+            var hint = DanSelectUi.Text("Hint", box.rectTransform, L10n.Get("Dan", "code.hint"), 22, 0, 250, 800, 40);
             hint.color = new Color(1, 1, 1, 0.6f);
             root.gameObject.SetActive(false);
         }
@@ -117,11 +117,26 @@ namespace OurTaiko
         // The select plate at (117, 171), the loading plaque at (1557, 40).
         public static readonly Vector2 SelectPlateCenter = new Vector2(117 + WoodCenterX, 171 + WoodCenterY);
         public static readonly Vector2 LoadingPlateCenter = new Vector2(1557 + WoodCenterX, 40 + WoodCenterY);
-        public const float PlateWidth = 200, PlateHeight = 440, PlateFontMax = 96, PlateFontMin = 36, PlateLineSpacing = -65;
-        // The arcade's chip shows two ~40 px characters stacked with next to no gap (lines 42 px
-        // apart) around y 115 of the 184 px folder. This font's line is 1.67 em, so the spacing
-        // (1/100 em units) pulls the second line up by 0.88 em.
-        public const float ChipFontSize = 54, ChipLineSpacing = -88, ChipTextTop = 72, ChipTextHeight = 112;
+        public const float PlateWidth = 200, PlateHeight = 440, PlateFontMax = 96, PlateFontMin = 36;
+        // The arcade's chip shows two characters stacked with next to no gap around y 115 of the
+        // 184 px folder.
+        public const float ChipFontSize = 54, ChipFontMin = 10, ChipTextTop = 72, ChipTextHeight = 112;
+        // The distance between two lines' baselines, in em (Write).
+        public const float PlateLinePitch = 1.35f, ChipLinePitch = 1.12f;
+
+        // A name's characters one per line.
+        public static string Vertical(string name) => string.Join("\n", (name ?? "").Where(c => !char.IsWhiteSpace(c)).Select(c => c.ToString()));
+
+        // Writes a name top to bottom with its lines pitch em apart. TMP's lineSpacing (1/100 em) adds
+        // to the face's own line height, which differs from face to face (2 em in the Japanese
+        // face, 1.28 em in the Chinese one), so it is set for the face this name is drawn in.
+        public static void Write(TMP_Text text, string name, float pitch)
+        {
+            string stacked = Vertical(name);
+            var face = UiFonts.FaceFor(stacked).font.faceInfo;
+            text.lineSpacing = (pitch - face.lineHeight / face.pointSize) * 100;
+            if (text.text != stacked) text.text = stacked;
+        }
 
         // A name written top to bottom in the plate, as large as fits its height.
         public static void StylePlate(TextMeshProUGUI text, Vector2 center)
@@ -134,7 +149,6 @@ namespace OurTaiko
             text.enableAutoSizing = true;
             text.fontSizeMin = PlateFontMin;
             text.fontSizeMax = PlateFontMax;
-            text.lineSpacing = PlateLineSpacing;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
@@ -146,8 +160,10 @@ namespace OurTaiko
             var rect = text.rectTransform;
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -(ChipTextTop + ChipTextHeight / 2));
             rect.sizeDelta = new Vector2(rect.sizeDelta.x, ChipTextHeight);
-            text.fontSize = ChipFontSize;
-            text.lineSpacing = ChipLineSpacing;
+            // Two characters at full size; a longer name (a local course's own) shrinks to fit.
+            text.enableAutoSizing = true;
+            text.fontSizeMin = ChipFontMin;
+            text.fontSizeMax = ChipFontSize;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
@@ -160,10 +176,10 @@ namespace OurTaiko
     public sealed class ExamBestLines
     {
         public static string Label => L10n.Get("Dan", "select.best");
-        const float LineHeight = 30, LabelSize = 20, ValueSize = 26, Below = 42, LabelInset = 12;
+        const float LineHeight = 30, LabelSize = 20, ValueSize = 26, Below = 50, LabelInset = 12;
         // The gauge box art (exam_gauge_box) carries a white pill at its foot for this line (its
-        // rows 735..762 on screen, the caption's top at 666): the line sits on the pill.
-        const float GaugeBelow = 67;
+        // rows 735..762 on screen, the caption's top at 668.5): the line sits on the pill.
+        const float GaugeBelow = 64.5f;
         public readonly TextMeshProUGUI gaugeLabel, gaugeValue;
         public readonly TextMeshProUGUI[][] labels, values;
 
@@ -198,18 +214,17 @@ namespace OurTaiko
             rect.pivot = new Vector2(0.5f, 1);
             rect.anchoredPosition = new Vector2(0, -below);
             rect.sizeDelta = new Vector2(0, LineHeight);
-            label.font = caption.font;
-            label.fontSharedMaterial = caption.fontSharedMaterial;
             label.fontSize = size;
             label.alignment = alignment;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Overflow;
             label.raycastTarget = false;
             label.color = caption.color;
-            label.outlineWidth = caption.outlineWidth;
-            label.outlineColor = caption.outlineColor;
             label.margin = alignment == TextAlignmentOptions.Left ? new Vector4(LabelInset, 0, 0, 0) : Vector4.zero;
             label.text = text;
+            // The face's shared outline material, as the caption has: a material of its own
+            // (TMP's outlineWidth makes one) would keep one face's atlas when the text moves to another.
+            label.UseUiFont();
             return label;
         }
 
@@ -254,17 +269,16 @@ namespace OurTaiko
             return image;
         }
 
-        public static TextMeshProUGUI Text(string name, RectTransform parent, TextMeshProUGUI style, string text, float size, float x, float y, float width, float height)
+        public static TextMeshProUGUI Text(string name, RectTransform parent, string text, float size, float x, float y, float width, float height)
         {
             var label = Rect(name, parent, x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = style.font;
-            label.fontSharedMaterial = style.fontSharedMaterial;
             label.fontSize = size;
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Overflow;
             label.raycastTarget = false;
             label.text = text;
+            label.UseUiFont();
             return label;
         }
     }

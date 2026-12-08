@@ -42,6 +42,45 @@ namespace OurTaiko.Tests
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
         }
 
+        // The plates' stacked names: the same distance between the two characters in every interface
+        // language, whose faces have line heights of their own (the Chinese face's is far shorter
+        // than the Japanese one's, and the characters used to land on top of each other).
+        [UnityTest]
+        public IEnumerator AStackedNameKeepsItsLinePitchInEveryLanguagesFace()
+        {
+            var settings = SettingManager.EnsureInstance().Settings.general;
+            string saved = settings.language, shown = L10n.Language;
+            var canvas = new GameObject("Canvas", typeof(Canvas));
+            var text = new GameObject("Name", typeof(RectTransform)).AddComponent<TMPro.TextMeshProUGUI>();
+            text.rectTransform.SetParent(canvas.transform, false);
+            text.fontSize = DanPlateText.ChipFontSize;
+            text.UseUiFont();
+            try
+            {
+                var faces = new System.Collections.Generic.List<TMPro.TMP_FontAsset>();
+                foreach (string language in new[] { "ja", "zh", "en" })
+                {
+                    settings.language = language;
+                    L10n.SetLanguage(language);
+                    DanPlateText.Write(text, "名人", DanPlateText.ChipLinePitch);
+                    text.ForceMeshUpdate();
+                    yield return null;
+                    Assert.That(text.text, Is.EqualTo("名\n人"));
+                    Assert.That(text.textInfo.lineCount, Is.EqualTo(2), language);
+                    float pitch = text.textInfo.lineInfo[0].baseline - text.textInfo.lineInfo[1].baseline;
+                    Assert.That(pitch, Is.EqualTo(DanPlateText.ChipLinePitch * DanPlateText.ChipFontSize).Within(0.5f), language + " in " + text.font.name);
+                    faces.Add(text.font);
+                }
+                Assert.That(faces[1], Is.Not.EqualTo(faces[0]), "Chinese draws the name in its own face.");
+            }
+            finally
+            {
+                settings.language = saved;
+                L10n.SetLanguage(shown);
+                Object.Destroy(canvas);
+            }
+        }
+
         [UnityTest]
         public IEnumerator EntrysBoardOpensTheCourseSelectAndItsConfirmation()
         {
@@ -105,6 +144,30 @@ namespace OurTaiko.Tests
             Assert.That(view.examRows[1].captions[0].text, Is.EqualTo(L10n.Format("Dan", "exam.less", 9)));
             Assert.That(view.error.gameObject.activeSelf, Is.False);
             TestCapture.Capture("DanSelect.png");
+            // Each condition is written on its highlight, centred on it whatever the face's metrics:
+            // the gauge's is part of exam_gauge_box (its rows 59..98 of 171), a row's is its segment label.
+            var corners = new Vector3[4];
+            float CentreY(RectTransform rect, float from = 0, float to = 1) { rect.GetWorldCorners(corners); return Mathf.Lerp(corners[1].y, corners[0].y, (from + to) / 2); }
+            // The middle of the drawn glyphs (textBounds is the lines' box, which is the face's).
+            float TextY(TMPro.TextMeshProUGUI text)
+            {
+                text.ForceMeshUpdate();
+                var glyphs = text.textInfo.characterInfo.Take(text.textInfo.characterCount).Where(c => c.isVisible).ToList();
+                return text.rectTransform.TransformPoint(0, (glyphs.Min(c => c.bottomLeft.y) + glyphs.Max(c => c.topRight.y)) / 2, 0).y;
+            }
+            float pixel = view.board.lossyScale.y;
+            var gaugeBox = view.gauge.Find("GaugeBox") as RectTransform;
+            Assert.That(TextY(view.gaugeCaption), Is.EqualTo(CentreY(gaugeBox, 59 / 171f, 99 / 171f)).Within(1.5f * pixel), "the gauge condition on its highlight");
+            for (int k = 0; k < 3; k += 2)
+                Assert.That(TextY(view.examRows[0].captions[k]), Is.EqualTo(CentreY(view.examRows[0].segments[k].rectTransform)).Within(1.5f * pixel), "segment " + k);
+            // The 自己ベスト lines are drawn as the captions are: in their own text's face, with its shared outline.
+            var bests = view.board.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Where(t => t.name.StartsWith("Best")).ToList();
+            Assert.That(bests, Is.Not.Empty);
+            foreach (var best in bests)
+            {
+                Assert.That(best.font, Is.EqualTo(UiFonts.FaceFor(best.text).font), best.text);
+                Assert.That(UiFonts.IsOutlined(best), Is.True, best.text);
+            }
 
             // Right ka: the course whose song is missing is greyed and does not open.
             scene.Ka(1);

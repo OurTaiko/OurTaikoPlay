@@ -207,9 +207,9 @@ namespace OurTaiko
             DanPlateText.StylePlate(view.horiName, DanPlateText.SelectPlateCenter);
             if (view.record != null) view.record.gameObject.SetActive(false);
             bestLines = new ExamBestLines(view);
-            tabs = new PageTabs(canvas, view.empty, pages.Select(p => p.Title).ToList(), i => { if (i != Page) SwitchPage(i - Page); });
+            tabs = new PageTabs(canvas, pages.Select(p => p.Title).ToList(), i => { if (i != Page) SwitchPage(i - Page); });
             tabs.Show(Page);
-            codeEntry = new CodeEntry(canvas, view.empty, SubmitCode, CloseCodeEntry, () => fieldKeyFrame = Time.frameCount);
+            codeEntry = new CodeEntry(canvas, SubmitCode, CloseCodeEntry, () => fieldKeyFrame = Time.frameCount);
         }
 
         void Update()
@@ -503,8 +503,7 @@ namespace OurTaiko
                 var entry = courses[i];
                 chip.folder.sprite = view.folders[Mathf.Clamp(entry.Course.Color, 0, view.folders.Length - 1)];
                 chip.folder.color = entry.IsPlayable ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1);
-                string name = Vertical(ChipLabel(entry));
-                if (chip.name.text != name) chip.name.text = name;
+                DanPlateText.Write(chip.name, ChipLabel(entry), DanPlateText.ChipLinePitch);
             }
             for (int i = used; i < view.chips.Length; i++) { view.chips[i].root.gameObject.SetActive(false); chipCourse[i] = -1; }
 
@@ -538,9 +537,6 @@ namespace OurTaiko
             float u = (float)(t - i);
             return CursorTable[i % 12] * (1 - u) + CursorTable[(i + 1) % 12] * u;
         }
-
-        // A chip's name is written top to bottom, one character per line.
-        static string Vertical(string text) => string.Join("\n", (text ?? "").Where(c => !char.IsWhiteSpace(c)).Select(c => c.ToString()));
 
         // What a chip says: 外伝, the rank a server's course awards (五級 .. 達人, two characters), else
         // the course's own name (a local or unranked course). The plate carries the full name.
@@ -577,7 +573,7 @@ namespace OurTaiko
         {
             var course = entry.Course;
             view.frame.sprite = view.frames[Mathf.Clamp(course.Color, 0, view.frames.Length - 1)];
-            view.horiName.text = Vertical(course.Title(language));
+            DanPlateText.Write(view.horiName, course.Title(language), DanPlateText.PlateLinePitch);
             if (entry.IsGaiden)
             {
                 // The 外伝 plate: no songs or exams, the hint where the course list would be.
