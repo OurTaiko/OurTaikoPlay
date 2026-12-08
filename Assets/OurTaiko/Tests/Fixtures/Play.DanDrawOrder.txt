@@ -8,7 +8,7 @@
 Viewport1920x1080/Backdrop
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
-Viewport1920x1080/DanInfo/TotalNotes
+Viewport1920x1080/DanInfo/InfoBackground
 Viewport1920x1080/DanInfo/Exam1/Background
 Viewport1920x1080/DanInfo/Exam1/Badge
 Viewport1920x1080/DanInfo/Exam1/FrameBackAll

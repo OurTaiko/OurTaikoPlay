@@ -14669,7 +14669,7 @@ GameObject:
   - component: {fileID: 2104096661}
   - component: {fileID: 2104096660}
   m_Layer: 0
-  m_Name: TotalNotes
+  m_Name: InfoBackground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
