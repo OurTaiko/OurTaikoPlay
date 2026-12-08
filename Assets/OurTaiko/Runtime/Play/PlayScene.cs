@@ -159,7 +159,8 @@ namespace OurTaiko
                 var sessions = new List<PlaySession> { AddLane(0, mode.Views(0, firstLane)) };
                 if (secondLane != null) sessions.Add(AddLane(1, mode.Views(1, secondLane)));
                 // Both seats' kusudama at the same time are one ball; a lone one is a balloon.
-                if (sessions.Count > 1) Kusudama.Share(sessions[0], sessions[1]);
+                // Partner notes (A, B) at the same time on both seats hold hands.
+                if (sessions.Count > 1) { Kusudama.Share(sessions[0], sessions[1]); PartnerNotes.Link(sessions[0], sessions[1]); }
                 mode.Attach();
                 for (int i = 0; i < lanes.Count; i++) lanes[i].Prepare(sessions[i]);
                 // The single-player scenes' don/ka are 1P's neiro (tests read them).

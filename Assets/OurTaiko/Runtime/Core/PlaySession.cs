@@ -58,6 +58,18 @@ namespace OurTaiko
         // Each kusudama note's ball: its own, or shared with the other seat (Kusudama.Share).
         readonly Kusudama[] kusudamas;
         public Kusudama KusudamaOf(int index) => kusudamas[index];
+        // Each partner note's partners on the other seat (PartnerNotes.Link); null where it has none.
+        readonly int[][] handPartners;
+        PlaySession handSeat;
+        // Whether partner note `index` holds hands: the other seat shows a partner note at its time.
+        public bool HoldsHands(int index)
+        {
+            var partners = handPartners[index];
+            if (partners == null) return false;
+            foreach (int j in partners)
+                if (handSeat.IsShown(handSeat.Chart.Notes[j])) return true;
+            return false;
+        }
         readonly double?[] timingOffsets;
         readonly List<HitTiming> hitTimings = new List<HitTiming>();
         public IReadOnlyList<HitTiming> HitTimings => hitTimings;
@@ -146,6 +158,7 @@ namespace OurTaiko
             Chart = chart; resolved = new bool[chart.Notes.Count]; missed = new bool[chart.Notes.Count]; skipped = new bool[chart.Notes.Count]; exploded = new bool[chart.Notes.Count]; longHits = new int[chart.Notes.Count];
             timingOffsets = new double?[chart.Notes.Count];
             kusudamas = new Kusudama[chart.Notes.Count];
+            handPartners = new int[chart.Notes.Count][];
             for (int i = 0; i < chart.Notes.Count; i++)
                 if (chart.Notes[i].Kind == NoteKind.Kusudama) kusudamas[i] = new Kusudama(this, i);
             var statistics = ShinuchiScoring.Of(chart);
@@ -557,6 +570,11 @@ namespace OurTaiko
         }
 
         internal void SetKusudama(int index, Kusudama ball) => kusudamas[index] = ball;
+        internal void SetHandPartners(int index, PlaySession seat, int[] partners)
+        {
+            handSeat = seat;
+            handPartners[index] = partners;
+        }
         // The ball broke: the member still in play is done (a route not played stays as it is).
         internal void Break(int index)
         {

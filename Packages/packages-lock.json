@@ -378,11 +378,11 @@
       "hash": "57763a59663ff9a16d529ae3386958f2bf9267f7"
     },
     "org.ourtaiko.tjaparser": {
-      "version": "https://github.com/OurTaiko/TJAParser.git#v0.19.1",
+      "version": "https://github.com/OurTaiko/TJAParser.git#v0.20.0",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "8fade74cd6796cf860eb881cfa1d314d3699e5e6"
+      "hash": "437a28c707996a0a9b1595e5f3cd5632188c4f61"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

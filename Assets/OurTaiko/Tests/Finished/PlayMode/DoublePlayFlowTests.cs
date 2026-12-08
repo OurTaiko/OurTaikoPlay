@@ -148,6 +148,69 @@ namespace OurTaiko.Tests
             Object.Destroy(song);
         }
 
+        // 手つなぎ (OpenTaiko's A and B): partner notes at the same time on both lanes hold hands, 1P's
+        // arms hanging down toward 2P's lane and 2P's reaching up; a plain big don stays as it is.
+        [UnityTest]
+        public IEnumerator PartnerNotesHoldHandsAcrossTheLanes()
+        {
+            // At 120 BPM: A at 2 s, B at 2.5 s, a plain 3 at 3 s, on both seats' one block.
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Hand in Hand\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0,\nA0B03000,\n#END");
+            yield return PlayBoth(song);
+            var play = Object.FindAnyObjectByType<PlayScene>();
+            Assert.That(play.Lanes[0].Session.HoldsHands(0) && play.Lanes[1].Session.HoldsHands(1), Is.True);
+
+            IEnumerator Until(double time)
+            {
+                float deadline = Time.realtimeSinceStartup + 10;
+                while (play.SongTime < time)
+                {
+                    if (play.IsPaused) play.TogglePause();
+                    yield return null;
+                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                }
+            }
+            string Face(PlayerLane lane, int note) => lane.NoteRoot(note).Find("Head").GetComponent<LaneSprite>().sprite.name;
+            LaneSprite[] Arms(PlayerLane lane, int note) => lane.NoteRoot(note).GetComponentsInChildren<LaneSprite>().Where(s => s.name == "Arm").ToArray();
+
+            yield return Until(1.6);
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var lane = play.Lanes[seat];
+                Assert.That(Face(lane, 0), Does.StartWith("PartnerDon"));
+                Assert.That(Face(lane, 1), Does.StartWith("PartnerKa"));
+                Assert.That(Face(lane, 2), Does.StartWith("Note3"), "a plain big don");
+                Assert.That(Arms(lane, 2), Is.Empty);
+                var arms = Arms(lane, 0);
+                Assert.That(arms.Length, Is.EqualTo(2));
+                Assert.That(arms.Select(a => a.sprite.name), Is.All.EqualTo("PartnerArm0"));
+                Assert.That(arms.All(a => a.Renderer.sortingOrder < 0), Is.True, "the arms are drawn under the face");
+                // 1P's arms hang out under its note; 2P's reach out above it, flipped.
+                var note = Corners(lane.NoteRoot(0));
+                foreach (var arm in arms)
+                {
+                    // A flipped arm's corners come upside down.
+                    var box = Corners(arm.transform);
+                    float low = Mathf.Min(box.yMin, box.yMax), high = Mathf.Max(box.yMin, box.yMax);
+                    Assert.That(seat == 0 ? low < note.yMin : high > note.yMax, Is.True, "seat " + seat);
+                }
+                Assert.That(arms.All(a => a.transform.localScale.y == (seat == 0 ? 1 : -1)), Is.True);
+            }
+            TestCapture.Capture("DoublePlayPartnerNotes.png");
+
+            // Nobody hits: once A's window passes it shuts its eyes and lets go.
+            yield return Until(2 + play.Lanes[0].Session.BadWindowMs / 1000 + 0.15);
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var lane = play.Lanes[seat];
+                Assert.That(lane.Session.Missed[0], Is.True);
+                Assert.That(Face(lane, 0), Is.EqualTo("PartnerDon2"));
+                Assert.That(Arms(lane, 0).Select(a => a.sprite.name), Is.All.EqualTo("PartnerArm2"));
+            }
+            TestCapture.Capture("DoublePlayPartnerNotesMissed.png");
+            Object.Destroy(song);
+        }
+
         [UnityTest]
         public IEnumerator BothResultsReachTheResultScene()
         {

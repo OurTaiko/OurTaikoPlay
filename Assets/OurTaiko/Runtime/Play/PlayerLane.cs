@@ -109,6 +109,8 @@ namespace OurTaiko
                     NoteSprites = scene.noteSprites, AlternateNoteSprites = scene.alternateNoteSprites, AngryNoteSprites = scene.angryNoteSprites,
                     RollBodySprites = scene.rollBodySprites, RollTailSprites = scene.rollTailSprites, MojiSprites = scene.mojiSprites,
                     BalloonTailSprite = scene.balloonTailSprite, MojiRollSprite = scene.mojiRollSprite,
+                    PartnerDonSprites = Art(scene.partnerDonSprites), PartnerKaSprites = Art(scene.partnerKaSprites),
+                    PartnerArmSprites = Art(scene.partnerArmSprites), PartnerArmsUp = IsLowerLane,
                 }, v.balloonCounter);
                 foreach (var overlay in overlays) renderer.AddOverlay(overlay);
             }
@@ -120,6 +122,11 @@ namespace OurTaiko
             UpdateHud();
         }
 
+        // The 2P lane of Play.Double sits under the 1P lane.
+        bool IsLowerLane => Views.transform is RectTransform rt && rt.anchoredPosition.y < -400;
+        // A scene's optional art: none unless every frame is there.
+        static Sprite[] Art(Sprite[] sprites) => sprites != null && sprites.Length >= 3 && Array.TrueForAll(sprites, s => s != null) ? sprites : null;
+
         // The Don stands on lanes that show a nameplate (play, practice, 段位); a 2P lane is the
         // lower one. Settings → 3D Don off (or a scene without the slot) leaves it out.
         void PrepareDon()
@@ -127,8 +134,7 @@ namespace OurTaiko
             if (DonChara == null)
             {
                 if (!SettingManager.EnsureInstance().Settings.display.chara3D) return;
-                bool lower = Views.transform is RectTransform rt && rt.anchoredPosition.y < -400;
-                DonChara = new DonLaneDriver(this, Views.transform, lower);
+                DonChara = new DonLaneDriver(this, Views.transform, IsLowerLane);
             }
             DonChara.Reset();
         }

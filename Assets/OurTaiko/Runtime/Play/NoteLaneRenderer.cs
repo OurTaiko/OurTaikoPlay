@@ -15,11 +15,18 @@ namespace OurTaiko
             public RectTransform NoteLayer, BarLayer, MojiLayer;
             public Sprite[] NoteSprites, AlternateNoteSprites, AngryNoteSprites, RollBodySprites, RollTailSprites, MojiSprites;
             public Sprite BalloonTailSprite, MojiRollSprite;
+            // 手つなぎ (PartnerNotes): the hand-holding big don and big ka (open, closed, missed) and
+            // the arm (swinging, then two frames of letting go). Null where a scene has no two seats.
+            public Sprite[] PartnerDonSprites, PartnerKaSprites, PartnerArmSprites;
+            // The lower lane (2P) holds hands upward, its arms flipped above the note.
+            public bool PartnerArmsUp;
         }
 
         readonly RectTransform noteLayer, barLayer, mojiLayer;
         readonly Sprite[] noteSprites, alternateNoteSprites, angryNoteSprites, rollBodySprites, rollTailSprites, mojiSprites;
         readonly Sprite balloonTailSprite, mojiRollSprite;
+        readonly Sprite[] partnerDonSprites, partnerKaSprites, partnerArmSprites;
+        readonly bool partnerArmsUp;
         // A balloon whose counter is up hides itself and its text.
         readonly BalloonCounterView balloonCounter;
         PlaySession Session;
@@ -54,6 +61,8 @@ namespace OurTaiko
             public RectTransform Root, Body, Tail;
             public LaneSprite Head, BodyImage, TailImage, BalloonTail;
             public float TailAspect;
+            // A plain note's two arms, made the first time it holds hands.
+            public LaneSprite[] Arms;
         }
         sealed class MojiView
         {
@@ -87,6 +96,8 @@ namespace OurTaiko
             noteSprites = assets.NoteSprites; alternateNoteSprites = assets.AlternateNoteSprites; angryNoteSprites = assets.AngryNoteSprites;
             rollBodySprites = assets.RollBodySprites; rollTailSprites = assets.RollTailSprites; mojiSprites = assets.MojiSprites;
             balloonTailSprite = assets.BalloonTailSprite; mojiRollSprite = assets.MojiRollSprite;
+            partnerDonSprites = assets.PartnerDonSprites; partnerKaSprites = assets.PartnerKaSprites; partnerArmSprites = assets.PartnerArmSprites;
+            partnerArmsUp = assets.PartnerArmsUp;
             this.balloonCounter = balloonCounter;
         }
 
@@ -378,7 +389,9 @@ namespace OurTaiko
                 }
                 if (view == null) { view = AcquireNote(i, note); notesEntered = true; }
                 else if (!view.Root.gameObject.activeSelf) view.Root.gameObject.SetActive(true);
-                view.Head.sprite = HeadSprite(note.Kind, expression);
+                bool hands = HoldsHands(i, note);
+                view.Head.sprite = hands ? PartnerSprite(i, note, time, expression) : HeadSprite(note.Kind, expression);
+                ShowArms(view, hands, i, note, time);
                 view.Root.anchoredPosition = pos;
                 for (int o = 0; o < overlays.Count; o++) overlays[o].ShowNote(i, note, view.Root);
                 if (view.BalloonTail != null) view.BalloonTail.enabled = balloonCounter.NoteIndex != i;
@@ -437,6 +450,79 @@ namespace OurTaiko
             direction = length < 0 ? -1 : 1;
             span = Mathf.Sqrt(length * length + rise * rise);
             return Quaternion.Euler(0, 0, Mathf.Atan2(direction * rise, Mathf.Abs(length)) * Mathf.Rad2Deg);
+        }
+
+        // 手つなぎ, laid out as YataiDON's draw_tetunagi in PyTaikoGreen's units, a 128-unit note frame (Nijiiro
+        // has no such art; ours is PyTaikoGreen's scaled 1.5 times into notes_atlas): the arms hang from
+        // the note and swing in opposite phase every 2/3 second; a missed note shuts its eyes and lets go
+        // over the 67 ms after its window passes.
+        const float PartnerFrame = 128, ArmWidth = 64, ArmHeight = 88, ArmSwing = 32;
+        const double SwingPeriod = 666.67;
+        static readonly float[] MissArmX = { 15, 28, 32 }, MissArmY = { 74, 78, 74 };
+
+        bool HoldsHands(int index, ChartNote note) => partnerArmSprites != null && note.IsBigNote && Session.HoldsHands(index);
+
+        // Milliseconds since a missed note's window passed; negative while it is not missed.
+        double MissedFor(int index, ChartNote note, double time)
+            => Session.Missed[index] ? (time - note.Time) * 1000 - Session.BadWindowMs : -1;
+        static int LetGoFrame(double missedFor) => missedFor < 33 ? 0 : missedFor < 67 ? 1 : 2;
+
+        Sprite PartnerSprite(int index, ChartNote note, double time, int expression)
+        {
+            var frames = note.IsKa ? partnerKaSprites : partnerDonSprites;
+            if (MissedFor(index, note, time) >= 0) return frames[2];
+            return frames[expression == NoteExpression.Closed ? 1 : 0];
+        }
+
+        void ShowArms(NoteView view, bool hands, int index, ChartNote note, double time)
+        {
+            if (!hands)
+            {
+                if (view.Arms != null) foreach (var arm in view.Arms) arm.gameObject.SetActive(false);
+                return;
+            }
+            view.Arms ??= new[] { NewArm(view.Root), NewArm(view.Root) };
+            int frame = 0;
+            float lx = 15, rx = 53, ly, ry;
+            double missedFor = MissedFor(index, note, time);
+            if (missedFor >= 0)
+            {
+                frame = LetGoFrame(missedFor);
+                lx = MissArmX[frame];
+                rx = lx + (frame == 0 ? 38 : 40);
+                ly = ry = MissArmY[frame];
+            }
+            else
+            {
+                // From the chart's start, so the countdown (negative times) swings the same way.
+                double t = (time * 1000 % SwingPeriod + SwingPeriod) % SwingPeriod / (SwingPeriod / 2);
+                float swing = ArmSwing * (float)(t < 1 ? t : 2 - t);
+                ly = 58 + swing;
+                ry = 90 - swing;
+            }
+            // The 2P lane's arms reach up: flipped above the note, the two swinging in swapped phase.
+            if (partnerArmsUp) (ly, ry) = (41 - ry, 41 - ly);
+            PlaceArm(view.Arms[0], frame, lx, ly);
+            PlaceArm(view.Arms[1], frame, rx, ry);
+        }
+
+        // Arms draw under the face; they stretch with the note as its head does.
+        LaneSprite NewArm(RectTransform root)
+        {
+            var arm = Image(Rect("Arm", root, 0, 0), partnerArmSprites[0]);
+            arm.Renderer.sortingOrder = -1;
+            if (partnerArmsUp) arm.transform.localScale = new Vector3(1, -1, 1);
+            return arm;
+        }
+
+        void PlaceArm(LaneSprite arm, int frame, float x, float y)
+        {
+            var rect = (RectTransform)arm.transform;
+            rect.anchorMin = new Vector2(x / PartnerFrame, 1 - (y + ArmHeight) / PartnerFrame);
+            rect.anchorMax = new Vector2((x + ArmWidth) / PartnerFrame, 1 - y / PartnerFrame);
+            rect.sizeDelta = Vector2.zero; rect.anchoredPosition = Vector2.zero;
+            arm.sprite = partnerArmSprites[frame];
+            if (!arm.gameObject.activeSelf) arm.gameObject.SetActive(true);
         }
 
         // skip_note: a kusudama whose ball is up (hit by either seat) draws neither the note nor its text.

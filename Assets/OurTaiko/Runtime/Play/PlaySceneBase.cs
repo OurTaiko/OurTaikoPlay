@@ -27,6 +27,8 @@ namespace OurTaiko
         public Sprite[] mojiSprites;
         public Sprite mojiRollSprite;
         public Sprite[] judgmentSprites;
+        [Tooltip("手つなぎ (OpenTaiko's A and B, PartnerNotes): the hand-holding big don and big ka, open, closed and missed, and the arm, swinging and letting go (notes_atlas PartnerDon0-2, PartnerKa0-2, PartnerArm0-2). Only Play.Double draws them (two seats); empty elsewhere.")]
+        public Sprite[] partnerDonSprites, partnerKaSprites, partnerArmSprites;
         [Tooltip("The kusudama ball over the whole screen, shared by both seats.")]
         public KusudamaView kusudama;
 

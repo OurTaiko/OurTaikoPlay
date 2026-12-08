@@ -4015,6 +4015,18 @@ MonoBehaviour:
   - {fileID: 21300000, guid: bbace4a2462f0474baaa4c4f81b73e61, type: 3}
   - {fileID: 21300000, guid: fd54fd7b1ecbd4d10aa17deda202c010, type: 3}
   - {fileID: 21300000, guid: b3ae8d7d1bef640d6a6d141425d7c455, type: 3}
+  partnerDonSprites:
+  - {fileID: 47384991, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  - {fileID: 752785869, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  - {fileID: 514096723, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  partnerKaSprites:
+  - {fileID: -559165955, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  - {fileID: -730704760, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  - {fileID: 1191077804, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  partnerArmSprites:
+  - {fileID: -691488205, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  - {fileID: -1413904145, guid: 35c88b130e4b742368a255c10449afff, type: 3}
+  - {fileID: 1897035412, guid: 35c88b130e4b742368a255c10449afff, type: 3}
   kusudama: {fileID: 936603232}
   drumPad: {fileID: 615905268}
   title: {fileID: 1640940736}
