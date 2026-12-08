@@ -638,16 +638,10 @@ namespace OurTaiko
             row.banner.sprite = view.genreBanners[GenreBannerOrder[Mathf.Clamp(genre, 0, GenreBannerOrder.Length - 1)]];
             row.label.sprite = view.songLabels[Math.Min(index, view.songLabels.Length - 1)];
             row.difficulty.sprite = view.difficulties[Mathf.Clamp((int)reference.Difficulty, 0, view.difficulties.Length - 1)];
-            string level = resolved != null && resolved.Level > 0 ? resolved.Level.ToString() : "";
-            for (int j = 0; j < row.level.Length; j++)
-            {
-                bool on = j < level.Length;
-                row.level[j].enabled = on;
-                if (!on) continue;
-                row.level[j].sprite = view.levelDigits[level[j] - '0'];
-                // dan_level_counter_margin 34: the digits centred on x 572 (+18, half a digit).
-                row.level[j].rectTransform.anchoredPosition = new Vector2(572 - level.Length * 34 / 2f + j * 34, row.level[j].rectTransform.anchoredPosition.y);
-            }
+            // The cabinet's own "★N" picture (the Nijiiro skin's difficulty_level), upright as the
+            // arcade's: the star and the level drawn as one, not a star and the slanted digits.
+            row.level.enabled = resolved != null && resolved.Level > 0;
+            if (row.level.enabled) row.level.sprite = view.levels[LevelPicture(resolved.Level, view.levels.Length)];
             string title = reference.Title, subtitle = reference.Subtitle;
             if (resolved?.Song != null)
             {
@@ -660,6 +654,9 @@ namespace OurTaiko
             row.title.Squeeze(1140);
             row.subtitle.Squeeze(1140);
         }
+
+        // The difficulty_level picture for a level: ★1 .. ★10, the last (★10+) for anything higher.
+        public static int LevelPicture(int level, int pictures) => Math.Min(Math.Max(level, 1), pictures) - 1;
 
         // PyTaikoGreen draw_exam_grid (Nijiiro sets dan_exam_grid): the first gauge exam on the left,
         // up to three more on the right, each with one segment for the course or one per song.

@@ -147,6 +147,10 @@ namespace OurTaiko.Tests
             Assert.That(view.songs[0].title.text, Is.EqualTo("TEST PULSE"));
             Assert.That(view.songs[1].title.text, Is.EqualTo("？？？"), "Hidden songs keep their title back.");
             Assert.That(view.songs[2].title.text, Is.EqualTo("Branch Training"));
+            // Each song's level is one upright "★N" picture (★1 .. ★10, then ★10+).
+            Assert.That(view.levels.Length, Is.EqualTo(11));
+            Assert.That(view.songs.Select(s => s.level.enabled), Is.EqualTo(new[] { true, true, true }));
+            Assert.That(view.songs.Select(s => System.Array.IndexOf(view.levels, s.level.sprite)), Has.All.GreaterThanOrEqualTo(0));
             Assert.That(view.gauge.gameObject.activeSelf, Is.True);
             Assert.That(view.gaugeCaption.text, Is.EqualTo(L10n.Format("Dan", "exam.gaugeMore", 100)));
             Assert.That(view.examRows.Select(r => r.root.gameObject.activeSelf), Is.EqualTo(new[] { true, true, true }));

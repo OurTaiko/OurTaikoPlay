@@ -59,6 +59,17 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void LevelPicturesRunFromOneStarToTenPlus()
+        {
+            Assert.That(DanSelectScene.LevelPicture(1, 11), Is.Zero);
+            Assert.That(DanSelectScene.LevelPicture(7, 11), Is.EqualTo(6));
+            Assert.That(DanSelectScene.LevelPicture(10, 11), Is.EqualTo(9));
+            Assert.That(DanSelectScene.LevelPicture(11, 11), Is.EqualTo(10), "★10+");
+            Assert.That(DanSelectScene.LevelPicture(13, 11), Is.EqualTo(10), "anything higher is ★10+ too");
+            Assert.That(DanSelectScene.LevelPicture(0, 11), Is.Zero);
+        }
+
+        [Test]
         public void NoAndBackCloseTheConfirmationAndBackLeavesTheRibbon()
         {
             var flow = new DanSelectFlow(1, null);

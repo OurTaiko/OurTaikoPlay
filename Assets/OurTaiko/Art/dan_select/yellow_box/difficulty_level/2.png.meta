@@ -1,10 +1,7 @@
 fileFormatVersion: 2
-guid: e40a6d545a7fa47f086c59f4a96eae9e
+guid: c88d06a1fc5d4a8c855793c6a2ec1d50
 TextureImporter:
-  internalIDToNameTable:
-  - first:
-      213: 6551689764673181694
-    second: difficulty_star_0
+  internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -137,34 +134,12 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites:
-    - serializedVersion: 2
-      name: difficulty_star_0
-      rect:
-        serializedVersion: 2
-        x: 12
-        y: 0
-        width: 29
-        height: 28
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: ef758ede0274cea50800000000000000
-      internalID: 6551689764673181694
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
+    sprites: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: ec30a510138a42649bbb13cb4ef123e4
     internalID: 0
     vertices: []
     indices: 
@@ -174,7 +149,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      difficulty_star_0: 6551689764673181694
+      0_0: 5088316998373936774
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

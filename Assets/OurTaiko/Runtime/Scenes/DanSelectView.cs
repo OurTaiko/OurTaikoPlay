@@ -25,9 +25,9 @@ namespace OurTaiko
         public sealed class SongRowView
         {
             public RectTransform root;
-            public Image banner, label, difficulty, star, times;
-            [Tooltip("difficulty_num digits, centred on the row's level position.")]
-            public Image[] level;
+            public Image banner, label, difficulty;
+            [Tooltip("yellow_box/difficulty_level: the star and the level in one picture (538, 287).")]
+            public Image level;
             public TextMeshProUGUI title, subtitle;
         }
 
@@ -61,7 +61,9 @@ namespace OurTaiko
         [Tooltip("The course's best local record (DanRecordStore), under its plate.")]
         public TextMeshProUGUI record;
         public SongRowView[] songs;
-        public Sprite[] genreBanners, songLabels, difficulties, levelDigits;
+        public Sprite[] genreBanners, songLabels, difficulties;
+        [Tooltip("yellow_box/difficulty_level/0..10: ★1 .. ★10, then ★10+ for any higher level.")]
+        public Sprite[] levels;
         public TextMeshProUGUI error;
 
         [Header("Exams")]
