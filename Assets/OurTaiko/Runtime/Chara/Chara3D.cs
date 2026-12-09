@@ -5,8 +5,9 @@ using UnityEngine.Rendering;
 
 namespace OurTaiko.Chara
 {
-    // The motions of animations.glb, in its order (YataiDON's AnimIndex). The second half are the
-    // same motions for a Don facing the other way; Chara3D picks them itself when mirrored.
+    // The motions of animations.glb, in its order (YataiDON's AnimIndex): 26 motions, the same 26
+    // for a Don facing the other way, 58 later ones (from ExtraStart), and those 58 facing the other
+    // way (from ExtraMirrorStart). Chara3D picks a turned or 2P motion itself when mirrored.
     public enum DonAnim
     {
         BalloonFailure = 0, BalloonLoop = 1, BalloonNoBeat = 2, BalloonSuccess = 3, Bind = 4, Combo = 5,
@@ -16,6 +17,23 @@ namespace OurTaiko.Chara
         SelectPanelDown = 24, SelectPanelUp = 25,
         MirrorOffset = 26,
         Miss6Mirror = 40, MissMirror = 41,
+        Entry1PCoschIn = 52, Entry1PCoschOut = 53, Entry1POut = 54, Entry1PSelect = 55, Entry1PSelectLoop = 56,
+        Entry2PCoschIn = 57, Entry2PCoschOut = 58, Entry2POut = 59, Entry2PSelect = 60, Entry2PSelectLoop = 61,
+        EntryOut = 62, Fukkatu1PSuccess = 63, Fukkatu2PSuccess = 64,
+        FukkatuFace01 = 65, FukkatuFace02 = 66, FukkatuFace03 = 67,
+        General1PFullGage = 68, General1PItemIn = 69, General1PItemLoop = 70, General1PItemOut = 71,
+        General2PFullGage = 72, General2PItemIn = 73, General2PItemLoop = 74, General2PItemOut = 75,
+        Kusu1PFailure = 76, Kusu1PIn = 77, Kusu1PLoop = 78, Kusu1PNoBeat = 79, Kusu1PSuccess01 = 80, Kusu1PSuccess02 = 81,
+        Kusu2PFailure = 82, Kusu2PIn = 83, Kusu2PLoop = 84, Kusu2PNoBeat = 85, Kusu2PSuccess01 = 86, Kusu2PSuccess02 = 87,
+        Result2PFailure = 88, Result2PFailureLoop = 89,
+        ResultClear = 90, ResultClearKoshibai = 91, ResultClearLoop = 92,
+        ResultFailure = 93, ResultFailureKoshibai = 94, ResultFailureLoop = 95,
+        ResultFull = 96, ResultFullKoshibai = 97, ResultFullLoop = 98, ResultIn = 99, ResultLoop = 100,
+        ResultPercious = 101, ResultPerciousKoshibai = 102, ResultPerciousLoop = 103,
+        Select1PGin = 104, Select1POut = 105, Select2PGin = 106, Select2POut = 107,
+        Swing01 = 108, Swing02 = 109,
+        ExtraStart = Entry1PCoschIn,
+        ExtraMirrorStart = 110,
     }
 
     // How a Don looks: a whole costume, or a head and a body; the three body colours, the face of
@@ -52,16 +70,9 @@ namespace OurTaiko.Chara
         // the defaults; play and the AI window use the skin's 23° (useSkinPose).
         public const float Scale720 = 650f, RotX = 181.25f, RotY = 27.5f, SkinRotY = 23f, RotZ = 0f;
 
-        // Which face timeline each motion starts (YataiDON FACE_ANIM_IDS), and the revive face.
-        static readonly int[] FaceAnimIds =
-        {
-            13, 14, 15, 16, 65, 17, 22, 19, 30, 29, 23, 24, 25, 26, 40, 40, 42, 43, 44, 45, 46, 58, 59, 62, 60, 18,
-            13, 14, 15, 16, 64, 17, 22, 21, 36, 35, 23, 24, 25, 26, 40, 40, 42, 43, 44, 45, 46, 58, 59, 62, 61, 20,
-        };
-        const int FukkatuFace = 8;
-        // YataiDON PAINT_PLANE_SCALE: makeup is drawn on a face plate a third larger.
-        public const float PaintPlaneScale = 4f / 3f;
         const int Mirror = (int)DonAnim.MirrorOffset;
+        const int ExtraStart = (int)DonAnim.ExtraStart;
+        const int ExtraMirror = (int)DonAnim.ExtraMirrorStart - ExtraStart;
 
         sealed class Part
         {
@@ -83,7 +94,6 @@ namespace OurTaiko.Chara
         // only hides the Don where it stands in front of it (Render).
         readonly List<Part> background = new List<Part>(1);
         readonly DonMotions motions;
-        readonly Dictionary<int, FaceTimeline> faceTimelines;
         static Shader modelShader;
 
         public bool IsEmpty => parts.Count == 0;
@@ -94,10 +104,15 @@ namespace OurTaiko.Chara
         public Rect BackgroundCovered { get; private set; }
 
         int animFrame, appliedAnim = -1, appliedFrame = -1;
-        int animIndex = (int)DonAnim.Normal, prevAnimIndex = (int)DonAnim.Normal;
-        bool looping = true, frozen;
+        // The motion playing (a turned or 2P one when mirrored), the one asked for, and the one a
+        // one-shot goes back to (as asked for: it is turned again when it starts).
+        int animIndex = (int)DonAnim.Normal, requestedAnim = (int)DonAnim.Normal, prevAnim = (int)DonAnim.Normal;
+        // holding: a one-shot that stays on its last frame (YataiDON holds_last_frame).
+        bool looping = true, frozen, holding;
         double lastFrameMs;
-        FacePlayer facePlayer;
+        // The chart's beat (SetBeat), and whether it moved on since the last one.
+        double beat = double.NegativeInfinity;
+        bool beatAdvanced;
         int currentFace = -1;
         Texture2D faceSheet;
         int faceCount;
@@ -123,6 +138,10 @@ namespace OurTaiko.Chara
         // area's top left; it may reach past the area). Empty when there was nothing to draw.
         public Rect Covered { get; private set; }
         public DonAnim Anim => (DonAnim)animIndex;
+        // The motion last asked for (SetAnim), before it was turned for a mirrored Don.
+        public DonAnim Requested => (DonAnim)requestedAnim;
+        // YataiDON is_balloon_result: cheering or sulking about a balloon.
+        public bool IsBalloonResult => BaseAnim(animIndex) is (int)DonAnim.BalloonSuccess or (int)DonAnim.BalloonFailure;
         public int Face => currentFace;
 
         public static double NowMs => Time.realtimeSinceStartupAsDouble * 1000;
@@ -131,7 +150,6 @@ namespace OurTaiko.Chara
         public Chara3D(DonLook look, bool mirror = false, bool useSkinPose = false)
         {
             motions = DonLibrary.Motions;
-            faceTimelines = DonLibrary.FaceTimelines;
             if (modelShader == null) modelShader = Resources.Load<Shader>(DonLibrary.Root + "DonModel");
             Mirrored = mirror;
             if (useSkinPose) RotationY = SkinRotY;
@@ -149,7 +167,7 @@ namespace OurTaiko.Chara
             // A background that is not here (not downloaded) is none: no other one stands in for it.
             if (look.background > 0 && MakePart(DonLibrary.Acquire("background", look.background)) is Part back) background.Add(back);
             // YataiDON's order: the constructor's first face and motion, then make_chara_from_player_data's
-            // colours, face and puchichara (the motion's face timeline takes over at the next Update).
+            // colours, face and puchichara (the motion's own faces take over at its next frame).
             ApplyFace(0);
             SetAnim(DonAnim.Normal);
             SetDonColors(look.color1, look.color2, look.color3);
@@ -306,15 +324,14 @@ namespace OurTaiko.Chara
         }
 
         // YataiDON Chara3D::set_paint: the makeup's face sheet (3dchara/paint/<index>.png, downloaded)
-        // in place of the plain one, the face plates a third larger while it is worn; 0 is the
-        // plain face again. A makeup that is not here changes nothing.
+        // in place of the plain one, on the same face plates; 0 is the plain face again. A makeup
+        // that is not here changes nothing.
         public void SetPaint(int index)
         {
             if (index < 0) index = 0;
             if (index == PaintIndex) return;
             var sheet = index > 0 ? DonLibrary.Paint(index) : DonLibrary.FaceSheet;
             if (sheet == null) return;
-            if ((index > 0) != (PaintIndex > 0)) ScaleFacePlates(index > 0 ? PaintPlaneScale : 1f);
             PaintIndex = index;
             faceSheet = sheet;
             faceCount = SheetFaces(sheet);
@@ -323,41 +340,6 @@ namespace OurTaiko.Chara
             int face = Math.Max(currentFace, 0);
             currentFace = -1;
             ApplyFace(face);
-            Dirty = true;
-        }
-
-        // YataiDON scale_face_planes: each face plate `factor` times its own size about the centre of
-        // its box (1: as the part has it); the next pose skins from there.
-        void ScaleFacePlates(float factor)
-        {
-            foreach (var part in parts)
-            {
-                var data = part.Data;
-                for (int p = 0; p < data.Primitives.Count; p++)
-                {
-                    var prim = data.Primitives[p];
-                    if (prim.Material != data.FaceMaterial || prim.Positions.Length == 0) continue;
-                    var bind = prim.Positions;
-                    if (factor != 1f)
-                    {
-                        Vector3 min = bind[0], max = bind[0];
-                        foreach (var v in bind) { min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
-                        var centre = (min + max) * 0.5f;
-                        bind = new Vector3[prim.Positions.Length];
-                        for (int i = 0; i < bind.Length; i++) bind[i] = centre + (prim.Positions[i] - centre) * factor;
-                    }
-                    part.Bind[p] = bind;
-                    if (prim.Joints == null || part.Skin.Length == 0)
-                    {
-                        // not skinned: the plate stays where it is drawn
-                        part.Positions[p] = (Vector3[])bind.Clone();
-                        part.Meshes[p].vertices = part.Positions[p];
-                    }
-                }
-            }
-            appliedAnim = -1;
-            appliedFrame = -1;
-            ApplyPose();
             Dirty = true;
         }
 
@@ -379,7 +361,7 @@ namespace OurTaiko.Chara
         {
             RotationX = RotX; RotationY = RotY; RotationZ = RotZ;
             Mirrored = mirror;
-            SetAnim((DonAnim)animIndex);
+            SetAnim((DonAnim)requestedAnim);
             Dirty = BackgroundDirty = true;
         }
 
@@ -390,7 +372,7 @@ namespace OurTaiko.Chara
             Mirrored = value;
             int frame = animFrame;
             double frameMs = lastFrameMs;
-            SetAnim((DonAnim)animIndex);
+            SetAnim((DonAnim)requestedAnim);
             animFrame = frame;
             lastFrameMs = frameMs;
             Dirty = BackgroundDirty = true;
@@ -398,53 +380,106 @@ namespace OurTaiko.Chara
 
         // ---- motion ----
 
-        // The motion a (possibly mirrored) index is. In the mirrored half miss6 comes before miss
-        // (the glb's names sort that way), so 40 is DON_MISS6 and 41 DON_MISS; YataiDON's base_anim
-        // (index % 26) has them the wrong way round, which turned a mirrored Don's miss into miss6
-        // when it was turned round or went back to it.
+        // The motion a (possibly turned) index is. In the turned half of the first 26 miss6 comes
+        // before miss (the glb's names sort that way), so 40 is DON_MISS6 and 41 DON_MISS; YataiDON's
+        // base_anim (index % 26) has them the wrong way round, which turned a mirrored Don's miss into
+        // miss6 when it was turned round or went back to it.
         static int BaseAnim(int index) => index == (int)DonAnim.Miss6Mirror ? (int)DonAnim.Miss6
-            : index == (int)DonAnim.MissMirror ? (int)DonAnim.Miss : index % Mirror;
+            : index == (int)DonAnim.MissMirror ? (int)DonAnim.Miss
+            : index >= (int)DonAnim.ExtraMirrorStart ? index - ExtraMirror
+            : index >= ExtraStart ? index : index % Mirror;
+
+        // The motion `anim` is, whichever way it faces and whichever player's it is.
+        public static DonAnim BaseOf(DonAnim anim) => (DonAnim)BaseAnim((int)anim);
+
+        static int MirrorOf(int b) => b + (b >= ExtraStart ? ExtraMirror : Mirror);
+
+        // YataiDON two_player_of: the later motions that have a 2P version play it on a mirrored Don
+        // instead of being turned round.
+        static int TwoPlayerOf(int b)
+        {
+            switch ((DonAnim)b)
+            {
+                case DonAnim.Entry1PCoschIn: case DonAnim.Entry1PCoschOut: case DonAnim.Entry1POut:
+                case DonAnim.Entry1PSelect: case DonAnim.Entry1PSelectLoop:
+                    return b + DonAnim.Entry2PCoschIn - DonAnim.Entry1PCoschIn;
+                case DonAnim.Fukkatu1PSuccess: return (int)DonAnim.Fukkatu2PSuccess;
+                case DonAnim.General1PFullGage: case DonAnim.General1PItemIn: case DonAnim.General1PItemLoop:
+                case DonAnim.General1PItemOut:
+                    return b + DonAnim.General2PFullGage - DonAnim.General1PFullGage;
+                case DonAnim.Kusu1PFailure: case DonAnim.Kusu1PIn: case DonAnim.Kusu1PLoop: case DonAnim.Kusu1PNoBeat:
+                case DonAnim.Kusu1PSuccess01: case DonAnim.Kusu1PSuccess02:
+                    return b + DonAnim.Kusu2PFailure - DonAnim.Kusu1PFailure;
+                case DonAnim.ResultFailure: return (int)DonAnim.Result2PFailure;
+                case DonAnim.ResultFailureLoop: return (int)DonAnim.Result2PFailureLoop;
+                case DonAnim.Select1PGin: case DonAnim.Select1POut:
+                    return b + DonAnim.Select2PGin - DonAnim.Select1PGin;
+                default: return -1;
+            }
+        }
+
+        // YataiDON holds_last_frame: these one-shots stay on their last frame.
+        static bool HoldsLastFrame(int b) => b == (int)DonAnim.Entry1POut || b == (int)DonAnim.Entry2POut
+            || b == (int)DonAnim.Select1POut || b == (int)DonAnim.Select2POut;
+
+        // The kusudama pump is named a loop but plays once a hit.
+        static bool IsKusuPump(int b) => b == (int)DonAnim.Kusu1PLoop || b == (int)DonAnim.Kusu2PLoop;
+
         public int AnimCount => motions.Count;
         public string AnimName(int index) => index >= 0 && index < motions.Count ? motions.Names[index] : "";
 
         // YataiDON Chara3D::set_anim. Loops (and the motions that hold) become what a one-shot
-        // returns to when it ends; ENTRY_IN and FUKKATU_START queue their loop first.
+        // returns to when it ends; ENTRY_IN and FUKKATU_START queue their loop first. A motion the
+        // file does not have plays DON_NORMAL. (YataiDON also loops DON_MISS, for a miss that its
+        // Player ends at the next good note; here a miss is a one-shot, as the lane drives it.)
         public void SetAnim(DonAnim anim)
         {
-            int idx = (int)anim;
-            int b = BaseAnim(idx);
+            int requested = (int)anim;
+            int b = BaseAnim(requested);
             if (b == (int)DonAnim.EntryIn) SetAnim(DonAnim.EntryLoop);
             else if (b == (int)DonAnim.FukkatuStart) SetAnim(DonAnim.FukkatuLoop);
-            int i = b + (Mirrored ? Mirror : 0);
+            int i = b;
+            if (Mirrored)
+            {
+                int twoP = TwoPlayerOf(b);
+                if (twoP >= 0) i = b = twoP;
+                else i = MirrorOf(b);
+            }
             if (Mirrored && (b == (int)DonAnim.Miss || b == (int)DonAnim.Miss6))
                 i = (int)DonAnim.Miss6Mirror + (int)DonAnim.MissMirror - i;
-            if (i >= 0 && i < motions.Count)
+            if (i >= motions.Count && motions.Count > 0 && b != (int)DonAnim.Normal)
             {
-                if (b == (int)DonAnim.Normal || b == (int)DonAnim.Sabi || b == (int)DonAnim.BalloonNoBeat ||
-                    b == (int)DonAnim.Miss6 || AnimName(i).Contains("loop"))
-                    looping = true;
-                else
-                {
-                    if (looping) prevAnimIndex = animIndex; // not while chaining one-shots, or one would return to itself
-                    looping = false;
-                }
-                animIndex = i;
-                animFrame = 0;
-                lastFrameMs = 0;
-                Dirty = true;
-                if (frozen) ApplyPose();
+                SetAnim(DonAnim.Normal);
+                return;
             }
-            if (b == (int)DonAnim.FukkatuLoop || b == (int)DonAnim.FukkatuStart)
+            if (i < 0 || i >= motions.Count) return;
+            if (b == (int)DonAnim.Normal || b == (int)DonAnim.Sabi || b == (int)DonAnim.BalloonNoBeat ||
+                b == (int)DonAnim.Miss6 || b == (int)DonAnim.Kusu1PNoBeat || b == (int)DonAnim.Kusu2PNoBeat ||
+                b == (int)DonAnim.FukkatuFace01 || AnimName(i).Contains("loop") && !IsKusuPump(b))
+                looping = true;
+            else
             {
-                // the revive sequence holds one face instead of running a face animation
-                facePlayer = null;
-                ApplyFace(FukkatuFace);
+                if (looping) prevAnim = requestedAnim; // not while chaining one-shots, or one would return to itself
+                looping = false;
             }
-            else if (i >= 0 && i < FaceAnimIds.Length && faceTimelines.TryGetValue(FaceAnimIds[i], out var timeline))
-            {
-                facePlayer = new FacePlayer(timeline, NowMs);
-                ApplyFace(facePlayer.Face);
-            }
+            animIndex = i;
+            requestedAnim = requested;
+            animFrame = 0;
+            holding = false;
+            lastFrameMs = 0;
+            Dirty = true;
+            ApplyAnimFace();
+            if (frozen) ApplyPose();
+        }
+
+        // YataiDON apply_anim_face: the face the motion shows at this frame, when it sets one.
+        void ApplyAnimFace()
+        {
+            if (animIndex < 0 || animIndex >= motions.Count) return;
+            var track = motions.Faces(animIndex);
+            if (track.Length == 0) return;
+            int face = track[Math.Min(animFrame, track.Length - 1)];
+            if (face != currentFace) ApplyFace(face);
         }
 
         public void SetFrozen(bool value)
@@ -465,43 +500,85 @@ namespace OurTaiko.Chara
             ApplyPose();
         }
 
-        // YataiDON Chara3D::update: a motion's loop lasts one beat (DON_NORMAL three, DON_SABI six,
-        // the balloon loop half), stepped a keyframe at a time; a one-shot then goes back.
+        // The chart's beat at this frame (YataiDON set_beat): a looping motion of the first 52 then
+        // follows the beat instead of the clock.
+        public void SetBeat(double chartBeat)
+        {
+            beatAdvanced = chartBeat > beat;
+            beat = chartBeat;
+        }
+
+        // YataiDON Chara3D::update. A loop of the first 52 motions lasts a beat (DON_NORMAL four,
+        // DON_NORM_LOOP two, DON_SABI eight, the balloon loop half, the entry and select loops a
+        // little less); while the chart's beat moves on, a loop shows the frame of its place in the
+        // beat, otherwise frames are stepped by the clock. The later motions play at 60 frames a
+        // second. A one-shot then goes back, or holds its last frame.
         public void Update(double currentMs)
         {
             PuchiMs = currentMs;
-            if (!frozen && animIndex >= 0 && animIndex < motions.Count)
+            if (frozen || holding || animIndex < 0 || animIndex >= motions.Count || Bpm <= 0) return;
+            int kf = motions.FrameCounts[animIndex];
+            if (kf <= 0) return;
+            double msPerBeat = 60000.0 / Bpm;
+            int b = BaseAnim(animIndex);
+            bool beatSynced = b < ExtraStart || kf <= 2;
+            if (!beatSynced) msPerBeat = (kf - 1) * 1000.0 / DonMotions.FrameRate;
+            else if (b == (int)DonAnim.Normal) msPerBeat *= 4;
+            else if (b == (int)DonAnim.NormLoop) msPerBeat *= 2;
+            else if (b == (int)DonAnim.Sabi) msPerBeat *= 8;
+            if (b == (int)DonAnim.EntryLoop || b == (int)DonAnim.SelectLoop) msPerBeat /= 1.20;
+            if (b == (int)DonAnim.BalloonLoop) msPerBeat /= 2;
+            int loopFrames = kf - 1;
+            if (loopFrames <= 0)
             {
-                int kf = motions.FrameCounts[animIndex];
-                if (Bpm > 0 && kf > 0)
+                if (currentMs - lastFrameMs >= msPerBeat && !looping)
                 {
-                    double msPerBeat = 60000.0 / Bpm;
-                    int b = BaseAnim(animIndex);
-                    if (b == (int)DonAnim.Normal) msPerBeat *= 3;
-                    else if (b == (int)DonAnim.Sabi) msPerBeat *= 6;
-                    if (b == (int)DonAnim.BalloonLoop) msPerBeat /= 2;
-                    double msPerFrame = msPerBeat / kf;
-                    if (currentMs - lastFrameMs >= msPerFrame)
-                    {
-                        int loopFrames = kf - 1;
-                        lastFrameMs = currentMs;
-                        if (loopFrames <= 0)
-                        {
-                            if (!looping) { SetAnim((DonAnim)prevAnimIndex); looping = true; }
-                        }
-                        else
-                        {
-                            animFrame = (animFrame + 1) % loopFrames;
-                            ApplyPose();
-                            if (!looping && animFrame == loopFrames - 1) { SetAnim((DonAnim)prevAnimIndex); looping = true; }
-                        }
-                    }
+                    lastFrameMs = currentMs;
+                    SetAnim((DonAnim)prevAnim);
+                    looping = true;
                 }
             }
-            if (facePlayer != null)
+            else if (looping && beatSynced && beatAdvanced)
             {
-                facePlayer.Update(NowMs);
-                if (facePlayer.Face != currentFace) ApplyFace(facePlayer.Face);
+                double beatsPerLoop = msPerBeat * Bpm / 60000.0;
+                double phase = beat % beatsPerLoop;
+                if (phase < 0) phase += beatsPerLoop;
+                int frame = Math.Min((int)(phase / beatsPerLoop * loopFrames), loopFrames - 1);
+                lastFrameMs = currentMs;
+                if (frame != animFrame)
+                {
+                    animFrame = frame;
+                    ApplyPose();
+                }
+            }
+            else
+            {
+                double msPerFrame = msPerBeat / loopFrames;
+                int steps = (int)((currentMs - lastFrameMs) / msPerFrame);
+                if (steps > loopFrames * 2)
+                {
+                    // a motion just started (or the clock jumped): one frame, not a burst
+                    steps = 1;
+                    lastFrameMs = currentMs - msPerFrame;
+                }
+                for (int i = 0; i < steps; i++)
+                {
+                    lastFrameMs += msPerFrame;
+                    animFrame = (animFrame + 1) % loopFrames;
+                    if (!looping && animFrame == loopFrames - 1 && HoldsLastFrame(b))
+                    {
+                        animFrame = loopFrames;
+                        holding = true;
+                        break;
+                    }
+                    if (!looping && animFrame == loopFrames - 1)
+                    {
+                        SetAnim((DonAnim)prevAnim);
+                        looping = true;
+                        break;
+                    }
+                }
+                if (steps > 0) ApplyPose();
             }
         }
 
@@ -509,7 +586,7 @@ namespace OurTaiko.Chara
         {
             if (appliedAnim == animIndex && appliedFrame == animFrame) return;
             if (animIndex < 0 || animIndex >= motions.Count) return;
-            var poses = motions.Poses[animIndex];
+            var poses = motions.Poses(animIndex);
             int joints = motions.JointCount;
             int frame = Math.Min(animFrame, motions.FrameCounts[animIndex] - 1);
             foreach (var part in parts)
@@ -524,6 +601,7 @@ namespace OurTaiko.Chara
             }
             appliedAnim = animIndex;
             appliedFrame = animFrame;
+            ApplyAnimFace();
             Dirty = true;
         }
 
