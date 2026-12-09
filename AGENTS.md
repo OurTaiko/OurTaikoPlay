@@ -2,7 +2,12 @@
 
 本文件写给在这个仓库里工作的 AI 编程助手（AI Agent）。完整的贡献规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，这里列出 Agent 必须遵守的要点；两者冲突时以更严格的一方为准。
 
-**这个仓库推送到 `main` 即由 CI 构建全部平台并发给玩家**：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道（Windows、macOS）和 TestFlight（iOS）；推送 `v*` 标签发布正式版。只在用户（仓库所有者）明确要求时提交、推送、打标签或开 PR。大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `main` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。直接推 `main` 之前同样要完成第 3 节的回归测试，并在回复里说明这次推送会触发构建发布。
+**日常开发一律提交到 `dev`，只有 `main` 发布。** 推送 `dev` 不触发构建发布。推送到 `main` 即由 CI 构建全部平台并发给玩家：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道（Windows、macOS）和 TestFlight（iOS）；推送 `v*` 标签发布正式版。`main` 只由管理员（仓库所有者）手动从 `dev` 同步（快进到 `dev`），每次同步就是一次发布。
+
+- Agent 不在 `main` 上提交、不推 `main`、不打标签，也不把 `dev` 同步到 `main`；只有用户明确要求这一次同步时才做，并在回复里说明它会触发构建发布。
+- 只在用户明确要求时提交、推送或开 PR。新分支从最新的 `dev` 建，PR 的目标分支是 `dev`。
+- 大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `dev` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。
+- 直接推 `dev` 之前同样要完成第 3 节的回归测试。
 
 ## 0. AOCI：只读使用，PR 不修改索引
 
@@ -12,7 +17,7 @@
 
 - 这是仓库所有者的明确禁止，适用下方 AOCI 一节第 9 条：做功能、修复、文档等工作时，不调用 `aoci_maintain`、`aoci_update_entry`，不运行 `aoci scope acknowledge` 等会写这些文件的命令。工具若在本地改了它们，提交前用 `git checkout -- 'aoci*.txt' .aoci` 还原，不要提交。
 - 索引因此会落后于代码：AOCI 把改过的文件标为 stale，这些条目不可靠，以源码为准。
-- 索引只由单独的 AOCI 维护 PR 补齐：仅在用户要求时开，从最新的 `main` 建分支，只包含 AOCI 文件，提交写作 `chore(aoci): …`。它不触发构建（见第 4 节）；同一时间只开一个。
+- 索引只由单独的 AOCI 维护 PR 补齐：仅在用户要求时开，从最新的 `dev` 建分支、目标是 `dev`，只包含 AOCI 文件，提交写作 `chore(aoci): …`。它不触发构建（见第 4 节）；同一时间只开一个。
 
 AOCI 的 MCP 在各人机器上配置（推荐用户级的全局配置，从工作目录找到仓库）；仓库级的 `.mcp.json` 绑定本机路径，已被忽略，不要提交。
 
@@ -30,7 +35,7 @@ AOCI 的 MCP 在各人机器上配置（推荐用户级的全局配置，从工�
 
 PR 描述中必须写明本次工作所使用的 AI 模型名称（尽量写到具体型号或模型 ID，例如 `claude-opus-5-5`；多个模型都列出），供审批者参考。按 [.github/pull_request_template.md](.github/pull_request_template.md) 填写。
 
-## 3. 开 PR 或推送 `main` 之前完成回归测试
+## 3. 开 PR 或推送 `dev` 之前完成回归测试
 
 PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（排除 `AudioDevice` 类别），而且只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过；只改文档或 AOCI 索引的 PR 也不跑。它只是 PR 页面上的信号，不是合并的必要条件，构建也不等测试；PlayMode 和其他套件仍只能手动触发。所以本地测试仍是合并前的关口，PlayMode 也要在本地跑。开 PR 之前按改动范围运行并通过（命令见 CONTRIBUTING.md「开 PR 前完成回归测试」）：
 
@@ -45,7 +50,7 @@ PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（�
 
 ## 4. 不触发构建的提交
 
-`Build` 工作流对只改文档和 AOCI 索引的推送不运行（`README*.md`、`AGENTS.md`、`CONTRIBUTING.md` 等 `*.md`、`aoci*.txt`、`.aoci/`、`.github/pull_request_template.md`、`.github/ISSUE_TEMPLATE/`、`.github/workflows/test.yml` 及它用的 `.github/unity-test/`）。只要推送里有一个其他文件，就照常构建发布。改这份列表时同步修改 `.github/workflows/build.yml` 的 `paths-ignore` 和 CONTRIBUTING.md。
+`Build` 工作流只在推送 `main`、`v*` 标签和手动运行时运行；推送 `main` 时，只改文档和 AOCI 索引的推送不运行（`README*.md`、`AGENTS.md`、`CONTRIBUTING.md` 等 `*.md`、`aoci*.txt`、`.aoci/`、`.github/pull_request_template.md`、`.github/ISSUE_TEMPLATE/`、`.github/workflows/test.yml` 及它用的 `.github/unity-test/`）。只要推送里有一个其他文件，就照常构建发布。改这份列表时同步修改 `.github/workflows/build.yml` 的 `paths-ignore` 和 CONTRIBUTING.md。
 
 <!-- aoci:begin -->
 ## AOCI Repository Cognition

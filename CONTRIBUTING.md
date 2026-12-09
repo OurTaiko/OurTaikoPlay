@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你为 OurTaikoPlay 出力。这个仓库是 OurTaiko 的 Unity 游戏客户端（Windows、macOS、Linux、Android、iOS）。**推送到 `main` 即由 CI 构建全部平台并发给玩家**：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道和 TestFlight；推送 `v*` 标签发布正式版（见 [.github/workflows/build.yml](.github/workflows/build.yml)）。所以每一次合并都等于一次面向玩家的发布，下面的规则都是从这一点出发的。
+感谢你为 OurTaikoPlay 出力。这个仓库是 OurTaiko 的 Unity 游戏客户端（Windows、macOS、Linux、Android、iOS）。**日常开发在 `dev` 分支上进行，只有 `main` 发布**：推送到 `main` 即由 CI 构建全部平台并发给玩家：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道和 TestFlight；推送 `v*` 标签发布正式版（见 [.github/workflows/build.yml](.github/workflows/build.yml)）。推送 `dev` 不构建也不发布。`main` 只由管理员（仓库所有者）手动从 `dev` 同步，每一次同步都等于一次面向玩家的发布。所以 `dev` 要随时保持可以发布的状态，下面的规则都是从这一点出发的。
 
 AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，两者冲突时以更严格的一方为准。
 
@@ -23,7 +23,7 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 - 新会话开始时用 `aoci_rules` + `aoci_overview` 建立完整认知；
 - **PR 不修改 AOCI 文件**（`aoci*.txt` 和 `.aoci/` 下受版本控制的文件），也不在 PR 里维护索引（`aoci_maintain`、`aoci_update_entry`、`aoci scope acknowledge` 等）。每次维护都会改 `.aoci/baseline.json` 的同几行，两个都维护过索引的 PR 必然冲突，而且这种冲突无法手工合并；
-- 索引因此会落后于代码，AOCI 标为 stale 的条目以源码为准；索引只由单独的 AOCI 维护 PR 补齐（仅在仓库所有者要求时开，从最新的 `main` 建分支，只含 AOCI 文件，提交写作 `chore(aoci): …`，不触发构建）；
+- 索引因此会落后于代码，AOCI 标为 stale 的条目以源码为准；索引只由单独的 AOCI 维护 PR 补齐（仅在仓库所有者要求时开，从最新的 `dev` 建分支、目标是 `dev`，只含 AOCI 文件，提交写作 `chore(aoci): …`，不触发构建）；
 - AOCI 的 MCP 由需要的人在自己的机器上配置（推荐用户级的全局配置：命令 `aoci mcp`，不带 `--repo`，从工作目录找到仓库）；仓库级的 `.mcp.json` 绑定本机路径，不提交到仓库。
 
 不使用 AOCI 也可以贡献，但同样要在改动前读懂相关代码。
@@ -44,7 +44,9 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 ## 2. 提交与 Pull Request
 
-- 大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `main` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。推送到 `main` 会立即构建并发给玩家。
+- 所有提交都进 `dev`：新分支从最新的 `dev` 建，PR 的目标分支是 `dev`。不在 `main` 上提交、不向 `main` 开 PR。
+- 大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `dev` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。
+- `main` 只由管理员手动同步：把 `main` 快进到 `dev`（例如 `git push origin dev:main`），推送即构建全部平台并发给玩家。正式版的 `v*` 标签打在 `main` 上。`main` 不单独前进，所以同步总是快进；万一管理员在 `main` 上直接修了东西，要先合回 `dev`。
 - 提交信息沿用仓库的格式：`type(scope): 说明`，例如 `feat(online): …`、`fix(audio): …`。一个提交做一件事。
 - 不提交 AOCI 文件（`aoci*.txt`、`.aoci/`），AOCI 维护 PR 除外（见第 0 节）。
 - 只改文档或 AOCI 索引的推送不会触发构建，见下面「不触发构建的提交」。
@@ -98,7 +100,7 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 
 ## 4. 不触发构建的提交
 
-`Build` 工作流在推送里的**所有**文件都属于下面几类时不运行，避免只改文档就重新构建全部平台、覆盖 nightly 并上传 TestFlight：
+`Build` 工作流只在推送 `main`、推送 `v*` 标签和手动运行时运行，推送 `dev` 一律不构建。推送 `main` 时，如果推送里的**所有**文件都属于下面几类，也不运行，避免只改文档就重新构建全部平台、覆盖 nightly 并上传 TestFlight：
 
 - 任意位置的 `*.md`（`README*.md`、`AGENTS.md`、`CONTRIBUTING.md`、`PROVENANCE.md` 等）；
 - AOCI 索引：`aoci*.txt`、`.aoci/`；
