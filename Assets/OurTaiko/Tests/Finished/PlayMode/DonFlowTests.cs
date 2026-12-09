@@ -78,7 +78,7 @@ namespace OurTaiko.Tests
                 Assert.That(seen, Does.Contain(DonAnim.Combo), "Every tenth combo cheers.");
                 Assert.That(seen.Contains(DonAnim.SabiStart) || seen.Contains(DonAnim.Sabi), "GOGO TIME dances.");
                 Assert.That(seen, Does.Contain(DonAnim.BalloonLoop), "A balloon being hit is held.");
-                Assert.That(balloonSpot, Is.EqualTo(new Vector2(625, -205)), "The Don holds the balloon where the cabinet does (issue #161).");
+                Assert.That(balloonSpot, Is.EqualTo(new Vector2(615, -180)), "The Don holds the balloon where the cabinet does (issue #161).");
                 // Player::draw_overlays (issue #113): the Don holding the balloon is drawn over the lane,
                 // its notes and its foreground, and under the balloon counter.
                 Assert.That(balloonOrder, Is.GreaterThan(laneOrder).And.GreaterThan(foregroundOrder),

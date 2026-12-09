@@ -16,8 +16,8 @@ namespace OurTaiko
         static readonly Vector2 SpotP2 = new Vector2(240, 558);
         // While a balloon is being hit. YataiDON's Nijiiro skin inherits PyTaikoGreen's 720p
         // "game_balloon" (420, 120) ×1.5 = (630, 180); against the cabinet (issue #161) the Don
-        // stands 5 to the left and 25 lower.
-        static readonly Vector2 SpotBalloon = new Vector2(625, 205);
+        // stands 15 to the left.
+        static readonly Vector2 SpotBalloon = new Vector2(615, 180);
         // game_balloon_counter_2p_offset: on the 2P lane the balloon (and its counter) is lower.
         const float Balloon2PDrop = 180;
         // Player::draw_lane_cover: standing on the lane, over the header and the song title, under
