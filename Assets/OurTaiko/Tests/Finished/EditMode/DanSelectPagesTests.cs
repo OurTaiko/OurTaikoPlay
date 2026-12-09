@@ -38,6 +38,22 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void AServersCoursesAreListedByTheirRankThenUnrankedInServerOrder()
+        {
+            DanCourseEntry Ranked(string id, int dan)
+            {
+                var entry = Entry(id, Database);
+                entry.Course.Rewards = new Newtonsoft.Json.Linq.JObject { ["dan"] = dan };
+                return entry;
+            }
+            // As the server sends them: newest first.
+            var pages = DanSelectPages.Build(new DanCourseEntry[0],
+                new[] { Ranked("2dan", 12), Entry("other-a", Database), Ranked("1dan", 11), Ranked("tatsujin", 24), Entry("other-b", Database), Ranked("10dan", 20) },
+                new DanCourseEntry[0], Fanmade, Database, DanText.LocalPageTitle, DanText.GaidenTitle);
+            CollectionAssert.AreEqual(new[] { "1dan", "2dan", "10dan", "tatsujin", "other-a", "other-b", "gaiden" }, Ids(pages[2]));
+        }
+
+        [Test]
         public void ACodesCourseJoinsBeforeTheGaidenEntryOrReplacesItsListedSelf()
         {
             var pages = DanSelectPages.Build(new DanCourseEntry[0], new[] { Entry("10", Fanmade) }, new DanCourseEntry[0], Fanmade, Database, DanText.LocalPageTitle, DanText.GaidenTitle);

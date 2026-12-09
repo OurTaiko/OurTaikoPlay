@@ -43,8 +43,21 @@ namespace OurTaiko
             foreach (var entry in servers)
                 if (entry.IsPlayable ? entry.Course.Official : false) PageOf(pages, entry.Course.Server).Courses.Add(entry);
             foreach (var entry in standIns) PageOf(pages, entry.Course.Server).Courses.Add(entry);
-            for (int i = 1; i < pages.Count; i++) pages[i].Courses.Add(Gaiden(pages[i].Server, gaidenTitle));
+            for (int i = 1; i < pages.Count; i++)
+            {
+                SortByRank(pages[i].Courses);
+                pages[i].Courses.Add(Gaiden(pages[i].Server, gaidenTitle));
+            }
             return pages;
+        }
+
+        // A server lists its courses newest first; the page shows them by the rank they stand for
+        // (五級 .. 達人), then those that name none, in the server's order.
+        static void SortByRank(List<DanCourseEntry> courses)
+        {
+            var sorted = courses.OrderBy(c => c.Course.DanIndex < 0 ? int.MaxValue : c.Course.DanIndex).ToList();
+            courses.Clear();
+            courses.AddRange(sorted);
         }
 
         static DanSelectPage PageOf(List<DanSelectPage> pages, string server)
