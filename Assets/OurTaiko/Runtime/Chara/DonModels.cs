@@ -35,11 +35,18 @@ namespace OurTaiko.Chara
         public string[] JointNames = Array.Empty<string>();
         public Matrix4x4[] InverseBind = Array.Empty<Matrix4x4>();
         public int FaceMaterial = -1;
+        // The face is chibidon's (body 27): a small static plate that mirrors the player's face.
+        public bool MiniFace;
 
         // head/body parts always get the standard 0.137 face plate; a costume keeps its own plate
         // (some are deliberately small) but never a larger one -- cos 30 (鏡もち) and cos 9 ship a
         // 0.18 plate that overflows the drum head (YataiDON Chara3D::load_part).
         public const float FacePlaneSize = 0.137f;
+        // Every face is drawn on its plate a third larger: the sheets (the plain one and every
+        // makeup's) leave that margin round each face. Chibidon's small plate keeps its size.
+        public const float FacePlateScale = 4f / 3f;
+        // YataiDON parse_glb_material_indices: chibidon's face plate is this material.
+        const string MiniFaceMaterial = "body_027000_02_";
 
         public static DonPart Load(byte[] glbBytes, bool normalizeFace)
         {
@@ -72,6 +79,12 @@ namespace OurTaiko.Chara
                 else if (shader == "taikoEffectFace" && FaceMaterial < 0) { info.Face = true; FaceMaterial = Materials.Count; }
                 // YataiDON parse_glb_material_indices: the material names carry the cabinet's shader.
                 string name = info.Name.ToLowerInvariant();
+                if (FaceMaterial < 0 && name.StartsWith(MiniFaceMaterial, StringComparison.Ordinal))
+                {
+                    info.Face = true; info.Recolor = false;
+                    FaceMaterial = Materials.Count;
+                    MiniFace = true;
+                }
                 bool cutout = name.Contains("_color_s_cus_") && !name.Contains("_a_ab");
                 bool gltfBlend = (string)m["alphaMode"] == "BLEND";
                 if (name.Contains("_aa_add")) info.Additive = true;
@@ -166,6 +179,7 @@ namespace OurTaiko.Chara
             }
         }
 
+        // The face plates at their plate's size, FacePlateScale times it (YataiDON load_part).
         void FitFacePlane(bool normalize)
         {
             foreach (var prim in Primitives)
@@ -174,9 +188,10 @@ namespace OurTaiko.Chara
                 Vector3 min = prim.Positions[0], max = prim.Positions[0];
                 foreach (var v in prim.Positions) { min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
                 float size = Math.Max(max.x - min.x, max.y - min.y);
-                if (size <= 0.0001f || !normalize && size <= FacePlaneSize * 1.02f) continue;
+                if (size <= 0.0001f) continue;
+                float plate = normalize || size > FacePlaneSize * 1.02f ? FacePlaneSize : size;
                 var centre = (min + max) * 0.5f;
-                float factor = FacePlaneSize / size;
+                float factor = (MiniFace ? plate : plate * FacePlateScale) / size;
                 for (int i = 0; i < prim.Positions.Length; i++) prim.Positions[i] = centre + (prim.Positions[i] - centre) * factor;
             }
         }
@@ -196,22 +211,53 @@ namespace OurTaiko.Chara
         }
     }
 
-    // animations.glb: a skeleton without meshes and the 52 Don motions (26 and their _mirror
-    // versions, in AnimIndex order). Each motion is sampled at 60 frames a second into model-space
-    // joint poses, as YataiDON's load_model_animations bakes them; a part's skinning matrix for a
-    // joint is then the pose times the part's inverse bind matrix.
+    // animations.glb: a skeleton without meshes and the Don's 168 motions, in AnimIndex order (the 26
+    // first ones, their _mirror versions, the 58 later ones, their _mirror versions). Each motion is
+    // sampled at 60 frames a second into model-space joint poses, as YataiDON's load_model_animations
+    // bakes them; a part's skinning matrix for a joint is then the pose times the part's inverse bind
+    // matrix. A motion is baked the first time a Don plays it (all of them would be some 20 MB), and
+    // its key frames are let go then.
     public sealed class DonMotions
     {
         public const float FrameRate = 60f;
+        // YataiDON read_glb_faces: the face of the sheet a frame shows is the EXTRA joint's x
+        // translation times 100, 0 to 11.
+        const string FaceJoint = "EXTRA";
+        const int LastFace = 11;
 
         public string[] Names = Array.Empty<string>();
         public int[] FrameCounts = Array.Empty<int>();
         public Dictionary<string, int> Joints = new Dictionary<string, int>(StringComparer.Ordinal);
-        // [motion][frame * joints + joint]
-        public Matrix4x4[][] Poses = Array.Empty<Matrix4x4[]>();
         public int JointCount;
 
         public int Count => Names.Length;
+
+        // [motion][frame * joints + joint], and [motion][frame] the face; null until baked.
+        Matrix4x4[][] poses = Array.Empty<Matrix4x4[]>();
+        int[][] faces = Array.Empty<int[]>();
+        // [motion][joint, translation / rotation / scale]: a motion's key frames until it is baked.
+        Sampler[][,] keys = Array.Empty<Sampler[,]>();
+        // What every motion's poses are built on: the plain nodes above each joint (raylib bakes them
+        // into its pose), the joint each joint hangs from, the joints' rest pose, parents first.
+        Matrix4x4[] external;
+        int[] parentJoint;
+        (Vector3 t, Quaternion r, Vector3 s)[] rest;
+        List<int> order;
+        int faceJoint = -1;
+
+        // A motion's joint poses (frame * JointCount + joint).
+        public Matrix4x4[] Poses(int motion)
+        {
+            Bake(motion);
+            return poses[motion];
+        }
+
+        // A motion's face for each frame; empty when the motion does not move the EXTRA joint.
+        public int[] Faces(int motion)
+        {
+            Bake(motion);
+            return faces[motion];
+        }
 
         public static DonMotions Load(byte[] glbBytes)
         {
@@ -236,27 +282,28 @@ namespace OurTaiko.Chara
                 jointOfNode[jointNodes[k]] = k;
                 motions.Joints[(string)nodes[jointNodes[k]]["name"] ?? ""] = k;
             }
-            // The plain (non-joint) nodes above each joint, which raylib bakes into its pose, and
-            // the joint each joint hangs from.
-            var external = new Matrix4x4[joints];
-            var parentJoint = new int[joints];
+            motions.faceJoint = motions.Joints.TryGetValue(FaceJoint, out int face) ? face : -1;
+            motions.external = new Matrix4x4[joints];
+            motions.parentJoint = new int[joints];
             for (int k = 0; k < joints; k++)
             {
-                external[k] = Matrix4x4.identity;
-                parentJoint[k] = -1;
+                motions.external[k] = Matrix4x4.identity;
+                motions.parentJoint[k] = -1;
                 for (int n = parentOf[jointNodes[k]]; n >= 0; n = parentOf[n])
                 {
-                    if (jointOfNode.TryGetValue(n, out int pj)) { parentJoint[k] = pj; break; }
-                    external[k] = Glb.NodeMatrix((JObject)nodes[n]) * external[k];
+                    if (jointOfNode.TryGetValue(n, out int pj)) { motions.parentJoint[k] = pj; break; }
+                    motions.external[k] = Glb.NodeMatrix((JObject)nodes[n]) * motions.external[k];
                 }
             }
-            var rest = new (Vector3 t, Quaternion r, Vector3 s)[joints];
-            for (int k = 0; k < joints; k++) rest[k] = Glb.NodeTrs((JObject)nodes[jointNodes[k]]);
-            var order = ParentsFirst(parentJoint);
+            motions.rest = new (Vector3, Quaternion, Vector3)[joints];
+            for (int k = 0; k < joints; k++) motions.rest[k] = Glb.NodeTrs((JObject)nodes[jointNodes[k]]);
+            motions.order = ParentsFirst(motions.parentJoint);
 
             motions.Names = new string[anims.Count];
             motions.FrameCounts = new int[anims.Count];
-            motions.Poses = new Matrix4x4[anims.Count][];
+            motions.poses = new Matrix4x4[anims.Count][];
+            motions.faces = new int[anims.Count][];
+            motions.keys = new Sampler[anims.Count][,];
             for (int a = 0; a < anims.Count; a++)
             {
                 var anim = (JObject)anims[a];
@@ -281,38 +328,51 @@ namespace OurTaiko.Chara
                     channels[k, path] = sampler;
                     if (sampler.Times.Length > 0) duration = Math.Max(duration, sampler.Times[^1]);
                 }
-                int frames = (int)(duration * FrameRate) + 1;
                 motions.Names[a] = (string)anim["name"] ?? "";
-                motions.FrameCounts[a] = frames;
-                var poses = motions.Poses[a] = new Matrix4x4[frames * joints];
-                var t = new Vector3[joints];
-                var r = new Quaternion[joints];
-                var sc = new Vector3[joints];
-                for (int f = 0; f < frames; f++)
-                {
-                    float time = f / FrameRate;
-                    for (int k = 0; k < joints; k++)
-                    {
-                        var (tr, ro, sca) = rest[k];
-                        if (channels[k, 0] is Sampler st) tr = st.Vector(time, tr);
-                        if (channels[k, 1] is Sampler sr) ro = sr.Rotation(time, ro);
-                        if (channels[k, 2] is Sampler ss) sca = ss.Vector(time, sca);
-                        var local = external[k] * Matrix4x4.TRS(tr, ro, sca);
-                        (t[k], r[k], sc[k]) = Decompose(local);
-                    }
-                    // raylib BuildPoseFromParentJoints: compose each joint onto its parent's pose.
-                    foreach (int k in order)
-                    {
-                        int p = parentJoint[k];
-                        if (p < 0) continue;
-                        r[k] = r[p] * r[k];
-                        t[k] = r[p] * Vector3.Scale(t[k], sc[p]) + t[p];
-                        sc[k] = Vector3.Scale(sc[k], sc[p]);
-                    }
-                    for (int k = 0; k < joints; k++) poses[f * joints + k] = Matrix4x4.TRS(t[k], r[k], sc[k]);
-                }
+                motions.FrameCounts[a] = (int)(duration * FrameRate) + 1;
+                motions.keys[a] = channels;
             }
             return motions;
+        }
+
+        void Bake(int a)
+        {
+            if (poses[a] != null) return;
+            var channels = keys[a];
+            int joints = JointCount, frames = FrameCounts[a];
+            var baked = new Matrix4x4[frames * joints];
+            var faceTrack = faceJoint >= 0 && channels[faceJoint, 0] != null ? new int[frames] : Array.Empty<int>();
+            var t = new Vector3[joints];
+            var r = new Quaternion[joints];
+            var sc = new Vector3[joints];
+            for (int f = 0; f < frames; f++)
+            {
+                float time = f / FrameRate;
+                for (int k = 0; k < joints; k++)
+                {
+                    var (tr, ro, sca) = rest[k];
+                    if (channels[k, 0] is Sampler st) tr = st.Vector(time, tr);
+                    if (channels[k, 1] is Sampler sr) ro = sr.Rotation(time, ro);
+                    if (channels[k, 2] is Sampler ss) sca = ss.Vector(time, sca);
+                    if (k == faceJoint && faceTrack.Length > 0)
+                        faceTrack[f] = Math.Clamp((int)Math.Round(tr.x * 100f, MidpointRounding.AwayFromZero), 0, LastFace);
+                    var local = external[k] * Matrix4x4.TRS(tr, ro, sca);
+                    (t[k], r[k], sc[k]) = Decompose(local);
+                }
+                // raylib BuildPoseFromParentJoints: compose each joint onto its parent's pose.
+                foreach (int k in order)
+                {
+                    int p = parentJoint[k];
+                    if (p < 0) continue;
+                    r[k] = r[p] * r[k];
+                    t[k] = r[p] * Vector3.Scale(t[k], sc[p]) + t[p];
+                    sc[k] = Vector3.Scale(sc[k], sc[p]);
+                }
+                for (int k = 0; k < joints; k++) baked[f * joints + k] = Matrix4x4.TRS(t[k], r[k], sc[k]);
+            }
+            poses[a] = baked;
+            faces[a] = faceTrack;
+            keys[a] = null;
         }
 
         static List<int> ParentsFirst(int[] parent)
@@ -391,68 +451,9 @@ namespace OurTaiko.Chara
         }
     }
 
-    // YataiDON's face timelines (Graphics/global/animation.json "texture_change" entries, the ones
-    // its FACE_ANIM_IDS name), copied to Resources/Chara/face_animations.json: which face of the
-    // sheet shows over the first `duration` real-time milliseconds after a motion starts.
-    public sealed class FaceTimeline
-    {
-        public double Duration;
-        public bool Loop;
-        public (double start, double end, int face)[] Frames = Array.Empty<(double, double, int)>();
-
-        public int FirstFace => Frames.Length > 0 ? Frames[0].face : 0;
-
-        public static Dictionary<int, FaceTimeline> Parse(string json)
-        {
-            var result = new Dictionary<int, FaceTimeline>();
-            foreach (JObject entry in JArray.Parse(json))
-            {
-                if ((string)entry["type"] != "texture_change" || entry["id"] == null) continue;
-                var frames = new List<(double, double, int)>();
-                foreach (JArray f in (JArray)entry["textures"]) frames.Add(((double)f[0], (double)f[1], (int)f[2]));
-                result[(int)entry["id"]] = new FaceTimeline
-                {
-                    Duration = (double?)entry["duration"] ?? 0,
-                    Loop = (bool?)entry["loop"] ?? false,
-                    Frames = frames.ToArray(),
-                };
-            }
-            return result;
-        }
-    }
-
-    // A face timeline playing (YataiDON's TextureChangeAnimation with BaseAnimation's loop).
-    sealed class FacePlayer
-    {
-        readonly FaceTimeline timeline;
-        double startMs;
-        bool finished;
-        public int Face { get; private set; }
-
-        public FacePlayer(FaceTimeline timeline, double now)
-        {
-            this.timeline = timeline;
-            startMs = now;
-            Face = timeline.FirstFace;
-        }
-
-        public void Update(double now)
-        {
-            if (timeline.Loop && finished) { startMs = now; finished = false; }
-            if (finished) return;
-            double t = now - startMs;
-            if (t <= timeline.Duration)
-            {
-                foreach (var (start, end, face) in timeline.Frames)
-                    if (start < t && t <= end) Face = face;
-            }
-            else finished = true;
-        }
-    }
-
     // Loads and keeps what every Don shares: parts by path, the motions, the face sheet and
-    // timelines, and puchichara pictures. The game carries the plain Don under Resources/Chara
-    // (costume 0, the motions, the face sheet and timelines, from YataiDON's PyTaikoGreen skin);
+    // puchichara pictures. The game carries the plain Don under Resources/Chara (costume 0, the
+    // motions and the face sheet, from YataiDON's PyTaikoGreen skin);
     // every other costume, head, body, puchichara and makeup is a file DonDownloads fetched from the
     // public bucket (3dchara/) and named here with UseFile.
     public static class DonLibrary
@@ -471,7 +472,6 @@ namespace OurTaiko.Chara
         public static void UseFile(string kind, int index, string path) => files[kind + "/" + index] = path;
 
         public static bool HasFile(string kind, int index) => files.ContainsKey(kind + "/" + index);
-        static Dictionary<int, FaceTimeline> faces;
         static Texture2D faceSheet;
         static readonly Dictionary<int, Texture2D> puchi = new Dictionary<int, Texture2D>();
         static readonly Dictionary<int, Otanim> puchiAnims = new Dictionary<int, Otanim>();
@@ -581,17 +581,6 @@ namespace OurTaiko.Chara
             }
         }
 
-        public static Dictionary<int, FaceTimeline> FaceTimelines
-        {
-            get
-            {
-                if (faces != null) return faces;
-                var text = Resources.Load<TextAsset>(Root + "face_animations");
-                faces = text != null ? FaceTimeline.Parse(text.text) : new Dictionary<int, FaceTimeline>();
-                return faces;
-            }
-        }
-
         // The face sheet: square faces stacked top to bottom (YataiDON takes the first face_*.png).
         public static Texture2D FaceSheet => faceSheet != null ? faceSheet : faceSheet = Resources.Load<Texture2D>(Root + "face/face_000000");
 
@@ -644,8 +633,8 @@ namespace OurTaiko.Chara
             return puchiAnims.TryGetValue(index, out var anim) ? anim : null;
         }
 
-        // A makeup's face sheet (faces stacked top to bottom like FaceSheet, drawn on a face plate a
-        // third larger); null for 0 or one that has not been downloaded. Sampled like the face
+        // A makeup's face sheet (faces stacked top to bottom like FaceSheet, on the same face
+        // plate); null for 0 or one that has not been downloaded. Sampled like the face
         // sheet: no mipmaps, bilinear, clamped.
         public static Texture2D Paint(int index)
         {

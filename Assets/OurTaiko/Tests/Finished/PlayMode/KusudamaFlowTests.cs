@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using OurTaiko.Chara;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -105,7 +106,14 @@ namespace OurTaiko.Tests
             Assert.That(ball.Required, Is.EqualTo(4));
             Assert.That(first.Chart.Notes[1].Kind, Is.EqualTo(NoteKind.Balloon), "No partner: OpenTaiko downgrades it.");
 
-            first.Hit(false, 0.1); first.Hit(false, 0.2); second.Hit(false, 0.2);
+            // Player::on_kusudama_hit: each seat's Don raises its arms at its first hit and pumps at the next.
+            DonAnim DonOf(int seat) => Chara3D.BaseOf(play.Lanes[seat].DonChara.View.Chara.Anim);
+            first.Hit(false, 0.1);
+            Assert.That(DonOf(0), Is.EqualTo(DonAnim.Kusu1PIn));
+            first.Hit(false, 0.2);
+            Assert.That(DonOf(0), Is.EqualTo(DonAnim.Kusu1PLoop));
+            second.Hit(false, 0.2);
+            Assert.That(DonOf(1), Is.EqualTo(DonAnim.Kusu1PIn));
             Assert.That(play.kusudama.Ball, Is.SameAs(ball));
             play.kusudama.ShowTime(0.6);
             Assert.That(play.kusudama.Remaining, Is.EqualTo(1));
@@ -113,6 +121,10 @@ namespace OurTaiko.Tests
             Assert.That(play.Lanes.All(lane => lane.NoteRoot(0) == null), Is.True, "Both lanes hide the struck kusudama.");
             second.Hit(false, 0.7);
             Assert.That(ball.IsBroken && first.Resolved[0] && second.Resolved[0], Is.True);
+            // Player::end_kusu_anim: the ball broken, both Dons lower their arms.
+            Assert.That(DonOf(1), Is.EqualTo(DonAnim.Kusu1PFailure));
+            play.Lanes[0].DonChara.Update(0.7);
+            Assert.That(DonOf(0), Is.EqualTo(DonAnim.Kusu1PFailure));
             Assert.That(new[] { first.Score, second.Score }, Is.EqualTo(new[] { 200, 200 }));
             play.kusudama.ShowTime(0.75);
             Assert.That(play.kusudama.IsShowing && play.kusudama.ball.sprite != play.kusudama.ballFrames[0], Is.True);

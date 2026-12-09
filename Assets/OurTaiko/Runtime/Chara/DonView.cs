@@ -217,9 +217,9 @@ namespace OurTaiko.Chara
             if (this == null || changed != seat || Chara == null) return;
             var look = DonLooks.For(seat);
             if (look.Equals(shownLook)) return;
-            var anim = Chara.Anim;
+            var anim = Chara.Requested;
             bool mirror = Chara.Mirrored;
-            Show(look, mirror, shownSkinPose).SetAnim((DonAnim)((int)anim % (int)DonAnim.MirrorOffset));
+            Show(look, mirror, shownSkinPose).SetAnim(anim);
         }
 
         public void Hide()

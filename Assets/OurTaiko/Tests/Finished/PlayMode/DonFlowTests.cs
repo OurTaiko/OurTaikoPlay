@@ -51,7 +51,7 @@ namespace OurTaiko.Tests
                 Assert.That(Drawn(view).Overlaps(World(counter)), Is.False, "The judge counter stands beside the Don, not over it.");
                 var seen = new HashSet<DonAnim>();
                 bool captured = false, capturedBalloon = false;
-                Vector2 balloonSpot = default;
+                Vector2 balloonSpot = default, cheerSpot = default;
                 int balloonOrder = int.MinValue;
                 var donCanvas = view.GetComponent<Canvas>();
                 int laneOrder = play.firstLane.GetComponent<Canvas>().sortingOrder;
@@ -61,8 +61,9 @@ namespace OurTaiko.Tests
                 while (!play.IsFinished && Time.realtimeSinceStartup < deadline + 15)
                 {
                     yield return null;
-                    var anim = (DonAnim)((int)view.Chara.Anim % (int)DonAnim.MirrorOffset);
+                    var anim = Chara3D.BaseOf(view.Chara.Anim);
                     seen.Add(anim);
+                    if (anim == DonAnim.BalloonSuccess && cheerSpot == default) cheerSpot = ((RectTransform)view.transform).anchoredPosition;
                     if (!captured && anim == DonAnim.Combo) { captured = true; TestCapture.Capture("DonPlayCombo.png"); }
                     if (anim == DonAnim.BalloonLoop)
                     {
@@ -77,13 +78,14 @@ namespace OurTaiko.Tests
                 Assert.That(seen, Does.Contain(DonAnim.Combo), "Every tenth combo cheers.");
                 Assert.That(seen.Contains(DonAnim.SabiStart) || seen.Contains(DonAnim.Sabi), "GOGO TIME dances.");
                 Assert.That(seen, Does.Contain(DonAnim.BalloonLoop), "A balloon being hit is held.");
-                Assert.That(balloonSpot, Is.EqualTo(new Vector2(630, -180)), "The Don holds the balloon at the skin's game_balloon.");
+                Assert.That(balloonSpot, Is.EqualTo(new Vector2(625, -205)), "The Don holds the balloon where the cabinet does (issue #161).");
                 // Player::draw_overlays (issue #113): the Don holding the balloon is drawn over the lane,
                 // its notes and its foreground, and under the balloon counter.
                 Assert.That(balloonOrder, Is.GreaterThan(laneOrder).And.GreaterThan(foregroundOrder),
                     "The Don holding the balloon is not covered by the lane.");
                 Assert.That(balloonOrder, Is.LessThan(balloonCounterOrder), "The balloon counter stays on top.");
                 Assert.That(seen, Does.Contain(DonAnim.BalloonSuccess), "A popped balloon cheers.");
+                Assert.That(cheerSpot, Is.EqualTo(balloonSpot), "Where it held the balloon (Player::chara_at_balloon).");
                 Assert.That(((RectTransform)view.transform).anchoredPosition, Is.EqualTo(new Vector2(248, -29)), "Back above the lane.");
                 Assert.That(donCanvas.sortingOrder, Is.LessThan(laneOrder), "And behind it again.");
                 Assert.That(view.GetComponent<UnityEngine.UI.RawImage>().texture, Is.Not.Null);

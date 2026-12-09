@@ -36,11 +36,11 @@ namespace OurTaiko.Tests
             DonLibrary.UseFile("head", 9001, CopyOfPlainDon("head9001"));
             var head = DonLibrary.Part("head", 9001, true);
             Assert.That(head, Is.Not.Null, "read from its file");
-            // A head's face plate is always brought to the standard size.
+            // A head's face plate is always brought to the standard size, and drawn a third larger.
             var face = head.Primitives.First(p => p.Material == head.FaceMaterial);
             float w = face.Positions.Max(v => v.x) - face.Positions.Min(v => v.x);
             float h = face.Positions.Max(v => v.y) - face.Positions.Min(v => v.y);
-            Assert.That(Math.Max(w, h), Is.EqualTo(DonPart.FacePlaneSize).Within(0.001f));
+            Assert.That(Math.Max(w, h), Is.EqualTo(DonPart.FacePlaneSize * DonPart.FacePlateScale).Within(0.001f));
         }
 
         [Test]
@@ -75,6 +75,124 @@ namespace OurTaiko.Tests
             finally { chara.Dispose(); }
         }
 
+        // YataiDON two_player_of: a later motion with a 2P version plays that on a mirrored Don,
+        // the others their turned copy; either way it is the motion that was asked for.
+        [Test]
+        public void MirroredDonPlaysTheTwoPlayerMotions()
+        {
+            Assert.That(DonLibrary.Motions.Count, Is.EqualTo(168));
+            Assert.That(DonLibrary.Motions.Names[(int)DonAnim.Kusu1PIn], Is.EqualTo("don_kusu1P_in"));
+            Assert.That(DonLibrary.Motions.Names[(int)DonAnim.ExtraMirrorStart], Does.EndWith("_mirror"));
+            var chara = new Chara3D(DonLook.Default(1), mirror: true);
+            try
+            {
+                chara.SetAnim(DonAnim.Kusu1PIn);
+                Assert.That(chara.Anim, Is.EqualTo(DonAnim.Kusu2PIn));
+                Assert.That(chara.Requested, Is.EqualTo(DonAnim.Kusu1PIn));
+                chara.SetAnim(DonAnim.ResultClear);
+                Assert.That((int)chara.Anim, Is.EqualTo((int)DonAnim.ExtraMirrorStart + DonAnim.ResultClear - DonAnim.ExtraStart));
+                Assert.That(Chara3D.BaseOf(chara.Anim), Is.EqualTo(DonAnim.ResultClear));
+                chara.SetMirror(false);
+                Assert.That(chara.Anim, Is.EqualTo(DonAnim.ResultClear));
+            }
+            finally { chara.Dispose(); }
+        }
+
+        // YataiDON Chara3D::update: a loop of the first motions follows the chart's beat while it
+        // moves on (DON_NORMAL over four beats), whatever the clock does.
+        [Test]
+        public void ALoopFollowsTheChartBeat()
+        {
+            var chara = new Chara3D(DonLook.Default());
+            try
+            {
+                chara.Bpm = 120;
+                chara.SetAnim(DonAnim.Normal);
+                int loopFrames = DonLibrary.Motions.FrameCounts[(int)DonAnim.Normal] - 1;
+                var frame = typeof(Chara3D).GetField("animFrame", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                chara.SetBeat(0);
+                chara.SetBeat(5); // a beat into the second loop
+                chara.Update(10);
+                Assert.That((int)frame.GetValue(chara), Is.EqualTo(loopFrames / 4));
+                chara.SetBeat(7);
+                chara.Update(11);
+                Assert.That((int)frame.GetValue(chara), Is.EqualTo(loopFrames * 3 / 4));
+            }
+            finally { chara.Dispose(); }
+        }
+
+        // A one-shot lasts its beat however rarely it is updated: missed frames are caught up, and
+        // a motion just started (its clock from long ago) begins with one frame, not a burst.
+        [Test]
+        public void AOneShotLastsABeatAtAnyFrameRate()
+        {
+            var chara = new Chara3D(DonLook.Default());
+            try
+            {
+                chara.Bpm = 150; // a beat is 400 ms
+                chara.SetAnim(DonAnim.Sabi);
+                chara.SetAnim(DonAnim.Combo);
+                double start = 100000, ms = start;
+                for (; ms < start + 2000 && chara.Anim == DonAnim.Combo; ms += 33) chara.Update(ms);
+                Assert.That(chara.Anim, Is.EqualTo(DonAnim.Sabi));
+                Assert.That(ms - start, Is.EqualTo(400).Within(50));
+            }
+            finally { chara.Dispose(); }
+        }
+
+        // The later motions play at the 60 frames a second they were made at, whatever the tempo;
+        // the ones that end a screen stay on their last frame.
+        [Test]
+        public void LaterMotionsKeepTheirOwnSpeed()
+        {
+            foreach (float bpm in new[] { 60f, 600f })
+            {
+                var chara = new Chara3D(DonLook.Default());
+                try
+                {
+                    chara.Bpm = bpm;
+                    chara.SetAnim(DonAnim.Kusu1PNoBeat);
+                    chara.SetAnim(DonAnim.Kusu1PIn);
+                    double length = (DonLibrary.Motions.FrameCounts[(int)DonAnim.Kusu1PIn] - 1) * 1000.0 / DonMotions.FrameRate;
+                    double ms = 0;
+                    for (; ms < 5000 && chara.Anim == DonAnim.Kusu1PIn; ms += 1) chara.Update(ms);
+                    Assert.That(chara.Anim, Is.EqualTo(DonAnim.Kusu1PNoBeat), $"at {bpm} BPM");
+                    Assert.That(ms, Is.EqualTo(length).Within(length * 0.15), $"at {bpm} BPM");
+
+                    chara.SetAnim(DonAnim.Select1POut);
+                    for (ms = 0; ms < 5000; ms += 16) chara.Update(ms);
+                    Assert.That(chara.Anim, Is.EqualTo(DonAnim.Select1POut), "it holds its last frame");
+                }
+                finally { chara.Dispose(); }
+            }
+        }
+
+        // YataiDON read_glb_faces: each motion carries its faces on the EXTRA joint, frame by frame.
+        [Test]
+        public void AMotionChangesTheFaceAsItPlays()
+        {
+            var chara = new Chara3D(DonLook.Default());
+            try
+            {
+                chara.Bpm = 120;
+                chara.SetAnim(DonAnim.Sabi);
+                chara.SetAnim(DonAnim.Combo);
+                Assert.That(chara.Face, Is.EqualTo(4));
+                var seen = new System.Collections.Generic.HashSet<int> { chara.Face };
+                for (double ms = 1; ms < 2000 && chara.Anim == DonAnim.Combo; ms += 1)
+                {
+                    chara.Update(ms);
+                    if (chara.Anim == DonAnim.Combo) seen.Add(chara.Face);
+                }
+                Assert.That(seen, Is.EquivalentTo(new[] { 0, 4, 7 }));
+                chara.SetAnim(DonAnim.BalloonFailure);
+                Assert.That(chara.Face, Is.EqualTo(11));
+                Assert.That(chara.IsBalloonResult, Is.True);
+            }
+            finally { chara.Dispose(); }
+        }
+
+        // The revive motions show one face all through.
         [Test]
         public void FukkatuHoldsTheReviveFace()
         {
@@ -156,10 +274,10 @@ namespace OurTaiko.Tests
             return Math.Max(max.x - min.x, Math.Max(max.y - min.y, max.z - min.z));
         }
 
-        // YataiDON set_paint: makeup swaps the face sheet and draws it on a plate a third larger;
-        // 0 brings back the plain face and plate; makeup not downloaded changes nothing.
+        // YataiDON set_paint: makeup swaps the face sheet on the same plate (every face is drawn on
+        // a plate a third larger); 0 brings back the plain face; makeup not downloaded changes nothing.
         [Test]
-        public void MakeupSwapsTheFaceSheetOnALargerPlate()
+        public void MakeupSwapsTheFaceSheet()
         {
             var sheet = new Texture2D(16, 16 * 12);
             string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "OurTaikoDonTests", "paint9001.png");
@@ -183,15 +301,7 @@ namespace OurTaiko.Tests
                 Assert.That(chara.PaintIndex, Is.EqualTo(9001));
                 Assert.That(chara.FaceSheet, Is.SameAs(DonLibrary.Paint(9001)));
                 Assert.That(chara.Face, Is.EqualTo(face), "the face of the sheet stays");
-                Assert.That(FacePlateSize(chara), Is.EqualTo(plain * Chara3D.PaintPlaneScale).Within(plain * 0.01f));
-                var other = new Chara3D(DonLook.Default());
-                try
-                {
-                    other.SetAnim(DonAnim.Sabi);
-                    other.SetAnimProgress(0.3f);
-                    Assert.That(FacePlateSize(other), Is.EqualTo(plain).Within(plain * 0.01f), "the shared part is untouched");
-                }
-                finally { other.Dispose(); }
+                Assert.That(FacePlateSize(chara), Is.EqualTo(plain).Within(plain * 0.01f), "the same plate");
                 chara.SetPaint(0);
                 Assert.That(chara.FaceSheet, Is.SameAs(DonLibrary.FaceSheet));
                 Assert.That(FacePlateSize(chara), Is.EqualTo(plain).Within(plain * 0.01f));
@@ -238,7 +348,10 @@ namespace OurTaiko.Tests
                 {
                     chara.SetFrozen(true);
                     float largest = 0;
-                    for (int anim = 0; anim < (int)DonAnim.MirrorOffset; anim++)
+                    // The first 26 motions, and the later ones play uses (the kusudama's).
+                    var played = Enumerable.Range(0, (int)DonAnim.MirrorOffset)
+                        .Concat(Enumerable.Range((int)DonAnim.Kusu1PFailure, 4));
+                    foreach (int anim in played)
                     foreach (float progress in new[] { 0f, 0.3f, 0.6f, 0.9f })
                     {
                         chara.SetAnim((DonAnim)anim);

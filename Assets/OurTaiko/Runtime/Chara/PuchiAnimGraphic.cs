@@ -30,7 +30,7 @@ namespace OurTaiko.Chara
         // "idle", or its first clip. The names are part of the format's contract (the otanim folder's SPEC.md).
         public static string[] ClipsFor(DonAnim anim)
         {
-            switch ((DonAnim)((int)anim % (int)DonAnim.MirrorOffset))
+            switch (Chara3D.BaseOf(anim))
             {
                 case DonAnim.Sabi:
                 case DonAnim.SabiStart:
