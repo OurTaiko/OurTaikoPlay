@@ -5,6 +5,7 @@ namespace OurTaiko
 {
     public sealed class SoulGaugeView : MonoBehaviour
     {
+        // 段位道場's gauge, which has its own art.
         [Serializable]
         public sealed class Style
         {
@@ -15,7 +16,13 @@ namespace OurTaiko
             public float clearLabelX;
         }
 
-        public Style[] styles;
+        [Tooltip("game/gauge/SoulGaugeArt: each seat's sprites and the empty cells' runs, shared with the result boards.")]
+        public SoulGaugeArt art;
+        [Tooltip("SoulRainbow<Easy|Normal|Hard>.anim, the full-gauge crossfade on RainbowA/RainbowB, for clear "
+            + "thresholds under 70 %, under 80 % and from 80 %: the rainbow's art has the step drawn in.")]
+        public AnimationClip[] rainbows;
+        [Tooltip("The クリア label's x for a clear cell of art.emptyRunsClearCell; it moves with the step.")]
+        public float clearLabelX = 1350;
         [Tooltip("段位道場's gauge (game/gauge_dan): used when the clear threshold is the whole gauge. Empty in the other play scenes.")]
         public Style danStyle;
         public SoulGaugeStrip border, empty;
@@ -27,7 +34,7 @@ namespace OurTaiko
         public int danLongTicksFrom = 40;
         [Tooltip("The Rainbow group holding RainbowA and RainbowB.")]
         public ClipSampler rainbowSampler;
-        public Sprite redFade, capFade, goldFade, clearLit, clearDark, soulLit, soulDark;
+        public Sprite capFade, goldFade, clearLit, clearDark, soulLit, soulDark;
         [Tooltip("The クリア label's y: gauge/clear_ja index 0 (74) for 1P, index 3 (68) for 2P.")]
         public float clearLabelY = 74;
         [Tooltip("The y the code places the clear cap, gold top / bottom and the fading cell (red, gold) at: "
@@ -43,21 +50,35 @@ namespace OurTaiko
         public int FilledCells => (int)Math.Floor(points * Cells / SoulGauge.MaximumPoints);
         double points, previousPoints, threshold, clearPoints, cellChangedAt = double.NegativeInfinity;
         double rainbowStartedAt = double.NaN;
-        Style style;
+        Sprite barFade;
 
-        public void Initialize(double clearThreshold)
+        public void Initialize(double clearThreshold, int seat)
         {
             threshold = clearThreshold;
             clearPoints = clearThreshold * SoulGauge.MaximumPoints;
+            int clearCell = (int)Math.Round(threshold * Cells);
+            var seatArt = art.For(seat);
+            red.sprite = seatArt.bar;
+            barFade = seatArt.barFade;
             bool dan = threshold >= 1 && danStyle?.border?.sprite != null;
-            style = dan ? danStyle : styles[threshold < 0.7 ? 0 : threshold < 0.8 ? 1 : 2];
             // A 段位 gauge has no norma zone: no クリア mark, only the full gauge counts.
             clearLabel.gameObject.SetActive(!dan);
-            border.Current = style.border;
-            empty.Current = style.empty;
-            ticks.LongFrom = dan ? danLongTicksFrom : (int)Math.Round(threshold * Cells);
-            rainbowSampler.clip = style.rainbow;
-            clearLabel.rectTransform.anchoredPosition = new Vector2(style.clearLabelX, clearLabelY);
+            // The other gauges' empty cells are the whole outline, so only 段位 draws a border.
+            border.enabled = dan;
+            if (dan)
+            {
+                border.Current = danStyle.border;
+                empty.Current = danStyle.empty;
+                rainbowSampler.clip = danStyle.rainbow;
+            }
+            else
+            {
+                empty.Current = art.Empty(seat, clearCell);
+                rainbowSampler.clip = rainbows[threshold < 0.7 ? 0 : threshold < 0.8 ? 1 : 2];
+            }
+            ticks.LongFrom = dan ? danLongTicksFrom : clearCell;
+            float labelX = dan ? danStyle.clearLabelX : clearLabelX + (clearCell - art.emptyRunsClearCell) * CellWidth;
+            clearLabel.rectTransform.anchoredPosition = new Vector2(labelX, clearLabelY);
             points = previousPoints = 0;
             cellChangedAt = double.NegativeInfinity;
             rainbowStartedAt = double.NaN;
@@ -80,7 +101,7 @@ namespace OurTaiko
 
         public void ShowTime(double time)
         {
-            if (style == null) return;
+            if (barFade == null) return;
             int length = FilledCells;
             int clearCell = (int)Math.Round(threshold * Cells);
             // CellFade.anim: the newly filled cell fades in over 450 ms.
@@ -111,7 +132,7 @@ namespace OurTaiko
             cellFade.enabled = pending;
             if (pending)
             {
-                cellFade.sprite = length == clearCell ? capFade : length > clearCell ? goldFade : redFade;
+                cellFade.sprite = length == clearCell ? capFade : length > clearCell ? goldFade : barFade;
                 cellFade.rectTransform.anchoredPosition = new Vector2(738 + (length - 1) * CellWidth, length >= clearCell ? goldFadeY : redFadeY);
                 cellFade.rectTransform.sizeDelta = cellFade.sprite.rect.size;
                 cellFadeClip.Sample(Math.Max(0, cellElapsed));

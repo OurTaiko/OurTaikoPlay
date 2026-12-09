@@ -7,6 +7,10 @@ namespace OurTaiko
 {
     public enum RandomMode { Off, Kimagure, Detarame }
 
+    // The badge of one option that changes the play (mod_baisaku / mod_speed_x*, mod_doron, mod_abekobe,
+    // mod_kimagure, mod_detarame).
+    public enum OptionBadge { Speed, Doron, Abekobe, Kimagure, Detarame }
+
     // The local player's 演奏オプション (scores.h PlayerData modifier_* / neiro_index). Saved as JSON next to
     // the scores, the role scores_manager.save_player_data plays when the option panel closes.
     [Serializable]
@@ -82,6 +86,28 @@ namespace OurTaiko
             if (value <= 20) return value - 1;
             if (value <= 30) return 20;
             return 30;
+        }
+
+        // What one play was played with: an unsaved copy, so later changes on the option panel leave it be.
+        public PlayOptions Copy()
+        {
+            var copy = (PlayOptions)MemberwiseClone();
+            copy.path = null;
+            return copy;
+        }
+
+        // The badges of the options that change the play, in the cabinet's order: speed, ドロン, あべこべ,
+        // ランダム (Player::draw_modifiers, result_player.lua). Speed has one only above x1.0. Auto and the
+        // hit sound have none.
+        public List<OptionBadge> Badges()
+        {
+            var badges = new List<OptionBadge>();
+            if (SpeedBadge(speed) >= 0) badges.Add(OptionBadge.Speed);
+            if (display) badges.Add(OptionBadge.Doron);
+            if (inverse) badges.Add(OptionBadge.Abekobe);
+            if (random == RandomMode.Kimagure) badges.Add(OptionBadge.Kimagure);
+            else if (random == RandomMode.Detarame) badges.Add(OptionBadge.Detarame);
+            return badges;
         }
 
         // Index into SpeedBadgeValues of the badge for a speed: the nearest lower value, or -1 at x1.0 and below.

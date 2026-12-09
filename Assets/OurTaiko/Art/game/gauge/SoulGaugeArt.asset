@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 081d028081e24f0ab8e1dbfb14e316c0, type: 3}
+  m_Name: SoulGaugeArt
+  m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.SoulGaugeArt
+  seats:
+  - empty: {fileID: 21300000, guid: 6892d639b89604796a08c65c8416336b, type: 3}
+    bar: {fileID: 21300000, guid: 757f885e9b80541b88b8b9d3f1d6c3ea, type: 3}
+    barFade: {fileID: 21300000, guid: ae386b0111bf24de0a542f16b87cdc8a, type: 3}
+  - empty: {fileID: 21300000, guid: 319e13a94a6694532a8612afc70b7358, type: 3}
+    bar: {fileID: 21300000, guid: 86fd2ed246b2245b2965717f745e1220, type: 3}
+    barFade: {fileID: 21300000, guid: fd57bc5d0402e4fe3b93c4f6550ff936, type: 3}
+  emptyRuns:
+  - column: 18
+    span: 8
+    width: 597
+  - column: 55
+    span: 8
+    width: 418
+  - column: 65
+    span: 8
+    width: 136
+  emptyRunsClearCell: 30

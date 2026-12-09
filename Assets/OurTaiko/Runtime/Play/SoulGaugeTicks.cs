@@ -6,7 +6,8 @@ namespace OurTaiko
     // The soul gauge's cell dividers, drawn from one tick sprite instead of a 1200 x 84 overlay per
     // difficulty: 51 quads in one mesh, rebuilt only when the long ticks move. Ticks from LongFrom on
     // (the clear zone) are full height, the ones before it show only the tick's lower part.
-    // Positions are the old overlays' pixels, in rect units measured from the rect's top-left.
+    // Positions are the old 1200 x 84 overlays' pixels from their top-left; that art fills the rect,
+    // as SoulGaugeStrip's does, so a smaller rect (the result board's 0.7) scales the ticks with it.
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SoulGaugeTicks : MaskableGraphic
     {
@@ -24,6 +25,8 @@ namespace OurTaiko
             set { if (longFrom == value) return; longFrom = value; SetVerticesDirty(); }
         }
 
+        const float ArtWidth = 1200, ArtHeight = 84;
+
         public override Texture mainTexture => tick != null ? tick.texture : s_WhiteTexture;
 
         protected override void OnPopulateMesh(VertexHelper vh)
@@ -35,18 +38,19 @@ namespace OurTaiko
             // The short tick is the long one's lower part, so its texture stops short of the top too.
             float shortV = uv.y + (uv.w - uv.y) * (bottom - shortTop) / height;
             var r = rectTransform.rect;
+            float sx = r.width / ArtWidth, sy = r.height / ArtHeight;
             Color32 c = color;
             for (int i = 0; i <= SoulGaugeView.Cells; i++)
             {
                 bool full = i >= longFrom;
-                float x = r.xMin + firstX + i * spacing;
-                float yBottom = r.yMax - bottom, yTop = r.yMax - (full ? longTop : shortTop);
+                float x = r.xMin + (firstX + i * spacing) * sx;
+                float yBottom = r.yMax - bottom * sy, yTop = r.yMax - (full ? longTop : shortTop) * sy;
                 float vTop = full ? uv.w : shortV;
                 int n = vh.currentVertCount;
                 vh.AddVert(new Vector3(x, yBottom), c, new Vector4(uv.x, uv.y));
                 vh.AddVert(new Vector3(x, yTop), c, new Vector4(uv.x, vTop));
-                vh.AddVert(new Vector3(x + width, yTop), c, new Vector4(uv.z, vTop));
-                vh.AddVert(new Vector3(x + width, yBottom), c, new Vector4(uv.z, uv.y));
+                vh.AddVert(new Vector3(x + width * sx, yTop), c, new Vector4(uv.z, vTop));
+                vh.AddVert(new Vector3(x + width * sx, yBottom), c, new Vector4(uv.z, uv.y));
                 vh.AddTriangle(n, n + 1, n + 2);
                 vh.AddTriangle(n + 2, n + 3, n);
             }

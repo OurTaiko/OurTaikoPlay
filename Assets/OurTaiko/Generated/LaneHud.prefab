@@ -656,12 +656,12 @@ MonoBehaviour:
   art:
     sprite: {fileID: 21300000, guid: 6892d639b89604796a08c65c8416336b, type: 3}
     stretches:
-    - column: 20
+    - column: 18
       span: 8
-      width: 805
+      width: 807
     - column: 55
       span: 8
-      width: 210
+      width: 208
     - column: 65
       span: 8
       width: 136
@@ -3910,85 +3910,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cadfa7e232fd049d9a8f93d2e1a4623d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.SoulGaugeView
-  styles:
-  - border:
-      sprite: {fileID: 21300000, guid: bf91b4537687b40078482f7b79504412, type: 3}
-      stretches:
-      - column: 20
-        span: 8
-        width: 595
-      - column: 57
-        span: 8
-        width: 418
-      - column: 67
-        span: 8
-        width: 136
-    empty:
-      sprite: {fileID: 21300000, guid: 61e4802a53c8f4385b20fc2aaaf999b6, type: 3}
-      stretches:
-      - column: 20
-        span: 8
-        width: 595
-      - column: 57
-        span: 8
-        width: 418
-      - column: 67
-        span: 8
-        width: 136
-    rainbow: {fileID: 7400000, guid: d8ddb12ae007d430cb0125aa2ee152ee, type: 2}
-    clearLabelX: 1350
-  - border:
-      sprite: {fileID: 21300000, guid: e1b8026eadfe349e5b7d8130a868c5ca, type: 3}
-      stretches:
-      - column: 20
-        span: 8
-        width: 700
-      - column: 56
-        span: 8
-        width: 314
-      - column: 66
-        span: 8
-        width: 136
-    empty:
-      sprite: {fileID: 21300000, guid: 4620b477d7b3245be8b32f5c7c542042, type: 3}
-      stretches:
-      - column: 20
-        span: 8
-        width: 700
-      - column: 56
-        span: 8
-        width: 314
-      - column: 66
-        span: 8
-        width: 136
-    rainbow: {fileID: 7400000, guid: 01cdc0a3090514ea0a2944ded8602249, type: 2}
-    clearLabelX: 1455
-  - border:
-      sprite: {fileID: 21300000, guid: 5702d72a2276941489cd3855d88d009d, type: 3}
-      stretches:
-      - column: 20
-        span: 8
-        width: 805
-      - column: 55
-        span: 8
-        width: 210
-      - column: 65
-        span: 8
-        width: 136
-    empty:
-      sprite: {fileID: 21300000, guid: 6892d639b89604796a08c65c8416336b, type: 3}
-      stretches:
-      - column: 20
-        span: 8
-        width: 805
-      - column: 55
-        span: 8
-        width: 210
-      - column: 65
-        span: 8
-        width: 136
-    rainbow: {fileID: 7400000, guid: 8c11bd2913a1f43b8abaf3aa0e0e6cb2, type: 2}
-    clearLabelX: 1560
+  art: {fileID: 11400000, guid: 1e734de70f08485985d27ac845b06218, type: 2}
+  rainbows:
+  - {fileID: 7400000, guid: d8ddb12ae007d430cb0125aa2ee152ee, type: 2}
+  - {fileID: 7400000, guid: 01cdc0a3090514ea0a2944ded8602249, type: 2}
+  - {fileID: 7400000, guid: 8c11bd2913a1f43b8abaf3aa0e0e6cb2, type: 2}
+  clearLabelX: 1350
   danStyle:
     border:
       sprite: {fileID: 0}
@@ -4014,7 +3941,6 @@ MonoBehaviour:
   ticks: {fileID: 6861830242878974870}
   danLongTicksFrom: 40
   rainbowSampler: {fileID: 2439792412593239766}
-  redFade: {fileID: 21300000, guid: ae386b0111bf24de0a542f16b87cdc8a, type: 3}
   capFade: {fileID: 21300000, guid: 8f5b29e647f914d73955f4a65e3aace5, type: 3}
   goldFade: {fileID: 21300000, guid: faf26cb2920f54a809708d766602b3ac, type: 3}
   clearLit: {fileID: 21300000, guid: 29ef8792826304686b122a563ab033fe, type: 3}
@@ -4183,7 +4109,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8492848047069008761}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 767ee063de811475084e2bc86489e3a2, type: 3}
   m_Name: 
@@ -4197,17 +4123,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   art:
-    sprite: {fileID: 21300000, guid: 5702d72a2276941489cd3855d88d009d, type: 3}
-    stretches:
-    - column: 20
-      span: 8
-      width: 805
-    - column: 55
-      span: 8
-      width: 210
-    - column: 65
-      span: 8
-      width: 136
+    sprite: {fileID: 0}
+    stretches: []
 --- !u!1 &8656839498052788698
 GameObject:
   m_ObjectHideFlags: 0

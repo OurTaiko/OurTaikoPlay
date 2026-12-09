@@ -435,7 +435,7 @@ namespace OurTaiko
             IsFinished = true;
             foreach (var lane in lanes)
             {
-                lane.Result = PlayResult.From(lane.Session, song.ScoreKey, lane.AutoPlay, playedAudioOffsetMs);
+                lane.Result = PlayResult.From(lane.Session, song.ScoreKey, lane.AutoPlay, playedAudioOffsetMs, lane.Options);
                 lane.Result.Side = request.Seats[lane.Seat].Side;
                 lane.Result.Title = displayInfo.Title;
                 lane.Result.Subtitle = displayInfo.Subtitle;

@@ -23,6 +23,7 @@ namespace OurTaiko
         public float flipSum;
 
         readonly List<Image> badges = new List<Image>();
+        OptionBadgeArt art;
 
         public int Count { get; private set; }
 
@@ -30,12 +31,8 @@ namespace OurTaiko
         {
             var sprites = new List<Sprite>();
             if (autoPlay) sprites.Add(auto);
-            int badge = PlayOptions.SpeedBadge(options.speed);
-            if (badge >= 0 && speed != null && badge < speed.Length) sprites.Add(speed[badge]);
-            if (options.display) sprites.Add(doron);
-            if (options.inverse) sprites.Add(abekobe);
-            if (options.random == RandomMode.Detarame) sprites.Add(detarame);
-            else if (options.random == RandomMode.Kimagure) sprites.Add(kimagure);
+            art ??= new OptionBadgeArt { speed = speed, doron = doron, abekobe = abekobe, kimagure = kimagure, detarame = detarame };
+            foreach (var badge in options.Badges()) sprites.Add(art.Of(badge, options.speed));
             sprites.RemoveAll(s => s == null);
             Count = sprites.Count;
             while (badges.Count < sprites.Count) badges.Add(SkinUi.Image("Badge" + badges.Count, transform, null));

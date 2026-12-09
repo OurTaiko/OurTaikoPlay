@@ -284,7 +284,7 @@ namespace OurTaiko
             if (Progress.EndSong().Count > 0) hitAudio.PlayAudioOneShot(danFailed);
             // A failed exam before the last song ends the course with this one; it still plays out.
             if (Progress.IsEnded && !Progress.IsLastSong) FailedOut = true;
-            var result = PlayResult.From(Session, song.ScoreKey, autoPlay, playedAudioOffsetMs);
+            var result = PlayResult.From(Session, song.ScoreKey, autoPlay, playedAudioOffsetMs, Lane.Options);
             result.Side = Run.Resolved(SongIndex).Side;
             result.Title = displayInfo.Title; result.Subtitle = displayInfo.Subtitle;
             // save_song_score: a song counts as cleared unless the course failed out on it.

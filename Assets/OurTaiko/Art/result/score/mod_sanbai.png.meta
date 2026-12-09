@@ -1,10 +1,22 @@
 fileFormatVersion: 2
-guid: bf91b4537687b40078482f7b79504412
+guid: 2a4eb64d3da144d94bc4ba70865ed36b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6398241437059413784
-    second: border_easy_0
+      213: 3309784674020399049
+    second: mod_sanbai_0
+  - first:
+      213: 7136812377250210873
+    second: mod_sanbai_1
+  - first:
+      213: 6631706032337937109
+    second: mod_sanbai_2
+  - first:
+      213: -717462428636447877
+    second: mod_sanbai_3
+  - first:
+      213: -5222120705597711450
+    second: mod_sanbai_4
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +49,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 0
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -46,7 +58,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -56,7 +68,9 @@ TextureImporter:
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
+  spriteTessellationMethod: 0
   spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
   textureType: 8
   textureShape: 1
   singleChannelComponent: 0
@@ -126,23 +140,111 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: border_easy_0
+      name: ResultOptions1
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 953
-        height: 56
+        width: 268
+        height: 64
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8177c1b00be1bc850800000000000000
-      internalID: 6398241437059413784
+      spriteID: 9c27b4a3ea9d44f4194b653feed03615
+      internalID: 878085144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ResultOptions2
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 0
+        width: 268
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e8c7906b24284aae9dde88847f77420
+      internalID: 1962764337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ResultOptions3
+      rect:
+        serializedVersion: 2
+        x: 536
+        y: 0
+        width: 268
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 81c954869b46245e28f0d4f3fde21589
+      internalID: 569095452
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ResultOptions4
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 0
+        width: 268
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 88c23453dbae24f9393e69c6c3aa7990
+      internalID: -1266196378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ResultOptions5
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 0
+        width: 268
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 27a074c459cfb4fb1a2e24fa9db219b3
+      internalID: -1695101549
       vertices: []
       indices: 
       edges: []
@@ -151,7 +253,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: f4107c53f5aa74a8787d4ce9836752af
     internalID: 0
     vertices: []
     indices: 
@@ -161,7 +263,11 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      border_easy_0: 6398241437059413784
+      ResultOptions1: 878085144
+      ResultOptions2: 1962764337
+      ResultOptions3: 569095452
+      ResultOptions4: -1266196378
+      ResultOptions5: -1695101549
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

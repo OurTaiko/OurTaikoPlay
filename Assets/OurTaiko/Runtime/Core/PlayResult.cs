@@ -31,6 +31,8 @@ namespace OurTaiko
         public bool CustomJudge;
         // Only a manual play at the standard windows is saved, uploaded or celebrated as a high score.
         public bool IsRecordable => !AutoPlay && !CustomJudge;
+        // The 演奏オプション the play ran with (the result board's option icons): a copy, never saved.
+        public PlayOptions Options = new PlayOptions();
         public TimingStatistics Timing;
         public TimingCalibration Calibration;
 
@@ -56,7 +58,7 @@ namespace OurTaiko
 
         public int ScoreDifference => Math.Max(0, Score - PreviousBest);
 
-        public static PlayResult From(PlaySession session, string chartKey, bool autoPlay, int? audioOffsetMs = null)
+        public static PlayResult From(PlaySession session, string chartKey, bool autoPlay, int? audioOffsetMs = null, PlayOptions options = null)
         {
             var chart = session.Chart;
             var timing = TimingStatistics.From(session);
@@ -69,7 +71,7 @@ namespace OurTaiko
                 AdLibGood = session.AdLibGood, AdLibOk = session.AdLibOk, Mines = session.MinesHit,
                 MaxCombo = session.MaxCombo, Rolls = session.Rolls, GaugePoints = session.GaugePoints,
                 IsClear = session.IsClear, IsGaugeFull = session.IsGaugeFull, AutoPlay = autoPlay,
-                CustomJudge = session.CustomJudge,
+                CustomJudge = session.CustomJudge, Options = options?.Copy() ?? new PlayOptions(),
                 Timing = timing,
                 Calibration = !autoPlay && audioOffsetMs.HasValue
                     ? new TimingCalibration(timing, audioOffsetMs.Value, (int)Math.Round(session.JudgeOffset * 1000)) : null,

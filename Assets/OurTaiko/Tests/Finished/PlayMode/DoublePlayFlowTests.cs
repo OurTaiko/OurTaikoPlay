@@ -148,6 +148,45 @@ namespace OurTaiko.Tests
             Object.Destroy(song);
         }
 
+        // Both seats' soul gauges are one design: the seat picks the colour (red or teal art) and the
+        // clear cell (30, 35, 40 on 60, 70, 80 %) moves the step up to the gold cells, its long dividers
+        // and the クリア label. Only 段位 draws a border.
+        [UnityTest]
+        public IEnumerator EachSeatsGaugeTakesItsColourAndEachDifficultyItsStep()
+        {
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Gauges\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0,\n0,\n#END");
+            yield return PlayBoth(song);
+            var play = Object.FindAnyObjectByType<PlayScene>();
+            if (!play.IsPaused) play.TogglePause();
+            var gauges = new[] { play.firstLane.soulGauge, play.secondLane.soulGauge };
+            for (int seat = 0; seat < 2; seat++)
+            {
+                Assert.That(gauges[seat].empty.Current.sprite.name, Is.EqualTo(seat == 0 ? "1p_unfilled" : "2p_unfilled"));
+                Assert.That(gauges[seat].red.sprite.name, Is.EqualTo(seat == 0 ? "1p_bar" : "2p_bar"));
+                Assert.That(gauges[seat].border.enabled, Is.False);
+            }
+            foreach (var (threshold, clearCell, labelX) in new[] { (0.6, 30, 1350f), (0.7, 35, 1455f), (0.8, 40, 1560f) })
+            {
+                for (int seat = 0; seat < 2; seat++)
+                {
+                    var gauge = gauges[seat];
+                    gauge.Initialize(threshold, seat);
+                    var art = gauge.empty.Current;
+                    Assert.That(art.FullWidth, Is.EqualTo(1200), "The art spans the gauge.");
+                    // The step's left edge: 21 px a cell, 15 px before the clear cell's right edge.
+                    Assert.That(art.stretches[0].column + art.stretches[0].width, Is.EqualTo(21 * clearCell - 15));
+                    Assert.That(art.stretches[2].width, Is.EqualTo(136), "The 魂 block does not move.");
+                    Assert.That(gauge.ticks.LongFrom, Is.EqualTo(clearCell));
+                    Assert.That(gauge.clearLabel.rectTransform.anchoredPosition.x, Is.EqualTo(labelX));
+                    Assert.That(gauge.rainbowSampler.clip.name, Does.EndWith(threshold < 0.7 ? "Easy" : threshold < 0.8 ? "Normal" : "Hard"));
+                    gauge.SetPoints(seat == 0 ? 9000 : 5000, -1e6);
+                }
+                yield return null;
+                TestCapture.Capture($"DoublePlayGauge{clearCell}.png");
+            }
+        }
+
         // 手つなぎ (OpenTaiko's A and B): partner notes at the same time on both lanes hold hands, 1P's
         // arms hanging down toward 2P's lane and 2P's reaching up; a plain big don stays as it is.
         [UnityTest]
@@ -251,6 +290,16 @@ namespace OurTaiko.Tests
                 result.Don();
                 Assert.That(result.Boards.All(b => b.Sequence.RevealEndMs > 0), Is.True, "One don skips both boards.");
                 yield return new WaitForSecondsRealtime(0.5f);
+                // Each board draws its seat's play-lane gauge: an Oni gauge steps up at cell 40.
+                foreach (var board in result.Boards)
+                {
+                    var art = board.View.unfilled.Current;
+                    Assert.That(art.sprite.name, Is.EqualTo(board.Seat == 0 ? "1p_unfilled" : "2p_unfilled"));
+                    Assert.That(art.FullWidth, Is.EqualTo(1200));
+                    Assert.That(art.stretches[0].column + art.stretches[0].width, Is.EqualTo(21 * 40 - 15));
+                    Assert.That(board.View.ticks.LongFrom, Is.EqualTo(40));
+                    Assert.That(board.View.unfilled.enabled && board.View.ticks.enabled, Is.True);
+                }
                 TestCapture.Capture("ResultTwoPlayers.png");
 
                 // Each seat's ka turns only its own board's pages.

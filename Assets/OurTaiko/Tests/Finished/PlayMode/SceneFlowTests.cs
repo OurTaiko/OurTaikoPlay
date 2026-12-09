@@ -31,7 +31,7 @@ namespace OurTaiko.Tests
             var gauge = play.firstLane.soulGauge;
             foreach (double threshold in new[] { 0.6, 0.7, 0.8 })
             {
-                gauge.Initialize(threshold);
+                gauge.Initialize(threshold, 0);
                 gauge.SetValue(threshold - 0.001, 0);
                 gauge.ShowTime(0.5);
                 Assert.That(gauge.IsClear, Is.False);

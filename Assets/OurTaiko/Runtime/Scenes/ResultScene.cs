@@ -8,9 +8,9 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     // Nijiiro result screen (scenes/result.cpp + Scripts/result/*.lua), one ResultBoard per player:
-    // 1P's board on the left, 2P's on the right after a two-player play (result_2p.cpp). The 3D Don,
-    // score-rank clip and option icons are not ported. The screen is saved in the scene
-    // (ResultView); Awake binds it and fills in the run, and the sprites below are the per-run art.
+    // 1P's board on the left, 2P's on the right after a two-player play (result_2p.cpp). The screen is
+    // saved in the scene (ResultView); Awake binds it and fills in the run, and the sprites below are
+    // the per-run art.
     public sealed partial class ResultScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
@@ -19,12 +19,14 @@ namespace OurTaiko
 
         [Header("Board")]
         public Sprite[] difficulties;
+        [Tooltip("mod_sanbai: the option plate for 1 .. 5 icons.")]
+        public Sprite[] optionPlates;
+        public OptionBadgeArt optionBadges;
         public Sprite[] judgeDigits, scoreDigits;
 
         [Header("Gauge")]
-        public Sprite[] unfilled;   // easy, normal, hard art
-        public Sprite[] unfilled2P; // 2p_unfilled_*: 2P's board
-        public Sprite[] overlays;   // easy, normal, hard art
+        [Tooltip("game/gauge/SoulGaugeArt: the play lanes' empty cells, shared with them.")]
+        public SoulGaugeArt gauge;
         public Sprite[] rainbow;    // 8 cells per art, easy / normal / hard
         public Sprite clearCaption, clearCaptionDark, soul, soulDark;
         public Sprite[] soulFire;

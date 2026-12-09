@@ -20,7 +20,9 @@ namespace OurTaiko
         readonly ResultScene scene;
         readonly int art;
         readonly bool twoPlayers;
-        Image successImage, unfilledImage, barImage, transitionImage, topImage, bottomImage, overlayImage, captionImage, soulImage, fireImage, sheenImage;
+        Image successImage, barImage, transitionImage, topImage, bottomImage, captionImage, soulImage, fireImage, sheenImage;
+        SoulGaugeStrip unfilled;
+        SoulGaugeTicks ticks;
         readonly Image[] rainbowImages = new Image[2];
         Image[][] judgeImages;
         Image[] scoreOutline, scoreFill, highScoreNumber;
@@ -154,7 +156,7 @@ namespace OurTaiko
         void DrawGauge(double now)
         {
             bool started = Sequence.GaugeStarted;
-            foreach (var image in new[] { unfilledImage, overlayImage, captionImage, soulImage })
+            foreach (var image in new Graphic[] { unfilled, ticks, captionImage, soulImage })
                 image.enabled = started;
             if (!started)
             {
@@ -293,12 +295,29 @@ namespace OurTaiko
         // Fills the saved board with this run. The clear marks are saved for view.gaugeArt and
         // shifted by the clear-cell difference for the run's gauge art. 2P uses the 2p gauge art
         // and the right-hand message bubbles (crown/message frames 4..7).
+        // result_player.lua's option icons: the played options' badges on a plate as wide as their count.
+        // They stand from the start, like the difficulty.
+        void BindOptions()
+        {
+            var badges = Result.Options.Badges();
+            int shown = Math.Min(badges.Count, Math.Min(View.optionIcons.Length, scene.optionPlates.Length));
+            View.optionPlate.enabled = shown > 0;
+            if (shown > 0) View.optionPlate.sprite = scene.optionPlates[shown - 1];
+            for (int i = 0; i < View.optionIcons.Length; i++)
+            {
+                var icon = View.optionIcons[i];
+                icon.sprite = i < shown ? scene.optionBadges.Of(badges[i], Result.Options.speed) : null;
+                icon.enabled = icon.sprite != null;
+            }
+        }
+
         void Bind()
         {
             var view = View;
             successImage = twoPlayers && view.successTwoPlayers != null ? view.successTwoPlayers : view.success;
             if (view.successTwoPlayers != null) (successImage == view.success ? view.successTwoPlayers : view.success).Alpha(0);
             view.difficulty.sprite = scene.difficulties[Math.Min(Math.Max((int)Result.Difficulty, 0), scene.difficulties.Length - 1)];
+            BindOptions();
             judgeImages = new Image[view.judgeRows.Length][];
             for (int row = 0; row < judgeImages.Length; row++) judgeImages[row] = view.judgeRows[row].digits;
             scoreOutline = view.scoreOutline;
@@ -325,11 +344,11 @@ namespace OurTaiko
             messageText = view.messageText;
             messageText.text = ResultScene.MessageText(Result.Message);
 
-            unfilledImage = view.unfilled;
-            var unfilled = Seat == 1 && scene.unfilled2P != null && scene.unfilled2P.Length > 0 ? scene.unfilled2P : scene.unfilled;
-            unfilledImage.sprite = unfilled[art];
-            overlayImage = view.overlay;
-            overlayImage.sprite = scene.overlays[art];
+            // The play lane's gauge art: the seat's colour, the step and the long dividers at the clear cell.
+            unfilled = view.unfilled;
+            unfilled.Current = scene.gauge.Empty(Seat, ResultScene.ClearCell[art]);
+            ticks = view.ticks;
+            ticks.LongFrom = ResultScene.ClearCell[art];
             barImage = view.bar;
             transitionImage = view.clearTransition;
             topImage = view.clearTop;

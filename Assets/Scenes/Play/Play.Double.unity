@@ -3165,10 +3165,6 @@ PrefabInstance:
     m_TransformParent: {fileID: 1566821733}
     m_Modifications:
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: redFade
-      value: 
-      objectReference: {fileID: 21300000, guid: fd57bc5d0402e4fe3b93c4f6550ff936, type: 3}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: goldTopY
       value: 18
       objectReference: {fileID: 0}
@@ -3191,66 +3187,6 @@ PrefabInstance:
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: goldBottomY
       value: 84
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[0].empty.sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: 12d5abe7955b4433aade820548b3211f, type: 3}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[1].empty.sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: d894eb620ed054945bb524e1ee00d7c1, type: 3}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[2].empty.sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: 319e13a94a6694532a8612afc70b7358, type: 3}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[0].empty.stretches.Array.data[0].width
-      value: 597
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[1].empty.stretches.Array.data[0].width
-      value: 702
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[2].empty.stretches.Array.data[0].width
-      value: 807
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[0].empty.stretches.Array.data[0].column
-      value: 18
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[0].empty.stretches.Array.data[1].column
-      value: 55
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[0].empty.stretches.Array.data[2].column
-      value: 65
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[1].empty.stretches.Array.data[0].column
-      value: 18
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[1].empty.stretches.Array.data[1].column
-      value: 54
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[1].empty.stretches.Array.data[2].column
-      value: 64
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[2].empty.stretches.Array.data[0].column
-      value: 18
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[2].empty.stretches.Array.data[1].column
-      value: 53
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: styles.Array.data[2].empty.stretches.Array.data[2].column
-      value: 63
       objectReference: {fileID: 0}
     - target: {fileID: 300936590615791814, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -3580,10 +3516,6 @@ PrefabInstance:
       propertyPath: 'voices.Array.data[50]'
       value: 
       objectReference: {fileID: 8300000, guid: bd439fda1a4e34ada8649586087f14d5, type: 3}
-    - target: {fileID: 5069361602476967062, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: 86fd2ed246b2245b2965717f745e1220, type: 3}
     - target: {fileID: 5207532179530285392, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: art.sprite
       value: 

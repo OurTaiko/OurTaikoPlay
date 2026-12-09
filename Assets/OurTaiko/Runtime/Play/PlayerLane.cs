@@ -95,7 +95,7 @@ namespace OurTaiko
             if (scene.hitSounds != null) scene.hitSounds.TryGet(Options.neiro, out Don, out Ka);
             v.balloonCounter.ResetDisplay();
             v.drumrollCounter.ResetDisplay();
-            v.soulGauge.Initialize(GaugeThreshold);
+            v.soulGauge.Initialize(GaugeThreshold, Seat);
             // A course's gauge carries on from the song before, without the newly-filled-cell fade.
             if (SharedGauge != null && SharedGauge.Points > 0) v.soulGauge.SetPoints(SharedGauge.Points, -1e6);
             PutSoulGaugeUnderNotes();
@@ -548,7 +548,7 @@ namespace OurTaiko
             ResetEffects();
             MissStreak = 0;
             DonChara?.Reset();
-            v.soulGauge.Initialize(GaugeThreshold);
+            v.soulGauge.Initialize(GaugeThreshold, Seat);
             if (GaugePoints > 0) v.soulGauge.SetPoints(GaugePoints, -1e6);
             UpdateHud();
         }

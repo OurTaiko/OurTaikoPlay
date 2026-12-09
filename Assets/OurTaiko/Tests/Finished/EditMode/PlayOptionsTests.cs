@@ -107,6 +107,36 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void BadgesFollowTheCabinetOrder()
+        {
+            Assert.That(new PlayOptions().Badges(), Is.Empty);
+            Assert.That(new PlayOptions { auto = true, speed = 5, neiro = PlayOptions.Mute }.Badges(), Is.Empty,
+                "Auto, x1.0 and below, and the hit sound have no badge.");
+            Assert.That(new PlayOptions { random = RandomMode.Detarame, inverse = true, display = true, speed = 11 }.Badges(),
+                Is.EqualTo(new[] { OptionBadge.Speed, OptionBadge.Doron, OptionBadge.Abekobe, OptionBadge.Detarame }));
+            Assert.That(new PlayOptions { random = RandomMode.Kimagure }.Badges(), Is.EqualTo(new[] { OptionBadge.Kimagure }));
+        }
+
+        [Test]
+        public void AResultKeepsACopyOfItsPlaysOptions()
+        {
+            string path = Path.Combine(Application.temporaryCachePath, "editmode-result-options.json");
+            if (File.Exists(path)) File.Delete(path);
+            try
+            {
+                var options = PlayOptions.Load(path);
+                options.speed = 20; options.inverse = true;
+                var result = PlayResult.From(new PlaySession(Parse("1,")), "test", false, options: options);
+                options.speed = 30; options.inverse = false;
+                Assert.That((result.Options.speed, result.Options.inverse), Is.EqualTo((20, true)), "Later changes leave the result be.");
+                result.Options.Save();
+                Assert.That(File.Exists(path), Is.False, "The copy is never saved over the player's options.");
+                Assert.That(PlayResult.From(new PlaySession(Parse("1,")), "test", false).Options.Badges(), Is.Empty);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [Test]
         public void OptionsSaveAndLoad()
         {
             string path = Path.Combine(Application.temporaryCachePath, "editmode-options.json");
