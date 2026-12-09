@@ -13,6 +13,8 @@ namespace OurTaiko
     public sealed class LocalChart
     {
         public string Key, FilePath, Text, AudioPath, MoviePath, Sha256;
+        // The LYRICS files that are there, in the order the chart names them.
+        public string[] LyricPaths = Array.Empty<string>();
         public SongInfo Info;
     }
 
@@ -167,6 +169,13 @@ namespace OurTaiko
                 // Still listed: it plays without music or without the movie.
                 if (audio != null && !File.Exists(audio)) Log.Warn("Songs", $"Song {file}: its WAVE {info.Wave.Trim()} is missing.");
                 if (movie != null && !File.Exists(movie)) Log.Warn("Songs", $"Song {file}: its BGMOVIE {info.Movie.Trim()} is missing.");
+                var lyrics = new List<string>();
+                foreach (string name in info.Lyrics)
+                {
+                    string lyric = Path.Combine(Path.GetDirectoryName(file), name);
+                    if (File.Exists(lyric)) lyrics.Add(lyric);
+                    else Log.Warn("Songs", $"Song {file}: its LYRICS file {name} is missing.");
+                }
                 string relative = Relative(root, file);
                 using var hash = SHA256.Create();
                 list.Add(new LocalChart
@@ -176,9 +185,10 @@ namespace OurTaiko
                     FilePath = file, Text = text, Info = info,
                     AudioPath = audio != null && File.Exists(audio) ? audio : null,
                     MoviePath = movie != null && File.Exists(movie) ? movie : null,
+                    LyricPaths = lyrics.ToArray(),
                 });
             }
-            // Mono's Path.Combine throws ArgumentException for a WAVE or BGMOVIE with '|', '"', '<'
+            // Mono's Path.Combine throws ArgumentException for a WAVE, BGMOVIE or LYRICS with '|', '"', '<'
             // or '>'; one such chart must not fail the whole scan.
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
                 error is FormatException || error is ArgumentException || error is NotSupportedException)

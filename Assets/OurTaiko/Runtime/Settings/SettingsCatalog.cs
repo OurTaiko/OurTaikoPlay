@@ -263,6 +263,9 @@ namespace OurTaiko
                 SettingRow.Number("lane-opacity", T("display.laneOpacity"), T("display.laneOpacityDesc"),
                     DisplaySettings.MovieLaneOpacityDefault, DisplaySettings.MovieLaneOpacityStep,
                     s => s.display.movieLaneOpacity, (s, v) => s.display.movieLaneOpacity = v, v => v + "%", 0, 100, slider: true, stepText: DisplaySettings.MovieLaneOpacityStep + "%")));
+            groups.Add(new SettingGroup(T("display.group.lyrics"),
+                SettingRow.Toggle("lyrics", T("display.lyrics"), T("display.lyricsDesc"),
+                    s => s.display.lyrics, (s, on) => s.display.lyrics = on)));
             return groups;
         }
 

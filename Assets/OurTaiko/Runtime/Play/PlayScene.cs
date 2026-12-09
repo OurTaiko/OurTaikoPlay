@@ -182,6 +182,7 @@ namespace OurTaiko
                 hitAudio.PrepareAudioEffects(balloonPop, kusudamaPop, adLibHit, mineHit);
                 // Both seats play one file, so the song's one BGMOVIE plays behind both lanes.
                 if (movie != null) { movieOffset = song.MovieOffset(); movie.Load(song.moviePath); }
+                LoadLyrics(song, (secondLane != null ? secondLane : firstLane).transform);
             }
             catch (Exception error)
             {
@@ -349,6 +350,7 @@ namespace OurTaiko
             LogProgress();
             StartDueMusic();
             if (movie != null) movie.Show(SongTime - movieOffset, songClock.Rate, !IsPaused);
+            ShowLyrics(SongTime);
         }
 
         // Every seat must reach its end (OpenTaiko IsChartEnded: all players).

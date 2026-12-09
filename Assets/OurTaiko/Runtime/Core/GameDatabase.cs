@@ -22,7 +22,7 @@ namespace OurTaiko
     public sealed class GameDatabase
     {
         public const string FileName = "scores.sqlite3";
-        public const int Version = 2;
+        public const int Version = 3;
         public static string DefaultPath => Path.Combine(GamePaths.Root, FileName);
 
         public string FilePath { get; }
@@ -38,7 +38,7 @@ namespace OurTaiko
 
         // Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
         // appends one for every table it touches, Online's included, since their rows are declared here.
-        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables };
+        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics };
 
         // 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
         // missing table and adds the columns an older game did not have (their rows read 0 or null),
@@ -60,6 +60,11 @@ namespace OurTaiko
             db.CreateTable<CachedChart>();
             db.CreateTable<AudioLevelRecord>();
         }
+
+        // 2 → 3: the offline store keeps an online chart's lyric file (CachedChart.Lyrics*). CreateTable
+        // adds the three columns; the charts cached before read null there and play without lyrics
+        // offline until they are prepared online again.
+        static void AddLyrics(SQLiteConnection db) => db.CreateTable<CachedChart>();
 
         public static int VersionOf(SQLiteConnection db) => db.ExecuteScalar<int>("PRAGMA user_version");
 

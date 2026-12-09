@@ -16,23 +16,27 @@ namespace OurTaiko.Tests
         OnlineClient client;
         OnlineEndpoint endpoint;
         string cache;
-        int manifests, tjaGets, audioGets, movieGets, mirrorGets, forbidden;
+        int manifests, tjaGets, audioGets, movieGets, lyricsGets, mirrorGets, forbidden;
         // What the mirror root answers instead of the file (0: the file), and whether it sends other bytes.
         int MirrorStatus;
         bool corruptMirror;
         // The chart's background movie in the manifest (null: none), with its content type.
         byte[] movie;
         string movieType;
+        // The chart's lyric file in the manifest (null: none), with the format the entry names.
+        byte[] lyrics;
+        string lyricsFormat;
         public int ResourceStatus;
-        bool corrupt, mismatch, corruptMovie;
+        bool corrupt, mismatch, corruptMovie, corruptLyrics;
         static void Run(Func<Task> action) => Task.Run(action).GetAwaiter().GetResult();
         static T Run<T>(Func<Task<T>> action) => Task.Run(action).GetAwaiter().GetResult();
         [SetUp] public void Setup()
         {
-            manifests = tjaGets = audioGets = movieGets = mirrorGets = forbidden = ResourceStatus = MirrorStatus = 0;
+            manifests = tjaGets = audioGets = movieGets = lyricsGets = mirrorGets = forbidden = ResourceStatus = MirrorStatus = 0;
             corruptMirror = false;
             movie = null; movieType = "video/mp4";
-            corrupt = mismatch = corruptMovie = false;
+            lyrics = null; lyricsFormat = "lrc";
+            corrupt = mismatch = corruptMovie = corruptLyrics = false;
             api = new OnlineFixture();
             origin = new OnlineFixture();
             chart = new OnlineFixture.Chart { Tja = Encoding.UTF8.GetBytes(OnlineFixture.SimpleTja()), Audio = new byte[] { 1, 2, 3 } };
@@ -47,6 +51,12 @@ namespace OurTaiko.Tests
                 var resources = new JObject { ["tja"] = Resource("tja", c.Tja, "application/octet-stream"),
                     ["audio"] = Resource("audio", mismatch ? new byte[] { 9 } : c.Audio, "audio/ogg") };
                 if (movie != null) resources["movie"] = Resource("movie", movie, movieType);
+                if (lyrics != null)
+                {
+                    var entry = Resource("lyrics", lyrics, "text/plain; charset=utf-8");
+                    if (lyricsFormat != null) entry["format"] = lyricsFormat;
+                    resources["lyrics"] = entry;
+                }
                 return new JObject { ["chartId"] = OnlineFixture.IdToken(c.Id), ["resources"] = resources };
             };
             origin.CustomRequest = context =>
@@ -58,11 +68,11 @@ namespace OurTaiko.Tests
                 // The player's root ("/mirror/...") when the site names one, else the canonical one ("/").
                 bool mirror = path.StartsWith("/mirror/", StringComparison.Ordinal);
                 if (mirror) { mirrorGets++; path = path.Substring("/mirror".Length); }
-                bool audio = path == "/audio", video = path == "/movie";
-                if (audio) audioGets++; else if (video) movieGets++; else tjaGets++;
+                bool audio = path == "/audio", video = path == "/movie", text = path == "/lyrics";
+                if (audio) audioGets++; else if (video) movieGets++; else if (text) lyricsGets++; else tjaGets++;
                 context.Response.StatusCode = mirror && MirrorStatus != 0 ? MirrorStatus : ResourceStatus == 0 ? 200 : ResourceStatus;
-                byte[] bytes = audio ? chart.Audio : video ? movie : chart.Tja;
-                if (corrupt || (video && corruptMovie) || (mirror && corruptMirror)) bytes = bytes.Select(b => (byte)(b ^ 1)).ToArray();
+                byte[] bytes = audio ? chart.Audio : video ? movie : text ? lyrics : chart.Tja;
+                if (corrupt || (video && corruptMovie) || (text && corruptLyrics) || (mirror && corruptMirror)) bytes = bytes.Select(b => (byte)(b ^ 1)).ToArray();
                 context.Response.ContentLength64 = bytes.Length;
                 context.Response.OutputStream.Write(bytes, 0, bytes.Length);
                 context.Response.Close(); return true;
@@ -306,6 +316,63 @@ namespace OurTaiko.Tests
             Assert.That(movieGets, Is.Zero);
         }
     
+        // The lyric file is cached under its hash, without an extension: the manifest's format is
+        // what it is read in, online and from the offline store.
+        [Test]
+        public void LyricsAreCachedWithTheirFormatWhenAskedFor()
+        {
+            lyrics = Encoding.UTF8.GetBytes("[00:01.00]かな\n[00:02.00]うた\n");
+            var plain = Run(() => client.PrepareAsync(client.Charts[0], movie: true));
+            Assert.That(plain.Chart.Lyrics, Is.Null);
+            Assert.That(lyricsGets, Is.Zero);
+            var prepared = Run(() => client.PrepareAsync(client.Charts[0], lyrics: true));
+            Assert.That(prepared.Chart.Lyrics.Extension, Is.EqualTo(".lrc"));
+            Assert.That(Path.GetExtension(prepared.Chart.Lyrics.Path), Is.Empty);
+            Assert.That(File.ReadAllBytes(prepared.Chart.Lyrics.Path), Is.EqualTo(lyrics));
+            Assert.That(LyricFile.Load(new[] { prepared.Chart.Lyrics })?.IsEmpty, Is.False);
+            Run(() => client.PrepareAsync(client.Charts[0], lyrics: true));
+            Assert.That(lyricsGets, Is.EqualTo(1), "the second preparation reads the cached copy");
+
+            client.Reset();
+            var cached = client.Offline.Get(endpoint.Id, chart.Id).ToChart();
+            var offline = Run(() => client.PrepareAsync(cached, lyrics: true));
+            Assert.That((offline.Chart.Lyrics?.Path, offline.Chart.Lyrics?.Extension), Is.EqualTo((prepared.Chart.Lyrics.Path, ".lrc")));
+            Assert.That(Run(() => client.PrepareAsync(cached)).Chart.Lyrics, Is.Null);
+            Assert.That(forbidden, Is.Zero);
+        }
+
+        [Test]
+        public void ChartPlaysWithoutLyricsThatFailOrAreInAnotherFormat()
+        {
+            lyrics = Encoding.UTF8.GetBytes("[00:01.00]a\n");
+            corruptLyrics = true;
+            var prepared = Run(() => client.PrepareAsync(client.Charts[0], lyrics: true));
+            Assert.That(prepared.AudioPath, Is.Not.Null);
+            Assert.That(prepared.Chart.Lyrics, Is.Null);
+            corruptLyrics = false; lyricsGets = 0;
+            foreach (string format in new[] { "txt", null })
+            {
+                lyricsFormat = format;
+                prepared = Run(() => client.PrepareAsync(client.Charts[0], lyrics: true));
+                Assert.That(prepared.Chart.Lyrics, Is.Null, format ?? "no format, no extension");
+            }
+            Assert.That(lyricsGets, Is.Zero);
+        }
+
+        // Without a format of its own an entry is read by its path's extension, in any case.
+        [Test]
+        public void LyricsWithoutAFormatAreReadByTheirPath()
+        {
+            JObject Entry(string path, byte[] bytes) => new JObject { ["path"] = path, ["sha256"] = OnlineFixture.Sha(bytes), ["size"] = bytes.Length, ["contentType"] = "text/plain" };
+            var resources = new JObject { ["tja"] = Entry("tja", chart.Tja), ["audio"] = Entry("audio", chart.Audio) };
+            resources["audio"]["contentType"] = "audio/ogg";
+            resources["lyrics"] = Entry("ab/cdef.SRT", new byte[] { 1 });
+            var manifest = OnlineResources.Parse(new JObject { ["chartId"] = OnlineFixture.IdToken(chart.Id), ["resources"] = resources }, chart.Id);
+            Assert.That(manifest.Lyrics.Format, Is.EqualTo(".srt"));
+            resources["lyrics"]["format"] = "ASS";
+            Assert.That(OnlineResources.Parse(new JObject { ["chartId"] = OnlineFixture.IdToken(chart.Id), ["resources"] = resources }, chart.Id).Lyrics.Format, Is.EqualTo(".ass"));
+        }
+
         // The site names a mirror as this player's root: files come from it, and a file it fails
         // to give (an error, or other bytes than the manifest's) once more from the canonical root.
         void UseMirror() { api.FilesRoot = origin.BaseUrl + "/mirror/"; api.Mirror = true; Distribution.Forget(); }

@@ -45,6 +45,8 @@ namespace OurTaiko.Online
         // has downloaded it (null when the chart has none, or it was not wanted or failed).
         public double MovieOffset;
         public string MoviePath;
+        // The cached lyric file once PrepareAsync has downloaded it (null as MoviePath is).
+        public LyricSource Lyrics;
         // The block the 1P seat reads for each of Easy..Edit; Block gives either seat's.
         public OnlineDifficulty[] Difficulties = new OnlineDifficulty[5];
         public readonly List<OnlineDifficulty> Blocks = new List<OnlineDifficulty>();

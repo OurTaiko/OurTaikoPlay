@@ -12,19 +12,20 @@ namespace OurTaiko.Online
         // Refreshes the chart's details (the author may have replaced its files), then makes sure
         // the TJA and audio from the resource URLs are cached with matching size and
         // SHA-256. Returns the playable TJA (built from the API metadata, kept in memory only) and
-        // the audio object's path. With `movie` the background movie is cached too (Chart.MoviePath);
-        // the chart still plays when that fails. `progress` runs on worker threads.
+        // the audio object's path. With `movie` the background movie is cached too (Chart.MoviePath),
+        // and with `lyrics` the lyric file (Chart.Lyrics); the chart still plays when either fails.
+        // `progress` runs on worker threads.
         // A chart whose server is not connected plays from the offline cache when it was prepared
         // before (PrepareOfflineAsync); otherwise SERVER_NOT_CONNECTED.
         public async Task<(string Tja, string AudioPath, OnlineChart Chart)> PrepareAsync(OnlineChart selected, CancellationToken cancel = default,
-            Action<DownloadProgress> progress = null, bool movie = false)
+            Action<DownloadProgress> progress = null, bool movie = false, bool lyrics = false)
         {
             var e = ConnectedEndpoint(selected.Server);
             if (e == null)
             {
                 var cached = Offline.Get(selected.Server, selected.Id);
                 if (cached == null) throw new OnlineException("SERVER_NOT_CONNECTED");
-                return await PrepareOfflineAsync(selected, cached, cancel, progress, movie);
+                return await PrepareOfflineAsync(selected, cached, cancel, progress, movie, lyrics);
             }
             var state = new DownloadProgress();
             void Publish() { cancel.ThrowIfCancellationRequested(); progress?.Invoke(state.Clone()); }
@@ -58,6 +59,13 @@ namespace OurTaiko.Online
                             try { c.MoviePath = await EnsureObjectAsync(e, manifest.Movie, cancel, state.Movie, Publish); }
                             catch (Exception error) when (!cancel.IsCancellationRequested)
                             { Log.Warn("Online", "Background movie download failed: " + error.Message); }
+                        }
+                        // A small text file: no line of its own on the download card.
+                        if (lyrics && manifest.Lyrics != null)
+                        {
+                            try { c.Lyrics = new LyricSource(await EnsureObjectAsync(e, manifest.Lyrics, cancel), manifest.Lyrics.Format); }
+                            catch (Exception error) when (!cancel.IsCancellationRequested)
+                            { Log.Warn("Online", "Lyric file download failed: " + error.Message); }
                         }
                         state.Step = DownloadProgress.Stage.Preparing; Publish();
                         // Rebuilt on every preparation: it depends on the API metadata, not only on the files.
@@ -107,6 +115,7 @@ namespace OurTaiko.Online
                     AudioHash = manifest.Audio.Hash, AudioSize = manifest.Audio.Size, AudioType = manifest.Audio.ContentType,
                     MovieHash = manifest.Movie?.Hash, MovieSize = manifest.Movie?.Size ?? 0,
                     PreviewHash = manifest.Preview?.Hash, PreviewSize = manifest.Preview?.Size ?? 0,
+                    LyricsHash = manifest.Lyrics?.Hash, LyricsSize = manifest.Lyrics?.Size ?? 0, LyricsFormat = manifest.Lyrics?.Format,
                     Cached = DateTime.UtcNow.Ticks,
                 });
             }
@@ -117,7 +126,7 @@ namespace OurTaiko.Online
         // TJA and audio from the object cache, each checked against its recorded size and SHA-256 as
         // a download would be. The server is never contacted; a damaged or missing file refuses the play.
         async Task<(string Tja, string AudioPath, OnlineChart Chart)> PrepareOfflineAsync(OnlineChart selected, CachedChart cached,
-            CancellationToken cancel, Action<DownloadProgress> progress, bool movie)
+            CancellationToken cancel, Action<DownloadProgress> progress, bool movie, bool lyrics)
         {
             var state = new DownloadProgress();
             void Publish() { cancel.ThrowIfCancellationRequested(); progress?.Invoke(state.Clone()); }
@@ -135,6 +144,12 @@ namespace OurTaiko.Online
                 try { c.MoviePath = await CachedObjectAsync(cached.MovieHash, cached.MovieSize, cancel, state.Movie, Publish); }
                 catch (Exception error) when (!cancel.IsCancellationRequested)
                 { Log.Warn("Online", "Cached background movie unavailable: " + error.Message); }
+            }
+            if (lyrics && cached.LyricsHash != null && LyricFile.FormatExtension(cached.LyricsFormat) != null)
+            {
+                try { c.Lyrics = new LyricSource(await CachedObjectAsync(cached.LyricsHash, cached.LyricsSize, cancel, new FileProgress(), Publish), cached.LyricsFormat); }
+                catch (Exception error) when (!cancel.IsCancellationRequested)
+                { Log.Warn("Online", "Cached lyric file unavailable: " + error.Message); }
             }
             state.Step = DownloadProgress.Stage.Preparing; Publish();
             string text = await CacheWork(() =>

@@ -930,6 +930,18 @@ MonoBehaviour:
     m_Localized: Measure each song's chart against its music while it loads, and move the chart when the measurement is sure. Offset A still applies on top.
     m_Metadata:
       m_Items: []
+  - m_Id: 10163329333977088
+    m_Localized: Lyrics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10163329342365696
+    m_Localized: Lyrics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10163329342365697
+    m_Localized: 'Show the lyrics of charts that name lyric files (LYRICS: .lrc, .srt, .vtt, .ass).'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

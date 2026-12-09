@@ -137,6 +137,8 @@ namespace OurTaiko
         public const int MovieLaneOpacityDefault = 40, MovieLaneOpacityStep = 5;
         public int movieLaneOpacity = MovieLaneOpacityDefault;
         public float MovieLaneAlpha => Mathf.Clamp(movieLaneOpacity, 0, 100) / 100f;
+        // Show the lyric files a local chart names (LYRICS) over the play screen.
+        public bool lyrics = true;
         // The desktop window (DisplayWindow): windowed at windowWidth × windowHeight, or fullscreen
         // at the display's resolution. Phones ignore them.
         public WindowMode windowMode = WindowMode.Windowed;
