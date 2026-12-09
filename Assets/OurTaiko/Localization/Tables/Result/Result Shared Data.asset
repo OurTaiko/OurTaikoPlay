@@ -15,10 +15,6 @@ MonoBehaviour:
   m_TableCollectionName: Result
   m_TableCollectionNameGuidString: e18cb1a4ef02e467a8b9fcd43fc55a48
   m_Entries:
-  - m_Id: 128966656
-    m_Key: result.songNumber
-    m_Metadata:
-      m_Items: []
   - m_Id: 128966657
     m_Key: result.message.miss
     m_Metadata:

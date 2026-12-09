@@ -115,10 +115,8 @@ namespace OurTaiko
         // Consumed once by ResultScene; reopening a result must not save or upload it again.
         SongDefinition completedSong;
         Online.PlayRecord[] completedRecords = Array.Empty<Online.PlayRecord>();
-        // global_data.last_difficulty for each seat (the course its cursor starts on); songs_played
-        // for the credit.
+        // global_data.last_difficulty for each seat (the course its cursor starts on).
         public int[] LastDifficulty { get; } = { -1, -1 };
-        public int SongsPlayed { get; private set; }
         public bool IsSwitching { get; private set; }
         public bool IsCovered => IsCurtainClosed || (transition != null && transition.alpha >= 0.999f);
         public bool IsCurtainClosed => songTransition != null && songTransition.IsClosed || danCover != null && danCover.IsClosed;
@@ -356,7 +354,6 @@ namespace OurTaiko
             if (seats == null || seats.Length == 0 || seats[0].Result == null || IsSwitching) return;
             lastResults = Array.ConvertAll(seats, seat => seat.Result);
             completedSong = song; completedRecords = Array.ConvertAll(seats, seat => seat.Record);
-            SongsPlayed++;
             SwitchScene(ResultScene);
         }
 

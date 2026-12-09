@@ -1,5 +1,4 @@
 key,en,ja,zh-Hans,comment
-result.songNumber,Song {0},{0}曲目,第{0}首,Result screen: how many songs were played this session
 result.message.miss,Try a little\nharder!,もう少し\nがんばるドン!,再加把劲\n咚!,Result speech line when the Soul Gauge ended low
 result.message.near,So close!,おしかったドン,好可惜咚,Result speech line when the clear was narrowly missed
 result.message.success,Nice rhythm!,ノリノリだドン,节奏很棒咚,Result speech line on a clear

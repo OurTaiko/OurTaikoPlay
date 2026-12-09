@@ -383,14 +383,13 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- binding
 
-        // The shared screen: backdrop, song title and number, credit line and the analysis pages (1P's).
+        // The shared screen: backdrop, song title, credit line and the analysis pages (1P's).
         void Bind()
         {
             background = new ResultBackground(view.background, bgClip, Clip(fujiTimeline));
             fadeIn = new ResultBackground(view.fadeIn, bgClip, Clip(fujiTimeline));
             view.songTitle.text = Result.Title;
             view.songTitle.Squeeze(view.songTitle.rectTransform.sizeDelta.x);
-            view.songNumber.text = L10n.Format("Result", "result.songNumber", Math.Max(1, switcher.SongsPlayed));
 
             // ResultScreen::draw_overlay: coin_overlay's credit line (result shows no chip or invite), over the wipe.
             if (overlay != null) Coins = new CoinOverlayView(overlay, view.freePlay, null, null, null);

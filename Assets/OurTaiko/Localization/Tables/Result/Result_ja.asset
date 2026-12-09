@@ -18,10 +18,6 @@ MonoBehaviour:
   m_Metadata:
     m_Items: []
   m_TableData:
-  - m_Id: 128966656
-    m_Localized: "{0}\u66F2\u76EE"
-    m_Metadata:
-      m_Items: []
   - m_Id: 128966657
     m_Localized: "\u3082\u3046\u5C11\u3057\n\u304C\u3093\u3070\u308B\u30C9\u30F3!"
     m_Metadata:

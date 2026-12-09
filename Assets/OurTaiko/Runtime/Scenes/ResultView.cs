@@ -29,7 +29,6 @@ namespace OurTaiko
 
         [Header("Song")]
         public TextMeshProUGUI songTitle;
-        public TextMeshProUGUI songNumber;
 
         [Header("Two players")]
         [Tooltip("2P's board on the right half (result_player.lua index 1). Empty in a single-player result.")]

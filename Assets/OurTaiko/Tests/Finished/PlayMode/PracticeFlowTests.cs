@@ -280,7 +280,6 @@ namespace OurTaiko.Tests
         {
             yield return StartPractice(AudioBackend.BassSimple, false, throughEntry: true);
             var switcher = SceneSwitcher.Instance;
-            int songsPlayed = switcher.SongsPlayed;
             for (int i = 0; i < 4; i++) play.Practice.StepSpeed(-1);
             Assert.That(play.Practice.Progress.Speed, Is.EqualTo(.6));
             play.Session.Hit(false, 0);
@@ -345,7 +344,6 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene && !switcher.IsInputBlocked);
             Assert.That(switcher.PracticeMode, Is.False);
             Assert.That(Object.FindAnyObjectByType<SongSelectScene>().view.ModeLabel, Is.Null, "Normal play is the default and shows no mode.");
-            Assert.That(switcher.SongsPlayed, Is.EqualTo(songsPlayed), "Abandoned attempts do not count as completed songs.");
             Assert.That(ScoreStore.Shared.Get(song.name, Difficulty.Oni), Is.Null);
         }
         const string Plain = "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n1111,\n1111,\n#END";
