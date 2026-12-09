@@ -180,6 +180,7 @@ namespace OurTaiko
             if (audio != null) song.SetPreparedAudio(audio);
             music.SetAudioSong(song);
             if (movie != null) { movieOffset = song.MovieOffset(); movie.Load(song.moviePath); }
+            LoadLyrics(song, firstLane.transform);
             SongEnded = false; songMaxCombo = 0; musicEndedAt = double.NaN;
             Progress.Update(default, Gauge.Percent);
             ShowExams();
@@ -258,6 +259,7 @@ namespace OurTaiko
             pressTimes.Frame(GameTimeline.InputFrameTime, SongTime - audioOffset, Time.frameCount);
             StartDueMusic();
             if (movie != null) movie.Show(SongTime - movieOffset, songClock.Rate, !IsPaused);
+            ShowLyrics(SongTime);
         }
 
         // The song's end (SongEnd), as PlayScene's.

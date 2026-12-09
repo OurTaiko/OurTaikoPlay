@@ -44,6 +44,17 @@ namespace OurTaiko.Tests
             }
         }
 
+        // Lyrics of every language share one face, the one that draws Japanese, both Chinese, Vietnamese
+        // and Cyrillic alike.
+        [Test]
+        public void SubtitlesHaveAFaceOfTheirOwnForEveryLanguage()
+        {
+            var face = UiFonts.Subtitles;
+            Assert.That(UiFonts.Set.Faces, Does.Contain(face));
+            Assert.That(face.font.sourceFontFile.name, Is.EqualTo("ResourceHanRoundedCN-Heavy"));
+            foreach (char c in "かナ漢们們ếЖé") Assert.That(face.Has(c), Is.True, c.ToString());
+        }
+
         [Test]
         public void CoverageComesFromTheSourceFont()
         {

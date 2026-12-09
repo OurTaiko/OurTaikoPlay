@@ -49,6 +49,10 @@ namespace OurTaiko.Editor
             new Spec("HanRounded", "Assets/OurTaiko/Art/ResourceHanRoundedCN-Heavy.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
         };
 
+        // The face of every lyric line (UiFontSet.Subtitles): the one with the widest coverage, every
+        // GBK and Big5 ideograph, JIS levels 1 and 2, kana, Latin-1, Vietnamese, Greek and Cyrillic.
+        const string SubtitleFace = "HanRounded";
+
         [MenuItem("OurTaiko/Build UI Fonts")]
         public static void Build()
         {
@@ -80,6 +84,7 @@ namespace OurTaiko.Editor
             }
             serialized.FindProperty("colorGlyphShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(ColorGlyphShaderPath)
                 ?? throw new InvalidOperationException("Missing " + ColorGlyphShaderPath);
+            serialized.FindProperty("subtitles").objectReferenceValue = fonts[Array.FindIndex(Specs, spec => spec.Name == SubtitleFace)];
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
             UiFontAtlas.Regenerate();

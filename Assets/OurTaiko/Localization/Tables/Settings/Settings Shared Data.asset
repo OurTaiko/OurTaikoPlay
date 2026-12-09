@@ -927,6 +927,18 @@ MonoBehaviour:
     m_Key: play.autoOffsetDesc
     m_Metadata:
       m_Items: []
+  - m_Id: 10163329333977088
+    m_Key: display.group.lyrics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10163329342365696
+    m_Key: display.lyrics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10163329342365697
+    m_Key: display.lyricsDesc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

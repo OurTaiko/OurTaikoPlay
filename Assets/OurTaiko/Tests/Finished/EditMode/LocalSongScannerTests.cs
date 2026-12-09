@@ -53,6 +53,22 @@ namespace OurTaiko.Tests
             Assert.That(catalog.Folders[0].Charts.Single(c => c.Info.Title == "Missing").AudioPath, Is.Null);
         }
 
+        // LYRICS names files beside the chart: those there are kept in order, a missing one is logged.
+        [Test]
+        public void LyricFilesBesideTheChartAreFound()
+        {
+            Write("Song/song.tja", "TITLE:Song\nLYRICS:a.lrc, gone.ass ,sub/b.srt\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
+            Write("Song/a.lrc", "[00:01.00]a");
+            Write("Song/sub/b.srt", "");
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*song\.tja: its LYRICS file gone\.ass is missing\.$"));
+            var chart = LocalSongScanner.Scan(root).Songs.Single();
+            LogAssert.NoUnexpectedReceived();
+            Assert.That(chart.LyricPaths.Select(Path.GetFullPath), Is.EqualTo(new[] { "Song/a.lrc", "Song/sub/b.srt" }.Select(f => Path.GetFullPath(Path.Combine(root, f)))));
+            Write("plain.tja", Chart("Plain"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*song\.tja: its LYRICS file gone\.ass is missing\.$"));
+            Assert.That(LocalSongScanner.Scan(root).Songs.Single(c => c.Info.Title == "Plain").LyricPaths, Is.Empty);
+        }
+
         [Test]
         public void RootChartsSortByPathAndPlainFoldersListInline()
         {

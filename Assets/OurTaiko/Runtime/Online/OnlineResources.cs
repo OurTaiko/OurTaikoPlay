@@ -8,7 +8,8 @@ namespace OurTaiko.Online
     public sealed class OnlineResource
     {
         // Path is under the distribution root (Distribution), as version 2 of the API gives it.
-        public string Path, Hash, ContentType;
+        // Format is a lyric file's extension (LyricFile.FormatExtension); null for other files.
+        public string Path, Hash, ContentType, Format;
         public long Size;
 
         // One entry of a resource manifest: which file of at most `limit` bytes to download and
@@ -26,8 +27,9 @@ namespace OurTaiko.Online
     public sealed class OnlineResources
     {
         // Movie: the optional background video (BGMOVIE), an H.264 MP4; null when there is none.
-        public OnlineResource Tja, Audio, Preview, Movie;
-        public const long MovieLimit = 128L * 1024 * 1024;
+        // Lyrics: the optional lyric file (LYRICS), with its format; null when there is none.
+        public OnlineResource Tja, Audio, Preview, Movie, Lyrics;
+        public const long MovieLimit = 128L * 1024 * 1024, LyricsLimit = 1024 * 1024;
         public static OnlineResources Parse(JObject value, string chartId)
         {
             if (Json.Id(value, "chartId") != chartId) throw new OnlineException("RESOURCE_CHART_MISMATCH");
@@ -44,6 +46,15 @@ namespace OurTaiko.Online
             if (resources["movie"] != null) {
                 result.Movie = Read("movie", MovieLimit);
                 if (result.Movie.ContentType != "video/mp4") result.Movie = null;
+            }
+            // The chart plays without lyrics in a format this game does not read. The format is the
+            // entry's own (an address the server gives may have no extension), else its path's.
+            if (resources["lyrics"] is JObject lyrics)
+            {
+                result.Lyrics = Read("lyrics", LyricsLimit);
+                result.Lyrics.Format = LyricFile.FormatExtension(Json.Optional(lyrics, "format"))
+                    ?? LyricFile.FormatExtension(System.IO.Path.GetExtension(result.Lyrics.Path));
+                if (result.Lyrics.Format == null) result.Lyrics = null;
             }
             return result;
         }

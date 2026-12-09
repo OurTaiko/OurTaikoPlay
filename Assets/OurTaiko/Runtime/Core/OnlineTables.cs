@@ -67,6 +67,11 @@ namespace OurTaiko.Online
         public string PreviewHash { get; set; }
         public long PreviewSize { get; set; }
         public long Cached { get; set; }
+        // The lyric file's object and the extension of its format, as the movie's are kept (version 3
+        // of the file; last, where adding them to an older file puts them).
+        public string LyricsHash { get; set; }
+        public long LyricsSize { get; set; }
+        public string LyricsFormat { get; set; }
 
         // The chart as the server described it when it was cached; throws OnlineException on a damaged row.
         public OnlineChart ToChart()

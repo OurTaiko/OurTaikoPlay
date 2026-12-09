@@ -229,8 +229,9 @@ namespace OurTaiko
         {
             var cancel = downloadCancellation = new CancellationTokenSource();
             DownloadProgress latest = null;
-            bool movie = SettingManager.EnsureInstance().Settings.display.backgroundMovie;
-            var task = online.Client.PrepareAsync(online.ChartOf(song), cancel.Token, progress => Volatile.Write(ref latest, progress), movie);
+            var display = SettingManager.EnsureInstance().Settings.display;
+            var task = online.Client.PrepareAsync(online.ChartOf(song), cancel.Token, progress => Volatile.Write(ref latest, progress),
+                display.backgroundMovie, display.lyrics);
             while (!task.IsCompleted)
             {
                 // The parked curtain blocks scene input, so Back is read directly.
@@ -253,6 +254,7 @@ namespace OurTaiko
             online.SetPrepared(song, chart, text, null);
             song.audioPath = audio;
             song.moviePath = chart.MoviePath;
+            song.lyrics = chart.Lyrics == null ? System.Array.Empty<LyricSource>() : new[] { chart.Lyrics };
             if (titleSong) switcher.ShowSongOnCurtain(song);
             switcher.SetCoverStatus("", Color.white);
         }

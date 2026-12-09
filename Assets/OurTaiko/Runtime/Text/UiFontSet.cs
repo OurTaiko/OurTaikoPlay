@@ -49,8 +49,12 @@ namespace OurTaiko
         // this reference is what puts it in builds.
         [SerializeField] Shader colorGlyphShader;
 
+        // The face every lyric line is drawn in, whatever its script (one of faces).
+        [SerializeField] TMP_FontAsset subtitles;
+
         public IReadOnlyList<Face> Faces => faces;
         public Shader ColorGlyphShader => colorGlyphShader;
+        public Face Subtitles => FaceOf(subtitles) ?? throw new InvalidOperationException("The font set names no subtitle face of its own.");
 
         public Face FaceOf(TMP_FontAsset font)
         {

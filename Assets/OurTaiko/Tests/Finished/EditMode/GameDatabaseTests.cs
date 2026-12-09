@@ -26,6 +26,11 @@ namespace OurTaiko.Tests
             "CREATE INDEX \"PendingScoreUploads_Endpoint\" on \"PendingScoreUploads\"(\"Endpoint\")",
         };
 
+        // The tables a new file is made with: the unversioned ones, and since version 3 the offline
+        // store's lyric columns, last (where adding them to an older file puts them too).
+        static readonly string[] Current = Unversioned.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
+            ? sql.Replace("\"Cached\" integer )", "\"Cached\" integer ,\n\"LyricsHash\" varchar ,\n\"LyricsSize\" integer ,\n\"LyricsFormat\" varchar )") : sql).ToArray();
+
         static readonly string AudioHash = new string('a', 64);
 
         string root, path;
@@ -45,16 +50,18 @@ namespace OurTaiko.Tests
                 db.Execute("INSERT INTO AudioLevels (Hash, Meter, Peak, Loudness, Measured) VALUES (?, ?, 0.5, -14.25, 4)", AudioHash, AudioLevel.MeterVersion);
                 Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(0));
             }
-            string before = Contents(path);
+            string before = Contents(path, "CachedCharts");
 
             var database = new GameDatabase(path);
             using (var db = database.Open()) Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
-            Assert.That(Contents(path), Is.EqualTo(before), "The schema and every row stay as they were.");
+            Assert.That(Contents(path, "CachedCharts"), Is.EqualTo(before), "The schema and every row stay as they were.");
+            Assert.That(Columns(path, "CachedCharts"), Is.EqualTo(Columns(NewFile(), "CachedCharts")), "The offline store gains the lyric columns.");
             Assert.That(new ScoreStore(database).Get("Local", Difficulty.Oni).score, Is.EqualTo(123456));
             Assert.That(new DanRecordStore(database).Get("course")?.Score, Is.EqualTo(900000));
             Assert.That(new PendingScoreQueue(database).Pending("server/account").Single().Body, Is.EqualTo("{\"score\":456789}"));
             Assert.That(new PendingDanQueue(database).Pending("server/account").Single().Body, Is.EqualTo("{\"verdict\":1}"));
-            Assert.That(new OfflineChartStore(database).Get("server", "chart").TjaSize, Is.EqualTo(10));
+            var cached = new OfflineChartStore(database).Get("server", "chart");
+            Assert.That((cached.TjaSize, cached.LyricsHash, cached.LyricsFormat), Is.EqualTo((10L, (string)null, (string)null)));
             Assert.That(new AudioLevelStore(database).TryGet(AudioHash, out var level), Is.True);
             Assert.That(level.Loudness, Is.EqualTo(-14.25));
 
@@ -82,7 +89,7 @@ namespace OurTaiko.Tests
             {
                 Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
                 Assert.That(db.QueryScalars<string>("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
-                    Is.EqualTo(Unversioned), "Every table is there, as a new file has them.");
+                    Is.EqualTo(Current), "Every table is there, as a new file has them.");
             }
             Assert.That(new ScoreStore(database).Get("Local", Difficulty.Oni).score, Is.EqualTo(123456), "Its rows stay.");
             var levels = new AudioLevelStore(database);
@@ -91,21 +98,56 @@ namespace OurTaiko.Tests
             Assert.That(level.Loudness, Is.EqualTo(-14.25));
         }
 
-        [Test] public void NewFileHasTheUnversionedTablesAtTheCurrentVersion()
+        [Test] public void NewFileHasTheCurrentTablesAtTheCurrentVersion()
         {
-            var database = new GameDatabase(Path.Combine(root, "new", "scores.sqlite3"));
+            var database = new GameDatabase(NewFile());
             using var db = database.Open();
             Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
             Assert.That(db.QueryScalars<string>("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
-                Is.EqualTo(Unversioned), "Table and column names are the format of shipped versions.");
+                Is.EqualTo(Current), "Table and column names are the format of shipped versions.");
         }
 
-        // Every table's and index's SQL, then every table's rows.
-        static string Contents(string path)
+        // Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.
+        [Test] public void AVersionTwoFileGetsTheLyricColumns()
+        {
+            using (var db = new SQLiteConnection(path))
+            {
+                foreach (string sql in Unversioned) db.Execute(sql);
+                db.Execute("INSERT INTO CachedCharts (Key, Server, ChartId, ChartJson, TjaHash, TjaSize, AudioHash, AudioSize, MovieHash, MovieSize, Cached) VALUES ('server/chart', 'server', 'chart', '{}', 'tja', 10, 'audio', 20, 'movie', 30, 3)");
+                db.Execute("PRAGMA user_version = 2");
+            }
+            var database = new GameDatabase(path);
+            using (var db = database.Open()) Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
+            Assert.That(Columns(path, "CachedCharts"), Is.EqualTo(Columns(NewFile(), "CachedCharts")));
+            var store = new OfflineChartStore(database);
+            var cached = store.Get("server", "chart");
+            Assert.That((cached.MovieHash, cached.MovieSize, cached.LyricsHash, cached.LyricsSize), Is.EqualTo(("movie", 30L, (string)null, 0L)));
+            cached.LyricsHash = "lyrics"; cached.LyricsSize = 40; cached.LyricsFormat = ".lrc";
+            store.Save(cached);
+            Assert.That(store.Get("server", "chart").LyricsFormat, Is.EqualTo(".lrc"));
+        }
+
+        // A file the current game makes, for comparing a migrated one with.
+        string NewFile()
+        {
+            string file = Path.Combine(root, "new", "scores.sqlite3");
+            new GameDatabase(file);
+            return file;
+        }
+
+        static string[] Columns(string path, string table)
         {
             using var db = new SQLiteConnection(path);
-            var lines = new List<string>(db.QueryScalars<string>("SELECT type || ' ' || name || ' ' || coalesce(sql, '') FROM sqlite_master ORDER BY name"));
-            foreach (string table in db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"))
+            return db.GetTableInfo(table).Select(c => c.Name).ToArray();
+        }
+
+        // Every table's and index's SQL, then every table's rows; without the table `skip` (a table a
+        // step changes).
+        static string Contents(string path, string skip = null)
+        {
+            using var db = new SQLiteConnection(path);
+            var lines = new List<string>(db.QueryScalars<string>("SELECT type || ' ' || name || ' ' || coalesce(sql, '') FROM sqlite_master WHERE tbl_name IS NOT ? ORDER BY name", skip));
+            foreach (string table in db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE type = 'table' AND name IS NOT ? ORDER BY name", skip))
             {
                 string columns = string.Join(" || ',' || ", db.GetTableInfo(table).Select(c => "quote(\"" + c.Name + "\")"));
                 lines.AddRange(db.QueryScalars<string>("SELECT '" + table + ": ' || " + columns + " FROM \"" + table + "\" ORDER BY rowid"));

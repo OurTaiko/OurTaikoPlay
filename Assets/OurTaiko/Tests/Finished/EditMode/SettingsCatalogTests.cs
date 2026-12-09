@@ -110,7 +110,7 @@ namespace OurTaiko.Tests
 
             var display = pages.Single(page => page.Id == "display");
             display.Refresh(new GameSettings());
-            Assert.That(display.Rows.Select(row => row.Id), Is.EqualTo(new[] { "frame-rate", "chara-3d", "movie", "lane-opacity" }));
+            Assert.That(display.Rows.Select(row => row.Id), Is.EqualTo(new[] { "frame-rate", "chara-3d", "movie", "lane-opacity", "lyrics" }));
         }
 
         [Test]

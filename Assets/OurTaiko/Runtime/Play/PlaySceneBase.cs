@@ -47,5 +47,24 @@ namespace OurTaiko
         // A drumroll of this seat was hit (the backdrop throws its drumroll effect).
         internal virtual void StageJudged(int seat, bool missed, double bpm) { }
         internal virtual void DrumrollHit(int seat) { }
+
+        // The song's lyrics over the screen (its LYRICS files; Settings > Display > Lyrics), made
+        // with the first song that has some; null before that.
+        public LyricsView Lyrics { get; private set; }
+
+        // Reads a song's lyric files; after: the last lane, which the lyrics are drawn above.
+        protected void LoadLyrics(SongDefinition song, Transform after)
+        {
+            var track = SettingManager.EnsureInstance().Settings.display.lyrics ? LyricFile.Load(song.lyrics ?? System.Array.Empty<LyricSource>()) : null;
+            if (track == null) { if (Lyrics != null) Lyrics.Clear(); return; }
+            if (Lyrics == null) Lyrics = LyricsView.Create(after);
+            Lyrics.Load(track);
+        }
+
+        // songTime: the music's position (SongTime), which the files' times count on.
+        protected void ShowLyrics(double songTime)
+        {
+            if (Lyrics != null) Lyrics.Show(songTime);
+        }
     }
 }

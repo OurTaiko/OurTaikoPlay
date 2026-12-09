@@ -103,6 +103,9 @@ display.movie,Background Movie,背景ムービー,背景视频,Row
 display.movieDesc,"Play the chart's movie behind the lanes, and download it with online charts.",譜面のムービーをレーンの後ろに再生し、オンライン譜面ではムービーもダウンロードします。,在轨道后方播放谱面的视频，下载在线谱面时也一并下载。,Background Movie description
 display.laneOpacity,Lane Opacity,レーンの不透明度,轨道不透明度,Row
 display.laneOpacityDesc,How opaque the lanes are while a movie plays. 100%: as without a movie.,ムービー再生中のレーンの不透明度です。100%：ムービーがないときと同じ。,播放视频时轨道的不透明度。100%：与没有视频时相同。,Lane Opacity description
+display.group.lyrics,Lyrics,歌詞,歌词,Display group
+display.lyrics,Lyrics,歌詞,歌词,Row
+display.lyricsDesc,"Show the lyrics of charts that name lyric files (LYRICS: .lrc, .srt, .vtt, .ass).",歌詞ファイル（LYRICS：.lrc、.srt、.vtt、.ass）のある譜面で歌詞を表示します。,谱面指定了歌词文件（LYRICS：.lrc、.srt、.vtt、.ass）时显示歌词。,Lyrics description
 sound.title,Sound,サウンド,声音,Settings page
 sound.subtitle,Volumes and the output device,音量と出力デバイス,音量与输出设备,Sound page subtitle
 sound.group.volume,Volume,音量,音量,Sound group
