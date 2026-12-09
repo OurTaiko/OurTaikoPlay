@@ -1,5 +1,5 @@
 name: Pull LFS with cache
-description: Restore .git/lfs from cache before git lfs pull, so repeated builds do not spend the LFS bandwidth quota.
+description: Restore .git/lfs from cache before git lfs pull, so repeated builds do not download every object again from the LFS server (lfs.ourtaiko.org, see .lfsconfig).
 
 runs:
   using: composite
