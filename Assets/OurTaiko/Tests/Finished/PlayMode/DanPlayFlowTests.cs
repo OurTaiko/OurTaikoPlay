@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Utils;
 
 namespace OurTaiko.Tests
 {
@@ -231,6 +232,68 @@ namespace OurTaiko.Tests
             yield return new WaitForSecondsRealtime(0.5f);
             screen.Don();
             yield return WaitForScene(SceneSwitcher.DanSelectScene, 10);
+        }
+
+        [UnityTest]
+        public IEnumerator TheGaugeIsRedUpToTheGaugeExamsBorderAndNeverStepsUp()
+        {
+            PlayOptions.ForSeat(0).auto = true;
+            // 60 % is 30 cells: the red track ends there and the gold one goes on to the end.
+            var entry = Course("[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[60]}]");
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
+            yield return null;
+            SceneSwitcher.EnsureInstance().PlayDan(entry);
+            yield return WaitForScene(SceneSwitcher.DanPlayScene, 40);
+            var scene = Object.FindAnyObjectByType<DanPlayScene>();
+            var gauge = scene.firstLane.soulGauge;
+            Assert.That(gauge.DanBorderCell, Is.EqualTo(30));
+            Assert.That(gauge.border.enabled && gauge.danTrack.enabled, Is.True, "The gold track and the red one.");
+            Assert.That(gauge.empty.enabled, Is.False);
+            Assert.That(gauge.clearLabel.gameObject.activeSelf, Is.False, "No クリア mark.");
+            Assert.That(gauge.border.Current.sprite, Is.SameAs(gauge.dan.housing.sprite));
+            Assert.That(gauge.border.rectTransform.sizeDelta.y, Is.EqualTo(88), "The cabinet's frame is 88 px tall, not squeezed.");
+            Assert.That(gauge.danTrack.color, Is.EqualTo(new Color(105 / 255f, 0, 0)).Using(ColorEqualityComparer.Instance), "The other gauges' red cell colour.");
+            Assert.That(gauge.danTrack.rectTransform.sizeDelta.x, Is.EqualTo(20.88f * 30).Within(0.01f));
+            Assert.That(gauge.ticks.LongFrom, Is.GreaterThan(SoulGaugeView.Cells), "Only short dividers: the gauge never steps up.");
+            Assert.That(gauge.ticks.color.a, Is.EqualTo(0.68f).Within(0.001f), "The other gauges' dividers.");
+            Assert.That(gauge.rainbowSampler.clip, Is.SameAs(gauge.dan.rainbow), "The flat rainbow.");
+
+            // Before the first note, so no judgment moves the gauge under the pictures.
+            while (scene.view.betweenTitle.gameObject.activeInHierarchy) yield return null;
+            void Show(double value)
+            {
+                Assert.That(scene.ChartTime, Is.LessThan(0), "Still in the song's lead.");
+                // Twice, so no cell is fading in.
+                gauge.SetValue(value, scene.ChartTime);
+                gauge.SetValue(value, scene.ChartTime);
+            }
+
+            Show(0.4);
+            yield return null;
+            Assert.That(gauge.red.sprite.name, Is.EqualTo("1p_bar"), "The other gauges' lit bar.");
+            Assert.That(gauge.red.rectTransform.sizeDelta.x, Is.EqualTo(20 * SoulGaugeView.CellWidth));
+            Assert.That(gauge.soul.sprite, Is.SameAs(gauge.soulDark));
+            Assert.That(gauge.goldTop.enabled || gauge.goldBottom.enabled || gauge.clearCap.enabled, Is.False);
+            TestCapture.Capture("DanGaugeBelowBorder.png");
+
+            Show(0.7);
+            yield return null;
+            // All of it turns to the gold bar's upper part, on the red bar's rows: no step.
+            Assert.That(gauge.red.enabled, Is.False);
+            Assert.That(gauge.goldTop.enabled, Is.True, "Yellow once the border cell is lit.");
+            Assert.That(gauge.goldTop.sprite.name, Is.EqualTo("bar_clear_top"));
+            Assert.That(gauge.goldTop.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(738, gauge.redFadeY)));
+            Assert.That(gauge.goldTop.rectTransform.sizeDelta, Is.EqualTo(new Vector2(35 * SoulGaugeView.CellWidth, 33)));
+            Assert.That(gauge.soul.sprite, Is.SameAs(gauge.soulLit));
+            Assert.That(gauge.goldBottom.enabled || gauge.clearCap.enabled, Is.False);
+            TestCapture.Capture("DanGaugeAboveBorder.png");
+
+            Show(1);
+            yield return new WaitForSecondsRealtime(0.7f);
+            Assert.That(gauge.rainbowA.enabled, Is.True);
+            Assert.That(gauge.rainbowA.rectTransform.sizeDelta, Is.EqualTo(new Vector2(1080, 48)));
+            Assert.That(gauge.goldTop.rectTransform.sizeDelta.x, Is.EqualTo(1044), "The cells stop at the frame.");
+            TestCapture.Capture("DanGaugeFull.png");
         }
 
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)

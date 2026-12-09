@@ -8863,75 +8863,39 @@ PrefabInstance:
     m_TransformParent: {fileID: 1566821733}
     m_Modifications:
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.rainbow
+      propertyPath: dan.rainbow
       value: 
-      objectReference: {fileID: 7400000, guid: 8c11bd2913a1f43b8abaf3aa0e0e6cb2, type: 2}
+      objectReference: {fileID: 7400000, guid: 75d3e8f99a1ec48e597cf5d2fb36391a, type: 2}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.clearLabelX
-      value: 1560
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: 38fdd1979eadc40c99a7e7c8184686e6, type: 3}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.sprite
+      propertyPath: dan.housing.sprite
       value: 
       objectReference: {fileID: 21300000, guid: 45d928c47644443ecac010d672e1e181, type: 3}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.stretches.Array.size
+      propertyPath: dan.housing.stretches.Array.size
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.stretches.Array.size
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.stretches.Array.data[0].span
+      propertyPath: dan.housing.stretches.Array.data[0].span
       value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.stretches.Array.data[1].span
+      propertyPath: dan.housing.stretches.Array.data[1].span
       value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.stretches.Array.data[0].span
-      value: 8
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.stretches.Array.data[1].span
-      value: 8
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.stretches.Array.data[0].width
+      propertyPath: dan.housing.stretches.Array.data[0].width
       value: 1042
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.stretches.Array.data[1].width
+      propertyPath: dan.housing.stretches.Array.data[1].width
       value: 112
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.stretches.Array.data[0].width
-      value: 1042
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.stretches.Array.data[1].width
-      value: 112
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.stretches.Array.data[0].column
+      propertyPath: dan.housing.stretches.Array.data[0].column
       value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.empty.stretches.Array.data[1].column
-      value: 54
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.stretches.Array.data[0].column
-      value: 20
-      objectReference: {fileID: 0}
-    - target: {fileID: 199857240246908786, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
-      propertyPath: danStyle.border.stretches.Array.data[1].column
+      propertyPath: dan.housing.stretches.Array.data[1].column
       value: 54
       objectReference: {fileID: 0}
     - target: {fileID: 1744382936900919469, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}

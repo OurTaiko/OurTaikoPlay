@@ -7,6 +7,7 @@
 # Refreshed 2026-11-25: the combo announce scroll draws over the judge counter panel (moved after it in LaneHud).
 # Refreshed 2026-12-01: the pause menu is a drawer drawn in code (PauseMenuView), so PausePanel holds no saved graphics.
 # Refreshed 2026-12-04: back to before PR #171: the GOGO fire and the hit face are in the lane canvas again (fire under the explosions, face under the notes), normal blending.
+# Refreshed 2026-12-09: the soul gauge's DanTrack (段位's red track up to the gauge exam's border cell; off in the other scenes) between Empty and Fill.
 Viewport1920x1080/Backdrop
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
@@ -79,6 +80,7 @@ Viewport1920x1080/NoteLane/Ending/Layer24
 Viewport1920x1080/NoteLane/Ending/Layer25
 Viewport1920x1080/SoulGauge/Border
 Viewport1920x1080/SoulGauge/Empty
+Viewport1920x1080/SoulGauge/DanTrack
 Viewport1920x1080/SoulGauge/Fill
 Viewport1920x1080/SoulGauge/ClearCap
 Viewport1920x1080/SoulGauge/GoldTop

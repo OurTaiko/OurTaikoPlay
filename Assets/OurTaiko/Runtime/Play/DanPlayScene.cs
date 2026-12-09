@@ -355,9 +355,11 @@ namespace OurTaiko
             var gauge = course.Exams.FirstOrDefault(e => e.Type == DanExamType.Gauge);
             view.gaugePlate.gameObject.SetActive(gauge != null && gauge.Course.Red > 0);
             if (view.gaugeCell != null) view.gaugeCell.gameObject.SetActive(view.gaugePlate.gameObject.activeSelf);
-            if (gauge != null && gauge.Course.Red > 0)
+            // The exam's red border in cells (a cell is 2 %): the gauge's red track ends there.
+            firstLane.soulGauge.DanBorderCell = gauge != null && gauge.Course.Red > 0 ? Math.Max(1, Math.Min(SoulGaugeView.Cells, gauge.Course.Red / 2)) : 0;
+            if (firstLane.soulGauge.DanBorderCell > 0)
             {
-                int cell = Math.Max(1, Math.Min(SoulGaugeView.Cells, gauge.Course.Red / 2));
+                int cell = firstLane.soulGauge.DanBorderCell;
                 double x = 738 + SoulGaugeView.CellWidth * cell - SoulGaugeView.CellWidth / 2.0 - 1;
                 view.gaugePlate.anchoredPosition = new Vector2(Mathf.Max(0, Mathf.Floor((float)(x - 586 + 24) + 0.5f)), view.gaugePlate.anchoredPosition.y);
                 // The cabinet's white strip, centred on that cell over the bar (YataiDON ships it but does not draw it).

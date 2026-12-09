@@ -5,15 +5,17 @@ namespace OurTaiko
 {
     public sealed class SoulGaugeView : MonoBehaviour
     {
-        // 段位道場's gauge, which has its own art.
+        // 段位道場's gauge as the cabinet's tamashii_gauge draws it (Nijiiro gauge.lua draw_cab): the
+        // other gauges' pieces, but it never steps up. A gold track, the red track up to the gauge
+        // exam's border cell, the lit cells in the red bar until the border cell is lit and then all
+        // in the gold bar's upper part, a flat rainbow, and short dividers only.
         [Serializable]
-        public sealed class Style
+        public sealed class Dan
         {
-            [Tooltip("The border and the empty cells, each a narrow sprite and the runs it stretches.")]
-            public SoulGaugeStrip.Art border, empty;
-            [Tooltip("SoulRainbow<Style>.anim: the full-gauge crossfade on RainbowA/RainbowB.")]
+            [Tooltip("gauge_dan/border: the gold track and its frame, 88 px tall from y 202.")]
+            public SoulGaugeStrip.Art housing;
+            [Tooltip("SoulRainbowDan.anim: the flat full-gauge rainbow (gauge_dan/rainbow) on RainbowA/RainbowB.")]
             public AnimationClip rainbow;
-            public float clearLabelX;
         }
 
         [Tooltip("game/gauge/SoulGaugeArt: each seat's sprites and the empty cells' runs, shared with the result boards.")]
@@ -24,14 +26,14 @@ namespace OurTaiko
         [Tooltip("The クリア label's x for a clear cell of art.emptyRunsClearCell; it moves with the step.")]
         public float clearLabelX = 1350;
         [Tooltip("段位道場's gauge (game/gauge_dan): used when the clear threshold is the whole gauge. Empty in the other play scenes.")]
-        public Style danStyle;
+        public Dan dan;
+        [Tooltip("段位道場's red track, under the lit cells: the other gauges' red cell colour, 20.88 px a cell up to the border cell. Off in the other gauges.")]
+        public UnityEngine.UI.Image danTrack;
         public SoulGaugeStrip border, empty;
         public UnityEngine.UI.Image red, clearCap, goldTop, goldBottom;
         public UnityEngine.UI.Image rainbowA, rainbowB, cellFade, clearLabel, soul, fire, soulOverlay;
         [Tooltip("The cell dividers: long from the clear cell on.")]
         public SoulGaugeTicks ticks;
-        [Tooltip("段位道場's long dividers start here (it has no clear cell); 40 is the hard gauge's.")]
-        public int danLongTicksFrom = 40;
         [Tooltip("The Rainbow group holding RainbowA and RainbowB.")]
         public ClipSampler rainbowSampler;
         public Sprite capFade, goldFade, clearLit, clearDark, soulLit, soulDark;
@@ -42,6 +44,14 @@ namespace OurTaiko
         public float clearCapY = 63, goldTopY = 60, goldBottomY = 26, redFadeY = 27, goldFadeY = 60;
 
         public const int Cells = 50, CellWidth = 21;
+        // gauge_dan/texture.json against the gauge's top at y 276: the frame from y 202, the rainbow
+        // from 242; the red track is 20.88 px a cell, so the 50 cells' track is 1044 px.
+        const float DanHousingY = 74, DanTrackCell = 20.88f;
+        static readonly Rect DanRainbow = new Rect(720, 34, 1080, 48);
+
+        // The gauge exam's border cell in 段位道場 (its red cells): the lit cells turn yellow and 魂 lights
+        // when it is lit. Without a gauge exam the whole track is red and only a full gauge lights.
+        public int DanBorderCell { get; set; }
         // The rainbow clip: a 0.6 s intro (the 450 ms fade-in over the 75 ms crossfades), then a
         // 0.6 s loop of the eight frames that repeats for as long as the gauge stays full.
         const double RainbowIntro = 0.6, RainbowLoop = 0.6;
@@ -50,7 +60,8 @@ namespace OurTaiko
         public int FilledCells => (int)Math.Floor(points * Cells / SoulGauge.MaximumPoints);
         double points, previousPoints, threshold, clearPoints, cellChangedAt = double.NegativeInfinity;
         double rainbowStartedAt = double.NaN;
-        Sprite barFade;
+        Sprite bar, barFade;
+        bool danMode;
 
         public void Initialize(double clearThreshold, int seat)
         {
@@ -58,26 +69,38 @@ namespace OurTaiko
             clearPoints = clearThreshold * SoulGauge.MaximumPoints;
             int clearCell = (int)Math.Round(threshold * Cells);
             var seatArt = art.For(seat);
-            red.sprite = seatArt.bar;
+            red.sprite = bar = seatArt.bar;
             barFade = seatArt.barFade;
-            bool dan = threshold >= 1 && danStyle?.border?.sprite != null;
+            danMode = threshold >= 1 && dan?.housing?.sprite != null;
             // A 段位 gauge has no norma zone: no クリア mark, only the full gauge counts.
-            clearLabel.gameObject.SetActive(!dan);
-            // The other gauges' empty cells are the whole outline, so only 段位 draws a border.
-            border.enabled = dan;
-            if (dan)
+            clearLabel.gameObject.SetActive(!danMode);
+            // The other gauges' empty cells are the whole outline, so only 段位 draws its gold track.
+            border.enabled = danMode;
+            empty.enabled = !danMode;
+            if (danTrack != null) danTrack.enabled = danMode;
+            if (danMode)
             {
-                border.Current = danStyle.border;
-                empty.Current = danStyle.empty;
-                rainbowSampler.clip = danStyle.rainbow;
+                border.Current = dan.housing;
+                var frame = border.rectTransform;
+                frame.anchoredPosition = new Vector2(frame.anchoredPosition.x, DanHousingY);
+                frame.sizeDelta = new Vector2(frame.sizeDelta.x, dan.housing.sprite.rect.height);
+                rainbowSampler.clip = dan.rainbow;
+                foreach (var image in new[] { rainbowA, rainbowB })
+                {
+                    image.rectTransform.anchoredPosition = DanRainbow.position;
+                    image.rectTransform.sizeDelta = DanRainbow.size;
+                }
+                // The red cells' rows, the same as the bar's.
+                Place(danTrack, 738, redFadeY, bar.rect.height);
+                ticks.LongFrom = Cells + 1;
             }
             else
             {
                 empty.Current = art.Empty(seat, clearCell);
                 rainbowSampler.clip = rainbows[threshold < 0.7 ? 0 : threshold < 0.8 ? 1 : 2];
+                ticks.LongFrom = clearCell;
             }
-            ticks.LongFrom = dan ? danLongTicksFrom : clearCell;
-            float labelX = dan ? danStyle.clearLabelX : clearLabelX + (clearCell - art.emptyRunsClearCell) * CellWidth;
+            float labelX = clearLabelX + (clearCell - art.emptyRunsClearCell) * CellWidth;
             clearLabel.rectTransform.anchoredPosition = new Vector2(labelX, clearLabelY);
             points = previousPoints = 0;
             cellChangedAt = double.NegativeInfinity;
@@ -109,6 +132,7 @@ namespace OurTaiko
             double cellElapsed = time - cellChangedAt;
             bool pending = length > (int)Math.Floor(previousPoints * Cells / SoulGauge.MaximumPoints) && cellElapsed < cellFadeClip.clip.length;
             int solid = pending ? length - 1 : length;
+            if (danMode) { ShowDan(time, length, solid, pending, cellElapsed); return; }
 
             // Same 50-cell grid and rounded first gold cell as Gauge::draw().
             Width(red, Math.Min(solid, clearCell - 1) * CellWidth);
@@ -117,15 +141,10 @@ namespace OurTaiko
             int goldWidth = Math.Max(0, solid - clearCell) * CellWidth;
             Width(goldTop, goldWidth);
             Width(goldBottom, goldWidth);
-            goldTop.rectTransform.anchoredPosition = new Vector2(738 + clearCell * CellWidth, goldTopY);
+            Place(goldTop, 738 + clearCell * CellWidth, goldTopY, goldTop.sprite.rect.height);
             goldBottom.rectTransform.anchoredPosition = new Vector2(738 + clearCell * CellWidth, goldBottomY);
 
-            rainbowA.enabled = rainbowB.enabled = IsFull;
-            if (IsFull)
-            {
-                double elapsed = Math.Max(0, time - rainbowStartedAt);
-                rainbowSampler.Sample(elapsed < RainbowIntro + RainbowLoop ? elapsed : RainbowIntro + (elapsed - RainbowIntro) % RainbowLoop);
-            }
+            ShowRainbow(time);
 
             // Nijiiro enables gauge_cell_fade_in: only the newly filled cell fades in.
             // There is no fixed-interval whole-bar yellow flash in the reference code.
@@ -138,7 +157,49 @@ namespace OurTaiko
                 cellFadeClip.Sample(Math.Max(0, cellElapsed));
             }
             clearLabel.sprite = IsClear ? clearLit : clearDark;
-            soul.sprite = IsClear ? soulLit : soulDark;
+            ShowSoul(time, IsClear);
+        }
+
+        // draw_cab: the red track to the border cell, the lit cells (the red bar, or once the border
+        // cell is lit the gold bar's upper part, as the cabinet's lamp_clear), the newly lit cell
+        // fading in as the other gauges' do, the rainbow at full, then 魂.
+        void ShowDan(double time, int length, int solid, bool pending, double cellElapsed)
+        {
+            int borderCell = DanBorderCell > 0 ? Math.Min(DanBorderCell, Cells) : Cells;
+            bool lit = length >= borderCell;
+            var track = danTrack.rectTransform;
+            track.sizeDelta = new Vector2(DanTrackCell * borderCell, track.sizeDelta.y);
+            // A cell ends after its divider, so 50 of them would overrun the 1044 px track by the
+            // last divider's width; the full gauge's cells stop at the frame.
+            int width = Math.Min(solid * CellWidth, (int)Math.Round(DanTrackCell * Cells));
+            Width(red, lit ? 0 : width);
+            Width(goldTop, lit ? width : 0);
+            Place(goldTop, 738, redFadeY, bar.rect.height);
+            clearCap.enabled = false;
+            Width(goldBottom, 0);
+            ShowRainbow(time);
+            cellFade.enabled = pending && length > 0;
+            if (cellFade.enabled)
+            {
+                cellFade.sprite = lit ? goldTop.sprite : barFade;
+                Place(cellFade, 738 + (length - 1) * CellWidth, redFadeY, bar.rect.height);
+                cellFade.rectTransform.sizeDelta = new Vector2(CellWidth, bar.rect.height);
+                Sampler(cellFade).Sample(Math.Max(0, cellElapsed));
+            }
+            ShowSoul(time, lit);
+        }
+
+        void ShowRainbow(double time)
+        {
+            rainbowA.enabled = rainbowB.enabled = IsFull;
+            if (!IsFull) return;
+            double elapsed = Math.Max(0, time - rainbowStartedAt);
+            rainbowSampler.Sample(elapsed < RainbowIntro + RainbowLoop ? elapsed : RainbowIntro + (elapsed - RainbowIntro) % RainbowLoop);
+        }
+
+        void ShowSoul(double time, bool lit)
+        {
+            soul.sprite = lit ? soulLit : soulDark;
             // SoulFire.anim (8 frames, 50 ms each) and SoulOverlay.anim (lit on frames 0, 1, 4, 5)
             // share the song clock.
             fire.enabled = IsFull;
@@ -160,5 +221,12 @@ namespace OurTaiko
             image.rectTransform.sizeDelta = new Vector2(Math.Max(0, width), size.y);
         }
         static void Alpha(UnityEngine.UI.Image image, float alpha) => image.color = new Color(1, 1, 1, alpha);
+
+        static void Place(UnityEngine.UI.Image image, float x, float y, float height)
+        {
+            var rect = image.rectTransform;
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
+        }
     }
 }

@@ -165,6 +165,7 @@ namespace OurTaiko.Tests
                 Assert.That(gauges[seat].empty.Current.sprite.name, Is.EqualTo(seat == 0 ? "1p_unfilled" : "2p_unfilled"));
                 Assert.That(gauges[seat].red.sprite.name, Is.EqualTo(seat == 0 ? "1p_bar" : "2p_bar"));
                 Assert.That(gauges[seat].border.enabled, Is.False);
+                Assert.That(gauges[seat].ticks.color.a, Is.EqualTo(0.68f).Within(0.001f), "The same dividers as 段位's.");
             }
             foreach (var (threshold, clearCell, labelX) in new[] { (0.6, 30, 1350f), (0.7, 35, 1455f), (0.8, 40, 1560f) })
             {

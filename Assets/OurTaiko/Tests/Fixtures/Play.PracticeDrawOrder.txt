@@ -8,6 +8,7 @@
 # Refreshed 2026-11-26: the practice judgement panel (PracticeJudgments) in the bottom-left corner, the speed / measure band (PracticeStrip) above it and the progress bar (PracticeProgress) beside that, first under Hud.
 # Refreshed 2026-12-01: the pause menu is a drawer drawn in code (PauseMenuView), so PausePanel holds no saved graphics; the practice menu is its setup rows, so PracticeControls holds none either.
 # Refreshed 2026-12-04: back to before PR #171: the GOGO fire and the hit face are in the lane canvas again (fire under the explosions, face under the notes), normal blending.
+# Refreshed 2026-12-09: the soul gauge's DanTrack (段位's red track up to the gauge exam's border cell; off in the other scenes) between Empty and Fill.
 Viewport1920x1080/Backdrop
 Viewport1920x1080/BackgroundMovie/Blackout
 Viewport1920x1080/BackgroundMovie/Screen
@@ -77,6 +78,7 @@ Viewport1920x1080/PracticeProgress/Now
 Viewport1920x1080/PracticeProgress/GogoMarker
 Viewport1920x1080/SoulGauge/Border
 Viewport1920x1080/SoulGauge/Empty
+Viewport1920x1080/SoulGauge/DanTrack
 Viewport1920x1080/SoulGauge/Fill
 Viewport1920x1080/SoulGauge/ClearCap
 Viewport1920x1080/SoulGauge/GoldTop
