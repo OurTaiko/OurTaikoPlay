@@ -30,10 +30,10 @@ namespace OurTaiko.Tests
         {
             var chart = Parse("#GOGOSTART\n1234,\n5008,\n7008,\n9008,", "BALLOON:150,2");
             var session = new PlaySession(chart);
-            Assert.That(session.BaseScore, Is.EqualTo(245580), "All required balloon and Kusudama hits enter the budget.");
+            Assert.That(session.BaseScore, Is.EqualTo(248700), "A 1.5-second balloon enters the budget with at most the 25 hits a roll of its length reserves.");
             session.Hit(false, 0); session.Hit(true, 0.56);
             session.Hit(false, 1); session.Hit(true, 1.5);
-            Assert.That(session.Score, Is.EqualTo(859530));
+            Assert.That(session.Score, Is.EqualTo(870450));
             double gauge = session.GaugePoints;
             session.Hit(false, 2.1); session.Hit(true, 2.1);
             Assert.That(session.Hit(true, 4.1), Is.EqualTo(Judgment.None));
@@ -43,7 +43,7 @@ namespace OurTaiko.Tests
             session.Hit(false, 6.1); session.Hit(false, 6.1);
             Assert.That(session.Resolved[6], Is.True);
             Assert.That(session.Rolls, Is.EqualTo(154));
-            Assert.That(session.Score, Is.EqualTo(874930), "Every long-note hit adds 100, without a pop bonus.");
+            Assert.That(session.Score, Is.EqualTo(885850), "Every long-note hit adds 100, past the budgeted ones too, without a pop bonus.");
             Assert.That(session.GaugePoints, Is.EqualTo(gauge), "Long notes never change the soul gauge.");
         }
 

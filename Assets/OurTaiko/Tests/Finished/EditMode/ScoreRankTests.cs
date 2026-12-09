@@ -43,7 +43,7 @@ namespace OurTaiko.Tests
         [TestCase("1110,", "", 333340, 1000020)]
         [TestCase("1111,", "", 250000, 1000000)]
         [TestCase("1000,\n5000,\n0080,\n1000,", "", 497450, 1000000)]
-        [TestCase("1234,\n5008,\n7008,\n9008,", "BALLOON:150,2", 245580, 1000020)]
+        [TestCase("1234,\n5008,\n7008,\n9008,", "BALLOON:20,2", 248830, 1000020)]
         [TestCase("0000,", "", 1000000, 1000000)]
         public void KiwamiUsesUnifiedChartBudget(string body, string metadata, int baseScore, int ceiling)
         {

@@ -37,13 +37,14 @@ namespace OurTaiko.Tests
         [Test] public void EachRouteReadsItsOwnBalloonList()
         {
             var chart = Parse("7008,\n#BRANCHSTART p,50,80\n#N\n7008,\n#E\n7008,\n#M\n7008,\n#BRANCHEND\n7008,",
-                "BALLOONNOR:10,20,30\nBALLOONEXP:11,21,31\nBALLOONMAS:12,22,32");
+                "BALLOONNOR:10,20,23\nBALLOONEXP:11,21,24\nBALLOONMAS:12,22,25");
             int Route(BranchRoute route) => chart.Notes.Single(x => x.BranchId == 0 && x.Route == route).BalloonHits;
             Assert.That(chart.Notes.First(x => x.BranchId < 0).BalloonHits, Is.EqualTo(10));
             Assert.That(new[] { Route(BranchRoute.Normal), Route(BranchRoute.Expert), Route(BranchRoute.Master) }, Is.EqualTo(new[] { 20, 21, 22 }));
-            Assert.That(chart.Notes.Last().BalloonHits, Is.EqualTo(30));
-            // The Shinuchi budget counts what is played: common balloons from Normal, branches from Master.
-            Assert.That(ShinuchiScoring.Of(chart).BalloonHits, Is.EqualTo(10 + 22 + 30));
+            Assert.That(chart.Notes.Last().BalloonHits, Is.EqualTo(23));
+            // The Shinuchi budget counts what is played: common balloons from Normal, branches from Master
+            // (each within the 25 hits a 1.5-second balloon can count at Oni).
+            Assert.That(ShinuchiScoring.Of(chart).BalloonHits, Is.EqualTo(10 + 22 + 23));
             // The header order does not matter, and BALLOON is BALLOONNOR.
             var reordered = Parse("7008,\n#BRANCHSTART p,50,80\n#N\n7008,\n#E\n7008,\n#M\n7008,\n#BRANCHEND",
                 "BALLOONMAS:12,22\nBALLOONEXP:11,21\nBALLOON:10,20");
