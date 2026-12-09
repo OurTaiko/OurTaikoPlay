@@ -14,7 +14,7 @@ namespace OurTaiko
     // the line at the bottom follows it. Nobody is signed in here: a player picks an account when they
     // join (LoginPanel). The title card fades in and stays for `cardSeconds`, then crossfades to the
     // contributors, which stay for at least `creditsSeconds` and until that work ends. Nothing skips
-    // it. Entry follows.
+    // it. Entry follows. As the card fades in, a voice calls the name: `announce` ("OurTaiko"), once.
     public sealed class PresentedScene : MonoBehaviour
     {
         public CanvasGroup card, credits;
@@ -22,6 +22,10 @@ namespace OurTaiko
         // One contributor per line; blank lines and lines starting with '#' are left out.
         public TextAsset contributors;
         [Min(0)] public float fadeSeconds = 1.2f, cardSeconds = 3.5f, creditsSeconds = 4f;
+        public AudioSource voice;
+        public AudioClip announce;
+        // When the call starts, from the scene's start.
+        [Min(0)] public float announceSeconds = 0.4f;
 
         public bool HasLeft { get; private set; }
 
@@ -30,6 +34,7 @@ namespace OurTaiko
         CancellationTokenSource cancel;
         Task work;
         double startedAt;
+        bool announced;
 
         public static IReadOnlyList<string> ReadContributors(string text) =>
             (text ?? "").Split('\n')
@@ -52,6 +57,8 @@ namespace OurTaiko
         void Start()
         {
             startedAt = GameTimeline.FrameTime;
+            voice.SetAudioGroup(AudioGroup.Voice);
+            voice.PrepareAudioTracks(announce);
             work = online.StartUpAsync(cancel.Token);
         }
 
@@ -67,6 +74,12 @@ namespace OurTaiko
             double elapsed = GameTimeline.FrameTime - startedAt;
             card.alpha = elapsed < cardSeconds ? Fade(elapsed) : 1 - Fade(elapsed - cardSeconds);
             credits.alpha = Fade(elapsed - cardSeconds);
+            if (!announced && elapsed >= announceSeconds)
+            {
+                announced = true;
+                voice.clip = announce;
+                voice.PlayAudio();
+            }
             if (!work.IsCompleted)
             {
                 progress.text = online.Activity;

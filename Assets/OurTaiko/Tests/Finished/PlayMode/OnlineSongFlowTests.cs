@@ -238,7 +238,7 @@ namespace OurTaiko.Tests
         // nobody is signed in: a player picks an account when they join. The password an older
         // version left in the settings signs in once at the account center and is erased, and its
         // account is saved on the device for that. Song select then lists the songs without asking
-        // again.
+        // again. The card calls the name, "OurTaiko", once.
         [UnityTest]
         public IEnumerator PresentedLoadsTheBuiltInSongListAndSavesAnOldPasswordsAccount()
         {
@@ -260,6 +260,9 @@ namespace OurTaiko.Tests
                 presented.creditsSeconds = 1;
                 yield return null;
                 TestCapture.Capture("Presented.png");
+                Assert.That(presented.announce.name, Is.EqualTo("ourtaiko"));
+                yield return WaitUntil(() => presented.voice.clip != null, 5);
+                Assert.That(presented.voice.clip, Is.SameAs(presented.announce));
                 yield return WaitForScene(SceneSwitcher.EntryScene);
                 Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
                 Assert.That(fixture.Requests.Count(r => r == "POST /api/v1/game/account/login"), Is.EqualTo(1));
