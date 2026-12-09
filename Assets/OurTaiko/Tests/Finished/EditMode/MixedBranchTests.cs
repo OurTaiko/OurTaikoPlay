@@ -64,13 +64,13 @@ namespace OurTaiko.Tests
 
         [Test] public void AutoPlayReachesMasterOnEveryCondition()
         {
-            // Autoplay hits drumrolls 15 times a second: 1.5 s gives 23 hits.
+            // Autoplay hits drumrolls 30 times a second: 1.5 s gives 46 hits.
             var chart = Chain("s,1,2");
             var session = new PlaySession(chart);
             var values = Values(session);
             session.Advance(chart.Branches[2].DecisionTime, true);
             Assert.That(session.BranchHistory, Is.EqualTo(new[] { BranchRoute.Master, BranchRoute.Master, BranchRoute.Master }));
-            Assert.That(values, Is.EqualTo(new double[] { 100, 23, session.Score }));
+            Assert.That(values, Is.EqualTo(new double[] { 100, 46, session.Score }));
         }
 
         // The same lead play (two 良, then three drumroll hits) seen by each condition.

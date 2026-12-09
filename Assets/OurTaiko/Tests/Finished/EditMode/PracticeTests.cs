@@ -160,7 +160,8 @@ namespace OurTaiko.Tests
             session.Advance(4, true);
             Assert.That(session.Rolls, Is.EqualTo(1));
             session.Advance(4.2, true);
-            Assert.That(session.Rolls, Is.InRange(3, 4));
+            // 0.2 s at 30 a second after the hit on the practice start.
+            Assert.That(session.Rolls, Is.InRange(6, 7));
         }
         [Test]
         public void SeekKeepsPastBranchesWithoutReplayingScoresAndRewindClearsFutureChoices()

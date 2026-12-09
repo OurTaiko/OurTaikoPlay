@@ -391,7 +391,7 @@ namespace OurTaiko
             return note.IsBalloon && kusudamas[i] == null ? Math.Min(hits, note.BalloonHits) : hits;
         }
 
-        public const double AutoRollRate = 15, AutoBalloonMaxRate = 60;
+        public const double AutoRollRate = 30, AutoBalloonMaxRate = 60;
 
         // Autoplay strikes a drumroll AutoRollRate times a second from its start (or the practice
         // start), the first hit on the start. A balloon or kusudama is struck evenly so that its last

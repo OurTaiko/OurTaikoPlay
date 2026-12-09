@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // Autoplay strikes a drumroll 15 times a second; a balloon or kusudama is struck evenly so that it
+    // Autoplay strikes a drumroll 30 times a second; a balloon or kusudama is struck evenly so that it
     // breaks on its tail, up to 60 a second.
     public sealed class AutoBalloonPaceTests
     {
@@ -16,16 +16,16 @@ namespace OurTaiko.Tests
             session.Advance(to, true);
         }
 
-        [Test] public void DrumrollKeepsFifteenASecond()
+        [Test] public void DrumrollKeepsThirtyASecond()
         {
             var session = new PlaySession(Parse("5008,", "4"));
             Play(session, -0.5, 2);
-            Assert.That(session.LongHits[0], Is.EqualTo(23), "1.5 s at 15 a second, plus the hit on the start.");
+            Assert.That(session.LongHits[0], Is.EqualTo(46), "1.5 s at 30 a second, plus the hit on the start.");
         }
 
         [Test] public void EasyBalloonSlowsDownToBreakOnItsTail()
         {
-            // 15 a second would break it at 4/15 s; 4/1.5 a second breaks it on the tail.
+            // 30 a second would break it at 4/30 s; 4/1.5 a second breaks it on the tail.
             var session = new PlaySession(Parse("7008,", "5"));
             Play(session, -0.5, 0.75);
             Assert.That(session.LongHits[0], Is.EqualTo(3), "Hits at 0, 0.375 and 0.75 s.");
