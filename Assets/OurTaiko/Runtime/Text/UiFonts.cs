@@ -55,6 +55,9 @@ namespace OurTaiko
         // made from that face's.
         public static UiFontSet.Face FaceFor(string text) => Set.Pick(text, LanguageScript);
 
+        // The face lyrics are drawn in (UiFontSet.Subtitles): one for every language, not chosen by script.
+        public static UiFontSet.Face Subtitles => Set.Subtitles;
+
         public static bool IsUiFont(TMP_FontAsset font) => Set.FaceOf(font) != null;
 
         // Whether text has its face's black outline (light text) rather than none.

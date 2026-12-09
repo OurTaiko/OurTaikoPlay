@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     // A song's lyrics (LyricTrack, from its LYRICS files) over the play screen, on the music's clock.
-    // Each shown line is one TMP text in the face its words call for (UiFonts, one face a line):
+    // Each shown line is one TMP text in the subtitle face (UiFonts.Subtitles, whatever the language):
     // its spans keep their sizes, italics and colours, karaoke syllables turn from the secondary
     // to the primary colour as they are sung (\kf and word times sweep across the syllable), and
     // the line takes its place from \pos / \move or its alignment and margins, lines in the same
@@ -95,15 +95,9 @@ namespace OurTaiko
             if (track == null) return;
             var size = rect.rect.size;
             sx = size.x / track.Width; sy = size.y / track.Height;
-            var byFace = new Dictionary<TMP_FontAsset, StringBuilder>();
-            foreach (var line in track.Lines)
-            {
-                string text = line.Text;
-                var font = UiFonts.FaceFor(text).font;
-                if (!byFace.TryGetValue(font, out var chars)) byFace[font] = chars = new StringBuilder();
-                chars.Append(text);
-            }
-            foreach (var pair in byFace) pair.Key.TryAddCharacters(pair.Value.ToString());
+            var chars = new StringBuilder();
+            foreach (var line in track.Lines) chars.Append(line.Text);
+            UiFonts.Subtitles.font.TryAddCharacters(chars.ToString());
         }
 
         public void Clear()
@@ -139,8 +133,7 @@ namespace OurTaiko
             row.line = line;
             row.root.gameObject.SetActive(true);
             var style = line.Style;
-            string words = line.Text;
-            var face = UiFonts.FaceFor(words);
+            var face = UiFonts.Subtitles;
             float fontSize = style.FontSize * sy;
             var text = row.text;
             text.font = face.font;
@@ -361,7 +354,7 @@ namespace OurTaiko
             }
         }
 
-        // A line keeps the face Take chose for its words: UiFonts' selector (which would put back the
+        // A line keeps the subtitle face Take gave it: UiFonts' selector (which would put back the
         // face's own material) leaves a text with a preprocessor alone.
         sealed class OwnFace : ITextPreprocessor
         {

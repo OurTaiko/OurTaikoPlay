@@ -43,7 +43,7 @@ namespace OurTaiko.Tests
                 var line = view.Shown.Single();
                 var text = view.TextOf(line);
                 Assert.That(text.textInfo.characterCount, Is.EqualTo(4));
-                Assert.That(text.font, Is.SameAs(UiFonts.FaceFor("かなうた").font));
+                Assert.That(text.font, Is.SameAs(UiFonts.Subtitles.font), "every language's lyrics are drawn in the subtitle face");
                 Assert.That(Colour(text, 0), Is.EqualTo(Sung), "the first syllable is being sung");
                 Assert.That(Colour(text, 2), Is.EqualTo(Unsung), "the second is not yet");
                 // Bottom centre, MarginV above the bottom of 1080.
