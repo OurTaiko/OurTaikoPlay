@@ -3,8 +3,8 @@ run-name: "OurTaikoPlay tests (${{ github.event_name == 'pull_request' && 'finis
 
 # Builds do not wait for tests. Pull requests from branches of this repository get the EditMode
 # finished suite as a signal only (not a merge requirement); fork PRs get no secrets, so the job is
-# skipped for them. Everything else is run manually. The pull_request paths-ignore mirrors the
-# documentation and AOCI entries of build.yml; changes to this workflow or .github/unity-test do run it.
+# skipped for them. Everything else is run manually. Pull requests that only touch documentation or
+# the AOCI index do not run it; changes to this workflow or .github/unity-test do.
 on:
   workflow_dispatch:
     inputs:

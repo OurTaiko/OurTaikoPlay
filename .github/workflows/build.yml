@@ -5,20 +5,13 @@ run-name: OurTaikoPlay ${{ github.ref_name }}
 # The Windows and macOS builds also go live in the RhythmHub launcher: v* tags on its stable channel,
 # main on its nightly channel (only the latest nightly is kept). See sparkbarry/MajdataHub.
 # Tests do not gate builds; run the Test workflow manually when needed.
-# A push to main that only touches documentation, the issue templates, the AOCI index (read by coding agents only) or
-# the Test workflow and its image builds nothing; one other file in the push builds as usual. GitHub does not apply path filters
-# to tag pushes. Keep this list in step with CONTRIBUTING.md.
+# A push to main builds only when the message of its last commit contains "[build]" (the condition on the
+# version job, which every other job needs); any other push to main shows up as a skipped run. v* tags and
+# manual runs always build. Keep this in step with CONTRIBUTING.md and AGENTS.md.
 on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore:
-      - "**.md"
-      - "aoci*.txt"
-      - ".aoci/**"
-      - ".github/ISSUE_TEMPLATE/**"
-      - ".github/workflows/test.yml"
-      - ".github/unity-test/**"
   workflow_dispatch:
 
 permissions:
@@ -39,7 +32,7 @@ jobs:
   version:
     name: Version
     runs-on: ubuntu-latest
-    if: "github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') || !contains(github.event.head_commit.message, '[skip ci]')"
+    if: "github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[build]')"
     outputs:
       version: ${{ steps.v.outputs.version }}
       display: ${{ steps.v.outputs.display }}
