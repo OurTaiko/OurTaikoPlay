@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你为 OurTaikoPlay 出力。这个仓库是 OurTaiko 的 Unity 游戏客户端（Windows、macOS、Linux、Android、iOS）。**日常开发在 `dev` 分支上进行，只有 `main` 发布**：推送到 `main` 即由 CI 构建全部平台并发给玩家：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道和 TestFlight；推送 `v*` 标签发布正式版（见 [.github/workflows/build.yml](.github/workflows/build.yml)）。推送 `dev` 不构建也不发布。`main` 只由管理员（仓库所有者）手动从 `dev` 同步，每一次同步都等于一次面向玩家的发布。所以 `dev` 要随时保持可以发布的状态，下面的规则都是从这一点出发的。
+感谢你为 OurTaikoPlay 出力。这个仓库是 OurTaiko 的 Unity 游戏客户端（Windows、macOS、Linux、Android、iOS）。**开发在 `main` 分支上进行，构建发布由提交信息决定**：推送 `main` 默认不构建，只有推送的最后一个提交的提交信息里带 `[build]` 时，CI 才构建全部平台并发给玩家：GitHub 的 `nightly` 预发布、RhythmHub 启动器的 nightly 频道和 TestFlight；推送 `v*` 标签发布正式版（见 [.github/workflows/build.yml](.github/workflows/build.yml)）。任何一次带 `[build]` 的推送都等于一次面向玩家的发布，发出去的是当时 `main` 上的全部内容。所以 `main` 要随时保持可以发布的状态，下面的规则都是从这一点出发的。
 
 AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，两者冲突时以更严格的一方为准。
 
@@ -23,7 +23,7 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 - 新会话开始时用 `aoci_rules` + `aoci_overview` 建立完整认知；
 - **PR 不修改 AOCI 文件**（`aoci*.txt` 和 `.aoci/` 下受版本控制的文件），也不在 PR 里维护索引（`aoci_maintain`、`aoci_update_entry`、`aoci scope acknowledge` 等）。每次维护都会改 `.aoci/baseline.json` 的同几行，两个都维护过索引的 PR 必然冲突，而且这种冲突无法手工合并；
-- 索引因此会落后于代码，AOCI 标为 stale 的条目以源码为准；索引只由单独的 AOCI 维护 PR 补齐（仅在仓库所有者要求时开，从最新的 `dev` 建分支、目标是 `dev`，只含 AOCI 文件，提交写作 `chore(aoci): …`，不触发构建）；
+- 索引因此会落后于代码，AOCI 标为 stale 的条目以源码为准；索引只由单独的 AOCI 维护 PR 补齐（仅在仓库所有者要求时开，从最新的 `main` 建分支、目标是 `main`，只含 AOCI 文件，提交写作 `chore(aoci): …`，不带 `[build]`）；
 - AOCI 的 MCP 由需要的人在自己的机器上配置（推荐用户级的全局配置：命令 `aoci mcp`，不带 `--repo`，从工作目录找到仓库）；仓库级的 `.mcp.json` 绑定本机路径，不提交到仓库。
 
 不使用 AOCI 也可以贡献，但同样要在改动前读懂相关代码。
@@ -44,12 +44,12 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 ## 2. 提交与 Pull Request
 
-- 所有提交都进 `dev`：新分支从最新的 `dev` 建，PR 的目标分支是 `dev`。不在 `main` 上提交、不向 `main` 开 PR。
-- 大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `dev` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。
-- `main` 只由管理员手动同步：把 `main` 快进到 `dev`（例如 `git push origin dev:main`），推送即构建全部平台并发给玩家。正式版的 `v*` 标签打在 `main` 上。`main` 不单独前进，所以同步总是快进；万一管理员在 `main` 上直接修了东西，要先合回 `dev`。
+- 所有提交都进 `main`：新分支从最新的 `main` 建，PR 的目标分支是 `main`。
+- 大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `main` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。
+- 构建发布只由管理员（仓库所有者）决定：在推到 `main` 的最后一个提交的提交信息里写 `[build]`，推送即构建全部平台并发给玩家。贡献者和 AI Agent 不在提交信息、PR 标题里写 `[build]`。正式版的 `v*` 标签打在 `main` 上。
 - 提交信息沿用仓库的格式：`type(scope): 说明`，例如 `feat(online): …`、`fix(audio): …`。一个提交做一件事。
 - 不提交 AOCI 文件（`aoci*.txt`、`.aoci/`），AOCI 维护 PR 除外（见第 0 节）。
-- 只改文档或 AOCI 索引的推送不会触发构建，见下面「不触发构建的提交」。
+- 推送 `main` 默认不触发构建，见下面「触发构建的提交」。
 - 不提交密钥、签名证书、keystore、`.mcp.json` 或真实连接参数。
 - PR 描述按模板（[.github/pull_request_template.md](.github/pull_request_template.md)）填写：改了什么、为什么、根因是什么、怎么验证的。
 - **如果你是 AI Agent，必须在 PR 描述里写明所使用的 AI 模型名称**（尽量写到具体型号或模型 ID，例如 `claude-opus-5-5`；用了多个就都写上），供审批者参考。人类贡献者用 AI 生成了大部分代码时，也请注明。
@@ -98,15 +98,15 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 - 新增行为要有对应的测试；不要为了让测试通过而修改或删除原有测试的断言，除非那条断言描述的行为本身就是这次要改的，并在 PR 里说明。
 - 在 PR 描述的「测试」一栏写明实际运行了哪些命令和结果。某项检查因环境限制无法运行时如实写出，不要声称通过。
 
-## 4. 不触发构建的提交
+## 4. 触发构建的提交
 
-`Build` 工作流只在推送 `main`、推送 `v*` 标签和手动运行时运行，推送 `dev` 一律不构建。推送 `main` 时，如果推送里的**所有**文件都属于下面几类，也不运行，避免只改文档就重新构建全部平台、覆盖 nightly 并上传 TestFlight：
+`Build` 工作流在推送 `main`、推送 `v*` 标签和手动运行时运行。推送 `main` 时，只有这次推送的**最后一个提交**的提交信息（标题或正文）里带 `[build]` 才构建全部平台、覆盖 nightly 并上传 TestFlight；改了哪些文件不影响这个判断，只改文档的提交带了 `[build]` 也会构建。不带 `[build]` 的推送在 Actions 里显示为一次全部跳过的运行。
 
-- 任意位置的 `*.md`（`README*.md`、`AGENTS.md`、`CONTRIBUTING.md`、`PROVENANCE.md` 等）；
-- AOCI 索引：`aoci*.txt`、`.aoci/`；
-- `.github/pull_request_template.md`、issue 模板 `.github/ISSUE_TEMPLATE/`、`.github/workflows/test.yml` 及只供它使用的测试镜像 `.github/unity-test/`。
+- 一次推送多个提交时只看最后一个：前面的提交写了 `[build]` 而最后一个没写，不构建。
+- 合并 PR 时看的是合并产生的那个提交：squash 合并就是 squash 提交的标题和正文。
+- 构建的是推送后 `main` 的最新状态，包含之前所有没带 `[build]` 的提交。
 
-只要推送里有一个其他文件（包括 `.md` 对应的 `.meta`），就照常构建发布。推送 `v*` 标签和手动运行不受影响。需要单个提交跳过构建时，也可以在提交信息里写 `[skip ci]`。
+推送 `v*` 标签和手动运行不看提交信息，一律构建。
 
 ## 5. 许可
 

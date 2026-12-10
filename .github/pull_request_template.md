@@ -17,7 +17,7 @@
 
 ## 发布影响
 
-<!-- PR 合进 dev；管理员下次把 main 同步到 dev 时，就构建全部平台并发布 nightly、RhythmHub nightly 与 TestFlight。是否涉及 workflows、fastlane、PlayerBuilds、ProjectSettings、Packages、签名，或与 OurTaikoNet 共用的接口、multiplay.proto、.otanim 格式？没有就写「无」 -->
+<!-- PR 合进 main；之后推到 main 的提交信息带 [build] 时，就构建全部平台并发布 nightly、RhythmHub nightly 与 TestFlight。是否涉及 workflows、fastlane、PlayerBuilds、ProjectSettings、Packages、签名，或与 OurTaikoNet 共用的接口、multiplay.proto、.otanim 格式？没有就写「无」 -->
 
 ## AI 使用
 
