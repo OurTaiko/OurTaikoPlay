@@ -16,6 +16,7 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 | `Runtime/Input` | 键盘、太鼓控制器与触屏输入 |
 | `Runtime/Online`、`Runtime/Multi` | 与 net.ourtaiko.org 的接口、マルチ演奏（gRPC） |
 | `Runtime/Scenes`、`Runtime/Settings`、`Runtime/Chara` | 各画面、设置、角色 |
+| `Runtime/Skin` | 皮肤包：用玩家文件夹里的图片和声音替换游戏自带的（见 [Documentation/SkinPacks.md](Documentation/SkinPacks.md)） |
 | `Editor` | 构建（`PlayerBuilds`）与编辑器工具 |
 | `Tests` | EditMode／PlayMode 测试；`Finished/` 是开 PR 前必过的回归套件，`PlayMode/` 只放还不能必过的 PlayMode 测试 |
 

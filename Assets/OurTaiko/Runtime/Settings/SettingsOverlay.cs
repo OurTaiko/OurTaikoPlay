@@ -68,8 +68,8 @@ namespace OurTaiko
         public static SettingsOverlay EnsureInstance()
         {
             if (Instance != null) return Instance;
-            var prefab = Resources.Load<SettingsOverlay>(ResourceName);
-            var overlay = prefab != null ? Instantiate(prefab) : new GameObject().AddComponent<SettingsOverlay>();
+            var prefab = Skin.Load<SettingsOverlay>(ResourceName);
+            var overlay = prefab != null ? Skin.Instantiate(prefab) : new GameObject().AddComponent<SettingsOverlay>();
             overlay.name = nameof(SettingsOverlay);
             return overlay;
         }

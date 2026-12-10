@@ -1,5 +1,5 @@
 name: Pull LFS with cache
-description: Restore .git/lfs from cache before git lfs pull, so repeated builds do not download every object again from the LFS server (lfs.ourtaiko.org, see .lfsconfig).
+description: Restore the LFS objects of the repository and of its submodules (the default skin, Assets/OurTaiko/DefaultSkin) from cache before git lfs pull, so repeated builds do not download every object again from the LFS server (lfs.ourtaiko.org, see each .lfsconfig).
 
 runs:
   using: composite
@@ -7,16 +7,20 @@ runs:
     - name: Hash LFS object list
       id: lfs
       shell: bash
-      run: echo "hash=$(git lfs ls-files -l | cut -d' ' -f1 | sort | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      run: echo "hash=$({ git lfs ls-files -l; git submodule --quiet foreach --recursive 'git lfs ls-files -l'; } | cut -d' ' -f1 | sort | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
     - name: Cache LFS objects
       uses: actions/cache@v4
       with:
-        path: .git/lfs
+        path: |
+          .git/lfs
+          .git/modules/**/lfs
         key: lfs-${{ runner.os }}-${{ steps.lfs.outputs.hash }}
         restore-keys: |
           lfs-${{ runner.os }}-
 
     - name: Pull LFS objects
       shell: bash
-      run: git lfs pull
+      run: |
+        git lfs pull
+        git submodule foreach --recursive 'git lfs pull'

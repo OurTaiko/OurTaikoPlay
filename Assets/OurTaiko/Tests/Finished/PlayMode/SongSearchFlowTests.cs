@@ -216,7 +216,7 @@ namespace OurTaiko.Tests
             TestData.UseServers();
             root = Path.Combine(Application.temporaryCachePath, "search-mode-switch-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
-            File.Copy(Path.Combine(Application.dataPath, "OurTaiko/Audio/entry/bgm.ogg"), Path.Combine(root, "audio.ogg"));
+            File.Copy(Path.Combine(Application.dataPath, "OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg"), Path.Combine(root, "audio.ogg"));
             foreach (string title in new[] { "Keyword A", "Keyword B", "Other song" })
                 File.WriteAllText(Path.Combine(root, title + ".tja"),
                     "TITLE:" + title + "\nBPM:120\nWAVE:audio.ogg\nCOURSE:Oni\nLEVEL:8\n#START\n"

@@ -30,6 +30,10 @@ general.subtitle,"Language of the interface and song titles, and the log",画面
 general.group.language,Language,言語,语言,General group
 general.language,System Language,システム言語,系统语言,Row: the game's language (interface and song titles); options are each language's own name
 general.languageDesc,"The language of menus and messages, and of song titles and subtitles. Songs without a translation keep their original title.",メニューやメッセージ、曲名とサブタイトルの言語です。翻訳のない曲は元の曲名のままです。,菜单、提示以及歌名和副标题的语言。没有翻译的歌曲显示原标题。,System Language row description
+general.group.skin,Skin,スキン,皮肤,General group
+general.skin,Skin Pack,スキンパック,皮肤包,Row: the skin pack whose pictures and sounds replace the game's own; options are the built-in art and the folders of the Skins folder
+general.skinDesc,"Pictures and sounds from a folder in the Skins folder beside your songs take the place of the game's own. Takes effect the next time the game starts.",曲フォルダと同じ場所にある Skins フォルダ内のフォルダの画像と音を、ゲーム本来のものの代わりに使います。次回の起動時に反映されます。,用歌曲文件夹旁边 Skins 文件夹里某个文件夹的图片和声音替换游戏自带的。下次启动游戏时生效。,Skin Pack row description
+general.skinBuiltIn,Built-in,標準,内置,Skin Pack option: the game's own art
 general.group.diagnostics,Diagnostics,診断,诊断,General group
 general.logLevel,Log Level,ログレベル,日志级别,Row; options are the level names Debug/Info/Warning/Error
 general.logLevelDesc,The least severe messages written to the log (the Logs folder and the console).,ログ（Logs フォルダとコンソール）に書き出すメッセージの最低レベルです。,写入日志（Logs 文件夹和控制台）的最低消息级别。,Log Level row description

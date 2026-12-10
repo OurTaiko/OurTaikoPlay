@@ -151,7 +151,7 @@ namespace OurTaiko.Tests
                 // Entry and later scenes can decode and play through the newly initialized output.
                 var go = new GameObject("Reload playback");
                 var output = go.AddComponent<AudioSource>(); output.volume = .2f;
-                output.clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+                output.clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
                 output.PlayAudio(); yield return new WaitForSecondsRealtime(.1f);
                 Assert.That(output.IsAudioPlaying(), Is.True);
                 Assert.That(output.GetComponent<AudioBus>().MainOutputVolume, Is.EqualTo(.1f).Within(.001));
@@ -202,7 +202,7 @@ namespace OurTaiko.Tests
             var settings = SettingManager.EnsureInstance(); settings.UseUnsaved(new GameSettings());
             var engine = AudioEngine.EnsureInstance();
             yield return WaitFor(engine.ApplyPendingSettingsAsync());
-            var bytes = File.ReadAllBytes("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            var bytes = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             var deviceLock = typeof(AudioEngine).GetField("DeviceLock", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null);
             using var entered = new System.Threading.ManualResetEventSlim();
             using var release = new System.Threading.ManualResetEventSlim();
@@ -246,7 +246,7 @@ namespace OurTaiko.Tests
             settings.UseUnsaved(new GameSettings());
             var engine = AudioEngine.EnsureInstance();
             yield return WaitFor(engine.ApplyPendingSettingsAsync());
-            var bytes = File.ReadAllBytes("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            var bytes = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             var sample = new NativeAudioSample(bytes, engine, false);
             song.SetPreparedAudio(sample);
@@ -329,7 +329,7 @@ namespace OurTaiko.Tests
         {
             var settings=SettingManager.EnsureInstance(); settings.UseUnsaved(new GameSettings());
             var go=new GameObject("VolumeTest"); var source=go.AddComponent<AudioSource>();
-            source.clip=UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            source.clip=UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             source.volume=.2f; source.SetAudioGroup(AudioGroup.Bgm); source.PlayAudio();
             try
             {

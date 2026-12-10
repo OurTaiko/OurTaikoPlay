@@ -179,9 +179,9 @@ namespace OurTaiko
             // Also handles entering Play mode with scene/domain reload disabled.
             var existing = FindAnyObjectByType<SceneSwitcher>();
             if (existing != null) { existing.Initialize(); return Instance; }
-            var prefab = Resources.Load<SceneSwitcher>(nameof(SceneSwitcher));
+            var prefab = Skin.Load<SceneSwitcher>(nameof(SceneSwitcher));
             if (prefab == null) throw new InvalidOperationException("The global Resources/SceneSwitcher prefab is missing.");
-            Instantiate(prefab).name = nameof(SceneSwitcher);
+            Skin.Instantiate(prefab).name = nameof(SceneSwitcher);
             return Instance;
         }
 

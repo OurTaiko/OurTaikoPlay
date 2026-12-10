@@ -1,4 +1,4 @@
-// Draws song select's ランダム board (Assets/OurTaiko/Art/song_select/box/bar_random.png) from two
+// Draws song select's ランダム board (Assets/OurTaiko/DefaultSkin/Graphics/song_select/box/bar_random.png) from two
 // pictures: the shape, outline and shading of the もどる board (bar_genre_back.png) and the
 // rainbow of the closed board the owner supplied (ArtSource/random_bar_closed.png in OurTaikoLogs). The result has the boards' size and borders, so it opens as they do.
 //

@@ -91,7 +91,7 @@ namespace OurTaiko.Tests
                 string owner = File.ReadAllText($"/proc/asound/card{device.Card}/pcm{device.Pcm}p/sub0/status");
                 Assert.That(owner, Does.Contain(System.Diagnostics.Process.GetCurrentProcess().Id.ToString()));
                 // Exercise the regular native playback path, not just an idle BASS device.
-                using (var sample = new NativeAudioSample(File.ReadAllBytes("Assets/OurTaiko/Audio/entry/bgm.ogg"), engine, false))
+                using (var sample = new NativeAudioSample(File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg"), engine, false))
                 {
                     sample.Play(0, false);
                     yield return new WaitForSecondsRealtime(.2f);
@@ -118,7 +118,7 @@ namespace OurTaiko.Tests
             Assert.That(engine.ExclusiveDevice, Is.Null);
             Assert.That(engine.Silent, Is.False, engine.Diagnostics);
             Assert.That(engine.HasPendingDeviceChanges, Is.False);
-            using (var shared = new NativeAudioSample(File.ReadAllBytes("Assets/OurTaiko/Audio/entry/bgm.ogg"), engine, false))
+            using (var shared = new NativeAudioSample(File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg"), engine, false))
             {
                 shared.Play(0, false);
                 yield return new WaitForSecondsRealtime(.3f);

@@ -41,7 +41,7 @@ namespace OurTaiko.Tests
             chart = new OnlineFixture.Chart
             {
                 Title = "Ghost Song", Subtitle = "Recorded", AudioName = "song.ogg",
-                Tja = Encoding.UTF8.GetBytes(Tja), Audio = File.ReadAllBytes("Assets/OurTaiko/Audio/don.ogg"),
+                Tja = Encoding.UTF8.GetBytes(Tja), Audio = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/don.ogg"),
             };
             fixture.Charts.Add(chart);
             saved = SettingManager.EnsureInstance().Settings.Clone();

@@ -77,6 +77,11 @@ namespace OurTaiko
         /// </summary>
         public string language = "";
         /// <summary>
+        /// The skin pack in use: the name of its folder in the Skins folder (SkinLibrary). Empty is
+        /// the game's own art. Read when the game starts.
+        /// </summary>
+        public string skin = "";
+        /// <summary>
         /// File-only option. Additional folders alongside the always-included default Songs
         /// folder. Each custom folder must be an absolute path on the current platform.
         /// </summary>

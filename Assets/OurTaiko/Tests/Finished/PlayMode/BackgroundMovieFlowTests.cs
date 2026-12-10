@@ -137,7 +137,7 @@ namespace OurTaiko.Tests
             SettingManager.EnsureInstance().UseUnsaved(settings ?? new GameSettings());
             song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset(chart ?? Chart);
-            song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             song.moviePath = moviePath;
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;

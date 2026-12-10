@@ -11,7 +11,7 @@ namespace OurTaiko.Tests
     /// </summary>
     public sealed class ArtTextureCompressionTests
     {
-        const string ArtRoot = "Assets/OurTaiko/Art";
+        const string ArtRoot = "Assets/OurTaiko/DefaultSkin/Graphics";
         const int SmallestCompressed = 128 * 128;
         static readonly string[] Platforms = { "Standalone", "iPhone", "Android" };
 

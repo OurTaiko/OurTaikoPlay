@@ -121,7 +121,7 @@ namespace OurTaiko.Tests
             chart = new OnlineFixture.Chart
             {
                 Title = "Room Song", Subtitle = "Together", AudioName = "song.ogg",
-                Tja = Encoding.UTF8.GetBytes(Tja), Audio = File.ReadAllBytes("Assets/OurTaiko/Audio/don.ogg"),
+                Tja = Encoding.UTF8.GetBytes(Tja), Audio = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/don.ogg"),
                 Difficulties = new List<(string, int, string)> { ("Normal", 4, ""), ("Oni", 8, "") },
             };
             fixture.Charts.Add(chart);

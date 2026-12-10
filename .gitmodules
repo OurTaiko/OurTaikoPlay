@@ -4,3 +4,6 @@
 [submodule "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle"]
 	path = Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle
 	url = https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle.git
+[submodule "Assets/OurTaiko/DefaultSkin"]
+	path = Assets/OurTaiko/DefaultSkin
+	url = https://github.com/OurTaiko/OTPlayNijiiroSkin.git

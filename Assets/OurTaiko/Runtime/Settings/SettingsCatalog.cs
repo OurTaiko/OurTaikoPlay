@@ -221,6 +221,7 @@ namespace OurTaiko
                         notes: new[] { T("general.logLevelNote.debug"), T("general.logLevelNote.info"), T("general.logLevelNote.warning"), T("general.logLevelNote.error") }),
                     SettingRow.Toggle("input-log", T("general.inputLog"), T("general.inputLogDesc"),
                         s => s.general.inputLog, (s, on) => s.general.inputLog = on)),
+                new SettingGroup(T("general.group.skin"), SkinRow()),
             }),
             new SettingPage("controls", () => T("controls.title"), () => T("controls.subtitle"), _ => new[]
             {
@@ -404,6 +405,19 @@ namespace OurTaiko
         }
 
         /// <summary>A volume slider: 0 to 200% in steps of 5, stored as a factor (1 is 100%).</summary>
+        /// <summary>
+        /// The skin pack: the game's own art first, then the packs in the player's folder by name.
+        /// A saved pack that is no longer there shows as the game's own, which is what is drawn.
+        /// </summary>
+        static SettingRow SkinRow()
+        {
+            var packs = SkinLibrary.Packs();
+            var names = new[] { T("general.skinBuiltIn") }.Concat(packs.Select(pack => pack.Name)).ToArray();
+            return SettingRow.Choice("skin", T("general.skin"), T("general.skinDesc"), names,
+                s => 1 + packs.ToList().FindIndex(pack => pack.Id == s.general.skin),
+                (s, i) => s.general.skin = i == 0 ? "" : packs[i - 1].Id, list: true);
+        }
+
         static SettingRow Volume(string id, string label, string description, Func<SoundVolumes, float> get, Action<SoundVolumes, float> set)
             => SettingRow.Number(id, label, T("sound.volumeDesc", description), 100, 5,
                 s => Mathf.Clamp(Mathf.RoundToInt(get(s.audio.volume) * 100 / 5f) * 5, 0, 200), (s, v) => set(s.audio.volume, v / 100f),

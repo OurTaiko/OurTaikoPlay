@@ -18,7 +18,7 @@ namespace OurTaiko.Tests
         /// Where the tagged music lies: the game's own audio, the battle series' and its stories'. The
         /// series' music is in the game only with its content (EnsoBattleContent).
         /// </summary>
-        const string Audio = "Assets/OurTaiko/Audio/", Series = "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/",
+        const string Audio = "Assets/OurTaiko/DefaultSkin/Sounds/", Series = "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/",
             Stories = Series + "story/sound/";
 
         static readonly object[] Tagged =

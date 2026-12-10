@@ -68,7 +68,7 @@ namespace OurTaiko
                 if (folderPool.Count > 0) folderSlot = folderPool.Pop();
                 else
                 {
-                    var item = Instantiate(view.folderPrefab, wheel);
+                    var item = Skin.Instantiate(view.folderPrefab, wheel);
                     folderSlot = new FolderSlot
                     {
                         View = item, PanelSize = item.panelClosed.rectTransform.sizeDelta, GlowSize = item.glow.rectTransform.sizeDelta,
@@ -81,7 +81,7 @@ namespace OurTaiko
             if (board.Slot != null) return;
             int authored = Array.IndexOf(Manager.Songs, board.Song);
             var slot = authored >= 0 && authored < savedSlots.Length ? savedSlots[authored]
-                : boardPool.Count > 0 ? boardPool.Pop() : NewSlot(Instantiate(view.boardPrefab, wheel), false);
+                : boardPool.Count > 0 ? boardPool.Pop() : NewSlot(Skin.Instantiate(view.boardPrefab, wheel), false);
             Bind(board, slot);
         }
 

@@ -12,6 +12,7 @@ namespace OurTaiko.Editor
     /// writes the catalog (AudioAssetCatalog) that maps each clip to its copy.
     /// Generated only for player builds. Original encoded files are packaged losslessly as bytes;
     /// scene AudioClip references are lookup keys and never decoded by the native backend.
+    /// A clip under the game's Audio folder is also given its skin key (SkinTable.SoundKey).
     /// </summary>
     public sealed class AudioAssetBuild : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
@@ -30,7 +31,7 @@ namespace OurTaiko.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string resource = "NativeAudio/" + guid;
                 File.Copy(path, Root + "/Resources/" + resource + ".bytes", true);
-                entries.Add(new AudioAssetCatalog.Entry { clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path), resource = resource });
+                entries.Add(new AudioAssetCatalog.Entry { clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path), resource = resource, key = SkinTable.SoundKey(path) ?? "" });
             }
             AssetDatabase.Refresh();
             var catalog = ScriptableObject.CreateInstance<AudioAssetCatalog>();

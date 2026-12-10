@@ -647,7 +647,7 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene); yield return null;
             song = ScriptableObject.CreateInstance<SongDefinition>(); song.name = "Practice Test";
             song.chart = new TextAsset(chart);
-            if (withAudio) song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            if (withAudio) song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             if (throughEntry) yield return EnterThroughEntry();
             else { SceneSwitcher.Instance.PracticeMode = true; yield return TestPlay.Open(song, "Oni", false); }
             play = Object.FindAnyObjectByType<PlayScene>();

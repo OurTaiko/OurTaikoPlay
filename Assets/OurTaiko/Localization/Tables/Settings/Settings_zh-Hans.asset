@@ -974,6 +974,22 @@ MonoBehaviour:
     m_Localized: "\u9B54\u738B + \u91CC\u9B54\u738B"
     m_Metadata:
       m_Items: []
+  - m_Id: 10744245903155200
+    m_Localized: "\u76AE\u80A4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349504
+    m_Localized: "\u76AE\u80A4\u5305"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349505
+    m_Localized: "\u7528\u6B4C\u66F2\u6587\u4EF6\u5939\u65C1\u8FB9 Skins \u6587\u4EF6\u5939\u91CC\u67D0\u4E2A\u6587\u4EF6\u5939\u7684\u56FE\u7247\u548C\u58F0\u97F3\u66FF\u6362\u6E38\u620F\u81EA\u5E26\u7684\u3002\u4E0B\u6B21\u542F\u52A8\u6E38\u620F\u65F6\u751F\u6548\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349506
+    m_Localized: "\u5185\u7F6E"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

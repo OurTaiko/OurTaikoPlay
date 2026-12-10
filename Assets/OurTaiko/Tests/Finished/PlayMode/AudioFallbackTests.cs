@@ -40,7 +40,7 @@ namespace OurTaiko.Tests
 
             root = new GameObject("Silent output test");
             var source = root.AddComponent<AudioSource>(); source.playOnAwake = false; source.volume = .4f;
-            source.clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            source.clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             source.SetAudioGroup(AudioGroup.Bgm);
             source.SeekAudio(0.2);
             source.PlayAudioScheduled(GameTimeline.AudioNow + 0.1);

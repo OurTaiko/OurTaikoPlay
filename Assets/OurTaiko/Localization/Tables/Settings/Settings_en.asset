@@ -974,6 +974,22 @@ MonoBehaviour:
     m_Localized: Extreme + Ura
     m_Metadata:
       m_Items: []
+  - m_Id: 10744245903155200
+    m_Localized: Skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349504
+    m_Localized: Skin Pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349505
+    m_Localized: Pictures and sounds from a folder in the Skins folder beside your songs take the place of the game's own. Takes effect the next time the game starts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349506
+    m_Localized: Built-in
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

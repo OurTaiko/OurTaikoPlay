@@ -11,7 +11,7 @@ namespace OurTaiko.Tests
     /// </summary>
     public sealed class SpriteAtlasTests
     {
-        const string ArtRoot = "Assets/OurTaiko/Art";
+        const string ArtRoot = "Assets/OurTaiko/Atlases";
 
         [Test]
         public void ArtAtlasesAreBuiltWithoutRotationOrTightPacking()

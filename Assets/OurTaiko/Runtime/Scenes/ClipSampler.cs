@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
+using UnityEngine.UI;
 
 namespace OurTaiko
 {
@@ -19,6 +20,9 @@ namespace OurTaiko
         PlayableGraph graph;
         AnimationClipPlayable playable;
         AnimationClip bound;
+        /// <summary>The images below and the pack's sprite each is shown; null until a sample with a pack in use.</summary>
+        Image[] images;
+        Sprite[] shown;
 
         public static ClipSampler Attach(GameObject target, AnimationClip clip)
         {
@@ -50,7 +54,45 @@ namespace OurTaiko
             }
             playable.SetTime(seconds);
             graph.Evaluate();
+            if (Application.isPlaying && Skin.Active) ShowSkin();
         }
+
+        /// <summary>
+        /// A clip's sprite keys name the game's own sprites and write them on every sample. Each
+        /// Image below is shown the pack's sprite for the one it was given, through overrideSprite,
+        /// which a clip does not write.
+        /// </summary>
+        void ShowSkin()
+        {
+            if (images == null)
+            {
+                images = GetComponentsInChildren<Image>(true);
+                shown = new Sprite[images.Length];
+            }
+            for (int i = 0; i < images.Length; i++)
+            {
+                var image = images[i];
+                if (image == null) continue;
+                var given = image.sprite;
+                var skinned = Skin.Resolve(given);
+                if (ReferenceEquals(skinned, given)) skinned = null;
+                if (ReferenceEquals(skinned, shown[i])) continue;
+                image.overrideSprite = skinned;
+                shown[i] = skinned;
+            }
+        }
+
+        /// <summary>Takes back what ShowSkin gave: the images are found again on the next sample.</summary>
+        void ForgetSkin()
+        {
+            if (images == null) return;
+            for (int i = 0; i < images.Length; i++)
+                if (images[i] != null && shown[i] != null) images[i].overrideSprite = null;
+            images = null;
+            shown = null;
+        }
+
+        void OnTransformChildrenChanged() => ForgetSkin();
 
         /// <summary>A looping clip on a clock that may start below zero (held on its first frame until then).</summary>
         public void SampleLoop(double seconds)

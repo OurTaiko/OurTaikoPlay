@@ -366,7 +366,7 @@ namespace OurTaiko.Tests
             song.name = "PauseMenuTest";
             // A long roll makes every accepted drum input observable and avoids natural song completion.
             song.chart = new TextAsset("TITLE:Pause Menu Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n#MEASURE 4/1\n5,\n0,\n8,\n#END");
-            song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             PlayOptions.Shared = new PlayOptions();
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;

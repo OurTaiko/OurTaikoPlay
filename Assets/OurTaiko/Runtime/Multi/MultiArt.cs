@@ -3,7 +3,7 @@ using UnityEngine;
 namespace OurTaiko.Multi
 {
     /// <summary>
-    /// The art and sounds of マルチ演奏 (Assets/OurTaiko/Art/multi, drawn for this game by
+    /// The art and sounds of マルチ演奏 (Assets/OurTaiko/DefaultSkin/Graphics/multi, drawn for this game by
     /// Documentation/multi-art.swift), in Resources so the room screen, the play scene's scoreboard
     /// and the banner over other screens all read the one asset.
     /// </summary>
@@ -39,8 +39,8 @@ namespace OurTaiko.Multi
         public AudioClip started;
 
         static MultiArt loaded;
-        public static MultiArt Load() => loaded != null ? loaded : loaded = Resources.Load<MultiArt>(ResourceName)
-            ?? throw new System.InvalidOperationException("Missing Resources/" + ResourceName + ".");
+        public static MultiArt Load() => loaded != null ? loaded : loaded = Skin.Bound(Skin.Load<MultiArt>(ResourceName)
+            ?? throw new System.InvalidOperationException("Missing Resources/" + ResourceName + "."));
 
         /// <summary>A member's colour by their place in the room.</summary>
         public static readonly Color[] SlotColors =

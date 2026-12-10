@@ -23,6 +23,8 @@ TestResults/
 /Tools/nameplate-samples/lumen/set/
 /Assets/OurTaikoNativeAudioBuild/
 /Assets/OurTaikoNativeAudioBuild.meta
+/Assets/OurTaikoSkinBuild/
+/Assets/OurTaikoSkinBuild.meta
 .vscode
 
 # Addressables (brought by Unity Localization) writes these while building; the settings and groups

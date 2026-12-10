@@ -118,7 +118,7 @@ namespace OurTaiko.Tests
             File.WriteAllText(file, Script);
             song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset(Chart);
-            song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             song.lyrics = new[] { LyricSource.FromFile(file) };
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;

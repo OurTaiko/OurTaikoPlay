@@ -26,7 +26,7 @@ namespace OurTaiko.Tests
             downloaded = requests = wrongMethod = delayMs = 0; failDownload = false;
             api = new OnlineFixture();
             origin = new OnlineFixture();
-            audio = previewAudio = File.ReadAllBytes("Assets/OurTaiko/Audio/song_select/bgm.ogg");
+            audio = previewAudio = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/song_select/bgm.ogg");
             api.Charts.Add(new OnlineFixture.Chart { Title = "Streaming preview", Audio = audio, DemoStart = 15,
                 Tja = Encoding.UTF8.GetBytes(OnlineFixture.SimpleTja()) });
             api.Manifest = c =>
@@ -87,7 +87,7 @@ namespace OurTaiko.Tests
         [UnityTest] public IEnumerator PreviewLoopsWithoutTheBgm()
         {
             // The origin serves one file for every resource; the manifest's preview hash follows it.
-            audio = previewAudio = File.ReadAllBytes("Assets/OurTaiko/Audio/song_select/entry_2p_add.ogg");
+            audio = previewAudio = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/song_select/entry_2p_add.ogg");
             loops = true; yield return PlaySelection();
         }
         bool loops;

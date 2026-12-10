@@ -48,10 +48,10 @@ namespace OurTaiko.Editor
         /// </summary>
         static readonly Spec[] Specs =
         {
-            new Spec("Edo", "Assets/OurTaiko/Art/大江户勘亭流.otf", TextScript.Japanese),
-            new Spec("PangWa", "Assets/OurTaiko/Art/方正胖娃GBK.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
-            new Spec("DomCasual", "Assets/OurTaiko/Art/DomCasualLTPro-Bold.ttf", TextScript.Latin),
-            new Spec("HanRounded", "Assets/OurTaiko/Art/ResourceHanRoundedCN-Heavy.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
+            new Spec("Edo", "Assets/OurTaiko/Fonts/大江户勘亭流.otf", TextScript.Japanese),
+            new Spec("PangWa", "Assets/OurTaiko/Fonts/方正胖娃GBK.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
+            new Spec("DomCasual", "Assets/OurTaiko/Fonts/DomCasualLTPro-Bold.ttf", TextScript.Latin),
+            new Spec("HanRounded", "Assets/OurTaiko/Fonts/ResourceHanRoundedCN-Heavy.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
         };
 
         /// <summary>

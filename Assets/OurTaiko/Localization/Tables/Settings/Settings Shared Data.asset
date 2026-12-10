@@ -971,6 +971,22 @@ MonoBehaviour:
     m_Key: statistics.scoreTableCourses.oniAndUra
     m_Metadata:
       m_Items: []
+  - m_Id: 10744245903155200
+    m_Key: general.group.skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349504
+    m_Key: general.skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349505
+    m_Key: general.skinDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10744245907349506
+    m_Key: general.skinBuiltIn
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

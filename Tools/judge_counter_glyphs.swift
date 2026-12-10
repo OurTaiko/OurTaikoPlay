@@ -1,5 +1,5 @@
 // Draws the 良率 row's decimal point and percent sign of the judge counter
-// (Assets/OurTaiko/Art/game/judge_counter/rate_dot.png, rate_percent.png) in the style of the
+// (Assets/OurTaiko/DefaultSkin/Graphics/game/judge_counter/rate_dot.png, rate_percent.png) in the style of the
 // score digits, game/lane/score_number.png: a white body with a 5 px black outline and round ends,
 // in a 64 px tall cell whose glyphs sit between y 10 and the baseline at 53 (from the top). Each
 // image is cropped to its ink sideways, so JudgeCounterView can set glyphs edge to edge; the
@@ -8,7 +8,7 @@
 // Run from the repository root (macOS):  swift Tools/judge_counter_glyphs.swift
 import AppKit
 
-let folder = "Assets/OurTaiko/Art/game/judge_counter/"
+let folder = "Assets/OurTaiko/DefaultSkin/Graphics/game/judge_counter/"
 let outline: CGFloat = 5
 let ink = CGColor(red: 0, green: 0, blue: 0, alpha: 1), body = CGColor(red: 1, green: 1, blue: 1, alpha: 1)
 

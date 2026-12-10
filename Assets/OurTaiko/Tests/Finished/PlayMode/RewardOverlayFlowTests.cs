@@ -155,7 +155,7 @@ namespace OurTaiko.Tests
             var chart = new OnlineFixture.Chart
             {
                 Title = "Reward Song", Tja = Encoding.UTF8.GetBytes(OnlineFixture.SimpleTja("Oni", 1, 240)),
-                Audio = File.ReadAllBytes("Assets/OurTaiko/Audio/don.ogg"),
+                Audio = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/don.ogg"),
             };
             fixture.Charts.Add(chart);
             yield return Connect();

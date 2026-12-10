@@ -18,7 +18,7 @@ namespace OurTaiko.Tests
             root = new GameObject("NativeAudioTest");
             source = root.AddComponent<AudioSource>();
             source.playOnAwake = false;
-            clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             source.volume = 0.001f;
             clip.UnloadAudioData();
             source.clip = clip;
@@ -66,7 +66,7 @@ namespace OurTaiko.Tests
         {
             var engine = AudioEngine.Instance;
             Assert.That(engine.Available, Is.True, engine.Diagnostics);
-            byte[] bytes = System.IO.File.ReadAllBytes("Assets/OurTaiko/Audio/entry/bgm.ogg");
+            byte[] bytes = System.IO.File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             using (var effect = new NativeAudioSample(bytes, engine, false))
             {
                 Assert.That(effect.CanLeadIn, Is.False, "Only a song has the mixer.");

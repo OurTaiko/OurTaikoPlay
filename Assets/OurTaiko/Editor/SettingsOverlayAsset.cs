@@ -20,10 +20,10 @@ namespace OurTaiko.Editor
             {
                 root.AddComponent<AudioSource>().playOnAwake = false;
                 var overlay = root.AddComponent<SettingsOverlay>();
-                overlay.don = Clip("Assets/OurTaiko/Audio/don.ogg");
-                overlay.ka = Clip("Assets/OurTaiko/Audio/ka.ogg");
+                overlay.don = Clip("Assets/OurTaiko/DefaultSkin/Sounds/don.ogg");
+                overlay.ka = Clip("Assets/OurTaiko/DefaultSkin/Sounds/ka.ogg");
                 // The voice the old settings scene previewed Voice Volume with.
-                overlay.previewVoice = Clip("Assets/OurTaiko/Audio/entry/select_mode.ogg");
+                overlay.previewVoice = Clip("Assets/OurTaiko/DefaultSkin/Sounds/entry/select_mode.ogg");
                 PrefabUtility.SaveAsPrefabAsset(root, Path);
             }
             finally { Object.DestroyImmediate(root); }

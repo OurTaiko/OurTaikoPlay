@@ -1,4 +1,4 @@
-"""Builds Assets/OurTaiko/Art/song_select/score_table/score_table.png, the sheet ScoreTableView slices.
+"""Builds Assets/OurTaiko/DefaultSkin/Graphics/song_select/score_table/score_table.png, the sheet ScoreTableView slices.
 
     uv run --python 3.11 --with realesrgan-ncnn-py --with pillow --with numpy \
         python Tools/score-table/build_sheet.py <3_SongSelect folder> [<folder for the steps>]
@@ -11,7 +11,7 @@ Hard, Oni, Ura, Oni + Ura), each a whole canvas with the board at (17, 211). Eac
      and the two sparkles beside the highest rank (the course mark stays);
   3. enlarged four times with Real-ESRGAN's anime model, and resampled to three times the original,
      which is twice the size the game draws it at;
-  4. given the game's own rank icons and crowns (Assets/OurTaiko/Art), scaled down to where the
+  4. given the game's own rank icons and crowns (Assets/OurTaiko/DefaultSkin/Graphics), scaled down to where the
      small ones were, and two sparkles drawn anew.
 
 The sheet (1924x756, the numbers ScoreTableView.Sheet* repeat): boards 636x372 at
@@ -25,7 +25,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from realesrgan_ncnn_py import Realesrgan
 
-ART = Path(__file__).resolve().parents[2] / "Assets/OurTaiko/Art"
+ART = Path(__file__).resolve().parents[2] / "Assets/OurTaiko/DefaultSkin/Graphics"
 BOARD = (17, 211, 17 + 212, 211 + 124)
 # The background is a vertical gradient under a triangle pattern that repeats every PERIOD px
 # across, so what an icon hides is what lies PERIOD px to its left and right.

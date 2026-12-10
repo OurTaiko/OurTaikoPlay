@@ -3,7 +3,7 @@ using UnityEngine;
 namespace OurTaiko
 {
     /// <summary>
-    /// ゴーストバトル's own art (Assets/OurTaiko/Art/ghost, drawn for this game by
+    /// ゴーストバトル's own art (Assets/OurTaiko/DefaultSkin/Graphics/ghost, drawn for this game by
     /// Documentation/ghost-art.swift), in Resources. The plates, panels and icons of its screen are
     /// マルチ演奏's (MultiArt).
     /// </summary>
@@ -17,7 +17,7 @@ namespace OurTaiko
         public Sprite face, wisp, versus;
 
         static GhostArt loaded;
-        public static GhostArt Load() => loaded != null ? loaded : loaded = Resources.Load<GhostArt>(ResourceName)
-            ?? throw new System.InvalidOperationException("Missing Resources/" + ResourceName + ".");
+        public static GhostArt Load() => loaded != null ? loaded : loaded = Skin.Bound(Skin.Load<GhostArt>(ResourceName)
+            ?? throw new System.InvalidOperationException("Missing Resources/" + ResourceName + "."));
     }
 }
