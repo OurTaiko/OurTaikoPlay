@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>The FPS label: real frames over wall time, refreshed every SampleSeconds.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(TMP_Text))]
     public sealed class FpsCounter : MonoBehaviour

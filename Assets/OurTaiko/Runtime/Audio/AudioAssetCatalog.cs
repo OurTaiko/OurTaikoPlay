@@ -4,8 +4,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Build-time mapping preserves scene AudioClip references, but BASS receives the original
-    // encoded bytes. Resources also works inside Android APKs without Unity audio decoding.
+    /// <summary>
+    /// Maps scene AudioClips to the Resources that hold their original encoded files.
+    /// Build-time mapping preserves scene AudioClip references, but BASS receives the original
+    /// encoded bytes. Resources also works inside Android APKs without Unity audio decoding.
+    /// </summary>
     public sealed class AudioAssetCatalog : ScriptableObject
     {
         [Serializable] public struct Entry { public AudioClip clip; public string resource; }
@@ -13,6 +16,10 @@ namespace OurTaiko
         static AudioAssetCatalog catalog;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCatalog() => catalog = null;
+        /// <summary>
+        /// The original encoded file of a clip: the asset's own file in the Editor, the catalog's
+        /// Resources entry in a player. Throws when neither has it.
+        /// </summary>
         public static byte[] Read(AudioClip clip)
         {
 #if UNITY_EDITOR

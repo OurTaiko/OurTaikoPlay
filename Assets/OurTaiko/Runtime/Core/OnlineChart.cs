@@ -5,61 +5,79 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // Thrown with OurTaikoPlayer's error codes (API_*, NETWORK_*, HTTP_<status>, DOWNLOAD_*), which
-    // the login and loading screens show as they are.
+    /// <summary>
+    /// Thrown with OurTaikoPlayer's error codes (API_*, NETWORK_*, HTTP_&lt;status>, DOWNLOAD_*), which
+    /// the login and loading screens show as they are.
+    /// </summary>
     public class OnlineException : Exception
     {
         public OnlineException(string code, Exception inner = null) : base(code, inner) { }
     }
 
-    // One chart block: a course (Easy..Edit) on one side, as the arcade keeps a single, a 1P and a
-    // 2P chart per course. The side is the block's #START: plain single, #START P1 p1, #START P2 p2.
+    /// <summary>
+    /// One chart block: a course (Easy..Edit) on one side, as the arcade keeps a single, a 1P and a
+    /// 2P chart per course. The side is the block's #START: plain single, #START P1 p1, #START P2 p2.
+    /// </summary>
     public sealed class OnlineDifficulty
     {
         public string Course = "", Side = "single", Maker = "";
-        // The block's id (chartSlotVersion 1).
+        /// <summary>The block's id (chartSlotVersion 1).</summary>
         public long Id;
         public int Level;
-        // The block has #BRANCHSTART (Fanmade migration 031).
+        /// <summary>The block has #BRANCHSTART (Fanmade migration 031).</summary>
         public bool Branching;
-        // The server's content hash of the block as played ("v1:" + 64 hex, TJAParser): the block's
-        // identity for local records and queued scores. Empty while the server has not computed it.
+        /// <summary>
+        /// The server's content hash of the block as played ("v1:" + 64 hex, TJAParser): the block's
+        /// identity for local records and queued scores. Empty while the server has not computed it.
+        /// </summary>
         public string ChartHash = "";
-        // The key of the block's scores: Oni, Oni_1p, Oni_2p.
+        /// <summary>The key of the block's scores: Oni, Oni_1p, Oni_2p.</summary>
         public string Name => Course + (Side == "p1" ? "_1p" : Side == "p2" ? "_2p" : "");
     }
 
-    // A published chart as /api/v2/game/categories/{id}/charts and /api/v2/charts/{id} return it.
-    // Only fields both versions of the API share are read: charts kept from version 1 (the offline
-    // store keeps the JSON as received) and those in an online room's snapshot (which the room
-    // service still sends in version 1's shape: uploader, coverUrl, ...) read as version 2's do.
+    /// <summary>
+    /// A published chart as /api/v2/game/categories/{id}/charts and /api/v2/charts/{id} return it.
+    /// Only fields both versions of the API share are read: charts kept from version 1 (the offline
+    /// store keeps the JSON as received) and those in an online room's snapshot (which the room
+    /// service still sends in version 1's shape: uploader, coverUrl, ...) read as version 2's do.
+    /// </summary>
     public sealed class OnlineChart
     {
         public string Server = "", Id = "", Title = "", Subtitle = "", Maker = "";
-        // The site's other names for the song, which a search finds it by too: its number, its Nijiiro
-        // number (0: none) and its official id ("": none). Optional: an older cached chart has none.
+        /// <summary>
+        /// The site's other names for the song, which a search finds it by too: its number, its Nijiiro
+        /// number (0: none) and its official id ("": none). Optional: an older cached chart has none.
+        /// </summary>
         public long NumberId, NijiiroId;
         public string OfficialId = "";
-        // The audio file's hash (the download check); the chart itself is identified by its blocks.
+        /// <summary>The audio file's hash (the download check); the chart itself is identified by its blocks.</summary>
         public string AudioHash = "", AudioName = "";
         public string Category = "", Genre = "";
         public readonly Dictionary<string, string> Titles = new Dictionary<string, string>(), Subtitles = new Dictionary<string, string>();
         public double Bpm = 120, DemoStart, Offset;
-        // MOVIEOFFSET in seconds (0 without one), and the cached background movie once PrepareAsync
-        // has downloaded it (null when the chart has none, or it was not wanted or failed).
+        /// <summary>
+        /// MOVIEOFFSET in seconds (0 without one), and the cached background movie once PrepareAsync
+        /// has downloaded it (null when the chart has none, or it was not wanted or failed).
+        /// </summary>
         public double MovieOffset;
         public string MoviePath;
-        // The cached lyric file once PrepareAsync has downloaded it (null as MoviePath is).
+        /// <summary>The cached lyric file once PrepareAsync has downloaded it (null as MoviePath is).</summary>
         public LyricSource Lyrics;
-        // The block the 1P seat reads for each of Easy..Edit; Block gives either seat's.
+        /// <summary>The block the 1P seat reads for each of Easy..Edit; Block gives either seat's.</summary>
         public OnlineDifficulty[] Difficulties = new OnlineDifficulty[5];
         public readonly List<OnlineDifficulty> Blocks = new List<OnlineDifficulty>();
 
         public bool IsPlayable => Difficulties.Any(d => d != null);
-        // Every block with its content hash: the same text for the same playable chart, whatever
-        // the file or its headers (replaces the TJA file hash as the cache identity).
+        /// <summary>
+        /// Every block with its content hash: the same text for the same playable chart, whatever
+        /// the file or its headers (replaces the TJA file hash as the cache identity).
+        /// </summary>
         public string BlocksKey => string.Join(",", Blocks.Select(b => b.Course + "/" + b.Side + "=" + b.ChartHash));
 
+        /// <summary>
+        /// The chart in a server's JSON; throws OnlineException (API_*) when a field it needs is missing
+        /// or invalid. Blocks of courses not playable here (Tower/Dan) are left out.
+        /// </summary>
         public static OnlineChart From(JToken v, string server)
         {
             var c = new OnlineChart
@@ -111,16 +129,18 @@ namespace OurTaiko.Online
             return c;
         }
 
-        // 32 hex digits on Fanmade, a positive whole number on OurTaiko Database.
+        /// <summary>Whether a text is a chart id: 32 hex digits on Fanmade, a positive whole number on OurTaiko Database.</summary>
         public static bool ValidId(string id) => Json.ChartId(id);
         static readonly System.Text.RegularExpressions.Regex ChartHashPattern = new System.Text.RegularExpressions.Regex("^v[0-9]+:[0-9a-f]{64}$");
 
-        // The block on one side of a course; null when the course has none there.
+        /// <summary>The block on one side of a course; null when the course has none there.</summary>
         public OnlineDifficulty BlockOn(int course, string side)
             => Blocks.Find(x => x.Course == SongInfo.CourseNames[course] && x.Side == side);
 
-        // The block a seat ("p1" or "p2") plays on a course (0..4 for Easy..Edit), alone or with
-        // two playing together (SeatBlocks); null when it has none.
+        /// <summary>
+        /// The block a seat ("p1" or "p2") plays on a course (0..4 for Easy..Edit), alone or with
+        /// two playing together (SeatBlocks); null when it has none.
+        /// </summary>
         public OnlineDifficulty Block(int course, string seat = "p1", bool together = false)
         {
             foreach (string side in SeatBlocks.Reads(seat, together))
@@ -131,8 +151,10 @@ namespace OurTaiko.Online
             return null;
         }
 
-        // Song-select metadata straight from the API; the chart itself is only downloaded to play.
-        // Names use the chosen language's translation, else the chart's original title/subtitle.
+        /// <summary>
+        /// Song-select metadata straight from the API; the chart itself is only downloaded to play.
+        /// Names use the chosen language's translation, else the chart's original title/subtitle.
+        /// </summary>
         public SongInfo ToSongInfo(string language)
         {
             language = language == "zh-Hans" ? "zh" : language ?? "en";
@@ -155,7 +177,10 @@ namespace OurTaiko.Online
             return info;
         }
 
-        // The verified audio keeps its real container in the cache name; anything else is refused.
+        /// <summary>
+        /// The audio's file name in the cache (audio.mp3 or audio.ogg). The verified audio keeps its real
+        /// container in the cache name; anything else is refused.
+        /// </summary>
         public string CachedAudioName
         {
             get
@@ -167,7 +192,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // MAKER and the TITLE/SUBTITLE translations the playable copy uses.
+        /// <summary>MAKER and the TITLE/SUBTITLE translations the playable copy uses.</summary>
         public string TitleHeaders()
         {
             var output = new System.Text.StringBuilder("MAKER:" + LineText(Maker) + "\n");
@@ -181,6 +206,7 @@ namespace OurTaiko.Online
             return output.ToString();
         }
 
+        /// <summary>A text fit for one header line: line breaks and NULs become spaces, null is empty.</summary>
         internal static string LineText(string s) => (s ?? "").Replace('\n', ' ').Replace('\r', ' ').Replace('\0', ' ');
     }
 }

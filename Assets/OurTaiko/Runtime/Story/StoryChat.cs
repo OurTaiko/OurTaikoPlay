@@ -8,37 +8,39 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // A talk: over its stage's backdrop (as its battle has it) the route with the stage's talks, the
-    // marker walking to this one, then the talk window where a cast on each side (in 演奏バトル, Don
-    // on the left and Amitie or a guest on the right) speaks line by line in speech bubbles.
-    // The rim goes to the next line, the face ends the last. chat.lua.
-    // What is the story's comes in its script: who stands on each side in which pose and the bubbles
-    // ("cast", which a line names), the route's pictures and the places of its nodes ("route"; a talk
-    // without one has no route), whether the stage's name is on a banner ("banner"), and where the
-    // ending's picture sparkles ("endingSparkles"). The rest is the look of every talk.
+    /// <summary>
+    /// A talk: over its stage's backdrop (as its battle has it) the route with the stage's talks, the
+    /// marker walking to this one, then the talk window where a cast on each side (in 演奏バトル, Don
+    /// on the left and Amitie or a guest on the right) speaks line by line in speech bubbles.
+    /// The rim goes to the next line, the face ends the last. chat.lua.
+    /// What is the story's comes in its script: who stands on each side in which pose and the bubbles
+    /// ("cast", which a line names), the route's pictures and the places of its nodes ("route"; a talk
+    /// without one has no route), whether the stage's name is on a banner ("banner"), and where the
+    /// ending's picture sparkles ("endingSparkles"). The rest is the look of every talk.
+    /// </summary>
     internal sealed class StoryChat : StoryReveal
     {
-        // Frames: the route waits, the marker moves to the talk's node, the window fades in and stays empty a moment.
+        /// <summary>Frames: the route waits, the marker moves to the talk's node, the window fades in and stays empty a moment.</summary>
         const float Wait = 60, Move = 75, Open = 26, Hush = 30, SkipWait = 30, ForcedSkip = 1200, LineGap = 40;
-        // The "continued at bond level" card on a talk's last line.
+        /// <summary>The "continued at bond level" card on a talk's last line.</summary>
         const float NextAt = 100, NextFade = 50;
-        // The route's strip along the bottom: where its marker, streak, rings, titles and cursor ride, and the seal at its end.
+        /// <summary>The route's strip along the bottom: where its marker, streak, rings, titles and cursor ride, and the seal at its end.</summary>
         const float RouteY = 569, StreakY = 625.3f, RingY = 593.5f, TitleY = 660, TitleWidth = 172, CursorY = 483.4f;
         const float SealX = 1108, SealY = 557, CastClip = 466, SecondHalfHop = 26;
-        // The epilogue's talk sits further left.
+        /// <summary>The epilogue's talk sits further left.</summary>
         const float EpilogueBubbleDx = -85, EpilogueRightDx = -59;
         static readonly Color Ink = new Color32(32, 32, 32, 255), Dark = new Color32(30, 30, 30, 255);
         static readonly float[][] RingSparkles = { new[] { 74.6f, -51.7f, .867f }, new[] { -48.4f, -94.7f, .867f }, new[] { 47.6f, -81.3f, .667f },
             new[] { -87.4f, -59.9f, .667f }, new[] { 15.6f, -65.7f, 1 } };
 
-        // The left-hand cast's motions: from, to, y-scale from, to, y from, to (frames).
+        /// <summary>The left-hand cast's motions: from, to, y-scale from, to, y from, to (frames).</summary>
         static readonly float[][] Hop =
         {
             new[] { 0f, 3, 1, .988f, 0, 2 }, new[] { 4f, 6, .992f, 1, 1.3f, 0 }, new[] { 7f, 16, 1, 1, -7.8f, -78 },
             new[] { 17f, 27, 1, 1, -70.9f, 0 }, new[] { 28f, 30, .996f, .988f, .65f, 2 }, new[] { 31f, 33, .992f, 1, 1.3f, 0 },
         };
         static readonly float[][] Jump = { new[] { 0f, 9, 1, 1, 0, -95 }, new[] { 10f, 18, 1, 1, -85.5f, -9.5f } };
-        // frame, x, y
+        /// <summary>The left-hand cast's shake: frame, x, y.</summary>
         static readonly float[][] Shake = { new[] { 0f, 0, 0 }, new[] { 4f, 10, -9 }, new[] { 5f, 5, -5 }, new[] { 9f, -16, 8 },
             new[] { 10f, -16, 4 }, new[] { 14f, -19, -13 }, new[] { 15f, -14, -9 }, new[] { 18f, 0, 0 } };
 
@@ -46,12 +48,14 @@ namespace OurTaiko.Story
         readonly bool epilogue, second, final;
         readonly string backdrop;
         readonly JArray said;
-        // The script's cast (the poses of each side and the bubbles), route, and the ending's sparkles.
+        /// <summary>The script's cast (the poses of each side and the bubbles), route, and the ending's sparkles.</summary>
         readonly JObject right, left, bubbles;
         readonly JArray endingSparkles;
-        // The route's pictures (null: the talk has no route) and its nodes along the strip, 0..5 (0: off
-        // the left edge): the marker's x, the streak's x and width; and per talk 1..5 the ring's and the
-        // title's x, and the cursor's at the first and the step to the next.
+        /// <summary>
+        /// The route's pictures (null: the talk has no route) and its nodes along the strip, 0..5 (0: off
+        /// the left edge): the marker's x, the streak's x and width; and per talk 1..5 the ring's and the
+        /// title's x, and the cursor's at the first and the step to the next.
+        /// </summary>
         readonly JObject route;
         readonly string path, marker, islands, islandsTop;
         readonly bool barrier;
@@ -61,7 +65,7 @@ namespace OurTaiko.Story
         readonly List<List<TextMeshProUGUI>> lines = new List<List<TextMeshProUGUI>>();
         readonly TextMeshProUGUI pill, stageLabel, stageNumber, stageName, barrierText, hintNext, hintEnd, nextBond;
         readonly (Image, Image) bannerBox, nextBox;
-        // The line shown (0: none yet), and who wears which pose on each side since when.
+        /// <summary>The line shown (0: none yet), and who wears which pose on each side since when.</summary>
         int phrase;
         float phraseAt, rightAt, leftAt, castFade = 1;
         string rightPose, leftPose;
@@ -140,9 +144,10 @@ namespace OurTaiko.Story
             Music((string)pack.Script.Raw["music"]);
         }
 
+        /// <summary>0 -> 1 -> 0 over `period` frames.</summary>
         static float Triangle(float f, float period) => 1 - Mathf.Abs(2 * (f % period) / period - 1);
 
-        // Rows whose left edges line up, the widest centred on cx.
+        /// <summary>Rows whose left edges line up, the widest centred on cx.</summary>
         static void ShowRows(List<TextMeshProUGUI> rows, float cx, float cy, float gap, float fade = 1)
         {
             float width = 0;
@@ -151,8 +156,11 @@ namespace OurTaiko.Story
             for (int i = 0; i < rows.Count; i++) ShowFrom(rows[i], cx - width / 2, topY + i * gap, fade);
         }
 
-        // show: the line said now; a pose's motion plays again when the pose changes (a hop each time
-        // it is named). A side a line does not name keeps its pose.
+        /// <summary>
+        /// Moves the talk to line n (counted from 1) at frame f, with the line's music and sounds.
+        /// show: the line said now; a pose's motion plays again when the pose changes (a hop each time
+        /// it is named). A side a line does not name keeps its pose.
+        /// </summary>
         void Say(int n, float f)
         {
             var line = said[n - 1];
@@ -170,19 +178,20 @@ namespace OurTaiko.Story
             else if (line["se"] != null) Sound("se_" + (string)line["se"]);
         }
 
+        /// <summary>The line after the one said, or the end after the last.</summary>
         void Next(float f)
         {
             if (phrase < said.Count) Say(phrase + 1, f);
             else Done = true;
         }
 
-        // The rim: the next line.
+        /// <summary>The rim: the next line.</summary>
         public override void Advance(int direction = 1)
         {
             if (Ready && !Last) Next(Frame);
         }
 
-        // The face: the end, on the last line.
+        /// <summary>The face: the end, on the last line.</summary>
         public override void Decide()
         {
             if (Ready && Last) Next(Frame);
@@ -201,6 +210,10 @@ namespace OurTaiko.Story
             DrawTalk(f);
         }
 
+        /// <summary>
+        /// Top left: the part pill, or the stage's label, number and name on a banner over a white band
+        /// that fades out to the right.
+        /// </summary>
         void DrawBanner()
         {
             if (pill != null)
@@ -218,6 +231,11 @@ namespace OurTaiko.Story
             ShowFrom(stageName, 236, 66);
         }
 
+        /// <summary>
+        /// The route along the bottom: the path, the streak reaching this talk's node, the islands, the
+        /// ring on the node, the seal at the end, the talks' titles, the marker walking in from the node
+        /// before (a second half hops in place), then the cursor over the node.
+        /// </summary>
         void DrawRoute(float f)
         {
             float m = f - Wait;
@@ -254,6 +272,10 @@ namespace OurTaiko.Story
             Put("route_cursor", cursor[0] + cursor[1] * (node - 1), y, at: true, fade: fade);
         }
 
+        /// <summary>
+        /// The ring on the talk's node, r frames after it lights: its pulse, a pillar of light rising
+        /// every 60 frames, and its sparkles.
+        /// </summary>
         void DrawRing(float r)
         {
             float x = ringX[node - 1];
@@ -267,6 +289,11 @@ namespace OurTaiko.Story
             foreach (var s in RingSparkles) Put("route_sparkle", x + s[0], RingY + s[1], at: true, s: s[2], fade: 1 - twinkle);
         }
 
+        /// <summary>
+        /// The talk window, fading in once the marker has arrived: the band, the floor, both casts, the
+        /// line's bubble with its rows, on the last line the bond card, and the hint. A line that is a
+        /// card shows the card instead.
+        /// </summary>
         void DrawTalk(float f)
         {
             float fade = route == null ? 1 : Clamp01((f - Wait - Move) / Open);
@@ -306,9 +333,11 @@ namespace OurTaiko.Story
             DrawHint(f);
         }
 
-        // The right-hand cast shows only above the floor, on its half of the stage. A pose rises from
-        // behind the floor by its hop when it comes on, or floats; one in pieces ("blast": each
-        // piece's picture and its dx, dy a frame) flies apart.
+        /// <summary>
+        /// The right-hand cast shows only above the floor, on its half of the stage. A pose rises from
+        /// behind the floor by its hop when it comes on, or floats; one in pieces ("blast": each
+        /// piece's picture and its dx, dy a frame) flies apart.
+        /// </summary>
         void DrawRight(float f)
         {
             if (rightPose == null || right[rightPose] is not JObject pose) return;
@@ -330,7 +359,7 @@ namespace OurTaiko.Story
             target = pictures;
         }
 
-        // The left-hand cast: a pose may hop, jump or shake as it comes on, stand moved by dx, or turned round.
+        /// <summary>The left-hand cast: a pose may hop, jump or shake as it comes on, stand moved by dx, or turned round.</summary>
         void DrawLeft(float f)
         {
             if (leftPose == null || left[leftPose] is not JObject pose) return;
@@ -358,6 +387,10 @@ namespace OurTaiko.Story
             Put((string)pose["key"], dx, dy, ay: 1, sx: 1, sy: sy, mirror: (bool?)pose["mirror"] ?? false);
         }
 
+        /// <summary>
+        /// A line that is a card: "the_end" is its words alone, any other the ending's picture, panel and
+        /// sparkles under its words.
+        /// </summary>
         void DrawCard(string card, List<TextMeshProUGUI> rows, float f)
         {
             float fade = Clamp01((f - phraseAt) / 15);
@@ -372,7 +405,7 @@ namespace OurTaiko.Story
             ShowRows(rows, 654, 512, 46, fade);
         }
 
-        // Which drum goes on, top right: the rim for the next line, the face to end.
+        /// <summary>Which drum goes on, top right: the rim for the next line, the face to end.</summary>
         void DrawHint(float f)
         {
             float fade = Clamp01((f - phraseAt - (Last ? 9 : 45)) / 15);

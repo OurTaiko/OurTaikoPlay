@@ -44,7 +44,7 @@ namespace OurTaiko.Tests
             return entry;
         }
 
-        // A course played to its end (both songs) or failing out on the first.
+        /// <summary>A course played to its end (both songs) or failing out on the first.</summary>
         static DanPlayResult Played(DanCourseEntry entry, bool failOut)
         {
             var progress = new DanProgress(entry.Course, new[] { 8, 4 });
@@ -133,7 +133,7 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.DanSelectScene);
         }
 
-        // Issue #72: touch and the mouse step through the result like the drum, down to leaving.
+        /// <summary>Issue #72: touch and the mouse step through the result like the drum, down to leaving.</summary>
         [UnityTest]
         public IEnumerator ATapAnywhereIsADrumHit()
         {

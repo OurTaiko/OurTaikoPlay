@@ -5,18 +5,22 @@ using UnityEngine.SceneManagement;
 
 namespace OurTaiko.Tests
 {
-    // Renders the active scene's Canvas (or the given one) through the main camera into
-    // TestResults/<name>; a scene without a camera borrows a temporary one. The play scenes'
-    // PlayfieldMask canvas only letterboxes the screen, so it is not the scene's canvas.
+    /// <summary>
+    /// Renders the active scene's Canvas (or the given one) through the main camera into
+    /// TestResults/&lt;name>; a scene without a camera borrows a temporary one. The play scenes'
+    /// PlayfieldMask canvas only letterboxes the screen, so it is not the scene's canvas.
+    /// </summary>
     public static class TestCapture
     {
         public static Canvas SceneCanvas() => Object.FindObjectsByType<Canvas>()
             .Single(canvas => canvas.isRootCanvas && canvas.gameObject.scene == SceneManager.GetActiveScene()
                 && !canvas.TryGetComponent<PlayfieldMask>(out _));
 
-        // For Capture's verify, with a capture of another shape than 16:9 (a tablet's, a phone's):
-        // the scene's 1920x1080 stage is whole and in the middle of the screen, as large as fits.
-        // Throws otherwise (this assembly has no NUnit).
+        /// <summary>
+        /// For Capture's verify, with a capture of another shape than 16:9 (a tablet's, a phone's):
+        /// the scene's 1920x1080 stage is whole and in the middle of the screen, as large as fits.
+        /// Throws otherwise (this assembly has no NUnit).
+        /// </summary>
         public static System.Action<Camera> StageIsCentred(RectTransform stage) => camera =>
         {
             var corners = new Vector3[4];
@@ -30,7 +34,13 @@ namespace OurTaiko.Tests
                     + " screen: it covers " + low.ToString("F3") + " to " + high.ToString("F3") + " of it");
         };
 
-        // over: canvases drawn on top of it, in that order (a layer over the scene, such as RewardOverlay's).
+        /// <summary>
+        /// Renders `canvas` (null: the scene's) through the main camera at the given size into
+        /// TestResults/&lt;name>; `verify` sees the camera once it has rendered.
+        /// </summary>
+        /// <param name="over">
+        /// Canvases drawn on top of it, in that order (a layer over the scene, such as RewardOverlay's).
+        /// </param>
         public static void Capture(string name, int width = 1920, int height = 1080, System.Action<Camera> verify = null, Canvas canvas = null,
             params Canvas[] over)
         {

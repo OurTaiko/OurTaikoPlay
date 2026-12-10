@@ -13,9 +13,11 @@ namespace OurTaiko.Tests
     {
         static string Folder => Path.Combine(TestSongs.Root, "DanCharts");
 
-        // At BPM 240 a measure is a second. A's branch is decided on its first measure (four 良
-        // under auto: 達人); B's on no notes at all, so it must start from 普通 (accuracy 0) unless
-        // A's counts leaked into it.
+        /// <summary>
+        /// The course's two songs, this one and ChartB below. At BPM 240 a measure is a second. A's branch is decided on its first measure (four 良
+        /// under auto: 達人); B's on no notes at all, so it must start from 普通 (accuracy 0) unless
+        /// A's counts leaked into it.
+        /// </summary>
         const string ChartA = "TITLE:Dan Branch A\nBPM:240\nCOURSE:Oni\nLEVEL:8\n#START\n1111,\n#BRANCHSTART p,50,90\n#N\n1000,\n#E\n1100,\n#M\n1110,\n#BRANCHEND\n1111,\n#END\n";
         const string ChartB = "TITLE:Dan Branch B\nBPM:240\nCOURSE:Oni\nLEVEL:8\n#START\n#BRANCHSTART p,50,90\n#N\n1000,\n#E\n1100,\n#M\n1110,\n#BRANCHEND\n1111,\n#END\n";
 

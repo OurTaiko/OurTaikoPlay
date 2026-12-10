@@ -5,6 +5,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// The native playback of one AudioSource: a main sound (a song, or the source's clip), prepared
+    /// tracks and one-shot effects, at the source's authored volume under the player's volume settings.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class AudioBus : MonoBehaviour
     {
@@ -16,7 +20,7 @@ namespace OurTaiko
         readonly Dictionary<AudioClip, AudioGroup> effectGroups = new();
         public float MainOutputVolume => main?.OutputVolume ?? 0;
         float Volume(AudioGroup group) => source.mute ? 0 : authoredVolume * settings.Settings.audio.volume.Gain(group);
-        // The main sound's own fade (a play's music under its ending), over its group's volume.
+        /// <summary>The main sound's own fade (a play's music under its ending), over its group's volume.</summary>
         float MainVolume => Volume(Group) * fade;
         public float Fade => fade;
         public void SetFade(float value) { fade = Math.Max(0, Math.Min(1, value)); main?.SetVolume(MainVolume); }
@@ -29,7 +33,10 @@ namespace OurTaiko
             foreach (var pair in tracks) pair.Value.SetVolume(Volume(Group));
             foreach (var pair in effects) pair.Value.SetVolume(Volume(effectGroups.TryGetValue(pair.Key, out var group) ? group : Group));
         }
-        // Song audio is measured when decoded; whether its gain balances loudness is the player's choice.
+        /// <summary>
+        /// Applies the loudness setting to the main sound. Song audio is measured when decoded; whether
+        /// its gain balances loudness is the player's choice.
+        /// </summary>
         void Balance() { if (main != null) main.BalanceLoudness = settings.Settings.audio.balanceLoudness; }
         readonly Dictionary<AudioClip, NativeAudioSample> tracks = new();
         readonly Dictionary<AudioClip, NativeAudioSample> effects = new();
@@ -39,12 +46,14 @@ namespace OurTaiko
         double seek, scheduledAt;
         bool pending;
         public int PreparedEffects => effects.Count;
-        // One-shots that started playing on this bus (tests count these instead of racing a short clip's end).
+        /// <summary>One-shots that started playing on this bus (tests count these instead of racing a short clip's end).</summary>
         public int EffectPlays { get; private set; }
         public static int LiveNativeStreams => NativeAudioSample.LiveStreams;
         public double Length => main?.Length ?? 0;
-        // The part of the main sound that repeats when it loops (NativeAudioSample); the whole of it
-        // where the file names none.
+        /// <summary>
+        /// The part of the main sound that repeats when it loops (NativeAudioSample); the whole of it
+        /// where the file names none.
+        /// </summary>
         public double LoopStart => main?.LoopStart ?? 0;
         public double LoopEnd => main?.LoopEnd ?? Length;
         public int ActiveVoices
@@ -53,11 +62,13 @@ namespace OurTaiko
         }
         public bool IsPlaying => ActiveVoices > 0;
         public double Position => pending ? seek : main?.Position ?? seek;
-        // The main sound's position for a clock to follow while it plays: the one heard, or the one sent
-        // to the device, as the player's clock setting says (AudioOptions.clock); null while nothing
-        // plays. BassSimple gives the heard position, and the sent one is a latency on (`rate`: track
-        // seconds a real second, for that); a mixed output is asked for either (NativeAudioSample
-        // .MixedPosition).
+        /// <summary>
+        /// The main sound's position for a clock to follow while it plays: the one heard, or the one sent
+        /// to the device, as the player's clock setting says (AudioOptions.clock); null while nothing
+        /// plays. BassSimple gives the heard position, and the sent one is a latency on; a mixed output
+        /// is asked for either (NativeAudioSample.MixedPosition).
+        /// </summary>
+        /// <param name="rate">Track seconds a real second, for the latency added on BassSimple.</param>
         public double? ClockPosition(double rate)
         {
             if (pending || main == null) return null;
@@ -86,6 +97,10 @@ namespace OurTaiko
             if (main != null && (mainClip == null || !tracks.ContainsKey(mainClip))) main.Dispose();
             main = null; mainClip = null; song = null;
         }
+        /// <summary>
+        /// Makes a song the main sound, in the Track group at full fade: the audio the song already
+        /// prepared, else decoded here from its file or its clip.
+        /// </summary>
         public void SetSong(SongDefinition value, bool gameplay = true)
         {
             ReleaseMain(); song = value; source.clip = value.music; fade = 1; SetGroup(AudioGroup.Track);
@@ -118,6 +133,7 @@ namespace OurTaiko
             foreach (var clip in clips)
                 if (clip != null && !effects.ContainsKey(clip)) effects.Add(clip, new NativeAudioSample(AudioAssetCatalog.Read(clip), engine, false));
         }
+        /// <summary>Starts the main sound once the audio clock (GameTimeline.AudioNow) reaches `at`; now without one.</summary>
         public void Play(double? at = null)
         {
             PrepareMain();
@@ -125,10 +141,12 @@ namespace OurTaiko
             scheduledAt = at ?? GameTimeline.AudioNow; pending = true;
             Update();
         }
-        // Starts the main sound now with `seconds` of silence before it, in one stream: the position
-        // set by Seek is heard exactly that long from now, and Position counts up to it meanwhile, so
-        // a clock can be set on the audio before the music is heard. False (and nothing played) where
-        // the sound cannot do that: only a song played by BassSimple can.
+        /// <summary>
+        /// Starts the main sound now with `seconds` of silence before it, in one stream: the position
+        /// set by Seek is heard exactly that long from now, and Position counts up to it meanwhile, so
+        /// a clock can be set on the audio before the music is heard. False (and nothing played) where
+        /// the sound cannot do that: only a song played by BassSimple can.
+        /// </summary>
         public bool PlayAfter(double seconds)
         {
             PrepareMain();
@@ -164,7 +182,7 @@ namespace OurTaiko
             pending = false; seek = 0; source?.Stop(); main?.Stop();
             foreach (var sample in effects.Values) sample.Stop();
         }
-        // Stops the main sound where it is, so the next Play resumes from there.
+        /// <summary>Stops the main sound where it is, so the next Play resumes from there.</summary>
         public void Pause()
         {
             double at = Math.Max(0, Position); Stop(); seek = at;
@@ -184,6 +202,7 @@ namespace OurTaiko
         }
     }
 
+    /// <summary>AudioSource extensions that play through the source's AudioBus.</summary>
     public static class AudioPlayback
     {
         public static void SetAudioGroup(this AudioSource source, AudioGroup group) { if (source != null) AudioBus.Get(source).SetGroup(group); }

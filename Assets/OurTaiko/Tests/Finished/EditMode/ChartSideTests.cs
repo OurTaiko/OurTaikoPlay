@@ -4,23 +4,25 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // Local TJA files pick a course's block by seat the way online charts do (ChartSide; user rules
-    // R036 and R055 in OurTaikoLogs taiko-official-schema-requirements.txt). A player always sits at
-    // 1P or 2P; "single" is a side, never a seat. Alone: 1P single → p1, 2P single → p2 → p1.
-    // Together: 1P p1 → single, 2P p2 → single → p1. The parser itself takes a side, chosen
-    // beforehand from SongInfo (or the online block list).
+    /// <summary>
+    /// Local TJA files pick a course's block by seat the way online charts do (ChartSide; user rules
+    /// R036 and R055 in OurTaikoLogs taiko-official-schema-requirements.txt). A player always sits at
+    /// 1P or 2P; "single" is a side, never a seat. Alone: 1P single → p1, 2P single → p2 → p1.
+    /// Together: 1P p1 → single, 2P p2 → single → p1. The parser itself takes a side, chosen
+    /// beforehand from SongInfo (or the online block list).
+    /// </summary>
     public sealed class ChartSideTests
     {
         const string Header = "TITLE:Sides\nBPM:120\n";
         static string Block(string course, int level, string player, string notes)
             => $"COURSE:{course}\nLEVEL:{level}\n#START {player}\n{notes}\n#END\n".Replace("#START \n", "#START\n");
 
-        // STYLE:Double 1P/2P written before the single block, as official files often are.
+        /// <summary>STYLE:Double 1P/2P written before the single block, as official files often are.</summary>
         static readonly string ThreeSides = Header
             + "STYLE:Double\n" + Block("Oni", 7, "P1", "1,") + Block("Oni", 8, "P2", "11,")
             + "STYLE:Single\n" + Block("Oni", 9, "", "111,");
 
-        // What a seat plays: the side SongInfo picks, then that block parsed.
+        /// <summary>What a seat plays: the side SongInfo picks, then that block parsed.</summary>
         static TaikoChart Play(string text, Difficulty difficulty, string seat, bool together = true)
         {
             var block = SongInfo.Read(text).PlayedBlock(difficulty, seat, together);

@@ -7,56 +7,67 @@ using System.Text;
 
 namespace OurTaiko
 {
-    // One playable TJA found on disk. Key is its path under the songs root without the extension
-    // ('/' separated); it identifies the library entry. Sha256 keys scores independently
-    // of the entry's location and is calculated from the file's original bytes.
+    /// <summary>
+    /// One playable TJA found on disk. Key is its path under the songs root without the extension
+    /// ('/' separated); it identifies the library entry. Sha256 keys scores independently
+    /// of the entry's location and is calculated from the file's original bytes.
+    /// </summary>
     public sealed class LocalChart
     {
         public string Key, FilePath, Text, AudioPath, MoviePath, Sha256;
-        // The PREIMAGE picture (the song's jacket) when it is there; null otherwise.
+        /// <summary>The PREIMAGE picture (the song's jacket) when it is there; null otherwise.</summary>
         public string JacketPath;
-        // The LYRICS files that are there, in the order the chart names them.
+        /// <summary>The LYRICS files that are there, in the order the chart names them.</summary>
         public string[] LyricPaths = Array.Empty<string>();
         public SongInfo Info;
     }
 
-    // A directory holding a box.def. Folders are its box.def sub-folders, Charts the charts in it and
-    // in the plain directories below it; both are sorted by path.
+    /// <summary>
+    /// A directory holding a box.def. Folders are its box.def sub-folders, Charts the charts in it and
+    /// in the plain directories below it; both are sorted by path.
+    /// </summary>
     public sealed class LocalFolder
     {
         public string Key, Title, Genre = "", Path;
-        // The play backdrop its box.def asks for (#SCENEPRESET), for the charts in it and in the
-        // folders inside it that ask for none themselves; "" when it names none.
+        /// <summary>
+        /// The play backdrop its box.def asks for (#SCENEPRESET), for the charts in it and in the
+        /// folders inside it that ask for none themselves; "" when it names none.
+        /// </summary>
         public string ScenePreset = "";
         public readonly List<LocalFolder> Folders = new List<LocalFolder>();
         public readonly List<LocalChart> Charts = new List<LocalChart>();
     }
 
+    /// <summary>What a scan found: Songs are the charts in no folder, Folders the outermost box.def folders.</summary>
     public sealed class LocalSongCatalog
     {
         public readonly List<LocalChart> Songs = new List<LocalChart>();
         public readonly List<LocalFolder> Folders = new List<LocalFolder>();
 
-        // Charts and folders at every depth, for the scan's log line.
+        /// <summary>Charts and folders at every depth, for the scan's log line.</summary>
         public int ChartCount => Songs.Count + Folders.Sum(ChartsIn);
         public int FolderCount => Folders.Sum(FoldersIn);
         static int ChartsIn(LocalFolder folder) => folder.Charts.Count + folder.Folders.Sum(ChartsIn);
         static int FoldersIn(LocalFolder folder) => 1 + folder.Folders.Sum(FoldersIn);
     }
 
-    // The songs folder as OpenTaiko reads it (CSongs管理.t曲を検索してリストを作成する, CBoxDef): a
-    // directory with a box.def is a folder (BOX) whose own directory is read the same way, so
-    // folders nest to any depth; a directory without one is transparent, its charts and box.def
-    // folders listing where the directory itself is. Folders and charts each sort by path
-    // (tSongListSortByPath); a folder with no chart anywhere beneath it is left out. Only .tja is
-    // read, and a chart needs at least one Easy–Edit course.
+    /// <summary>
+    /// The songs folder as OpenTaiko reads it (CSongs管理.t曲を検索してリストを作成する, CBoxDef): a
+    /// directory with a box.def is a folder (BOX) whose own directory is read the same way, so
+    /// folders nest to any depth; a directory without one is transparent, its charts and box.def
+    /// folders listing where the directory itself is. Folders and charts each sort by path
+    /// (tSongListSortByPath); a folder with no chart anywhere beneath it is left out. Only .tja is
+    /// read, and a chart needs at least one Easy–Edit course.
+    /// </summary>
     public static class LocalSongScanner
     {
         const int MaxDepth = 32;  // Stands in for a loop check on symlinked folders.
 
-        // Merge configured roots in order. Absolute file identities distinguish same-named
-        // charts and stay stable when roots are reordered or overlap. The default library
-        // retains its original relative entry keys. Scores use the separate content hash.
+        /// <summary>
+        /// Merge configured roots in order. Absolute file identities distinguish same-named
+        /// charts and stay stable when roots are reordered or overlap. The default library
+        /// retains its original relative entry keys. Scores use the separate content hash.
+        /// </summary>
         public static LocalSongCatalog ScanRoots(string[] roots, string defaultRoot, string language = "en")
         {
             var combined = new LocalSongCatalog();
@@ -94,6 +105,11 @@ namespace OurTaiko
             return combined;
         }
 
+        /// <summary>
+        /// An entry's key in the merged library. Under the default root it is the key Scan gives there
+        /// (the relative path; a chart's without its extension, a folder's after "local/"); anywhere
+        /// else "local-path/" and the SHA-256 of the absolute path (in upper case on Windows).
+        /// </summary>
         static string LibraryKey(string path, string legacyRoot, bool folder)
         {
             string prefix = legacyRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -108,6 +124,7 @@ namespace OurTaiko
             return "local-path/" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(path))).Replace("-", "").ToLowerInvariant();
         }
 
+        /// <summary>One root's charts and folders, sorted by path; empty when the root is not there.</summary>
         public static LocalSongCatalog Scan(string root, string language = "en")
         {
             var catalog = new LocalSongCatalog();
@@ -118,8 +135,10 @@ namespace OurTaiko
             return catalog;
         }
 
-        // One directory into the lists it belongs to: its charts, then each sub-directory, a box.def
-        // one as a folder read on its own and any other one into these same lists.
+        /// <summary>
+        /// One directory into the lists it belongs to: its charts, then each sub-directory, a box.def
+        /// one as a folder read on its own and any other one into these same lists.
+        /// </summary>
         static void Collect(string root, string dir, List<LocalChart> charts, List<LocalFolder> folders, string language, int depth)
         {
             foreach (string file in Files(dir)) Add(charts, root, file);
@@ -146,14 +165,20 @@ namespace OurTaiko
             folders.Sort((a, b) => PathCompare(a.Path, b.Path));
         }
 
-        // CSongListNodeComparerPath compares the absolute paths with string.CompareTo; the invariant
-        // culture keeps that order from depending on the player's locale.
+        /// <summary>
+        /// CSongListNodeComparerPath compares the absolute paths with string.CompareTo; the invariant
+        /// culture keeps that order from depending on the player's locale.
+        /// </summary>
         static int PathCompare(string a, string b)
         {
             int byPath = string.Compare(a, b, StringComparison.InvariantCulture);
             return byPath != 0 ? byPath : string.CompareOrdinal(a, b);
         }
 
+        /// <summary>
+        /// Reads one .tja into the list with its hash and the files it names that are there. A file
+        /// that cannot be read or has no course is skipped with a warning.
+        /// </summary>
         static void Add(List<LocalChart> list, string root, string file)
         {
             try
@@ -202,8 +227,10 @@ namespace OurTaiko
             }
         }
 
-        // tja.cpp test_encodings: a BOM decides; without one the file is UTF-8 when it decodes
-        // cleanly, otherwise Shift-JIS (code page 932) where the platform has it.
+        /// <summary>
+        /// A chart file's bytes as text. tja.cpp test_encodings: a BOM decides; without one the file is UTF-8 when it decodes
+        /// cleanly, otherwise Shift-JIS (code page 932) where the platform has it.
+        /// </summary>
         public static string ReadText(byte[] bytes)
         {
             if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
@@ -217,11 +244,14 @@ namespace OurTaiko
             return new UTF8Encoding(false).GetString(bytes);
         }
 
-        // CBoxDef.t読み込み: "#KEY:value" lines, the last of a key winning. #TITLE<LANG> (#TITLEJA,
-        // #TITLEZH...) is the title in that language and #TITLE the default one (CLocalizationData);
-        // #GENRE is the folder's genre, with OurTaikoPlayer's #COLLECTION standing in when there is
-        // none. #SCENEPRESET is ours: the play backdrop for what is in the folder. A folder without
-        // a title shows its directory name.
+        /// <summary>
+        /// A folder's title, genre and backdrop from its directory's box.def.
+        /// CBoxDef.t読み込み: "#KEY:value" lines, the last of a key winning. #TITLE&lt;LANG> (#TITLEJA,
+        /// #TITLEZH...) is the title in that language and #TITLE the default one (CLocalizationData);
+        /// #GENRE is the folder's genre, with OurTaikoPlayer's #COLLECTION standing in when there is
+        /// none. #SCENEPRESET is ours: the play backdrop for what is in the folder. A folder without
+        /// a title shows its directory name.
+        /// </summary>
         static LocalFolder ReadBoxDef(string dir, string language)
         {
             var folder = new LocalFolder { Title = Path.GetFileName(dir) };
@@ -247,6 +277,7 @@ namespace OurTaiko
             return folder;
         }
 
+        /// <summary>The directory's .tja files in ordinal order; none when it cannot be read.</summary>
         static IEnumerable<string> Files(string dir)
         {
             try
@@ -258,6 +289,7 @@ namespace OurTaiko
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { return Array.Empty<string>(); }
         }
 
+        /// <summary>The directory's sub-directories in ordinal order; none when it cannot be read.</summary>
         static IEnumerable<string> Directories(string dir)
         {
             try { return Directory.GetDirectories(dir).OrderBy(d => d, StringComparer.Ordinal).ToArray(); }

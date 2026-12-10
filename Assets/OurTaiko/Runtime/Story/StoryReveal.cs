@@ -7,31 +7,35 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // Makes the player of a story of a kind a series plays itself (BattleSeries.StoryPlayers): on
-    // `parent`, in `language` (L10n's), for `series` (whose pictures and Additive material it uses).
+    /// <summary>
+    /// Makes the player of a story of a kind a series plays itself (BattleSeries.StoryPlayers): on
+    /// `parent`, in `language` (L10n's), for `series` (whose pictures and Additive material it uses).
+    /// </summary>
     public delegate StoryReveal StoryRevealFactory(RectTransform parent, StoryPack pack, string language, BattleSeries series);
 
-    // A scene with a player of its own, not pages of layers. The helpers here are ported from
-    // PyTaikoGreen's battle_story.lua, GPL-3.0. Positions are its 1280x720 pixels, `f` its 60 fps frame
-    // count. The scene's own table comes in its script as "scene", with the pictures' places in the
-    // skin's layout as "layout", the skin's words as "words" and the sounds played on its frames as
-    // "cues" ([frame, sound], cued here for every player).
-    // The game plays the kinds chat, intro, stage, boss and reward for every series with the players
-    // beside this one (GamePlayers); a series may play a kind with a player of its own, which comes
-    // first, and add kinds. A player derives from this, draws each frame in Draw with the helpers below
-    // and sets Text (what the scene says, for the story log) and Done.
+    /// <summary>
+    /// A scene with a player of its own, not pages of layers. The helpers here are ported from
+    /// PyTaikoGreen's battle_story.lua, GPL-3.0. Positions are its 1280x720 pixels, `f` its 60 fps frame
+    /// count. The scene's own table comes in its script as "scene", with the pictures' places in the
+    /// skin's layout as "layout", the skin's words as "words" and the sounds played on its frames as
+    /// "cues" ([frame, sound], cued here for every player).
+    /// The game plays the kinds chat, intro, stage, boss and reward for every series with the players
+    /// beside this one (GamePlayers); a series may play a kind with a player of its own, which comes
+    /// first, and add kinds. A player derives from this, draws each frame in Draw with the helpers below
+    /// and sets Text (what the scene says, for the story log) and Done.
+    /// </summary>
     public abstract class StoryReveal : IStoryPresenter
     {
         protected static readonly Color White = Color.white, Black = Color.black;
         protected readonly StoryPack pack;
         protected readonly JObject scene;
         protected readonly string language;
-        // Pictures below, words above them.
+        /// <summary>The scene's layer of pictures. Pictures below, words above them.</summary>
         private protected readonly BattleView.Layer pictures;
-        // Where Put draws: `pictures` unless a scene has layers of its own in between.
+        /// <summary>Where Put draws: `pictures` unless a scene has layers of its own in between.</summary>
         protected BattleView.Layer target;
         readonly List<BattleView.Layer> layers = new List<BattleView.Layer>();
-        // The series' stage backdrops (Backdrop).
+        /// <summary>The series' stage backdrops (Backdrop).</summary>
         private protected readonly BattleView.Art stages;
         private protected readonly Material additive;
         readonly JObject layout, words;
@@ -41,7 +45,7 @@ namespace OurTaiko.Story
         readonly List<Graphic> boxes = new List<Graphic>();
         readonly PackAudio audio;
         readonly List<(float At, string Sound)> cues = new List<(float, string)>();
-        // The script's "twinkles": stars on one of its pictures, at a centre plus each star's offset.
+        /// <summary>The script's "twinkles": stars on one of its pictures, at a centre plus each star's offset.</summary>
         readonly List<(float S, float X, float Y, bool Second)> twinkles = new List<(float, float, float, bool)>();
         RectTransform hint;
         string hintShown;
@@ -51,11 +55,11 @@ namespace OurTaiko.Story
         public bool Done { get; protected set; }
         public virtual bool Ready => !Done && frames >= Hold;
         public string Text { get; protected set; } = "";
-        // The frame from which the player may end the scene.
+        /// <summary>The frame from which the player may end the scene.</summary>
         protected virtual float Hold => 0;
         protected float Frame => frames;
 
-        // The kinds the game plays for every series, each as PyTaikoGreen's skin plays its scenes of that kind.
+        /// <summary>The kinds the game plays for every series, each as PyTaikoGreen's skin plays its scenes of that kind.</summary>
         static readonly Dictionary<string, StoryRevealFactory> GamePlayers = new()
         {
             ["chat"] = (parent, pack, language, series) => new StoryChat(parent, pack, language, series),
@@ -65,8 +69,10 @@ namespace OurTaiko.Story
             ["reward"] = (parent, pack, language, series) => new StoryReward(parent, pack, language, series),
         };
 
-        // The player of a pack whose story has a scene: the series' own for its kind, else the game's;
-        // null for a story without a scene or of a kind neither plays, which plays as its pages.
+        /// <summary>
+        /// The player of a pack whose story has a scene: the series' own for its kind, else the game's;
+        /// null for a story without a scene or of a kind neither plays, which plays as its pages.
+        /// </summary>
         internal static StoryReveal For(RectTransform parent, StoryPack pack, string language, BattleSeries series)
         {
             var script = pack.Script;
@@ -75,6 +81,10 @@ namespace OurTaiko.Story
             return make(parent, pack, language, series);
         }
 
+        /// <summary>
+        /// Reads what every player uses from the script (layout, words, cues, twinkles) and makes the
+        /// layer of pictures and, over it, the root of the words: the skin's 1280x720 at 1.5 times.
+        /// </summary>
         protected StoryReveal(RectTransform parent, StoryPack pack, string language, BattleSeries series)
         {
             this.pack = pack;
@@ -101,8 +111,10 @@ namespace OurTaiko.Story
 
         // ---------------------------------------------------------------- what the players use
 
-        // Another layer of pictures over the ones before it, under the words; clip: only this part of
-        // the stage (x, y, width, height) shows.
+        /// <summary>
+        /// Another layer of pictures over the ones before it, under the words.
+        /// </summary>
+        /// <param name="clip">Only this part of the stage (x, y, width, height) shows.</param>
         protected BattleView.Layer AddLayer(string name, Rect? clip = null)
         {
             Transform parent = wordRoot.parent;
@@ -122,35 +134,39 @@ namespace OurTaiko.Story
             return layer;
         }
 
-        // The skin's names for its music, as the files are called.
+        /// <summary>
+        /// Plays music by the skin's name for it, or stops it ("stop"). The skin's names for its music, as
+        /// the files are called: "main" is bgm, any other bgm_&lt;name>.
+        /// </summary>
         protected void MusicNamed(string name)
         {
             if (name == "stop") audio.StopMusic();
             else Music(name == "main" ? "bgm" : "bgm_" + name);
         }
 
-        // A plain rectangle on the pictures (top-left x, y).
+        /// <summary>A plain rectangle on the pictures (top-left x, y).</summary>
         protected void Fill(float x, float y, float width, float height, Color colour) => target.Fill(Texture2D.whiteTexture, x, y, width, height, colour);
 
-        // A rounded box with a line round it, of any size.
+        /// <summary>A rounded box with a line round it, of any size.</summary>
         protected static void ShowBox((Image Back, Image Line) box, float left, float top, float w, float h, Color back, Color line, float fade = 1)
             => ShowBadge(box, left + w / 2, top + h / 2, w, h, back, line, fade);
 
-        // Words whose left edge is at x.
+        /// <summary>Words whose left edge is at x.</summary>
         protected static void ShowFrom(TMP_Text text, float left, float cy, float fade = 1) => Show(text, left + WidthOf(text) / 2, cy, 1, fade);
 
         protected static float Clamp01(float v) => Mathf.Clamp01(v);
         protected static float Lerp(float a, float b, float u) => a + (b - a) * Mathf.Clamp01(u);
+        /// <summary>An opaque colour from the script's [r, g, b] (0 to 255).</summary>
         protected static Color Colour(JToken rgba) => new Color32((byte)(int)rgba[0], (byte)(int)rgba[1], (byte)(int)rgba[2], 255);
 
-        // pick: the player's language, then English, then Japanese.
+        /// <summary>pick: the player's language, then English, then Japanese.</summary>
         protected string Pick(JToken byLanguage) => (string)byLanguage?[language] ?? (string)byLanguage?["en"] ?? (string)byLanguage?["ja"] ?? "";
         protected string Pick(string ja, string en) => language == "ja" ? ja : en;
-        // The skin's own words (its text_config.json), by key.
+        /// <summary>The skin's own words (its text_config.json), by key.</summary>
         protected string Word(string key) => Pick(words[key]);
 
         protected void Music(string key) => audio.Music(key);
-        // Plays `sound` once the scene reaches frame `at`.
+        /// <summary>Plays `sound` once the scene reaches frame `at`.</summary>
         protected void Cue(float at, string sound)
         {
             if (string.IsNullOrEmpty(sound)) return;
@@ -159,10 +175,10 @@ namespace OurTaiko.Story
             cues.Insert(i, (at, sound));
         }
         protected void Sound(string sound) { if (!string.IsNullOrEmpty(sound)) audio.Effect(sound); }
-        // The skin marks a colour as <c=#rrggbb>…</c>.
+        /// <summary>The skin marks a colour as &lt;c=#rrggbb>…&lt;/c>: here as TMP's &lt;color> tags.</summary>
         protected static string Marked(string value) => value.Replace("<c=", "<color=").Replace("</c>", "</color>");
 
-        // text: words in a fill colour with an outline of another (none: the UI face's black one).
+        /// <summary>text: words in a fill colour with an outline of another (none: the UI face's black one).</summary>
         protected TextMeshProUGUI Words(string value, float size, Color fill, Color? outline = null)
         {
             var text = SkinUi.Text("Words", wordRoot, size);
@@ -185,7 +201,7 @@ namespace OurTaiko.Story
             return text;
         }
 
-        // The largest words up to `size` that fit `width`.
+        /// <summary>The largest words up to `size` that fit `width`.</summary>
         protected TextMeshProUGUI Fit(string value, float size, float width, Color fill, Color? outline = null)
         {
             var text = Words(value, size, fill, outline);
@@ -195,7 +211,7 @@ namespace OurTaiko.Story
 
         protected static float WidthOf(TMP_Text text) => text.preferredWidth;
 
-        // Words centred on (cx, cy), scaled about their centre.
+        /// <summary>Words centred on (cx, cy), scaled about their centre.</summary>
         protected static void Show(TMP_Text text, float cx, float cy, float s = 1, float fade = 1)
         {
             if (text == null || fade <= 0) return;
@@ -205,7 +221,7 @@ namespace OurTaiko.Story
             text.rectTransform.localScale = new Vector3(s, s, 1);
         }
 
-        // A rounded box with a line round it, behind the words.
+        /// <summary>A rounded box with a line round it, behind the words.</summary>
         protected (Image Back, Image Line) Badge()
         {
             var back = SettingsShapes.Box("Badge", wordRoot, Black, 6);
@@ -217,6 +233,7 @@ namespace OurTaiko.Story
             return (back, line);
         }
 
+        /// <summary>Shows a badge's two boxes w by h centred on (cx, cy), in their colours; a fade of 0 hides them.</summary>
         protected static void ShowBadge((Image Back, Image Line) badge, float cx, float cy, float w, float h, Color back, Color line, float fade)
         {
             foreach (var (image, colour) in new[] { (badge.Back, back), (badge.Line, line) })
@@ -229,8 +246,10 @@ namespace OurTaiko.Story
             }
         }
 
-        // put: a story picture. Without `at` it sits at its place in the skin's layout moved by (dx, dy);
-        // with it (dx, dy) is where its anchor (ax, ay) goes. It scales about the anchor.
+        /// <summary>
+        /// put: a story picture. Without `at` it sits at its place in the skin's layout moved by (dx, dy);
+        /// with it (dx, dy) is where its anchor (ax, ay) goes. It scales about the anchor.
+        /// </summary>
         protected void Put(string key, float dx, float dy, float s = 1, float sx = float.NaN, float sy = float.NaN, float fade = 1,
             bool at = false, bool add = false, bool mirror = false, float ax = .5f, float ay = .5f)
         {
@@ -243,27 +262,31 @@ namespace OurTaiko.Story
             target.Picture(sprite, x + w * kx * (.5f - ax), y + h * ky * (.5f - ay), kx, ky, fade, add ? additive : null, mirror);
         }
 
-        // The script's twinkling stars: k (0 to 1) is how bright those in the first phase are, the
-        // others the opposite.
+        /// <summary>
+        /// The script's twinkling stars: k (0 to 1) is how bright those in the first phase are, the
+        /// others the opposite.
+        /// </summary>
         protected void DrawTwinkles(float k)
         {
             foreach (var star in twinkles) Put("twinkle", star.X, star.Y, at: true, s: star.S, fade: star.Second ? 1 - k : k);
         }
 
-        // A battle stage's backdrop, whole.
+        /// <summary>A battle stage's backdrop, whole.</summary>
         protected void Backdrop(string key, float fade = 1)
         {
             if (!string.IsNullOrEmpty(key)) target.Put(stages, key, opacity: Mathf.Clamp01(fade));
         }
 
-        // The "hit to end" pill at the bottom, once the scene may be ended.
+        /// <summary>The "hit to end" pill at the bottom, once the scene may be ended.</summary>
         protected void ShowHint() => ShowPill(690, ("hint_face", "battle_story_end"));
 
-        // Whether the scenes say which part of the drum does what. A player with no drum (a touch
-        // screen without a keyboard) is told how to go on by the screen instead (StoryScene).
+        /// <summary>
+        /// Whether the scenes say which part of the drum does what. A player with no drum (a touch
+        /// screen without a keyboard) is told how to go on by the screen instead (StoryScene).
+        /// </summary>
         public static bool DrumHints = true;
 
-        // A black pill of hints centred at y: each a drum picture and the skin's words for it.
+        /// <summary>A black pill of hints centred at y: each a drum picture and the skin's words for it.</summary>
         protected void ShowPill(float y, params (string Icon, string Word)[] parts)
         {
             if (!DrumHints) { if (hint != null) hint.gameObject.SetActive(false); return; }
@@ -298,7 +321,7 @@ namespace OurTaiko.Story
             hint.gameObject.SetActive(true);
         }
 
-        // A small round dot (a page marker), drawn over the pictures.
+        /// <summary>A small round dot (a page marker), drawn over the pictures.</summary>
         protected Image Dot(float size)
         {
             var dot = SettingsShapes.Box("Dot", wordRoot, White, size / 2);
@@ -311,6 +334,10 @@ namespace OurTaiko.Story
 
         // ---------------------------------------------------------------- the presenter
 
+        /// <summary>
+        /// Moves the scene on by `seconds` at 60 frames a second: sounds the cues reached, hides what the
+        /// last frame showed, and has the player draw this one.
+        /// </summary>
         public void Tick(double seconds)
         {
             if (Done) return;
@@ -325,9 +352,13 @@ namespace OurTaiko.Story
             foreach (var layer in layers) layer.End();
         }
 
+        /// <summary>
+        /// Draws the scene at frame f. Every text, box and hint is hidden before it; only what it shows
+        /// this frame is seen.
+        /// </summary>
         protected abstract void Draw(float f);
 
-        // The drum's face ends the scene once it may be ended; the rim does nothing unless a scene turns pages.
+        /// <summary>The drum's face ends the scene once it may be ended; the rim does nothing unless a scene turns pages.</summary>
         public virtual void Decide()
         {
             if (Ready) Done = true;

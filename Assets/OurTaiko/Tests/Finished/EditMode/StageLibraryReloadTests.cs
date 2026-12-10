@@ -9,13 +9,18 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // A script reload in the Editor empties StageLibrary's statics. The fetched backdrops it had
-    // opened must not outlive them: an asset bundle still loaded keeps the same file from being
-    // opened again, and every published backdrop would be drawn empty until the Editor restarts.
+    /// <summary>
+    /// A script reload in the Editor empties StageLibrary's statics. The fetched backdrops it had
+    /// opened must not outlive them: an asset bundle still loaded keeps the same file from being
+    /// opened again, and every published backdrop would be drawn empty until the Editor restarts.
+    /// </summary>
     public sealed class StageLibraryReloadTests
     {
-        // The test runner resumes the test after the reload where it was, but not its locals: what
-        // it needs on both sides is fixed here or kept in SessionState.
+        /// <summary>
+        /// The scratch root; the folders and the SessionState key below go with it. The test runner
+        /// resumes the test after the reload where it was, but not its locals: what
+        /// it needs on both sides is fixed here or kept in SessionState.
+        /// </summary>
         static readonly string Root = Path.Combine(Path.GetTempPath(), "OurTaikoStageReload");
         static readonly string Folder = Path.Combine(Root, "Stage"), Fetched = Path.Combine(Root, "Resources", "Stage");
         const string LoadedBefore = "OurTaiko.Tests.StageLibraryReloadTests.LoadedBefore";

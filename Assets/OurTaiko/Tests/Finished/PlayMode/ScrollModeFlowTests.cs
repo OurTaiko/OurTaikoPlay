@@ -6,24 +6,28 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Stage 3 of the BM/HB-scroll plan (T9): the play and practice scenes draw notes and bar
-    // lines where NoteScroll.Distance puts them, through a BPM change that moves every BM/HB
-    // note on the lane together.
+    /// <summary>
+    /// Stage 3 of the BM/HB-scroll plan (T9): the play and practice scenes draw notes and bar
+    /// lines where NoteScroll.Distance puts them, through a BPM change that moves every BM/HB
+    /// note on the lane together.
+    /// </summary>
     public sealed class ScrollModeFlowTests
     {
         const float JudgeX = 120, JudgeY = -110, BarDrop = 4;
         const string Chart = "TITLE:Scroll Modes\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#BMSCROLL\n#START\n" +
             "#SCROLL 3\n1111,\n#BPMCHANGE 240\n1111,\n#HBSCROLL\n#SCROLL 2+0.5i\n1111,\n1111,\n#NMSCROLL\n#SCROLL 1\n1111,\n#END";
 
-        // #SUDDEN: notes appear 1.5 s ahead and stand until 0.8 s ahead; HB ones on the clock.
+        /// <summary>#SUDDEN: notes appear 1.5 s ahead and stand until 0.8 s ahead; HB ones on the clock.</summary>
         const string SuddenChart = "TITLE:Sudden\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n" +
             "#SUDDEN 1.5 0.8\n#SCROLL 1+0.5i\n1111,\n#HBSCROLL\n#BPMCHANGE 180\n1111,\n1111,\n#END";
 
         [UnityTest] public IEnumerator SinglePlayDrawsEveryModeWhereOpenTaikoDoes() => Verify(false, Chart);
         [UnityTest] public IEnumerator SinglePlayDrawsSuddenNotesWhereOpenTaikoDoes() => Verify(false, SuddenChart);
 
-        // OpenTaiko's note speed: a measure is 75% of the 1920 design width in canvas units, so a
-        // wider lane (a wider window) shows more of it without moving the notes faster.
+        /// <summary>
+        /// OpenTaiko's note speed: a measure is 75% of the 1920 design width in canvas units, so a
+        /// wider lane (a wider window) shows more of it without moving the notes faster.
+        /// </summary>
         [UnityTest] public IEnumerator AMeasureKeepsItsLengthOnAWiderLane()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
@@ -65,9 +69,11 @@ namespace OurTaiko.Tests
             }
         }
 
-        // OpenTaiko DisplayRoll: a roll with a vertical SCROLL (here 0.5+0.5i, coming up from the
-        // lower right) turns its body and tail toward the tail, keeps its head upright, and its
-        // text follows the head with its line and tail text turned parallel to the body.
+        /// <summary>
+        /// OpenTaiko DisplayRoll: a roll with a vertical SCROLL (here 0.5+0.5i, coming up from the
+        /// lower right) turns its body and tail toward the tail, keeps its head upright, and its
+        /// text follows the head with its line and tail text turned parallel to the body.
+        /// </summary>
         [UnityTest] public IEnumerator AVerticalRollTurnsTowardItsTail()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
@@ -117,8 +123,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // #JPOSSCROLL (OpenTaiko): the judge frame, the note origin and the judge-area effects move
-        // together, by the 1280-wide pixels × 1.5.
+        /// <summary>
+        /// #JPOSSCROLL (OpenTaiko): the judge frame, the note origin and the judge-area effects move
+        /// together, by the 1280-wide pixels × 1.5.
+        /// </summary>
         [UnityTest] public IEnumerator JposScrollMovesTheJudgeAndTheNotes()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
@@ -226,7 +234,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Every drawn note and bar line against the formula; returns how many were drawn.
+        /// <summary>Every drawn note and bar line against the formula; returns how many were drawn.</summary>
         static int Check(PlayScene play, string when)
         {
             var chart = play.Session.Chart;

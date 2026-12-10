@@ -9,9 +9,11 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // The catalog as the JSON a person edits, and the Stage folder a player puts their own
-    // backdrops and catalog in: theirs are drawn in place of the game's, and what of theirs
-    // cannot be read leaves the game's as it was.
+    /// <summary>
+    /// The catalog as the JSON a person edits, and the Stage folder a player puts their own
+    /// backdrops and catalog in: theirs are drawn in place of the game's, and what of theirs
+    /// cannot be read leaves the game's as it was.
+    /// </summary>
     public sealed class StageLibraryTests
     {
         const string Art = "Assets/OurTaiko/Resources/Stage/";
@@ -48,7 +50,7 @@ namespace OurTaiko.Tests
 
         static string GameCatalog => Resources.Load<TextAsset>(StageLibrary.BuiltInCatalog).text;
 
-        // The game's own catalog, and the published one of every set (Tools/stage-publish).
+        /// <summary>The game's own catalog, and the published one of every set (Tools/stage-publish).</summary>
         [TestCase(false)]
         [TestCase(true)]
         public void ACatalogIsReadableJsonThatWritesBackTheSame(bool published)

@@ -8,8 +8,10 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // The game's one HttpClient (OurTaikoHttpClient): what it says it is, that its requests say so,
-    // and the timeout each request is given.
+    /// <summary>
+    /// The game's one HttpClient (OurTaikoHttpClient): what it says it is, that its requests say so,
+    /// and the timeout each request is given.
+    /// </summary>
     public sealed class OurTaikoHttpClientTests
     {
         OnlineFixture site;
@@ -106,6 +108,7 @@ namespace OurTaiko.Tests
             Assert.That(inner.Agent, Is.EqualTo(OurTaikoHttpClient.UserAgent));
         }
 
+        /// <summary>Answers 200 to anything and keeps the User-Agent the last request carried.</summary>
         sealed class Recorder : HttpMessageHandler
         {
             public string Agent;

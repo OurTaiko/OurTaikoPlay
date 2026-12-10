@@ -120,7 +120,7 @@ namespace OurTaiko.Tests
             while (!done()) { Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); yield return null; }
         }
 
-        // Renders the scene canvases and the global curtain canvas through the scene camera.
+        /// <summary>Renders the scene canvases and the global curtain canvas through the scene camera.</summary>
         static void Capture(string name)
         {
             var camera = Camera.main;

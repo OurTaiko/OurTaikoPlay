@@ -4,18 +4,22 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The play backdrop: it asks the catalog which sets this play gets (the chart's #SCENEPRESET, or
-    // a draw), loads them and hands each to the view that draws it, then tells those views what the
-    // players are doing. Drawn back to front: the scene, the headers, the drumroll effect, the
-    // dancers, the stand, the crowd.
-    // What the backdrop follows of one player. Gauge is the soul gauge's fill relative to the
-    // player's clear line.
+    /// <summary>
+    /// What the backdrop follows of one player. Gauge is the soul gauge's fill relative to the
+    /// player's clear line.
+    /// </summary>
     public struct StagePlayer
     {
         public bool Clear, GaugeFull, MissStreak;
         public double Gauge;
     }
 
+    /// <summary>
+    /// The play backdrop: it asks the catalog which sets this play gets (the chart's #SCENEPRESET, or
+    /// a draw), loads them and hands each to the view that draws it, then tells those views what the
+    /// players are doing. Drawn back to front: the scene, the headers, the drumroll effect, the
+    /// dancers, the stand, the crowd.
+    /// </summary>
     public sealed class StageView : MonoBehaviour
     {
         public const string CrowdClip = "full";
@@ -35,23 +39,25 @@ namespace OurTaiko
         StagePlayer[] players = System.Array.Empty<StagePlayer>();
 
         public StageChoice Choice { get; private set; }
-        // The characters a pack's hits bring out, over 1P's header; null until a pack has brought some.
+        /// <summary>The characters a pack's hits bring out, over 1P's header; null until a pack has brought some.</summary>
         public StageRendaView Characters => characters;
 
-        // Picks and loads this play's backdrop. random is given by tests; a play draws its own.
+        /// <summary>Picks and loads this play's backdrop. random is given by tests; a play draws its own.</summary>
         public void Setup(string preset, System.Random random = null) => Setup(new[] { preset }, random);
 
-        // The same, for a song asked a backdrop from several places (its chart, then its folders):
-        // the first of `presets` the catalog has for this mode is the one.
+        /// <summary>
+        /// The same, for a song asked a backdrop from several places (its chart, then its folders):
+        /// the first of `presets` the catalog has for this mode is the one.
+        /// </summary>
         public void Setup(IReadOnlyList<string> presets, System.Random random = null) => Use(Catalog.Choose(presets, mode, random ?? new System.Random(), Has));
 
-        // The game's catalog with the player's added (StageLibrary), unless the scene was given one.
+        /// <summary>The game's catalog with the player's added (StageLibrary), unless the scene was given one.</summary>
         public StageCatalog Catalog => catalog != null ? catalog : StageLibrary.Catalog;
 
-        // Only sets whose files are there are drawn at random; a given catalog's are taken as there.
+        /// <summary>Only sets whose files are there are drawn at random; a given catalog's are taken as there.</summary>
         bool Has(string part, string set) => catalog != null || StageLibrary.Has(part, set);
 
-        // Loads the backdrop `choice` names.
+        /// <summary>Loads the backdrop `choice` names.</summary>
         public void Use(StageChoice choice)
         {
             Choice = choice;
@@ -85,6 +91,7 @@ namespace OurTaiko
 
         static OtanimAsset Load(string folder, string name) => StageLibrary.Load(folder, name);
 
+        /// <summary>The troupe's files, in the order its dancers come: one for a movie troupe.</summary>
         static List<OtanimAsset> Members(StageTroupe troupe)
         {
             var members = new List<OtanimAsset>();
@@ -100,8 +107,10 @@ namespace OurTaiko
             return members;
         }
 
-        // What the players are doing at chart time `time`: each header follows its own player, the
-        // rest follow 1P.
+        /// <summary>
+        /// What the players are doing at chart time `time`: each header follows its own player, the
+        /// rest follow 1P.
+        /// </summary>
         public void Show(double time, IReadOnlyList<PlayerLane> lanes)
         {
             if (players.Length != lanes.Count) players = new StagePlayer[lanes.Count];
@@ -119,7 +128,7 @@ namespace OurTaiko
             Show(time, lanes[0].Shown.BpmAt(time), players);
         }
 
-        // The same, from what the backdrop follows of each player; bpm is the chart's at `time`.
+        /// <summary>The same, from what the backdrop follows of each player; bpm is the chart's at `time`.</summary>
         public void Show(double time, double bpm, IReadOnlyList<StagePlayer> shown)
         {
             for (int i = 0; i < headers.Length && i < shown.Count; i++)
@@ -137,8 +146,10 @@ namespace OurTaiko
             if (dancers != null) dancers.ShowTime(time, bpm, first.Gauge, first.Clear);
         }
 
-        // Draws every part at wall-clock `now`. In a play each part's own Update does this; a
-        // preview outside play has no Update and calls it instead.
+        /// <summary>
+        /// Draws every part at wall-clock `now`. In a play each part's own Update does this; a
+        /// preview outside play has no Update and calls it instead.
+        /// </summary>
         public void Draw(double now)
         {
             foreach (var header in headers) header.Show(now);
@@ -149,12 +160,13 @@ namespace OurTaiko
             if (crowd != null) crowd.Show(now);
         }
 
+        /// <summary>A player's note was judged: 1P's brings out one of the pack's characters.</summary>
         public void Judged(int player, bool missed, double bpm)
         {
             if (player == 0 && characters != null) characters.Judged(missed, bpm);
         }
 
-        // A player's drumroll was hit.
+        /// <summary>A player's drumroll was hit.</summary>
         public void DrumrollHit(int player)
         {
             if (renda == null) return;

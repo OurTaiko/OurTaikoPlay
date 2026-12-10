@@ -2,11 +2,16 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // #LANE_ALPHA as the play session reads it: the common commands always, a route's once its
-    // branch is decided (and in a practice preview, the route it would show).
+    /// <summary>
+    /// #LANE_ALPHA as the play session reads it: the common commands always, a route's once its
+    /// branch is decided (and in a practice preview, the route it would show).
+    /// </summary>
     public sealed class LaneAlphaTests
     {
-        // BPM 240: a measure is a second; the branch starts at 1 s and is decided at 0 s.
+        /// <summary>
+        /// A chart with a common #LANE_ALPHA and one on the 普通 and 達人 routes of its branch. BPM 240:
+        /// a measure is a second; the branch starts at 1 s and is decided at 0 s.
+        /// </summary>
         const string Branching = "BPM:240\nCOURSE:Oni\n#START\n#LANE_ALPHA 50\n0,\n#BRANCHSTART p,50,80\n"
             + "#N\n#LANE_ALPHA 10\n0,\n#E\n0,\n#M\n#LANE_ALPHA 80\n0,\n#BRANCHEND\n0,\n#END";
 

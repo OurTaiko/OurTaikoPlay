@@ -15,39 +15,42 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // A local stand-in for the site's game API, version 2 (OurTaikoNet /api/v2/; first written
-    // after the Fanmade backend, as tests/fanmade/fixture.py is for OurTaikoPlayer): bootstrap,
-    // category lists, chart details, resource manifests naming files by their path under the
-    // distribution root (served by the fixture itself unless a test replaces Manifest), the root
-    // itself (GET /api/v2/distribution/source) and idempotent score submission. Version 1's routes
-    // are not served: the game must not ask them. It is also the account center its catalog names
-    // (OurTaikoSSO's /api/v1/game/account/* and /api/v1/game/tokens, which stay version 1).
+    /// <summary>
+    /// A local stand-in for the site's game API, version 2 (OurTaikoNet /api/v2/; first written
+    /// after the Fanmade backend, as tests/fanmade/fixture.py is for OurTaikoPlayer): bootstrap,
+    /// category lists, chart details, resource manifests naming files by their path under the
+    /// distribution root (served by the fixture itself unless a test replaces Manifest), the root
+    /// itself (GET /api/v2/distribution/source) and idempotent score submission. Version 1's routes
+    /// are not served: the game must not ask them. It is also the account center its catalog names
+    /// (OurTaikoSSO's /api/v1/game/account/* and /api/v1/game/tokens, which stay version 1).
+    /// </summary>
     public sealed class OnlineFixture : IDisposable
     {
+        /// <summary>A song the fixture serves: what its chart JSON says, its files and its blocks.</summary>
         public sealed class Chart
         {
             public string Id = Hex(32), Title = "Fixture Song", Subtitle = "", Maker = "Tester";
             public string Encoding, AudioName = "song.ogg";
             public byte[] Tja = new byte[0], Audio = new byte[0];
             public string[] Categories = { "game" };
-            // The site's other names for the song (0 and null: none), as its chart JSON gives them.
+            /// <summary>The site's other names for the song (0 and null: none), as its chart JSON gives them.</summary>
             public long NumberId, NijiiroId;
             public string OfficialId;
-            // Base course, level and #START player ("" for the single block, "P1" or "P2").
+            /// <summary>Base course, level and #START player ("" for the single block, "P1" or "P2").</summary>
             public List<(string Course, int Level, string Player)> Difficulties =
                 new List<(string, int, string)> { ("Oni", 8, "") };
             static long nextBlock;
             readonly long firstBlock = Interlocked.Add(ref nextBlock, 100);
-            // The id the API gives a block, as scores name it.
+            /// <summary>The id the API gives a block, as scores name it.</summary>
             public long BlockId(string course, string player = "") => firstBlock + Difficulties.FindIndex(d => d.Course == course && d.Player == player);
             public static string Side(string player) => player == "P1" ? "p1" : player == "P2" ? "p2" : "single";
             public double Bpm = 120, DemoStart, Offset;
-            // MOVIEOFFSET; left out of the JSON when null, as a server without movies does.
+            /// <summary>MOVIEOFFSET; left out of the JSON when null, as a server without movies does.</summary>
             public double? MovieOffset;
-            // Blocks (Oni, or Oni_1p / Oni_2p for a side) reported with "branching": true; the rest are false.
+            /// <summary>Blocks (Oni, or Oni_1p / Oni_2p for a side) reported with "branching": true; the rest are false.</summary>
             public readonly HashSet<string> Branching = new HashSet<string>();
 
-            // A block's content hash as a server would report it: "v1:" + 64 hex, changing with the TJA.
+            /// <summary>A block's content hash as a server would report it: "v1:" + 64 hex, changing with the TJA.</summary>
             public string ChartHash(string course, string player)
                 => "v1:" + Sha(System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(Tja) + "\n" + course + "/" + player));
 
@@ -75,7 +78,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A chart ID of digits only goes out as a JSON number, as OurTaiko Database sends it.
+        /// <summary>A chart ID of digits only goes out as a JSON number, as OurTaiko Database sends it.</summary>
         public static JToken IdToken(string id) => long.TryParse(id, out long n) ? (JToken)n : id;
 
         public readonly string BaseUrl;
@@ -85,65 +88,88 @@ namespace OurTaiko.Tests
             ("game", "Game", "GAME"), ("pop", "Pop", "J-POP"),
         };
         public readonly List<Chart> Charts = new List<Chart>();
-        // Bootstrap capability fields; a test drops one to play an outdated server.
+        /// <summary>Bootstrap capability fields; a test drops one to play an outdated server.</summary>
         public readonly JObject Protocol = new JObject
         {
             ["chartSlotVersion"] = 1, ["resourceDownloadVersion"] = 1,
             ["scoreReplayVersion"] = 1, ["audioPreviewVersion"] = 1,
         };
-        // The catalog's "sso": this fixture is the account center and "fixture" the service. False:
-        // a server that names no account center.
+        /// <summary>
+        /// The catalog's "sso": this fixture is the account center and "fixture" the service. False:
+        /// a server that names no account center.
+        /// </summary>
         public bool AccountCenter = true;
         public const string Service = "fixture";
-        // GET /game/dans; null: a server without 段位 courses (no danVersion in the catalog).
+        /// <summary>GET /game/dans; null: a server without 段位 courses (no danVersion in the catalog).</summary>
         public JArray Dans;
-        // POST /game/dan-results (and the deprecated /game/dan-attempts): what was sent (body and user), and OurTaikoProfile's reply the
-        // server passes back (null: Profile unreachable).
-        // The address each attempt came to.
+        /// <summary>
+        /// POST /game/dan-results (and the deprecated /game/dan-attempts): the address each attempt
+        /// came to. The two below are what was sent (body and user), and OurTaikoProfile's reply the
+        /// server passes back (null: Profile unreachable).
+        /// </summary>
         public readonly ConcurrentQueue<string> DanAttemptPaths = new ConcurrentQueue<string>();
         public readonly ConcurrentQueue<(string User, JObject Body)> DanAttempts = new ConcurrentQueue<(string, JObject)>();
         public JObject DanProfileReply = JObject.Parse("{\"granted\":{\"dan\":null,\"titles\":[]},\"nameplate\":{}}");
-        // OurTaikoProfile's public nameplates by user id (GET /api/v2/users/{id}/nameplate); a user
-        // without one has the plain plate.
+        /// <summary>
+        /// OurTaikoProfile's public nameplates by user id (GET /api/v2/users/{id}/nameplate); a user
+        /// without one has the plain plate.
+        /// </summary>
         public readonly ConcurrentDictionary<string, JObject> Nameplates = new ConcurrentDictionary<string, JObject>();
-        // Account sign-ins issued by /api/v1/game/account/login and still valid.
+        /// <summary>Account sign-ins issued by /api/v1/game/account/login and still valid.</summary>
         public readonly ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>();
         string deviceCode;
+        /// <summary>The user the device sign-in is granted to; null: the game is told it is still pending.</summary>
         public string ApprovedDeviceUser;
-        // How many seconds apart the game is told to ask whether the device was approved.
+        /// <summary>How many seconds apart the game is told to ask whether the device was approved.</summary>
         public int DeviceInterval = 1;
-        // The account center's user id of a fixture user.
+        /// <summary>The account center's user id of a fixture user.</summary>
         public static string UserId(string username) => OnlineEndpoint.Sha256Hex(System.Text.Encoding.UTF8.GetBytes(username)).Substring(0, 32);
+        /// <summary>A chart's resource manifest; DefaultManifest unless a test replaces it.</summary>
         public Func<Chart, JObject> Manifest;
+        /// <summary>Changes the catalog reply before it goes out.</summary>
         public Action<JObject> ChangeBootstrap;
+        /// <summary>Sees every request first; true: it has answered, and the fixture does nothing more.</summary>
         public Func<HttpListenerContext, bool> CustomRequest;
-        // The sources this fixture is a site of (GET /api/v2/game/sources answers for all of them
-        // at once); null: a server of the kind that is loaded by itself, and has no such route.
+        /// <summary>
+        /// The sources this fixture is a site of (GET /api/v2/game/sources answers for all of them
+        /// at once); null: a server of the kind that is loaded by itself, and has no such route.
+        /// </summary>
         public string[] SiteSources;
-        // A server that is one source of this fixture as a site: known by `known`, asked under the
-        // source's name.
+        /// <summary>
+        /// A server that is one source of this fixture as a site: known by `known`, asked under the
+        /// source's name.
+        /// </summary>
         public ServerConfig Source(string id, string known) => new ServerConfig { name = id, baseUrl = known, api = BaseUrl + "/api/v2/sources/" + id, site = BaseUrl };
-        // Status codes returned (and consumed) before the next score submissions succeed.
+        /// <summary>Status codes returned (and consumed) before the next score submissions succeed.</summary>
         public readonly ConcurrentQueue<int> ScoreFailures = new ConcurrentQueue<int>();
         public readonly ConcurrentQueue<JObject> AcceptedScores = new ConcurrentQueue<JObject>();
-        // Who sent each accepted score, in the same order.
+        /// <summary>Who sent each accepted score, in the same order.</summary>
         public readonly ConcurrentQueue<string> AcceptedUsers = new ConcurrentQueue<string>();
+        /// <summary>The answer to each accepted score by its Idempotency-Key: a repeat gets it again.</summary>
         public readonly ConcurrentDictionary<string, JObject> Idempotent = new ConcurrentDictionary<string, JObject>();
+        /// <summary>Every request that came, as "METHOD path".</summary>
         public readonly ConcurrentBag<string> Requests = new ConcurrentBag<string>();
-        // The players' votes on charts (GET and PUT /api/v2/game/charts/{id}/vote), by "user/chart".
-        // Off, the fixture is a server without the call: it answers 404.
+        /// <summary>
+        /// Whether the fixture has the players' votes on charts (GET and PUT
+        /// /api/v2/game/charts/{id}/vote), kept in ChartVotes by "user/chart".
+        /// Off, the fixture is a server without the call: it answers 404.
+        /// </summary>
         public bool Votes;
         public readonly ConcurrentDictionary<string, int> ChartVotes = new ConcurrentDictionary<string, int>();
         public readonly List<JObject> AccountScores = new List<JObject>();
-        // GET /api/v2/replays (newest first, one page) and GET /api/v2/scores/{id}/replay: the listed
-        // plays and their recordings by score id.
+        /// <summary>
+        /// GET /api/v2/replays (newest first, one page) and GET /api/v2/scores/{id}/replay: the listed
+        /// plays, and in ReplayRecords their recordings by score id.
+        /// </summary>
         public readonly List<JObject> Replays = new List<JObject>();
-        // How many of the next replay list requests fail with a 500.
+        /// <summary>How many of the next replay list requests fail with a 500.</summary>
         public int FailReplays;
         public readonly ConcurrentDictionary<string, JToken> ReplayRecords = new ConcurrentDictionary<string, JToken>();
 
-        // A recorded play of `chart`'s block on the replay list; isLatest false is a play of files
-        // replaced since (the list itself never has one, but the recording says so).
+        /// <summary>
+        /// A recorded play of `chart`'s block on the replay list; isLatest false is a play of files
+        /// replaced since (the list itself never has one, but the recording says so).
+        /// </summary>
         public JObject AddReplay(Chart chart, string course, PlayRecord record, string nickname, long score, string player = "", bool isLatest = true)
         {
             var row = new JObject
@@ -160,10 +186,11 @@ namespace OurTaiko.Tests
             return row;
         }
 
-        // GET /game/playlists for any signed-in account.
+        /// <summary>GET /game/playlists for any signed-in account.</summary>
         public JArray AccountPlaylists = new JArray();
+        /// <summary>How many times a chart's TJA or audio file was fetched from the fixture.</summary>
         public int Downloads;
-        // Paths answered with this status instead of their normal reply.
+        /// <summary>Paths answered with this status instead of their normal reply.</summary>
         public readonly ConcurrentDictionary<string, int> Fail = new ConcurrentDictionary<string, int>();
 
         readonly HttpListener listener = new HttpListener();
@@ -186,13 +213,16 @@ namespace OurTaiko.Tests
             Distribution.Forget();
         }
 
-        // GET /api/v2/distribution/source: the root the site names for this player's files and
-        // the canonical one. Both are the fixture itself unless a test names others (a mirror
-        // that fails, say). A null FilesRoot answers 404, as a site that cannot say.
+        /// <summary>
+        /// GET /api/v2/distribution/source: the root the site names for this player's files and
+        /// the canonical one. Both are the fixture itself unless a test names others (a mirror
+        /// that fails, say). A null FilesRoot answers 404, as a site that cannot say.
+        /// </summary>
         public string FilesRoot, CanonicalRoot;
+        /// <summary>The "mirror" flag of that answer.</summary>
         public bool Mirror;
 
-        // Paths of the fixture's own files/<chart>/<kind> (under FilesRoot).
+        /// <summary>Paths of the fixture's own files/&lt;chart>/&lt;kind> (under FilesRoot).</summary>
         JObject DefaultManifest(Chart chart)
         {
             JObject Resource(string kind, byte[] bytes, string type) => new JObject
@@ -207,16 +237,18 @@ namespace OurTaiko.Tests
             };
         }
 
-        // What the game calls this server when it stands in for a built-in one.
+        /// <summary>What the game calls this server when it stands in for a built-in one.</summary>
         public string Name = "Fixture";
 
         public ServerConfig Server() => new ServerConfig { name = Name, baseUrl = BaseUrl };
 
         AccountCenter center;
 
-        // The server's song list on a OnlineClient of its own and, with a user, that user signed
-        // in to the seat as the game does: once at the account center (this fixture), then a
-        // session of this server traded for the sign-in.
+        /// <summary>
+        /// The server's song list on a OnlineClient of its own and, with a user, that user signed
+        /// in to the seat as the game does: once at the account center (this fixture), then a
+        /// session of this server traded for the sign-in.
+        /// </summary>
         public async Task ConnectAsync(OnlineClient client, OnlineEndpoint e, string user = null, string password = "katsu", int seat = 0)
         {
             await client.LoadCatalogAsync(e);
@@ -228,7 +260,7 @@ namespace OurTaiko.Tests
             await client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname, c => center.TradeAsync(account.Token, service, c));
         }
 
-        // A playable chart: `measures` 4/4 measures of don at the given BPM.
+        /// <summary>A playable chart: `measures` 4/4 measures of don at the given BPM.</summary>
         public static string SimpleTja(string course = "Oni", int measures = 1, double bpm = 240)
             => $"TITLE:Original Title\nSUBTITLE:--old\nWAVE:old.ogg\nBPM:{bpm}\nOFFSET:0\nCOURSE:{course}\nLEVEL:3\n#START\n"
                + string.Concat(Enumerable.Repeat("1111,\n", measures)) + "#END\n";
@@ -426,7 +458,7 @@ namespace OurTaiko.Tests
             catch (Exception error) { Reply(context, 500, new JObject { ["error"] = error.Message }); }
         }
 
-        // The account center: sign in once, check, sign out, and trade the sign-in for a session here.
+        /// <summary>The account center: sign in once, check, sign out, and trade the sign-in for a session here.</summary>
         void Account(HttpListenerContext context, string path, string auth, string body)
         {
             string bearer = auth.StartsWith("Bearer ", StringComparison.Ordinal) ? auth.Substring(7) : "";
@@ -476,12 +508,12 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Every game session ends, as when they expire: the next request is 401.
+        /// <summary>Every game session ends, as when they expire: the next request is 401.</summary>
         public void ExpireSessions() => tokens.Clear();
-        // The user a game session was traded for (null: no such session).
+        /// <summary>The user a game session was traded for (null: no such session).</summary>
         public string SessionUser(string session) => session != null && tokens.TryGetValue(session, out string user) ? user : null;
 
-        // GET /game/catalog: public, the same for every caller.
+        /// <summary>GET /game/catalog: public, the same for every caller.</summary>
         void Bootstrap(HttpListenerContext context) => Reply(context, 200, Catalog());
 
         JObject Catalog()
@@ -502,8 +534,10 @@ namespace OurTaiko.Tests
             return reply;
         }
 
-        // GET /api/v2/game/sources: this fixture as a site whose sources (SiteSources) all hold
-        // what it holds, each part being what the source's own route answers.
+        /// <summary>
+        /// GET /api/v2/game/sources: this fixture as a site whose sources (SiteSources) all hold
+        /// what it holds, each part being what the source's own route answers.
+        /// </summary>
         void Sources(HttpListenerContext context, string user)
         {
             string named = context.Request.QueryString["parts"];
@@ -522,7 +556,7 @@ namespace OurTaiko.Tests
             Reply(context, 200, new JObject { ["sources"] = sources });
         }
 
-        // A score as the servers answer with it.
+        /// <summary>A score as the servers answer with it.</summary>
         JObject Saved(Chart chart, (string Course, int Level, string Player) block, JObject body)
         {
             var saved = new JObject
@@ -539,9 +573,11 @@ namespace OurTaiko.Tests
             return saved;
         }
 
-        // The servers work a score and its rank out from the counts by the block's 真打 scoring
-        // (OurTaikoNet's scores_shinuchi); the game sends no score. A fixture chart without a TJA
-        // scores as the servers' test blocks do: 良 1000, 可 500, a long-note hit 100, line 1000000.
+        /// <summary>
+        /// The servers work a score and its rank out from the counts by the block's 真打 scoring
+        /// (OurTaikoNet's scores_shinuchi); the game sends no score. A fixture chart without a TJA
+        /// scores as the servers' test blocks do: 良 1000, 可 500, a long-note hit 100, line 1000000.
+        /// </summary>
         static void ServerScore(Chart chart, (string Course, int Level, string Player) block, JObject saved)
         {
             int goodPoints = 1000, okPoints = 500, line = 1000000;
@@ -576,7 +612,7 @@ namespace OurTaiko.Tests
             Reply(context, 200, score);
         }
 
-        // A stored play of the chart's block: a course's single one, or "P1" / "P2".
+        /// <summary>A stored play of the chart's block: a course's single one, or "P1" / "P2".</summary>
         public void AddAccountScore(string user, Chart chart, string course, long score, int clearStatus = 0, string player = "", bool latest = true)
         {
             lock (AccountScores)
@@ -589,10 +625,12 @@ namespace OurTaiko.Tests
                 });
         }
 
-        // OurTaikoNet's rewards (internal/rewards), when on: what each user (by username) was given
-        // and has not seen. Every reply to a signed-in request then says how many
-        // (X-Pending-Rewards); GET /api/v2/game/rewards gives them, POST /api/v2/game/rewards/seen
-        // {"ids"} marks them. SeenRewards is every id marked, in order.
+        /// <summary>
+        /// OurTaikoNet's rewards (internal/rewards), when on: what each user (by username) was given
+        /// and has not seen. Every reply to a signed-in request then says how many
+        /// (X-Pending-Rewards); GET /api/v2/game/rewards gives them, POST /api/v2/game/rewards/seen
+        /// {"ids"} marks them. SeenRewards is every id marked, in order.
+        /// </summary>
         public bool RewardsOn;
         public readonly ConcurrentQueue<long> SeenRewards = new ConcurrentQueue<long>();
         readonly Dictionary<string, List<JObject>> rewards = new Dictionary<string, List<JObject>>();
@@ -614,15 +652,21 @@ namespace OurTaiko.Tests
             lock (rewards) return rewards.TryGetValue(user, out var list) ? list.Count : 0;
         }
 
-        // The 演奏バトル save each user has in each series on the site ({"revision", "state"}), as
-        // OurTaikoNet's internal/battle keeps it, under BattleSave(user, series); with BattleSavesOn
-        // the fixture answers its two routes, /api/v2/game/battle/{series}.
+        /// <summary>
+        /// Whether the fixture keeps 演奏バトル saves. BattleSaves is the save each user has in each
+        /// series on the site ({"revision", "state"}), as
+        /// OurTaikoNet's internal/battle keeps it, under BattleSave(user, series); with BattleSavesOn
+        /// the fixture answers its two routes, /api/v2/game/battle/{series}.
+        /// </summary>
         public bool BattleSavesOn;
         public readonly ConcurrentDictionary<string, JObject> BattleSaves = new ConcurrentDictionary<string, JObject>();
         public static string BattleSave(string user, string series) => user + "/" + series;
-        // Runs before a write is compared with what is kept, with the save's BattleSave key:
-        // another device writing first.
+        /// <summary>
+        /// Runs before a write is compared with what is kept, with the save's BattleSave key:
+        /// another device writing first.
+        /// </summary>
         public Action<string> BeforeBattleWrite;
+        /// <summary>How many writes of a save the fixture took.</summary>
         public int BattleWrites;
         const string BattlePath = "/api/v2/game/battle/";
         static readonly Regex BattleSeriesId = new Regex("^[a-z0-9_]{1,32}$");
@@ -654,7 +698,7 @@ namespace OurTaiko.Tests
             return true;
         }
 
-        // The rewards' routes; false for any other request.
+        /// <summary>The rewards' routes; false for any other request.</summary>
         bool Rewards(HttpListenerContext context, string path, string user, string body)
         {
             if (!RewardsOn || !path.StartsWith("/api/v2/game/rewards", StringComparison.Ordinal)) return false;
@@ -681,7 +725,7 @@ namespace OurTaiko.Tests
             return true;
         }
 
-        // Gzip packs JSON replies for a client that asks for it, as OurTaiko Database does.
+        /// <summary>Gzip packs JSON replies for a client that asks for it, as OurTaiko Database does.</summary>
         public bool Gzip;
         public int GzippedReplies;
 
@@ -716,10 +760,6 @@ namespace OurTaiko.Tests
             }
             catch (Exception) { }
         }
-
-        // A block's content hash as a server would report it: "v1:" + 64 hex, changing with the TJA.
-
-
 
         public static string Sha(byte[] bytes)
         {

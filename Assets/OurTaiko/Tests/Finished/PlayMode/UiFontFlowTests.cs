@@ -6,8 +6,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // A UI text that never went through SkinUi (a prefab instantiated at run time) is moved to the face
-    // of its content when TMP first draws it, in the same frame (Runtime/Text/UiFonts.cs).
+    /// <summary>
+    /// A UI text that never went through SkinUi (a prefab instantiated at run time) is moved to the face
+    /// of its content when TMP first draws it, in the same frame (Runtime/Text/UiFonts.cs).
+    /// </summary>
     public sealed class UiFontFlowTests
     {
         [UnityTest]
@@ -46,8 +48,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Emoji come from the system's color emoji font one by one; the rest of the text stays in its
-        // own face, outlined, and the emoji keep their colors (Runtime/Text/SymbolFont.cs).
+        /// <summary>
+        /// Emoji come from the system's color emoji font one by one; the rest of the text stays in its
+        /// own face, outlined, and the emoji keep their colors (Runtime/Text/SymbolFont.cs).
+        /// </summary>
         [UnityTest]
         public IEnumerator EmojiAreDrawnInColorFromTheSystemFontInsideTheTextsOwnFace()
         {

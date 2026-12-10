@@ -4,18 +4,18 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // The half widths of the 良, 可 and 不可 windows in real seconds, Good <= Ok <= Bad.
+    /// <summary>The half widths of the 良, 可 and 不可 windows in real seconds, Good &lt;= Ok &lt;= Bad.</summary>
     public readonly struct JudgeWindows
     {
         public readonly double Good, Ok, Bad;
         public JudgeWindows(double good, double ok, double bad) { Good = good; Ok = ok; Bad = bad; }
 
-        // The course's own windows: かんたん and ふつう are wider.
+        /// <summary>The course's own windows: かんたん and ふつう are wider.</summary>
         public static JudgeWindows Standard(string course) => course == "Easy" || course == "Normal"
             ? new JudgeWindows(0.0417083358764648, 0.108441665649414, 0.125125)
             : new JudgeWindows(PlaySession.GoodWindow, PlaySession.OkWindow, PlaySession.BadWindow);
 
-        // Whole milliseconds as the settings keep them, kept in range and in order.
+        /// <summary>Windows from whole milliseconds as the settings keep them, kept in range and in order.</summary>
         public static JudgeWindows FromMs(int good, int ok, int bad)
         {
             bad = Math.Max(PlaySettings.JudgeWindowMinMs, Math.Min(PlaySettings.JudgeWindowMaxMs, bad));
@@ -25,43 +25,52 @@ namespace OurTaiko
         }
     }
 
-    // Pure C#: independent of frame rate, rendering and audio, and testable without a scene.
+    /// <summary>
+    /// One play of a chart: judges the presses and keeps the score, combo, gauge and branch route.
+    /// Pure C#: independent of frame rate, rendering and audio, and testable without a scene.
+    /// </summary>
     public sealed class PlaySession
     {
+        /// <summary>The standard 良, 可 and 不可 half widths in real seconds (JudgeWindows.Standard).</summary>
         public const double GoodWindow = 0.0250250015258789, OkWindow = 0.0750750045776367, BadWindow = 0.108441665649414;
-        // OpenTaiko's BigNotesWaitTime (default 50 ms): a Kadon's second colour must follow the first within it.
+        /// <summary>OpenTaiko's BigNotesWaitTime (default 50 ms): a Kadon's second colour must follow the first within it.</summary>
         public const double KadonWait = 0.05;
         public readonly TaikoChart Chart;
         public int KiwamiThreshold => scoring.CeilingScore;
-        // Playback rate (practice speed). Chart time runs this much faster than real time, so every
-        // window and the judge offset are scaled by it to stay the same number of real milliseconds.
+        /// <summary>
+        /// Playback rate (practice speed). Chart time runs this much faster than real time, so every
+        /// window and the judge offset are scaled by it to stay the same number of real milliseconds.
+        /// </summary>
         public double Rate { get; }
-        // In chart seconds; the configured offset is real seconds.
+        /// <summary>The judge offset in chart seconds; the configured offset is real seconds.</summary>
         public double JudgeOffset => realJudgeOffset * Rate;
         readonly double realJudgeOffset;
-        // The player's own windows for every course (PlaySettings.customJudgeWindow), or null for the
-        // course's standard ones. A play with them is not a real result: it is never saved or uploaded.
+        /// <summary>
+        /// The player's own windows for every course (PlaySettings.customJudgeWindow), or null for the
+        /// course's standard ones. A play with them is not a real result: it is never saved or uploaded.
+        /// </summary>
         public JudgeWindows? CustomWindows { get; }
         public bool CustomJudge => CustomWindows.HasValue;
         public BranchRoute? ForcedBranch { get; }
-        // Results are written only here, so every change also moves Version.
+        /// <summary>Whether each note has its result. Results are written only here, so every change also moves Version.</summary>
         public IReadOnlyList<bool> Resolved => resolved;
-        // Normal notes judged 不可 because the window passed without a hit.
+        /// <summary>Normal notes judged 不可 because the window passed without a hit.</summary>
         public IReadOnlyList<bool> Missed => missed;
-        // Notes that ended before the practice cursor: never judged, and hidden once the attempt starts.
+        /// <summary>Notes that ended before the practice cursor: never judged, and hidden once the attempt starts.</summary>
         public IReadOnlyList<bool> Skipped => skipped;
-        // Mines that were hit. A mine left alone is resolved once its window passes and scrolls on.
+        /// <summary>Mines that were hit. A mine left alone is resolved once its window passes and scrolls on.</summary>
         public IReadOnlyList<bool> Exploded => exploded;
+        /// <summary>The hits made on each long note.</summary>
         public IReadOnlyList<int> LongHits => longHits;
         readonly bool[] resolved, missed, skipped, exploded;
         readonly int[] longHits;
-        // Each kusudama note's ball: its own, or shared with the other seat (Kusudama.Share).
+        /// <summary>Each kusudama note's ball: its own, or shared with the other seat (Kusudama.Share).</summary>
         readonly Kusudama[] kusudamas;
         public Kusudama KusudamaOf(int index) => kusudamas[index];
-        // Each partner note's partners on the other seat (PartnerNotes.Link); null where it has none.
+        /// <summary>Each partner note's partners on the other seat (PartnerNotes.Link); null where it has none.</summary>
         readonly int[][] handPartners;
         PlaySession handSeat;
-        // Whether partner note `index` holds hands: the other seat shows a partner note at its time.
+        /// <summary>Whether partner note `index` holds hands: the other seat shows a partner note at its time.</summary>
         public bool HoldsHands(int index)
         {
             var partners = handPartners[index];
@@ -73,8 +82,12 @@ namespace OurTaiko
         readonly double?[] timingOffsets;
         readonly List<HitTiming> hitTimings = new List<HitTiming>();
         public IReadOnlyList<HitTiming> HitTimings => hitTimings;
+        /// <summary>How late (positive) or early a note was hit, in chart milliseconds; null for one not hit.</summary>
         public double? TimingOffsetMs(int index) => timingOffsets[index];
-        // Chart milliseconds, like TimingOffsetMs, so the histogram bands match the offsets at any rate.
+        /// <summary>
+        /// The windows in chart milliseconds, like TimingOffsetMs, so the histogram bands match the offsets
+        /// at any rate.
+        /// </summary>
         public double GoodWindowMs => goodWindow * 1000;
         public double OkWindowMs => okWindow * 1000;
         public double BadWindowMs => badWindow * 1000;
@@ -87,12 +100,16 @@ namespace OurTaiko
         public int Ok { get; private set; }
         public int Bad { get; private set; }
         public int Rolls { get; private set; }
-        // Ad-Libs hit 良 and 可: they score, combo and fill the gauge as small notes but are counted
-        // apart from Good and Ok (OpenTaiko nADLIB), so the judge counts are the chart's notes only.
+        /// <summary>
+        /// Ad-Libs hit 良 and 可: they score, combo and fill the gauge as small notes but are counted
+        /// apart from Good and Ok (OpenTaiko nADLIB), so the judge counts are the chart's notes only.
+        /// </summary>
         public int AdLibGood { get; private set; }
         public int AdLibOk { get; private set; }
-        // Mines hit (OpenTaiko nMine): each breaks the combo, costs gauge and loses a full combo,
-        // but is not a 不可.
+        /// <summary>
+        /// Mines hit (OpenTaiko nMine): each breaks the combo, costs gauge and loses a full combo,
+        /// but is not a 不可.
+        /// </summary>
         public int MinesHit { get; private set; }
         public double Gauge => gauge.Value;
         public double GaugePoints => gauge.Points;
@@ -102,10 +119,11 @@ namespace OurTaiko
         public bool IsGaugeFull => gauge.IsFull;
         public BranchRoute CurrentBranch { get; private set; } = BranchRoute.Normal;
         public IReadOnlyList<BranchRoute> BranchHistory => branchHistory;
+        /// <summary>What the last branch judgement measured against its thresholds (0 on a fixed route).</summary>
         public double LastBranchValue { get; private set; }
-        // A #LEVELHOLD took effect: every later branch keeps the current route.
+        /// <summary>A #LEVELHOLD took effect: every later branch keeps the current route.</summary>
         public bool IsLevelHeld { get; private set; }
-        // Changes whenever a note's result or a branch choice changes, so a frame can skip an unchanged redraw.
+        /// <summary>Changes whenever a note's result or a branch choice changes, so a frame can skip an unchanged redraw.</summary>
         public int Version { get; private set; }
         public event Action<int, Judgment> Judged;
         public event Action<ChartBranch, BranchRoute> BranchSelected;
@@ -116,33 +134,39 @@ namespace OurTaiko
         readonly List<BranchRoute> branchHistory = new List<BranchRoute>();
         readonly List<TimelineEvent> timeline = new List<TimelineEvent>();
         int nextEvent;
-        // Notes are sorted by time (TjaParser), so only two groups can still owe a result: the
-        // unresolved notes already reached (pending, ascending index) and the notes from head on.
-        // Every note before head and not pending is resolved or on a decided unselected route.
+        /// <summary>
+        /// Whether the notes are in time order, as TjaParser's are. Then only two groups can still owe a
+        /// result: the unresolved notes already reached (pending, ascending index) and the notes from head on.
+        /// Every note before head and not pending is resolved or on a decided unselected route.
+        /// </summary>
         readonly bool timeSorted;
         int head;
         List<int> pending = new List<int>(), revisit = new List<int>();
         readonly BranchFeed branchFeed = new BranchFeed();
         readonly BranchCounter branchCounter;
         double practiceStart = double.NegativeInfinity;
-        // The Kadon waiting for its second colour (-1 for none), and its first hit.
+        /// <summary>The Kadon waiting for its second colour (-1 for none), and its first hit.</summary>
         int kadonWaiting = -1;
         double kadonFirstHit;
         bool kadonFirstKa;
 
+        /// <summary>A branch judgement, a #SECTION or a #LEVELHOLD, at its time.</summary>
         sealed class TimelineEvent
         {
             public double Time;
             public ChartBranch Branch;
             public ChartSection Section;
             public bool LevelHold;
-            // OpenTaiko's chip order at one time: notes, #LEVELHOLD, the branch judgement, #SECTION.
+            /// <summary>OpenTaiko's chip order at one time: notes, #LEVELHOLD, the branch judgement, #SECTION.</summary>
             public int Priority => LevelHold ? 0 : Branch != null ? 1 : 2;
         }
 
-        // A fixed route (practice) plays every branch on ResolveRoute(route) and evaluates no
-        // condition. Without one, branches are judged by their #BRANCHSTART condition; the reference
-        // player does not define omitted routes, so such charts are refused, not guessed.
+        /// <summary>
+        /// A play of a chart from its start; `judgeOffset` is in real seconds.
+        /// A fixed route (practice) plays every branch on ResolveRoute(route) and evaluates no
+        /// condition. Without one, branches are judged by their #BRANCHSTART condition; the reference
+        /// player does not define omitted routes, so such charts are refused, not guessed.
+        /// </summary>
         public PlaySession(TaikoChart chart, double judgeOffset = 0, BranchRoute? forcedBranch = null, double rate = 1,
             JudgeWindows? judgeWindows = null)
         {
@@ -181,15 +205,21 @@ namespace OurTaiko
             timeline = timeline.OrderBy(e => e.Time).ThenBy(e => e.Priority).ToList();
         }
 
+        /// <summary>Whether a note is played: outside any branch, or on the route its branch was decided for.</summary>
         public bool IsActive(ChartNote note) => IsActive(note.BranchId, note.Route);
 
-        // Drawn in normal play: the active route, and before a branch is judged the route played
-        // so far (Normal at first), which OpenTaiko shows until the judgement swaps it.
+        /// <summary>
+        /// Drawn in normal play: the active route, and before a branch is judged the route played
+        /// so far (Normal at first), which OpenTaiko shows until the judgement swaps it.
+        /// </summary>
         public bool IsShown(ChartNote note) => note.BranchId < 0 || note.Route == (SelectedRoute(note.BranchId)
             ?? Chart.Branches[note.BranchId].ResolveRoute(ForcedBranch ?? CurrentBranch));
 
-        // Decisions can happen before the authored branch starts so its notes can load.
-        // The lane label follows the actual section: common measures always show Normal.
+        /// <summary>
+        /// The route the lane label shows at a time.
+        /// Decisions can happen before the authored branch starts so its notes can load.
+        /// The lane label follows the actual section: common measures always show Normal.
+        /// </summary>
         public BranchRoute DisplayBranchAt(double time)
         {
             for (int i = Chart.Branches.Count - 1; i >= 0; i--)
@@ -201,9 +231,11 @@ namespace OurTaiko
             return BranchRoute.Normal;
         }
 
-        // Start a fresh practice attempt without replaying judgments, sounds or missed-note penalties.
-        // Preserve already chosen branches before the cursor, and recalculate future checkpoints.
-        // The rate and the judge windows default to the previous attempt's.
+        /// <summary>
+        /// Start a fresh practice attempt without replaying judgments, sounds or missed-note penalties.
+        /// Preserve already chosen branches before the cursor, and recalculate future checkpoints.
+        /// The rate and the judge windows default to the previous attempt's.
+        /// </summary>
         public static PlaySession PracticeAt(TaikoChart chart, double time, PlaySession previous = null, BranchRoute? forcedBranch = null,
             double? rate = null, JudgeWindows? judgeWindows = null)
         {
@@ -230,18 +262,28 @@ namespace OurTaiko
             return session;
         }
 
+        /// <summary>
+        /// Whether a note is on the route a practice preview reads: the fixed route, else the one chosen
+        /// for its branch, Normal while that is undecided.
+        /// </summary>
         public bool IsPracticePreviewActive(ChartNote note) => IsPracticePreviewActive(note.BranchId, note.Route);
         bool IsPracticePreviewActive(int branchId, BranchRoute route) => branchId < 0
             || route == (ForcedBranch.HasValue ? Chart.Branches[branchId].ResolveRoute(ForcedBranch.Value)
                 : SelectedRoute(branchId) ?? BranchRoute.Normal);
 
-        // Like handle_gogotime: the latest #GOGOSTART / #GOGOEND reached on the played route,
-        // independent of notes, so GOGO starts and ends exactly at its commands.
+        /// <summary>
+        /// Whether GOGO is on at a time.
+        /// Like handle_gogotime: the latest #GOGOSTART / #GOGOEND reached on the played route,
+        /// independent of notes, so GOGO starts and ends exactly at its commands.
+        /// </summary>
         public bool IsGogo(double time, bool preview = false)
             => GogoStateAt(time, preview).Active;
 
-        // Retain the latest start even after END: its half-second fireworks finish independently.
-        // Deriving age from the timeline also makes seeking and paused practice deterministic.
+        /// <summary>
+        /// Whether GOGO is on at a time, and when it last started.
+        /// Retain the latest start even after END: its half-second fireworks finish independently.
+        /// Deriving age from the timeline also makes seeking and paused practice deterministic.
+        /// </summary>
         public (bool Active, double StartedAt) GogoStateAt(double time, bool preview = false)
         {
             bool on = false;
@@ -255,14 +297,18 @@ namespace OurTaiko
             }
             return (on, startedAt);
         }
-        // #LANE_ALPHA: the lane background's opacity (0–1) on the played route, as GOGO is read:
-        // a route's commands count once its branch is decided, the common ones always.
+        /// <summary>
+        /// #LANE_ALPHA: the lane background's opacity (0–1) on the played route, as GOGO is read:
+        /// a route's commands count once its branch is decided, the common ones always.
+        /// </summary>
         public double LaneAlphaAt(double time, bool preview = false)
             => Chart.LaneAlphas.Count == 0 ? LaneAlpha.Initial : LaneAlpha.At(Chart.LaneAlphas, time,
                 a => preview ? IsPracticePreviewActive(a.BranchId, a.Route) : IsActive(a.BranchId, a.Route));
 
-        // Latest reached tempo on this route. Querying by chart time also supports practice
-        // seeking backwards; neither future notes' BPM nor their SCROLL affects expressions.
+        /// <summary>
+        /// Latest reached tempo on this route. Querying by chart time also supports practice
+        /// seeking backwards; neither future notes' BPM nor their SCROLL affects expressions.
+        /// </summary>
         public double BpmAt(double time, bool preview = false) => TempoAt(time, preview)?.Bpm ?? Chart.Bpm;
 
         ChartTempo TempoAt(double time, bool preview)
@@ -283,7 +329,7 @@ namespace OurTaiko
             return null;
         }
 
-        // Authored beat anchors preserve phase through OFFSET, tempo changes and delays.
+        /// <summary>The beat at a chart time. Authored beat anchors preserve phase through OFFSET, tempo changes and delays.</summary>
         public double BeatAt(double time, bool preview = false)
         {
             var tempo = TempoAt(time, preview);
@@ -291,19 +337,27 @@ namespace OurTaiko
             return (time + Chart.Offset) * Chart.Bpm / 60;
         }
 
+        /// <summary>The face the notes show at a time (NoteExpression.Frame) with the combo as it stands.</summary>
         public int NoteExpressionFrame(double time, bool preview = false) => NoteExpression.Frame(
             BeatAt(time, preview), Combo, expressionOpenStart, expressionFastStart, expressionAngryStart);
 
         bool IsActive(int branchId, BranchRoute route) => branchId < 0 || selectedRoutes[branchId] == (int)route;
-        // The route whose soul gauge increments a note uses (OpenTaiko UpdateGauge): its own inside
-        // a branch section, the route being played elsewhere.
+        /// <summary>
+        /// The route whose soul gauge increments a note uses (OpenTaiko UpdateGauge): its own inside
+        /// a branch section, the route being played elsewhere.
+        /// </summary>
         public BranchRoute GaugeRoute(int note)
         {
             var n = Chart.Notes[note];
             return n.BranchId >= 0 ? n.Route : CurrentBranch;
         }
+        /// <summary>The route decided for a branch; null while it is undecided.</summary>
         public BranchRoute? SelectedRoute(int branchId) => selectedRoutes[branchId] < 0 ? (BranchRoute?)null : (BranchRoute)selectedRoutes[branchId];
 
+        /// <summary>
+        /// Brings the play up to a chart time: #LEVELHOLD, branch judgements and #SECTION resets in
+        /// order, the notes whose window passed judged, and with `auto` the notes struck by autoplay.
+        /// </summary>
         public void Advance(double time, bool auto)
         {
             // Split a long frame at each reset/decision. Future hits must not affect an
@@ -356,8 +410,11 @@ namespace OurTaiko
             (pending, revisit) = (revisit, pending);
         }
 
-        // Returns whether the note may still need a later visit: unresolved and active, or on
-        // a branch not decided yet (it may become active once the branch is chosen).
+        /// <summary>Brings note `i` up to a time: autoplay strikes it, and a window that passed resolves it.</summary>
+        /// <returns>
+        /// Whether the note may still need a later visit: unresolved and active, or on
+        /// a branch not decided yet (it may become active once the branch is chosen).
+        /// </returns>
         bool AdvanceNote(int i, double time, bool auto)
         {
             var note = Chart.Notes[i];
@@ -381,8 +438,10 @@ namespace OurTaiko
             return !resolved[i];
         }
 
-        // How many hits Advance(time, true) will have made on long note `i` by `time`, counted from
-        // its start (a balloon stops at its count).
+        /// <summary>
+        /// How many hits Advance(time, true) will have made on long note `i` by `time`, counted from
+        /// its start (a balloon stops at its count).
+        /// </summary>
         public int AutoLongHitsBy(int i, double time)
         {
             var note = Chart.Notes[i];
@@ -393,11 +452,13 @@ namespace OurTaiko
 
         public const double AutoRollRate = 30, AutoBalloonMaxRate = 60;
 
-        // Autoplay strikes a drumroll AutoRollRate times a second from its start (or the practice
-        // start), the first hit on the start. A balloon or kusudama is struck evenly so that its last
-        // needed hit lands on the tail, however slow that is, but never faster than AutoBalloonMaxRate
-        // (a denser one stays unbroken). A kusudama paces on its own count: two autoplay seats sharing
-        // one break it together on the tail. A count of 1 breaks on the first hit; 0 never breaks.
+        /// <summary>
+        /// Autoplay strikes a drumroll AutoRollRate times a second from its start (or the practice
+        /// start), the first hit on the start. A balloon or kusudama is struck evenly so that its last
+        /// needed hit lands on the tail, however slow that is, but never faster than AutoBalloonMaxRate
+        /// (a denser one stays unbroken). A kusudama paces on its own count: two autoplay seats sharing
+        /// one break it together on the tail. A count of 1 breaks on the first hit; 0 never breaks.
+        /// </summary>
         public static double AutoLongRate(ChartNote note, double start)
         {
             if (!note.IsBalloon || note.BalloonHits <= 1) return AutoRollRate;
@@ -406,6 +467,10 @@ namespace OurTaiko
             return Math.Min(AutoBalloonMaxRate, (note.BalloonHits - 1) / length);
         }
 
+        /// <summary>
+        /// How many hits autoplay has made on a long note by a time, at AutoLongRate from its start (or the
+        /// practice start); not stopped at a balloon's count.
+        /// </summary>
         public static int AutoLongHits(ChartNote note, double time, double practiceStart)
         {
             double start = Math.Max(note.Time, practiceStart);
@@ -413,6 +478,11 @@ namespace OurTaiko
             return (int)(Math.Max(0, Math.Min(time, note.EndTime) - start) * AutoLongRate(note, start) + 1e-9) + 1;
         }
 
+        /// <summary>A press of don or ka at a chart time, after advancing the play to it.</summary>
+        /// <returns>
+        /// The judgment of the note it went to (a mine hit is Bad), Roll for a hit on a long note, None
+        /// for an empty hit or a Kadon's first colour.
+        /// </returns>
         public Judgment Hit(bool ka, double time)
         {
             Advance(time, false);
@@ -469,12 +539,14 @@ namespace OurTaiko
             return Judgment.None;
         }
 
-        // OpenTaiko's judged-from-nearest notes, the Ad-Lib and the mine: either colour, taken only
-        // within 可 (a press in their 不可 range goes on as if they were not there). As
-        // GetChipToJudgeIgnoringRollBody: the latest past one hides the older notes; a past note
-        // after it within 可 comes first; past and future then go to the nearer when the past one is
-        // an Ad-Lib or mine, else to the past note unless only it is 不可.
-        // Returns the Ad-Lib or mine to judge, or -1 when the press goes to `target` as before.
+        /// <summary>
+        /// OpenTaiko's judged-from-nearest notes, the Ad-Lib and the mine: either colour, taken only
+        /// within 可 (a press in their 不可 range goes on as if they were not there). As
+        /// GetChipToJudgeIgnoringRollBody: the latest past one hides the older notes; a past note
+        /// after it within 可 comes first; past and future then go to the nearer when the past one is
+        /// an Ad-Lib or mine, else to the past note unless only it is 不可.
+        /// </summary>
+        /// <returns>The Ad-Lib or mine to judge, or -1 when the press goes to `target` as before.</returns>
         int NearestTarget(int target, double time)
         {
             int past = -1, future = -1;
@@ -511,7 +583,7 @@ namespace OurTaiko
 
         bool KadonWaits(int i, double time) => kadonWaiting == i && Pending(i) && time - kadonFirstHit < kadonWait;
 
-        // A Kadon waits for this colour: a press of it in the same frame as the first is judged too.
+        /// <summary>A Kadon waits for this colour: a press of it in the same frame as the first is judged too.</summary>
         public bool AwaitsKadon(bool ka, double time) => kadonWaiting >= 0 && kadonFirstKa != ka && KadonWaits(kadonWaiting, time - JudgeOffset);
 
         bool Pending(int i) => !resolved[i] && IsActive(Chart.Notes[i]);
@@ -521,8 +593,10 @@ namespace OurTaiko
             return Pending(i) && n.IsLong && time >= Math.Max(n.Time, practiceStart) && time <= n.EndTime && (!n.IsBalloon || !ka);
         }
 
-        // Earliest long note this press can count for. A hittable one has started, so it is
-        // pending or among the started notes from head.
+        /// <summary>
+        /// Earliest long note this press can count for. A hittable one has started, so it is
+        /// pending or among the started notes from head.
+        /// </summary>
         int HittableLong(bool ka, double time)
         {
             int from = 0;
@@ -536,8 +610,10 @@ namespace OurTaiko
             return -1;
         }
 
-        // Earliest pending don (ka = false) or ka note from index start; big notes share the lane, Kadon both.
-        // Ad-Libs and mines are left to NearestTarget.
+        /// <summary>
+        /// Earliest pending don (ka = false) or ka note from index start; big notes share the lane, Kadon both.
+        /// Ad-Libs and mines are left to NearestTarget.
+        /// </summary>
         int NextInLane(bool ka, int start)
         {
             if (timeSorted)
@@ -559,7 +635,8 @@ namespace OurTaiko
             return false;
         }
 
-        // `time`: the chart time of the press (autoplay strikes on the unshifted clock).
+        /// <summary>One hit on long note `i`.</summary>
+        /// <param name="time">The chart time of the press (autoplay strikes on the unshifted clock).</param>
         void HitLong(int i, double time)
         {
             var n = Chart.Notes[i]; longHits[i]++; Rolls++; Version++;
@@ -575,17 +652,19 @@ namespace OurTaiko
             handSeat = seat;
             handPartners[index] = partners;
         }
-        // The ball broke: the member still in play is done (a route not played stays as it is).
+        /// <summary>The ball broke: the member still in play is done (a route not played stays as it is).</summary>
         internal void Break(int index)
         {
             if (!Pending(index)) return;
             resolved[index] = true; Version++;
         }
-        // Another seat hit a ball shared with this session.
+        /// <summary>Another seat hit a ball shared with this session.</summary>
         internal void Touch() => Version++;
 
-        // OpenTaiko's bomb hit: the combo breaks and the gauge takes MineDamage, but it scores
-        // nothing and is not counted as 不可 (nor by branch conditions). Shown as 不可.
+        /// <summary>
+        /// OpenTaiko's bomb hit: the combo breaks and the gauge takes MineDamage, but it scores
+        /// nothing and is not counted as 不可 (nor by branch conditions). Shown as 不可.
+        /// </summary>
         void Explode(int i)
         {
             resolved[i] = exploded[i] = true; Version++;
@@ -595,6 +674,7 @@ namespace OurTaiko
             Judged?.Invoke(i, Judgment.Bad);
         }
 
+        /// <summary>Gives note `i` its result: the counts, combo, score, gauge and branch statistics follow.</summary>
         void Resolve(int i, Judgment result)
         {
             resolved[i] = true; Version++;

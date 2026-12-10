@@ -10,8 +10,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The input diagnostics log (Settings → General → Input Log): devices always, and with the switch
-    // on each layer a press passes, from the device event to the lane's judgment or drop.
+    /// <summary>
+    /// The input diagnostics log (Settings → General → Input Log): devices always, and with the switch
+    /// on each layer a press passes, from the device event to the lane's judgment or drop.
+    /// </summary>
     public sealed class InputLogFlowTests
     {
         Keyboard keyboard;
@@ -20,6 +22,7 @@ namespace OurTaiko.Tests
         readonly List<string> lines = new List<string>();
         double clock;
 
+        /// <summary>Keeps the input log's lines from Unity's log, without their tag.</summary>
         void Collect(string message, string stackTrace, LogType type)
         {
             if (message.StartsWith("[" + InputLog.Tag + "] ")) lines.Add(message.Substring(InputLog.Tag.Length + 3));

@@ -9,11 +9,13 @@ using UnityEngine.TextCore.LowLevel;
 
 namespace OurTaiko
 {
-    // The platform's color emoji font, for emoji and symbols that no UI face has. It is read from the
-    // system at run time, never shipped (Segoe UI Emoji and Apple Color Emoji may not be redistributed),
-    // and belongs to no script: TMP draws emoji from it character by character (its emoji fallback) and
-    // anything no UI face can draw (its global fallback), while UiFontSet.Pick leaves the characters it
-    // draws out of choosing a text's face. Where the system has no such font, nothing changes.
+    /// <summary>
+    /// The platform's color emoji font, for emoji and symbols that no UI face has. It is read from the
+    /// system at run time, never shipped (Segoe UI Emoji and Apple Color Emoji may not be redistributed),
+    /// and belongs to no script: TMP draws emoji from it character by character (its emoji fallback) and
+    /// anything no UI face can draw (its global fallback), while UiFontSet.Pick leaves the characters it
+    /// draws out of choosing a text's face. Where the system has no such font, nothing changes.
+    /// </summary>
     public static class SymbolFont
     {
         // The font's file names on each system, and where it is when the system does not list its fonts.
@@ -31,7 +33,10 @@ namespace OurTaiko
         static string[] KnownPaths => new[] { "/system/fonts/NotoColorEmoji.ttf", "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf" };
 #endif
 
-        // Color emoji are bitmaps, sampled at the size of the UI faces; Apple Color Emoji has a 64 px strike.
+        /// <summary>
+        /// The font asset's sampling size, glyph padding and atlas side.
+        /// Color emoji are bitmaps, sampled at the size of the UI faces; Apple Color Emoji has a 64 px strike.
+        /// </summary>
         const int SamplingPointSize = 64, AtlasPadding = 2, AtlasSize = 1024;
 
         static bool loaded;
@@ -39,10 +44,10 @@ namespace OurTaiko
         static string sourcePath;
         static readonly Dictionary<uint, bool> covered = new Dictionary<uint, bool>();
 
-        // TMP's own test for which characters it takes from the emoji fallback first, so Pick agrees with it.
+        /// <summary>TMP's own test for which characters it takes from the emoji fallback first, so Pick agrees with it.</summary>
         static readonly Func<uint, bool> isEmoji = TmpTest("IsEmoji"), isEmojiPresentation = TmpTest("IsEmojiPresentationForm");
 
-        // The system font, or null where the system does not have it.
+        /// <summary>The system font, or null where the system does not have it.</summary>
         public static TMP_FontAsset Font
         {
             get
@@ -56,9 +61,11 @@ namespace OurTaiko
             }
         }
 
-        // Whether TMP draws unicode from this font rather than from the text's face: an emoji it takes from
-        // the emoji fallback, or a part of an emoji sequence (selectors, joiner, keycap, tags). next is the
-        // code point after it, 0 at the end.
+        /// <summary>
+        /// Whether TMP draws unicode from this font rather than from the text's face: an emoji it takes from
+        /// the emoji fallback, or a part of an emoji sequence (selectors, joiner, keycap, tags).
+        /// </summary>
+        /// <param name="next">The code point after it, 0 at the end.</param>
         public static bool Draws(uint unicode, uint next)
         {
             if (Font == null) return false;
@@ -67,6 +74,7 @@ namespace OurTaiko
             return emoji && Has(unicode);
         }
 
+        /// <summary>Whether the system font has a glyph for a code point; false without the font.</summary>
         public static bool Has(uint unicode)
         {
             if (Font == null) return false;
@@ -78,13 +86,15 @@ namespace OurTaiko
             return has;
         }
 
+        /// <summary>The variation selectors, the zero-width joiner, the keycap mark and the tag characters.</summary>
         static bool IsSequencePart(uint c) =>
             c == 0xFE0E || c == 0xFE0F || c == 0x200D || c == 0x20E3 || (c >= 0xE0020 && c <= 0xE007F);
 
-        // Play mode starts without a domain reload in the Editor: forget the last session's font first.
+        /// <summary>Play mode starts without a domain reload in the Editor: forget the last session's font first.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => Uninstall();
 
+        /// <summary>Puts the font in TMP's emoji fallbacks and its global fallbacks, until the application quits.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Install()
         {
@@ -96,6 +106,7 @@ namespace OurTaiko
             Application.quitting += Uninstall;
         }
 
+        /// <summary>Takes the font back out of TMP's fallbacks, destroys it and forgets what it covered.</summary>
         static void Uninstall()
         {
             if (font != null)
@@ -123,6 +134,10 @@ namespace OurTaiko
             if (!list.Contains(item)) list.Add(item);
         }
 
+        /// <summary>
+        /// A color font asset made from the first of Candidates TMP can read; null (and a log line)
+        /// without TMP's sprite shader in the build or without the font on the system.
+        /// </summary>
         static TMP_FontAsset Load()
         {
             // TMP makes a color font's material from this shader, found by name (UiFontSet keeps it in builds).
@@ -144,6 +159,7 @@ namespace OurTaiko
             return null;
         }
 
+        /// <summary>The font's files that exist: the ones the system lists under FileNames, then KnownPaths.</summary>
         static IEnumerable<string> Candidates()
         {
             string[] listed;
@@ -153,6 +169,10 @@ namespace OurTaiko
                 if (File.Exists(path)) yield return path;
         }
 
+        /// <summary>
+        /// One of TMP_TextParsingUtilities' non-public tests of a code point, as a delegate;
+        /// MissingMethodException when this TMP has none of that name.
+        /// </summary>
         static Func<uint, bool> TmpTest(string name)
         {
             var method = typeof(TMP_TextParsingUtilities).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic, null, new[] { typeof(uint) }, null)

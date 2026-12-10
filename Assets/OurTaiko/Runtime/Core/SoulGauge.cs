@@ -3,18 +3,21 @@ using System.Collections.Generic;
 
 namespace OurTaiko
 {
-    // Numeric gauge only; SoulGaugeView owns cells, skin art and animations.
-    // OpenTaiko's normal gauge (CAct演奏ゲージ共通.Init and Damage): every route has its own
-    // increments from that route's note count, worked out in float as OpenTaiko does, and the
-    // gauge is a 0–100 value rounded to five decimals after each judgment.
+    /// <summary>
+    /// Numeric gauge only; SoulGaugeView owns cells, skin art and animations.
+    /// OpenTaiko's normal gauge (CAct演奏ゲージ共通.Init and Damage): every route has its own
+    /// increments from that route's note count, worked out in float as OpenTaiko does, and the
+    /// gauge is a 0–100 value rounded to five decimals after each judgment.
+    /// </summary>
     public sealed class SoulGauge
     {
         public const int MaximumPoints = 10000;
         public const double PointsEpsilon = 1e-6;
-        // db現在のゲージ値; Points scales it to the 10000-point gauge the views and results use.
+        /// <summary>db現在のゲージ値; Points scales it to the 10000-point gauge the views and results use.</summary>
         double percent;
-        // [route, 良／可／不可], in percent.
+        /// <summary>[route, 良／可／不可], in percent.</summary>
         readonly float[,] increments = new float[3, 3];
+        /// <summary>The gauge on the 10000-point scale; Value is the same from 0 to 1, Percent in whole percent.</summary>
         public double Points => Math.Round(percent * 100, 3);
         public double Value => percent / 100;
         public int Percent => (int)Math.Floor(percent + PointsEpsilon);
@@ -26,7 +29,8 @@ namespace OurTaiko
         public SoulGauge(int judgeableNotes, string course, int level)
             : this(new[] { judgeableNotes, judgeableNotes, judgeableNotes }, course, level) { }
 
-        // routeNotes: the judgeable notes played on the Normal, Expert and Master routes.
+        /// <summary>A chart's gauge, each route with its own increments.</summary>
+        /// <param name="routeNotes">The judgeable notes played on the Normal, Expert and Master routes.</param>
         public SoulGauge(IReadOnlyList<int> routeNotes, string course, int level)
             : this(routeNotes, SoulGaugeRules.ForChart(course, level)) { }
 
@@ -52,9 +56,12 @@ namespace OurTaiko
             }
         }
 
-        // A 段位 course is one gauge over every song with no norma zone (it is full or it is not).
-        // OpenTaiko reads one LEVEL for the whole course; ours has a level per song, so the rate is
-        // the harmonic mean of the songs' and the miss cost their average.
+        /// <summary>
+        /// The gauge of a 段位 course.
+        /// A 段位 course is one gauge over every song with no norma zone (it is full or it is not).
+        /// OpenTaiko reads one LEVEL for the whole course; ours has a level per song, so the rate is
+        /// the harmonic mean of the songs' and the miss cost their average.
+        /// </summary>
         public static SoulGauge Dan(IReadOnlyList<(string Course, int Level)> songs, IReadOnlyList<int> routeNotes)
         {
             if (songs == null || songs.Count == 0) throw new ArgumentException("A course has songs.", nameof(songs));
@@ -68,6 +75,7 @@ namespace OurTaiko
             return new SoulGauge(routeNotes, new SoulGaugeRules(songs.Count / inverseSum, damage, MaximumPoints));
         }
 
+        /// <summary>What a judgment moves the gauge by on a route, in percent; 0 for anything but 良, 可 and 不可.</summary>
         public float Increment(Judgment judgment, BranchRoute route = BranchRoute.Normal)
         {
             switch (judgment)
@@ -79,8 +87,10 @@ namespace OurTaiko
             }
         }
 
-        // A mine hit (OpenTaiko MineDamage under the default BOOMRULE, SCAL 4): four percent off,
-        // whatever the course and route.
+        /// <summary>
+        /// A mine hit (OpenTaiko MineDamage under the default BOOMRULE, SCAL 4): four percent off,
+        /// whatever the course and route.
+        /// </summary>
         public const float MineDamage = 4f;
         public void ApplyMine()
         {
@@ -88,7 +98,8 @@ namespace OurTaiko
             percent = Math.Max(0.0, Math.Min(100.0, percent));
         }
 
-        // route: the note's own route inside a branch section, else the route being played.
+        /// <summary>Moves the gauge by a judgment's increment, kept within 0 to 100.</summary>
+        /// <param name="route">The note's own route inside a branch section, else the route being played.</param>
         public void ApplyJudgment(Judgment judgment, BranchRoute route = BranchRoute.Normal)
         {
             if (judgment != Judgment.Good && judgment != Judgment.Ok && judgment != Judgment.Bad) return;

@@ -2,8 +2,10 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // A play ends two seconds after its last note, whatever #END and the music say, and the music
-    // fades out linearly under the ending. 120 BPM: a measure is 2 s.
+    /// <summary>
+    /// A play ends two seconds after its last note, whatever #END and the music say, and the music
+    /// fades out linearly under the ending. 120 BPM: a measure is 2 s.
+    /// </summary>
     public sealed class SongEndTests
     {
         static TaikoChart Chart(string body) => TjaParser.Parse("TITLE:Test\nBPM:120\nCOURSE:Oni\n#START\n" + body + "\n#END");
@@ -15,7 +17,7 @@ namespace OurTaiko.Tests
             Assert.That(SongEnd.Of(chart), Is.EqualTo(4).Within(1e-9));
         }
 
-        // #END + 1 s is 3 s here; the last note still decides.
+        /// <summary>#END + 1 s is 3 s here; the last note still decides.</summary>
         [Test] public void EndDoesNotCutItShort()
         {
             Assert.That(SongEnd.Of(Chart("0001,")), Is.EqualTo(3.5).Within(1e-9));

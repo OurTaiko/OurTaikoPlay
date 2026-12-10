@@ -5,8 +5,10 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // The repository's star count (GitHubProject): read from GitHub's answer, asked once while
-    // fresh, kept when a later question fails, and shortened for display.
+    /// <summary>
+    /// The repository's star count (GitHubProject): read from GitHub's answer, asked once while
+    /// fresh, kept when a later question fails, and shortened for display.
+    /// </summary>
     public sealed class GitHubProjectTests
     {
         System.Func<Task<string>> ask;

@@ -5,13 +5,18 @@ using State = OurTaiko.SongSelectManager.State;
 
 namespace OurTaiko
 {
-    // Song select: the wheel follows a swipe row by row (WheelSwipe). While it moves the boards sit
-    // evenly (the gap around the open board eases away as it closes), and the focus walks to the board nearest the
-    // centre; once it comes to rest it slides onto that board and opens it like a ka.
+    /// <remarks>
+    /// Song select: the wheel follows a swipe row by row (WheelSwipe). While it moves the boards sit
+    /// evenly (the gap around the open board eases away as it closes), and the focus walks to the board nearest the
+    /// centre; once it comes to rest it slides onto that board and opens it like a ka.
+    /// </remarks>
     public sealed partial class SongSelectScene
     {
         WheelSwipe swipe;
-        // The boards are laid out by the swipe (set when it starts, cleared when it settles).
+        /// <summary>
+        /// The boards are laid out by the swipe (set when it starts, cleared when it settles);
+        /// swipeStepping: the swipe itself is moving the focus just now (Manager.Scroll).
+        /// </summary>
         bool swipeLayout, swipeStepping;
         double swipeStartedAt;
 
@@ -32,6 +37,10 @@ namespace OurTaiko
                 && (view.search == null || !view.search.BlocksInput);
         }
 
+        /// <summary>
+        /// Each frame: while the swipe moves, the boards take its layout, the focus walks by every
+        /// whole row passed, and the wheel settles once the momentum is spent.
+        /// </summary>
         void StepSwipe(double now)
         {
             swipe.Tick();
@@ -63,7 +72,7 @@ namespace OurTaiko
             if (!momentum.Active) SettleSwipe();
         }
 
-        // Navigator::set_positions shifted by the part-row offset (the gap eases away, ReserveGap).
+        /// <summary>Navigator::set_positions shifted by the part-row offset (the gap eases away, ReserveGap).</summary>
         void LayOutSwipe(double now, double offset)
         {
             var items = Manager.Items;
@@ -83,6 +92,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>The swipe is over: the wheel slides onto the focused board and opens it after the usual hold.</summary>
         void SettleSwipe()
         {
             swipeLayout = false;
@@ -91,7 +101,7 @@ namespace OurTaiko
             OpenFocused(OpenHoldMs);
         }
 
-        // The swipe stops where it is and the wheel settles on the focused board.
+        /// <summary>The swipe stops where it is and the wheel settles on the focused board.</summary>
         void StopSwipe()
         {
             if (swipe == null) return;
@@ -99,7 +109,7 @@ namespace OurTaiko
             if (swipeLayout) SettleSwipe();
         }
 
-        // Keys, taps, folders and the course panel take the wheel from the swipe; they lay it out themselves.
+        /// <summary>Keys, taps, folders and the course panel take the wheel from the swipe; they lay it out themselves.</summary>
         void CancelSwipe()
         {
             if (swipe != null) swipe.Stop();

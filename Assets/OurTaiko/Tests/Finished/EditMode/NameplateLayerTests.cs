@@ -8,11 +8,11 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // The layers a nameplate wears (band, effect, icon .otanim files) and the Editor's preview of it.
+    /// <summary>The layers a nameplate wears (band, effect, icon .otanim files) and the Editor's preview of it.</summary>
     public sealed class NameplateLayerTests
     {
         static readonly Rect PlateView = new Rect(0, 0, NameplateLayout.Width, NameplateLayout.Height);
-        // The band of the plain title every plate without a choice of its own wears.
+        /// <summary>The band of the plain title every plate without a choice of its own wears.</summary>
         const string WoodBand = "band/lumen-title-wood";
         string folder;
 
@@ -30,8 +30,10 @@ namespace OurTaiko.Tests
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
 
-        // The fixture's red and blue square, 100 units on a side from the plate's bottom, its left
-        // edge at `lefts`, a frame a second.
+        /// <summary>
+        /// The fixture's red and blue square, 100 units on a side from the plate's bottom, its left
+        /// edge at `lefts`, a frame a second.
+        /// </summary>
         void Item(NameplateSlot slot, string name, params float[] lefts) => Item(slot, name, PlateView, lefts);
 
         void Item(NameplateSlot slot, string name, Rect view, params float[] lefts)
@@ -99,7 +101,7 @@ namespace OurTaiko.Tests
             Assert.That(band != null, "What the plates on screen still draw stays until the items are forgotten.");
         }
 
-        // A plate's pixel at (x, y) plate pixels from its top left corner.
+        /// <summary>A plate's pixel at (x, y) plate pixels from its top left corner.</summary>
         static Color Pixel(NameplatePreview preview, int x, int y)
         {
             var picture = preview.Capture(1);
@@ -107,8 +109,10 @@ namespace OurTaiko.Tests
             finally { Object.DestroyImmediate(picture); }
         }
 
-        // Where `part` is drawn among the plate's pictures and text: the place of the plate's child
-        // that holds it (a layer cut to the band sits in its mask).
+        /// <summary>
+        /// Where `part` is drawn among the plate's pictures and text: the place of the plate's child
+        /// that holds it (a layer cut to the band sits in its mask).
+        /// </summary>
         static int Order(NameplatePreview preview, Component part)
         {
             var root = preview.Plate.transform.Find(PlateComposition.RootName);
@@ -120,7 +124,7 @@ namespace OurTaiko.Tests
         static bool IsRed(Color c) => c.r > 0.8f && c.g < 0.2f && c.b < 0.2f;
         static bool IsBlue(Color c) => c.b > 0.8f && c.r < 0.2f && c.g < 0.2f;
 
-        // A plate with a 段位 and no title or name: its band shows, and nothing is written over it.
+        /// <summary>A plate with a 段位 and no title or name: its band shows, and nothing is written over it.</summary>
         static PlayerInfo Plain() => new PlayerInfo { plateState = "custom", name = "", title = "", dan = 10 };
 
         [Test]
@@ -218,8 +222,10 @@ namespace OurTaiko.Tests
                 Assert.That(System.Array.Find(labels, text => text.text == title).rectTransform.anchoredPosition, Is.EqualTo(titleCenter));
         }
 
-        // Before a set is here (a first launch that could not download it) a plate is its name and
-        // title where the layouts put them; with one, the same plate is drawn whole.
+        /// <summary>
+        /// Before a set is here (a first launch that could not download it) a plate is its name and
+        /// title where the layouts put them; with one, the same plate is drawn whole.
+        /// </summary>
         [Test]
         public void WithoutASetAPlateIsItsTextAlone()
         {
@@ -349,7 +355,7 @@ namespace OurTaiko.Tests
             Assert.That(IsRed(Pixel(preview, 275, 20)) && IsRed(Pixel(preview, 275, 80)), "Over the band and below it.");
         }
 
-        // Some layer is on show (none are made before the plate first wears one).
+        /// <summary>Some layer is on show (none are made before the plate first wears one).</summary>
         static bool Worn(NameplateLayers layers) =>
             layers?.BandMask != null && (layers.BandView.gameObject.activeInHierarchy || layers.EffectView.gameObject.activeInHierarchy || layers.IconView.gameObject.activeSelf);
 
@@ -381,8 +387,10 @@ namespace OurTaiko.Tests
             Assert.That(Directory.Exists(folder), Is.False);
         }
 
-        // The rank-up effect is the plate's own, played on a 段位 promotion: the game carries it and
-        // needs no set for it. It is the one the set was baked with.
+        /// <summary>
+        /// The rank-up effect is the plate's own, played on a 段位 promotion: the game carries it and
+        /// needs no set for it. It is the one the set was baked with.
+        /// </summary>
         [Test]
         public void TheRankUpEffectComesWithTheGame()
         {
@@ -564,7 +572,7 @@ namespace OurTaiko.Tests
             Assert.That(catalog.Title("missing"), Is.EqualTo(catalog.Title("wood")));
         }
 
-        // The layers a plate on show wears (the title's own, as long as the player picks none).
+        /// <summary>The layers a plate on show wears (the title's own, as long as the player picks none).</summary>
         static (OurTaiko.Chara.OtanimAsset band, OurTaiko.Chara.OtanimAsset effect, OurTaiko.Chara.OtanimAsset icon) Wearing(NameplateLayers layers) => (
             layers.BandView.gameObject.activeSelf ? layers.BandView.asset : null,
             layers.EffectView.gameObject.activeSelf ? layers.EffectView.asset : null,
@@ -606,8 +614,10 @@ namespace OurTaiko.Tests
             if (icon) Assert.That(layers.IconView.transform.GetSiblingIndex(), Is.GreaterThan(layers.BandView.transform.GetSiblingIndex()));
         }
 
-        // An icon's left edge is where its picture is opaque across the title's rows at least half
-        // the time: a square passing far left for a moment does not count.
+        /// <summary>
+        /// An icon's left edge is where its picture is opaque across the title's rows at least half
+        /// the time: a square passing far left for a moment does not count.
+        /// </summary>
         [TestCase(new[] { 300f }, 300f)]
         [TestCase(new[] { 300f, 300f, 60f }, 300f)]
         [TestCase(new[] { 320f, 310f, 330f }, 320f)]
@@ -630,9 +640,11 @@ namespace OurTaiko.Tests
             Assert.That(NameplateLayout.TitleRoom(x, box, 100), Is.EqualTo(2 * (NameplateLayout.IconFrom - NameplateLayout.IconGap - x)));
         }
 
-        // A long title is shrunk evenly (not squeezed sideways) into its box, centred where the
-        // layout puts it; with an icon on the band's right end it is also narrow enough to end left
-        // of the icon.
+        /// <summary>
+        /// A long title is shrunk evenly (not squeezed sideways) into its box, centred where the
+        /// layout puts it; with an icon on the band's right end it is also narrow enough to end left
+        /// of the icon.
+        /// </summary>
         [TestCase("wood", "ブルー達人／グリーン金達人ブルー達人", false)]
         [TestCase("crown_gold", "ブルー達人／グリーン金達人ブルー達人", true)]
         [TestCase("crown_gold", "達人", true)]

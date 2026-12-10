@@ -5,21 +5,25 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The play backdrop's dancers (Nijiiro ArcadeDancerGroup's rules): three come in at the start,
-    // the fourth joins from half a soul gauge and the fifth with the clear state (a collab troupe's
-    // lead comes alone, and the rest by the clear), all on one playhead that follows the chart's
-    // tempo. Each dancer's clip holds its whole timeline, drawn where that dancer stands; this view
-    // only picks the frame. A troupe that is one movie is all on stage, replayed on the beat.
+    /// <summary>
+    /// The play backdrop's dancers (Nijiiro ArcadeDancerGroup's rules): three come in at the start,
+    /// the fourth joins from half a soul gauge and the fifth with the clear state (a collab troupe's
+    /// lead comes alone, and the rest by the clear), all on one playhead that follows the chart's
+    /// tempo. Each dancer's clip holds its whole timeline, drawn where that dancer stands; this view
+    /// only picks the frame. A troupe that is one movie is all on stage, replayed on the beat.
+    /// </summary>
     public sealed class DancerTroupeView : MonoBehaviour
     {
         [Tooltip("In the order they come: centre, left, right, far left, far right. Each one's clip is drawn in its own place, so they are not dealt out.")]
         public DancerView[] dancers;
 
-        // Null until the stage gives a troupe.
+        /// <summary>Null until the stage gives a troupe.</summary>
         public DancerTroupe Troupe { get; private set; }
         public bool IsMovie { get; private set; }
-        // The stage preview's: how many stand on stage whatever the gauge (null: the gauge says),
-        // and one rig frame every dancer shows in place of the troupe's (null: the troupe's).
+        /// <summary>
+        /// The stage preview's: how many stand on stage whatever the gauge (null: the gauge says),
+        /// and one rig frame every dancer shows in place of the troupe's (null: the troupe's).
+        /// </summary>
         public int? Pinned { get; set; }
         public int? PinnedFrame { get; set; }
         bool leadFirst;
@@ -32,7 +36,7 @@ namespace OurTaiko
             foreach (var dancer in dancers) dancer.Show(-1);
         }
 
-        // The troupe's members in the order they come, and its rig's frames; no members clears the stage.
+        /// <summary>Puts a troupe on the stage: its members in the order they come, and its rig's frames; no members clears the stage.</summary>
         public void Use(IReadOnlyList<OtanimAsset> members, StageTroupe troupe)
         {
             this.members = Math.Min(members?.Count ?? 0, dancers.Length);
@@ -41,8 +45,10 @@ namespace OurTaiko
             Restart();
         }
 
-        // The same troupe from the start of a play: the opening ones hop in at the next time shown,
-        // all that Pinned asks for when it is set.
+        /// <summary>
+        /// The same troupe from the start of a play: the opening ones hop in at the next time shown,
+        /// all that Pinned asks for when it is set.
+        /// </summary>
         public void Restart()
         {
             shownTime = double.NaN;
@@ -59,8 +65,12 @@ namespace OurTaiko
             if (Pinned.HasValue && !IsMovie) Troupe.Assemble(Pinned.Value);
         }
 
-        // gauge is the soul gauge's fill relative to its difficulty's clear line. A time already
-        // shown (a still pause) does not move the troupe on, but what it shows still follows Pinned and PinnedFrame.
+        /// <summary>
+        /// Shows the troupe at a chart time and tempo: how many stand on stage by the gauge and the
+        /// clear, each at its frame. A time already
+        /// shown (a still pause) does not move the troupe on, but what it shows still follows Pinned and PinnedFrame.
+        /// </summary>
+        /// <param name="gauge">The soul gauge's fill relative to its difficulty's clear line.</param>
         public void ShowTime(double time, double bpm, double gauge, bool clear)
         {
             if (Troupe == null) return;

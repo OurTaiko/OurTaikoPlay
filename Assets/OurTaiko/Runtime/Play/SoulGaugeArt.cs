@@ -3,10 +3,12 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The soul gauge's art shared by the play lanes and the result boards: each seat's sprites and
-    // the empty cells' runs. 1P's gauge is red and 2P's teal; nothing else differs. The step up to
-    // the gold cells is the same on every difficulty, a cell (21 px) further right per later clear
-    // cell, so one narrow sprite per seat draws them all.
+    /// <summary>
+    /// The soul gauge's art shared by the play lanes and the result boards: each seat's sprites and
+    /// the empty cells' runs. 1P's gauge is red and 2P's teal; nothing else differs. The step up to
+    /// the gold cells is the same on every difficulty, a cell (21 px) further right per later clear
+    /// cell, so one narrow sprite per seat draws them all.
+    /// </summary>
     [CreateAssetMenu(menuName = "OurTaiko/Soul Gauge Art")]
     public sealed class SoulGaugeArt : ScriptableObject
     {
@@ -27,8 +29,10 @@ namespace OurTaiko
 
         public Seat For(int seat) => seats[Math.Min(Math.Max(seat, 0), seats.Length - 1)];
 
-        // The seat's empty cells with the step at the clear cell: each later clear cell lengthens
-        // the red run by a cell and shortens the gold run by one.
+        /// <summary>
+        /// The seat's empty cells with the step at the clear cell: each later clear cell lengthens
+        /// the red run by a cell and shortens the gold run by one.
+        /// </summary>
         public SoulGaugeStrip.Art Empty(int seat, int clearCell)
         {
             var runs = (SoulGaugeStrip.Stretch[])emptyRuns.Clone();

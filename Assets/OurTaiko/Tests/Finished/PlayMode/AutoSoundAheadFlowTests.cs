@@ -6,8 +6,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Autoplay starts each drum sound one output latency before the judgment, and never twice. On the
-    // sent-position clock (AudioOptions.clock) it sounds in the judgment's frame.
+    /// <summary>
+    /// Autoplay starts each drum sound one output latency before the judgment, and never twice. On the
+    /// sent-position clock (AudioOptions.clock) it sounds in the judgment's frame.
+    /// </summary>
     public sealed class AutoSoundAheadFlowTests
     {
         SongDefinition song;

@@ -6,21 +6,23 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // A boss appears: a headline over speed lines, the stage darkening, the boss itself making its
-    // entrance (as its series has it come in: BattleSeries.CreateBossEntrance, drawn with the fight's
-    // own pictures), then its name and what it guards. boss.lua.
-    // The script says the rest: the backdrops, where the boss stands, its name, emblem and colours;
-    // the sounds on the reveal's frames (cues); and a boss's own touches: a shadow before it comes, the
-    // flames rising before it, a throne room that shakes (quake), a plate in place of the title, or
-    // the words of a final battle over its name (finalTitle).
+    /// <summary>
+    /// A boss appears: a headline over speed lines, the stage darkening, the boss itself making its
+    /// entrance (as its series has it come in: BattleSeries.CreateBossEntrance, drawn with the fight's
+    /// own pictures), then its name and what it guards. boss.lua.
+    /// The script says the rest: the backdrops, where the boss stands, its name, emblem and colours;
+    /// the sounds on the reveal's frames (cues); and a boss's own touches: a shadow before it comes, the
+    /// flames rising before it, a throne room that shakes (quake), a plate in place of the title, or
+    /// the words of a final battle over its name (finalTitle).
+    /// </summary>
     internal sealed class StoryBossReveal : StoryReveal
     {
         const float NameX = 367, NameY = 333, SubX = 143, SubY = 439, EmblemX = 241, EmblemY = 468;
-        // The title group starts here; the reveal may be ended once it has settled.
+        /// <summary>The title group starts here; the reveal may be ended once it has settled.</summary>
         const float TitleAt = 187, HoldAt = 257;
         const float PlateAt = 240, PlateX = 641, PlateNameY = 598;
         static readonly float[] Pulses = { 45, 55, 65, 75 };
-        // The three title lines: rest centre, x and y scale, entry frame, frames to slide, slide-from x and scale.
+        /// <summary>The three title lines: rest centre, x and y scale, entry frame, frames to slide, slide-from x and scale.</summary>
         static readonly float[][] Lines =
         {
             new[] { 534f, 403, .603f, .714f, 51, 10, 363, .052f, .714f },
@@ -35,13 +37,13 @@ namespace OurTaiko.Story
         readonly bool vignette, finalBattle;
         readonly float restX, restY, hold, lineAlpha;
         readonly BattlePainter rig, scenery;
-        // The boss as its series has it come in; null: the series shows none.
+        /// <summary>The boss as its series has it come in; null: the series shows none.</summary>
         readonly IBattleBossEntrance boss;
-        // The script's: the throne's shaking (from, to, frames a shake), the boss's shadow and its flames.
+        /// <summary>The script's: the throne's shaking (from, to, frames a shake), the boss's shadow and its flames.</summary>
         readonly JArray quake;
         readonly JObject shadow, flames;
         readonly TextMeshProUGUI headline, headlineEcho, headlineGlow, name, glow, badge, final, finalGlow;
-        // What the boss guards, in the language's order: each part's words, and the stage name's glow and shine.
+        /// <summary>What the boss guards, in the language's order: each part's words, and the stage name's glow and shine.</summary>
         readonly (TextMeshProUGUI Text, TextMeshProUGUI Glow, TextMeshProUGUI Shine)[] sub;
         readonly (Image, Image) finalBadge;
 
@@ -103,7 +105,7 @@ namespace OurTaiko.Story
             Music((string)pack.Script.Raw["music"]);
         }
 
-        // 0 -> 1 -> 0 over `period` frames
+        /// <summary>0 -> 1 -> 0 over `period` frames</summary>
         static float Tri(float f, float period) { float u = f % period / period; return 1 - Mathf.Abs(2 * u - 1); }
 
         protected override void Draw(float f)
@@ -118,6 +120,10 @@ namespace OurTaiko.Story
             if (f >= hold) ShowHint();
         }
 
+        /// <summary>
+        /// The throne room fading in, shaking through the script's quake; or the stage's backdrop, from
+        /// frame 77 turning into `to` with its scenery piece, under the vignette from 115.
+        /// </summary>
         void DrawBackdrops(float f)
         {
             if (throne != null)
@@ -143,6 +149,7 @@ namespace OurTaiko.Story
             if (vignette && f >= 115) Put("boss_vignette", 320, 180, s: 2, fade: Lerp(.4f, .75f, (f - 115) / 461));
         }
 
+        /// <summary>The script's aura: fades up to its peak over 60 frames from its `at`, then swells and fades every 120.</summary>
         void DrawAura(float f)
         {
             if (scene["aura"] is not JObject aura || f < (float)aura["at"]) return;
@@ -151,7 +158,7 @@ namespace OurTaiko.Story
             Put((string)aura["key"], (float)aura["x"], (float)aura["y"], at: true, s: (float?)aura["s"] ?? 1, add: (bool?)aura["add"] ?? false, fade: fade);
         }
 
-        // The boss's shadow fades in before it, then the boss makes its entrance where the script stands it.
+        /// <summary>The boss's shadow fades in before it, then the boss makes its entrance where the script stands it.</summary>
         void DrawBoss(float f)
         {
             if (shadow != null && f >= (float)shadow["at"] && f < (float)shadow["to"])
@@ -160,7 +167,7 @@ namespace OurTaiko.Story
             boss?.Draw(f);
         }
 
-        // Flames rising in front of the boss (the Dragon King's purple ones), in two columns at the script's x.
+        /// <summary>Flames rising in front of the boss (the Dragon King's purple ones), in two columns at the script's x.</summary>
         void DrawFlames(float f)
         {
             if (flames == null) return;
@@ -174,6 +181,7 @@ namespace OurTaiko.Story
                 }
         }
 
+        /// <summary>The speed lines, frames 31 to 114: they zoom in, flash at each of Pulses, and zoom out as they fade.</summary>
         void DrawLines(float f)
         {
             if (f < 31 || f > 114) return;
@@ -185,6 +193,10 @@ namespace OurTaiko.Story
             Put("boss_lines", 0, 0, s: s, fade: fade);
         }
 
+        /// <summary>
+        /// The headline, to frame 114: it lands from 2.3 times its size, bounces, and swells as it fades; its
+        /// echo as it lands.
+        /// </summary>
         void DrawHeadline(float f)
         {
             if (f > 114) return;
@@ -199,6 +211,10 @@ namespace OurTaiko.Story
             if (f >= 19 && f <= 31) Show(headlineEcho, 640, 360, f <= 24 ? Lerp(1, 1.231f, (f - 19) / 5) : Lerp(1.209f, 1.077f, (f - 25) / 6), .5f);
         }
 
+        /// <summary>
+        /// The title, from TitleAt: the plate, the final battle's words, or the three lines sliding in
+        /// under the boss's name, then the emblem and what the boss guards.
+        /// </summary>
         void DrawTitle(float f)
         {
             if (plate != null) { DrawPlate(f); return; }
@@ -239,7 +255,7 @@ namespace OurTaiko.Story
             }
         }
 
-        // The plate (the boss's logo with its name: Maou's) fades in over a glow that swells and fades every 160 frames.
+        /// <summary>The plate (the boss's logo with its name: Maou's) fades in over a glow that swells and fades every 160 frames.</summary>
         void DrawPlate(float f)
         {
             float t = f - PlateAt;
@@ -254,6 +270,10 @@ namespace OurTaiko.Story
             Show(name, PlateX, PlateNameY, 1, fade);
         }
 
+        /// <summary>
+        /// A final battle's title: the stage's badge, the script's words and the boss's name, each over a
+        /// glow that breathes.
+        /// </summary>
         void DrawFinalTitle(float t)
         {
             float fade = Clamp01((t - 13) / 10);

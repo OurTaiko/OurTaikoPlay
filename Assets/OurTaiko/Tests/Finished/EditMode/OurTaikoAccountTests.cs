@@ -8,8 +8,10 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // OurTaiko accounts: the encrypted account file, signing both seats in through the account
-    // center (the fixture plays it) and per-seat scores and uploads.
+    /// <summary>
+    /// OurTaiko accounts: the encrypted account file, signing both seats in through the account
+    /// center (the fixture plays it) and per-seat scores and uploads.
+    /// </summary>
     public sealed class OurTaikoAccountTests
     {
         OnlineFixture fixture;
@@ -216,7 +218,7 @@ namespace OurTaiko.Tests
             Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/account/device/token"));
         }
 
-        // A built-in style server: the catalog first, then the seat signed in with a traded session.
+        /// <summary>A built-in style server with its catalog loaded; SignIn then seats a player with a traded session.</summary>
         OnlineEndpoint Catalog()
         {
             var e = client.Add(new ServerConfig { name = "Built-in", baseUrl = fixture.BaseUrl });
@@ -232,7 +234,7 @@ namespace OurTaiko.Tests
             return account;
         }
 
-        // A score queued while a pass is running goes up with the next one.
+        /// <summary>A score queued while a pass is running goes up with the next one.</summary>
         void Drain()
         {
             Run(() => client.WaitForUploadsAsync());
@@ -340,8 +342,10 @@ namespace OurTaiko.Tests
             Assert.That(store.Saved[0].Username, Is.EqualTo("player2"), "The oldest go first.");
         }
 
-        // What AccountStore writes, made here by itself: AES-CBC under a key of the device, then
-        // HMAC-SHA256 over the IV and the cipher text.
+        /// <summary>
+        /// What AccountStore writes, made here by itself: AES-CBC under a key of the device, then
+        /// HMAC-SHA256 over the IV and the cipher text.
+        /// </summary>
         static byte[] Seal(string deviceSecret, string json)
         {
             using var sha = System.Security.Cryptography.SHA256.Create();

@@ -9,8 +9,12 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Not in Finished/: these run only on Linux, and the exclusive-output test needs idle ALSA
-    // hardware named by OURTAIKO_TEST_ALSA_DEVICE; everywhere else they are skipped.
+    /// <summary>
+    /// The Linux ALSA output on real devices: a missing device rolls back to the working output,
+    /// and a selected card opens exclusively and returns to shared.
+    /// Not in Finished/: these run only on Linux, and the exclusive-output test needs idle ALSA
+    /// hardware named by OURTAIKO_TEST_ALSA_DEVICE; everywhere else they are skipped.
+    /// </summary>
     public sealed class LinuxAlsaAudioTests
     {
         static IEnumerator WaitFor(System.Threading.Tasks.Task task, bool fails = false)
@@ -46,8 +50,10 @@ namespace OurTaiko.Tests
             Assert.That(engine.HasPendingDeviceChanges, Is.False);
         }
 
-        // Explicit opt-in only. The operator must first check that the selected card's output AND
-        // microphone are idle. No hardcoded hardware or silent first-device selection in this test.
+        /// <summary>
+        /// Explicit opt-in only. The operator must first check that the selected card's output AND
+        /// microphone are idle. No hardcoded hardware or silent first-device selection in this test.
+        /// </summary>
         [UnityTest, Category("AudioDevice")]
         public IEnumerator SelectedHardwareOpensExclusivelyAndReturnsToShared()
         {

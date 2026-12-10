@@ -35,6 +35,10 @@ namespace OurTaiko.Editor.Localization
             }
         }
 
+        /// <summary>
+        /// Binds the rows of a CSV after its header line; <c>\n</c> in the text column is a line break.
+        /// </summary>
+        /// <returns><see cref="Bind"/>'s report, or the first line with fewer than four fields.</returns>
         public static string BindCsv(string csvPath)
         {
             var bindings = new List<Binding>();
@@ -56,6 +60,13 @@ namespace OurTaiko.Editor.Localization
             return Bind(bindings);
         }
 
+        /// <summary>
+        /// Binds asset by asset and saves each. Labels are compared by their text without carriage returns
+        /// and surrounding white space.
+        /// </summary>
+        /// <returns>
+        /// How many labels were bound, then a line for each asset, table entry or label that was not found.
+        /// </returns>
         public static string Bind(IEnumerable<Binding> bindings)
         {
             var report = new StringBuilder();

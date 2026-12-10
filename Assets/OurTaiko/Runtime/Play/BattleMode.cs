@@ -5,31 +5,37 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // One song of 演奏バトル: the support level its chart is thinned to (RpgSupportChart; 0 plays the
-    // chart as written). PlayRequest.EnsoBattle carries it.
+    /// <summary>
+    /// One song of 演奏バトル: the support level its chart is thinned to (RpgSupportChart; 0 plays the
+    /// chart as written). PlayRequest.EnsoBattle carries it.
+    /// </summary>
     public sealed class BattleMatch
     {
         public int SupportLevel;
     }
 
-    // 演奏バトル (PlayRequest.EnsoBattle) in Play.RPG (PlayScene.ChooseMode registers it): one player's
-    // song as a fight. Every judged note strikes the stage's enemies or its boss (BattleRound), drawn
-    // over the lane by BattleView in place of the lane's own hit effects, gauge and score. Standard
-    // judge windows apply. The song's end is the fight's: the battle's own banner instead of the
-    // lane's ending, the campaign advanced by a played (not オート) round, and Result.RPG after it.
-    // Back returns to the battle's song list.
+    /// <summary>
+    /// 演奏バトル (PlayRequest.EnsoBattle) in Play.RPG (PlayScene.ChooseMode registers it): one player's
+    /// song as a fight. Every judged note strikes the stage's enemies or its boss (BattleRound), drawn
+    /// over the lane by BattleView in place of the lane's own hit effects, gauge and score. Standard
+    /// judge windows apply. The song's end is the fight's: the battle's own banner instead of the
+    /// lane's ending, the campaign advanced by a played (not オート) round, and Result.RPG after it.
+    /// Back returns to the battle's song list.
+    /// </summary>
     public sealed class BattleMode : PlayMode
     {
-        // YataiDON draws the battle HUD and flights after the lane and its counters, before pause.
+        /// <summary>The HUD canvas's sorting order. YataiDON draws the battle HUD and flights after the lane and its counters, before pause.</summary>
         const int HudOrder = 140;
-        // After the song the fight's ending plays for as long as YataiDON waits before its result
-        // (the banner, or a beaten boss's finish); the music fades out at its start.
+        /// <summary>
+        /// After the song the fight's ending plays for as long as YataiDON waits before its result
+        /// (the banner, or a beaten boss's finish); the music fades out at its start.
+        /// </summary>
         const float EndSeconds = 8.533f, FadeSeconds = 2.1f;
         readonly PlayScene scene;
         readonly SceneSwitcher switcher;
         readonly BattleMatch match;
         BattleProgress progress, before;
-        // The beaten boss's prize, asked for when the song ends; null when nothing can come.
+        /// <summary>The beaten boss's prize, asked for when the song ends; null when nothing can come.</summary>
         BattlePrizeClaim prize;
         BattleView view;
         Sprite laneCover;
@@ -45,9 +51,9 @@ namespace OurTaiko
         }
 
         internal override bool StandardWindows => true;
-        // Practice has no fight.
+        /// <summary>Practice has no fight.</summary>
         internal override bool OffersModeSwitch => false;
-        // The battle's stage is the backdrop.
+        /// <summary>The battle's stage is the backdrop.</summary>
         internal override bool Backdrop => false;
         internal override bool OwnEnding => true;
 
@@ -58,7 +64,7 @@ namespace OurTaiko
             return chart;
         }
 
-        // The lanes are prepared: the fight takes the place of the lane's gauge, score and effects.
+        /// <summary>The lanes are prepared: the fight takes the place of the lane's gauge, score and effects.</summary>
         internal override void Prepared()
         {
             var viewport = PlayfieldMask.FindViewport(scene.gameObject.scene);
@@ -96,6 +102,7 @@ namespace OurTaiko
             scene.Session.Judged += Judged;
         }
 
+        /// <summary>A judged don or ka, or a drumroll hit, strikes the round and is drawn as a hit.</summary>
         void Judged(int index, Judgment judgment)
         {
             var note = scene.Session.Chart.Notes[index];
@@ -117,7 +124,10 @@ namespace OurTaiko
             view.Draw((float)scene.ChartTime, new Vector2((float)shift.X, (float)shift.Y));
         }
 
-        // Only completed human plays advance the campaign. Scores are kept within the mode.
+        /// <summary>
+        /// The song ended: the fight's ending starts. Only completed human plays advance the campaign.
+        /// Scores are kept within the mode.
+        /// </summary>
         internal override void Finished()
         {
             ended = true;
@@ -133,7 +143,7 @@ namespace OurTaiko
             view.EndRound((float)scene.ChartTime, scene.Session.Bad == 0 && scene.Session.MinesHit == 0);
         }
 
-        // After the song: the end banner plays on while the music fades, then Result.RPG.
+        /// <summary>After the song: the end banner plays on while the music fades, then Result.RPG.</summary>
         internal override void Update()
         {
             if (!ended || resultShown || switcher.IsInputBlocked) return;

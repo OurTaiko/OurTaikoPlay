@@ -4,21 +4,25 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The note lane of a play: pooled views for the notes, their text (moji) and the bar lines on
-    // screen, placed by NoteScroll and culled by LaneWindow. PlayScene owns the scene objects, the
-    // session and when to draw; this only draws.
+    /// <summary>
+    /// The note lane of a play: pooled views for the notes, their text (moji) and the bar lines on
+    /// screen, placed by NoteScroll and culled by LaneWindow. PlayScene owns the scene objects, the
+    /// session and when to draw; this only draws.
+    /// </summary>
     public sealed class NoteLaneRenderer
     {
-        // The scene objects and sprites the lane draws with (PlayScene's serialized fields).
+        /// <summary>The scene objects and sprites the lane draws with (PlayScene's serialized fields).</summary>
         public sealed class Assets
         {
             public RectTransform NoteLayer, BarLayer, MojiLayer;
             public Sprite[] NoteSprites, AlternateNoteSprites, AngryNoteSprites, RollBodySprites, RollTailSprites, MojiSprites;
             public Sprite BalloonTailSprite, MojiRollSprite;
-            // 手つなぎ (PartnerNotes): the hand-holding big don and big ka (open, closed, missed) and
-            // the arm (swinging, then two frames of letting go). Null where a scene has no two seats.
+            /// <summary>
+            /// 手つなぎ (PartnerNotes): the hand-holding big don and big ka (open, closed, missed) and
+            /// the arm (swinging, then two frames of letting go). Null where a scene has no two seats.
+            /// </summary>
             public Sprite[] PartnerDonSprites, PartnerKaSprites, PartnerArmSprites;
-            // The lower lane (2P) holds hands upward, its arms flipped above the note.
+            /// <summary>The lower lane (2P) holds hands upward, its arms flipped above the note.</summary>
             public bool PartnerArmsUp;
         }
 
@@ -27,13 +31,16 @@ namespace OurTaiko
         readonly Sprite balloonTailSprite, mojiRollSprite;
         readonly Sprite[] partnerDonSprites, partnerKaSprites, partnerArmSprites;
         readonly bool partnerArmsUp;
-        // A balloon whose counter is up hides itself and its text.
+        /// <summary>The seat's balloon counter: a balloon whose counter is up hides itself and its text.</summary>
         readonly BalloonCounterView balloonCounter;
         PlaySession Session;
-        // What a mode draws on the notes (INoteLaneOverlay); empty for most plays.
+        /// <summary>What a mode draws on the notes (INoteLaneOverlay); empty for most plays.</summary>
         readonly List<INoteLaneOverlay> overlays = new List<INoteLaneOverlay>();
         public double RenderedTime { get; private set; }
-        // Views come from pools while a note is on the lane; null when it is not drawn.
+        /// <summary>
+        /// The root of a note's view; MojiRoot and BarRoot below are its text's and a bar line's.
+        /// Views come from pools while a note is on the lane; null when it is not drawn.
+        /// </summary>
         public RectTransform NoteRoot(int index) => shownNotes[index]?.Root;
         public RectTransform MojiRoot(int index) => shownMoji[index]?.Root;
         public RectTransform BarRoot(int index) => shownBars[index];
@@ -44,16 +51,18 @@ namespace OurTaiko
         readonly Stack<NoteView>[] notePool = { new Stack<NoteView>(), new Stack<NoteView>(), new Stack<NoteView>() };
         readonly Stack<MojiView>[] mojiPool = { new Stack<MojiView>(), new Stack<MojiView>() };
         readonly Stack<RectTransform> barPool = new Stack<RectTransform>();
-        // Candidates for drawing: notes (with their text) and bar lines whose precomputed lane
-        // interval holds the render time. Built for the current lane width.
+        /// <summary>
+        /// Candidates for drawing: notes (with their text) and bar lines whose precomputed lane
+        /// interval holds the render time. Built for the current lane width.
+        /// </summary>
         LaneWindow noteWindow, barWindow;
         float windowWidth = float.NaN;
         readonly List<int> leftLane = new List<int>(), stackOrder = new List<int>();
-        // What the last Render drew from; an identical frame (a still pause) is skipped.
+        /// <summary>What the last Render drew from; an identical frame (a still pause) is skipped.</summary>
         PlaySession renderedSession;
         int renderedVersion, renderedBalloon;
         bool renderedPreview, rendered;
-        // Pool keys: the child objects a note or its text needs.
+        /// <summary>Pool keys: the child objects a note or its text needs.</summary>
         const int PlainShape = 0, BalloonShape = 1, RollShape = 2;
         sealed class NoteView
         {
@@ -61,7 +70,7 @@ namespace OurTaiko
             public RectTransform Root, Body, Tail;
             public LaneSprite Head, BodyImage, TailImage, BalloonTail;
             public float TailAspect;
-            // A plain note's two arms, made the first time it holds hands.
+            /// <summary>A plain note's two arms, made the first time it holds hands.</summary>
             public LaneSprite[] Arms;
         }
         sealed class MojiView
@@ -72,12 +81,16 @@ namespace OurTaiko
             public float MidAspect;
         }
 
-        // Big notes (and the Kadon) rest open-mouthed: their first crop is the angry open face and
-        // their second the angry closed one, the other way round from the small notes.
+        /// <summary>
+        /// Big notes (and the Kadon) rest open-mouthed: their first crop is the angry open face and
+        /// their second the angry closed one, the other way round from the small notes.
+        /// </summary>
         static bool RestsOpen(NoteKind kind) => kind is NoteKind.BigDon or NoteKind.BigKa or NoteKind.BigRoll or NoteKind.Kadon;
 
-        // The face for a NoteExpression frame. Every note opens its mouth on the same steps; a note
-        // without an angry face (the big notes, the kusudama, the mine) opens its mouth instead.
+        /// <summary>
+        /// The face for a NoteExpression frame. Every note opens its mouth on the same steps; a note
+        /// without an angry face (the big notes, the kusudama, the mine) opens its mouth instead.
+        /// </summary>
         Sprite HeadSprite(NoteKind kind, int expression)
         {
             int k = (int)kind;
@@ -101,7 +114,10 @@ namespace OurTaiko
             this.balloonCounter = balloonCounter;
         }
 
-        // An overlay added before Prepare is prepared with the lane, behind the loading cover.
+        /// <summary>
+        /// Adds something a mode draws on the notes. An overlay added before Prepare is prepared with
+        /// the lane, behind the loading cover.
+        /// </summary>
         public void AddOverlay(INoteLaneOverlay overlay)
         {
             overlays.Add(overlay);
@@ -124,9 +140,12 @@ namespace OurTaiko
         static int ShapeOf(ChartNote note) => note.Kind == NoteKind.Balloon ? BalloonShape : note.IsDrumroll ? RollShape : PlainShape;
         static int MojiShapeOf(ChartNote note) => ShapeOf(note) == RollShape ? RollShape - 1 : PlainShape;
 
-        // Only the notes on the lane own views; prewarm enough that the first screens do not allocate.
-        // A 段位 course prepares the same renderer again for its next song: what the song before left
-        // on the lane goes back to the pools first, and the lane windows are built for the new chart.
+        /// <summary>
+        /// Puts a session's chart on the lane.
+        /// Only the notes on the lane own views; prewarm enough that the first screens do not allocate.
+        /// A 段位 course prepares the same renderer again for its next song: what the song before left
+        /// on the lane goes back to the pools first, and the lane windows are built for the new chart.
+        /// </summary>
         public void Prepare(PlaySession session)
         {
             for (int i = 0; i < shownNotes.Length; i++) { if (shownNotes[i] != null) ReleaseNote(i); if (shownMoji[i] != null) ReleaseMoji(i); }
@@ -151,6 +170,7 @@ namespace OurTaiko
             }
             for (int i = 0; i < 8; i++) barPool.Push(NewBar());
         }
+        /// <summary>A note view of one shape for the pool: the head, a roll's body and tail, a balloon's tail.</summary>
         NoteView NewNote(int shape)
         {
             var root = Rect("Note", noteLayer, NoteSize, NoteSize);
@@ -187,8 +207,11 @@ namespace OurTaiko
             root.gameObject.SetActive(false);
             return view;
         }
-        // draw_notes' second pass draws every text after every note, so the text sits in its
-        // own layer above the notes; within it earlier notes again paint over later ones.
+        /// <summary>
+        /// A text view for the pool; shape 1 is a roll's, with its strip and tail text.
+        /// draw_notes' second pass draws every text after every note, so the text sits in its
+        /// own layer above the notes; within it earlier notes again paint over later ones.
+        /// </summary>
         MojiView NewMoji(int shape)
         {
             var root = Rect("Moji", mojiLayer, MojiWidth, MojiHeight);
@@ -272,10 +295,13 @@ namespace OurTaiko
             return sprite.rect.width / sprite.rect.height;
         }
 
-        // draw_notes walks draw_note_buffer in reverse, so earlier notes paint over
-        // later ones. SortingGroups keep each note's parts together. Pooled views are re-stacked
-        // whenever a note enters, since a reused view keeps its old sibling slot.
-        // Only candidates hold views, so walking them in descending index order is enough.
+        /// <summary>
+        /// Puts the shown views in drawing order.
+        /// draw_notes walks draw_note_buffer in reverse, so earlier notes paint over
+        /// later ones. SortingGroups keep each note's parts together. Pooled views are re-stacked
+        /// whenever a note enters, since a reused view keeps its old sibling slot.
+        /// Only candidates hold views, so walking them in descending index order is enough.
+        /// </summary>
         static void Restack<T>(T[] shown, List<int> order, Func<T, Transform> root) where T : class
         {
             for (int k = order.Count - 1; k >= 0; k--)
@@ -298,8 +324,12 @@ namespace OurTaiko
             root.gameObject.SetActive(false); barPool.Push(root); shownBars[index] = null;
         }
 
-        // Lane intervals depend on the chart and the lane width (the travel distance), so a
-        // width change rebuilds them and starts again from an empty lane.
+        /// <summary>
+        /// Builds the lane windows for the lane's width when it has none for it.
+        /// Lane intervals depend on the chart and the lane width (the travel distance), so a
+        /// width change rebuilds them and starts again from an empty lane.
+        /// </summary>
+        /// <returns>True when the windows were rebuilt.</returns>
         bool EnsureLaneWindows()
         {
             float width = noteLayer.rect.width;
@@ -314,28 +344,33 @@ namespace OurTaiko
             return true;
         }
 
-        // Nijiiro: lane x=498/y=276, judge x=618, note top=14 with 192-pixel sprites.
+        /// <summary>Nijiiro: lane x=498/y=276, judge x=618, note top=14 with 192-pixel sprites.</summary>
         const float JudgeLocalX = 120, JudgeLocalY = -110;
-        // notes/moji frames are 256x48; skin moji.y=209 against notes.y=14, centre to centre.
+        /// <summary>notes/moji frames are 256x48; skin moji.y=209 against notes.y=14, centre to centre.</summary>
         const float MojiWidth = 256, MojiHeight = 48, MojiDrop = 209 - 14 + MojiHeight / 2 - NoteSize / 2;
-        // Nijiiro note frames are 192x192; draw_balloon shifts the face by 12/128 of the width.
+        /// <summary>Nijiiro note frames are 192x192; draw_balloon shifts the face by 12/128 of the width.</summary>
         const float NoteSize = 192, BalloonFace = 12f / 128f;
-        // A measure's length on the lane, whatever the lane's width (NoteScroll.MeasureWidth).
+        /// <summary>A measure's length on the lane, whatever the lane's width (NoteScroll.MeasureWidth).</summary>
         const double TravelDistance = NoteScroll.MeasureWidth;
-        // The beat clock of BM/HB-scroll notes (the chart's, the same for every session of it).
+        /// <summary>The beat clock of BM/HB-scroll notes (the chart's, the same for every session of it).</summary>
         ScrollClockTimeline clocks;
 
-        // How far #JPOSSCROLL may move the judge across (culling margin), and where it is this frame.
+        /// <summary>How far #JPOSSCROLL may move the judge across (culling margin), and where it is this frame.</summary>
         double judgeTravel;
         Vector2 judge;
 
+        /// <summary>Where a note (or bar line) is in its layer at `time`, from this frame's judge point.</summary>
         Vector2 Position(ChartNote note, double time)
         {
             var (x, y) = NoteScroll.Distance(note, time, clocks, TravelDistance);
             return new Vector2(judge.x + (float)x, judge.y - (float)y);
         }
-        // Draws `session` at `time`. `preview` shows the routes a paused practice would play;
-        // `hideSkipped` hides notes the practice attempt skipped. Returns false for an unchanged frame.
+        /// <summary>
+        /// Draws `session` at `time`.
+        /// </summary>
+        /// <param name="preview">Shows the routes a paused practice would play.</param>
+        /// <param name="hideSkipped">Hides notes the practice attempt skipped.</param>
+        /// <returns>False for an unchanged frame.</returns>
         public bool Render(PlaySession session, double time, bool preview, bool hideSkipped)
         {
             Session = session;
@@ -443,8 +478,10 @@ namespace OurTaiko
             return true;
         }
 
-        // A roll from its head to a tail `length` across and `rise` up the lane: the turn that lays a
-        // strip drawn rightward (mirrored by `direction` for a leftward roll) along it, and its span.
+        /// <summary>
+        /// A roll from its head to a tail `length` across and `rise` up the lane: the turn that lays a
+        /// strip drawn rightward (mirrored by `direction` for a leftward roll) along it, and its span.
+        /// </summary>
         static Quaternion RollTurn(float length, float rise, out float direction, out float span)
         {
             direction = length < 0 ? -1 : 1;
@@ -452,21 +489,26 @@ namespace OurTaiko
             return Quaternion.Euler(0, 0, Mathf.Atan2(direction * rise, Mathf.Abs(length)) * Mathf.Rad2Deg);
         }
 
-        // 手つなぎ, laid out as YataiDON's draw_tetunagi in PyTaikoGreen's units, a 128-unit note frame (Nijiiro
-        // has no such art; ours is PyTaikoGreen's scaled 1.5 times into notes_atlas): the arms hang from
-        // the note and swing in opposite phase every 2/3 second; a missed note shuts its eyes and lets go
-        // over the 67 ms after its window passes.
+        /// <summary>
+        /// 手つなぎ's layout, these constants and the two lines below.
+        /// 手つなぎ, laid out as YataiDON's draw_tetunagi in PyTaikoGreen's units, a 128-unit note frame (Nijiiro
+        /// has no such art; ours is PyTaikoGreen's scaled 1.5 times into notes_atlas): the arms hang from
+        /// the note and swing in opposite phase every 2/3 second; a missed note shuts its eyes and lets go
+        /// over the 67 ms after its window passes.
+        /// </summary>
         const float PartnerFrame = 128, ArmWidth = 64, ArmHeight = 88, ArmSwing = 32;
         const double SwingPeriod = 666.67;
         static readonly float[] MissArmX = { 15, 28, 32 }, MissArmY = { 74, 78, 74 };
 
         bool HoldsHands(int index, ChartNote note) => partnerArmSprites != null && note.IsBigNote && Session.HoldsHands(index);
 
-        // Milliseconds since a missed note's window passed; negative while it is not missed.
+        /// <summary>Milliseconds since a missed note's window passed; negative while it is not missed.</summary>
         double MissedFor(int index, ChartNote note, double time)
             => Session.Missed[index] ? (time - note.Time) * 1000 - Session.BadWindowMs : -1;
+        /// <summary>The arm's frame of letting go: the first for 33 ms, the second until 67 ms, then the last.</summary>
         static int LetGoFrame(double missedFor) => missedFor < 33 ? 0 : missedFor < 67 ? 1 : 2;
 
+        /// <summary>A hand-holding note's face: missed, or closed or open with the other notes.</summary>
         Sprite PartnerSprite(int index, ChartNote note, double time, int expression)
         {
             var frames = note.IsKa ? partnerKaSprites : partnerDonSprites;
@@ -474,6 +516,10 @@ namespace OurTaiko
             return frames[expression == NoteExpression.Closed ? 1 : 0];
         }
 
+        /// <summary>
+        /// A hand-holding note's two arms, swinging or letting go once it is missed; any other note's
+        /// are hidden.
+        /// </summary>
         void ShowArms(NoteView view, bool hands, int index, ChartNote note, double time)
         {
             if (!hands)
@@ -506,7 +552,7 @@ namespace OurTaiko
             PlaceArm(view.Arms[1], frame, rx, ry);
         }
 
-        // Arms draw under the face; they stretch with the note as its head does.
+        /// <summary>An arm on a note's view. Arms draw under the face; they stretch with the note as its head does.</summary>
         LaneSprite NewArm(RectTransform root)
         {
             var arm = Image(Rect("Arm", root, 0, 0), partnerArmSprites[0]);
@@ -515,6 +561,7 @@ namespace OurTaiko
             return arm;
         }
 
+        /// <summary>An arm's frame with its top-left corner at (x, y) of the 128-unit note frame, y down.</summary>
         void PlaceArm(LaneSprite arm, int frame, float x, float y)
         {
             var rect = (RectTransform)arm.transform;
@@ -525,11 +572,14 @@ namespace OurTaiko
             if (!arm.gameObject.activeSelf) arm.gameObject.SetActive(true);
         }
 
-        // skip_note: a kusudama whose ball is up (hit by either seat) draws neither the note nor its text.
+        /// <summary>skip_note: a kusudama whose ball is up (hit by either seat) draws neither the note nor its text.</summary>
         bool Struck(int index) => Session.KusudamaOf(index) is Kusudama ball && ball.Hits > 0;
 
-        // The text follows its note's lifetime and is culled by its own extent.
-        // Returns whether a pooled view was taken for it this frame.
+        /// <summary>
+        /// Draws a note's text under it, a roll's along the roll.
+        /// The text follows its note's lifetime and is culled by its own extent.
+        /// </summary>
+        /// <returns>Whether a pooled view was taken for it this frame.</returns>
         bool RenderMoji(int index, ChartNote note, Vector2 pos, float length, float rise, bool alive)
         {
             // skip_note: a balloon whose counter is up draws neither the note nor its text.
@@ -566,16 +616,21 @@ namespace OurTaiko
             return entered;
         }
 
-        // The lane clip mask is the visible area, in Canvas units that follow the
-        // window resolution, so cull against its live rect instead of fixed pixels.
-        // A note is drawn from the screen's left edge to the lane's right edge (CStage演奏ドラム画面
-        // t進行描画_チップ_Taiko: x > -note size and x < the resolution); left of the lane it is under the cover.
-        // The width is the one EnsureLaneWindows read at the start of this frame: reading
-        // RectTransform.rect for every note costs microseconds each once the layout is dirty.
+        /// <summary>
+        /// Whether something at x reaching from reach.x to reach.y about it is drawn.
+        /// The lane clip mask is the visible area, in Canvas units that follow the
+        /// window resolution, so cull against its live rect instead of fixed pixels.
+        /// A note is drawn from the screen's left edge to the lane's right edge (CStage演奏ドラム画面
+        /// t進行描画_チップ_Taiko: x > -note size and x &lt; the resolution); left of the lane it is under the cover.
+        /// The width is the one EnsureLaneWindows read at the start of this frame: reading
+        /// RectTransform.rect for every note costs microseconds each once the layout is dirty.
+        /// </summary>
         bool InLane(float x, Vector2 reach) => LaneCull.InLane(x + leftMargin, reach.x, reach.y, windowWidth + leftMargin);
         float leftMargin;
-        // How far the note layer's left edge is from the lane's (the screen's) left edge, in lane
-        // units: summed down the hierarchy, so it holds before the canvas has been scaled.
+        /// <summary>
+        /// How far the note layer's left edge is from the lane's (the screen's) left edge, in lane
+        /// units: summed down the hierarchy, so it holds before the canvas has been scaled.
+        /// </summary>
         float LeftMargin()
         {
             var lane = noteLayer.parent != null ? noteLayer.parent.parent as RectTransform : null;
@@ -585,8 +640,10 @@ namespace OurTaiko
             return Math.Max(0, x - lane.rect.xMin);
         }
 
-        // Horizontal extent of a note's sprites relative to its centre, from the current
-        // size of its view, or the design size while it has none.
+        /// <summary>
+        /// Horizontal extent of a note's sprites relative to its centre, from the current
+        /// size of its view, or the design size while it has none.
+        /// </summary>
         Vector2 Reach(ChartNote note, NoteView view, float length)
         {
             Vector2 size = view != null ? view.Root.rect.size : new Vector2(NoteSize, NoteSize);

@@ -6,33 +6,39 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko
 {
-    // A song of a course. Local courses name the chart by its file's SHA-256 (title and subtitle as a
-    // fallback) and are played as 1P reads them; a server's courses name the song's id on that
-    // server and the block's side, and tell whether the block is still the one the course was set
-    // up on (Available: valid and published).
+    /// <summary>
+    /// A song of a course. Local courses name the chart by its file's SHA-256 (title and subtitle as a
+    /// fallback) and are played as 1P reads them; a server's courses name the song's id on that
+    /// server and the block's side, and tell whether the block is still the one the course was set
+    /// up on (Available: valid and published).
+    /// </summary>
     public sealed class DanSongRef
     {
         public string Sha256 = "", Id = "", Side = "", Title = "", Subtitle = "";
         public bool Available = true;
         public Difficulty Difficulty = Difficulty.Oni;
-        // The arcade's ？？？: the title stays hidden on the select screen and the curtain.
+        /// <summary>The arcade's ？？？: the title stays hidden on the select screen and the curtain.</summary>
         public bool Hidden;
     }
 
-    // A 段位 as an .otdan.json file defines it (Documentation/DanDojo.md in OurTaikoLogs). Rewards
-    // only matter to a server's courses and are kept as written.
+    /// <summary>
+    /// A 段位 as an .otdan.json file defines it (Documentation/DanDojo.md in OurTaikoLogs). Rewards
+    /// only matter to a server's courses and are kept as written.
+    /// </summary>
     public sealed class DanCourse
     {
         public const int FormatVersion = 1, MaxSongs = 3;
 
         public string Id = "";
-        // Null for a local course; otherwise the base URL of the server that hands it out.
+        /// <summary>Null for a local course; otherwise the base URL of the server that hands it out.</summary>
         public string Server;
         public readonly Dictionary<string, string> Titles = new Dictionary<string, string>();
-        // The Nijiiro dan box colour.
+        /// <summary>The Nijiiro dan box colour.</summary>
         public int Color;
-        // A server's course: whether an administrator marked it official (the lists show only
-        // those), and its six-character code (the 外伝 entry takes it).
+        /// <summary>
+        /// A server's course: whether an administrator marked it official (the lists show only
+        /// those), and its six-character code (the 外伝 entry takes it).
+        /// </summary>
         public bool Official;
         public string Code = "";
         public readonly List<DanSongRef> Songs = new List<DanSongRef>();
@@ -42,11 +48,14 @@ namespace OurTaiko
 
         public bool IsLocal => Server == null;
 
-        // The rank a server's course names in rewards.dan (五級 6 .. 24 達人; 0..5 are not offered), or
-        // -1. The result's 昇段 text shows it; nothing is granted here (the online stage does that).
+        /// <summary>
+        /// The rank a server's course names in rewards.dan (五級 6 .. 24 達人; 0..5 are not offered), or
+        /// -1. The result's 昇段 text shows it; nothing is granted here (the online stage does that).
+        /// </summary>
         public int DanIndex => !IsLocal && Rewards is JObject rewards && rewards["dan"] is JValue { Type: JTokenType.Integer } dan
             && (long)dan >= PlayerInfo.DanFirst && (long)dan < PlayerInfo.DanCount ? (int)(long)dan : -1;
 
+        /// <summary>The title in `language`, else the English one, else any that is written, else the id.</summary>
         public string Title(string language)
         {
             if (language != null && Titles.TryGetValue(language, out string t) && t.Length > 0) return t;
@@ -54,7 +63,10 @@ namespace OurTaiko
             return Titles.Values.FirstOrDefault(v => v.Length > 0) ?? Id;
         }
 
-        // Throws FormatException naming what is wrong; tolerated oddities go to Warnings.
+        /// <summary>
+        /// Reads a course from JSON text. Throws FormatException naming what is wrong; tolerated
+        /// oddities go to Warnings.
+        /// </summary>
         public static DanCourse Parse(string json, string server = null)
         {
             JObject root;
@@ -67,8 +79,10 @@ namespace OurTaiko
             return From(root, server);
         }
 
-        // Reads the JSON .otdan.json or a server's /dans holds. A value of the wrong JSON type is a
-        // FormatException too, so a broken course is listed with its reason instead of failing the list.
+        /// <summary>
+        /// Reads the JSON .otdan.json or a server's /dans holds. A value of the wrong JSON type is a
+        /// FormatException too, so a broken course is listed with its reason instead of failing the list.
+        /// </summary>
         public static DanCourse From(JObject root, string server = null)
         {
             try { return Read(root, server); }
@@ -158,7 +172,7 @@ namespace OurTaiko
             return exam.Sane(red, pair.Count > 1 ? (int)pair[1] : (int?)null);
         }
 
-        // A string value, trimmed; with numbers, an integer is read as its digits (ids, course 0-4).
+        /// <summary>A string value, trimmed; with numbers, an integer is read as its digits (ids, course 0-4).</summary>
         static string Text(JObject o, string key, bool numbers = false)
         {
             var v = o[key];

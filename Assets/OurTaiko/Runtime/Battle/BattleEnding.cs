@@ -4,19 +4,21 @@ using static OurTaiko.Battle.BattleMath;
 
 namespace OurTaiko.Battle
 {
-    // What a battle shows once its song is over: the end banner, or over a beaten boss the seal that is
-    // cut and shatters and the win banner; フルコンボ in place of either banner's words. Ported from
-    // PyTaikoGreen's enso_battle.lua (draw_end_banner, draw_finish, draw_win_banner, draw_fc_text),
-    // GPL-3.0. Times are milliseconds, positions its 1280x720 pixels.
+    /// <summary>
+    /// What a battle shows once its song is over: the end banner, or over a beaten boss the seal that is
+    /// cut and shatters and the win banner; フルコンボ in place of either banner's words. Ported from
+    /// PyTaikoGreen's enso_battle.lua (draw_end_banner, draw_finish, draw_win_banner, draw_fc_text),
+    /// GPL-3.0. Times are milliseconds, positions its 1280x720 pixels.
+    /// </summary>
     internal sealed class BattleEnding
     {
-        // After the song's end the banner or the finish begins.
+        /// <summary>After the song's end the banner or the finish begins.</summary>
         public const float Delay = 1000;
         const float X = 804, Y = 260, SealX = 1040, SealY = 260, SlashDx = -285, SlashDy = 15;
         const float Shatter = 1517, ShardMs = 383, Banner = 1833;
-        // フルコンボ: its offset from the banner, the frames its pulse loops over, and its band.
+        /// <summary>フルコンボ: its offset from the banner, the frames its pulse loops over, and its band.</summary>
         const float FcDx = -4, FcDy = -6.6f, FcLoopFrom = 44, FcLoopLen = 95, FcBandFrom = 39, FcBandPeriod = 90;
-        // The seal's four shards: from (x, y), to (x, y), the scale they grow to.
+        /// <summary>The seal's four shards: from (x, y), to (x, y), the scale they grow to.</summary>
         static readonly float[][] Shards =
         {
             new[] { -15f, -139, -1, -244, 1.765f }, new[] { -159f, -49, -318, -158, 1.618f },
@@ -33,8 +35,9 @@ namespace OurTaiko.Battle
 
         public BattleEnding(BattlePainter painter) => o = painter;
 
-        // The song ended at `ms`. beaten: its boss is down, so the finish plays instead of the banner.
-        // bossLaugh: what the boss still standing laughs with (null: none).
+        /// <summary>The song ended at `ms`.</summary>
+        /// <param name="beaten">Its boss is down, so the finish plays instead of the banner.</param>
+        /// <param name="bossLaugh">What the boss still standing laughs with (null: none).</param>
         public void Begin(double ms, bool fullCombo, bool beaten, string bossLaugh)
         {
             start = ms + Delay;
@@ -51,6 +54,7 @@ namespace OurTaiko.Battle
             if (finish) Finish(t); else EndBanner(t);
         }
 
+        /// <summary>The end banner: its band and line, then the words squashing in, or フルコンボ.</summary>
         void EndBanner(float t)
         {
             bool fc = fullCombo;
@@ -96,6 +100,7 @@ namespace OurTaiko.Battle
             if (glow > 0) o.Spr("battle_end_banner", X, Y, sy: squash, fade: glow, add: true);
         }
 
+        /// <summary>Over a beaten boss: the seal fades in, is cut twice and shatters, then the win banner.</summary>
         void Finish(float t)
         {
             bool fc = fullCombo;
@@ -136,6 +141,7 @@ namespace OurTaiko.Battle
             }
         }
 
+        /// <summary>The win banner: its band and line, then the words sliding in with their glow, or フルコンボ.</summary>
         void WinBanner(float t)
         {
             float bandSx = 15.35f, bandX = 0, bandSy = 1, bandFade = 1;
@@ -181,6 +187,7 @@ namespace OurTaiko.Battle
             if (pop > 0) o.Spr("boss_win_banner", X, Y + 5, s: 1 + .167f * pop, fade: 1 - (t - 433) / 133, add: true);
         }
 
+        /// <summary>フルコンボ in a banner's place: its flashing band, the words rising in, then pulsing in a loop.</summary>
         void FullCombo(float t)
         {
             float f = t / FrameMs;

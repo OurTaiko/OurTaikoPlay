@@ -5,7 +5,7 @@ namespace OurTaiko.Tests
 {
     public sealed class KusudamaTests
     {
-        // At BPM 120 a measure is 2 s: the kusudama of "9008," runs 0-1.5 s.
+        /// <summary>A chart of `body`. At BPM 120 a measure is 2 s: the kusudama of "9008," runs 0-1.5 s.</summary>
         static TaikoChart Parse(string body, string metadata = "BALLOON:4,4") => TjaParser.Parse(
             "BPM:120\nCOURSE:Oni\nLEVEL:8\n" + metadata + "\n#START\n" + body + "\n#END");
 

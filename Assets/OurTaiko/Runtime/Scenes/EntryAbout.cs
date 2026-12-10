@@ -7,12 +7,14 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Entry's "about" corner pieces, drawn over the arcade chrome (not the arcade's): the game's
-    // version in small print above the control guide, and at the top right, beside the status
-    // chips, two round buttons (feedback: the project's issues; GitHub: its repository) with the
-    // repository's star count and a request for one on a pill below them. The count is GitHub's
-    // (GitHubProject), read as Entry opens; until it is known, and when it cannot be read, the
-    // pill shows the request alone. Buttons and pill open their page in the system's browser.
+    /// <summary>
+    /// Entry's "about" corner pieces, drawn over the arcade chrome (not the arcade's): the game's
+    /// version in small print above the control guide, and at the top right, beside the status
+    /// chips, two round buttons (feedback: the project's issues; GitHub: its repository) with the
+    /// repository's star count and a request for one on a pill below them. The count is GitHub's
+    /// (GitHubProject), read as Entry opens; until it is known, and when it cannot be read, the
+    /// pill shows the request alone. Buttons and pill open their page in the system's browser.
+    /// </summary>
     public sealed class EntryAbout
     {
         const float Right = 1884, ButtonY = 80, ButtonSize = 80, ButtonGap = 14, PillTop = 150, PillHeight = 50;
@@ -29,13 +31,15 @@ namespace OurTaiko
         public PointerRelay Feedback { get; }
         public PointerRelay GitHub { get; }
         public PointerRelay Stars { get; }
-        // The count on the pill, "" while there is none.
+        /// <summary>The count on the pill, "" while there is none.</summary>
         public string StarCount => count.gameObject.activeSelf ? count.text : "";
 
-        // Opens a page; the system's browser unless a test listens instead.
+        /// <summary>Opens a page; the system's browser unless a test listens instead.</summary>
         public Action<string> Open = Application.OpenURL;
 
-        // `canOpen`: whether the screen takes input now (not while it is covered or leaving).
+        /// <summary>Builds the pieces on Entry's stage, with the count known so far, and asks GitHub for it.</summary>
+        /// <param name="stage">Entry's 1920×1080 stage.</param>
+        /// <param name="canOpen">Whether the screen takes input now (not while it is covered or leaving).</param>
         public EntryAbout(RectTransform stage, Func<bool> canOpen)
         {
             this.canOpen = canOpen;
@@ -68,13 +72,14 @@ namespace OurTaiko
             ReadStars();
         }
 
+        /// <summary>Shows GitHub's answer once it comes, unless the screen has gone by then.</summary>
         async void ReadStars()
         {
             int? stars = await GitHubProject.RefreshStars();
             if (Root != null) ShowStars(stars);
         }
 
-        // Lays the pill out for its texts, its right edge under the GitHub button's.
+        /// <summary>Lays the pill out for its texts, its right edge under the GitHub button's.</summary>
         void ShowStars(int? stars)
         {
             count.gameObject.SetActive(stars.HasValue);
@@ -99,7 +104,7 @@ namespace OurTaiko
             Fit(pillFill, width - 8, PillHeight - 8, 0);
         }
 
-        // Puts a text's left edge at x; returns its right edge.
+        /// <summary>Puts a text's left edge at x; returns its right edge.</summary>
         static float Place(TMP_Text text, float x, float y)
         {
             UiFonts.Attach(text);
@@ -108,7 +113,7 @@ namespace OurTaiko
             return x + width;
         }
 
-        // Centres a box of that size in the pill, `drop` pixels lower.
+        /// <summary>Centres a box of that size in the pill, `drop` pixels lower.</summary>
         void Fit(Image box, float width, float height, float drop)
         {
             box.rectTransform.sizeDelta = new Vector2(width, height);
@@ -126,7 +131,7 @@ namespace OurTaiko
         static Sprite Icon(string name) => Resources.Load<Sprite>("About/" + name)
             ?? throw new InvalidOperationException("Missing Resources/About/" + name + ".");
 
-        // A round white button with a dark rim and icon, on a drop shadow.
+        /// <summary>A round white button with a dark rim and icon, on a drop shadow.</summary>
         PointerRelay Button(string name, float x, string icon, float iconSize, string url)
         {
             var root = SkinUi.Rect(name, Root, ButtonSize, ButtonSize);
@@ -144,7 +149,7 @@ namespace OurTaiko
             return Pressable(root, face, fill, url);
         }
 
-        // Makes `root` take the pointer: its face sinks and turns yellow while held, a click opens the page.
+        /// <summary>Makes `root` take the pointer: its face sinks and turns yellow while held, a click opens the page.</summary>
         PointerRelay Pressable(RectTransform root, RectTransform face, Image fill, string url)
         {
             var hit = root.gameObject.AddComponent<Image>();
@@ -158,7 +163,7 @@ namespace OurTaiko
             return relay;
         }
 
-        // While the pointer holds the object, its face sits 4 pixels lower and its fill takes the pressed colour.
+        /// <summary>While the pointer holds the object, its face sits 4 pixels lower and its fill takes the pressed colour.</summary>
         sealed class PressedFace : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
         {
             const float Sink = 4;

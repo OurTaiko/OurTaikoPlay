@@ -2,14 +2,19 @@ using System;
 
 namespace OurTaiko
 {
-    // Increments follow OpenTaiko's normal gauge (CAct演奏ゲージ共通.Init), which looks only at the
-    // stars; the clear tier keeps the per-course values (Easy 60, Normal/Hard 70, Oni/Edit 80).
+    /// <summary>
+    /// What a chart's course and stars decide of its soul gauge: how fast it fills, what a 不可 costs
+    /// and where it clears.
+    /// Increments follow OpenTaiko's normal gauge (CAct演奏ゲージ共通.Init), which looks only at the
+    /// stars; the clear tier keeps the per-course values (Easy 60, Normal/Hard 70, Oni/Edit 80).
+    /// </summary>
     public readonly struct SoulGaugeRules
     {
-        // Share of a route's notes that, all 良, fill the gauge (fGaugeMaxRate, in percent).
+        /// <summary>Share of a route's notes that, all 良, fill the gauge (fGaugeMaxRate, in percent).</summary>
         public float GaugeRate { get; }
-        // A 不可 costs this many 良 increments (dbDamageRate).
+        /// <summary>A 不可 costs this many 良 increments (dbDamageRate).</summary>
         public float DamageRate { get; }
+        /// <summary>The clear line on the 10000-point gauge.</summary>
         public int ClearPoints { get; }
 
         internal SoulGaugeRules(float gaugeRate, float damageRate, int clearPoints)
@@ -17,6 +22,10 @@ namespace OurTaiko
             GaugeRate = gaugeRate; DamageRate = damageRate; ClearPoints = clearPoints;
         }
 
+        /// <summary>
+        /// The rules of a course (Easy to Edit, in any case) at a star level; throws NotSupportedException
+        /// for any other course.
+        /// </summary>
         public static SoulGaugeRules ForChart(string course, int level)
         {
             int difficulty;

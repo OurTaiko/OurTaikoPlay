@@ -3,10 +3,12 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The option badges the play's lane and the result board show for PlayOptions.Badges(): both use
-    // game/lane mod_* from HudAtlas. Those are Nijiiro's 40 x 40 badges (result/score mod_baisaku's
-    // frames, mod_doron .. mod_detarame) without their empty top row and right and bottom edges, so a
-    // badge drawn 39 x 38 one pixel below the skin's 40 x 40 place looks the same.
+    /// <summary>
+    /// The option badges the play's lane and the result board show for PlayOptions.Badges(): both use
+    /// game/lane mod_* from HudAtlas. Those are Nijiiro's 40 x 40 badges (result/score mod_baisaku's
+    /// frames, mod_doron .. mod_detarame) without their empty top row and right and bottom edges, so a
+    /// badge drawn 39 x 38 one pixel below the skin's 40 x 40 place looks the same.
+    /// </summary>
     [Serializable]
     public sealed class OptionBadgeArt
     {
@@ -14,7 +16,7 @@ namespace OurTaiko
         public Sprite[] speed;
         public Sprite doron, abekobe, kimagure, detarame;
 
-        // The badge's picture; null when the art lacks it. Speed takes the badge of the played speed.
+        /// <summary>The badge's picture; null when the art lacks it. Speed takes the badge of the played speed.</summary>
         public Sprite Of(OptionBadge badge, int speedValue)
         {
             switch (badge)

@@ -5,7 +5,11 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Story
 {
-    // Coordinates and frame numbers are defined on the source skin's 1280x720, 60 Hz stage.
+    /// <summary>
+    /// A script's pages of layers, as StoryPresentationPlayer plays them: the layers shown on every
+    /// page, the pages, and the music.
+    /// Coordinates and frame numbers are defined on the source skin's 1280x720, 60 Hz stage.
+    /// </summary>
     public sealed class StoryPresentation
     {
         public List<StoryLayer> Layers = new();
@@ -13,9 +17,11 @@ namespace OurTaiko.Story
         public string Music = "";
 
         public IEnumerable<StoryLayer> AllLayers => Layers.Concat(Pages.SelectMany(page => page.Layers));
+        /// <summary>Every sound and piece of music the presentation names, each once.</summary>
         public IEnumerable<string> Sounds => Pages.SelectMany(page => page.Sounds.Append(page.Music))
             .Append(Music).Where(name => !string.IsNullOrEmpty(name)).Distinct();
 
+        /// <summary>Reads a script's "layers", "music" and "pages"; FormatException for one without pages.</summary>
         public static StoryPresentation Parse(JObject root)
         {
             var view = new StoryPresentation
@@ -44,6 +50,11 @@ namespace OurTaiko.Story
             .Select(item => item.ToObject<StoryLayer>()).ToList();
     }
 
+    /// <summary>
+    /// One page: its layers, the frame from which the player may go on (Hold), the frame at which it
+    /// turns by itself (Auto), the frame its Sounds play (SoundAt), and the frames it repeats once
+    /// played through (LoopFrom to LoopTo; no loop unless LoopTo is the greater).
+    /// </summary>
     public sealed class StoryPage
     {
         public List<StoryLayer> Layers;
@@ -52,6 +63,11 @@ namespace OurTaiko.Story
         public string[] Sounds;
     }
 
+    /// <summary>
+    /// One thing on a page, with the script's own field names: a picture (Image), a caption (Text, by
+    /// language) or a page dot (Dot). It shows from frame At to To; the rest is where it is and how it
+    /// comes, moves and fades (StoryPresentationPlayer.Show).
+    /// </summary>
     public sealed class StoryLayer
     {
         public string Image;

@@ -7,10 +7,12 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Tests
 {
-    // An animated (.otanim) puchichara beside the Don on a canvas: it is drawn instead of the
-    // two-frame picture, moves on the Don's clock, is mirrored beside the 2P Don, and switches to
-    // its GOGO clip while the Don dances. OTANIM_PUCHI may name a real .otanim to draw instead of
-    // the test square (TestResults/PuchiAnim*.png).
+    /// <summary>
+    /// An animated (.otanim) puchichara beside the Don on a canvas: it is drawn instead of the
+    /// two-frame picture, moves on the Don's clock, is mirrored beside the 2P Don, and switches to
+    /// its GOGO clip while the Don dances. OTANIM_PUCHI may name a real .otanim to draw instead of
+    /// the test square (TestResults/PuchiAnim*.png).
+    /// </summary>
     public sealed class PuchiAnimFlowTests
     {
         [UnityTest]

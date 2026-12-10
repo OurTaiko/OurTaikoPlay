@@ -6,18 +6,22 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Global holder of the local songs (OurTaikoPlayer's tja_path), created before the first scene
-    // and kept across loads like OnlineManager. LocalSongScanner reads the configured roots on a
-    // worker thread; Entry starts a rescan each time it leaves for song select, and the first read waits for it. Each
-    // chart keeps its SongDefinition across rescans, so the selected song survives a refresh.
+    /// <summary>
+    /// Global holder of the local songs (OurTaikoPlayer's tja_path), created before the first scene
+    /// and kept across loads like OnlineManager. LocalSongScanner reads the configured roots on a
+    /// worker thread; Entry starts a rescan each time it leaves for song select, and the first read waits for it. Each
+    /// chart keeps its SongDefinition across rescans, so the selected song survives a refresh.
+    /// </summary>
     public sealed class LocalSongLibrary : MonoBehaviour
     {
         public static LocalSongLibrary Instance { get; private set; }
         public static string DefaultRoot => Path.Combine(GamePaths.Root, "Songs");
 
         public IReadOnlyList<string> Roots => roots;
-        // Charts outside box.def folders, by path; then the top-level box.def folders, which hold
-        // their own sub-folders.
+        /// <summary>
+        /// Charts outside box.def folders, by path; then (Folders) the top-level box.def folders, which
+        /// hold their own sub-folders. Both wait for a scan in progress.
+        /// </summary>
         public IReadOnlyList<SongDefinition> Songs { get { Complete(); return songs; } }
         public IReadOnlyList<SongFolder> Folders { get { Complete(); return folders; } }
 
@@ -81,7 +85,7 @@ namespace OurTaiko
             Refresh();
         }
 
-        // Reads another songs folder from the next access on (tests use a temporary copy).
+        /// <summary>Reads another songs folder from the next access on (tests use a temporary copy).</summary>
         public void UseRoot(string root)
         {
             testRoot = root;
@@ -90,8 +94,10 @@ namespace OurTaiko
             Clear();
         }
 
-        // Starts a rescan in the background; Songs and Folders wait for it. The offline chart
-        // cache is read again alongside, for the servers song select cannot reach.
+        /// <summary>
+        /// Starts a rescan in the background; Songs and Folders wait for it. The offline chart
+        /// cache is read again alongside, for the servers song select cannot reach.
+        /// </summary>
         public void Refresh()
         {
             Online.OnlineManager.Instance?.RescanCache();
@@ -110,6 +116,10 @@ namespace OurTaiko
             });
         }
 
+        /// <summary>
+        /// Takes in the scan that is running, waiting for it to end; starts the first one when none has
+        /// run. A scan that failed is logged and leaves the lists as they were.
+        /// </summary>
         void Complete()
         {
             if (scan == null && !scanned) Refresh();
@@ -127,6 +137,7 @@ namespace OurTaiko
             Apply(catalog);
         }
 
+        /// <summary>Rebuilds Songs and Folders from a scan and frees the songs whose charts are gone.</summary>
         void Apply(LocalSongCatalog catalog)
         {
             var keep = new HashSet<string>();
@@ -147,6 +158,11 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// The chart's SongDefinition, the same object as before the rescan when its key was known,
+        /// brought up to date with the chart; its key is added to keep. The course is Oni, else the
+        /// chart's last.
+        /// </summary>
         SongDefinition Song(LocalChart chart, string folderGenre, HashSet<string> keep)
         {
             if (!byKey.TryGetValue(chart.Key, out var song))

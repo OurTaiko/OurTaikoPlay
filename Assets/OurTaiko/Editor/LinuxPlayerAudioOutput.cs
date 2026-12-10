@@ -6,14 +6,17 @@ using UnityEditor.Build;
 
 namespace OurTaiko.Editor
 {
-    // Only the Linux Player build disables Unity's unused FMOD output. BASS owns playback;
-    // otherwise FMOD can block before managed startup when the selected PCM is busy.
-    // Restore the authored project byte-for-byte even when BuildPipeline throws or fails.
+    /// <summary>
+    /// Only the Linux Player build disables Unity's unused FMOD output. BASS owns playback;
+    /// otherwise FMOD can block before managed startup when the selected PCM is busy.
+    /// Restore the authored project byte-for-byte even when BuildPipeline throws or fails.
+    /// </summary>
     public sealed class LinuxPlayerAudioOutput : IDisposable
     {
         public const string AssetPath = "ProjectSettings/AudioManager.asset";
         byte[] saved;
 
+        /// <summary>Fails a Linux build started outside this scope, with Unity's audio output still on.</summary>
         public static void Validate(BuildTarget target)
         {
             if (target != BuildTarget.StandaloneLinux64) return;
@@ -22,6 +25,10 @@ namespace OurTaiko.Editor
                 throw new BuildFailedException("Build Linux through PlayerBuilds.BuildLinux (scoped Unity audio output policy)");
         }
 
+        /// <summary>
+        /// For a Linux target, keeps AudioManager.asset's bytes and turns Unity's audio output off
+        /// until disposed; any other target is left as it is.
+        /// </summary>
         public LinuxPlayerAudioOutput(BuildTarget target)
         {
             if (target != BuildTarget.StandaloneLinux64) return;

@@ -7,10 +7,12 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Nijiiro result screen (scenes/result.cpp + Scripts/result/*.lua), one ResultBoard per player:
-    // 1P's board on the left, 2P's on the right after a two-player play (result_2p.cpp). The screen is
-    // saved in the scene (ResultView); Awake binds it and fills in the run, and the sprites below are
-    // the per-run art.
+    /// <summary>
+    /// Nijiiro result screen (scenes/result.cpp + Scripts/result/*.lua), one ResultBoard per player:
+    /// 1P's board on the left, 2P's on the right after a two-player play (result_2p.cpp). The screen is
+    /// saved in the scene (ResultView); Awake binds it and fills in the run, and the sprites below are
+    /// the per-run art.
+    /// </summary>
     public sealed partial class ResultScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
@@ -56,25 +58,32 @@ namespace OurTaiko
         public AudioClip[] messageVoices2P;
 
         public const float GaugeScale = 0.7f, GaugeUnit = 21 * GaugeScale;
-        // The speech line under each message picture (miss, near, success, perfect).
+        /// <summary>The speech line under each message picture (miss, near, success, perfect).</summary>
         public static string MessageText(ResultMessage message) => L10n.Get("Result", MessageKeys[(int)message]);
         static readonly string[] MessageKeys = { "result.message.miss", "result.message.near", "result.message.success", "result.message.perfect" };
-        // per gauge art (easy, normal, hard): the first clear cell and the クリア caption's x
+        /// <summary>
+        /// The first clear cell per gauge art (easy, normal, hard); ClearCaptionX below is the クリア
+        /// caption's x for the same arts.
+        /// </summary>
         public static readonly int[] ClearCell = { 30, 35, 40 };
         public static readonly float[] ClearCaptionX = { 518, 585, 663 };
+        /// <summary>
+        /// The rainbow gauge's cels (anim/gauge_rainbow): each timeline track and the sprite frame it
+        /// shows. FireLeaves (anim/fever_fire) and ShineLeaves (crown_loop) below likewise.
+        /// </summary>
         internal static readonly (string Track, int Frame)[] RainbowLeaves = {
             ("#15@0", 0), ("#17@1", 1), ("#19@2", 2), ("#21@3", 3), ("#23@4", 4), ("#25@5", 5), ("#27@6", 6), ("#29@7", 7), ("#15@8", 0) };
         internal static readonly (string Track, int Frame)[] FireLeaves = {
             ("#40@0", 0), ("#44@0", 1), ("#46@0", 2), ("#48@0", 3), ("#50@0", 4), ("#52@0", 5), ("#54@0", 6), ("#56@0", 7) };
         internal static readonly (string Track, int Frame)[] ShineLeaves = { ("#65@1", 0), ("#67@1", 1), ("#69@1", 2) };
 
-        // 1P's run; Boards[1] holds 2P's after a two-player play.
+        /// <summary>1P's run; Boards[1] holds 2P's after a two-player play.</summary>
         public PlayResult Result { get; private set; }
         public ResultSequence Sequence => boards[0].Sequence;
         public IReadOnlyList<ResultBoard> Boards => boards;
         public bool IsLeaving { get; private set; }
         public CoinOverlayView Coins { get; private set; }
-        // "How was this chart?", asked when the player leaves (ResultScene.Rating.cs).
+        /// <summary>"How was this chart?", asked when the player leaves (ResultScene.Rating.cs).</summary>
         public ChartRatingPrompt Rating { get; private set; }
 
         SceneSwitcher switcher;
@@ -84,7 +93,7 @@ namespace OurTaiko
         readonly List<ResultBoard> boards = new List<ResultBoard>();
         double sceneStart, revealStart = -1;
         int countLoops;
-        // The frame each seat last acted on (1P and 2P can turn their own pages in the same frame).
+        /// <summary>The frame each seat last acted on (1P and 2P can turn their own pages in the same frame).</summary>
         readonly int[] lastActionFrame = { -1, -1 };
 
         double Clock => GameTimeline.FrameTime * 1000;
@@ -119,7 +128,7 @@ namespace OurTaiko
             switcher.SceneChanging += OnSceneChanging;
         }
 
-        // The player's plate on their side and the recording's player on the other.
+        /// <summary>The player's plate on their side and the recording's player on the other.</summary>
         void ShowGhostPlates(GhostMatch ghost)
         {
             var plates = new[] { view.nameplate, view.secondBoard.nameplate };
@@ -129,9 +138,12 @@ namespace OurTaiko
             plates[ghost.GhostLane]?.Pin(new PlayerInfo { name = string.IsNullOrEmpty(ghost.Nickname) ? L10n.Get("Play", "ghost.defaultName") : ghost.Nickname }, ghost.GhostLane);
         }
 
-        // Only entering ResultScene commits a completed play. Practice never enters this scene.
-        // Consume before saving so scene reloads and Editor previews cannot submit a run twice.
-        // The song of the play this entry committed; null when there was none to commit.
+        /// <summary>
+        /// Takes the completed play from the switcher and saves each seat's score.
+        /// Only entering ResultScene commits a completed play. Practice never enters this scene.
+        /// Consume before saving so scene reloads and Editor previews cannot submit a run twice.
+        /// </summary>
+        /// <returns>The song of the play this entry committed; null when there was none to commit.</returns>
         SongDefinition SaveScores()
         {
             if (!switcher.TakeCompletedPlay(out var song, out var records)) return null;
@@ -151,16 +163,21 @@ namespace OurTaiko
             return song;
         }
 
-        // Local charts keep every seat's best in the one score database. Online, each seat uploads
-        // its own course and block with its own account; a seat without a login is skipped (2P has
-        // none yet). A play from the offline cache is queued for the seat's account on that server
-        // and goes up once the server connects again.
+        /// <summary>
+        /// Saves one seat's result where its chart keeps scores.
+        /// Local charts keep every seat's best in the one score database. Online, each seat uploads
+        /// its own course and block with its own account; a seat without a login is skipped.
+        /// A play from the offline cache is queued for the seat's account on that server
+        /// and goes up once the server connects again.
+        /// </summary>
         internal static void SaveScore(SongDefinition song, PlayResult result, Online.PlayRecord record, int seat)
             => SaveScore(song, result, record, seat, null);
 
-        // A 段位 song's score (1P's). On a server that takes an attempt's scores with it
-        // (`danServer`) the score is returned for the attempt instead of going up alone; null when
-        // it was saved or queued here, or is not a result to keep.
+        /// <summary>
+        /// A 段位 song's score (1P's). On a server that takes an attempt's scores with it
+        /// (`danServer`) the score is returned for the attempt instead of going up alone; null when
+        /// it was saved or queued here, or is not a result to keep.
+        /// </summary>
         internal static Newtonsoft.Json.Linq.JObject SaveScore(SongDefinition song, PlayResult result, Online.PlayRecord record, int seat, string danServer)
         {
             // Auto play and a custom judge window are not real results.
@@ -186,7 +203,7 @@ namespace OurTaiko
 
         static LumenClip Clip(TextAsset asset) => asset != null ? LumenClip.Parse(asset.text) : LumenClip.Empty;
 
-        // Opening the Result scene on its own shows a sample failed run instead of an empty board.
+        /// <summary>Opening the Result scene on its own shows a sample failed run instead of an empty board.</summary>
         static PlayResult Placeholder() => new PlayResult
         {
             Title = "TEST PULSE", Subtitle = "OurTaiko", Course = "Oni", Difficulty = Difficulty.Oni, Level = 9,
@@ -247,16 +264,20 @@ namespace OurTaiko
             foreach (var board in boards) board.Draw(now);
         }
 
-        // Result2PScreen::reveal_end_ms: the screen settles once every board has.
+        /// <summary>Result2PScreen::reveal_end_ms: the screen settles once every board has.</summary>
         bool RevealEnded => boards.All(board => board.Sequence.RevealEndMs > 0);
-        // Everything has come in and the screen is not asking how the chart was, nor leaving. The
-        // result of a room's round is never settled: the room goes on without the player meanwhile.
+        /// <summary>
+        /// Everything has come in and the screen is not asking how the chart was, nor leaving. The
+        /// result of a room's round is never settled: the room goes on without the player meanwhile.
+        /// </summary>
         public bool IsSettled => RevealEnded && !IsLeaving && !(Rating?.IsOpen ?? false) && !switcher.PlaysMulti;
         bool CanAdvance => boards.All(board => board.Sequence.CanAdvance);
 
-        // Each board's player's first drum press of the frame: its ka turns its own board's pages, a
-        // don from either skips or leaves. A single board is the lone player's, on their own side's
-        // drum (SceneSwitcher.Lead: 1P, or a lone 2P's 2P).
+        /// <summary>
+        /// Each board's player's first drum press of the frame: its ka turns its own board's pages, a
+        /// don from either skips or leaves. A single board is the lone player's, on their own side's
+        /// drum (SceneSwitcher.Lead: 1P, or a lone 2P's 2P).
+        /// </summary>
         void HandleInput()
         {
             if (Rating != null && Rating.IsOpen) { HandleRatingInput(); return; }
@@ -283,7 +304,7 @@ namespace OurTaiko
 
         ResultAnalysisView AnalysisOf(int seat) => seat == 0 ? view.analysis : boards.Count > 1 ? view.secondAnalysis : null;
 
-        // ResultScreen::handle_input: a don press skips the reveal, or leaves once it has settled.
+        /// <summary>ResultScreen::handle_input: a don press skips the reveal, or leaves once it has settled.</summary>
         public void Don() => Don(0);
 
         void Don(int seat)
@@ -302,10 +323,14 @@ namespace OurTaiko
             Leave();
         }
 
+        /// <summary>
+        /// Whether a seat's press counts now: the reveal has started and faded in, nothing covers or
+        /// leaves the screen, and the seat has not already acted this frame.
+        /// </summary>
         bool CanAct(int seat) => !IsLeaving && !switcher.IsInputBlocked && revealStart >= 0 && !(Rating?.IsOpen ?? false)
             && Sequence.FadeInFinished && lastActionFrame[seat] != Time.frameCount;
 
-        // Lands every board's reveal at once; false when none could skip.
+        /// <summary>Lands every board's reveal at once; false when none could skip.</summary>
         bool SkipAll()
         {
             bool skipped = false;
@@ -327,7 +352,7 @@ namespace OurTaiko
 
         public void ShowPage(bool details, int direction = 1) => ShowPage(0, details, direction);
 
-        // One board's score / timing-detail pages; the first turn also lands every reveal.
+        /// <summary>One board's score / timing-detail pages; the first turn also lands every reveal.</summary>
         public void ShowPage(int seat, bool details, int direction = 1)
         {
             var analysis = AnalysisOf(seat);
@@ -344,7 +369,7 @@ namespace OurTaiko
             switcher.ReturnToMenu();
         }
 
-        // A board's cue: shared sounds, and that seat's voices (the 2p voices for 2P).
+        /// <summary>A board's cue: shared sounds, and that seat's voices (the 2p voices for 2P).</summary>
         internal void PlayCue(ResultCue cue, ResultBoard board)
         {
             bool second = board.Seat == 1;
@@ -383,7 +408,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- binding
 
-        // The shared screen: backdrop, song title, credit line and the analysis pages (1P's).
+        /// <summary>The shared screen: backdrop, song title, credit line and the analysis pages (1P's).</summary>
         void Bind()
         {
             background = new ResultBackground(view.background, bgClip, Clip(fujiTimeline));
@@ -396,7 +421,7 @@ namespace OurTaiko
             if (view.analysis != null) BindAnalysis(view.analysis, Result, 0);
         }
 
-        // A board's pages: its own result, page controls and timing adjustments.
+        /// <summary>A board's pages: its own result, page controls and timing adjustments.</summary>
         void BindAnalysis(ResultAnalysisView analysis, PlayResult result, int seat)
         {
             analysis.Bind(result);

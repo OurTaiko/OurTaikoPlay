@@ -4,10 +4,12 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Player::draw_modifiers with Nijiiro's mod_badge_grid (x 170, y 77, 44 x 44 cells, 3 columns),
-    // in cabinet order: speed, doron, abekobe, random. Rows use whole-number slot / 3; the original's
-    // float division slid the second and third badges down. Autoplay adds the song select's mod_auto
-    // badge first (modifier.cpp lists auto first) instead of replacing the nameplate with auto_icon.
+    /// <summary>
+    /// Player::draw_modifiers with Nijiiro's mod_badge_grid (x 170, y 77, 44 x 44 cells, 3 columns),
+    /// in cabinet order: speed, doron, abekobe, random. Rows use whole-number slot / 3; the original's
+    /// float division slid the second and third badges down. Autoplay adds the song select's mod_auto
+    /// badge first (modifier.cpp lists auto first) instead of replacing the nameplate with auto_icon.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class ModifierBadgeView : MonoBehaviour
     {

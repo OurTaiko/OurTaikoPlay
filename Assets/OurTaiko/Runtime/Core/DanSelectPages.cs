@@ -4,12 +4,14 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // One page of the 段位道場 select: ローカル (every local course), Fanmade and Database (the
-    // official courses each server lists, then the 外伝 entry that takes a course code).
+    /// <summary>
+    /// One page of the 段位道場 select: ローカル (every local course), Fanmade and Database (the
+    /// official courses each server lists, then the 外伝 entry that takes a course code).
+    /// </summary>
     public sealed class DanSelectPage
     {
         public string Title;
-        // Null for the local page; otherwise the base URL whose courses it shows.
+        /// <summary>Null for the local page; otherwise the base URL whose courses it shows.</summary>
         public string Server;
         public readonly List<DanCourseEntry> Courses = new List<DanCourseEntry>();
 
@@ -17,17 +19,26 @@ namespace OurTaiko
         public int GaidenIndex => Courses.FindIndex(c => c.IsGaiden);
     }
 
+    /// <summary>Builds the pages of the 段位道場 select and places the 外伝 entry and the courses its codes fetch.</summary>
     public static class DanSelectPages
     {
         public const string OnlineTitle = "Fanmade", DatabaseTitle = "Database";
         public const string GaidenId = "gaiden";
-        // box/folder 6: the green plaque.
+        /// <summary>box/folder 6: the green plaque.</summary>
         public const int GaidenColor = 6;
 
-        // local: the courses of the song library roots. servers: every connected server's courses
-        // (their Course.Server names the server). standIns: the DanServerTest stand-in courses,
-        // listed unfiltered on the page of their server (Fanmade when it is none of the two).
-        // localTitle and gaidenTitle are in the player's language (DanText.LocalPageTitle, GaidenTitle).
+        /// <summary>
+        /// The three pages: local, Fanmade and Database, the two servers' sorted by rank and ending
+        /// with their 外伝 entry.
+        /// </summary>
+        /// <param name="local">The courses of the song library roots.</param>
+        /// <param name="servers">Every connected server's courses (their Course.Server names the server).</param>
+        /// <param name="standIns">
+        /// The DanServerTest stand-in courses, listed unfiltered on the page of their server (Fanmade
+        /// when it is none of the two).
+        /// </param>
+        /// <param name="localTitle">The local page's title in the player's language (DanText.LocalPageTitle).</param>
+        /// <param name="gaidenTitle">The 外伝 entry's title in the player's language (DanText.GaidenTitle).</param>
         public static List<DanSelectPage> Build(IEnumerable<DanCourseEntry> local, IEnumerable<DanCourseEntry> servers,
             IEnumerable<DanCourseEntry> standIns, string fanmadeUrl, string databaseUrl, string localTitle, string gaidenTitle)
         {
@@ -51,8 +62,10 @@ namespace OurTaiko
             return pages;
         }
 
-        // A server lists its courses newest first; the page shows them by the rank they stand for
-        // (五級 .. 達人), then those that name none, in the server's order.
+        /// <summary>
+        /// Orders a server's page. A server lists its courses newest first; the page shows them by the rank they stand for
+        /// (五級 .. 達人), then those that name none, in the server's order.
+        /// </summary>
         static void SortByRank(List<DanCourseEntry> courses)
         {
             var sorted = courses.OrderBy(c => c.Course.DanIndex < 0 ? int.MaxValue : c.Course.DanIndex).ToList();
@@ -60,6 +73,7 @@ namespace OurTaiko
             courses.AddRange(sorted);
         }
 
+        /// <summary>The page of a server's courses: Database's for its URL, Fanmade's for any other.</summary>
         static DanSelectPage PageOf(List<DanSelectPage> pages, string server)
         {
             string url = Trim(server);
@@ -68,6 +82,10 @@ namespace OurTaiko
 
         static string Trim(string url) => (url ?? "").Trim().TrimEnd('/');
 
+        /// <summary>
+        /// The 外伝 entry of a server's page: a course in name only, its Path the address a code's
+        /// course is fetched from.
+        /// </summary>
         public static DanCourseEntry Gaiden(string server, string title)
         {
             var course = new DanCourse { Id = GaidenId, Server = Trim(server), Color = GaidenColor };
@@ -75,8 +93,10 @@ namespace OurTaiko
             return new DanCourseEntry { Course = course, Path = Trim(server) + "/api/v2/game/dans/{code}", IsGaiden = true };
         }
 
-        // A course a code fetched joins its page before the 外伝 entry, or replaces the listed one
-        // with its id. Returns its index.
+        /// <summary>
+        /// A course a code fetched joins its page before the 外伝 entry, or replaces the listed one
+        /// with its id. Returns its index.
+        /// </summary>
         public static int Insert(DanSelectPage page, DanCourseEntry entry)
         {
             int existing = page.Courses.FindIndex(c => !c.IsGaiden && c.Course.Id == entry.Course.Id);
@@ -87,7 +107,7 @@ namespace OurTaiko
             return at;
         }
 
-        // A code as typed: six capital letters or digits, or null.
+        /// <summary>A code as typed: six capital letters or digits, or null.</summary>
         public static string CleanCode(string typed)
         {
             string code = new string((typed ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();

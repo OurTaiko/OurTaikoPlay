@@ -10,15 +10,17 @@ using static OurTaiko.PlateUi;
 
 namespace OurTaiko
 {
-    // Multi.Room's drawing: every view is laid out here on the 1920x1080 stage with PlateUi's
-    // pieces. Rebuild draws the view the state asks for and lists its controls.
+    /// <remarks>
+    /// Multi.Room's drawing: every view is laid out here on the 1920x1080 stage with PlateUi's
+    /// pieces. Rebuild draws the view the state asks for and lists its controls.
+    /// </remarks>
     public sealed partial class MultiRoomScene
     {
         RectTransform content => ui.Content;
         TextMeshProUGUI clockText;
         Image clockIcon;
 
-        // The texts on screen, for tests.
+        /// <summary>The texts on screen, for tests.</summary>
         public string AllText => ui.AllText;
 
         void BuildBackdrop()
@@ -31,6 +33,7 @@ namespace OurTaiko
             hint = Label(stage, MultiText.Get("hint"), 28, 960, 1048);
         }
 
+        /// <summary>Draws the view the state asks for (Wanted) anew and settles the focus in it.</summary>
         void Rebuild()
         {
             dirty = false;
@@ -52,6 +55,7 @@ namespace OurTaiko
             ShowClock();
         }
 
+        /// <summary>The seconds left of the room's phase, rounded up, in the room's header; hidden while there is no limit.</summary>
         void ShowClock()
         {
             if (clockText == null) return;
@@ -80,6 +84,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- menu
 
+        /// <summary>The menu out of a room: the three boards, Back, and Message under them.</summary>
         void BuildMenu()
         {
             MenuBoard("quick", 380, Orange, art.open, "menu.quick", QuickMatch);
@@ -93,6 +98,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>One board of the menu; text is the MultiText key its title and two lines of information hang from.</summary>
         void MenuBoard(string key, float x, Color color, Sprite icon, string text, Action press)
         {
             var root = Button(key, content, 520, 340, x, 500, color, press, !IsBusy);
@@ -105,6 +111,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- room number
 
+        /// <summary>The room number's entry: the five digits typed so far, the keypad, paste.</summary>
         void BuildCode()
         {
             Picture(content, art.panel, 760, 780, 960, 530);
@@ -135,7 +142,11 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- room
 
-        // Returns the control the focus starts on.
+        /// <summary>
+        /// The room: its header (number, phase, clock), the members' cards, what the phase offers, and
+        /// the plates along the bottom, or the stamp list in their place.
+        /// </summary>
+        /// <returns>The control the focus starts on.</returns>
         string BuildRoom(Room room)
         {
             var me = MultiSession.Me;
@@ -168,6 +179,10 @@ namespace OurTaiko
             return preferred;
         }
 
+        /// <summary>
+        /// A member's card (avatar, host's crown, name, status, the host's remove button, the stamp just
+        /// sent), or an empty seat's when member is null.
+        /// </summary>
         void MemberCard(Room room, Member member, Member me, bool host, float x, float y, float width)
         {
             const float height = 264;
@@ -204,7 +219,7 @@ namespace OurTaiko
             }
         }
 
-        // The line at the foot of a member's card: what they have done in this phase.
+        /// <summary>The line at the foot of a member's card: what they have done in this phase.</summary>
         void MemberStatus(Transform root, Room room, Member member, float x, float y, float width)
         {
             if (!member.Connected) { Picture(root, art.offline, 44, 44, x - 70, y); Label(root, MultiText.Get("member.offline"), 26, x + 24, y - 2, width - 130, true); return; }
@@ -238,7 +253,8 @@ namespace OurTaiko
 
         static int LevelOf(Room room, string course) => room.Song?.Courses.FirstOrDefault(c => c.Course_ == course)?.Level ?? 0;
 
-        // What the player can do in the room's phase. Returns the control the focus starts on.
+        /// <summary>What the player can do in the room's phase.</summary>
+        /// <returns>The control the focus starts on.</returns>
         string BuildPhase(Room room, Member me, bool host)
         {
             switch (room.Phase)
@@ -292,6 +308,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>The stamp list, eight to a row, with its close plate.</summary>
         void BuildStamps()
         {
             Picture(content, art.panel, 1560, 500, 960, 790);
@@ -309,6 +326,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- result
 
+        /// <summary>The room's ranking of a round over the dimmed screen: a row a player, then OK and the stamps.</summary>
         void BuildResult(Multi.Proto.PlayResult result)
         {
             Picture(content, null, 1920, 1080, 960, 540, new Color(0, 0, 0, 0.5f));
@@ -325,6 +343,10 @@ namespace OurTaiko
             if (MultiSession.InRoom) TextButton("stamps", content, 300, 92, 330, 930, Violet, MultiText.Get("room.stamps"), 36, () => { StampsOpen = true; dirty = true; });
         }
 
+        /// <summary>
+        /// One player's row of the ranking: rank, avatar, name, the stamp just sent, course, score, counts
+        /// (a second line of them when the row is tall enough), crown or failure, award.
+        /// </summary>
         void ResultRow(PlayerResult player, float y, float rowHeight)
         {
             bool mine = player.UserId == MultiSession.MyUserId;

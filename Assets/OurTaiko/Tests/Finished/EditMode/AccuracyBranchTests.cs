@@ -2,9 +2,11 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // p branches: truncated percentage of normal notes judged since the last #SECTION,
-    // 良 = 1, 可 = 0.5, 不可 and misses = 0. At BPM 120 the branch below starts at 6 s and is
-    // decided at the bar line before it (4 s), after every lead note is settled.
+    /// <summary>
+    /// p branches: truncated percentage of normal notes judged since the last #SECTION,
+    /// 良 = 1, 可 = 0.5, 不可 and misses = 0. At BPM 120 the branch below starts at 6 s and is
+    /// decided at the bar line before it (4 s), after every lead note is settled.
+    /// </summary>
     public sealed class AccuracyBranchTests
     {
         static TaikoChart Parse(string body, string metadata = "") => TjaParser.Parse(
@@ -14,8 +16,10 @@ namespace OurTaiko.Tests
             new PlaySession(Parse(lead + "\n#BRANCHSTART " + condition + Routes, metadata));
         static void Decide(PlaySession session) => session.Advance(session.Chart.Branches[0].DecisionTime, false);
 
-        // Lead notes at 0, 0.5, 1 and 1.5 s: the first `good` are hit on time, the next `ok`
-        // 50 ms late, and the rest are left to time out.
+        /// <summary>
+        /// Lead notes at 0, 0.5, 1 and 1.5 s: the first `good` are hit on time, the next `ok`
+        /// 50 ms late, and the rest are left to time out.
+        /// </summary>
         static void Play(PlaySession session, int good, int ok)
         {
             for (int i = 0; i < good + ok; i++) session.Hit(false, i * 0.5 + (i >= good ? 0.05 : 0));

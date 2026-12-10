@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Arcade-like input delay: a drum press is published, judged and shown only after the delay.
+    /// <summary>Arcade-like input delay: a drum press is published, judged and shown only after the delay.</summary>
     public sealed class InputDelayFlowTests
     {
         Keyboard keyboard;
@@ -97,8 +97,10 @@ namespace OurTaiko.Tests
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
         }
 
-        // Without a delay: a press is judged where the chart was when it happened, between the frame
-        // before and the frame that learned of it, not at that frame's time.
+        /// <summary>
+        /// Without a delay: a press is judged where the chart was when it happened, between the frame
+        /// before and the frame that learned of it, not at that frame's time.
+        /// </summary>
         [UnityTest]
         public IEnumerator PlaySceneJudgesAPressWhereTheChartWasWhenItHappened()
         {

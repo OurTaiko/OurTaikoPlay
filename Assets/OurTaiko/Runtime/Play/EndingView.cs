@@ -5,7 +5,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The same authored AnimationClip / Playables path as the other play effects.
+    /// <summary>
+    /// The ending over the play screen: the clip of the result's crown (fail, clear, full combo,
+    /// donderful) with its sound and voice. The same authored AnimationClip / Playables path as the
+    /// other play effects.
+    /// </summary>
     [RequireComponent(typeof(ClipSampler))]
     public sealed class EndingView : MonoBehaviour
     {
@@ -14,9 +18,11 @@ namespace OurTaiko
         public AudioClip fullComboVoice, donderfulVoice;
         public AudioSource audioSource;
 
-        // 段位道場 (the cabinet's course ending): the clear clip with 合格 in place of クリア成功, and
-        // the fail clip with 不合格 in place of クリア失敗. Nijiiro has no such text, so it is drawn in
-        // the same style; the dancers, sparkles and timing stay the clips' own.
+        /// <summary>
+        /// This and the fields below are for 段位道場 (the cabinet's course ending): the clear clip
+        /// with 合格 in place of クリア成功, and the fail clip with 不合格 in place of クリア失敗. Nijiiro has no such text, so it is drawn in
+        /// the same style; the dancers, sparkles and timing stay the clips' own.
+        /// </summary>
         [Header("段位道場")]
         [Tooltip("The clear clip's text (each character, its shadow, the whole word and its white flash), hidden for 合格.")]
         public Sprite[] clearText;
@@ -32,11 +38,15 @@ namespace OurTaiko
         public Image[] danCharacters;
         public Image danWord, danFlash;
 
-        // The clear clip's characters (クリア成功): each from 26 frames in, the next three later,
-        // fading in over 9 frames while it hops (anim y, 4.25 up to 22.5 and back by +19 frames);
-        // the white silhouette fades in from 66 and the whole word replaces them at 78, the white
-        // fading off it by 89. 合 and 格 land 152 px apart about the word's centre, drawn 1.15 times
-        // the clip's character size, as large as the cabinet's 合格.
+        /// <summary>
+        /// The timing of 合格 over the clear clip, in 60 fps frames; TextScale, CharacterX and Hop
+        /// below belong to it.
+        /// The clear clip's characters (クリア成功): each from 26 frames in, the next three later,
+        /// fading in over 9 frames while it hops (anim y, 4.25 up to 22.5 and back by +19 frames);
+        /// the white silhouette fades in from 66 and the whole word replaces them at 78, the white
+        /// fading off it by 89. 合 and 格 land 152 px apart about the word's centre, drawn 1.15 times
+        /// the clip's character size, as large as the cabinet's 合格.
+        /// </summary>
         const double FrameMs = 1000.0 / 60, CharacterFrom = 26, CharacterStep = 3, WordAt = 78, FlashFrom = 66, FlashTo = 89;
         const float TextScale = 1.15f;
         static readonly float[] CharacterX = { -66 * TextScale, 66 * TextScale };
@@ -51,10 +61,13 @@ namespace OurTaiko
         bool dan, danPassed;
         HashSet<Sprite> hidden;
         Image[] layers;
-        // The layers hidden last frame: the clip may move a dancer into one without re-enabling it.
+        /// <summary>The layers hidden last frame: the clip may move a dancer into one without re-enabling it.</summary>
         readonly List<Image> hiddenLayers = new List<Image>();
         public double Duration => sampler != null && sampler.clip != null ? sampler.clip.length : 0;
 
+        /// <summary>
+        /// Plays the clip and sound of the result's crown, and the voice of a full combo or better.
+        /// </summary>
         public void Begin(PlayResult result)
         {
             dan = false;
@@ -73,7 +86,7 @@ namespace OurTaiko
             if (audioSource != null && voice != null) audioSource.PlayAudioOneShot(voice, AudioGroup.Voice);
         }
 
-        // A course's ending: 合格 on the clear clip, or 不合格 on the fail clip, with their sounds.
+        /// <summary>A course's ending: 合格 on the clear clip, or 不合格 on the fail clip, with their sounds.</summary>
         public void BeginDan(bool passed)
         {
             sampler = GetComponent<ClipSampler>();
@@ -130,6 +143,7 @@ namespace OurTaiko
             danFlash.color = new Color(1, 1, 1, (float)flash);
         }
 
+        /// <summary>A character's height and alpha `f` frames after it appears, between Hop's keys.</summary>
         static (double Y, double Alpha) HopAt(double f)
         {
             if (f >= Hop[Hop.Length - 1].Frame) return (0, 1);

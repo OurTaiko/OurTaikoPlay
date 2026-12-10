@@ -9,12 +9,16 @@ using UnityEngine.SceneManagement;
 
 namespace OurTaiko
 {
-    // How a switch covers the screen: the default dark fade, the Nijiiro song-loading curtain, or
-    // 段位道場's loading cover (DanLoadingCover).
+    /// <summary>
+    /// How a switch covers the screen: the default dark fade, the Nijiiro song-loading curtain, or
+    /// 段位道場's loading cover (DanLoadingCover).
+    /// </summary>
     public enum TransitionStyle { Fade, Curtain, Dan }
 
-    // One seat's part of a finished play, for the result screen: its result and the record saved and
-    // uploaded with it (null: not kept, as a ghost's lane).
+    /// <summary>
+    /// One seat's part of a finished play, for the result screen: its result and the record saved and
+    /// uploaded with it (null: not kept, as a ghost's lane).
+    /// </summary>
     public readonly struct SeatResult
     {
         public readonly PlayResult Result;
@@ -27,26 +31,30 @@ namespace OurTaiko
         }
     }
 
-    // Global UI control, created before the first scene and retained across every load.
+    /// <summary>Global UI control, created before the first scene and retained across every load.</summary>
     public sealed partial class SceneSwitcher : MonoBehaviour
     {
         public const string GameScene = "Play.Single";
         public const string PracticeScene = "Play.Practice";
-        // Both seats play here once 2P has joined (issue #5).
+        /// <summary>Both seats play here once 2P has joined (issue #5).</summary>
         public const string DoublePlayScene = "Play.Double";
         public bool PracticeMode { get; set; }
-        // The sides with a player this credit: 1P, 2P (a player who joined alone with the 2P drum on
-        // Entry) or both. Entry seats them as it is left, and 2P may join a lone 1P in song select. A
-        // switcher that never passed Entry (a scene opened directly) has one player, on 1P.
+        /// <summary>
+        /// The sides with a player this credit: 1P, 2P (a player who joined alone with the 2P drum on
+        /// Entry) or both. Entry seats them as it is left, and 2P may join a lone 1P in song select. A
+        /// switcher that never passed Entry (a scene opened directly) has one player, on 1P.
+        /// </summary>
         public IReadOnlyCollection<Side> Seated => seated;
         readonly HashSet<Side> seated = new HashSet<Side> { Side.P1 };
         public bool IsSeated(Side side) => seated.Contains(side);
-        // The side that leads what there is one of: a lone player's own side, 1P when two play. Its
-        // drum works the menus and every single-player mode, and its options, account and nameplate
-        // are the lone player's. InputManager.Lead follows it.
+        /// <summary>
+        /// The side that leads what there is one of: a lone player's own side, 1P when two play. Its
+        /// drum works the menus and every single-player mode, and its options, account and nameplate
+        /// are the lone player's. InputManager.Lead follows it.
+        /// </summary>
         public Side Lead => seated.Contains(Side.P1) ? Side.P1 : Side.P2;
 
-        // Seats these sides, and only these (1P alone when none is given).
+        /// <summary>Seats these sides, and only these (1P alone when none is given).</summary>
         public void SetSeats(params Side[] sides)
         {
             seated.Clear();
@@ -55,45 +63,51 @@ namespace OurTaiko
             InputManager.Lead = Lead;
         }
 
-        // A side joins the players already seated.
+        /// <summary>A side joins the players already seated.</summary>
         public void Seat(Side side)
         {
             seated.Add(side);
             InputManager.Lead = Lead;
         }
 
-        // A single-player mode: the leading player stays, the other leaves (a lone 2P stays 2P).
+        /// <summary>A single-player mode: the leading player stays, the other leaves (a lone 2P stays 2P).</summary>
         public void SeatLeadAlone() => SetSeats(Lead);
         public string SelectedPlayScene => PlaysBattle ? RpgPlayScene : PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost ? DoublePlayScene : GameScene;
-        // The request's mode, where the scene it is played in has it (practice has neither).
+        /// <summary>
+        /// Whether the play is a ghost battle; PlaysMulti below likewise for a room's round. The
+        /// request's mode, where the scene it is played in has it (practice has neither).
+        /// </summary>
         public bool PlaysGhost => Request?.Ghost != null && !PracticeMode;
         public bool PlaysMulti => Request?.Multi != null && !PracticeMode;
         public static bool IsPlayScene(string scene) => scene == GameScene || scene == PracticeScene || scene == DoublePlayScene || scene == RpgPlayScene;
         public const string SongSelectScene = "CourseSelect.Enso", ResultScene = "Result.Enso", EntryScene = "Entry";
-        // The first scene and where Back falls back to.
+        /// <summary>The first scene and where Back falls back to.</summary>
         public const string MenuScene = EntryScene;
         public const string SongLoadingScene = "SongLoadingScene";
-        // The ゲーム設定 board's scene value in Entry; the board opens the settings overlay.
+        /// <summary>The ゲーム設定 board's scene value in Entry; the board opens the settings overlay.</summary>
         public const string SettingScene = "GlobalSettingScene";
-        // The first scene: the title card shown while the built-in servers connect.
+        /// <summary>The first scene: the title card shown while the built-in servers connect.</summary>
         public const string PresentedScene = "Presented";
-        // 段位道場: Entry's board opens the course select; a course is played in Play.Dan.
+        /// <summary>段位道場: Entry's board opens the course select; a course is played in Play.Dan.</summary>
         public const string DanSelectScene = "CourseSelect.Dan", DanPlayScene = "Play.Dan";
         public const string GhostSelectScene = "CourseSelect.Ghost";
-        // The course chosen on CourseSelect.Dan, for Play.Dan and the dan result; the ribbon returns to it.
+        /// <summary>The course chosen on CourseSelect.Dan, for Play.Dan and the dan result; the ribbon returns to it.</summary>
         public DanCourseEntry SelectedDan { get; set; }
-        // The highest rank among the listed courses (DanCourse.DanIndex): passing that one first
-        // shows the result's 祝 popup.
+        /// <summary>
+        /// The highest rank among the listed courses (DanCourse.DanIndex): passing that one first
+        /// shows the result's 祝 popup.
+        /// </summary>
         public int DanIndexMax { get; set; } = -1;
-        // The course being played: SongLoadingScene fills its charts, Play.Dan plays it.
+        /// <summary>The course being played: SongLoadingScene fills its charts, Play.Dan plays it.</summary>
         public DanRun CurrentDan { get; private set; }
         bool danLoadPending;
         public static SceneSwitcher Instance { get; private set; }
         public static Camera MainCamera { get; private set; }
         public static string CurrentScene { get; private set; } = "";
         public static string LastScene { get; private set; } = "";
+        /// <summary>Raised once Unity has made another scene the active one.</summary>
         public static event EventHandler<(string NewScene, string OldScene)> OnSceneChanged;
-        // The scene the last switch left (CourseSelect.Dan plays its whole door intro only after Entry).
+        /// <summary>The scene the last switch left (CourseSelect.Dan plays its whole door intro only after Entry).</summary>
         public string FromScene { get; private set; } = "";
 
         [SerializeField] CanvasGroup transition;
@@ -103,33 +117,46 @@ namespace OurTaiko
         [SerializeField, Min(0.01f)] float closeDuration = 0.9f;
         [SerializeField, Min(0.01f)] float openDuration = 0.8f;
 
-        // What the play scenes play (PlayRequest): set by Play, PlayDan and the play mode switch, or by
-        // Select for a play scene opened directly. It stays for restarts; null before the first.
+        /// <summary>
+        /// What the play scenes play (PlayRequest): set by Play, PlayDan and the play mode switch, or by
+        /// Select for a play scene opened directly. It stays for restarts; null before the first.
+        /// </summary>
         public PlayRequest Request { get; private set; }
-        // Scene that started the current song; Back and the result screen return there.
+        /// <summary>Scene that started the current song; Back and the result screen return there.</summary>
         public string ReturnScene { get; private set; } = MenuScene;
-        // Each seat's result of the last play, in its board's place: 1P's first (a ghost battle: the
-        // lane above first). Null for a seat the play did not have.
+        /// <summary>
+        /// Each seat's result of the last play, in its board's place: 1P's first (a ghost battle: the
+        /// lane above first). Null for a seat the play did not have.
+        /// </summary>
         public PlayResult ResultOf(int seat) => seat < lastResults.Length ? lastResults[seat] : null;
         PlayResult[] lastResults = Array.Empty<PlayResult>();
-        // Consumed once by ResultScene; reopening a result must not save or upload it again.
+        /// <summary>
+        /// The song of the play that just ended, with each seat's record in completedRecords.
+        /// Consumed once by ResultScene; reopening a result must not save or upload it again.
+        /// </summary>
         SongDefinition completedSong;
         Online.PlayRecord[] completedRecords = Array.Empty<Online.PlayRecord>();
-        // global_data.last_difficulty for each seat (the course its cursor starts on).
+        /// <summary>global_data.last_difficulty for each seat (the course its cursor starts on).</summary>
         public int[] LastDifficulty { get; } = { -1, -1 };
         public bool IsSwitching { get; private set; }
+        /// <summary>The whole screen is hidden: a closed curtain or dan cover, or the fade at full.</summary>
         public bool IsCovered => IsCurtainClosed || (transition != null && transition.alpha >= 0.999f);
         public bool IsCurtainClosed => songTransition != null && songTransition.IsClosed || danCover != null && danCover.IsClosed;
         public SongTransition Curtain => songTransition;
         public DanLoadingCover DanCover => danCover;
-        // The settings overlay, and any layer over the scene (ModalLayers), take the keys while up.
+        /// <summary>
+        /// Whether the scene must leave input alone: during a switch or a cover's animation, while
+        /// covered, and while something over it has the keys.
+        /// The settings overlay, and any layer over the scene (ModalLayers), take the keys while up.
+        /// </summary>
         public bool IsInputBlocked => IsSwitching || IsCovered || (transitionTask != null && !transitionTask.IsCompleted) || SettingsOverlay.BlocksInput
             || ModalLayers.BlocksInput;
+        /// <summary>Raised with the next scene's name as a switch begins, before the cover closes.</summary>
         public event Action<string> SceneChanging;
 
         Task switchTask, transitionTask;
         CancellationTokenSource transitionCancellation;
-        // Charts parsed by SongLoadingScene for the next play scene, one per seat, taken once.
+        /// <summary>Charts parsed by SongLoadingScene for the next play scene, one per seat, taken once.</summary>
         readonly TaikoChart[] preparedCharts = new TaikoChart[2];
         readonly SongDefinition[] preparedSongs = new SongDefinition[2];
         readonly string[] preparedCourses = new string[2];
@@ -145,6 +172,7 @@ namespace OurTaiko
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap() => EnsureInstance();
 
+        /// <summary>The switcher, made from the Resources/SceneSwitcher prefab when there is none yet.</summary>
         public static SceneSwitcher EnsureInstance()
         {
             if (Instance != null) return Instance;
@@ -181,7 +209,7 @@ namespace OurTaiko
             ApplyDisplay(settings.Settings);
         }
 
-        // VSync, frame interval and target frame rate come from Display settings (120 FPS default).
+        /// <summary>VSync, frame interval and target frame rate come from Display settings (120 FPS default).</summary>
         static void ApplyDisplay(GameSettings settings) => settings.display.Apply();
 
         void OnUnitySceneChanged(Scene previous, Scene next)
@@ -195,10 +223,12 @@ namespace OurTaiko
             OnSceneChanged?.Invoke(this, (CurrentScene, LastScene));
         }
 
-        // Plays the request: SongLoadingScene prepares it under the curtain, then the play scene opens.
-        // A ghost battle, a room's round and a 演奏バトル song have one player, the leading one (a lone 2P stays 2P),
-        // and are never practice. A room's round returns to the room, any other play to the scene it
-        // was started from.
+        /// <summary>
+        /// Plays the request: SongLoadingScene prepares it under the curtain, then the play scene opens.
+        /// A ghost battle, a room's round and a 演奏バトル song have one player, the leading one (a lone 2P stays 2P),
+        /// and are never practice. A room's round returns to the room, any other play to the scene it
+        /// was started from.
+        /// </summary>
         public bool Play(PlayRequest request)
         {
             if (IsInputBlocked || request?.Song == null || request.Ghost is { Record: null }) return false;
@@ -213,8 +243,10 @@ namespace OurTaiko
             return true;
         }
 
-        // song_select.cpp select_song: the rainbow curtain closes, SongLoadingScene parses the chart and
-        // decodes the audio under it, then opens the selected play scene.
+        /// <summary>
+        /// song_select.cpp select_song: the rainbow curtain closes, SongLoadingScene parses the chart and
+        /// decodes the audio under it, then opens the selected play scene.
+        /// </summary>
         void LoadSelectedPlay()
         {
             if (songTransition == null || !Application.CanStreamedLevelBeLoaded(SongLoadingScene)) { SwitchScene(SelectedPlayScene); return; }
@@ -222,8 +254,10 @@ namespace OurTaiko
             SwitchScene(SongLoadingScene, TransitionStyle.Curtain, false);
         }
 
-        // Nothing of an earlier play reaches the one about to load: no pending course load, no result
-        // still to be saved, no chart prepared for another play.
+        /// <summary>
+        /// Nothing of an earlier play reaches the one about to load: no pending course load, no result
+        /// still to be saved, no chart prepared for another play.
+        /// </summary>
         void ResetPendingPlay()
         {
             danLoadPending = false;
@@ -233,8 +267,10 @@ namespace OurTaiko
             Array.Clear(preparedCourses, 0, preparedCourses.Length);
         }
 
-        // 段位道場: the loading cover closes over the course select (with the course's plaque) and
-        // SongLoadingScene prepares every song (downloading a server's first) before Play.Dan opens it.
+        /// <summary>
+        /// 段位道場: the loading cover closes over the course select (with the course's plaque) and
+        /// SongLoadingScene prepares every song (downloading a server's first) before Play.Dan opens it.
+        /// </summary>
         public bool PlayDan(DanCourseEntry entry)
         {
             if (IsInputBlocked || entry == null || !entry.IsPlayable) return false;
@@ -254,7 +290,10 @@ namespace OurTaiko
             return true;
         }
 
-        // The last course played, for Result.Dan (P4); without that scene the course select follows.
+        /// <summary>
+        /// Result.Dan (P4) shows the last course played (LastDan below); without that scene the course
+        /// select follows.
+        /// </summary>
         public const string DanResultScene = "Result.Dan";
         public DanPlayResult LastDan { get; private set; }
 
@@ -265,7 +304,7 @@ namespace OurTaiko
             SwitchScene(Application.CanStreamedLevelBeLoaded(DanResultScene) ? DanResultScene : DanSelectScene);
         }
 
-        // SongLoadingScene asks once whether it is loading a course.
+        /// <summary>SongLoadingScene asks once whether it is loading a course.</summary>
         public DanRun TakeDanLoad()
         {
             if (!danLoadPending) return null;
@@ -273,9 +312,11 @@ namespace OurTaiko
             return CurrentDan;
         }
 
-        // Makes `request` what the play scenes play next, replacing everything of the one before (its
-        // mode, its folders' backdrops, practice's hand-over), without loading it. Each seat's side
-        // is decided here, alone or two together as the seats stand now.
+        /// <summary>
+        /// Makes `request` what the play scenes play next, replacing everything of the one before (its
+        /// mode, its folders' backdrops, practice's hand-over), without loading it. Each seat's side
+        /// is decided here, alone or two together as the seats stand now.
+        /// </summary>
         public void Select(PlayRequest request)
         {
             Request = request ?? throw new ArgumentNullException(nameof(request));
@@ -283,6 +324,7 @@ namespace OurTaiko
             practiceEntry = request.PracticeEntry;
         }
 
+        /// <summary>Writes the song's title and subtitle on the curtain.</summary>
         public void ShowSongOnCurtain(SongDefinition song)
         {
             if (songTransition == null || song == null) return;
@@ -295,14 +337,14 @@ namespace OurTaiko
             catch (Exception) { songTransition.SetSong(song.name, ""); }
         }
 
-        // Shows the curtain parked on its title frame without the close (SongLoadingScene run directly).
+        /// <summary>Shows the curtain parked on its title frame without the close (SongLoadingScene run directly).</summary>
         public void ParkCurtain()
         {
             if (songTransition == null || IsCovered) return;
             songTransition.Park();
         }
 
-        // The same for a course: its loading cover, closed at once.
+        /// <summary>The same for a course: its loading cover, closed at once.</summary>
         public void ParkDanCover()
         {
             if (IsCovered) return;
@@ -310,26 +352,30 @@ namespace OurTaiko
             else ParkCurtain();
         }
 
-        // Download progress and errors on whichever cover is up.
+        /// <summary>Download progress and errors on whichever cover is up.</summary>
         public void SetCoverStatus(string text, Color color)
         {
             if (danCover != null && danCover.IsVisible) danCover.SetStatus(text, color);
             else songTransition?.SetStatus(text, color);
         }
 
+        /// <summary>Leaves the chart SongLoadingScene parsed for a seat's play scene.</summary>
         public void SetPreparedChart(SongDefinition song, string course, TaikoChart chart, int seat = 0)
         {
             preparedSongs[seat] = song; preparedCourses[seat] = course; preparedCharts[seat] = chart;
         }
 
+        /// <summary>Takes a seat's prepared chart, once; null when it was prepared for another song or course.</summary>
         public TaikoChart TakePreparedChart(SongDefinition song, string course, int seat = 0)
         {
             var chart = preparedSongs[seat] == song && preparedCourses[seat] == course ? preparedCharts[seat] : null;
             preparedCharts[seat] = null; preparedSongs[seat] = null; preparedCourses[seat] = null;
             return chart;
         }
-        // The backdrop SongLoadingScene prepared for the song (its files are here to draw). It is
-        // kept, not taken: a restart of the same song plays on the same backdrop.
+        /// <summary>
+        /// The backdrop SongLoadingScene prepared for the song (its files are here to draw). It is
+        /// kept, not taken: a restart of the same song plays on the same backdrop.
+        /// </summary>
         SongDefinition stagedSong;
         StageChoice stagedChoice;
 
@@ -338,17 +384,18 @@ namespace OurTaiko
             stagedSong = song; stagedChoice = choice;
         }
 
+        /// <summary>The backdrop prepared for the song; null when none was, or it was for another song.</summary>
         public StageChoice? PreparedStage(SongDefinition song) => song != null && stagedSong == song ? stagedChoice : (StageChoice?)null;
 
-        // The backdrop mode of the scene a play of the selected song is in.
+        /// <summary>The backdrop mode of the scene a play of the selected song is in.</summary>
         public StageMode SelectedStageMode => PracticeMode ? StageMode.Practice : SelectedPlayScene == DoublePlayScene ? StageMode.Double : StageMode.Single;
 
         public void Restart() => SwitchScene(SelectedPlayScene);
         public void ReturnToMenu() => SwitchScene(Application.CanStreamedLevelBeLoaded(ReturnScene) ? ReturnScene : MenuScene);
-        // A result with nothing to save (a result screen opened on its own).
+        /// <summary>A result with nothing to save (a result screen opened on its own).</summary>
         public void ShowResult(PlayResult result) => ShowResult(null, new SeatResult(result, null));
 
-        // The play of `song` has ended: each seat's result in its board's place, 1P's first.
+        /// <summary>The play of `song` has ended: each seat's result in its board's place, 1P's first.</summary>
         public void ShowResult(SongDefinition song, params SeatResult[] seats)
         {
             if (seats == null || seats.Length == 0 || seats[0].Result == null || IsSwitching) return;
@@ -357,7 +404,7 @@ namespace OurTaiko
             SwitchScene(ResultScene);
         }
 
-        // The records to keep with each seat's result (ResultOf), once.
+        /// <summary>The records to keep with each seat's result (ResultOf), once.</summary>
         internal bool TakeCompletedPlay(out SongDefinition song, out IReadOnlyList<Online.PlayRecord> records)
         {
             song = completedSong; records = completedRecords;
@@ -365,13 +412,18 @@ namespace OurTaiko
             return song != null;
         }
 
-        // skipCover / skipReveal: the fade cover goes up over the old scene, or away from the new
-        // one, at once instead of fading. For a scene whose first
-        // picture is already black (CourseSelect.Dan's whole door intro after Entry), a fade-out
-        // would only fade black off black while the scene waits for it. Only the plain fade cuts:
-        // the song curtain and the dan doors always play.
+        /// <summary>Switches to a scene under the default fade cover.</summary>
+        /// <param name="skipCover">The fade cover goes up over the old scene at once instead of fading.</param>
+        /// <param name="skipReveal">The fade cover goes away from the new scene at once instead of fading.</param>
+        /// <remarks>
+        /// For a scene whose first
+        /// picture is already black (CourseSelect.Dan's whole door intro after Entry), a fade-out
+        /// would only fade black off black while the scene waits for it. Only the plain fade cuts:
+        /// the song curtain and the dan doors always play.
+        /// </remarks>
         public void SwitchScene(string sceneName, bool autoFadeOut = true, bool skipCover = false, bool skipReveal = false)
             => SwitchScene(sceneName, TransitionStyle.Fade, autoFadeOut, skipCover, skipReveal);
+        /// <summary>The same under the cover of `style`; a failed switch is logged, not thrown.</summary>
         public async void SwitchScene(string sceneName, TransitionStyle style, bool autoFadeOut = true, bool skipCover = false, bool skipReveal = false)
         {
             try { await BeginSwitch(sceneName, Task.CompletedTask, autoFadeOut, style, null, skipCover, skipReveal); }
@@ -382,6 +434,10 @@ namespace OurTaiko
         public Task SwitchSceneAsync(string sceneName, bool autoFadeOut = true)
             => BeginSwitch(sceneName, Task.CompletedTask, autoFadeOut, TransitionStyle.Fade);
 
+        /// <summary>
+        /// Switches once `taskToRun` has finished under the closed cover; if it fails, the cover
+        /// opens on the old scene again and the switch fails with it.
+        /// </summary>
         public Task SwitchSceneAfterTaskAsync(string sceneName, Task taskToRun, bool autoFadeOut = true)
             => BeginSwitch(sceneName, taskToRun, autoFadeOut, TransitionStyle.Fade);
 
@@ -392,9 +448,14 @@ namespace OurTaiko
             return await taskToRun;
         }
 
+        /// <summary>Runs `prepare` once the cover has closed, then loads the scene.</summary>
         public Task SwitchSceneAfterFadeAsync(string sceneName, Func<Task> prepare)
             => BeginSwitch(sceneName, Task.CompletedTask, true, TransitionStyle.Fade, prepare);
 
+        /// <summary>
+        /// Starts a switch, or returns the one already running. Fails for a scene that is not in
+        /// Build Settings, or a battle scene with no series installed (Offers).
+        /// </summary>
         Task BeginSwitch(string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade = null,
             bool skipCover = false, bool skipReveal = false)
         {
@@ -419,6 +480,10 @@ namespace OurTaiko
             catch (Exception error) { completion.TrySetException(error); }
         }
 
+        /// <summary>
+        /// The switch itself: announces it (SceneChanging), closes the cover, waits for the
+        /// preparation, loads the scene and opens the cover again unless `autoFadeOut` is off.
+        /// </summary>
         async Task SwitchSceneInternalAsync(string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade,
             bool skipCover, bool skipReveal)
         {
@@ -453,7 +518,7 @@ namespace OurTaiko
             finally { IsSwitching = false; }
         }
 
-        // Naming matches MajdataPlay: FadeIn closes the cover; FadeOut reveals the scene.
+        /// <summary>Naming matches MajdataPlay: FadeIn closes the cover; FadeOut reveals the scene.</summary>
         public async void FadeIn() => await ObserveTransitionAsync(FadeInAsync());
         public async void FadeOut() => await ObserveTransitionAsync(FadeOutAsync());
         public async Task FadeInAsync()
@@ -481,8 +546,12 @@ namespace OurTaiko
             loadingText.color = color;
         }
 
-        // A cover keeps its style until it opens: a parked curtain stays closed for the next
-        // switch and is the one that opens over the new scene.
+        /// <summary>
+        /// Closes or opens the cover, in the given style when closing; `cut` sets the plain fade at
+        /// once instead of animating it.
+        /// A cover keeps its style until it opens: a parked curtain stays closed for the next
+        /// switch and is the one that opens over the new scene.
+        /// </summary>
         Task StartTransitionAsync(bool closing, TransitionStyle style = TransitionStyle.Fade, bool cut = false)
         {
             if (closing && IsCurtainClosed) return transitionTask = Task.CompletedTask;

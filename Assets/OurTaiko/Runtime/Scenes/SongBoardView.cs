@@ -5,9 +5,14 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// One song's board on song select's wheel, as saved in the scene: its titles, crown, score
+    /// rank and a plate for each difficulty, and how far its parts move when the focused board opens.
+    /// </summary>
     [RequireComponent(typeof(RectTransform), typeof(CanvasGroup))]
     public sealed class SongBoardView : MonoBehaviour
     {
+        /// <summary>One difficulty's plate on the board: its star, level, branch mark and label.</summary>
         [Serializable]
         public sealed class PlateView
         {

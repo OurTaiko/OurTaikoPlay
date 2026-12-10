@@ -4,8 +4,10 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // Parsing is identical for every mode; PlaySession decides whether a branch is evaluated
-    // (normal play) or fixed to one route (practice).
+    /// <summary>
+    /// Parsing is identical for every mode; PlaySession decides whether a branch is evaluated
+    /// (normal play) or fixed to one route (practice).
+    /// </summary>
     public sealed class BranchRouteTests
     {
         static TaikoChart Parse(string body) => TjaParser.Parse("BPM:240\nCOURSE:Oni\nLEVEL:10\n#START\n1111,\n" + body + "\n1111,\n#END");
@@ -126,7 +128,7 @@ namespace OurTaiko.Tests
             Assert.That(session.Good, Is.EqualTo(8 + chart.Notes.Count(n => n.BranchId >= 0 && n.Route == drawn)));
         }
 
-        // The Shinuchi base and soul gauge count the common part plus the route standing in for #M.
+        /// <summary>The Shinuchi base and soul gauge count the common part plus the route standing in for #M.</summary>
         [Test]
         public void StatisticsCountTheRouteStandingInForMaster()
         {

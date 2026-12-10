@@ -8,7 +8,10 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Also runs for Unity's regular Build Profiles button, not only the OurTaiko menus.
+    /// <summary>
+    /// Gives the player its product name and application icons before every build.
+    /// Also runs for Unity's regular Build Profiles button, not only the OurTaiko menus.
+    /// </summary>
     [InitializeOnLoad]
     public sealed class PlayerBranding : IPreprocessBuildWithReport
     {
@@ -41,6 +44,10 @@ namespace OurTaiko.Editor
 #endif
         }
 
+/// <summary>
+/// Sets the product name and every icon slot to the picture at IconPath; Android's adaptive
+/// slots take the background and foreground EnsureAdaptiveImages writes from it.
+/// </summary>
         [MenuItem("OurTaiko/Build/Configure Name and Icons")]
         public static void Configure()
         {
@@ -75,6 +82,10 @@ namespace OurTaiko.Editor
             AssetDatabase.SaveAssets();
         }
 
+/// <summary>
+/// Imports an icon picture as it is (no mip maps, its own size up to 2048, uncompressed),
+/// again only when a setting differs.
+/// </summary>
         static void ImportIcon(string path)
         {
             AssetDatabase.ImportAsset(path);
@@ -91,6 +102,10 @@ namespace OurTaiko.Editor
             importer.SaveAndReimport();
         }
 
+/// <summary>
+/// Writes Android's adaptive icon layers from the icon: a 1024 px foreground holding it at
+/// 614 px, 205 px in from each side, and a white background.
+/// </summary>
         static void EnsureAdaptiveImages()
         {
             var source = new Texture2D(2, 2, TextureFormat.RGB24, false);
@@ -118,6 +133,7 @@ namespace OurTaiko.Editor
             ImportIcon(ForegroundPath); ImportIcon(BackgroundPath);
         }
 
+/// <summary>Writes the file only when its bytes differ, so an unchanged picture is not imported again.</summary>
         static void SavePng(string path, byte[] bytes)
         {
             if (!File.Exists(path) || !File.ReadAllBytes(path).SequenceEqual(bytes)) File.WriteAllBytes(path, bytes);

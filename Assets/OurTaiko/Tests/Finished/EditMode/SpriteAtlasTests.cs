@@ -5,8 +5,10 @@ using UnityEditor.U2D;
 
 namespace OurTaiko.Tests
 {
-    // The art's sprite atlases feed UI Images, which draw a sprite's rectangle: a rotated or
-    // tightly packed sprite would show its neighbours. Every atlas goes into the build.
+    /// <summary>
+    /// The art's sprite atlases feed UI Images, which draw a sprite's rectangle: a rotated or
+    /// tightly packed sprite would show its neighbours. Every atlas goes into the build.
+    /// </summary>
     public sealed class SpriteAtlasTests
     {
         const string ArtRoot = "Assets/OurTaiko/Art";

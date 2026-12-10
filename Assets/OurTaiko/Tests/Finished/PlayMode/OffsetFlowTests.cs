@@ -83,9 +83,11 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The automatic offset: the loading scene measures the song, here TEST PULSE with its chart
-        // started 25 ms after the music, and the play moves the chart by what it measured, on top of A.
-        // Off, nothing is measured and nothing earlier is left over.
+        /// <summary>
+        /// The automatic offset: the loading scene measures the song, here TEST PULSE with its chart
+        /// started 25 ms after the music, and the play moves the chart by what it measured, on top of A.
+        /// Off, nothing is measured and nothing earlier is left over.
+        /// </summary>
         [UnityTest] public IEnumerator AutoOffsetMovesTheChartByWhatTheLoadingMeasured() => CheckAuto(true);
         [UnityTest] public IEnumerator WithoutAutoOffsetTheChartStaysWhereItIs() => CheckAuto(false);
 

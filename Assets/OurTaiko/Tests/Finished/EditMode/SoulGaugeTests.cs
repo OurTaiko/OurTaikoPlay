@@ -4,9 +4,11 @@ namespace OurTaiko.Tests
 {
     public sealed class SoulGaugeTests
     {
-        // OpenTaiko CAct演奏ゲージ共通.Init over 100 notes: the stars alone pick the rate
-        // (★0–7 70.7%, ★8 70%, ★9 and above 75%) and the miss cost (0.625 or 2 良 increments).
-        // Expected values come from a verbatim float port of OpenTaiko's code.
+        /// <summary>
+        /// OpenTaiko CAct演奏ゲージ共通.Init over 100 notes: the stars alone pick the rate
+        /// (★0–7 70.7%, ★8 70%, ★9 and above 75%) and the miss cost (0.625 or 2 良 increments).
+        /// Expected values come from a verbatim float port of OpenTaiko's code.
+        /// </summary>
         [TestCase("Normal", 7, 141.44, 406.64)]
         [TestCase("Normal", 8, 142.85, 410.69)]
         [TestCase("Hard", 9, 133.33, 199.99)]
@@ -24,8 +26,10 @@ namespace OurTaiko.Tests
             Assert.That(gauge.Points, Is.EqualTo(previous));
         }
 
-        // Stars the official game never gives a course (Hard ★9, Normal ★8, Easy ★6…) once froze
-        // the gauge at zero.
+        /// <summary>
+        /// Stars the official game never gives a course (Hard ★9, Normal ★8, Easy ★6…) once froze
+        /// the gauge at zero.
+        /// </summary>
         [Test]
         public void EveryCourseAndStarMovesTheGauge()
         {
@@ -107,8 +111,10 @@ namespace OurTaiko.Tests
             Assert.That(restarted.Score, Is.Zero); Assert.That(restarted.GaugePoints, Is.Zero);
         }
 
-        // OpenTaiko UpdateGauge: a note inside a branch section uses its own route's increments,
-        // any other note the route being played.
+        /// <summary>
+        /// OpenTaiko UpdateGauge: a note inside a branch section uses its own route's increments,
+        /// any other note the route being played.
+        /// </summary>
         [Test]
         public void EachRouteFillsTheGaugeFromItsOwnNoteCount()
         {

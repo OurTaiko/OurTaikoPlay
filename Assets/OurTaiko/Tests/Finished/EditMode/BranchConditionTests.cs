@@ -2,9 +2,11 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // OpenTaiko's #BRANCHSTART conditions beyond p, r and s: pp, jp/d, jg, jb, rb, upper-case
-    // big-only types, the `l` range and an unreadable condition that keeps the current route.
-    // At BPM 120 a branch after three lead measures starts at 6 s.
+    /// <summary>
+    /// OpenTaiko's #BRANCHSTART conditions beyond p, r and s: pp, jp/d, jg, jb, rb, upper-case
+    /// big-only types, the `l` range and an unreadable condition that keeps the current route.
+    /// At BPM 120 a branch after three lead measures starts at 6 s.
+    /// </summary>
     public sealed class BranchConditionTests
     {
         static TaikoChart Parse(string body, string metadata = "") => TjaParser.Parse(
@@ -56,7 +58,7 @@ namespace OurTaiko.Tests
             Assert.That(later.BranchHistory, Is.EqualTo(new[] { BranchRoute.Master, BranchRoute.Master }));
         }
 
-        // Lead notes at 0, 0.5, 1 and 1.5 s: two 良, one 可 (50 ms late), one missed.
+        /// <summary>Lead notes at 0, 0.5, 1 and 1.5 s: two 良, one 可 (50 ms late), one missed.</summary>
         static void Mixed(PlaySession session) { session.Hit(false, 0); session.Hit(false, 0.5); session.Hit(false, 1.05); }
 
         [TestCase("pp,50,75", 50, BranchRoute.Expert)]

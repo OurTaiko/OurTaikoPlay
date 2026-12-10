@@ -19,8 +19,10 @@ namespace OurTaiko.Tests
             Assert.That(clock.Rate, Is.EqualTo(1));
         }
 
-        // A first difference is believed as the output's delay up to a quarter second and taken out by a
-        // rate of at most five percent; a larger one is left to the slow correction.
+        /// <summary>
+        /// A first difference is believed as the output's delay up to a quarter second and taken out by a
+        /// rate of at most five percent; a larger one is left to the slow correction.
+        /// </summary>
         [TestCase(0.02, 2.0)]
         [TestCase(-0.02, 2.0)]
         [TestCase(0.2, 4.0)]
@@ -72,7 +74,7 @@ namespace OurTaiko.Tests
             Assert.That(clock.Tick(10.6, 1.1), Is.EqualTo(1.1).Within(1e-3));
         }
 
-        // The slope is measured the same an hour into a session as at its start.
+        /// <summary>The slope is measured the same an hour into a session as at its start.</summary>
         [TestCase(0.0)]
         [TestCase(36000.0)]
         public void TheRateFollowsTheAudioWhereverTheRealClockStands(double startedAt)

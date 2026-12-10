@@ -8,12 +8,15 @@ using SQLite;
 
 namespace OurTaiko
 {
-    // Every 段位 attempt played for real (not under オート), one row each, in the same database as
-    // the song scores (YataiDON dan_scores). A course is known by its key: its id, the server that
-    // hands it out, each song's chart and course, and its exams, so changing any of them starts a
-    // new record. Best() is the course's best verdict, score and number of songs reached.
+    /// <summary>
+    /// Every 段位 attempt played for real (not under オート), one row each, in the same database as
+    /// the song scores (YataiDON dan_scores). A course is known by its key: its id, the server that
+    /// hands it out, each song's chart and course, and its exams, so changing any of them starts a
+    /// new record. Best() is the course's best verdict, score and number of songs reached.
+    /// </summary>
     public sealed class DanRecordStore
     {
+        /// <summary>One attempt, a row of the DanAttempts table.</summary>
         [UnityEngine.Scripting.Preserve, Table("DanAttempts")]
         public sealed class Attempt
         {
@@ -26,12 +29,18 @@ namespace OurTaiko
             public double gaugePoints { get; set; }
             public int arrival { get; set; }
             public long playedAt { get; set; }
-            // Since 2026-10-23: each played song's counts as JSON ([{good,ok,bad,rolls,score,combo}, …])
-            // and the course gauge percentage, for the 自己ベスト under each exam. Null on older rows.
+            /// <summary>
+            /// Since 2026-10-23: each played song's counts as JSON ([{good,ok,bad,rolls,score,combo}, …])
+            /// and the course gauge percentage, for the 自己ベスト under each exam. Null on older rows.
+            /// </summary>
             public string songStats { get; set; }
             public int gaugePercent { get; set; }
         }
 
+        /// <summary>
+        /// A course's best over all its attempts: the highest verdict, score and number of songs
+        /// reached (Arrival), each taken on its own, and how many attempts there were.
+        /// </summary>
         public readonly struct Best
         {
             public readonly int Verdict, Score, Arrival, Attempts;
@@ -49,6 +58,10 @@ namespace OurTaiko
         public DanRecordStore(string path) : this(new GameDatabase(path)) { }
         public DanRecordStore(GameDatabase database) => this.database = database;
 
+        /// <summary>
+        /// The key a course's attempts are stored under: the SHA-256 (lower-case hex) of its id, its
+        /// server, each song's score key, course and block hash, and its exams' borders.
+        /// </summary>
         public static string Key(DanCourseEntry entry)
         {
             var text = new StringBuilder();
@@ -67,6 +80,7 @@ namespace OurTaiko
             return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()))).Replace("-", "").ToLowerInvariant();
         }
 
+        /// <summary>The course's best so far, or null when it has no attempt.</summary>
         public Best? Get(string courseKey)
         {
             using var db = database.Open();
@@ -75,8 +89,9 @@ namespace OurTaiko
             return new Best(rows.Max(a => a.verdict), rows.Max(a => a.score), rows.Max(a => a.arrival), rows.Count);
         }
 
-        // Adds the attempt; returns the course's best before it (null for a first attempt). songs are
-        // the played songs' counts in order (the gauge percentage is the course's at the end).
+        /// <summary>Adds the attempt; returns the course's best before it (null for a first attempt).</summary>
+        /// <param name="songs">The played songs' counts in order.</param>
+        /// <param name="gaugePercent">The course's gauge percentage at the end.</param>
         public Best? Save(string courseKey, string title, int verdict, int score, int maxCombo, double gaugePoints, int arrival,
             IReadOnlyList<DanSongStats> songs = null, int gaugePercent = 0)
         {
@@ -100,6 +115,7 @@ namespace OurTaiko
             return list.ToString(Newtonsoft.Json.Formatting.None);
         }
 
+        /// <summary>The songs' counts a row holds as JSON (StatsJson); none when it is empty or does not parse.</summary>
         static List<DanSongStats> StatsOf(string json)
         {
             var songs = new List<DanSongStats>();
@@ -121,10 +137,12 @@ namespace OurTaiko
             return songs;
         }
 
-        // The 自己ベスト of each exam, as the arcade's select screen shows under each condition: one
-        // value per song for per-song exams, else one for the course; null where no attempt counted
-        // it (the song never reached, or only attempts from before the counts were kept). "Less"
-        // exams keep the lowest, the others the highest; the gauge is the course's percentage.
+        /// <summary>
+        /// The 自己ベスト of each exam, as the arcade's select screen shows under each condition: one
+        /// value per song for per-song exams, else one for the course; null where no attempt counted
+        /// it (the song never reached, or only attempts from before the counts were kept). "Less"
+        /// exams keep the lowest, the others the highest; the gauge is the course's percentage.
+        /// </summary>
         public int?[][] ExamBests(string courseKey, DanCourse course)
         {
             var bests = new int?[course.Exams.Count][];
@@ -149,8 +167,10 @@ namespace OurTaiko
             return bests;
         }
 
-        // What an exam counted in one attempt: over the course (song -1, the songs played) or over
-        // one song (null when that song was not reached).
+        /// <summary>
+        /// What an exam counted in one attempt: over the course (song -1, the songs played) or over
+        /// one song (null when that song was not reached).
+        /// </summary>
         static int? ExamValue(DanExam exam, List<DanSongStats> songs, int gaugePercent, int song)
         {
             if (exam.Type == DanExamType.Gauge) return gaugePercent;

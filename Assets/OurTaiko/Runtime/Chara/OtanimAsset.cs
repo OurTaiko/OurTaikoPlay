@@ -3,24 +3,34 @@ using UnityEngine;
 
 namespace OurTaiko.Chara
 {
-    // An .otanim file in the project (the editor's OtanimImporter makes it): the file without its
-    // picture, and the picture as a texture, so showing it decodes no PNG. Animations fetched at
-    // run time (puchichara) are read with Otanim.Parse instead.
+    /// <summary>
+    /// An .otanim file in the project (the editor's OtanimImporter makes it): the file without its
+    /// picture, and the picture as a texture, so showing it decodes no PNG. Animations fetched at
+    /// run time (puchichara) are read with Otanim.Parse instead.
+    /// </summary>
     public sealed class OtanimAsset : ScriptableObject
     {
         [HideInInspector] public byte[] bytes;
         public Texture2D texture;
-        // How much of the texture the file's picture takes, from its top left corner: less than 1
-        // where the importer widened the texture for a format that needs whole blocks.
+        /// <summary>
+        /// How much of the texture the file's picture takes, from its top left corner: less than 1
+        /// where the importer widened the texture for a format that needs whole blocks.
+        /// </summary>
         [HideInInspector] public Vector2 pictureShare = Vector2.one;
 
         Otanim file;
 
+        /// <summary>
+        /// The parsed file, read on first use and kept; its texture coordinates are already scaled
+        /// by pictureShare.
+        /// </summary>
         public Otanim File => file ??= Read();
 
-        // A file from outside the game (a player's, or one fetched as it is), its picture decoded
-        // into a texture of its own; whoever reads it destroys both. Throws when it is not an
-        // .otanim with a PNG picture (FormatException, InvalidDataException and the like).
+        /// <summary>
+        /// A file from outside the game (a player's, or one fetched as it is), its picture decoded
+        /// into a texture of its own; whoever reads it destroys both. Throws when it is not an
+        /// .otanim with a PNG picture (FormatException, InvalidDataException and the like).
+        /// </summary>
         public static OtanimAsset FromBytes(byte[] bytes, string name)
         {
             var read = Otanim.Parse(bytes);

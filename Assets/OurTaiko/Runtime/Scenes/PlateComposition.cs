@@ -10,15 +10,21 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // A complete nameplate is an ordered list of ordinary otanim views and live text: a layout of
-    // the catalog of the set in use (NameplateItems.Set), or before there is one the text alone.
-    // All artwork, including local masks and colour offsets, is baked into portable v1 clips.
+    /// <summary>
+    /// A complete nameplate is an ordered list of ordinary otanim views and live text: a layout of
+    /// the catalog of the set in use (NameplateItems.Set), or before there is one the text alone.
+    /// All artwork, including local masks and colour offsets, is baked into portable v1 clips.
+    /// </summary>
     public sealed class PlateComposition
     {
+        /// <summary>
+        /// The set's catalog as the plate reads it: the layouts by state (States), the titles and the AI
+        /// titles by name, the blank labels, and which items the titles are made of.
+        /// </summary>
         public sealed class Catalog
         {
             public readonly JObject States;
-            // Each title is the items it wears (TitleParts); the plate draws no title any other way.
+            /// <summary>Each title is the items it wears (TitleParts); the plate draws no title any other way.</summary>
             public readonly IReadOnlyDictionary<string, TitleParts> Titles, AiTitles;
             public readonly string[] Blank;
             readonly HashSet<string>[] items = { new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal) };
@@ -49,21 +55,24 @@ namespace OurTaiko
                 return parts;
             }
 
-            // The set's items of a slot: those the titles are made of.
+            /// <summary>The set's items of a slot: those the titles are made of.</summary>
             public IEnumerable<string> Ids(NameplateSlot slot) => items[(int)slot];
             public bool Contains(NameplateSlot slot, string id) => id != null && items[(int)slot].Contains(id);
 
+            /// <summary>The parts of the title of that name; an unknown one is wood. AiTitle likewise.</summary>
             public TitleParts Title(string choice) => Pick(Titles, choice);
             public TitleParts AiTitle(string choice) => Pick(AiTitles, choice);
             static TitleParts Pick(IReadOnlyDictionary<string, TitleParts> options, string choice) =>
                 options.TryGetValue(choice ?? "", out var parts) ? parts : options["wood"];
         }
 
-        // The object a plate's whole composition is drawn under, and the rank-up effect, which the
-        // game carries (NameplateItems): it is played on a 段位 promotion, whatever set is in use.
+        /// <summary>
+        /// The object a plate's whole composition is drawn under, and the rank-up effect, which the
+        /// game carries (NameplateItems): it is played on a 段位 promotion, whatever set is in use.
+        /// </summary>
         public const string RootName = "Complete nameplate", RankUpItem = "icon/lumen-rankup";
 
-        // The catalog of the set in use; null when there is none yet.
+        /// <summary>The catalog of the set in use; null when there is none yet.</summary>
         public static Catalog ReadCatalog() => NameplateItems.Catalog;
 
         readonly RectTransform root;
@@ -88,6 +97,10 @@ namespace OurTaiko
             Layers = new NameplateLayers(root);
         }
 
+        /// <summary>
+        /// The layout a player's plate is drawn by on a side: the one the player names when the catalog
+        /// has it, else 1p or 2p with _coin, or with _shougou (a title, a custom plate) and _dani (a 段位).
+        /// </summary>
         public static string StateFor(PlayerInfo info, int side)
         {
             if (!string.IsNullOrEmpty(info.plateState) && info.plateState != "auto" && info.plateState != "custom"
@@ -97,9 +110,11 @@ namespace OurTaiko
             return prefix + (info.HasTitle || info.plateState == "custom" ? "_shougou" : "") + (info.HasDan ? "_dani" : "");
         }
 
-        // The rows of a plate drawn before any set is here (a first launch that could not download
-        // it): the title and the name where the layouts of its kind put them, nothing else. With no
-        // band under it the title is white and outlined, as the name is.
+        /// <summary>
+        /// The rows of a plate drawn before any set is here (a first launch that could not download
+        /// it): the title and the name where the layouts of its kind put them, nothing else. With no
+        /// band under it the title is white and outlined, as the name is.
+        /// </summary>
         public static JArray TextOnly(PlayerInfo info)
         {
             var rows = new JArray();
@@ -116,6 +131,7 @@ namespace OurTaiko
             return rows;
         }
 
+        /// <summary>A 段位 rank as its clips name it: 5kyuu to 1kyuu, then 1dan upwards; null outside the 段位 ranks.</summary>
         public static string RankLabel(int rank)
         {
             if (rank < PlayerInfo.DanFirst || rank >= PlayerInfo.DanCount) return null;
@@ -123,6 +139,10 @@ namespace OurTaiko
             return level < 5 ? (5-level) + "kyuu" : (level-4) + "dan";
         }
 
+        /// <summary>
+        /// The 段位 emblem's picture (composition/dan-clear, dan-full or dan-donfull by the combo tier) and
+        /// the clip of the rank in it, gold or red; an unknown rank is 5kyuu.
+        /// </summary>
         internal static OtanimAsset RankAsset(PlayerInfo info, out string clip)
         {
             string ring = info.DanComboTier switch { 2 => "donfull", 1 => "full", _ => "clear" };
@@ -131,8 +151,10 @@ namespace OurTaiko
             return NameplateItems.CompositionPart("dan-" + ring);
         }
 
-        // The title a plate of these rows shows, as the catalog names it (an unknown choice is wood),
-        // and whether it is an AI title; null when the plate shows no title.
+        /// <summary>
+        /// The title a plate of these rows shows, as the catalog names it (an unknown choice is wood),
+        /// and whether it is an AI title; null when the plate shows no title.
+        /// </summary>
         public static string TitleOf(Catalog source, JArray rows, PlayerInfo info, out bool ai)
         {
             ai = false;
@@ -148,10 +170,12 @@ namespace OurTaiko
         static string Known(IReadOnlyDictionary<string, TitleParts> options, string choice) =>
             choice != null && options.ContainsKey(choice) ? choice : "wood";
 
-        // The layers a plate wears: a custom plate wears the player's own pick of each slot, any other the
-        // items its title is made of: the site's title's own layers when the plate follows the site
-        // (auto) and the site gave them, else the catalog title. A custom plate whose band slot is
-        // empty keeps its title's band.
+        /// <summary>
+        /// The layers a plate wears: a custom plate wears the player's own pick of each slot, any other the
+        /// items its title is made of: the site's title's own layers when the plate follows the site
+        /// (auto) and the site gave them, else the catalog title. A custom plate whose band slot is
+        /// empty keeps its title's band.
+        /// </summary>
         public static TitleParts Worn(Catalog source, JArray rows, PlayerInfo info)
         {
             string label = TitleOf(source, rows, info, out bool ai);
@@ -164,7 +188,7 @@ namespace OurTaiko
                 !string.IsNullOrEmpty(info.effectItem) && info.effectOverflow);
         }
 
-        // Draws a layout's rows (source null: TextOnly's, with no set to draw pictures from).
+        /// <summary>Draws a layout's rows (source null: TextOnly's, with no set to draw pictures from).</summary>
         public void Apply(Catalog source, JArray rows, PlayerInfo info, int side)
         {
             string running = rankup?.clip;
@@ -216,6 +240,7 @@ namespace OurTaiko
             lastFrame = -1;
         }
 
+        /// <summary>An otanim view over the whole plate canvas under parent, not saved with the scene.</summary>
         internal static OtanimView CreatePicture(string name, RectTransform parent)
         {
             var rect = SkinUi.Rect(name, parent, NameplateLayout.Width, NameplateLayout.Height);
@@ -226,6 +251,10 @@ namespace OurTaiko
             return rect.gameObject.AddComponent<OtanimView>();
         }
 
+        /// <summary>
+        /// The next picture of the plate, on top of what is drawn so far: a view kept from the last
+        /// drawing, or a new one. Null, and nothing drawn, when the asset has no such clip.
+        /// </summary>
         OtanimView Picture(OtanimAsset asset, string clip)
         {
             if (asset?.File.Find(clip) == null) return null;
@@ -241,6 +270,10 @@ namespace OurTaiko
             return view;
         }
 
+        /// <summary>
+        /// The next text of the plate, set as a layout's row says (x, y, width, size, stroke, rgba) and
+        /// squeezed into its width.
+        /// </summary>
         TMP_Text Text(JToken row, string value)
         {
             if (textCount == texts.Count)
@@ -267,9 +300,11 @@ namespace OurTaiko
             return text;
         }
 
-        // The title keeps its proportions: a long one is shrunk evenly, not squeezed, centred where
-        // the layout puts it and narrow enough to stay clear of the icon on the band's right end
-        // (NameplateLayout.TitleRoom). Called after Layers.Apply, so the icon the plate wears is known.
+        /// <summary>
+        /// The title keeps its proportions: a long one is shrunk evenly, not squeezed, centred where
+        /// the layout puts it and narrow enough to stay clear of the icon on the band's right end
+        /// (NameplateLayout.TitleRoom). Called after Layers.Apply, so the icon the plate wears is known.
+        /// </summary>
         TMP_Text TitleText(JToken row, PlayerInfo info)
         {
             var text = Text(row, info.HasTitle ? info.title : "");
@@ -277,6 +312,10 @@ namespace OurTaiko
             return text;
         }
 
+        /// <summary>
+        /// Restarts a clip of the rank-up effect at the plate's time `at`; false when the plate has no
+        /// rank-up or it has no such clip.
+        /// </summary>
         public bool PlayRank(string clip, double at)
         {
             if (rankup == null || rankup.File.Find(clip) == null) return false;
@@ -292,6 +331,10 @@ namespace OurTaiko
             for (int i = 0; i < textCount; i++) texts[i].ForceMeshUpdate();
         }
 
+        /// <summary>
+        /// The plate `seconds` into its clips: the layers, and the moving pictures at 60 frames a second,
+        /// the rank-up from when it was last started.
+        /// </summary>
         public void Show(double seconds)
         {
             Layers.Show(seconds);

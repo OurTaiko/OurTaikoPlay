@@ -57,8 +57,12 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Run as executeMethod, not inside Test Runner: this exercises an actual failed build
-        // after native-audio resources have been generated, not merely a throwing mock delegate.
+        /// <summary>
+        /// Builds the Linux player with a step that fails it, and checks the audio settings and
+        /// resources are put back.
+        /// Run as executeMethod, not inside Test Runner: this exercises an actual failed build
+        /// after native-audio resources have been generated, not merely a throwing mock delegate.
+        /// </summary>
         public static void VerifyFailedBuild()
         {
             byte[] saved = File.ReadAllBytes(LinuxPlayerAudioOutput.AssetPath);
@@ -77,6 +81,10 @@ namespace OurTaiko.Tests
             Debug.Log("LINUX ACTUAL FAILED BUILD RESTORE PASS");
         }
 
+        /// <summary>
+        /// Fails the Linux build on purpose while VerifyFailedBuild runs, once it has seen the Linux
+        /// output policy applied before the build callbacks.
+        /// </summary>
         public sealed class FailLinuxBuild : IPreprocessBuildWithReport
         {
             public int callbackOrder => 10000;

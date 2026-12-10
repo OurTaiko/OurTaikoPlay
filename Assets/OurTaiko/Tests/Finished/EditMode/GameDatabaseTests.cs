@@ -10,8 +10,10 @@ namespace OurTaiko.Tests
 {
     public sealed class GameDatabaseTests
     {
-        // scores.sqlite3 as the game wrote it before the file had a version: each store's constructor
-        // ran sqlite-net's CreateTable for its own table (sqlite_master as that code made it).
+        /// <summary>
+        /// scores.sqlite3 as the game wrote it before the file had a version: each store's constructor
+        /// ran sqlite-net's CreateTable for its own table (sqlite_master as that code made it).
+        /// </summary>
         static readonly string[] Unversioned =
         {
             "CREATE TABLE \"AudioLevels\" (\n\"Hash\" varchar primary key not null ,\n\"Meter\" integer ,\n\"Peak\" float ,\n\"Loudness\" float ,\n\"Measured\" integer )",
@@ -26,8 +28,10 @@ namespace OurTaiko.Tests
             "CREATE INDEX \"PendingScoreUploads_Endpoint\" on \"PendingScoreUploads\"(\"Endpoint\")",
         };
 
-        // The tables a new file is made with: the unversioned ones, and since version 3 the offline
-        // store's lyric columns, last (where adding them to an older file puts them too).
+        /// <summary>
+        /// The tables a new file is made with: the unversioned ones, and since version 3 the offline
+        /// store's lyric columns, last (where adding them to an older file puts them too).
+        /// </summary>
         static readonly string[] Current = Unversioned.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
             ? sql.Replace("\"Cached\" integer )", "\"Cached\" integer ,\n\"LyricsHash\" varchar ,\n\"LyricsSize\" integer ,\n\"LyricsFormat\" varchar )") : sql).ToArray();
 
@@ -70,11 +74,13 @@ namespace OurTaiko.Tests
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(migrated), "Opening a current file again writes nothing.");
         }
 
-        // The game of early October 2026 (commits cdf32a83 to 7c03b27c) wrote user_version 1 itself, once
-        // it had read the scores.json of the game before it. Such a file said "version 1" before the
-        // tables had versions: the first step never ran for it, and a table no later game happened to
-        // make while each store still made its own (AudioLevels, unless the game was played between
-        // #114 and #142) was missing for good: "no such table: AudioLevels" at every song.
+        /// <summary>
+        /// The game of early October 2026 (commits cdf32a83 to 7c03b27c) wrote user_version 1 itself, once
+        /// it had read the scores.json of the game before it. Such a file said "version 1" before the
+        /// tables had versions: the first step never ran for it, and a table no later game happened to
+        /// make while each store still made its own (AudioLevels, unless the game was played between
+        /// #114 and #142) was missing for good: "no such table: AudioLevels" at every song.
+        /// </summary>
         [Test] public void AFileTheOctoberGameMarkedVersionOneGetsItsMissingTables()
         {
             using (var db = new SQLiteConnection(path))
@@ -107,7 +113,7 @@ namespace OurTaiko.Tests
                 Is.EqualTo(Current), "Table and column names are the format of shipped versions.");
         }
 
-        // Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.
+        /// <summary>Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.</summary>
         [Test] public void AVersionTwoFileGetsTheLyricColumns()
         {
             using (var db = new SQLiteConnection(path))
@@ -127,7 +133,7 @@ namespace OurTaiko.Tests
             Assert.That(store.Get("server", "chart").LyricsFormat, Is.EqualTo(".lrc"));
         }
 
-        // A file the current game makes, for comparing a migrated one with.
+        /// <summary>A file the current game makes, for comparing a migrated one with.</summary>
         string NewFile()
         {
             string file = Path.Combine(root, "new", "scores.sqlite3");
@@ -141,8 +147,10 @@ namespace OurTaiko.Tests
             return db.GetTableInfo(table).Select(c => c.Name).ToArray();
         }
 
-        // Every table's and index's SQL, then every table's rows; without the table `skip` (a table a
-        // step changes).
+        /// <summary>
+        /// Every table's and index's SQL, then every table's rows; without the table `skip` (a table a
+        /// step changes).
+        /// </summary>
         static string Contents(string path, string skip = null)
         {
             using var db = new SQLiteConnection(path);

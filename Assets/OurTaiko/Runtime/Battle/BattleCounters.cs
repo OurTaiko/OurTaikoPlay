@@ -5,11 +5,13 @@ using static OurTaiko.Battle.BattleMath;
 
 namespace OurTaiko.Battle
 {
-    // The battle's counts and what feeds them: the defeated count ticking up with its "+N", the
-    // sparkles a special's kills send to it, the battle power and its best banner, the special gauge,
-    // and the chests a special drops with their count. Ported from PyTaikoGreen's enso_battle.lua
-    // (kill, tick_counters, draw_sparks, draw_kill_add, draw_skill_add, draw_best_banner, draw_gauge,
-    // drop_chest, draw_chest, draw_chest_count), GPL-3.0. Times are milliseconds.
+    /// <summary>
+    /// The battle's counts and what feeds them: the defeated count ticking up with its "+N", the
+    /// sparkles a special's kills send to it, the battle power and its best banner, the special gauge,
+    /// and the chests a special drops with their count. Ported from PyTaikoGreen's enso_battle.lua
+    /// (kill, tick_counters, draw_sparks, draw_kill_add, draw_skill_add, draw_best_banner, draw_gauge,
+    /// drop_chest, draw_chest, draw_chest_count), GPL-3.0. Times are milliseconds.
+    /// </summary>
     internal sealed class BattleCounters
     {
         const float KillTickMs = 250, KillTickCatchup = 20, DigitPopMs = 67;
@@ -25,11 +27,11 @@ namespace OurTaiko.Battle
         readonly BattlePainter front, field;
         readonly BattleView.Art art;
         readonly System.Random random;
-        // The defeated count: what it is heading for, what it shows, and when each digit last changed.
+        /// <summary>The defeated count: what it is heading for, what it shows, and when each digit last changed.</summary>
         int killTarget, killShown;
         double nextKillTick;
         readonly Dictionary<int, double> killPops = new(), powerPops = new();
-        // Kills a special made, counted once their sparkles arrive.
+        /// <summary>Kills a special made, counted once their sparkles arrive.</summary>
         readonly List<(double At, int Count)> incoming = new();
         readonly List<Spark> sparks = new();
         double? puff;
@@ -39,10 +41,10 @@ namespace OurTaiko.Battle
         double? bestBanner;
         readonly List<(double Start, float X, bool Orbs)> chests = new();
         readonly List<(double At, bool Orbs)> chestBumps = new();
-        // マオウ's event is on: white chests can drop, and the counter has a badge for them.
+        /// <summary>The series' event is on: white chests can drop, and the counter has a badge for them.</summary>
         public bool CountsOrbs;
 
-        // bestPower: the player's best battle power before this song; below 0, none is kept.
+        /// <param name="bestPower">The player's best battle power before this song; below 0, none is kept.</param>
         public BattleCounters(BattlePainter front, BattlePainter field, BattleView.Art art, System.Random random, int bestPower)
         {
             this.front = front;
@@ -54,7 +56,7 @@ namespace OurTaiko.Battle
 
         float Random() => (float)random.NextDouble();
 
-        // An enemy fell at `from` (its feet); a special's kill is counted when its sparkles arrive.
+        /// <summary>An enemy fell at `from` (its feet); a special's kill is counted when its sparkles arrive.</summary>
         public void Kill(double ms, bool special, Vector2? from)
         {
             if (!special)
@@ -75,14 +77,14 @@ namespace OurTaiko.Battle
                 });
         }
 
-        // A special leaves a chest where it lands, at `lands`: a white one holds ふしぎ玉.
+        /// <summary>A special leaves a chest where it lands, at `lands`: a white one holds ふしぎ玉.</summary>
         public void DropChest(double lands, bool orbs = false)
         {
             chests.Add((lands, 620 + Random() * 120, orbs));
             chestBumps.Add((lands + ChestCountDelay, orbs));
         }
 
-        // Marks the digits that differ between two numbers (counted from the right) to pop.
+        /// <summary>Marks the digits that differ between two numbers (counted from the right) to pop.</summary>
         static void PopChanged(Dictionary<int, double> pops, int before, int after, double ms)
         {
             string old = before.ToString(), now = after.ToString();
@@ -90,6 +92,10 @@ namespace OurTaiko.Battle
                 if (i > old.Length || old[^i] != now[^i]) pops[i] = ms;
         }
 
+        /// <summary>
+        /// Brings the counts up to `ms`: a special's kills whose sparkles have arrived join the target,
+        /// the shown defeated count ticks towards it, and the battle power is taken.
+        /// </summary>
         public void Tick(double ms, int battlePower)
         {
             power = battlePower;
@@ -119,7 +125,7 @@ namespace OurTaiko.Battle
             }
         }
 
-        // draw_number: digits ending at `right`, each popping for a moment after it changed.
+        /// <summary>draw_number: digits ending at `right`, each popping for a moment after it changed.</summary>
         void Number(string key, int value, float right, float y, float gap, double ms, Dictionary<int, double> pops = null, float s = 1, float fade = 1)
         {
             string digits = value.ToString();
@@ -134,7 +140,7 @@ namespace OurTaiko.Battle
             }
         }
 
-        // "+N": the sign is the digit sheet's eleventh cel.
+        /// <summary>"+N": the sign is the digit sheet's eleventh cel.</summary>
         void DrawAdd(string key, int count, float x, float y, float fade, float s, double ms)
         {
             float w = (art.Read(key, 0).Crop.width + AddGap) * s;
@@ -142,7 +148,7 @@ namespace OurTaiko.Battle
             Number(key, count, x + w * (1 + count.ToString().Length), y, AddGap, ms, null, s, fade);
         }
 
-        // The defeated panel with its count, the "+N" beside it and the sparkles flying in.
+        /// <summary>The defeated panel with its count, the "+N" beside it and the sparkles flying in.</summary>
         public void DrawKills(double ms)
         {
             front.Layer.Put(art, "kill_panel");
@@ -168,6 +174,7 @@ namespace OurTaiko.Battle
             }
         }
 
+        /// <summary>The "+N" of one tick of the count: slides in, holds and slides out over 600 ms.</summary>
         void DrawKillAdd(double ms)
         {
             if (killAdd == null) return;
@@ -179,6 +186,7 @@ namespace OurTaiko.Battle
             DrawAdd("kill_add_digits", killAdd.Count, AddX + dx, AddY + dy, fade, 1, ms);
         }
 
+        /// <summary>The "+N" of a special's kills: stays until the count has caught up, then shrinks away.</summary>
         void DrawSkillAdd(double ms)
         {
             var a = skillAdd;
@@ -195,7 +203,7 @@ namespace OurTaiko.Battle
             DrawAdd("kill_skill_digits", a.Count, AddX + dx, AddY + dy, fade, s, ms);
         }
 
-        // The battle power panel, and the banner the first time the song's power passes the best.
+        /// <summary>The battle power panel, and the banner the first time the song's power passes the best.</summary>
         public void DrawPower(double ms)
         {
             front.Layer.Put(art, "power_panel");
@@ -221,7 +229,7 @@ namespace OurTaiko.Battle
             }
         }
 
-        // The special gauge: its fill is the whole bar squeezed to what is charged.
+        /// <summary>The special gauge: its fill is the whole bar squeezed to what is charged.</summary>
         public void DrawGauge(double ms, float fill)
         {
             var layer = front.Layer;
@@ -233,7 +241,7 @@ namespace OurTaiko.Battle
             layer.Put(art, "skill_gauge_glow", frame: Mathf.FloorToInt((float)(ms / 50)) % 5, material: front.Additive);
         }
 
-        // The chests on the field: each drops in under a beam, sits in its halo and fades.
+        /// <summary>The chests on the field: each drops in under a beam, sits in its halo and fades.</summary>
         public void DrawChests(double ms)
         {
             for (int i = chests.Count - 1; i >= 0; i--)
@@ -256,12 +264,14 @@ namespace OurTaiko.Battle
             }
         }
 
-        // The counter's glows: in, dip, back up, out over 100 frames.
+        /// <summary>The counter's glows: in, dip, back up, out over 100 frames.</summary>
         static float CountGlow(float t)
             => Clamp01(t < 11 ? t / 10 : t < 32 ? Lerp(.98f, .65f, (t - 11) / 20) : t < 52 ? Lerp(.67f, 1, (t - 32) / 19) : Lerp(.98f, 0, (t - 52) / 47));
 
-        // The chest icon and how many this song has dropped, bumping as each one is counted; with
-        // the event on, the white chests have a badge of their own below.
+        /// <summary>
+        /// The chest icon and how many this song has dropped, bumping as each one is counted; with
+        /// the event on, the white chests have a badge of their own below.
+        /// </summary>
         public void DrawChestCount(double ms)
         {
             int n = 0, orbs = 0;
@@ -285,7 +295,7 @@ namespace OurTaiko.Battle
             if (CountsOrbs) DrawChestBadge("chest_count_orb_badge", orbs, OrbBadgeY, lastOrb, ms);
         }
 
-        // One badge: the count, popping 1.5 -> 1 with a fading glow and a widening ring when it goes up.
+        /// <summary>One badge: the count, popping 1.5 -> 1 with a fading glow and a widening ring when it goes up.</summary>
         void DrawChestBadge(string key, int n, float y, double? bump, double ms)
         {
             float t = bump.HasValue ? (float)(ms - bump.Value) / FrameMs : -1;

@@ -3,30 +3,38 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The writing system a text is in, which picks its UI font (UiFontSet).
+    /// <summary>The writing system a text is in, which picks its UI font (UiFontSet).</summary>
     public enum TextScript
     {
-        // Nothing that belongs to one script: Latin, digits, symbols, or ideographs every script shares.
+        /// <summary>Nothing that belongs to one script: Latin, digits, symbols, or ideographs every script shares.</summary>
         Neutral,
         Japanese,
         SimplifiedChinese,
         TraditionalChinese,
-        // Never detected: the English interface's script, so Neutral text there gets the Latin face.
-        // Appended last because UiFontSet.asset stores scripts by their enum value.
+        /// <summary>
+        /// Never detected: the English interface's script, so Neutral text there gets the Latin face.
+        /// Appended last because UiFontSet.asset stores scripts by their enum value.
+        /// </summary>
         Latin,
     }
 
-    // Tells the script of a text from its characters. Kana decide on their own; an ideograph
-    // counts only if one script alone writes it (Resources/UiFonts/HanScripts.txt, written by
-    // Tools/han_scripts.py), so 们 is Simplified, 們 Traditional, 桜 Japanese and 国 none of them.
-    // The script with the most such characters wins; ties go Japanese, Traditional, Simplified. No UI
-    // face has hangul, so Korean is not told apart.
+    /// <summary>
+    /// Tells the script of a text from its characters. Kana decide on their own; an ideograph
+    /// counts only if one script alone writes it (Resources/UiFonts/HanScripts.txt, written by
+    /// Tools/han_scripts.py), so 们 is Simplified, 們 Traditional, 桜 Japanese and 国 none of them.
+    /// The script with the most such characters wins; ties go Japanese, Traditional, Simplified. No UI
+    /// face has hangul, so Korean is not told apart.
+    /// </summary>
     public static class TextScripts
     {
         public const string TablePath = "UiFonts/HanScripts";
 
         static HashSet<char> japanese, simplified, traditional;
 
+        /// <summary>
+        /// The script a text is in, by the rules above; Neutral when it is empty or no character of it
+        /// belongs to one script.
+        /// </summary>
         public static TextScript Classify(string text)
         {
             if (string.IsNullOrEmpty(text)) return TextScript.Neutral;
@@ -47,11 +55,14 @@ namespace OurTaiko
                 : TextScript.SimplifiedChinese;
         }
 
-        // Hiragana, katakana (without the middle dot ・, which Chinese uses too), their extensions, the
-        // iteration mark 々 and half-width katakana.
+        /// <summary>
+        /// Hiragana, katakana (without the middle dot ・, which Chinese uses too), their extensions, the
+        /// iteration mark 々 and half-width katakana.
+        /// </summary>
         static bool IsKana(char c) =>
             (c >= 0x3041 && c <= 0x30FF && c != 0x30FB) || (c >= 0x31F0 && c <= 0x31FF) || c == 0x3005 || (c >= 0xFF66 && c <= 0xFF9D);
 
+        /// <summary>Whether a text has a CJK ideograph (U+3400..9FFF, or a compatibility one, U+F900..FAFF).</summary>
         public static bool HasIdeograph(string text)
         {
             if (text == null) return false;
@@ -60,6 +71,7 @@ namespace OurTaiko
             return false;
         }
 
+        /// <summary>Reads the table's three lines: the characters only Japanese, only Simplified and only Traditional write.</summary>
         static void LoadTable()
         {
             var asset = Resources.Load<TextAsset>(TablePath)

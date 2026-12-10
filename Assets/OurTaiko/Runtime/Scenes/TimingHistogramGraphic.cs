@@ -3,12 +3,20 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // One mesh, no per-column GameObjects or pointer targets. Coordinates are in milliseconds.
+    /// <summary>
+    /// The histogram of a play's hit timing (TimingStatistics): the judgment windows as bands, a
+    /// column per bin, the zero line and the dashed mean.
+    /// One mesh, no per-column GameObjects or pointer targets. Coordinates are in milliseconds.
+    /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class TimingHistogramGraphic : UnityEngine.UI.MaskableGraphic
     {
         TimingStatistics statistics;
         public int AxisMaximum { get; private set; } = 4;
+        /// <summary>
+        /// The statistics to draw (null: the empty chart). AxisMaximum becomes four steps of a round
+        /// size (1, 2, 5, 10, …) that reach the tallest bin.
+        /// </summary>
         public void Show(TimingStatistics value)
         {
             statistics = value;

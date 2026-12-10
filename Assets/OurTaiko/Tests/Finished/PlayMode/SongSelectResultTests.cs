@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
 {
     public sealed class SongSelectResultTests
     {
-        // Checks real audio output timing; CI containers have no audio device.
+        /// <summary>Checks real audio output timing; CI containers have no audio device.</summary>
         [UnityTest, Category("AudioDevice")]
         public IEnumerator SongListCourseSelectPlayResultAndBack()
         {

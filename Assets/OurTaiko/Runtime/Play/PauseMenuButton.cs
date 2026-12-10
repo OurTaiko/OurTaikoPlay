@@ -5,13 +5,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // A pause drawer button under a mouse or finger. The first tap on a row only gives it the focus;
-    // a tap on the row that has the focus acts. A repeating button (a setup row's arrow) acts as it
-    // is pressed and, while held, again with the settings overlay's quickening steps.
-    // Keyboard and drum confirmation call onClick directly and are not affected.
+    /// <summary>
+    /// A pause drawer button under a mouse or finger. The first tap on a row only gives it the focus;
+    /// a tap on the row that has the focus acts. A repeating button (a setup row's arrow) acts as it
+    /// is pressed and, while held, again with the settings overlay's quickening steps.
+    /// Keyboard and drum confirmation call onClick directly and are not affected.
+    /// </summary>
     public sealed class PauseMenuButton : Button
     {
-        // Gives the button's row the focus and says whether it had it already, so the tap may act.
+        /// <summary>Gives the button's row the focus and says whether it had it already, so the tap may act.</summary>
         public Func<bool> Focus;
         public bool Repeats;
 
@@ -43,7 +45,7 @@ namespace OurTaiko
             held = false;
         }
 
-        // A repeating button has already acted on its press.
+        /// <summary>A repeating button has already acted on its press.</summary>
         public override void OnPointerClick(PointerEventData eventData)
         {
             if (Repeats || !Takes(eventData)) return;

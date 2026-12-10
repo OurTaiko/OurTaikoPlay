@@ -6,11 +6,13 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The project enters Play mode without a domain reload (EditorSettings), so L10n's statics outlive a
-    // Play session while the Localization package starts over in each. Every session must wait for the
-    // package's own initialization before it changes the language; a change during it drops the string
-    // preload the initialization is waiting on, which logs "Failed to initialize localization, could not
-    // preload string tables" and fails whatever test runs first.
+    /// <summary>
+    /// The project enters Play mode without a domain reload (EditorSettings), so L10n's statics outlive a
+    /// Play session while the Localization package starts over in each. Every session must wait for the
+    /// package's own initialization before it changes the language; a change during it drops the string
+    /// preload the initialization is waiting on, which logs "Failed to initialize localization, could not
+    /// preload string tables" and fails whatever test runs first.
+    /// </summary>
     public sealed class L10nPlaySessionTests
     {
         [UnityTest]

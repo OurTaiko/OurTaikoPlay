@@ -4,17 +4,19 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The layers a NameplateView wears: the band, effect and icon of a title (TitleParts) or the
-    // player's own pick (PlayerInfo's items, NameplateItems' files). A player's loose band and
-    // effect are cut to the set's plain band (BandShape). The set's own know their shape: a band
-    // draws on the full plate canvas over its source backing, and an effect is cut to the band only
-    // if the catalog says it stays inside (otherwise it is a burst that runs outside it). Without
-    // a set there is no shape to cut to, and the plate wears no layers. The title's text goes
-    // between the band and the effect (PlaceBand, then the text, then PlaceEffect): it is printed on
-    // the band and the effect sparkles over it, so the band and the effect each have their own cut.
+    /// <summary>
+    /// The layers a NameplateView wears: the band, effect and icon of a title (TitleParts) or the
+    /// player's own pick (PlayerInfo's items, NameplateItems' files). A player's loose band and
+    /// effect are cut to the set's plain band (BandShape). The set's own know their shape: a band
+    /// draws on the full plate canvas over its source backing, and an effect is cut to the band only
+    /// if the catalog says it stays inside (otherwise it is a burst that runs outside it). Without
+    /// a set there is no shape to cut to, and the plate wears no layers. The title's text goes
+    /// between the band and the effect (PlaceBand, then the text, then PlaceEffect): it is printed on
+    /// the band and the effect sparkles over it, so the band and the effect each have their own cut.
+    /// </summary>
     public sealed class NameplateLayers
     {
-        // The band whose shape the mask is: the plain one, which every band covers.
+        /// <summary>The band whose shape the mask is: the plain one, which every band covers.</summary>
         public const string BandShape = "band/lumen-title-wood";
 
         readonly RectTransform plate;
@@ -28,24 +30,24 @@ namespace OurTaiko
         public OtanimView BandView => bandView;
         public OtanimView EffectView => effectView;
         public OtanimView IconView => iconView;
-        // Where the icon the plate wears starts (canvas x, NameplateItems.IconLeft); null without one.
+        /// <summary>Where the icon the plate wears starts (canvas x, NameplateItems.IconLeft); null without one.</summary>
         public float? IconLeft => iconView != null && iconView.gameObject.activeSelf && iconView.asset != null
             ? NameplateItems.IconLeft(iconView.asset) ?? NameplateLayout.IconFrom : (float?)null;
-        // The view a slot is drawn by; null until the plate first wears a layer.
+        /// <summary>The view a slot is drawn by; null until the plate first wears a layer.</summary>
         public OtanimView View(NameplateSlot slot) => slot switch
         {
             NameplateSlot.Band => bandView,
             NameplateSlot.Effect => effectView,
             _ => iconView,
         };
-        // The band's shape a loose band and an effect that stays inside the band are cut to.
+        /// <summary>The band's shape a loose band and an effect that stays inside the band are cut to.</summary>
         public RectTransform BandMask => bandMask;
         public RectTransform EffectMask => effectMask;
 
         public NameplateLayers(RectTransform plate) => this.plate = plate;
 
-        // Wears `worn`, its effect cut to the band unless the title lets it run over the plate;
-        // `catalog` (the set's) says which items are the set's own. Null: no set, no layers.
+        /// <summary>Wears `worn`, its effect cut to the band unless the title lets it run over the plate.</summary>
+        /// <param name="catalog">The set's, which says which items are the set's own. Null: no set, no layers.</param>
         public void Apply(PlateComposition.Catalog catalog, TitleParts worn)
         {
             if (catalog == null) worn = default;
@@ -65,7 +67,7 @@ namespace OurTaiko
             effectCut.gameObject.SetActive(clipped);
         }
 
-        // The layers `seconds` into their clips.
+        /// <summary>The layers `seconds` into their clips.</summary>
         public void Show(double seconds)
         {
             if (bandMask == null) return;
@@ -74,6 +76,7 @@ namespace OurTaiko
             Show(iconView, seconds - started[(int)NameplateSlot.Icon]);
         }
 
+        /// <summary>Puts an item, or none, in a slot's view, its clip from the start; nothing when the view has it already.</summary>
         void Use(OtanimView view, OtanimAsset item, NameplateSlot slot)
         {
             if (view.asset == item && view.gameObject.activeSelf == (item != null)) return;
@@ -90,7 +93,9 @@ namespace OurTaiko
             view.Show(seconds);
         }
 
-        // Restart a named clip on one worn item at the caller's plate time.
+        /// <summary>Restart a named clip on one worn item at the caller's plate time.</summary>
+        /// <param name="foreground">The icon is drawn over everything else on the plate while it plays.</param>
+        /// <returns>False when the slot wears nothing or its item has no such clip.</returns>
         public bool Play(NameplateSlot slot, string clip, double seconds, bool foreground = false)
         {
             var view = View(slot);
@@ -107,7 +112,10 @@ namespace OurTaiko
             return true;
         }
 
-        // False when the set has no band shape to make the mask of.
+        /// <summary>
+        /// Makes the two masks and the three views, once. False when the set has no band shape to make
+        /// the mask of.
+        /// </summary>
         bool Make()
         {
             if (bandMask != null) return true;
@@ -124,7 +132,10 @@ namespace OurTaiko
             return true;
         }
 
-        // Use the neutral band geometry itself as the stencil. Its idle frame is a single UI graphic.
+        /// <summary>
+        /// A mask in the band's shape on the plate; canvas is the full-plate picture it belongs to.
+        /// Use the neutral band geometry itself as the stencil. Its idle frame is a single UI graphic.
+        /// </summary>
         RectTransform Cut(string name, OtanimAsset shape, out RectTransform canvas)
         {
             var stencil = PlateComposition.CreatePicture(name, plate);
@@ -136,7 +147,7 @@ namespace OurTaiko
             return cut;
         }
 
-        // The band, on top of what the plate has drawn so far; the title's text goes next.
+        /// <summary>The band, on top of what the plate has drawn so far; the title's text goes next.</summary>
         public void PlaceBand()
         {
             if (bandMask == null) return;
@@ -144,7 +155,7 @@ namespace OurTaiko
             bandCut.SetAsLastSibling();
         }
 
-        // The effect, over the band and the title's text.
+        /// <summary>The effect, over the band and the title's text.</summary>
         public void PlaceEffect()
         {
             if (effectMask == null) return;
@@ -152,6 +163,10 @@ namespace OurTaiko
             if (effectView.transform.parent == plate) effectView.transform.SetAsLastSibling();
         }
 
+        /// <summary>
+        /// The icon, on top of what the plate has drawn so far; what it follows is remembered, for Play to
+        /// put it back there after a clip in the foreground.
+        /// </summary>
         public void PlaceIcon()
         {
             if (iconView == null) return;
@@ -159,6 +174,7 @@ namespace OurTaiko
             iconView.transform.SetAsLastSibling();
         }
 
+        /// <summary>An icon playing in the foreground goes over all the plate has drawn.</summary>
         public void FinishOrder()
         {
             if (foregroundIcon && iconView != null) iconView.transform.SetAsLastSibling();

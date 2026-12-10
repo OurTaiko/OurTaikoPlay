@@ -4,13 +4,20 @@ using UnityEngine.EventSystems;
 
 namespace OurTaiko
 {
-    // No Submit handler: only a deliberate pointer click or a physical Don can leave results.
+    /// <summary>
+    /// A pointer surface of the result screen: reports clicks and horizontal swipes on its rect.
+    /// No Submit handler: only a deliberate pointer click or a physical Don can leave results.
+    /// </summary>
     public sealed class ResultPointerControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
         IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public Action Clicked;
-        // The click with where it was pressed: 0 at the rect's left edge to 1 at its right.
+        /// <summary>The click with where it was pressed: 0 at the rect's left edge to 1 at its right.</summary>
         public Action<float> ClickedAt;
+        /// <summary>
+        /// A mostly horizontal drag of 60 or more across the rect: 1 for one to the left, -1 to the
+        /// right. A press that moved more than 20 is not a click.
+        /// </summary>
         public Action<int> Swiped;
         int pointerId;
         bool pressed, suppressClick;

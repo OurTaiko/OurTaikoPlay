@@ -7,16 +7,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // An explanation: an opening (a told story with pictures, or the world twinkling: the script's
-    // twinkles), then pages of rules the rim turns back and forth, each playing its own little
-    // animation; the face ends it on the last page. intro.lua.
+    /// <summary>
+    /// An explanation: an opening (a told story with pictures, or the world twinkling: the script's
+    /// twinkles), then pages of rules the rim turns back and forth, each playing its own little
+    /// animation; the face ends it on the last page. intro.lua.
+    /// </summary>
     internal sealed class StoryIntro : StoryReveal
     {
         const float InputWait = 30, ReadFrames = 20, StoryEnd = 370, WorldAt = 329, StoryWidth = 700;
         const float LeadEnd = 142, TwinkleAt = 36;
         const float DotStep = 25, DotY = 608, DotSize = 13, PillY = 641, ArrowX = 96, ArrowY = 370;
         static readonly Color Ink = new Color32(32, 32, 32, 255), TabLight = new Color32(0, 90, 180, 255), DotOff = new Color32(183, 194, 208, 255);
-        // The card's sparkles: picture, how it shimmers, scale, x, y around the card's sparkle origin.
+        /// <summary>The card's sparkles: picture, how it shimmers, scale, x, y around the card's sparkle origin.</summary>
         static readonly (string Key, string Motion, float S, float X, float Y)[] Sparkles =
         {
             ("rules_sparkle_purple", "fade", .465f, -415.95f, 132), ("rules_sparkle_purple", "fade", .756f, 343.6f, -145.5f),
@@ -26,6 +28,7 @@ namespace OurTaiko.Story
             ("rules_sparkle_blue", "glow", .651f, 361, 112.9f), ("rules_sparkle_blue", "glow", .465f, -437, 34),
         };
 
+        /// <summary>One page of rules: its definition in the script, and the texts made for it.</summary>
         sealed class Page
         {
             public JObject Def;
@@ -33,7 +36,7 @@ namespace OurTaiko.Story
             public float TabRight;
             public List<TextMeshProUGUI> Title;
             public TextMeshProUGUI Tab, Header;
-            // Each item's words, row by row; null for an item without any.
+            /// <summary>Each item's words, row by row; null for an item without any.</summary>
             public List<TextMeshProUGUI>[] Texts;
             public bool Sounded;
         }
@@ -71,6 +74,10 @@ namespace OurTaiko.Story
             return rows;
         }
 
+        /// <summary>
+        /// A page's texts from its definition: title, tab, header and each item's words, in its theme's
+        /// colours (pink, else blue).
+        /// </summary>
         Page MakePage(JObject def)
         {
             bool pink = (string)def["theme"] == "pink";
@@ -100,14 +107,14 @@ namespace OurTaiko.Story
             return made;
         }
 
-        // Rows of words centred on (cx, cy), `gap` apart.
+        /// <summary>Rows of words centred on (cx, cy), `gap` apart.</summary>
         static void ShowRows(List<TextMeshProUGUI> rows, float cx, float cy, float gap, float fade = 1)
         {
             float top = cy - (rows.Count - 1) * gap / 2;
             for (int i = 0; i < rows.Count; i++) Show(rows[i], cx, top + i * gap, 1, fade);
         }
 
-        // The told story's own clock: it waits at each line for as long as the line takes to read.
+        /// <summary>The told story's own clock: it waits at each line for as long as the line takes to read.</summary>
         float StoryFrame(float f)
         {
             if (skipAt >= 0) return WorldAt + f - skipAt;
@@ -125,7 +132,7 @@ namespace OurTaiko.Story
         public override bool HasNext => !Done && page < pages.Count;
         public override bool HasPrevious => !Done && page > 1;
 
-        // The rim turns the pages; on the opening any press moves it on.
+        /// <summary>The rim turns the pages; on the opening any press moves it on.</summary>
         public override void Advance(int direction = 1)
         {
             float f = Frame;
@@ -135,6 +142,7 @@ namespace OurTaiko.Story
             else if (direction > 0 && page < pages.Count) Turn(page + 1, f);
         }
 
+        /// <summary>The face: moves the opening on, and on the last page ends the explanation.</summary>
         public override void Decide()
         {
             float f = Frame;
@@ -143,6 +151,10 @@ namespace OurTaiko.Story
             else if (page == pages.Count) Done = true;
         }
 
+        /// <summary>
+        /// Leaves the opening: without a told story, to page 1; a told story jumps, once, to its world
+        /// picture (WorldAt) and plays out from there.
+        /// </summary>
         void Skip(float f)
         {
             if (told == null) Turn(1, f);
@@ -162,6 +174,10 @@ namespace OurTaiko.Story
             DrawPage(current, f);
         }
 
+        /// <summary>
+        /// The told story on StoryFrame's clock: its lines and pictures fading in at their frames, then
+        /// the world from WorldAt.
+        /// </summary>
         void DrawStory(float f)
         {
             float l = StoryFrame(f);
@@ -177,6 +193,10 @@ namespace OurTaiko.Story
             }
         }
 
+        /// <summary>
+        /// The opening without a told story: the world, its twinkles swelling and fading every 120 frames
+        /// from TwinkleAt.
+        /// </summary>
         void DrawLead(float f)
         {
             Put("prologue_world", 0, 0);
@@ -186,6 +206,10 @@ namespace OurTaiko.Story
             DrawTwinkles(fade);
         }
 
+        /// <summary>
+        /// A page at its own time (looping where the script says): the panel, title, sparkles, tab,
+        /// header and items, then the page dots, the hint pill and the arrows to the pages beside it.
+        /// </summary>
         void DrawPage(Page current, float f)
         {
             var def = current.Def;
@@ -255,8 +279,11 @@ namespace OurTaiko.Story
             if (page < pages.Count) Put("page_arrow", 1280 - ArrowX - slide, ArrowY, at: true, fade: shown, mirror: true);
         }
 
-        // A chest that jumps, opens and gives what it holds (the magic stone page's: +1), its pictures
-        // as the item names them (chest, glow, open, plus); t: frames since it appeared.
+        /// <summary>
+        /// A chest that jumps, opens and gives what it holds (the magic stone page's: +1), its pictures
+        /// as the item names them (chest, glow, open, plus).
+        /// </summary>
+        /// <param name="t">Frames since it appeared.</param>
         void DrawPop(JObject pop, float t)
         {
             if (t < 41)

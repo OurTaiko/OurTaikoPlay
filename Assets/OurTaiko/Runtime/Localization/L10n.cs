@@ -7,25 +7,31 @@ using UnityEngine.Localization.Tables;
 
 namespace OurTaiko
 {
-    // The interface text, from the Unity Localization string tables built from
-    // Assets/OurTaiko/Localization/Strings/<table>.csv. Every table is preloaded, so lookups are
-    // synchronous; the first one waits for the package to finish initializing. A key missing from its
-    // table comes back as the key itself, with a warning.
-    //
-    // The language is GeneralSettings.Language (en / ja / zh, which also picks song titles); the
-    // locale codes are en / ja / zh-Hans. SettingManager switches the locale when the setting changes.
+    /// <summary>
+    /// The interface text, from the Unity Localization string tables built from
+    /// Assets/OurTaiko/Localization/Strings/&lt;table>.csv. Every table is preloaded, so lookups are
+    /// synchronous; the first one waits for the package to finish initializing. A key missing from its
+    /// table comes back as the key itself, with a warning.
+    ///
+    /// The language is GeneralSettings.Language (en / ja / zh, which also picks song titles); the
+    /// locale codes are en / ja / zh-Hans. SettingManager switches the locale when the setting changes.
+    /// </summary>
     public static class L10n
     {
+        /// <summary>Raised once for each change of locale, when the new language's strings can be read.</summary>
         public static event Action LanguageChanged;
 
         static bool ready;
         static readonly HashSet<string> warnedMissing = new HashSet<string>();
 
-        // The project enters Play mode without a domain reload, so these statics outlive a Play session,
-        // while the package resets its own state (initialization, preloaded tables) on leaving and entering
-        // Play mode. Without this a second session would skip waiting for the restarted initialization,
-        // and a language change during it (SettingManager applying the settings) would drop the string
-        // preload the initialization is waiting on: "could not preload string tables".
+        /// <summary>
+        /// Clears this class's state as a Play session starts.
+        /// The project enters Play mode without a domain reload, so these statics outlive a Play session,
+        /// while the package resets its own state (initialization, preloaded tables) on leaving and entering
+        /// Play mode. Without this a second session would skip waiting for the restarted initialization,
+        /// and a language change during it (SettingManager applying the settings) would drop the string
+        /// preload the initialization is waiting on: "could not preload string tables".
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -34,10 +40,10 @@ namespace OurTaiko
             warnedMissing.Clear();
         }
 
-        // The locale of a GeneralSettings language code.
+        /// <summary>The locale of a GeneralSettings language code.</summary>
         public static string LocaleOf(string language) => language == "zh" ? "zh-Hans" : language == "ja" ? "ja" : "en";
 
-        // The selected language as a GeneralSettings code (en / ja / zh).
+        /// <summary>The selected language as a GeneralSettings code (en / ja / zh).</summary>
         public static string Language
         {
             get
@@ -48,6 +54,10 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Once a session: waits for the package to finish initializing, listens for locale changes and,
+        /// where no startup selector chose a locale, chooses the settings' one. Every lookup calls it.
+        /// </summary>
         public static void EnsureReady()
         {
             if (ready) return;
@@ -64,7 +74,7 @@ namespace OurTaiko
             notified = LocalizationSettings.SelectedLocale;
         }
 
-        // The text of key in table for the selected language.
+        /// <summary>The text of key in table for the selected language.</summary>
         public static string Get(string table, string key)
         {
             if (string.IsNullOrEmpty(key)) return string.Empty;
@@ -78,7 +88,7 @@ namespace OurTaiko
             return entry.Value;
         }
 
-        // Get with string.Format placeholders ({0}, {1}, ...).
+        /// <summary>Get with string.Format placeholders ({0}, {1}, ...).</summary>
         public static string Format(string table, string key, params object[] args)
         {
             string format = Get(table, key);
@@ -91,6 +101,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Whether the table has the key; unlike Get, a missing one is not logged.</summary>
         public static bool Has(string table, string key)
         {
             if (string.IsNullOrEmpty(key)) return false;
@@ -98,7 +109,7 @@ namespace OurTaiko
             return LocalizationSettings.StringDatabase.GetTableEntry(table, key).Entry != null;
         }
 
-        // Switches to a GeneralSettings language code (en / ja / zh).
+        /// <summary>Switches to a GeneralSettings language code (en / ja / zh).</summary>
         public static void SetLanguage(string language)
         {
             EnsureReady();
@@ -114,6 +125,7 @@ namespace OurTaiko
 
         static void OnSelectedLocaleChanged(Locale locale) => Notify();
 
+        /// <summary>Raises LanguageChanged once for the selected locale, after waiting for its tables.</summary>
         static void Notify()
         {
             Locale locale = LocalizationSettings.SelectedLocale;

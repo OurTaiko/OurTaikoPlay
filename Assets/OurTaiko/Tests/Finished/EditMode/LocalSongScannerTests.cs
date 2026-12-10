@@ -53,7 +53,7 @@ namespace OurTaiko.Tests
             Assert.That(catalog.Folders[0].Charts.Single(c => c.Info.Title == "Missing").AudioPath, Is.Null);
         }
 
-        // LYRICS names files beside the chart: those there are kept in order, a missing one is logged.
+        /// <summary>LYRICS names files beside the chart: those there are kept in order, a missing one is logged.</summary>
         [Test]
         public void LyricFilesBesideTheChartAreFound()
         {
@@ -69,7 +69,7 @@ namespace OurTaiko.Tests
             Assert.That(LocalSongScanner.Scan(root).Songs.Single(c => c.Info.Title == "Plain").LyricPaths, Is.Empty);
         }
 
-        // PREIMAGE names the song's jacket beside the chart; one that is not there is only logged.
+        /// <summary>PREIMAGE names the song's jacket beside the chart; one that is not there is only logged.</summary>
         [Test]
         public void APreimageBesideTheChartIsTheSongsJacket()
         {
@@ -97,8 +97,10 @@ namespace OurTaiko.Tests
             Assert.That(catalog.Folders, Is.Empty);
         }
 
-        // OpenTaiko: a box.def directory is a folder read the same way as the root, so folders nest;
-        // a directory without one lists its charts and folders where the directory itself is.
+        /// <summary>
+        /// OpenTaiko: a box.def directory is a folder read the same way as the root, so folders nest;
+        /// a directory without one lists its charts and folders where the directory itself is.
+        /// </summary>
         [Test]
         public void BoxDefFoldersNestAndPlainFoldersStayTransparent()
         {
@@ -145,8 +147,10 @@ namespace OurTaiko.Tests
             Assert.That(LocalSongScanner.Scan(root, "ja").Folders[0].Title, Is.EqualTo("Re:Zero"));
         }
 
-        // A box.def's #SCENEPRESET is its folder's; which songs it is for is song select's to say,
-        // by the folders a song is opened from.
+        /// <summary>
+        /// A box.def's #SCENEPRESET is its folder's; which songs it is for is song select's to say,
+        /// by the folders a song is opened from.
+        /// </summary>
         [Test]
         public void ABoxDefNamesItsFoldersBackdrop()
         {
@@ -175,9 +179,11 @@ namespace OurTaiko.Tests
             Assert.That(catalog.Songs[0].AudioPath, Is.Null);
         }
 
-        // Path.Combine rejects a character the platform does not allow in paths ('|' on Windows,
-        // only NUL on macOS and Linux); it once failed the whole scan, leaving no local songs. The
-        // character is the platform's own, so the chart is unusable wherever the test runs.
+        /// <summary>
+        /// Path.Combine rejects a character the platform does not allow in paths ('|' on Windows,
+        /// only NUL on macOS and Linux); it once failed the whole scan, leaving no local songs. The
+        /// character is the platform's own, so the chart is unusable wherever the test runs.
+        /// </summary>
         [Test]
         public void AChartWithAnUnusableWavePathIsSkippedAlone()
         {

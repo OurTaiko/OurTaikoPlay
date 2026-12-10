@@ -5,9 +5,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Chara
 {
-    // Shows an imported .otanim on a canvas, fitted into this rect: whoever owns it (the stage's
-    // bands, a dancer) says which clip and how far into it. Parts blended as a screen need a blend
-    // of their own, so the frame is drawn as runs of parts, each run by one child graphic, in order.
+    /// <summary>
+    /// Shows an imported .otanim on a canvas, fitted into this rect: whoever owns it (the stage's
+    /// bands, a dancer) says which clip and how far into it. Parts blended as a screen need a blend
+    /// of their own, so the frame is drawn as runs of parts, each run by one child graphic, in order.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class OtanimView : MonoBehaviour
     {
@@ -22,12 +24,14 @@ namespace OurTaiko.Chara
         readonly List<UIVertex> vertices = new List<UIVertex>();
         readonly List<int> indices = new List<int>();
 
-        // A child graphic drawing one run of the frame's parts.
+        /// <summary>A child graphic drawing one run of the frame's parts.</summary>
         sealed class Run : MaskableGraphic
         {
-            // The frame last shown, not saved: a copy of the view (Instantiate) would otherwise get
-            // the indices without the vertices (UIVertex is not serialized) and a mesh that cannot
-            // be built. A copy draws nothing until it is shown.
+            /// <summary>
+            /// The frame last shown (this picture and the two lists below), not saved: a copy of the
+            /// view (Instantiate) would otherwise get the indices without the vertices (UIVertex is
+            /// not serialized) and a mesh that cannot be built. A copy draws nothing until it is shown.
+            /// </summary>
             [System.NonSerialized] public Texture picture;
             [System.NonSerialized] public List<UIVertex> vertices = new List<UIVertex>();
             [System.NonSerialized] public List<int> indices = new List<int>();
@@ -43,10 +47,10 @@ namespace OurTaiko.Chara
 
         public Otanim File => asset != null ? asset.File : null;
         public Otanim.Clip Clip => shown ??= File?.Find(clip);
-        // How many graphics the last frame took: one unless it mixes screen parts with others.
+        /// <summary>How many graphics the last frame took: one unless it mixes screen parts with others.</summary>
         public int RunCount { get; private set; }
 
-        // Another file, and the clip of it Show(seconds) plays.
+        /// <summary>Another file, and the clip of it Show(seconds) plays.</summary>
         public void Use(OtanimAsset file, string clipName)
         {
             asset = file;
@@ -56,8 +60,10 @@ namespace OurTaiko.Chara
 
         public void Show(double seconds, float alpha = 1, float shade = 1) => Show(Clip, seconds, alpha, shade);
 
-        // Draws `which` at `seconds`, as see-through as `alpha` says and as dark as `shade` (1 is its
-        // own colours, 0 black); null, or an alpha of 0, draws nothing.
+        /// <summary>
+        /// Draws `which` at `seconds`, as see-through as `alpha` says and as dark as `shade` (1 is its
+        /// own colours, 0 black); null, or an alpha of 0, draws nothing.
+        /// </summary>
         public void Show(Otanim.Clip which, double seconds, float alpha = 1, float shade = 1)
         {
             var file = File;

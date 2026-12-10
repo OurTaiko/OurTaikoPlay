@@ -4,23 +4,27 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // One kusudama ball (OpenTaiko's KusudamaCount / KusudamaRollCount on the first linked chip). Alone it
-    // is one 9 note; in two-player play each seat's kusudama at the same time (heads and tails within
-    // 100 ms, ReduceMultiplayerNotes) is the same ball. Every seat's don counts toward the sum of the
-    // members' BALLOON counts, and the hit that reaches it breaks the ball for every seat at once. Each
-    // seat keeps its own roll count and score for its own hits. Unbroken, every member just ends at its tail.
+    /// <summary>
+    /// One kusudama ball (OpenTaiko's KusudamaCount / KusudamaRollCount on the first linked chip). Alone it
+    /// is one 9 note; in two-player play each seat's kusudama at the same time (heads and tails within
+    /// 100 ms, ReduceMultiplayerNotes) is the same ball. Every seat's don counts toward the sum of the
+    /// members' BALLOON counts, and the hit that reaches it breaks the ball for every seat at once. Each
+    /// seat keeps its own roll count and score for its own hits. Unbroken, every member just ends at its tail.
+    /// </summary>
     public sealed class Kusudama
     {
-        // OpenTaiko's msMatchErrorLimit.
+        /// <summary>OpenTaiko's msMatchErrorLimit.</summary>
         public const double MatchWindow = 0.1;
 
         readonly List<(PlaySession Session, int Index)> members = new List<(PlaySession, int)>();
         public IReadOnlyList<(PlaySession Session, int Index)> Members => members;
-        // Shared don hits so far, from every seat.
+        /// <summary>Shared don hits so far, from every seat.</summary>
         public int Hits { get; private set; }
         public bool IsBroken { get; private set; }
-        // Chart times (before the judge offset) of the first and the latest hit and of the breaking one,
-        // NaN until then, and the seat's session that broke it.
+        /// <summary>
+        /// Chart times (before the judge offset) of the first and the latest hit and of the breaking one,
+        /// NaN until then, and the seat's session that broke it.
+        /// </summary>
         public double FirstHitAt { get; private set; } = double.NaN;
         public double LastHitAt { get; private set; } = double.NaN;
         public double BrokenAt { get; private set; } = double.NaN;
@@ -28,7 +32,10 @@ namespace OurTaiko
 
         internal Kusudama(PlaySession session, int index) => members.Add((session, index));
 
-        // The members on the routes being played; a route not chosen yet counts nothing.
+        /// <summary>
+        /// The hits that break the ball: the BALLOON counts of the members on the routes being played;
+        /// a route not chosen yet counts nothing.
+        /// </summary>
         public int Required
         {
             get
@@ -41,7 +48,7 @@ namespace OurTaiko
         }
         public int Remaining => Math.Max(0, Required - Hits);
 
-        // A member still taking hits at its seat's chart time: active, reached and neither broken nor past its tail.
+        /// <summary>Whether `session` has a member still taking hits at its seat's chart time: active, reached and neither broken nor past its tail.</summary>
         public bool IsRolling(PlaySession session, double time)
         {
             foreach (var (member, index) in members)
@@ -53,7 +60,7 @@ namespace OurTaiko
             return false;
         }
 
-        // A don from `session` at chart time `time`; a ball with nothing to count (BALLOON 0) never breaks.
+        /// <summary>A don from `session` at chart time `time`; a ball with nothing to count (BALLOON 0) never breaks.</summary>
         internal void Hit(PlaySession session, double time)
         {
             Hits++;
@@ -69,8 +76,10 @@ namespace OurTaiko
             foreach (var (member, _) in members) if (member != session) member.Touch();
         }
 
-        // Two-player play: links each kusudama of one seat with the other seat's kusudama at the same time
-        // (any route). A kusudama with no partner plays as an ordinary balloon, as OpenTaiko downgrades it.
+        /// <summary>
+        /// Two-player play: links each kusudama of one seat with the other seat's kusudama at the same time
+        /// (any route). A kusudama with no partner plays as an ordinary balloon, as OpenTaiko downgrades it.
+        /// </summary>
         public static void Share(PlaySession first, PlaySession second)
         {
             if (first == null || second == null) throw new ArgumentNullException(first == null ? nameof(first) : nameof(second));
@@ -103,6 +112,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Both seats' kusudama notes in time order.</summary>
         static IEnumerable<(PlaySession, int)> Candidates(PlaySession first, PlaySession second)
         {
             var all = new List<(PlaySession Session, int Index)>();

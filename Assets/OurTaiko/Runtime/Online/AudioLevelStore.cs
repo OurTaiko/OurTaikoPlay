@@ -2,11 +2,13 @@ using System;
 
 namespace OurTaiko.Online
 {
-    // The level (AudioLevel) each server song's full audio measured when it was decoded for play,
-    // by the audio's content hash. A song's preview is a separate 15-second excerpt that measures
-    // louder or quieter than the whole song; once the song has been played, its preview takes the
-    // whole song's level from here so both sound the same. One row (AudioLevelRecord) per audio in
-    // the scores database; a row from another LoudnessMeter version is treated as missing.
+    /// <summary>
+    /// The level (AudioLevel) each server song's full audio measured when it was decoded for play,
+    /// by the audio's content hash. A song's preview is a separate 15-second excerpt that measures
+    /// louder or quieter than the whole song; once the song has been played, its preview takes the
+    /// whole song's level from here so both sound the same. One row (AudioLevelRecord) per audio in
+    /// the scores database; a row from another LoudnessMeter version is treated as missing.
+    /// </summary>
     public sealed class AudioLevelStore
     {
         readonly GameDatabase database;

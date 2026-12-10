@@ -3,13 +3,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The chart's background movie (BGMOVIE) behind the lanes. As in OpenTaiko, while a song has a
-    // movie the stage art (sky, header, festival, dancers, footer) is hidden, the screen is black
-    // until the movie starts and keeps its last frame after it ends, the movie fills the height (a
-    // 4:3 one shows black at the sides) and the lanes' backgrounds turn see-through (Settings >
-    // Display). A movie that cannot be opened gives the stage art back. The scene drives it every
-    // frame with Show (MovieSync). The decoder is a MoviePlayer: FFmpeg in the game, the browser's
-    // in OurTaikoView_Web; this file is the same in both.
+    /// <summary>
+    /// The chart's background movie (BGMOVIE) behind the lanes. As in OpenTaiko, while a song has a
+    /// movie the stage art (sky, header, festival, dancers, footer) is hidden, the screen is black
+    /// until the movie starts and keeps its last frame after it ends, the movie fills the height (a
+    /// 4:3 one shows black at the sides) and the lanes' backgrounds turn see-through (Settings >
+    /// Display). A movie that cannot be opened gives the stage art back. The scene drives it every
+    /// frame with Show (MovieSync). The decoder is a MoviePlayer: FFmpeg in the game, the browser's
+    /// in OurTaikoView_Web; this file is the same in both.
+    /// </summary>
     public sealed class BackgroundMovieView : MonoBehaviour
     {
         public MoviePlayer player;
@@ -24,9 +26,11 @@ namespace OurTaiko
 
         public const float Height = 1080;
         public bool HasMovie { get; private set; }
-        // The lane backgrounds' opacity under the movie (the setting, or 1 without a movie). The
-        // lanes multiply the chart's #LANE_ALPHA by it every frame (PlayerLane.ShowLaneAlpha), so
-        // a chart's fades keep working over a movie.
+        /// <summary>
+        /// The lane backgrounds' opacity under the movie (the setting, or 1 without a movie). The
+        /// lanes multiply the chart's #LANE_ALPHA by it every frame (PlayerLane.ShowLaneAlpha), so
+        /// a chart's fades keep working over a movie.
+        /// </summary>
         public float LaneAlpha { get; private set; } = 1;
         public bool IsShowing => screen != null && screen.enabled;
         string loaded;
@@ -45,8 +49,10 @@ namespace OurTaiko
             player.Failed -= OnFailed;
         }
 
-        // Opens a song's movie (null or "" for none). A song without one, or with the setting off,
-        // keeps the stage art.
+        /// <summary>
+        /// Opens a song's movie (null or "" for none). A song without one, or with the setting off,
+        /// keeps the stage art.
+        /// </summary>
         public void Load(string path)
         {
             if (!SettingManager.EnsureInstance().Settings.display.backgroundMovie) path = null;
@@ -65,8 +71,10 @@ namespace OurTaiko
             Present(false);
         }
 
-        // target: the movie position the song is at (song time - MOVIEOFFSET); running: whether
-        // the song clock moves; rate: its playback rate.
+        /// <summary>Brings the movie to where the song is, as MovieSync decides: pause, seek, rate, play and whether it is seen.</summary>
+        /// <param name="target">The movie position the song is at (song time - MOVIEOFFSET).</param>
+        /// <param name="rate">The song clock's playback rate.</param>
+        /// <param name="running">Whether the song clock moves.</param>
         public void Show(double target, double rate, bool running)
         {
             if (!HasMovie) return;
@@ -96,7 +104,7 @@ namespace OurTaiko
             Present(false);
         }
 
-        // With a movie: the stage art hidden, black behind, the lanes see-through.
+        /// <summary>Sets the stage for a movie or for none. With a movie: the stage art hidden, black behind, the lanes see-through.</summary>
         void Present(bool movie)
         {
             HasMovie = movie;

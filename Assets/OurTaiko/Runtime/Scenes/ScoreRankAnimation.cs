@@ -7,7 +7,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The two exported frame tables are shared across ranks and read as data, never executed as Lua.
+    /// <summary>
+    /// The score rank's entrance on the result screen, sampled at 60 fps from an exported frame table
+    /// (rank 7 has its own, kiwamiTimeline).
+    /// The two exported frame tables are shared across ranks and read as data, never executed as Lua.
+    /// </summary>
     public sealed class ScoreRankAnimation : MonoBehaviour
     {
         public TextAsset timeline, kiwamiTimeline;
@@ -17,12 +21,17 @@ namespace OurTaiko
         public int[] shapeIds;
         public Sprite[] sprites;
         public Material additive;
+        /// <summary>The tables' shape ids of the seven rank icons; a layer with any of them draws the shown rank's icon.</summary>
         static readonly int[] RankShapes = { 74, 76, 78, 80, 82, 84, 86 };
         static readonly Dictionary<string, Frames> Cache = new Dictionary<string, Frames>();
         Frames data;
         int lastFrame = -1;
         public int FrameCount => Data.FramesByIndex.Length;
 
+        /// <summary>
+        /// A parsed table. A shape is width, height, pivot x, pivot y; a frame has a row per layer:
+        /// shape id, x, y, scale x, scale y, rotation, alpha and, optionally, a blend (8: additive).
+        /// </summary>
         public sealed class Frames
         {
             public readonly Dictionary<int, float[]> Shapes = new Dictionary<int, float[]>();
@@ -54,6 +63,10 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Shows rank `value` (0: nothing) with its icon, `seconds` into the animation; negative
+        /// seconds show its last frame.
+        /// </summary>
         public void Show(int value, Sprite sprite, double seconds)
         {
             if (rank != value) { rank = value; lastFrame = -1; data = null; }

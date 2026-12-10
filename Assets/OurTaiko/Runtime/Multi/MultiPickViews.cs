@@ -7,24 +7,29 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Multi
 {
-    // Over song select while a room picks: every member with whether their choice is in (a song
-    // while the room picks songs, a course once the song is drawn). What they chose is not shown;
-    // the draw shows it (on the wheel itself, SongSelectManager.ShowRoomDraw). It stands on the side of the screen the player's own plate is not on.
+    /// <summary>
+    /// Over song select while a room picks: every member with whether their choice is in (a song
+    /// while the room picks songs, a course once the song is drawn). What they chose is not shown;
+    /// the draw shows it (on the wheel itself, SongSelectManager.ShowRoomDraw). It stands on the side of the screen the player's own plate is not on.
+    /// </summary>
     public sealed class MultiRosterView
     {
-        // Under the director's banner, five rows clear of the Don and its plate at the foot of the screen.
+        /// <summary>
+        /// A row's size, the rows' pitch and the first row's height on the stage: under the director's
+        /// banner, five rows clear of the Don and its plate at the foot of the screen.
+        /// </summary>
         const float RowWidth = 340, RowHeight = 78, Pitch = 86, Top = 160;
 
         readonly PlateUi ui;
         string shown = "";
 
-        // The rows' texts, and whose choice is marked as in, for tests.
+        /// <summary>The rows' texts, and whose choice is marked as in, for tests.</summary>
         public string AllText => ui.Content != null && ui.Content.gameObject.activeSelf ? ui.AllText : "";
         public IReadOnlyList<string> Done { get; private set; } = Array.Empty<string>();
-        // Whose stamp is shown beside their row, for tests.
+        /// <summary>Whose stamp is shown beside their row, for tests.</summary>
         public IReadOnlyList<string> Stamped { get; private set; } = Array.Empty<string>();
         public bool IsShown => ui.Content != null && ui.Content.gameObject.activeSelf;
-        // The middle of the rows, in stage pixels from the left.
+        /// <summary>The middle of the rows, in stage pixels from the left.</summary>
         public float CentreX { get; private set; }
 
         public MultiRosterView(RectTransform stage, MultiArt art)
@@ -38,11 +43,15 @@ namespace OurTaiko.Multi
             if (ui.Content != null) ui.Content.gameObject.SetActive(false);
         }
 
-        // The plate under the rows that opens the stamp list (a tap; the up key does the same).
+        /// <summary>
+        /// Called when the plate under the rows that opens the stamp list is pressed (a tap; the up
+        /// key does the same).
+        /// </summary>
         public Action StampsPressed;
 
-        // right: the rows stand on the right of the screen. stamps: the stamp each member sent
-        // lately, shown beside their row.
+        /// <summary>Shows the members' rows, rebuilt only when what they show has changed.</summary>
+        /// <param name="right">The rows stand on the right of the screen.</param>
+        /// <param name="stamps">The stamp each member sent lately, shown beside their row.</param>
         public void Show(Room room, string myId, bool right, IReadOnlyDictionary<string, int> stamps)
         {
             bool course = room.Phase == Phase.Course;
@@ -83,16 +92,18 @@ namespace OurTaiko.Multi
         }
     }
 
-    // The stamp list over a screen that is not the room's own (song select while the room picks):
-    // the sixteen stamps in two rows, chosen with the drum (ka moves, the up and down keys change
-    // row, don sends) or a tap. While it is up it takes the keys from the screen under it.
+    /// <summary>
+    /// The stamp list over a screen that is not the room's own (song select while the room picks):
+    /// the sixteen stamps in two rows, chosen with the drum (ka moves, the up and down keys change
+    /// row, don sends) or a tap. While it is up it takes the keys from the screen under it.
+    /// </summary>
     public sealed class MultiStampView
     {
         readonly PlateUi ui;
         readonly Func<bool> isUp;
         public bool IsOpen { get; private set; }
         public PlateUi.Control Focused => ui.Focused;
-        // A stamp was chosen (its number); the list closes by itself.
+        /// <summary>A stamp was chosen (its number); the list closes by itself.</summary>
         public Action<int> Chosen;
 
         public MultiStampView(RectTransform stage, MultiArt art)

@@ -4,10 +4,13 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Runtime helpers for the 1920x1080 Nijiiro stage: positions are the skin's top-left pixel
-    // coordinates, every element is anchored to the stage's top-left corner and the Canvas scales it.
+    /// <summary>
+    /// Runtime helpers for the 1920x1080 Nijiiro stage: positions are the skin's top-left pixel
+    /// coordinates, every element is anchored to the stage's top-left corner and the Canvas scales it.
+    /// </summary>
     public static class SkinUi
     {
+        /// <summary>A new child anchored to its parent's top-left corner, with its pivot in its middle.</summary>
         public static RectTransform Rect(string name, Transform parent, float width = 0, float height = 0)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -18,6 +21,10 @@ namespace OurTaiko
             return rect;
         }
 
+        /// <summary>
+        /// A new Image, of the sprite's own size unless one is given; no raycast target, and sliced
+        /// when the sprite has borders.
+        /// </summary>
         public static Image Image(string name, Transform parent, Sprite sprite, float width = -1, float height = -1)
         {
             var rect = Rect(name, parent,
@@ -30,11 +37,13 @@ namespace OurTaiko
             return image;
         }
 
-        // Centre of a child of a stage-anchored parent, in skin pixels (y grows downwards).
+        /// <summary>Centre of a child of a stage-anchored parent, in skin pixels (y grows downwards).</summary>
         public static void Center(this RectTransform rect, float x, float y) => rect.anchoredPosition = new Vector2(x, -y);
+        /// <summary>The same by the element's top-left corner.</summary>
         public static void TopLeft(this RectTransform rect, float x, float y)
             => rect.anchoredPosition = new Vector2(x + rect.sizeDelta.x * rect.pivot.x, -y - rect.sizeDelta.y * (1 - rect.pivot.y));
 
+        /// <summary>Sets a graphic's alpha and stops drawing it when that is 0.001 or less.</summary>
         public static void Alpha(this Graphic graphic, float alpha)
         {
             var color = graphic.color;
@@ -43,11 +52,15 @@ namespace OurTaiko
             graphic.enabled = alpha > 0.001f;
         }
 
-        // Text is drawn in the UI face of its script (UiFonts), one face per text. Light text gets an
-        // opaque black outline; text that is itself black (or near-black) gets none. TMP outline widths
-        // are a fraction of the em, so the border follows each text's font size and scale.
+        /// <summary>
+        /// The outline of light text, as a fraction of the em.
+        /// Text is drawn in the UI face of its script (UiFonts), one face per text. Light text gets an
+        /// opaque black outline; text that is itself black (or near-black) gets none. TMP outline widths
+        /// are a fraction of the em, so the border follows each text's font size and scale.
+        /// </summary>
         public const float OutlineWidth = 0.125f;
 
+        /// <summary>A new line of white text in the UI face: centred, not wrapped, in a box 1200 wide.</summary>
         public static TextMeshProUGUI Text(string name, Transform parent, float size)
         {
             var rect = Rect(name, parent, 1200, size * 1.6f);
@@ -62,17 +75,20 @@ namespace OurTaiko
             return text;
         }
 
+        /// <summary>Whether a colour's luminance is under 0.3: text of it gets no outline.</summary>
         public static bool IsDark(Color color) => 0.2126f * color.r + 0.7152f * color.g + 0.0722f * color.b < 0.3f;
 
-        // Binds the UI face of the text's script and, by the text's colour, its outline or plain shared
-        // material (never a per-text instance). Call again after changing a text between light and dark.
+        /// <summary>
+        /// Binds the UI face of the text's script and, by the text's colour, its outline or plain shared
+        /// material (never a per-text instance). Call again after changing a text between light and dark.
+        /// </summary>
         public static void UseUiFont(this TMP_Text text)
         {
             UiFonts.Use(text, outlined: !IsDark(text.color));
             text.UpdateMeshPadding();
         }
 
-        // Arcade EditText boxes squeeze long text horizontally down to the box width.
+        /// <summary>Arcade EditText boxes squeeze long text horizontally down to the box width.</summary>
         public static void Squeeze(this TMP_Text text, float maxWidth, float minScale = 0)
         {
             text.rectTransform.localScale = Vector3.one;
@@ -82,7 +98,8 @@ namespace OurTaiko
             text.rectTransform.localScale = new Vector3(scale, 1, 1);
         }
 
-        // Shrinks long text evenly, keeping its proportions, down to the width; returns the width drawn.
+        /// <summary>Shrinks long text evenly, keeping its proportions, down to the width.</summary>
+        /// <returns>The width drawn.</returns>
         public static float Shrink(this TMP_Text text, float maxWidth)
         {
             text.rectTransform.localScale = Vector3.one;

@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // draw_arc_list: flying notes above the soul gauge, later arcs drawn over earlier ones.
+    /// <summary>draw_arc_list: flying notes above the soul gauge, later arcs drawn over earlier ones.</summary>
     public sealed class NoteArcView : MonoBehaviour
     {
-        // The note lane whose top-left corner is the lane-local origin of NoteArcPath.
+        /// <summary>The note lane whose top-left corner is the lane-local origin of NoteArcPath.</summary>
         public RectTransform lane;
-        // Takes over each note as it reaches the badge.
+        /// <summary>Takes over each note as it reaches the badge.</summary>
         public GaugeHitEffectView gaugeHitEffect;
         [Tooltip("0 = 1P (the gauge above the lane), 1 = 2P (below it).")]
         public int seat;
@@ -22,13 +22,16 @@ namespace OurTaiko
             public UnityEngine.UI.Image Image;
             public double Start;
             public bool Big;
-            // Where the judge was when the note was hit, relative to its home (lane-local, y down).
+            /// <summary>Where the judge was when the note was hit, relative to its home (lane-local, y down).</summary>
             public double StartDx, StartDy;
         }
 
         public int ActiveCount => active.Count;
         public RectTransform ArcRoot(int index) => active[index].Root;
 
+        /// <summary>
+        /// A hit note starts flying at `time`, from where the judge was (startDx, startDy from its home).
+        /// </summary>
         public void Spawn(Sprite sprite, bool big, double time, double startDx = 0, double startDy = 0)
         {
             Arc arc;
@@ -81,8 +84,10 @@ namespace OurTaiko
             arc.Root.anchoredPosition = LaneToLocal(lane, (RectTransform)transform, x, y);
         }
 
-        // Map lane-local (Y down) through the lane's transform to a top-left anchored position
-        // in the layer, so the path follows the lane instead of fixed screen pixels.
+        /// <summary>
+        /// Map lane-local (Y down) through the lane's transform to a top-left anchored position
+        /// in the layer, so the path follows the lane instead of fixed screen pixels.
+        /// </summary>
         public static Vector2 LaneToLocal(RectTransform lane, RectTransform layer, double x, double y)
         {
             var corner = (Vector2)layer.InverseTransformPoint(lane.TransformPoint(new Vector3(lane.rect.xMin, lane.rect.yMax)));

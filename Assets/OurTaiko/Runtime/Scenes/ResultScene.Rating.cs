@@ -5,11 +5,13 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // "How was this chart?": the player's vote on the chart just played, asked once when they
-    // leave the result of a play alone (single play, ゴーストバトル, マルチ演奏). It is the website's
-    // up or down vote, so it is asked only where it can be given and has not been: a server's
-    // chart, the player signed in there, a play of their own (not auto play), and no vote of
-    // theirs on it yet. Two players at one screen are not asked.
+    /// <remarks>
+    /// "How was this chart?": the player's vote on the chart just played, asked once when they
+    /// leave the result of a play alone (single play, ゴーストバトル, マルチ演奏). It is the website's
+    /// up or down vote, so it is asked only where it can be given and has not been: a server's
+    /// chart, the player signed in there, a play of their own (not auto play), and no vote of
+    /// theirs on it yet. Two players at one screen are not asked.
+    /// </remarks>
     public sealed partial class ResultScene
     {
         OnlineChart ratingChart;
@@ -17,10 +19,14 @@ namespace OurTaiko
         Task<int?> myVote;
         bool ratingAsked;
 
-        // The player's vote on the chart has been asked of the server and answered.
+        /// <summary>The player's vote on the chart has been asked of the server and answered.</summary>
         public bool RatingKnown => myVote == null || myVote.IsCompleted;
 
-        // song: the play this entry committed. The reveal gives the answer time to come.
+        /// <summary>
+        /// Asks the server whether the player has voted on the chart, when the vote can be given.
+        /// The reveal gives the answer time to come.
+        /// </summary>
+        /// <param name="song">The play this entry committed.</param>
         void PrepareRating(SongDefinition song, PlayResult result2P)
         {
             if (song == null || (result2P != null && !switcher.PlaysGhost)) return;
@@ -33,8 +39,12 @@ namespace OurTaiko
             myVote = online.Client.MyVoteAsync(chart, ratingSeat);
         }
 
-        // Leaving waits for the answer when there is a vote to ask for. A player who leaves before
-        // the server has said whether they voted is not asked.
+        /// <summary>
+        /// Opens the prompt, once, when the server has answered that the player has not voted.
+        /// Leaving waits for the answer when there is a vote to ask for. A player who leaves before
+        /// the server has said whether they voted is not asked.
+        /// </summary>
+        /// <returns>True when the prompt opened; the result is left once it is answered.</returns>
         bool AskRating()
         {
             if (ratingAsked || myVote == null || !myVote.IsCompletedSuccessfully || myVote.Result != 0) return false;
@@ -48,8 +58,10 @@ namespace OurTaiko
             return true;
         }
 
-        // The player's own drum: ka moves between the answers, don gives the focused one; Back is
-        // "not now".
+        /// <summary>
+        /// The player's own drum: ka moves between the answers, don gives the focused one; Back is
+        /// "not now".
+        /// </summary>
         void HandleRatingInput()
         {
             if (InputManager.GetKeyDown(InputKey.Back)) { Rating.Choose(ChartRatingPrompt.Skip); return; }
@@ -61,7 +73,7 @@ namespace OurTaiko
             }
         }
 
-        // An answer: the vote goes up in the background (it outlives this scene) and the result is left.
+        /// <summary>An answer: the vote goes up in the background (it outlives this scene) and the result is left.</summary>
         void Rate(string answer)
         {
             int value = answer == ChartRatingPrompt.Good ? 1 : answer == ChartRatingPrompt.Bad ? -1 : 0;

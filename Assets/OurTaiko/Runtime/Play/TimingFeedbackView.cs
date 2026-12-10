@@ -4,6 +4,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// The lane's early/late text: the last hit's offset in ms, in TimingOffsetText's colours, up
+    /// for Duration seconds and fading over the last .12 of them.
+    /// </summary>
     public sealed class TimingFeedbackView : MonoBehaviour
     {
         public TextMeshProUGUI label;

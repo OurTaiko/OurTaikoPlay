@@ -7,11 +7,13 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // 段位道場's loading cover (Nijiiro dan_loading/loading_dan, YataiDON Transition::draw_dan) in
-    // place of the rainbow curtain: the screen goes black over the course select, then the night
-    // sky rises slowly out of the black (36..215 frames, 0.625 px a frame) while the course's plaque
-    // and its name fade in (44..64). SongLoadingScene prepares the songs under it; it fades away over
-    // the play scene (YataiDON just stops drawing it once the songs are ready).
+    /// <summary>
+    /// 段位道場's loading cover (Nijiiro dan_loading/loading_dan, YataiDON Transition::draw_dan) in
+    /// place of the rainbow curtain: the screen goes black over the course select, then the night
+    /// sky rises slowly out of the black (36..215 frames, 0.625 px a frame) while the course's plaque
+    /// and its name fade in (44..64). SongLoadingScene prepares the songs under it; it fades away over
+    /// the play scene (YataiDON just stops drawing it once the songs are ready).
+    /// </summary>
     public sealed class DanLoadingCover : MonoBehaviour
     {
         public const float CloseSeconds = 0.3f, OpenSeconds = 0.4f;
@@ -70,7 +72,7 @@ namespace OurTaiko
             Show(0);
         }
 
-        // Closed at once (SongLoadingScene run directly).
+        /// <summary>Closed at once (SongLoadingScene run directly).</summary>
         public void Park()
         {
             Appear();
@@ -86,6 +88,10 @@ namespace OurTaiko
             gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Closing: the black fades in over CloseSeconds and the night, plaque and name start.
+        /// Opening: the whole cover fades away over OpenSeconds and hides.
+        /// </summary>
         public async Task PlayAsync(bool closing, CancellationToken cancellation)
         {
             Appear();
@@ -110,7 +116,10 @@ namespace OurTaiko
             Show((GameTimeline.FrameTime - shownAt) * 1000);
         }
 
-        // draw_dan, `ms` after the screen went black.
+        /// <summary>
+        /// Draws the cover `ms` after the screen went black (draw_dan): the night's rise, the plaque
+        /// and name's fade, and the black clearing.
+        /// </summary>
         public void Show(double ms)
         {
             double f = 36 + ms / FrameMs;

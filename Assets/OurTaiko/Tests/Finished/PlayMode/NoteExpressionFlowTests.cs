@@ -43,11 +43,16 @@ namespace OurTaiko.Tests
             play.pausePanel.SetActive(false);
         }
 
-        // Faces follow the session the lane draws: a paused practice draws its preview, not the attempt.
+        /// <summary>
+        /// Draws the lane as it is at a chart time. Faces follow the session the lane draws: a paused
+        /// practice draws its preview, not the attempt.
+        /// </summary>
         void Draw(double time) => Render.Invoke(play, new object[] { time });
         Sprite Head(int index) => play.NoteRoot(index).Find("Head").GetComponent<LaneSprite>().sprite;
-        // Big notes rest open-mouthed: their first crop is open, their second closed. Every note
-        // opens its mouth on the same steps.
+        /// <summary>
+        /// Whether a note kind's first crop is the open mouth. Big notes rest open-mouthed: their first
+        /// crop is open, their second closed. Every note opens its mouth on the same steps.
+        /// </summary>
         static bool RestsOpen(int kind) => kind is 3 or 4 or 6 or 16;
         Sprite Mouth(int kind, bool open) => open == RestsOpen(kind) ? play.noteSprites[kind] : play.alternateNoteSprites[kind];
 
@@ -96,9 +101,11 @@ namespace OurTaiko.Tests
             Assert.That(Head(52), Is.SameAs(play.noteSprites[3]), "A big don rests angry and open-mouthed.");
         }
 
-        // From 100 combo don, ka, the small roll and the balloon switch between the angry face and
-        // the closed one every sixteenth; big notes have no other angry face and keep opening and
-        // closing their mouths in step with them.
+        /// <summary>
+        /// From 100 combo don, ka, the small roll and the balloon switch between the angry face and
+        /// the closed one every sixteenth; big notes have no other angry face and keep opening and
+        /// closing their mouths in step with them.
+        /// </summary>
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator AngryFacesFromOneHundredCombo()
         {

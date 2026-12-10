@@ -10,32 +10,38 @@ using OurTaiko.Multi.Proto;
 
 namespace OurTaiko.Multi
 {
-    // Something the player should be told about a room or its connection. Code is the server's
-    // (ROOM_FULL, KICKED, …) or this client's own; MultiText.Describe gives its text.
+    /// <summary>
+    /// Something the player should be told about a room or its connection. Code is the server's
+    /// (ROOM_FULL, KICKED, …) or this client's own; MultiText.Describe gives its text.
+    /// </summary>
     public sealed class MultiException : Exception
     {
         public MultiException(string code, Exception inner = null) : base(code, inner) { Code = code; }
         public string Code { get; }
     }
 
-    // One open stream to the room server: messages out, messages in.
+    /// <summary>One open stream to the room server: messages out, messages in.</summary>
     public interface IMultiLink : IDisposable
     {
         Task SendAsync(ClientMessage message);
-        // The next message; null once the server has ended the stream.
+        /// <summary>The next message; null once the server has ended the stream.</summary>
         Task<ServerMessage> ReceiveAsync(CancellationToken cancel);
     }
 
-    // The gRPC side of マルチ演奏: the channel to OurTaikoNet's room server and its one bidirectional
-    // call, ourtaiko.multiplay.v1.MultiEnso/Connect (the proto is OurTaikoNet's
-    // proto/ourtaiko/multiplay/v1/multiplay.proto; Proto/Multiplay.cs is generated from it and there
-    // is no generated client, the method is declared here). gRPC needs HTTP/2, which Unity's own
-    // HttpClient (and so OurTaikoHttpClient) does not speak, so the handler is YetAnotherHttpHandler
-    // (native, every platform the game builds for), under the game's User-Agent.
+    /// <summary>
+    /// The gRPC side of マルチ演奏: the channel to OurTaikoNet's room server and its one bidirectional
+    /// call, ourtaiko.multiplay.v1.MultiEnso/Connect (the proto is OurTaikoNet's
+    /// proto/ourtaiko/multiplay/v1/multiplay.proto; Proto/Multiplay.cs is generated from it and there
+    /// is no generated client, the method is declared here). gRPC needs HTTP/2, which Unity's own
+    /// HttpClient (and so OurTaikoHttpClient) does not speak, so the handler is YetAnotherHttpHandler
+    /// (native, every platform the game builds for), under the game's User-Agent.
+    /// </summary>
     public static class MultiTransport
     {
-        // Opens a stream to the server at an address, signed in with a game session. Tests put a
-        // room server of their own here.
+        /// <summary>
+        /// Opens a stream to the server at an address, signed in with a game session. Tests put a
+        /// room server of their own here.
+        /// </summary>
         public static Func<string, string, CancellationToken, IMultiLink> Open { get; set; } = OpenGrpc;
 
         static readonly Marshaller<ClientMessage> ClientMarshaller =
@@ -48,6 +54,10 @@ namespace OurTaiko.Multi
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Open = OpenGrpc;
 
+        /// <summary>
+        /// The real link: a gRPC channel over YetAnotherHttpHandler and the Connect call on it, the
+        /// game session as its bearer token.
+        /// </summary>
         public static IMultiLink OpenGrpc(string address, string session, CancellationToken cancel)
         {
             var uri = new Uri(address);
@@ -100,7 +110,10 @@ namespace OurTaiko.Multi
                 try { channel.Dispose(); } catch (Exception error) { Log.Debug("Multi", "Closing the channel: " + error.Message); }
             }
 
-            // The server's status codes that mean something to the player; the rest is the connection.
+            /// <summary>
+            /// A failed call as a MultiException: the server's status codes that mean something to
+            /// the player; the rest is the connection.
+            /// </summary>
             static Exception Translate(RpcException error)
             {
                 switch (error.StatusCode)

@@ -5,34 +5,40 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Chara
 {
-    // A 3D Don on a canvas. The Don stands at this RectTransform's pivot, in the 1920×1080 layout's
-    // units (YataiDON's skin positions times 1.5 for a 1280 skin); the rect is the area it may
-    // cover. It renders into a render target (supersampled, only when something changed, as
-    // YataiDON caches it) that the DonImage shows through the outline and tint pass, over the part
-    // of the area the Don is in; a puchichara is drawn beside it as a child image. A Don's
-    // background is a second picture under that one, made once and kept (BakeBackground).
+    /// <summary>
+    /// A 3D Don on a canvas. The Don stands at this RectTransform's pivot, in the 1920×1080 layout's
+    /// units (YataiDON's skin positions times 1.5 for a 1280 skin); the rect is the area it may
+    /// cover. It renders into a render target (supersampled, only when something changed, as
+    /// YataiDON caches it) that the DonImage shows through the outline and tint pass, over the part
+    /// of the area the Don is in; a puchichara is drawn beside it as a child image. A Don's
+    /// background is a second picture under that one, made once and kept (BakeBackground).
+    /// </summary>
     [RequireComponent(typeof(DonImage))]
     public sealed class DonView : MonoBehaviour
     {
         public const float LayoutScale = 1.5f; // 1080 lines over YataiDON's 720
         const float Supersample = 2f;
         const int MaxTarget = 2048;
-        // Multisampling in the target as well as the supersampling: the silhouette and the black
-        // lines are hard-edged geometry, and 2x alone (YataiDON's) leaves them stepped.
+        /// <summary>
+        /// Multisampling in the target as well as the supersampling: the silhouette and the black
+        /// lines are hard-edged geometry, and 2x alone (YataiDON's) leaves them stepped.
+        /// </summary>
         public const int Msaa = 4;
 
-        // The target's MSAA, as much of `wanted` as this device renders into a texture.
+        /// <summary>The target's MSAA, as much of `wanted` as this device renders into a texture.</summary>
         public static int SupportedMsaa(int width, int height, int wanted)
         {
             var desc = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24) { msaaSamples = wanted };
             return Mathf.Max(1, Mathf.Min(wanted, SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc)));
         }
 
-        // The part of a width × height area the canvas has to draw for a Don that covers `covered`
-        // of it (Chara3D.Covered), as a share of the area with y up: widened by the composite's rim
-        // (1.5 units at draw scale 1) and the screen pixel it averages over, then out to the next
-        // of ShownSteps lines each way, so that a pose a little larger does not rebuild the canvas.
-        // The composite reads the target twenty times a pixel; most of the area is empty.
+        /// <summary>
+        /// The part of a width × height area the canvas has to draw for a Don that covers `covered`
+        /// of it (Chara3D.Covered), as a share of the area with y up: widened by the composite's rim
+        /// (1.5 units at draw scale 1) and the screen pixel it averages over, then out to the next
+        /// of ShownSteps lines each way, so that a pose a little larger does not rebuild the canvas.
+        /// The composite reads the target twenty times a pixel; most of the area is empty.
+        /// </summary>
         public static UnityEngine.Rect ShownPart(UnityEngine.Rect covered, float width, float height, float drawScale, float ppu)
         {
             if (covered.width <= 0 || covered.height <= 0 || width <= 0 || height <= 0) return default;
@@ -46,15 +52,18 @@ namespace OurTaiko.Chara
         }
         const float ShownSteps = 32;
 
-        // Makes the picture of a Don's background that the canvas shows under the Don, into `layer`
-        // (made or remade here at the size the screen shows it; freed when the Don has none): the
-        // background drawn alone into `scratch`, then put through the composite once, which
-        // shrinks it to screen pixels and draws its rim. `scratch` is the Don's own render target,
-        // whose picture is lost: the Don is drawn into it again right after (a target of its own
-        // for this would be as large as the Don's, colour and depth multisampled, for one use).
-        // The background does not move, so this happens when a Don is dressed, turned or resized,
-        // and showing it afterwards is one texture read a pixel. `bake` is a material of the
-        // composite shader kept for this; `supersample` is how many scratch pixels a screen pixel is across.
+        /// <summary>
+        /// Makes the picture of a Don's background that the canvas shows under the Don, into `layer`
+        /// (made or remade here at the size the screen shows it; freed when the Don has none): the
+        /// background drawn alone into `scratch`, then put through the composite once, which
+        /// shrinks it to screen pixels and draws its rim. `scratch` is the Don's own render target,
+        /// whose picture is lost: the Don is drawn into it again right after (a target of its own
+        /// for this would be as large as the Don's, colour and depth multisampled, for one use).
+        /// The background does not move, so this happens when a Don is dressed, turned or resized,
+        /// and showing it afterwards is one texture read a pixel.
+        /// </summary>
+        /// <param name="bake">A material of the composite shader kept for this.</param>
+        /// <param name="supersample">How many scratch pixels a screen pixel is across.</param>
         public static void BakeBackground(Chara3D chara, CommandBuffer cmd, Material bake, RenderTexture scratch, ref RenderTexture layer,
             float supersample, float width, float height, float x, float y, float size, float outlinePx, float thickness)
         {
@@ -98,7 +107,7 @@ namespace OurTaiko.Chara
         public float drawScale = 1f;
 
         public Chara3D Chara { get; private set; }
-        // The clock the motions run on, in milliseconds (real time unless a scene sets one).
+        /// <summary>The clock the motions run on, in milliseconds (real time unless a scene sets one).</summary>
         public Func<double> Clock;
 
         DonImage image;
@@ -115,9 +124,11 @@ namespace OurTaiko.Chara
 
         RectTransform Rect => (RectTransform)transform;
 
-        // A Don standing at (x, y) of `parent` in YataiDON's layout terms (from the parent's top left,
-        // y down, 1920×1080 units), free to cover width × height around it (pivotY of the area is
-        // below its feet). sortingOrder puts it on a canvas of its own among the scene's.
+        /// <summary>
+        /// A Don standing at (x, y) of `parent` in YataiDON's layout terms (from the parent's top left,
+        /// y down, 1920×1080 units), free to cover width × height around it (pivotY of the area is
+        /// below its feet). sortingOrder puts it on a canvas of its own among the scene's.
+        /// </summary>
         public static DonView Create(Transform parent, string name, float x, float y, float width = 640, float height = 640,
             float pivotY = 0.2f, int? sortingOrder = null)
         {
@@ -138,18 +149,20 @@ namespace OurTaiko.Chara
             return go.AddComponent<DonView>();
         }
 
-        // Moves the Don to (x, y) of its parent, as Create places it.
+        /// <summary>Moves the Don to (x, y) of its parent, as Create places it.</summary>
         public void MoveTo(float x, float y) => Rect.anchoredPosition = new Vector2(x, -y);
 
-        // The order of the Don's own canvas (Create's sortingOrder), for a Don whose place among the
-        // scene's layers changes as it moves.
+        /// <summary>
+        /// The order of the Don's own canvas (Create's sortingOrder), for a Don whose place among the
+        /// scene's layers changes as it moves.
+        /// </summary>
         public int SortingOrder
         {
             get => GetComponent<Canvas>().sortingOrder;
             set => GetComponent<Canvas>().sortingOrder = value;
         }
 
-        // Fades the Don and its puchichara (a seat's plate fading in, a screen fading out).
+        /// <summary>Fades the Don and its puchichara (a seat's plate fading in, a screen fading out).</summary>
         public float Alpha
         {
             get => alpha;
@@ -174,7 +187,7 @@ namespace OurTaiko.Chara
             image.enabled = false;
         }
 
-        // Dresses the Don (a new model when the parts change); the motion starts over at DON_NORMAL.
+        /// <summary>Dresses the Don in a new model, replacing the one shown; the motion starts over at DON_NORMAL.</summary>
         public Chara3D Show(DonLook look, bool mirror = false, bool useSkinPose = false)
         {
             if (image == null) Awake();
@@ -185,9 +198,11 @@ namespace OurTaiko.Chara
             return Chara;
         }
 
-        // The seat whose look this Don wears (DonLooks): the seat's account signing in or out, or
-        // its look arriving, redresses it, and turning the 3D Don off in the settings hides it.
-        // -1: not a seat's.
+        /// <summary>
+        /// The seat whose look this Don wears (DonLooks): the seat's account signing in or out, or
+        /// its look arriving, redresses it, and turning the 3D Don off in the settings hides it.
+        /// -1: not a seat's.
+        /// </summary>
         public int Seat
         {
             get => seat;
@@ -222,6 +237,7 @@ namespace OurTaiko.Chara
             Show(look, mirror, shownSkinPose).SetAnim(anim);
         }
 
+        /// <summary>Drops the model and its background and hides the Don and its puchichara until the next Show.</summary>
         public void Hide()
         {
             Chara?.Dispose();
@@ -254,7 +270,7 @@ namespace OurTaiko.Chara
             Draw();
         }
 
-        // Screen pixels per layout unit where this rect is.
+        /// <summary>Screen pixels per layout unit where this rect is.</summary>
         float PixelsPerUnit()
         {
             var canvas = GetComponentInParent<Canvas>();
@@ -269,6 +285,11 @@ namespace OurTaiko.Chara
             return ppu > 0 && !float.IsInfinity(ppu) ? ppu : 1;
         }
 
+        /// <summary>
+        /// Renders the Don into its target when the pose, the area or the screen size changed (and
+        /// its background's layer when that would differ), then sets the composite and the
+        /// puchichara. LateUpdate calls it after advancing the motion.
+        /// </summary>
         public void Draw()
         {
             if (Chara == null) return;
@@ -324,8 +345,11 @@ namespace OurTaiko.Chara
             DrawPuchi();
         }
 
-        // YataiDON Chara3D::draw_puchi: 150 px square, 90 px to the Don's back side and 120 up, two
-        // frames 850 ms each, bobbing 6 px over two frames.
+        /// <summary>
+        /// Shows the still puchichara beside the Don (an animated one goes to DrawPuchiAnim).
+        /// YataiDON Chara3D::draw_puchi: 150 px square, 90 px to the Don's back side and 120 up, two
+        /// frames 850 ms each, bobbing 6 px over two frames.
+        /// </summary>
         void DrawPuchi()
         {
             var texture = Chara.PuchiTexture;
@@ -367,9 +391,11 @@ namespace OurTaiko.Chara
             puchi.enabled = true;
         }
 
-        // An animated puchichara (.otanim): its view fitted into the same 150 px square, without
-        // the bob (it moves by itself), mirrored with the Don, playing the clip the Don's motion
-        // asks for (PuchiAnimGraphic.ClipsFor) on the Don's clock.
+        /// <summary>
+        /// An animated puchichara (.otanim): its view fitted into the same 150 px square, without
+        /// the bob (it moves by itself), mirrored with the Don, playing the clip the Don's motion
+        /// asks for (PuchiAnimGraphic.ClipsFor) on the Don's clock.
+        /// </summary>
         void DrawPuchiAnim(Texture2D texture)
         {
             var anim = Chara.PuchiAnim;

@@ -8,26 +8,32 @@ using UnityEngine.SceneManagement;
 
 namespace OurTaiko
 {
-    // The settings overlay, opened over the current scene (Entry's ゲーム設定 board) and kept across
-    // loads like SceneSwitcher. While it is open SceneSwitcher.IsInputBlocked is true, so the scene
-    // underneath ignores its keys. Drum keys and the menu keys drive SettingsNavigator; held keys
-    // repeat, faster the longer they are held. Each change is saved at once through SettingManager,
-    // except in the middle of a gesture (a slider drag, a held stepper or arrow key): those apply at
-    // once and are written when the gesture ends, so a drag is not a file write per frame.
-    // Closing applies pending audio device changes by reloading the scene behind the fade, like the
-    // old settings scene did on its way back to Entry.
+    /// <summary>
+    /// The settings overlay, opened over the current scene (Entry's ゲーム設定 board) and kept across
+    /// loads like SceneSwitcher. While it is open SceneSwitcher.IsInputBlocked is true, so the scene
+    /// underneath ignores its keys. Drum keys and the menu keys drive SettingsNavigator; held keys
+    /// repeat, faster the longer they are held. Each change is saved at once through SettingManager,
+    /// except in the middle of a gesture (a slider drag, a held stepper or arrow key): those apply at
+    /// once and are written when the gesture ends, so a drag is not a file write per frame.
+    /// Closing applies pending audio device changes by reloading the scene behind the fade, like the
+    /// old settings scene did on its way back to Entry.
+    /// </summary>
     public sealed class SettingsOverlay : MonoBehaviour
     {
         public const string ResourceName = "SettingsOverlay";
         public const float RepeatDelay = 0.35f;
-        // Seconds between repeats after a key or stepper has been held this long.
+        /// <summary>Seconds between repeats after a key or stepper has been held this long.</summary>
         public static float RepeatInterval(float heldFor) => heldFor > 1.5f ? 0.025f : heldFor > 0.8f ? 0.05f : 0.09f;
 
         public static SettingsOverlay Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance.Navigator != null;
-        // Also the frame it closed on, so the key that closed it does not act in the scene below.
+        /// <summary>
+        /// Whether the overlay takes the keys: while open, and also the frame it closed on, so the
+        /// key that closed it does not act in the scene below.
+        /// </summary>
         public static bool BlocksInput => IsOpen || Time.frameCount <= closedFrame;
         static int closedFrame = -1;
+        /// <summary>The settings being edited while the overlay is open, else the saved ones.</summary>
         public static GameSettings CurrentSettings => Instance?.Navigator?.Settings ?? SettingManager.EnsureInstance().Settings;
         public static SettingRow CurrentRow(int index)
         {
@@ -41,7 +47,7 @@ namespace OurTaiko
 
         public SettingsNavigator Navigator { get; private set; }
         public SettingsOverlayView View { get; private set; }
-        // The footer's message: how an action went, or why the audio device could not change.
+        /// <summary>The footer's message: how an action went, or why the audio device could not change.</summary>
         public string Status => status;
         public event Action Closed;
 
@@ -50,9 +56,9 @@ namespace OurTaiko
         int openFrame = -1;
         InputKey? held;
         float heldAt, nextRepeat;
-        // A change applied during a gesture, to be written when the gesture ends.
+        /// <summary>A change applied during a gesture, to be written when the gesture ends.</summary>
         bool writePending;
-        // The row of the running settings action (by id: rows are rebuilt on every change); closing cancels it.
+        /// <summary>The row of the running settings action (by id: rows are rebuilt on every change); closing cancels it.</summary>
         string runningId;
         CancellationTokenSource actionCancel;
 
@@ -68,7 +74,7 @@ namespace OurTaiko
             return overlay;
         }
 
-        // Opens over the current scene; does nothing while already open.
+        /// <summary>Opens over the current scene; does nothing while already open.</summary>
         public static SettingsOverlay Open()
         {
             var overlay = EnsureInstance();
@@ -99,15 +105,19 @@ namespace OurTaiko
             View.TapShade = () => { if (Navigator != null && Navigator.Zone is SettingsZone.Sheet or SettingsZone.Capture) Run(() => Navigator.Back()); };
         }
 
-        // A scene loaded underneath (not through the overlay) takes the overlay with the old scene,
-        // closing it like Close() does; pending device changes apply once that switch is over.
+        /// <summary>
+        /// A scene loaded underneath (not through the overlay) takes the overlay with the old scene,
+        /// closing it like Close() does; pending device changes apply once that switch is over.
+        /// </summary>
         void OnSceneChanged(Scene from, Scene to)
         {
             if (Navigator != null) Dismiss();
         }
 
-        // A new language (the System Language row) redraws the open overlay in it at once: the pages
-        // read their text again on refresh, and the view rebuilds rows whose text changed.
+        /// <summary>
+        /// A new language (the System Language row) redraws the open overlay in it at once: the pages
+        /// read their text again on refresh, and the view rebuilds rows whose text changed.
+        /// </summary>
         void OnLanguageChanged()
         {
             if (Navigator == null) return;
@@ -125,7 +135,7 @@ namespace OurTaiko
             actionCancel?.Cancel();
         }
 
-        // The language when the overlay opened; closing it in another language reloads the scene.
+        /// <summary>The language when the overlay opened; closing it in another language reloads the scene.</summary>
         string openedLanguage;
 
         void Show()
@@ -157,7 +167,7 @@ namespace OurTaiko
             View.Show(Navigator, status, sound, pending);
         }
 
-        // The sign-out rows show who is signed in; the header shows both seats.
+        /// <summary>The sign-out rows show who is signed in; the header shows both seats.</summary>
         void ShowAccounts()
         {
             var accounts = OnlineManager.EnsureInstance().Accounts;
@@ -202,7 +212,10 @@ namespace OurTaiko
             if (held is InputKey key0 && !InputManager.GetKey(key0)) held = null;
         }
 
-        // The keys' actions, also for tests: don, ka (left -1, right +1), left/right arrows and Back.
+        /// <summary>
+        /// The keys' actions, also for tests, this and the three below: don, ka (left -1, right +1),
+        /// left/right arrows and Back.
+        /// </summary>
         public void Confirm() => Run(() => Navigator.Confirm());
         public void Move(int delta, bool repeat = false) => Run(() => Navigator.Move(delta, repeat));
         public void Side(int delta, bool repeat = false) => Run(() => Navigator.Side(delta), continuous: repeat);
@@ -211,8 +224,9 @@ namespace OurTaiko
         static bool Down(InputKey key) => InputManager.GetKeyDown(key);
         static bool PointerPressed => Mouse.current?.leftButton.isPressed == true || Touchscreen.current?.primaryTouch.press.isPressed == true;
 
-        // A first press, or a repeat while the same key is held (then repeating is set).
+        /// <summary>Whether the last Press was a held key's repeat.</summary>
         bool repeating;
+        /// <summary>A first press, or a repeat while the same key is held (then repeating is set).</summary>
         bool Press(InputKey key)
         {
             float now = Time.unscaledTime;
@@ -224,7 +238,10 @@ namespace OurTaiko
             return true;
         }
 
-        // continuous: the action is part of a gesture that is still going on (a drag, a held key).
+        /// <summary>Does one navigator action and what its result asks for (Handle).</summary>
+        /// <param name="continuous">
+        /// The action is part of a gesture that is still going on (a drag, a held key).
+        /// </param>
         void Run(Func<SettingsNavigator.Result> action, bool continuous = false)
         {
             if (Navigator == null) return;
@@ -234,6 +251,10 @@ namespace OurTaiko
             Handle(result, zone, continuous);
         }
 
+        /// <summary>
+        /// What a navigator result asks for: its sound, saving a change, running an action or
+        /// closing, then the redraw. `from` is the zone the focus was in before the action.
+        /// </summary>
         void Handle(SettingsNavigator.Result result, SettingsZone? from = null, bool continuous = false)
         {
             if (result == SettingsNavigator.Result.None || Navigator == null) return;
@@ -269,7 +290,7 @@ namespace OurTaiko
             Refresh();
         }
 
-        // Applies the navigator's settings; writes them too unless a gesture is still changing them.
+        /// <summary>Applies the navigator's settings; writes them too unless a gesture is still changing them.</summary>
         void Save(bool continuous)
         {
             var manager = SettingManager.EnsureInstance();
@@ -278,13 +299,20 @@ namespace OurTaiko
             writePending = continuous;
         }
 
-        // Leaves the scene underneath as it was, unless the audio device changed: then the scene
-        // reloads behind the fade while the new output starts.
+        /// <summary>
+        /// Closes the overlay.
+        /// Leaves the scene underneath as it was, unless the audio device changed: then the scene
+        /// reloads behind the fade while the new output starts.
+        /// </summary>
         public void Close()
         {
             if (Navigator != null) Dismiss();
         }
 
+        /// <summary>
+        /// Closes: writes the settings, cancels the running action, hides the view, then applies
+        /// pending audio device changes or reloads the scene for a new language.
+        /// </summary>
         void Dismiss()
         {
             SettingManager.EnsureInstance().Set(Navigator.Settings);
@@ -304,9 +332,11 @@ namespace OurTaiko
             Closed?.Invoke();
         }
 
-        // Screens built in code read their text once, so a new language reloads the scene underneath, as
-        // a new audio device does. A switch that is already under way (it closed the overlay) loads the
-        // next scene in the new language anyway.
+        /// <summary>
+        /// Screens built in code read their text once, so a new language reloads the scene underneath, as
+        /// a new audio device does. A switch that is already under way (it closed the overlay) loads the
+        /// next scene in the new language anyway.
+        /// </summary>
         async void ReloadForLanguage()
         {
             var switcher = SceneSwitcher.EnsureInstance();
@@ -315,6 +345,10 @@ namespace OurTaiko
             catch (Exception error) { Log.Warn("Scene", error.Message); }
         }
 
+        /// <summary>
+        /// Applies the pending audio device changes while the current scene reloads behind the
+        /// fade. When that fails, the overlay opens again on the Sound page with the reason.
+        /// </summary>
         async void ApplyAudio(AudioEngine engine)
         {
             var switcher = SceneSwitcher.EnsureInstance();
@@ -347,6 +381,10 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Runs an action row (refreshing the song list or the login, signing a seat out), one at a
+        /// time: its row shows the progress and the footer how it went.
+        /// </summary>
         async void RunAction(SettingRow row, string action)
         {
             var online = OnlineManager.EnsureInstance();
@@ -396,7 +434,7 @@ namespace OurTaiko
 
         SettingRow RowById(string id) => Navigator?.AllPages.SelectMany(p => p.Rows).FirstOrDefault(r => r.Id == id);
 
-        // What a volume row plays through its group when it changes; null when there is no clip for it.
+        /// <summary>What a volume row plays through its group when it changes; null when there is no clip for it.</summary>
         AudioClip PreviewClip(AudioGroup group) => group switch
         {
             AudioGroup.Drum => don,
@@ -409,8 +447,10 @@ namespace OurTaiko
             if (sfx != null && clip != null) sfx.PlayAudioOneShot(clip);
         }
 
-        // The menu's drum sounds for another layer drawn in code over the scenes (LoginPanel),
-        // which has no clips of its own: the don of a choice taken, or the ka of a move.
+        /// <summary>
+        /// The menu's drum sounds for another layer drawn in code over the scenes (LoginPanel),
+        /// which has no clips of its own: the don of a choice taken, or the ka of a move.
+        /// </summary>
         public void PlayMenuSound(bool taken) => Play(taken ? don : ka);
     }
 }

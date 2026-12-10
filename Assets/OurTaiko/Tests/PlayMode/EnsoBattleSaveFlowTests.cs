@@ -11,8 +11,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // A signed-in player's 演奏バトル progress is kept by the site as well: the two are brought
-    // together when the mode opens, whichever device was played on last. Each series' is its own.
+    /// <summary>
+    /// A signed-in player's 演奏バトル progress is kept by the site as well: the two are brought
+    /// together when the mode opens, whichever device was played on last. Each series' is its own.
+    /// </summary>
     [RequiresEnsoBattle]
     public sealed class EnsoBattleSaveFlowTests
     {
@@ -22,7 +24,7 @@ namespace OurTaiko.Tests
         static readonly BattleSeries Pocket = new PocketSeries();
         static string Save(BattleSeries series) => OnlineFixture.BattleSave("don", series.Id);
         OnlineFixture fixture;
-        // The signed-in player's prefixes, in the series being played and in Pocket.
+        /// <summary>The signed-in player's prefixes, in the series being played and in Pocket.</summary>
         string key, pocketKey;
 
         [SetUp]

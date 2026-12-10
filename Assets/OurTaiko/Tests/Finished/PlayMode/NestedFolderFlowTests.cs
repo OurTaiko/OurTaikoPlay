@@ -13,9 +13,11 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // OpenTaiko's song list: the Local source folder holds the box.def folders, a folder inside another
-    // opens inline inside it, only the innermost open folder shows もどる boards, もどる and Back close
-    // the folder the focus is in, and a folder reopens where it was left.
+    /// <summary>
+    /// OpenTaiko's song list: the Local source folder holds the box.def folders, a folder inside another
+    /// opens inline inside it, only the innermost open folder shows もどる boards, もどる and Back close
+    /// the folder the focus is in, and a folder reopens where it was left.
+    /// </summary>
     public sealed class NestedFolderFlowTests
     {
         string root;
@@ -42,8 +44,10 @@ namespace OurTaiko.Tests
         static string Chart(string title, string genre = "") =>
             $"TITLE:{title}\nGENRE:{genre}\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n";
 
-        // A local song's jacket is the PREIMAGE picture beside its chart, scaled down to the kept
-        // size and shown opposite the player; a song that names none shows none.
+        /// <summary>
+        /// A local song's jacket is the PREIMAGE picture beside its chart, scaled down to the kept
+        /// size and shown opposite the player; a song that names none shows none.
+        /// </summary>
         [UnityTest]
         public IEnumerator ALocalSongsPreimageIsItsJacket()
         {
@@ -79,9 +83,11 @@ namespace OurTaiko.Tests
             SongJackets.Forget();
         }
 
-        // ランダム: a folder that holds songs and no folders has it after each of its もどる once it is
-        // open, when there is more than one song. It draws one of them: the wheel goes to that song
-        // and its courses open.
+        /// <summary>
+        /// ランダム: a folder that holds songs and no folders has it after each of its もどる once it is
+        /// open, when there is more than one song. It draws one of them: the wheel goes to that song
+        /// and its courses open.
+        /// </summary>
         [UnityTest]
         public IEnumerator AnInnermostFolderDrawsOneOfItsSongs()
         {

@@ -7,11 +7,13 @@ using UnityEngine;
 
 namespace OurTaiko.Chara
 {
-    // An .otanim file: baked 2D cut-out animation (spine2otanim, in the otanim folder beside this
-    // repository, makes them from Spine). One
-    // texture, parts (triangles with fixed texture coordinates) and clips whose frames give every
-    // drawn part's vertex positions. Format: SPEC.md in that otanim folder, whose Go package
-    // (ourtaiko.org/otanim) is its reference.
+    /// <summary>
+    /// An .otanim file: baked 2D cut-out animation (spine2otanim, in the otanim folder beside this
+    /// repository, makes them from Spine). One
+    /// texture, parts (triangles with fixed texture coordinates) and clips whose frames give every
+    /// drawn part's vertex positions. Format: SPEC.md in that otanim folder, whose Go package
+    /// (ourtaiko.org/otanim) is its reference.
+    /// </summary>
     public sealed class Otanim
     {
         public const int Version = 1;
@@ -19,6 +21,7 @@ namespace OurTaiko.Chara
 
         public enum Blend : byte { Normal = 0, Additive = 1, Multiply = 2, Screen = 3 }
 
+        /// <summary>A piece of the picture: triangles over fixed texture coordinates, moved by the clips.</summary>
         public sealed class Part
         {
             public string Name;
@@ -27,6 +30,7 @@ namespace OurTaiko.Chara
             public int[] Indices;
         }
 
+        /// <summary>One part as a frame draws it: its colour and where its vertex positions are.</summary>
         public struct Draw
         {
             public int Part;
@@ -44,13 +48,15 @@ namespace OurTaiko.Chara
             public string Name;
             public float Fps;
             public bool Loop;
-            // The frame a loop goes back to: the frames before it are an intro played once.
+            /// <summary>The frame a loop goes back to: the frames before it are an intro played once.</summary>
             public int LoopStart;
             public Frame[] Frames;
             public float[] Positions; // every frame's vertices, x, y in units (y up)
 
-            // A loop's frames cover [0, n/fps) the first time, then wrap to LoopStart; a one-shot's
-            // last frame is its end.
+            /// <summary>
+            /// The clip's length in seconds. A loop's frames cover [0, n/fps) the first time, then wrap
+            /// to LoopStart; a one-shot's last frame is its end.
+            /// </summary>
             public float Duration => Loop ? Frames.Length / Fps : Math.Max(0, Frames.Length - 1) / Fps;
         }
 
@@ -96,8 +102,10 @@ namespace OurTaiko.Chara
             return output.ToArray();
         }
 
-        // The file with its picture taken out: an imported .otanim keeps the picture as a texture
-        // asset beside it (OtanimAsset), not as PNG bytes to decode again when it is shown.
+        /// <summary>
+        /// The file with its picture taken out: an imported .otanim keeps the picture as a texture
+        /// asset beside it (OtanimAsset), not as PNG bytes to decode again when it is shown.
+        /// </summary>
         public static byte[] WithoutTexture(byte[] bytes)
         {
             if (!IsOtanim(bytes) || bytes.Length < 8) throw new InvalidDataException("not an otanim file");
@@ -116,6 +124,11 @@ namespace OurTaiko.Chara
             return output.ToArray();
         }
 
+        /// <summary>
+        /// Reads a whole file: INFO, TEXR, PART and every CLIP, the clips' positions in view units.
+        /// Unknown chunks are skipped. InvalidDataException when it is not an otanim of this Version,
+        /// lacks a chunk or contradicts itself.
+        /// </summary>
         public static Otanim Parse(byte[] bytes)
         {
             if (!IsOtanim(bytes) || bytes.Length < 8) throw new InvalidDataException("not an otanim file");
@@ -181,6 +194,10 @@ namespace OurTaiko.Chara
             return file;
         }
 
+        /// <summary>
+        /// One CLIP chunk (inflated): every frame's draws, their 16-bit positions taken back out of
+        /// the changes against the frame before where a draw is stored as one, and scaled by Unit.
+        /// </summary>
         static Clip ReadClip(Reader r, Otanim file)
         {
             var clip = new Clip { Name = r.Str(), Fps = r.F32() };
@@ -224,8 +241,10 @@ namespace OurTaiko.Chara
             return clip;
         }
 
-        // The frame at t seconds into the clip and how far toward the next (0..1); next is -1 when
-        // there is none to ease toward (a one-shot's end).
+        /// <summary>
+        /// The frame at t seconds into the clip and how far toward the next (0..1); next is -1 when
+        /// there is none to ease toward (a one-shot's end).
+        /// </summary>
         public static void FrameAt(Clip clip, double seconds, out int frame, out int next, out float toward)
         {
             int n = clip.Frames.Length;
@@ -246,8 +265,10 @@ namespace OurTaiko.Chara
             toward = next < 0 ? 0 : (float)(at - Math.Floor(at));
         }
 
-        // How many times the clip has come round by `seconds`: a loop's first pass (its intro and
-        // its loop) is 0, each loop after it one more; a one-shot plays whole each time.
+        /// <summary>
+        /// How many times the clip has come round by `seconds`: a loop's first pass (its intro and
+        /// its loop) is 0, each loop after it one more; a one-shot plays whole each time.
+        /// </summary>
         public static int Pass(Clip clip, double seconds)
         {
             int n = clip.Frames.Length;
@@ -256,17 +277,20 @@ namespace OurTaiko.Chara
             return n > 1 ? (int)Math.Floor(at / (n - 1)) : (int)Math.Floor(at);
         }
 
-        // What the clip draws at t seconds, back to front.
+        /// <summary>What the clip draws at t seconds, back to front.</summary>
         public static Draw[] DrawsAt(Clip clip, double seconds)
         {
             FrameAt(clip, seconds, out int f, out _, out _);
             return clip.Frames[f].Draws;
         }
 
-        // Marks the columns (one a view unit, from View.xMin) in which a frame draws something
-        // opaque between `bottom` and `top` (view units, y up): normal-blend parts only, a texel
-        // counting where its alpha times its draw's is at least `opacity`, sampled at each unit's
-        // centre. `pixels` is the file's picture, rows bottom up as Unity gives them.
+        /// <summary>
+        /// Marks the columns (one a view unit, from View.xMin) in which a frame draws something
+        /// opaque between `bottom` and `top` (view units, y up): normal-blend parts only, a texel
+        /// counting where its alpha times its draw's is at least `opacity`, sampled at each unit's
+        /// centre.
+        /// </summary>
+        /// <param name="pixels">The file's picture, rows bottom up as Unity gives them.</param>
         public void MarkOpaqueColumns(Clip clip, int frame, Color32[] pixels, int width, int height, float bottom, float top, bool[] columns,
             float opacity = 0.5f)
         {
@@ -308,10 +332,12 @@ namespace OurTaiko.Chara
         static Vector2 Position(Clip clip, Draw draw, int vertex) =>
             new Vector2(clip.Positions[draw.Offset + 2 * vertex], clip.Positions[draw.Offset + 2 * vertex + 1]);
 
-        // Writes the clip at t seconds as triangles into a mesh fitting `box` (layout units, y up),
-        // keeping the view's aspect; frames are eased into each other where the same part is in
-        // both. Additive parts get 2 added to u (the shader takes it back off). first and count
-        // pick a run of the frame's draws, for a player that gives each blend its own mesh.
+        /// <summary>
+        /// Writes the clip at t seconds as triangles into a mesh fitting `box` (layout units, y up),
+        /// keeping the view's aspect; frames are eased into each other where the same part is in
+        /// both. Additive parts get 2 added to u (the shader takes it back off). first and count
+        /// pick a run of the frame's draws, for a player that gives each blend its own mesh.
+        /// </summary>
         public void Sample(Clip clip, double seconds, Rect box, bool mirror, Color32 tint, List<UIVertex> vertices, List<int> indices,
             int first = 0, int count = int.MaxValue)
         {

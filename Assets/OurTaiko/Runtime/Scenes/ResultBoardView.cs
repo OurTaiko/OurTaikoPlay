@@ -5,10 +5,12 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // One player's result board (result_player.lua): success backdrop, difficulty, option icons, judge
-    // rows, score, high score, rank, crown, message and gauge. ResultView derives from it, so Result
-    // keeps 1P's board on the view as before; a two-player result adds a second board for 2P
-    // (ResultView.secondBoard).
+    /// <summary>
+    /// One player's result board (result_player.lua): success backdrop, difficulty, option icons, judge
+    /// rows, score, high score, rank, crown, message and gauge. ResultView derives from it, so Result
+    /// keeps 1P's board on the view as before; a two-player result adds a second board for 2P
+    /// (ResultView.secondBoard).
+    /// </summary>
     public class ResultBoardView : MonoBehaviour
     {
         [Serializable]

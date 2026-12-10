@@ -8,18 +8,22 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // Keeps PlayMode tests away from the player's real scores.sqlite3, options.json, player.json, settings.json,
-    // accounts, online cache and songs folder; tests start with no online server and the test songs
-    // (TestSongs) as the only local songs.
-    // Each test assembly calls this from its own [SetUpFixture].
+    /// <summary>
+    /// Keeps PlayMode tests away from the player's real scores.sqlite3, options.json, player.json, settings.json,
+    /// accounts, online cache and songs folder; tests start with no online server and the test songs
+    /// (TestSongs) as the only local songs.
+    /// Each test assembly calls this from its own [SetUpFixture].
+    /// </summary>
     public static class TestData
     {
         static string ScorePath => Path.Combine(Application.temporaryCachePath, "playmode-scores.sqlite3");
         public static string OnlineCache => Path.Combine(Application.temporaryCachePath, "playmode-fanmade");
 
-        // With OURTAIKO_TEST_MUTE set, a test run makes no sound: the output runs as usual, at
-        // volume zero. For a run on a machine somebody is working at. A test that measures how
-        // loud something is cannot pass under it.
+        /// <summary>
+        /// With OURTAIKO_TEST_MUTE set, a test run makes no sound: the output runs as usual, at
+        /// volume zero. For a run on a machine somebody is working at. A test that measures how
+        /// loud something is cannot pass under it.
+        /// </summary>
         public static void MuteIfAsked()
         {
             if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("OURTAIKO_TEST_MUTE"))) return;
@@ -29,11 +33,13 @@ namespace OurTaiko.Tests
                 bass?.GetProperty(volume)?.SetValue(null, 0);
         }
 
-        // Plates are drawn from the baked set, as a player's are from the one a sign-in check
-        // downloads (the game carries none). Without one in the project (it is not in the
-        // repository) plates are their text alone, as a player's before the first download, and a
-        // test that looks at the set's pictures is ignored (RequireBakedNameplates). A test that uses
-        // another set, or none, puts this one back.
+        /// <summary>
+        /// Plates are drawn from the baked set, as a player's are from the one a sign-in check
+        /// downloads (the game carries none). Without one in the project (it is not in the
+        /// repository) plates are their text alone, as a player's before the first download, and a
+        /// test that looks at the set's pictures is ignored (RequireBakedNameplates). A test that uses
+        /// another set, or none, puts this one back.
+        /// </summary>
         public static void UseBakedNameplates()
         {
 #if UNITY_EDITOR
@@ -64,20 +70,24 @@ namespace OurTaiko.Tests
             TestSongs.Install();
         }
 
-        // A player who joins is in at once, as whoever the test seated there (or a guest): the tests
-        // of the screens they join on are not about the login panel. Its own tests put it back
-        // (LoginPanel.Ask = LoginPanel.Open) and call this when they are done.
+        /// <summary>
+        /// A player who joins is in at once, as whoever the test seated there (or a guest): the tests
+        /// of the screens they join on are not about the login panel. Its own tests put it back
+        /// (LoginPanel.Ask = LoginPanel.Open) and call this when they are done.
+        /// </summary>
         public static void SkipLoginPanel()
         {
             LoginPanel.Ask = (seat, done) => done(true);
         }
 
-        // The fixtures stand in for the built-in servers (none: no server at all), over a fresh
-        // temporary cache and with nobody signed in. The first fixture is also the account center
-        // and OurTaikoProfile, and the site's root of public files (none: an address nothing
-        // answers), so a sign-in check reads no nameplate set or backdrops from the real root:
-        // plates keep the baked set, and nothing is fetched into the cache the next test deletes.
-        // Nothing is requested until Connect.
+        /// <summary>
+        /// The fixtures stand in for the built-in servers (none: no server at all), over a fresh
+        /// temporary cache and with nobody signed in. The first fixture is also the account center
+        /// and OurTaikoProfile, and the site's root of public files (none: an address nothing
+        /// answers), so a sign-in check reads no nameplate set or backdrops from the real root:
+        /// plates keep the baked set, and nothing is fetched into the cache the next test deletes.
+        /// Nothing is requested until Connect.
+        /// </summary>
         public static void UseServers(params OnlineFixture[] fixtures)
         {
             var manager = OnlineManager.EnsureInstance();
@@ -101,8 +111,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Loads the servers' song lists as the game does at startup; with a user, 1P then signs in
-        // with that OurTaiko account. Throws when a server did not answer or refused the account.
+        /// <summary>
+        /// Loads the servers' song lists as the game does at startup; with a user, 1P then signs in
+        /// with that OurTaiko account. Throws when a server did not answer or refused the account.
+        /// </summary>
         public static IEnumerator Connect(string user = null, string password = "katsu")
         {
             var manager = OnlineManager.Instance;

@@ -3,8 +3,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // MoviePlayer on MajdataPlay's FFmpeg player: hardware decoding with native GPU textures where
-    // the platform has them (VideoToolbox on Apple, D3D11 on Windows, MediaCodec on Android).
+    /// <summary>
+    /// MoviePlayer on MajdataPlay's FFmpeg player: hardware decoding with native GPU textures where
+    /// the platform has them (VideoToolbox on Apple, D3D11 on Windows, MediaCodec on Android).
+    /// </summary>
     [RequireComponent(typeof(FFmpegVideoPlayer))]
     public sealed class FFmpegMoviePlayer : MoviePlayer
     {

@@ -2,8 +2,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Nijiiro Sounds/hit_sounds: the 音色 sets, named by neiro_list.txt, each a don and a ka clip
-    // (game.cpp loads hit_sounds/<neiro_index>/don.ogg and ka.ogg).
+    /// <summary>
+    /// Nijiiro Sounds/hit_sounds: the 音色 sets, named by neiro_list.txt, each a don and a ka clip
+    /// (game.cpp loads hit_sounds/&lt;neiro_index>/don.ogg and ka.ogg).
+    /// </summary>
     public sealed class HitSoundLibrary : ScriptableObject
     {
         public string[] names;
@@ -11,7 +13,11 @@ namespace OurTaiko
 
         public int Count => names == null ? 0 : names.Length;
 
-        // PlayOptions.Mute, or an index without clips, plays nothing.
+        /// <summary>
+        /// The don and ka clips of set `index`. PlayOptions.Mute, or an index without clips, plays
+        /// nothing.
+        /// </summary>
+        /// <returns>False when the set has no clips to play.</returns>
         public bool TryGet(int index, out AudioClip donClip, out AudioClip kaClip)
         {
             donClip = kaClip = null;

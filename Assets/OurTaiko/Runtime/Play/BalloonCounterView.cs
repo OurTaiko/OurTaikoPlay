@@ -5,6 +5,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// The counter over a balloon note: the balloon's body inflating with the hits, the number of
+    /// hits remaining, and the pop.
+    /// </summary>
     [RequireComponent(typeof(ClipSampler), typeof(AnimatedFloat))]
     public sealed class BalloonCounterView : MonoBehaviour
     {
@@ -33,6 +37,10 @@ namespace OurTaiko
             gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Shows the balloon of note `index` after `hits` of its `total`: the body's frame, the number
+        /// remaining, popped once the hits reach the total. `endsAt` is when an unpopped one goes away.
+        /// </summary>
         public void RecordHit(int index, int total, int hits, double endsAt, double time)
         {
             NoteIndex = index;
@@ -72,6 +80,10 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Draws the counter at a time: the number's stretch since the last hit; gone once an unpopped
+        /// balloon's time is over or a popped one has faded (PopFadeSeconds).
+        /// </summary>
         public void ShowTime(double time)
         {
             if (!IsVisible) return;

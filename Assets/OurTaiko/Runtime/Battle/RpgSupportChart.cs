@@ -4,10 +4,18 @@ using System.Linq;
 
 namespace OurTaiko.Battle
 {
-    // YataiDON tja.cpp support levels. Each authored route is simplified independently.
+    /// <summary>
+    /// Simplifies a chart for a battle's support level.
+    /// YataiDON tja.cpp support levels. Each authored route is simplified independently.
+    /// </summary>
     public static class RpgSupportChart
     {
         static readonly int[] Gaps = { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48 };
+        /// <summary>
+        /// Simplifies `chart` in place for `level` (2-4, 6-8 or 10-12, as RpgSupportPicker sets it; any
+        /// other leaves the chart as it is): runs of up to 8 evenly spaced notes are thinned and, at
+        /// some levels, made all don or all ka, then the notes' syllables are assigned again.
+        /// </summary>
         public static void Apply(TaikoChart chart, int level)
         {
             var rule = level switch
@@ -93,6 +101,7 @@ namespace OurTaiko.Battle
             NoteMoji.Assign(chart);
         }
 
+        /// <summary>Whether `offset` is within a 64th of the bar `whole`.</summary>
         static bool Near(double offset, double whole) => offset >= -whole / 64 && offset < whole / 64;
     }
 }

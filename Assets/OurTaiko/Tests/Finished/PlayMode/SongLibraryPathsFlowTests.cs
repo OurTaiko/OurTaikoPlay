@@ -13,8 +13,11 @@ namespace OurTaiko.Tests
         GameSettings originalSettings;
         ScoreStore originalScores;
 
-        // The user's default Songs folder is always present; isolate assertions to this
-        // fixture's audio paths without modifying or relying on the contents of that folder.
+        /// <summary>
+        /// The library's songs whose audio is under this fixture's directory.
+        /// The user's default Songs folder is always present; isolate assertions to this
+        /// fixture's audio paths without modifying or relying on the contents of that folder.
+        /// </summary>
         SongDefinition[] CustomSongs(LocalSongLibrary library) => library.Songs
             .Where(s => s.audioPath != null && s.audioPath.StartsWith(directory + Path.DirectorySeparatorChar, System.StringComparison.Ordinal)).ToArray();
 

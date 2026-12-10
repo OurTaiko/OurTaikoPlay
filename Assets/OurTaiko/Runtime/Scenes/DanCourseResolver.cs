@@ -4,10 +4,12 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // Finds a course's songs: local courses among the local songs (file SHA-256, else title and
-    // subtitle), a server's courses among that server's songs by id. Each song is played as the 1P
-    // seat reads it. Why a course cannot be played is written in the player's language (L10n) for
-    // the 段位 select to show.
+    /// <summary>
+    /// Finds a course's songs: local courses among the local songs (file SHA-256, else title and
+    /// subtitle), a server's courses among that server's songs by id. Each song is played as the 1P
+    /// seat reads it. Why a course cannot be played is written in the player's language (L10n) for
+    /// the 段位 select to show.
+    /// </summary>
     public sealed class DanCourseResolver
     {
         readonly IReadOnlyList<SongDefinition> localSongs;
@@ -15,13 +17,21 @@ namespace OurTaiko
         readonly Dictionary<SongDefinition, SongInfo> infos = new Dictionary<SongDefinition, SongInfo>();
         Dictionary<string, SongDefinition> byHash;
 
-        // serverSong(server base URL, song id) finds a server's song, null when there is none.
+        /// <summary>A resolver over the local songs and a lookup into the servers' songs.</summary>
+        /// <param name="localSongs">The local songs; null counts as none.</param>
+        /// <param name="serverSong">
+        /// serverSong(server base URL, song id) finds a server's song, null when there is none.
+        /// </param>
         public DanCourseResolver(IReadOnlyList<SongDefinition> localSongs, Func<string, string, SongDefinition> serverSong)
         {
             this.localSongs = localSongs ?? Array.Empty<SongDefinition>();
             this.serverSong = serverSong;
         }
 
+        /// <summary>
+        /// The course with each of its songs found and the block to play. The first song that is
+        /// missing or cannot be played leaves the entry with that error and no songs.
+        /// </summary>
         public DanCourseEntry Resolve(DanCourse course, string path = null)
         {
             var entry = new DanCourseEntry { Course = course, Path = path };
@@ -37,7 +47,11 @@ namespace OurTaiko
             return entry;
         }
 
-        // Null when the song has the block, else why it cannot be played (label names the song).
+        /// <summary>
+        /// Finds the block of the song that the reference names: its TJA course, side, level and (for
+        /// a server's song) chart hash.
+        /// </summary>
+        /// <returns>Null when the song has the block, else why it cannot be played (label names the song).</returns>
         string Block(SongDefinition song, DanSongRef reference, string label, out string tjaCourse, out string side, out int level, out string chartHash)
         {
             tjaCourse = null; side = "single"; level = 0; chartHash = "";
@@ -60,7 +74,7 @@ namespace OurTaiko
             return null;
         }
 
-        // A course's name in the player's language (Common difficulty.*).
+        /// <summary>A course's name in the player's language (Common difficulty.*).</summary>
         static string DifficultyName(Difficulty difficulty) => difficulty switch
         {
             Difficulty.Easy => L10n.Get("Common", "difficulty.easy"),
@@ -88,6 +102,7 @@ namespace OurTaiko
                 && (reference.Subtitle.Length == 0 || info.Subtitle == reference.Subtitle) && info.Has(reference.Difficulty));
         }
 
+        /// <summary>The song's header, read once; null when it has no chart or the chart does not parse.</summary>
         SongInfo Info(SongDefinition song)
         {
             if (infos.TryGetValue(song, out var info)) return info;

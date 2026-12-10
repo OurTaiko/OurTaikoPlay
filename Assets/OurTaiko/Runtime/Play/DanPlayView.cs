@@ -5,13 +5,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Play.Dan's own HUD (Nijiiro game/dan_info, gauge_dan and lane/dan_between art, YataiDON's
-    // draw_exam_row / draw_dan_info layout in 1920×1080 pixels): up to three exam rows under the
-    // lane, the course plate on the right, the soul gauge's border plate, and the doors between
-    // songs. Saved in Play.Dan; Play.Dan drives it.
+    /// <summary>
+    /// Play.Dan's own HUD (Nijiiro game/dan_info, gauge_dan and lane/dan_between art, YataiDON's
+    /// draw_exam_row / draw_dan_info layout in 1920×1080 pixels): up to three exam rows under the
+    /// lane, the course plate on the right, the soul gauge's border plate, and the doors between
+    /// songs. Saved in Play.Dan; Play.Dan drives it.
+    /// </summary>
     public sealed class DanPlayView : MonoBehaviour
     {
-        // One small row under a per-song exam: a finished song's own bar and count.
+        /// <summary>One small row under a per-song exam: a finished song's own bar and count.</summary>
         [Serializable]
         public sealed class SubRowView
         {
@@ -21,7 +23,7 @@ namespace OurTaiko
             public Image[] digits;
         }
 
-        // One exam row (exam_bg); course-wide rows use the long `_all` frame and bar.
+        /// <summary>One exam row (exam_bg); course-wide rows use the long `_all` frame and bar.</summary>
         [Serializable]
         public sealed class ExamRowView
         {

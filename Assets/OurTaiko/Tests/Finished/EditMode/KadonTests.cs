@@ -5,8 +5,10 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // The Kadon (G), as OpenTaiko judges its swap note: both colours within PlaySession.KadonWait, in
-    // either order, judged at the first hit; a single hit is not enough.
+    /// <summary>
+    /// The Kadon (G), as OpenTaiko judges its swap note: both colours within PlaySession.KadonWait, in
+    /// either order, judged at the first hit; a single hit is not enough.
+    /// </summary>
     public sealed class KadonTests
     {
         static PlaySession Session(string body) => new PlaySession(TjaParser.Parse("TITLE:Test\nBPM:120\nCOURSE:Oni\n#START\n" + body + "\n#END"));
@@ -69,8 +71,10 @@ namespace OurTaiko.Tests
             Assert.That(session.Good, Is.EqualTo(4));
         }
 
-        // A real chart with four Kadons an eighth apart at BPM 224 (Charts/IrohaUta.txt, PeepoDrumKit
-        // 2025-09-03): every note hit on time, each Kadon with don then ka 10 ms later, is a full combo.
+        /// <summary>
+        /// A real chart with four Kadons an eighth apart at BPM 224 (Charts/IrohaUta.txt, PeepoDrumKit
+        /// 2025-09-03): every note hit on time, each Kadon with don then ka 10 ms later, is a full combo.
+        /// </summary>
         [Test] public void IrohaUtaFullComboWithItsKadons()
         {
             var chart = TjaParser.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "OurTaiko", "Tests/Finished/EditMode/Charts/IrohaUta.txt")), "Oni");

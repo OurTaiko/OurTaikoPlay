@@ -11,13 +11,15 @@ using WheelItem = OurTaiko.SongSelectManager.WheelItem;
 
 namespace OurTaiko
 {
-    // Song select: binding wheel items to saved or pooled board views and the course panel.
+    /// <remarks>Song select: binding wheel items to saved or pooled board views and the course panel.</remarks>
     public sealed partial class SongSelectScene
     {
         // ---------------------------------------------------------------- saved view binding
 
-        // Every wheel item gets a board; the authored boards draw the first local songs (Manager.Songs)
-        // wherever they are on the wheel, and other songs borrow pooled prefabs on screen.
+        /// <summary>
+        /// Every wheel item gets a board; the authored boards draw the first local songs (Manager.Songs)
+        /// wherever they are on the wheel, and other songs borrow pooled prefabs on screen.
+        /// </summary>
         void BindBoards()
         {
             var saved = view.songBoards ?? Array.Empty<SongBoardView>();
@@ -28,8 +30,10 @@ namespace OurTaiko
 
         Slot[] savedSlots = Array.Empty<Slot>();
 
-        // Later songs draw over earlier ones, as when every song had its own board: the bound views
-        // trade their sibling slots so they follow song order (other wheel children keep theirs).
+        /// <summary>
+        /// Later songs draw over earlier ones, as when every song had its own board: the bound views
+        /// trade their sibling slots so they follow song order (other wheel children keep theirs).
+        /// </summary>
         void RestackBoards()
         {
             restackBoards = false;
@@ -38,6 +42,7 @@ namespace OurTaiko
             for (int i = 0; i < bound.Count; i++) bound[i].Root.SetSiblingIndex(indices[i]);
         }
 
+        /// <summary>A board view with its sizes and positions as authored, which drawing offsets from.</summary>
         static Slot NewSlot(SongBoardView item, bool saved) => new Slot
         {
             View = item, Saved = saved,
@@ -50,6 +55,10 @@ namespace OurTaiko
             PlateBase = item.plates.Select(plate => ((RectTransform)plate.group.transform).anchoredPosition).ToArray(),
         };
 
+        /// <summary>
+        /// Gives a board coming on screen its view: one of the first local songs its authored board,
+        /// another song a pooled board prefab, and any other kind a pooled folder board.
+        /// </summary>
         void AcquireView(Board board)
         {
             if (board.Kind != ItemKind.Song)
@@ -76,7 +85,7 @@ namespace OurTaiko
             Bind(board, slot);
         }
 
-        // Saved boards stay bound to their song; pooled ones go back for the next board on screen.
+        /// <summary>Saved boards stay bound to their song; pooled ones go back for the next board on screen.</summary>
         void ReleaseView(Board board)
         {
             if (board.FolderSlot != null)
@@ -93,8 +102,10 @@ namespace OurTaiko
             board.Slot = null; board.View = null;
         }
 
-        // A folder board shows its category and server; a もどる board only its label; a ランダム
-        // board its label and, open, how many songs it draws from.
+        /// <summary>
+        /// A folder board shows its category and server; a もどる board only its label; a ランダム
+        /// board its label and, open, how many songs it draws from.
+        /// </summary>
         void BindFolder(Board board, FolderSlot slot)
         {
             var item = slot.View;
@@ -123,6 +134,10 @@ namespace OurTaiko
             ShowPick(item.Root, item.title, board.Item.Pick);
         }
 
+        /// <summary>
+        /// A song board's view filled for its song: the genre's panel, the titles, whose pick it is,
+        /// and a level plate for each course it has, in its column.
+        /// </summary>
         void Bind(Board board, Slot slot)
         {
             var item = slot.View;
@@ -155,6 +170,10 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// A course plate's x: the courses a song has stand in columns `pitch` apart, centred on the
+        /// board; Oni and Ura share one.
+        /// </summary>
         static float PlatePosition(SongInfo info, Difficulty difficulty, float pitch)
         {
             var columns = new List<Difficulty>();
@@ -200,10 +219,10 @@ namespace OurTaiko
         void DrawOverlays(double now)
         {
             if (Coins == null) return;
-            // coin_overlay: the invite shows while 2P can still join; practice, a room and 演奏バトル have
-            // one player of this game.
             rpgWheel?.Draw((float)(now / 1000));
             battleSelect?.Draw((float)(now / 1000));
+            // coin_overlay: the invite shows while 2P can still join; practice, a room and 演奏バトル have
+            // one player of this game.
             Coins.ShowInvite(!switcher.IsSeated(Side.P2) && !switcher.PracticeMode && !switcher.MultiPick && !switcher.BattlePick, now);
         }
 

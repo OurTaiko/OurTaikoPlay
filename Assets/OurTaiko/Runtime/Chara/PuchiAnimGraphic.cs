@@ -4,9 +4,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Chara
 {
-    // An animated puchichara (.otanim) on a canvas: the clip that suits what its Don is doing,
-    // drawn fitted into this rect. DonView makes one beside the Don when the puchichara is an
-    // .otanim instead of a two-frame picture.
+    /// <summary>
+    /// An animated puchichara (.otanim) on a canvas: the clip that suits what its Don is doing,
+    /// drawn fitted into this rect. DonView makes one beside the Don when the puchichara is an
+    /// .otanim instead of a two-frame picture.
+    /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class PuchiAnimGraphic : MaskableGraphic
     {
@@ -26,8 +28,10 @@ namespace OurTaiko.Chara
 
         public override Texture mainTexture => texture != null ? texture : s_WhiteTexture;
 
-        // Which clips a Don's motion asks for, best first; a puchichara without any of them plays
-        // "idle", or its first clip. The names are part of the format's contract (the otanim folder's SPEC.md).
+        /// <summary>
+        /// Which clips a Don's motion asks for, best first; a puchichara without any of them plays
+        /// "idle", or its first clip. The names are part of the format's contract (the otanim folder's SPEC.md).
+        /// </summary>
         public static string[] ClipsFor(DonAnim anim)
         {
             switch (Chara3D.BaseOf(anim))
@@ -58,6 +62,10 @@ namespace OurTaiko.Chara
             }
         }
 
+        /// <summary>
+        /// The clip this puchichara plays for a Don's motion: the first of ClipsFor that it has, else
+        /// "idle", else its first clip. Null before Show gives it a file.
+        /// </summary>
         public Otanim.Clip PickClip(DonAnim donAnim)
         {
             if (anim == null) return null;
@@ -69,6 +77,7 @@ namespace OurTaiko.Chara
             return anim.Find("idle") ?? anim.Clips[0];
         }
 
+        /// <summary>The file to draw and its picture; a change of either drops the clip, which Advance then picks anew.</summary>
         public void Show(Otanim file, Texture2D picture)
         {
             if (anim == file && texture == picture) return;
@@ -89,11 +98,13 @@ namespace OurTaiko.Chara
             ownMaterial.SetFloat("_TintAmount", amount);
         }
 
-        // Moves the animation to `ms` (the Don's clock) playing what `donAnim` asks for, over and
-        // over (a one-shot starts again when it ends; a loop plays its intro once, then its loop).
-        // Asked for another clip, it changes at once only from the resting one ("idle", or what
-        // stands in for it); any other first plays to the end of its pass, so a reaction is never
-        // cut short when the Don's one-beat motion ends. The website's OtanimPlayer does the same.
+        /// <summary>
+        /// Moves the animation to `ms` (the Don's clock) playing what `donAnim` asks for, over and
+        /// over (a one-shot starts again when it ends; a loop plays its intro once, then its loop).
+        /// Asked for another clip, it changes at once only from the resting one ("idle", or what
+        /// stands in for it); any other first plays to the end of its pass, so a reaction is never
+        /// cut short when the Don's one-beat motion ends. The website's OtanimPlayer does the same.
+        /// </summary>
         public void Advance(DonAnim donAnim, double ms)
         {
             var wanted = PickClip(donAnim);
@@ -115,10 +126,10 @@ namespace OurTaiko.Chara
             clipPass = 0;
         }
 
-        // Time since the clip started.
+        /// <summary>Time since the clip started.</summary>
         public double ClipSeconds => (nowMs - clipStartMs) / 1000.0;
 
-        // The time into the clip to draw: a one-shot's starts over at its end.
+        /// <summary>The time into the clip to draw: a one-shot's starts over at its end.</summary>
         public double PlaySeconds
         {
             get

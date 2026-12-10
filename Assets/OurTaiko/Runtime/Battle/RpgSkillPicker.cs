@@ -3,15 +3,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Battle
 {
-    // The three move slots from PyTaikoGreen's battle-specific course selector.
+    /// <summary>The three move slots from PyTaikoGreen's battle-specific course selector.</summary>
     internal sealed class RpgSkillPicker
     {
-        // What a slot can be set to: the unlocked moves, Random, None.
+        /// <summary>What a slot can be set to: the unlocked moves, Random, None.</summary>
         System.Collections.Generic.List<int> choices;
         readonly BattleProgress progress;
         readonly BattleView.Art art;
         readonly BattleView.Layer layer;
-        // Draws the series' partner on `layer`; nothing here plays a sound.
+        /// <summary>Draws the series' partner on `layer`; nothing here plays a sound.</summary>
         readonly BattlePainter onLayer;
         readonly RectTransform touch;
         readonly int[] slots = new int[3];
@@ -36,6 +36,7 @@ namespace OurTaiko.Battle
             layer.Root.gameObject.SetActive(false);
         }
 
+        /// <summary>An unseen control for touch in the active slot's row, `x` from the row's left.</summary>
         void Hit(float x, float width, System.Action action)
         {
             var image = SkinUi.Image("Skill Control", touch, null, width, 48);
@@ -55,6 +56,10 @@ namespace OurTaiko.Battle
             layer.Root.SetAsLastSibling();
         }
 
+        /// <summary>
+        /// The frame's input while open: Back closes, ka changes the active slot's move, don sets it.
+        /// </summary>
+        /// <returns>Whether the picker is open, so that nothing else takes the input.</returns>
         public bool HandleInput()
         {
             if (!IsOpen) return false;
@@ -73,6 +78,7 @@ namespace OurTaiko.Battle
             slots[active] = choices[(current + delta + choices.Count) % choices.Count];
         }
 
+        /// <summary>Saves the active slot's move and goes on to the next slot; closes after the last.</summary>
         void Confirm()
         {
             progress.SetSkill(active, slots[active]);

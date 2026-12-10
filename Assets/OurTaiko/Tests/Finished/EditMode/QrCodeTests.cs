@@ -6,13 +6,18 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // QrCode's codes are read back here the way a reader does, from the standard's own tables
-    // rather than the encoder's: the format beside the finder, the mask taken off, the codewords
-    // along their path, each block's error correction checked, and the bytes they carry. (The
-    // same codes were also read by macOS's own detector when the encoder was written.)
+    /// <summary>
+    /// QrCode's codes are read back here the way a reader does, from the standard's own tables
+    /// rather than the encoder's: the format beside the finder, the mask taken off, the codewords
+    /// along their path, each block's error correction checked, and the bytes they carry. (The
+    /// same codes were also read by macOS's own detector when the encoder was written.)
+    /// </summary>
     public sealed class QrCodeTests
     {
-        // Level M, versions 1 to 9: codewords in all, correction codewords per block, blocks.
+        /// <summary>
+        /// Level M, versions 1 to 9: codewords in all; the two below are correction codewords per
+        /// block, and blocks.
+        /// </summary>
         static readonly int[] Total = { 0, 26, 44, 70, 100, 134, 172, 196, 242, 292 };
         static readonly int[] Correction = { 0, 10, 16, 26, 18, 24, 16, 18, 22, 22 };
         static readonly int[] Blocks = { 0, 1, 1, 1, 2, 2, 4, 4, 4, 5 };
@@ -70,6 +75,10 @@ namespace OurTaiko.Tests
             Assert.That(code.Modules[n - 8, 8], Is.True, "the dark module");
         }
 
+        /// <summary>
+        /// The bytes a code carries, read as the class comment says; asserts the format's check bits,
+        /// level M, the mask and each block's error correction on the way.
+        /// </summary>
         static byte[] Read(QrCode code)
         {
             int n = code.Size, version = (n - 17) / 4;
@@ -160,7 +169,7 @@ namespace OurTaiko.Tests
             return Enumerable.Range(0, length).Select(i => (byte)Take(12 + i * 8, 8)).ToArray();
         }
 
-        // GF(2^8) over x^8 + x^4 + x^3 + x^2 + 1.
+        /// <summary>The product in GF(2^8) over x^8 + x^4 + x^3 + x^2 + 1.</summary>
         static int Times(int a, int b)
         {
             int product = 0;
@@ -180,7 +189,7 @@ namespace OurTaiko.Tests
             return value;
         }
 
-        // A block as a polynomial, its first codeword the highest term, at x.
+        /// <summary>A block as a polynomial, its first codeword the highest term, at x.</summary>
         static int Evaluate(IEnumerable<byte> block, int x)
         {
             int value = 0;

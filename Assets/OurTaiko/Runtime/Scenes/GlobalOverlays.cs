@@ -5,9 +5,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Art for the Nijiiro global arcade chrome (Scripts/global/indicator.lua, coin_overlay.lua,
-    // entry_overlay.lua). Positions are the skin's texture.json origins. The arcade's timer is
-    // not shown anywhere (user decision: the simulator does not limit the player's time).
+    /// <summary>
+    /// Art for the Nijiiro global arcade chrome (Scripts/global/indicator.lua, coin_overlay.lua,
+    /// entry_overlay.lua). Positions are the skin's texture.json origins. The arcade's timer is
+    /// not shown anywhere (user decision: the simulator does not limit the player's time).
+    /// </summary>
     [Serializable]
     public sealed class ArcadeOverlayArt
     {
@@ -20,9 +22,11 @@ namespace OurTaiko
         public TextAsset creditSideTimeline;
     }
 
-    // Indicator:draw — the top-left control guide, a baked loop at 30 fps (every 2nd arcade frame).
-    // Entry and single-board screens use the decide loop: both sticks and the 決定 pill. The frames
-    // live in one sprite-swap clip; callers own the clock (Entry restarts it when 1P joins).
+    /// <summary>
+    /// Indicator:draw — the top-left control guide, a baked loop at 30 fps (every 2nd arcade frame).
+    /// Entry and single-board screens use the decide loop: both sticks and the 決定 pill. The frames
+    /// live in one sprite-swap clip; callers own the clock (Entry restarts it when 1P joins).
+    /// </summary>
     public sealed class ControlGuideView
     {
         readonly AnimationClip clip;
@@ -33,8 +37,10 @@ namespace OurTaiko
         public int FrameCount { get; }
         public Image Image => image;
 
-        // Binds a saved guide image (Entry places it at (0,12), 352x276); its ClipSampler plays
-        // the overlay art's clip.
+        /// <summary>
+        /// Binds a saved guide image (Entry places it at (0,12), 352x276); its ClipSampler plays
+        /// the overlay art's clip.
+        /// </summary>
         public ControlGuideView(Image image, ArcadeOverlayArt art)
         {
             clip = art.guideClip;
@@ -46,13 +52,14 @@ namespace OurTaiko
             Sample(0);
         }
 
+        /// <summary>Shows the loop's frame at elapsedMs on the caller's clock, at the given alpha.</summary>
         public void Show(double elapsedMs, float alpha)
         {
             Sample((int)Math.Floor(Math.Max(0, elapsedMs) / 1000 * clip.frameRate) % FrameCount);
             image.Alpha(alpha);
         }
 
-        // Sample mid-frame so float rounding never lands on the previous key.
+        /// <summary>Sample mid-frame so float rounding never lands on the previous key.</summary>
         void Sample(int frame)
         {
             Frame = frame;
@@ -60,11 +67,13 @@ namespace OurTaiko
         }
     }
 
-    // CoinOverlay:draw: 「フリープレイ」 centred at (960,1046) and, while only 1P is in, the 2P invite
-    // cloud on the right seat, blinking on anim/credit_side (2 s shown, 1 s blink, 3 s period) after
-    // a 133 ms pop-in. Each screen shows its own subset (coin_overlay.lua): Entry both, song select
-    // the cloud, result the credit line only. The arcade's status chips (QR, IC card, stage count,
-    // 段位道場) are not shown (user decision: they only ever said NG here).
+    /// <summary>
+    /// CoinOverlay:draw: 「フリープレイ」 centred at (960,1046) and, while only 1P is in, the 2P invite
+    /// cloud on the right seat, blinking on anim/credit_side (2 s shown, 1 s blink, 3 s period) after
+    /// a 133 ms pop-in. Each screen shows its own subset (coin_overlay.lua): Entry both, song select
+    /// the cloud, result the credit line only. The arcade's status chips (QR, IC card, stage count,
+    /// 段位道場) are not shown (user decision: they only ever said NG here).
+    /// </summary>
     public sealed class CoinOverlayView
     {
         const float BubbleWidth = 416, SeatX = 1700, PlayerY = 749, MessageY = 802;
@@ -76,6 +85,7 @@ namespace OurTaiko
         public TMP_Text FreePlay { get; }
         public bool HasInvite => bubble != null;
 
+        /// <summary>Builds the overlay under parent; freePlay and invite pick the parts this screen shows.</summary>
         public CoinOverlayView(Transform parent, ArcadeOverlayArt art,
             bool freePlay = true, bool invite = true)
         {
@@ -102,7 +112,7 @@ namespace OurTaiko
         public CoinOverlayView(SongSelectOverlayView view, ArcadeOverlayArt art)
             : this(art, null, view.inviteBubble, view.invitePlayer, view.inviteMessage) { }
 
-        // Binds saved objects; a null part is a part this screen does not show.
+        /// <summary>Binds saved objects; a null part is a part this screen does not show.</summary>
         public CoinOverlayView(ArcadeOverlayArt art, TMP_Text freePlay,
             Image inviteBubble, TextMeshProUGUI invitePlayer, TextMeshProUGUI inviteMessage)
         {
@@ -113,7 +123,7 @@ namespace OurTaiko
             message = inviteMessage;
         }
 
-        // The credit line's text (size 40, white, 2 px apart), which other screens' announcements share.
+        /// <summary>The credit line's text (size 40, white, 2 px apart), which other screens' announcements share.</summary>
         public static TextMeshProUGUI Text(Transform parent, string name, string value)
         {
             var text = SkinUi.Text(name, parent, 40);
@@ -122,6 +132,10 @@ namespace OurTaiko
             return text;
         }
 
+        /// <summary>
+        /// Draws the 2P invite at elapsedMs since it came up: the pop-in over the first 8 arcade
+        /// frames times the anim/credit_side loop. Hidden when not visible; nothing on a screen without it.
+        /// </summary>
         public void ShowInvite(bool visible, double elapsedMs)
         {
             if (bubble == null) return;

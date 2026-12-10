@@ -8,9 +8,11 @@ namespace OurTaiko.Online
 {
     public sealed partial class OnlineEndpoint
     {
-        // A manifest's file, verified (size and SHA-256): from the player's root, and once more from
-        // the canonical root when that fails or sends other bytes (Distribution.FetchAsync).
-        // No API credentials, cookies, login recovery or redirects on the resource channel.
+        /// <summary>
+        /// A manifest's file, verified (size and SHA-256): from the player's root, and once more from
+        /// the canonical root when that fails or sends other bytes (Distribution.FetchAsync).
+        /// No API credentials, cookies, login recovery or redirects on the resource channel.
+        /// </summary>
         public async Task<byte[]> ResourceBytesAsync(OnlineResource resource, CancellationToken cancel,
             Action<long, long> progress = null)
         {
@@ -18,6 +20,10 @@ namespace OurTaiko.Online
             return await Distribution.FetchAsync(address, url => DownloadAsync(url, resource, cancel, progress), cancel);
         }
 
+        /// <summary>
+        /// One attempt at one address, 120 seconds at most: the body must be exactly the size and
+        /// SHA-256 the manifest gives.
+        /// </summary>
         async Task<byte[]> DownloadAsync(string url, OnlineResource resource, CancellationToken cancel, Action<long, long> progress)
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));

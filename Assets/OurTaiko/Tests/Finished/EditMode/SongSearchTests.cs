@@ -36,7 +36,7 @@ namespace OurTaiko.Tests
             Assert.That(new SongSearchQuery(@"tail\").MatchesText("tail%"), Is.True, "Match the backend wildcard wrapper even for a trailing escape.");
         }
 
-        // A server's songs are searched from the song list it gave, by what the site's own search matches.
+        /// <summary>A server's songs are searched from the song list it gave, by what the site's own search matches.</summary>
         [Test]
         public void ServerSongsAreFoundByTitlesMakersAndTheSongsNumbers()
         {
@@ -62,7 +62,7 @@ namespace OurTaiko.Tests
             Assert.That(new SongSearchQuery("4821").MatchesOnline(old), Is.False);
         }
 
-        // Issue #216.
+        /// <summary>Issue #216.</summary>
         [Test]
         public void UnclearedFirstReadsTheClearFromThePlays()
         {

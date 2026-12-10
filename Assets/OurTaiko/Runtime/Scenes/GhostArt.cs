@@ -2,9 +2,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // ゴーストバトル's own art (Assets/OurTaiko/Art/ghost, drawn for this game by
-    // Documentation/ghost-art.swift), in Resources. The plates, panels and icons of its screen are
-    // マルチ演奏's (MultiArt).
+    /// <summary>
+    /// ゴーストバトル's own art (Assets/OurTaiko/Art/ghost, drawn for this game by
+    /// Documentation/ghost-art.swift), in Resources. The plates, panels and icons of its screen are
+    /// マルチ演奏's (MultiArt).
+    /// </summary>
     public sealed class GhostArt : ScriptableObject
     {
         public const string ResourceName = "GhostArt";

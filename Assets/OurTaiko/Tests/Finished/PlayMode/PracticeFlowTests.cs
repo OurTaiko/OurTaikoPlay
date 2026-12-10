@@ -472,11 +472,13 @@ namespace OurTaiko.Tests
             Assert.That((panel.Text(0), panel.Text(1), panel.Text(2), panel.Text(3)), Is.EqualTo((good, ok, bad, rolls)),
                 "The bottom-left panel follows the lane's counter.");
         }
-        // YataiDON draws its JudgeCounter in the bottom-left corner in practice, where the practice stage
-        // has no picture, and the speed and measure in the band under the lane. Play.Practice keeps a larger
-        // copy of the lane's counter in that corner, flush with the stage's picture (x 489, y 588 of the
-        // 1920 × 1080 viewport), with 良率 on top and each judgement's share beside its count; and
-        // 曲テンポ / 小節 in the band (y 540 to 588) above it.
+        /// <summary>
+        /// YataiDON draws its JudgeCounter in the bottom-left corner in practice, where the practice stage
+        /// has no picture, and the speed and measure in the band under the lane. Play.Practice keeps a larger
+        /// copy of the lane's counter in that corner, flush with the stage's picture (x 489, y 588 of the
+        /// 1920 × 1080 viewport), with 良率 on top and each judgement's share beside its count; and
+        /// 曲テンポ / 小節 in the band (y 540 to 588) above it.
+        /// </summary>
         [UnityTest]
         public IEnumerator JudgementPanelFillsTheCornerThePracticeStageLeavesEmpty()
         {
@@ -584,7 +586,7 @@ namespace OurTaiko.Tests
             Assert.That(menu.IsClosing, Is.True, "A tap on the focused action chooses it.");
         }
 
-        // Misses would select 普通 at both branches; practice must keep the menu's route instead.
+        /// <summary>Misses would select 普通 at both branches; practice must keep the menu's route instead.</summary>
         const string Branched = "TITLE:Practice Test\nBPM:240\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n1111,\n#BRANCHSTART p,10,20\n#N\n1111,\n#E\n2222,\n#M\n3333,\n#BRANCHEND\n#BRANCHSTART p,10,20\n#N\n1111,\n#E\n2222,\n#M\n#MEASURE 2/4\n33,\n33,\n#MEASURE 4/4\n#BRANCHEND\n1111,\n#END";
         [UnityTest]
         public IEnumerator TheRouteRowFixesTheRoute()
@@ -623,8 +625,13 @@ namespace OurTaiko.Tests
             Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True);
             Assert.That(play.Practice.Branch, Is.EqualTo(BranchRoute.Expert));
         }
-        // throughEntry walks Entry's 練習モード board, the song select and the curtain, for the tests
-        // about that route or about going back to the song select; the others open the scene directly.
+        /// <summary>
+        /// Opens Play.Practice on `chart` with the audio backend applied, paused with its menu open.
+        /// </summary>
+        /// <param name="throughEntry">
+        /// Walks Entry's 練習モード board, the song select and the curtain, for the tests about that
+        /// route or about going back to the song select; the others open the scene directly.
+        /// </param>
         IEnumerator StartPractice(AudioBackend backend, bool withAudio, string chart = Plain, bool timingReview = true, bool throughEntry = false)
         {
             var settings = new GameSettings(); settings.audio.backend = backend; settings.play.inputDelayMs = 0;
@@ -647,7 +654,7 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => play.Practice?.Progress != null && play.IsPaused);
             yield return MenuOpen();
         }
-        // The drawer has slid in: its buttons are where a pointer will find them.
+        /// <summary>The drawer has slid in: its buttons are where a pointer will find them.</summary>
         IEnumerator MenuOpen()
         {
             yield return Waits.Until(() => play.IsPaused && play.pausePanel.activeSelf && play.pauseMenu.group.alpha >= 1 && !play.pauseMenu.IsClosing);
@@ -668,7 +675,7 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.PracticeScene && !SceneSwitcher.Instance.IsInputBlocked);
         }
         IEnumerator Click(Component target, float x = 0.5f) => Hold(target, 0, x);
-        // Presses the mouse on `target` (x across it, 0 to 1) and lets go after `seconds`.
+        /// <summary>Presses the mouse on `target` (x across it, 0 to 1) and lets go after `seconds`.</summary>
         IEnumerator Hold(Component target, float seconds, float x = 0.5f)
         {
             var rect = (RectTransform)target.transform;

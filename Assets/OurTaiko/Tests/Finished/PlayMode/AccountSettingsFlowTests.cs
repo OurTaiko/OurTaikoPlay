@@ -10,9 +10,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Settings › OurTaiko Accounts against a built-in fixture server that is also the account
-    // center: a sign-out row per seat, which says who sits there. Entry says when a seated
-    // account's sign-in has expired.
+    /// <summary>
+    /// Settings › OurTaiko Accounts against a built-in fixture server that is also the account
+    /// center: a sign-out row per seat, which says who sits there. Entry says when a seated
+    /// account's sign-in has expired.
+    /// </summary>
     public sealed class AccountSettingsFlowTests
     {
         string directory;
@@ -77,11 +79,13 @@ namespace OurTaiko.Tests
             use(overlay);
         }
 
-        // Focuses row `index` of the open page from wherever the focus is among its rows.
+        /// <summary>Focuses row `index` of the open page from wherever the focus is among its rows.</summary>
         static void Select(SettingsOverlay overlay, int index) => overlay.Move(index - overlay.Navigator.RowIndex);
 
-        // The page has nothing to sign in with (players do that when they join): each seat's row
-        // says who sits there and signs them out, which also takes the account off the device.
+        /// <summary>
+        /// The page has nothing to sign in with (players do that when they join): each seat's row
+        /// says who sits there and signs them out, which also takes the account off the device.
+        /// </summary>
         [UnityTest]
         public IEnumerator EachSeatsRowSaysWhoIsSignedInAndSignsThemOut()
         {
@@ -144,8 +148,10 @@ namespace OurTaiko.Tests
             Object.Destroy(overlay.gameObject);
         }
 
-        // A sign-in the account center no longer knows (expired, signed out elsewhere) is dropped
-        // and Entry says so; one it cannot reach is kept for later.
+        /// <summary>
+        /// A sign-in the account center no longer knows (expired, signed out elsewhere) is dropped
+        /// and Entry says so; one it cannot reach is kept for later.
+        /// </summary>
         [UnityTest]
         public IEnumerator EntrySaysWhenARememberedSignInHasExpired()
         {

@@ -2,8 +2,10 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // The judge counter's 良率: (良 + 可 / 2) / (良 + 可 + 不可) in tenths of a percent, cut, not rounded;
-    // and each judgement's share (the practice panel's column), cut the same way.
+    /// <summary>
+    /// The judge counter's 良率: (良 + 可 / 2) / (良 + 可 + 不可) in tenths of a percent, cut, not rounded;
+    /// and each judgement's share (the practice panel's column), cut the same way.
+    /// </summary>
     public sealed class JudgeCounterRateTests
     {
         [TestCase(0, 0, 0, 1000, "100.0", TestName = "Nothing judged yet reads 100.0")]

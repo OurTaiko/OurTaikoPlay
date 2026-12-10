@@ -7,8 +7,12 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Generated only for player builds. Original encoded files are packaged losslessly as bytes;
-    // scene AudioClip references are lookup keys and never decoded by the native backend.
+    /// <summary>
+    /// Copies the source file of every AudioClip under Assets/OurTaiko into Resources/NativeAudio and
+    /// writes the catalog (AudioAssetCatalog) that maps each clip to its copy.
+    /// Generated only for player builds. Original encoded files are packaged losslessly as bytes;
+    /// scene AudioClip references are lookup keys and never decoded by the native backend.
+    /// </summary>
     public sealed class AudioAssetBuild : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
         const string Root = "Assets/OurTaikoNativeAudioBuild";

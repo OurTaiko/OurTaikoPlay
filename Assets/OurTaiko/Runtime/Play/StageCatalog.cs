@@ -4,11 +4,13 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Which scene asks for a backdrop. Two players get only the headers and the drumroll effect;
-    // 段位道場 and practice ask for the sets named DAN and PRACTICE whatever the chart says.
+    /// <summary>
+    /// Which scene asks for a backdrop. Two players get only the headers and the drumroll effect;
+    /// 段位道場 and practice ask for the sets named DAN and PRACTICE whatever the chart says.
+    /// </summary>
     public enum StageMode { Single, Double, Dan, Practice, Tutorial }
 
-    // One set of a part of the play backdrop: an .otanim under Resources/Stage/<part>/<name>.
+    /// <summary>One set of a part of the play backdrop: an .otanim under Resources/Stage/&lt;part>/&lt;name>.</summary>
     [Serializable]
     public sealed class StageSet
     {
@@ -21,8 +23,10 @@ namespace OurTaiko
         public Vector2[] hitSpread = Array.Empty<Vector2>();
     }
 
-    // A troupe of dancers: Resources/Stage/dancers/<name>_0 … <name>_<members-1>, in the order they
-    // come (centre, left, right, far left, far right), each one's whole timeline in its "rig" clip.
+    /// <summary>
+    /// A troupe of dancers: Resources/Stage/dancers/&lt;name>_0 … &lt;name>_&lt;members-1>, in the order they
+    /// come (centre, left, right, far left, far right), each one's whole timeline in its "rig" clip.
+    /// </summary>
     [Serializable]
     public sealed class StageTroupe
     {
@@ -41,8 +45,10 @@ namespace OurTaiko
         public bool movie;
     }
 
-    // The backdrop a #SCENEPRESET asks for. A part left empty is drawn at random like any chart's;
-    // "-" leaves that part out.
+    /// <summary>
+    /// The backdrop a #SCENEPRESET asks for. A part left empty is drawn at random like any chart's;
+    /// "-" leaves that part out.
+    /// </summary>
     [Serializable]
     public sealed class StagePack
     {
@@ -56,17 +62,19 @@ namespace OurTaiko
         public string header, scene, clear, troupe, footer, crowd, renda;
     }
 
-    // What one play's backdrop is made of, by set name; null where it has none.
+    /// <summary>What one play's backdrop is made of, by set name; null where it has none.</summary>
     public struct StageChoice
     {
         public string Preset; // the pack it came from, or null when drawn at random
-        // Clear is "-" where the pack wants no clear scene at all.
+        /// <summary>The parts' set names. Clear is "-" where the pack wants no clear scene at all.</summary>
         public string Header, Scene, Clear, Troupe, Footer, Crowd, Renda;
     }
 
-    // Every backdrop set the game has, and how one is put together for a play (Nijiiro
-    // background.lua): a chart whose #SCENEPRESET names a pack gets that pack, any other chart gets
-    // each part drawn at random on its own.
+    /// <summary>
+    /// Every backdrop set the game has, and how one is put together for a play (Nijiiro
+    /// background.lua): a chart whose #SCENEPRESET names a pack gets that pack, any other chart gets
+    /// each part drawn at random on its own.
+    /// </summary>
     public sealed class StageCatalog : ScriptableObject
     {
         public const string Root = "Stage/";
@@ -92,6 +100,7 @@ namespace OurTaiko
 
         public static string Path(string folder, string name) => Root + folder + "/" + name;
 
+        /// <summary>The pack of that preset name, letter case and outer spaces aside; null when there is none.</summary>
         public StagePack Pack(string preset)
         {
             preset = preset?.Trim();
@@ -103,10 +112,12 @@ namespace OurTaiko
 
         public StageTroupe Troupe(string name) => Array.Find(troupes, t => t.name == name);
 
-        // The pack a play in `mode` gets when asked for `presets`, the one that counts most first
-        // (the chart's own, then its folders' from the nearest outwards): the first of them the
-        // catalog has for that mode. A name it does not have asks for nothing, so the next one
-        // decides; null when none does.
+        /// <summary>
+        /// The pack a play in `mode` gets when asked for `presets`, the one that counts most first
+        /// (the chart's own, then its folders' from the nearest outwards): the first of them the
+        /// catalog has for that mode. A name it does not have asks for nothing, so the next one
+        /// decides; null when none does.
+        /// </summary>
         public StagePack Asked(IReadOnlyList<string> presets, StageMode mode)
         {
             if (presets == null) return null;
@@ -120,8 +131,15 @@ namespace OurTaiko
 
         public StageChoice Choose(string preset, StageMode mode, System.Random random) => Choose(new[] { preset }, mode, random);
 
-        // random is the caller's so a test can say what is drawn. has, when given, says which sets
-        // have their files (part folder, set name): only those are drawn at random.
+        /// <summary>
+        /// The backdrop of one play: the parts the mode's or the presets' pack names, and every part
+        /// it leaves open drawn at random. Two players get only the header and the drumroll effect.
+        /// </summary>
+        /// <param name="random">The caller's, so a test can say what is drawn.</param>
+        /// <param name="has">
+        /// When given, says which sets have their files (part folder, set name): only those are
+        /// drawn at random.
+        /// </param>
         public StageChoice Choose(IReadOnlyList<string> presets, StageMode mode, System.Random random, Func<string, string, bool> has = null)
         {
             var pack = mode switch
@@ -147,7 +165,7 @@ namespace OurTaiko
             return choice;
         }
 
-        // The files a choice is drawn from, as (part folder, file name), for a play with that many players.
+        /// <summary>The files a choice is drawn from, as (part folder, file name), for a play with that many players.</summary>
         public IEnumerable<(string folder, string name)> Files(StageChoice choice, int players)
         {
             if (!string.IsNullOrEmpty(choice.Header))
@@ -170,7 +188,7 @@ namespace OurTaiko
             if (!string.IsNullOrEmpty(chibi)) yield return (ChibiFolder, chibi);
         }
 
-        // The file a set cannot be drawn without: a troupe's first dancer, else the set's own.
+        /// <summary>The file a set cannot be drawn without: a troupe's first dancer, else the set's own.</summary>
         public string MainFile(string folder, string set)
         {
             if (folder != DancerFolder) return set;
@@ -178,7 +196,7 @@ namespace OurTaiko
             return troupe != null && !troupe.movie ? set + "_0" : set;
         }
 
-        // Every set this catalog lists, as (part folder, set name).
+        /// <summary>Every set this catalog lists, as (part folder, set name).</summary>
         public IEnumerable<(string folder, string set)> Sets()
         {
             foreach (var set in headers) yield return (HeaderFolder, set.name);
@@ -206,7 +224,8 @@ namespace OurTaiko
             return names;
         }
 
-        // asked is the pack's word for this part: a name, "-" for none, or nothing for any.
+        /// <summary>One part's set: the one asked for, else one of the pooled sets at random; null for none.</summary>
+        /// <param name="asked">The pack's word for this part: a name, "-" for none, or nothing for any.</param>
         static string Pick(List<(string name, bool pooled)> sets, string asked, System.Random random, string folder, Func<string, string, bool> has)
         {
             asked = asked?.Trim();

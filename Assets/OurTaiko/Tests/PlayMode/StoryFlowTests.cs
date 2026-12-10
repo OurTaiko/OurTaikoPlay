@@ -15,10 +15,12 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // ストーリー from Entry's board: the card that says where the mode comes from, the stories that
-    // are due played from the series' own resources, and the list. Most of it is played by a guest
-    // with no site at all, in Pocket's stories (three talks the tests carry) or the game's own
-    // series; a signed-in player's progress comes from the fixture site.
+    /// <summary>
+    /// ストーリー from Entry's board: the card that says where the mode comes from, the stories that
+    /// are due played from the series' own resources, and the list. Most of it is played by a guest
+    /// with no site at all, in Pocket's stories (three talks the tests carry) or the game's own
+    /// series; a signed-in player's progress comes from the fixture site.
+    /// </summary>
     public sealed class StoryFlowTests
     {
         OnlineFixture fixture;
@@ -26,7 +28,7 @@ namespace OurTaiko.Tests
         Keyboard keyboard;
         InputSettings.BackgroundBehavior originalBackground;
         InputSettings.EditorInputBehaviorInPlayMode originalEditorBehavior;
-        // The series in the game before the test, and the progress it changed.
+        /// <summary>The series in the game before the test; `kept` below is the progress it changed.</summary>
         List<BattleSeries> seriesBefore;
         readonly List<KeptProgress> kept = new List<KeptProgress>();
         BattleSeries pocket;
@@ -79,7 +81,7 @@ namespace OurTaiko.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
         }
 
-        // No site at all, and nobody signed in.
+        /// <summary>No site at all, and nobody signed in.</summary>
         static IEnumerator Offline()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
@@ -87,7 +89,7 @@ namespace OurTaiko.Tests
             TestData.UseServers();
         }
 
-        // The fixture as the site, keeping battle saves, and 1P signed in.
+        /// <summary>The fixture as the site, keeping battle saves, and 1P signed in.</summary>
         IEnumerator SignIn()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
@@ -102,7 +104,7 @@ namespace OurTaiko.Tests
             yield return TestData.Connect("don");
         }
 
-        // 1P's progress in `series`, fresh for the test and put back after it.
+        /// <summary>1P's progress in `series`, fresh for the test and put back after it.</summary>
         KeptProgress Keep(BattleSeries series)
         {
             var progress = new KeptProgress(series, BattleProgress.KeyFor(Side.P1));
@@ -110,7 +112,7 @@ namespace OurTaiko.Tests
             return progress;
         }
 
-        // Pocket is the only series in the game.
+        /// <summary>Pocket is the only series in the game.</summary>
         KeptProgress PocketAlone()
         {
             foreach (var series in seriesBefore) BattleSeriesCatalog.Unregister(series);
@@ -147,7 +149,7 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.StoryRoomScene);
         }
 
-        // Past the card: it cannot be passed before it has been up long enough to read.
+        /// <summary>Past the card: it cannot be passed before it has been up long enough to read.</summary>
         static IEnumerator PassCredits(StoryScene screen)
         {
             if (screen.Shown == StoryScene.Phase.Credits)
@@ -233,9 +235,11 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.EntryScene);
         }
 
-        // A signed-in player's progress on the site comes in before the list is made: what was
-        // watched on another device is not due here. What is watched here goes to the site with
-        // the rest of the progress on leaving.
+        /// <summary>
+        /// A signed-in player's progress on the site comes in before the list is made: what was
+        /// watched on another device is not due here. What is watched here goes to the site with
+        /// the rest of the progress on leaving.
+        /// </summary>
         [UnityTest]
         public IEnumerator WhatWasWatchedOnAnotherDeviceIsNotDue()
         {
@@ -265,9 +269,11 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.EntryScene);
         }
 
-        // With two, the player picks one after the card; only then are its stories listed, and they
-        // are its own: each series has its stories, and what was watched in one is its progress
-        // alone. The choice is kept for the next time and can be changed from the list.
+        /// <summary>
+        /// With two, the player picks one after the card; only then are its stories listed, and they
+        /// are its own: each series has its stories, and what was watched in one is its progress
+        /// alone. The choice is kept for the next time and can be changed from the list.
+        /// </summary>
         [UnityTest, RequiresEnsoBattle]
         public IEnumerator WithTwoSeriesThePlayerChoosesOneAndEachHasItsOwnStories()
         {

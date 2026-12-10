@@ -8,11 +8,13 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // One recorded play on a server's public replay list (GET /api/v2/replays): the play's block
-    // and score, the song, and who played it.
+    /// <summary>
+    /// One recorded play on a server's public replay list (GET /api/v2/replays): the play's block
+    /// and score, the song, and who played it.
+    /// </summary>
     public sealed class OnlineReplay
     {
-        // The endpoint's Id, as OnlineChart.Server.
+        /// <summary>The endpoint's Id, as OnlineChart.Server.</summary>
         public string Server = "", ServerName = "";
         public string ScoreId = "", UserId = "", SongId = "", Course = "Oni", Side = "single";
         public string Title = "", Subtitle = "", Nickname = "";
@@ -21,8 +23,11 @@ namespace OurTaiko.Online
         public bool IsLatest;
         public DateTime SubmittedAt;
 
-        // null for a row this version cannot play (an unknown course or side, an unusable id): the
-        // list skips it.
+        /// <summary>
+        /// A row of the server's list as the game keeps it;
+        /// null for a row this version cannot play (an unknown course or side, an unusable id): the
+        /// list skips it.
+        /// </summary>
         public static OnlineReplay From(JToken v, OnlineEndpoint endpoint)
         {
             var r = new OnlineReplay
@@ -43,10 +48,11 @@ namespace OurTaiko.Online
             return r;
         }
 
-        // A score id goes into a request path: letters, digits, '-' and '_' only.
+        /// <summary>A score id goes into a request path: letters, digits, '-' and '_' only.</summary>
         static bool SafeId(string s) => s.Length > 0 && s.Length <= 64 && s.All(c => c < 128 && (char.IsLetterOrDigit(c) || c == '-' || c == '_'));
     }
 
+    /// <summary>One server's page of the replay list, or why it could not be read (Error).</summary>
     public sealed class OnlineReplayPage
     {
         public OnlineEndpoint Endpoint;
@@ -58,9 +64,12 @@ namespace OurTaiko.Online
 
     public sealed partial class OnlineClient
     {
-        // A page of every connected server's replay list, each on its own: one failure never discards
-        // the other servers' rows. sort is recent or score; categoryId (a catalog category's id)
-        // narrows to that category's songs.
+        /// <summary>
+        /// A page of every connected server's replay list, each on its own: one failure never discards
+        /// the other servers' rows.
+        /// </summary>
+        /// <param name="sort">recent or score.</param>
+        /// <param name="categoryId">A catalog category's id: narrows to that category's songs.</param>
         public Task<OnlineReplayPage[]> ReplaysAsync(int page, string sort = "recent", CancellationToken cancel = default, string server = null, string categoryId = null)
             => Task.WhenAll(Endpoints.Where(e => e.IsConnected && (server == null || e.Id == server)).Select(e => ReplayPageAsync(e, page, sort, categoryId, cancel)));
 
@@ -91,8 +100,10 @@ namespace OurTaiko.Online
             return result;
         }
 
-        // The listed play's recording (GET /api/v2/scores/{id}/replay). Refused when it was played on
-        // files the song has replaced since, or on another song.
+        /// <summary>
+        /// The listed play's recording (GET /api/v2/scores/{id}/replay). Refused when it was played on
+        /// files the song has replaced since, or on another song.
+        /// </summary>
         public async Task<PlayRecord> ReplayRecordAsync(OnlineReplay replay, CancellationToken cancel = default)
         {
             var endpoint = ConnectedEndpoint(replay.Server) ?? throw new OnlineException("SERVER_NOT_CONNECTED");
@@ -108,8 +119,10 @@ namespace OurTaiko.Online
             return PlayRecord.FromJson(reply["replay"]) ?? throw new OnlineException("REPLAY_UNREADABLE");
         }
 
-        // The listed play's song: from the server's song list, else described by the server (a
-        // published song outside every category). null when the song has no playable block left.
+        /// <summary>
+        /// The listed play's song: from the server's song list, else described by the server (a
+        /// published song outside every category). null when the song has no playable block left.
+        /// </summary>
         public async Task<OnlineChart> ReplayChartAsync(OnlineReplay replay, CancellationToken cancel = default)
         {
             var known = Chart(replay.Server, replay.SongId);

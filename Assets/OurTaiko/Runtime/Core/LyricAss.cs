@@ -6,9 +6,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // ASS (v4.00+) and SSA (v4.00) scripts: [Script Info] for the canvas, [V4+ Styles] /
-    // [V4 Styles] and [Events]' Dialogue lines, read by their Format lines. Fonts are the game's
-    // (UiFonts), so Fontname, Bold and Encoding are not used.
+    /// <summary>
+    /// ASS (v4.00+) and SSA (v4.00) scripts: [Script Info] for the canvas, [V4+ Styles] /
+    /// [V4 Styles] and [Events]' Dialogue lines, read by their Format lines. Fonts are the game's
+    /// (UiFonts), so Fontname, Bold and Encoding are not used.
+    /// </summary>
     public static class LyricAss
     {
         static readonly string[] StyleFormat =
@@ -19,6 +21,10 @@ namespace OurTaiko
         };
         static readonly string[] EventFormat = { "Layer", "Start", "End", "Style", "Name", "MarginL", "MarginR", "MarginV", "Effect", "Text" };
 
+        /// <summary>
+        /// A script's text as a track: one line for each Dialogue whose end is after its start and
+        /// which has text, in a copy of its style (else Default, else the first style, else ASS's default).
+        /// </summary>
         public static LyricTrack Read(string text)
         {
             var track = new LyricTrack();
@@ -97,7 +103,7 @@ namespace OurTaiko
             return track;
         }
 
-        // PlayResX × PlayResY; libass's rule when one or both are missing.
+        /// <summary>PlayResX × PlayResY; libass's rule when one or both are missing.</summary>
         static void Canvas(Dictionary<string, string> info, LyricTrack track)
         {
             float x = Resolution(info, "PlayResX"), y = Resolution(info, "PlayResY");
@@ -111,6 +117,10 @@ namespace OurTaiko
         static float Resolution(Dictionary<string, string> info, string key)
             => info.TryGetValue(key, out string value) && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float n) && n > 0 ? n : 0;
 
+        /// <summary>
+        /// One Style row, its values named by the Format line; what it leaves out or writes wrongly
+        /// stays as in the fallback. An SSA script's alignment is converted (LyricText.LegacyAlignment).
+        /// </summary>
         static LyricStyle Style(string[] values, string[] format, LyricStyle fallback, bool ssa)
         {
             var style = fallback.Clone();
@@ -148,17 +158,17 @@ namespace OurTaiko
             return style;
         }
 
-        // An event's margin: 0 keeps the style's.
+        /// <summary>An event's margin: 0 keeps the style's.</summary>
         static float Margin(string value, float style) => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float m) && m != 0 ? m : style;
 
         static float Number(string value, float fallback) => float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float n) ? n : fallback;
 
         static string[] Fields(string value) => value.Split(',').Select(f => f.Trim()).ToArray();
 
-        // At most count fields: the last takes the rest of the row.
+        /// <summary>At most count fields: the last takes the rest of the row.</summary>
         static string[] Split(string row, int count) => row.Split(new[] { ',' }, Math.Max(1, count));
 
-        // H:MM:SS.CC
+        /// <summary>A time written H:MM:SS.CC, in seconds; false when it is not one.</summary>
         internal static bool Time(string value, out double seconds)
         {
             seconds = 0;

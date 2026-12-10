@@ -10,8 +10,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Issue #179: on touch screens a button under the Oni card turns the column between おに and
-    // おに(裏); there is no long press. It shows only for a song with both charts, and not under the option panel.
+    /// <summary>
+    /// Issue #179: on touch screens a button under the Oni card turns the column between おに and
+    /// おに(裏); there is no long press. It shows only for a song with both charts, and not under the option panel.
+    /// </summary>
     public sealed class UraSwitchButtonFlowTests
     {
         [UnityTearDown]
@@ -113,7 +115,7 @@ namespace OurTaiko.Tests
 
         static string Label(UraSwitchButton button) => button.Root.GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
 
-        // Nothing drawn over the button takes a tap at its centre.
+        /// <summary>Nothing drawn over the button takes a tap at its centre.</summary>
         static void AssertOwnsTap(PointerRelay relay)
         {
             Canvas.ForceUpdateCanvases();

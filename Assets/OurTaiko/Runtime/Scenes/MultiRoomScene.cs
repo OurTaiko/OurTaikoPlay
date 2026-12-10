@@ -11,21 +11,23 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Multi.Room, マルチ演奏's screen (issue #38), reached from Entry's board. Out of a room it is a
-    // menu: join a public room, make a private one, or enter a room's 5-digit number. In a room it
-    // is the lobby: the members, what the room is doing, the host's start. A round's choices are
-    // made in song select (the song, then a course of the song drawn; MultiDirector takes the
-    // player there when the round begins), the round is played in Play.Single, and afterwards this
-    // screen shows the room's ranking of the round.
-    //
-    // The screen is drawn in code (MultiRoomScene.Build.cs): it is rebuilt whenever the room
-    // changes, which is a few times a second at most. Ka (← →) moves between the controls, ↑ ↓ go
-    // to the row above or below, don (Enter) presses the focused one, a tap or click presses a
-    // control directly, Back leaves: the stamp list, the number entry, the room, then the screen.
-    // What cannot be taken back is asked twice (Sure): leaving the room, by Back or by its plate,
-    // removing a member, opening a private room to anyone.
-    //
-    // The room is heard too: someone coming into the lobby, the host starting a round.
+    /// <summary>
+    /// Multi.Room, マルチ演奏's screen (issue #38), reached from Entry's board. Out of a room it is a
+    /// menu: join a public room, make a private one, or enter a room's 5-digit number. In a room it
+    /// is the lobby: the members, what the room is doing, the host's start. A round's choices are
+    /// made in song select (the song, then a course of the song drawn; MultiDirector takes the
+    /// player there when the round begins), the round is played in Play.Single, and afterwards this
+    /// screen shows the room's ranking of the round.
+    ///
+    /// The screen is drawn in code (MultiRoomScene.Build.cs): it is rebuilt whenever the room
+    /// changes, which is a few times a second at most. Ka (← →) moves between the controls, ↑ ↓ go
+    /// to the row above or below, don (Enter) presses the focused one, a tap or click presses a
+    /// control directly, Back leaves: the stamp list, the number entry, the room, then the screen.
+    /// What cannot be taken back is asked twice (Sure): leaving the room, by Back or by its plate,
+    /// removing a member, opening a private room to anyone.
+    ///
+    /// The room is heard too: someone coming into the lobby, the host starting a round.
+    /// </summary>
     public sealed partial class MultiRoomScene : MonoBehaviour
     {
         public RectTransform stage;
@@ -36,21 +38,22 @@ namespace OurTaiko
         public View Shown { get; private set; }
         public IReadOnlyList<PlateUi.Control> Controls => ui.Controls;
         public PlateUi.Control Focused => ui.Focused;
-        // Connecting to a room.
+        /// <summary>Connecting to a room.</summary>
         public bool IsBusy { get; private set; }
-        // The line under the menu: progress, or why the last room ended or could not be joined.
+        /// <summary>The line under the menu: progress, or why the last room ended or could not be joined.</summary>
         public string Message { get; private set; } = "";
-        // The room number typed so far.
+        /// <summary>The room number typed so far.</summary>
         public string Code { get; private set; } = "";
         public bool StampsOpen { get; private set; }
+        /// <summary>The screen is on its way back to the menu and takes no more input.</summary>
         public bool HasLeft { get; private set; }
 
         const double ConfirmSeconds = 3, StampSeconds = 3, ReturnedSeconds = 1;
 
-        // The system clipboard; tests put their own in its place.
+        /// <summary>The system clipboard, read here and written below; tests put their own in its place.</summary>
         public Func<string> ReadClipboard = () => GUIUtility.systemCopyBuffer;
         public Action<string> WriteClipboard = text => GUIUtility.systemCopyBuffer = text;
-        // The sound played last, for tests.
+        /// <summary>The sound played last, for tests.</summary>
         public AudioClip LastSound { get; private set; }
 
         SceneSwitcher switcher;
@@ -59,15 +62,17 @@ namespace OurTaiko
         PlateUi ui;
         bool dirty = true, enteringCode, reviewing;
         double returnedSentAt = double.NegativeInfinity;
-        // What was asked last (Sure) and when.
+        /// <summary>What was asked last (Sure), and (askedAt) when.</summary>
         string askedKey = "";
         double askedAt = double.NegativeInfinity;
-        // Who was in the room and what it was doing at its last change (null: no room seen yet).
+        /// <summary>
+        /// Who was in the room and (heardPhase) what it was doing at its last change (null: no room seen yet).
+        /// </summary>
         HashSet<string> heardMembers;
         Phase heardPhase;
         TMPro.TextMeshProUGUI hint;
         CancellationTokenSource cancel;
-        // The stamp each member last sent, and until when it shows.
+        /// <summary>The stamp each member last sent, and until when it shows.</summary>
         readonly Dictionary<string, (int Stamp, double Until)> stamps = new Dictionary<string, (int, double)>();
 
         void Awake()
@@ -122,9 +127,11 @@ namespace OurTaiko
             Hear(room, silent: false);
         }
 
-        // The sounds of a change in the room: a member who was not there before, while the room
-        // waits in its lobby; the lobby giving way to picking songs. The first sight of a room
-        // (joining it, coming back to this screen) is silent.
+        /// <summary>
+        /// The sounds of a change in the room: a member who was not there before, while the room
+        /// waits in its lobby; the lobby giving way to picking songs. The first sight of a room
+        /// (joining it, coming back to this screen) is silent.
+        /// </summary>
         void Hear(Room room, bool silent)
         {
             if (room == null) { heardMembers = null; return; }
@@ -137,7 +144,7 @@ namespace OurTaiko
             heardMembers = members;
             heardPhase = room.Phase;
         }
-        // A picture a placeholder stood in for has come.
+        /// <summary>A picture a placeholder stood in for has come.</summary>
         void OnAvatarLoaded() => dirty = true;
 
         void OnClosed(string code)
@@ -157,8 +164,10 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // The round's ranking, when there is one the player has not seen (or asked to see again). A
-        // room already picking its next song does not put it in the way.
+        /// <summary>
+        /// Whether the round's ranking is to be shown: there is one the player has not seen (or asked
+        /// to see again). A room already picking its next song does not put it in the way.
+        /// </summary>
         bool ResultWaiting
         {
             get
@@ -172,6 +181,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>The view the state asks for: the ranking, else the room, else the number entry, else the menu.</summary>
         View Wanted => ResultWaiting ? View.Result : MultiSession.InRoom ? View.Room : enteringCode ? View.Code : View.Menu;
 
         void Update()
@@ -194,11 +204,14 @@ namespace OurTaiko
             else if (InputManager.PlayerKeyDown(InputKey.RightKa) || InputManager.GetKeyDown(InputKey.MenuRight)) Move(1);
         }
 
-        // After a play the room takes the player for away until the game says they are back; a
-        // player who is away when the host starts the next round is left out of the room. This
-        // screen being up is being back. It is said for as
-        // long as the room has the player away (about once a second): a message sent while the
-        // connection was down is lost, and the room's answer is the only proof it arrived.
+        /// <summary>
+        /// Tells the room that the player is back from a play.
+        /// After a play the room takes the player for away until the game says they are back; a
+        /// player who is away when the host starts the next round is left out of the room. This
+        /// screen being up is being back. It is said for as
+        /// long as the room has the player away (about once a second): a message sent while the
+        /// connection was down is lost, and the room's answer is the only proof it arrived.
+        /// </summary>
         void TellReturned(double now)
         {
             var me = MultiSession.Me;
@@ -215,7 +228,7 @@ namespace OurTaiko
             Play(art.ka);
         }
 
-        // Up (-1) or down (1): to the row of controls above or below, as the screen looks.
+        /// <summary>Up (-1) or down (1): to the row of controls above or below, as the screen looks.</summary>
         public void MoveRow(int direction)
         {
             if (HasLeft || !ui.MoveRow(direction)) return;
@@ -231,7 +244,7 @@ namespace OurTaiko
             control.Press?.Invoke();
         }
 
-        // A tap or click: the control is focused and pressed.
+        /// <summary>A tap or click: the control is focused and pressed.</summary>
         public void Tap(string key)
         {
             if (HasLeft || switcher.IsInputBlocked || !ui.Focus(key)) return;
@@ -240,6 +253,10 @@ namespace OurTaiko
 
         public void Press(string key) => Tap(key);
 
+        /// <summary>
+        /// One step back: out of the stamp list, the ranking or the number entry; out of the room, asked
+        /// twice; else out of the screen to the menu, unless a room is being connected to.
+        /// </summary>
         public void Back()
         {
             if (HasLeft || switcher.IsInputBlocked) return;
@@ -266,8 +283,11 @@ namespace OurTaiko
             if (sfx != null) sfx.PlayAudioOneShot(clip);
         }
 
-        // What cannot be taken back is done at the second asking within a few seconds; the first
-        // says what a second will do. Asking for something else starts over.
+        /// <summary>
+        /// Whether to go ahead with what the key names, toasting the question when not yet.
+        /// What cannot be taken back is done at the second asking within a few seconds; the first
+        /// says what a second will do. Asking for something else starts over.
+        /// </summary>
         bool Sure(string key, string question)
         {
             double now = Time.realtimeSinceStartupAsDouble;
@@ -277,7 +297,7 @@ namespace OurTaiko
             return false;
         }
 
-        // Digits and Backspace typed on a keyboard, beside the on-screen keys.
+        /// <summary>Digits and Backspace typed on a keyboard, beside the on-screen keys.</summary>
         void ReadDigits()
         {
             var keyboard = Keyboard.current;
@@ -303,7 +323,7 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // The room number a friend sent: the clipboard's digits, the first five of them.
+        /// <summary>The room number a friend sent: the clipboard's digits, the first five of them.</summary>
         public void Paste()
         {
             if (IsBusy) return;
@@ -313,7 +333,7 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // The room's number to the clipboard, to send to a friend.
+        /// <summary>The room's number to the clipboard, to send to a friend.</summary>
         public void CopyCode()
         {
             var room = MultiSession.Room;
@@ -335,9 +355,12 @@ namespace OurTaiko
             Connect(() => MultiSession.JoinAsync(code, cancel.Token));
         }
 
-        // A room needs an account. A player who came as a guest, or whose sign-in the room server
-        // no longer takes, is asked who they are where every player is (LoginPanel), and the room
-        // they wanted is then joined; turning back there leaves them at the menu with the reason.
+        /// <summary>
+        /// Joins a room by `join`, with the player signed in first.
+        /// A room needs an account. A player who came as a guest, or whose sign-in the room server
+        /// no longer takes, is asked who they are where every player is (LoginPanel), and the room
+        /// they wanted is then joined; turning back there leaves them at the menu with the reason.
+        /// </summary>
         void Connect(Func<Task> join)
         {
             if (IsBusy || MultiSession.IsConnected) return;
@@ -345,6 +368,7 @@ namespace OurTaiko
             SignIn(join, "SIGN_IN_REQUIRED");
         }
 
+        /// <summary>Asks who the player is, then joins; reason is the code Message describes when they turn back.</summary>
         void SignIn(Func<Task> join, string reason)
         {
             LoginPanel.Ask(switcher.Lead.Index(), joined =>
@@ -356,7 +380,8 @@ namespace OurTaiko
             });
         }
 
-        // askAgain: a sign-in the room refuses is asked for once more.
+        /// <summary>Connects to the room, with the progress and then the failure, if any, in Message.</summary>
+        /// <param name="askAgain">A sign-in the room refuses is asked for once more.</param>
         async void JoinRoom(Func<Task> join, bool askAgain)
         {
             if (IsBusy || MultiSession.IsConnected) return;
@@ -386,7 +411,7 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // Leaving a room, by Back or by its plate, is asked twice: the round goes on without the player.
+        /// <summary>Leaving a room, by Back or by its plate, is asked twice: the round goes on without the player.</summary>
         public void AskLeave()
         {
             if (Sure("leave", MultiText.Get("room.leaveConfirm"))) LeaveRoom();
@@ -398,7 +423,7 @@ namespace OurTaiko
             _ = MultiSession.LeaveAsync();
         }
 
-        // The host removes a member: they cannot come back to a private room without its number.
+        /// <summary>The host removes a member: they cannot come back to a private room without its number.</summary>
         public void AskKick(string userId)
         {
             var member = MultiSession.Find(userId);
@@ -406,7 +431,7 @@ namespace OurTaiko
             if (Sure("kick:" + userId, MultiText.Format("room.kickConfirm", MultiText.Name(member.Nickname)))) MultiSession.Kick(userId);
         }
 
-        // A private room opened to anyone stays open.
+        /// <summary>The host opens the private room to anyone, asked twice: a private room opened to anyone stays open.</summary>
         public void AskOpen()
         {
             if (Sure("open", MultiText.Get("room.openConfirm"))) MultiSession.OpenRoom();

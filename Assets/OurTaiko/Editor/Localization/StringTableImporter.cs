@@ -158,7 +158,10 @@ namespace OurTaiko.Editor.Localization
             return problems.Count == 0 ? result : result + $", {problems.Count} problems:\n  " + string.Join("\n  ", problems);
         }
 
-        /// <summary>The Localization Settings, the en / ja / zh-Hans locales and Addressables building with the player.</summary>
+        /// <summary>
+        /// Creates or sets what is missing of the Localization Settings, the en / ja / zh-Hans locales and Addressables
+        /// building with the player; the startup locale is the saved language, else en.
+        /// </summary>
         public static void EnsureSetup()
         {
             Directory.CreateDirectory(LocalesFolder);
@@ -232,7 +235,11 @@ namespace OurTaiko.Editor.Localization
             return value.Replace("\\n", "\n");
         }
 
-        /// <summary>RFC 4180: commas separate fields, a quoted field may hold commas, quotes ("") and line breaks.</summary>
+        /// <summary>
+        /// The rows of a CSV text, each its fields.
+        /// RFC 4180: commas separate fields, a quoted field may hold commas, quotes ("") and line breaks.
+        /// Throws FormatException when a quoted field is not closed.
+        /// </summary>
         private static List<string[]> Parse(string text)
         {
             var rows = new List<string[]>();

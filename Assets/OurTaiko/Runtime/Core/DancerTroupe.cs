@@ -3,43 +3,47 @@ using System.Collections.Generic;
 
 namespace OurTaiko
 {
-    // One dancer's rig timeline, in rig frames: the hop in, the looped dance, the way out.
+    /// <summary>One dancer's rig timeline, in rig frames: the hop in, the looped dance, the way out.</summary>
     public readonly struct DancerRig
     {
         public readonly int Frames, Dance, Out;
         public DancerRig(int frames, int dance, int leave) { Frames = frames; Dance = dance; Out = leave; }
     }
 
-    // Nijiiro bg_objects/dancer.lua ArcadeDancerGroup: the whole troupe shares one playhead that
-    // advances BeatFrames per beat, and every dancer's dance is a pure function of it, so dancers
-    // in the same state are on the same frame. Slots are in spawn order: centre, left, right,
-    // far left, far right.
-    // The ways in and out are the arcade's, not the script's: each takes MoveSeconds whatever the
-    // tempo (the way in measured on the arcade, the way out made to match). The way in lands on a
-    // phrase, where the dance begins; the way out starts on one. The troupe that opens the play
-    // starts hopping in at once, so the playhead starts that far short of the dance.
+    /// <summary>
+    /// Nijiiro bg_objects/dancer.lua ArcadeDancerGroup: the whole troupe shares one playhead that
+    /// advances BeatFrames per beat, and every dancer's dance is a pure function of it, so dancers
+    /// in the same state are on the same frame. Slots are in spawn order: centre, left, right,
+    /// far left, far right.
+    /// The ways in and out are the arcade's, not the script's: each takes MoveSeconds whatever the
+    /// tempo (the way in measured on the arcade, the way out made to match). The way in lands on a
+    /// phrase, where the dance begins; the way out starts on one. The troupe that opens the play
+    /// starts hopping in at once, so the playhead starts that far short of the dance.
+    /// </summary>
     public sealed class DancerTroupe
     {
         public const int BeatFrames = 40, Phrase = 80, MinDancers = 3;
         public const double MoveSeconds = 0.5;
 
         enum State { Idle, In, Dance, Out }
-        // Start is the troupe clock's time the way in or out starts (NaN: the way out's phrase has
-        // not come yet); Join, Exit are playhead frames. NaN Join: one of the troupe that opens the
-        // play, placed when the first time comes.
+        /// <summary>
+        /// One slot's dancer. Start is the troupe clock's time the way in or out starts (NaN: the way out's phrase has
+        /// not come yet); Join, Exit are playhead frames. NaN Join: one of the troupe that opens the
+        /// play, placed when the first time comes.
+        /// </summary>
         struct Dancer { public State State; public double Start, Join, Exit; }
 
         readonly DancerRig[] rigs;
         readonly Dancer[] dancers;
         double now = double.NaN, rate;
-        // Seconds the troupe has played: like the playhead, it never runs backwards.
+        /// <summary>Seconds the troupe has played: like the playhead, it never runs backwards.</summary>
         double clock;
 
         public double Frame { get; private set; }
         public int Active { get; private set; }
         public int Slots => rigs.Length;
 
-        // The fewest on stage: three of the usual troupe, one of a troupe whose lead comes first.
+        /// <summary>The fewest on stage: three of the usual troupe, one of a troupe whose lead comes first.</summary>
         readonly int least;
 
         public DancerTroupe(IReadOnlyList<DancerRig> slots, bool leadFirst = false)
@@ -52,15 +56,20 @@ namespace OurTaiko
             SetCount(least);
         }
 
-        // Background:handle_dancer_count with the engine's clear_progress of 1: the fourth dancer
-        // from half a gauge, the fifth with the clear state.
-        // A collab troupe (leadFirst) starts with its lead alone and grows to five at the clear.
+        /// <summary>
+        /// How many dance at a gauge of 0..1. Background:handle_dancer_count with the engine's clear_progress of 1: the fourth dancer
+        /// from half a gauge, the fifth with the clear state.
+        /// A collab troupe (leadFirst) starts with its lead alone and grows to five at the clear.
+        /// </summary>
         public static int CountFor(double gauge, bool clear, bool leadFirst = false)
             => clear ? 5
                 : leadFirst ? Math.Max(1, Math.Min(5, (int)Math.Floor(4 * gauge + 1)))
                 : Math.Max(MinDancers, Math.Min(5, (int)Math.Floor(2 * gauge + 3)));
 
-        // Time never runs the playhead backwards; a tempo change retimes the whole troupe at once.
+        /// <summary>
+        /// Moves the playhead on to `time` at `bpm`. Time never runs the playhead backwards; a tempo
+        /// change retimes the whole troupe at once.
+        /// </summary>
         public void Advance(double time, double bpm)
         {
             bpm = Math.Abs(bpm);
@@ -94,11 +103,16 @@ namespace OurTaiko
             }
         }
 
-        // Grows and shrinks slot by slot, from the centre outwards, never below the fewest on stage.
+        /// <summary>
+        /// Sets how many are on stage. Grows and shrinks slot by slot, from the centre outwards, never
+        /// below the fewest on stage.
+        /// </summary>
         public void SetCount(int count) => Assemble(Math.Max(Math.Min(least, rigs.Length), count));
 
-        // Any number from none to every slot, by the same ways in and out. A play never goes below
-        // the fewest; the stage preview does, to show the ways in and out of the ones who always stay.
+        /// <summary>
+        /// Sets how many are on stage, any number from none to every slot, by the same ways in and out. A play never goes below
+        /// the fewest; the stage preview does, to show the ways in and out of the ones who always stay.
+        /// </summary>
         public void Assemble(int count)
         {
             count = Math.Max(0, Math.Min(rigs.Length, count));
@@ -106,7 +120,7 @@ namespace OurTaiko
             while (Active > count) Leave(--Active);
         }
 
-        // The rig frame this slot shows, or -1 while it is off stage.
+        /// <summary>The rig frame this slot shows, or -1 while it is off stage.</summary>
         public int FrameOf(int slot)
         {
             var dancer = dancers[slot];
@@ -129,6 +143,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Starts a slot's way in, to land on a phrase.</summary>
         void Enter(int slot)
         {
             ref var dancer = ref dancers[slot];
@@ -140,12 +155,13 @@ namespace OurTaiko
             dancer.Start = clock + (dancer.Join - Frame) / rate - (rigs[slot].Dance > 0 ? MoveSeconds : 0);
         }
 
-        // How far the playhead runs during the way in at the current tempo; a rig with no way in has none.
+        /// <summary>How far the playhead runs during the way in at the current tempo; a rig with no way in has none.</summary>
         double InFrames(DancerRig rig) => rig.Dance > 0 ? MoveSeconds * rate : 0;
 
-        // Which of a way's `frames` frames shows, MoveSeconds for the whole way, from `start` on the troupe clock.
+        /// <summary>Which of a way's `frames` frames shows, MoveSeconds for the whole way, from `start` on the troupe clock.</summary>
         int Progress(int frames, double start) => (int)Math.Floor(frames * (clock - start) / MoveSeconds);
 
+        /// <summary>Sends a slot off: its way out starts on the next phrase.</summary>
         void Leave(int slot)
         {
             ref var dancer = ref dancers[slot];
@@ -157,7 +173,7 @@ namespace OurTaiko
             dancer.State = State.Out;
         }
 
-        // Smallest frame at or after this one that is a whole number of phrases from the dance start.
+        /// <summary>Smallest frame at or after this one that is a whole number of phrases from the dance start.</summary>
         static double PhraseAtOrAfter(double frame, int dance)
             => dance + Math.Ceiling((frame - dance) / Phrase) * Phrase;
     }

@@ -2,8 +2,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // gauge_hit_effect: one burst at a time on the soul badge, drawn over the flying notes.
-    // GaugeHitEffect.anim holds the burst frames, size, tint and fade and the note's fade.
+    /// <summary>
+    /// gauge_hit_effect: one burst at a time on the soul badge, drawn over the flying notes.
+    /// GaugeHitEffect.anim holds the burst frames, size, tint and fade and the note's fade.
+    /// </summary>
     [RequireComponent(typeof(ClipSampler))]
     public sealed class GaugeHitEffectView : MonoBehaviour
     {
@@ -17,7 +19,10 @@ namespace OurTaiko
         ClipSampler sampler;
         double start;
 
-        // A new landing clears the previous burst and starts over.
+        /// <summary>
+        /// Starts the burst for a note landing on the badge at `time`. A new landing clears the
+        /// previous burst and starts over.
+        /// </summary>
         public void Play(Sprite noteSprite, bool big, double time)
         {
             note.sprite = noteSprite;

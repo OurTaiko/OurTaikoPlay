@@ -7,9 +7,13 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Battle
 {
-    // PyTaikoGreen source coordinates are 1280x720. Reuse the skin's texture cels and atlas crops.
-    // Public only for Art and Layer, what a series' figures and story players draw with; the view
-    // itself is the engine's.
+    /// <summary>
+    /// What a battle draws for one player's round: the stage's backdrop, the field with the partner
+    /// and the enemies or the boss, and the counts and effects in front.
+    /// PyTaikoGreen source coordinates are 1280x720. Reuse the skin's texture cels and atlas crops.
+    /// Public only for Art and Layer, what a series' figures and story players draw with; the view
+    /// itself is the engine's.
+    /// </summary>
     public sealed class BattleView : IDisposable
     {
         readonly BattleRound round;
@@ -18,11 +22,11 @@ namespace OurTaiko.Battle
         readonly BattleHitEffects hits;
         readonly IBattleCutin cutin;
         readonly BattleEnding ending;
-        // The stage's boss; null outside a boss fight.
+        /// <summary>The stage's boss; null outside a boss fight.</summary>
         readonly IBattleBoss boss;
         readonly IBattlePartner partner;
         readonly BattlePainter onField;
-        // What the stage's boss throws across the lane; null outside a boss fight.
+        /// <summary>What the stage's boss throws across the lane; null outside a boss fight.</summary>
         readonly BattleIntercept intercept;
         readonly Material additive;
         readonly PackAudio audio;
@@ -31,13 +35,15 @@ namespace OurTaiko.Battle
         readonly BattleCounters counters;
         float endAt = float.PositiveInfinity;
         int drawnKills, playedSkill, skillChests;
-        // The event's white chests can drop this song (BattleRound's orbs).
+        /// <summary>The event's white chests can drop this song (BattleRound's orbs).</summary>
         internal bool CountsOrbs { set => counters.CountsOrbs = value; }
         int shownBossHp;
         float gaugeBumped = float.NegativeInfinity;
 
-        // bestPower: the player's best battle power before this song (below 0: none kept), for the
-        // banner when the song passes it.
+        /// <param name="bestPower">
+        /// The player's best battle power before this song (below 0: none kept), for the
+        /// banner when the song passes it.
+        /// </param>
         internal BattleView(RectTransform viewport, RectTransform foreground, RectTransform judge, Material additive, BattleRound round,
             int bestPower = -1)
         {
@@ -73,12 +79,17 @@ namespace OurTaiko.Battle
             Draw(0);
         }
 
+        /// <summary>The series' cover for `side`'s lane (lane/battle_1p_lane_cover, 2p); null when it has none.</summary>
         internal static Sprite LaneCover(BattleSeries series, int side)
         {
             var texture = series.Load<Texture2D>("lane/battle_" + (side + 1) + "p_lane_cover");
             return texture == null ? null : Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f));
         }
 
+        /// <summary>
+        /// A hit that dealt `value` at `now` (seconds): the enemy in front and the boss are struck, its
+        /// effects start, and the enemies it beat leave the field.
+        /// </summary>
         internal void Hit(float now, int value, Judgment judgment, bool critical, bool ka, bool big)
         {
             if (value == 0) return;
@@ -93,6 +104,10 @@ namespace OurTaiko.Battle
 
         internal void SpawnArc(NoteKind kind, bool balloon, double time, Vector2 shift) => hits.SpawnArc(kind, balloon, time, shift);
 
+        /// <summary>
+        /// The battle at the song's `time` (seconds): starts the cut-in (and the chest) of a special
+        /// fired since the last frame, then draws the field and what is in front of it.
+        /// </summary>
         internal void Draw(float time, Vector2 judgeShift = default)
         {
             if (playedSkill < round.SkillsFired)
@@ -135,7 +150,7 @@ namespace OurTaiko.Battle
             hits.DrawArcs(time);
         }
 
-        // The round's new kills leave the field and are counted, and those that take their places pop in.
+        /// <summary>The round's new kills leave the field and are counted, and those that take their places pop in.</summary>
         void UpdateEnemies(float time, bool special)
         {
             double ms = time * 1000.0;
@@ -143,8 +158,10 @@ namespace OurTaiko.Battle
             foreach (int kind in round.Field.Skip(enemies.Count).ToArray()) enemies.Pop(ms, kind);
         }
 
-        // draw_boss_gauge: what is left of the boss's life stands at the right of the bar, over the
-        // part lost in earlier songs; it warns under a third and under a tenth.
+        /// <summary>
+        /// draw_boss_gauge: what is left of the boss's life stands at the right of the bar, over the
+        /// part lost in earlier songs; it warns under a third and under a tenth.
+        /// </summary>
         void DrawBossGauge(float time)
         {
             if (round.BossHp < shownBossHp) gaugeBumped = time;
@@ -165,7 +182,7 @@ namespace OurTaiko.Battle
             if (from < 1) front.Put(hud, "boss_gauge_needle", dx: 440 * (1 - from), dy: dy);
         }
 
-        // song_end: the banner, or over a beaten boss its finish, a moment after the song.
+        /// <summary>song_end: the banner, or over a beaten boss its finish, a moment after the song.</summary>
         internal void EndRound(float chartTime, bool fc)
         {
             endAt = chartTime;
@@ -176,9 +193,11 @@ namespace OurTaiko.Battle
 
         public void Dispose() => audio.Dispose();
 
-        // A folder of the series' pictures (`folder` under its ResourceRoot) with its layout.json: each
-        // picture's frames as crops of it ("crop": [[x, y, width, height], ...]) and its place in the
-        // 1280x720 screen ("x", "y"). A picture without crops is one frame, the whole texture.
+        /// <summary>
+        /// A folder of the series' pictures (`folder` under its ResourceRoot) with its layout.json: each
+        /// picture's frames as crops of it ("crop": [[x, y, width, height], ...]) and its place in the
+        /// 1280x720 screen ("x", "y"). A picture without crops is one frame, the whole texture.
+        /// </summary>
         public sealed class Art
         {
             readonly string folder;
@@ -191,8 +210,13 @@ namespace OurTaiko.Battle
                 layout = metadata == null ? new JObject() : JObject.Parse(metadata.text);
             }
 
+            /// <summary>How many crops the layout gives the picture; 0 for one without.</summary>
             public int FrameCount(string key) => (layout[key]?["crop"] as JArray)?.Count ?? 0;
 
+            /// <summary>
+            /// The picture's texture, the crop of `frame` (kept within those it has) and its place in the
+            /// screen; default when the folder has no such picture.
+            /// </summary>
             public (Texture2D Texture, Rect Crop, float X, float Y) Read(string key, int frame)
             {
                 if (!textures.TryGetValue(key, out var texture)) textures[key] = texture = Resources.Load<Texture2D>(folder + key);
@@ -209,8 +233,10 @@ namespace OurTaiko.Battle
             }
         }
 
-        // What a screen draws on, in 1280x720 pixels from the top left (scaled to the 1920x1080 stage):
-        // between Begin and End each frame, whatever is drawn is kept, the rest of the last frame hidden.
+        /// <summary>
+        /// What a screen draws on, in 1280x720 pixels from the top left (scaled to the 1920x1080 stage):
+        /// between Begin and End each frame, whatever is drawn is kept, the rest of the last frame hidden.
+        /// </summary>
         public sealed class Layer
         {
             readonly List<RawImage> images = new();
@@ -230,7 +256,7 @@ namespace OurTaiko.Battle
                 for (int i = used; i < images.Count; i++) images[i].enabled = false;
             }
 
-            // A plain rectangle (top-left x, y) in one colour.
+            /// <summary>A plain rectangle (top-left x, y) in one colour.</summary>
             public void Fill(Texture texture, float x, float y, float width, float height, Color color)
             {
                 if (color.a <= 0) return;
@@ -247,6 +273,7 @@ namespace OurTaiko.Battle
                 cell.enabled = true;
             }
 
+            /// <summary>The next image of this frame, made when no frame before drew as many.</summary>
             RawImage Next(string name)
             {
                 if (used == images.Count)
@@ -258,7 +285,7 @@ namespace OurTaiko.Battle
                 return images[used++];
             }
 
-            // PyTaikoGreen's spr: a cel drawn about (ax, ay) of its scaled size, turned `rot` degrees clockwise.
+            /// <summary>PyTaikoGreen's spr: a cel drawn about (ax, ay) of its scaled size, turned `rot` degrees clockwise.</summary>
             public void Sprite(Art art, string key, float x, float y, float sx, float sy, float rot, float fade, Material material,
                 float ax = .5f, float ay = .5f, int frame = 0)
             {
@@ -269,7 +296,7 @@ namespace OurTaiko.Battle
                     opacity: Mathf.Clamp01(fade), frame: frame, angle: -rot, material: material);
             }
 
-            // A sprite about its centre at (cx, cy), scaled and faded.
+            /// <summary>A sprite about its centre at (cx, cy), scaled and faded.</summary>
             public void Picture(Sprite sprite, float cx, float cy, float sx, float sy, float fade, Material material = null, bool mirror = false)
             {
                 if (sprite == null || fade <= 0) return;
@@ -287,6 +314,7 @@ namespace OurTaiko.Battle
                 cell.Alpha(Mathf.Clamp01(fade) * Opacity);
             }
 
+            /// <summary>A number in the digit cels of `key`: its last digit at `right`, each one before it `step` further left.</summary>
             public void Number(Art art, string key, int value, float right, float y, float step, float opacity = 1, float scale = 1)
             {
                 do
@@ -297,6 +325,11 @@ namespace OurTaiko.Battle
                 } while (value > 0);
             }
 
+            /// <summary>
+            /// A cel of the picture `key`. Without x it goes to its own place in the layout; else its
+            /// centre is at (x, y) (with `bottom`, its lower edge), or with `center` off its top-left.
+            /// dx and dy move it; `fill` shows that part of its width, from `sourceX` of the way across.
+            /// </summary>
             public void Put(Art art, string key, float x = float.NaN, float y = float.NaN, bool center = true, bool bottom = false,
                 float scale = 1, float fill = 1, float opacity = 1, float dx = 0, float dy = 0, int frame = 0, float angle = 0, bool mirror = false, float scaleX = 1, float scaleY = 1, Material material = null, float sourceX = 0)
             {

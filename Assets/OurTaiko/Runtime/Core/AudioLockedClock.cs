@@ -2,28 +2,30 @@ using System;
 
 namespace OurTaiko
 {
-    // A clock that runs at the rate of the audio being heard. Port of MajdataPlay's
-    // AudioLockedGameClock (TeamMajdata, GPL-3.0), without its silent pre-roll.
-    // The time is the integral of a rate near one, so it never steps and never runs backwards. The
-    // rate is the slope of the heard position over the last seconds plus a small, bounded correction
-    // of the filtered difference to it; a difference found when the clock is first set on the audio
-    // is taken out by a temporary rate instead. All times are real seconds: a track played at another
-    // speed is followed as position ÷ speed (SongClock).
+    /// <summary>
+    /// A clock that runs at the rate of the audio being heard. Port of MajdataPlay's
+    /// AudioLockedGameClock (TeamMajdata, GPL-3.0), without its silent pre-roll.
+    /// The time is the integral of a rate near one, so it never steps and never runs backwards. The
+    /// rate is the slope of the heard position over the last seconds plus a small, bounded correction
+    /// of the filtered difference to it; a difference found when the clock is first set on the audio
+    /// is taken out by a temporary rate instead. All times are real seconds: a track played at another
+    /// speed is followed as position ÷ speed (SongClock).
+    /// </summary>
     public sealed class AudioLockedClock
     {
-        // How far the rate may be from one, and how far the slope taken from the window may be.
+        /// <summary>How far the rate may be from one, and how far the slope taken from the window may be.</summary>
         const double MaxRateDeviation = 0.005, SlopeLimit = 0.002;
-        // The most the correction adds to the rate: while the difference is over LockThreshold, and under it.
+        /// <summary>The most the correction adds to the rate: while the difference is over LockThreshold, and under it.</summary>
         const double AcquireTrimLimit = 0.002, LockedTrimLimit = 0.0002, LockThreshold = 0.003;
         const double ErrorFilterSeconds = 0.2;
-        // The slope is a line through a sample every 100 ms over four seconds.
+        /// <summary>The slope is a line through a sample every 100 ms over four seconds.</summary>
         const double SampleIntervalSeconds = 0.1, WindowSeconds = 4;
         const int MaxSamples = 64, MinSamples = 8;
         const double MinWindowSeconds = 2;
         const double RateSlewPerSecond = 0.003;
-        // The temporary rate for a first difference, which is believed up to a quarter second.
+        /// <summary>The temporary rate for a first difference, which is believed up to a quarter second.</summary>
         const double MaxCatchUpDeviation = 0.05, MaxCatchUpDifference = 0.25;
-        // The heard position moved this far from where it should be: a seek, or the output restarted.
+        /// <summary>The heard position moved this far from where it should be: a seek, or the output restarted.</summary>
         const double DiscontinuitySeconds = 1.0;
 
         readonly double[] sampleReal = new double[MaxSamples], sampleHeard = new double[MaxSamples];
@@ -35,7 +37,7 @@ namespace OurTaiko
         public bool IsSet { get; private set; }
         public double Time { get; private set; }
         public double Rate { get; private set; } = 1;
-        // Heard position − Time at the last tick that had a position.
+        /// <summary>Heard position − Time at the last tick that had a position.</summary>
         public double Difference { get; private set; }
 
         public void Clear()
@@ -47,8 +49,10 @@ namespace OurTaiko
             IsSet = false;
         }
 
-        // Sets the clock on the audio: it reads `time` at `real` while `heard` is being heard. With
-        // `catchUp` the difference between the two is taken out over at least that long.
+        /// <summary>
+        /// Sets the clock on the audio: it reads `time` at `real` while `heard` is being heard. With
+        /// `catchUp` the difference between the two is taken out over at least that long.
+        /// </summary>
         public void Set(double real, double time, double heard, double catchUp = 0)
         {
             Time = time; lastReal = real;
@@ -61,8 +65,13 @@ namespace OurTaiko
             IsSet = true;
         }
 
-        // Advances to `real`. `heard`: the position heard now, or null when there is none (the track
-        // ended, nothing is playing): the clock runs on and its rate returns to one.
+        /// <summary>
+        /// Advances to `real` and returns the time. Without a heard position the clock runs on and its
+        /// rate returns to one.
+        /// </summary>
+        /// <param name="heard">
+        /// The position heard now, or null when there is none (the track ended, nothing is playing).
+        /// </param>
         public double Tick(double real, double? heard)
         {
             if (!IsSet) throw new InvalidOperationException("The clock has not been set on the audio");
@@ -116,6 +125,10 @@ namespace OurTaiko
             return Time;
         }
 
+        /// <summary>
+        /// Takes the current Difference out by a temporary rate over at least `atLeast` seconds. Not
+        /// for a difference within LockedTrimLimit, nor for one of MaxCatchUpDifference or more.
+        /// </summary>
         void StartCatchUp(double atLeast)
         {
             double size = Math.Abs(Difference);
@@ -135,7 +148,7 @@ namespace OurTaiko
             sampleReal[index] = real; sampleHeard[index] = heard;
         }
 
-        // Least squares over the samples of the window; one until it holds enough of them.
+        /// <summary>Least squares over the samples of the window; one until it holds enough of them.</summary>
         double Slope(double real)
         {
             if (sampleCount < MinSamples) return 1;

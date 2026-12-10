@@ -8,8 +8,10 @@ using UnityEngine;
 
 namespace OurTaiko.Online
 {
-    // One thing a player was given (OurTaikoNet's internal/rewards): a title, a 段位 badge, whatever
-    // the site gives later. Kind names it; Data is the site's description of it, as it was when given.
+    /// <summary>
+    /// One thing a player was given (OurTaikoNet's internal/rewards): a title, a 段位 badge, whatever
+    /// the site gives later. Kind names it; Data is the site's description of it, as it was when given.
+    /// </summary>
     public sealed class Reward
     {
         public const string TitleKind = "title", DanKind = "dan";
@@ -17,14 +19,16 @@ namespace OurTaiko.Online
         public long Id;
         public string Kind = "";
         public JObject Data = new JObject();
-        // Whose it is: the seat it was heard for, and the player behind it (RewardInbox's owner key).
+        /// <summary>Whose it is: the seat it was heard for, and the player behind it (RewardInbox's owner key).</summary>
         public int Seat;
         public string Owner = "";
-        // The site it was fetched from (the owner key's place): its files (DonPicture) are under
-        // that site's distribution root. Empty: net.ourtaiko.org.
+        /// <summary>
+        /// The site it was fetched from (the owner key's place): its files (DonPicture) are under
+        /// that site's distribution root. Empty: net.ourtaiko.org.
+        /// </summary>
         public string Site = "";
 
-        // title: the title's name in a song language (en, ja, zh), else its own name.
+        /// <summary>title: the title's name in a song language (en, ja, zh), else its own name.</summary>
         public string TitleName(string language)
         {
             string key = language == "zh" ? "zh-Hans" : language ?? "";
@@ -34,26 +38,31 @@ namespace OurTaiko.Online
             return title?["name"]?.Type == JTokenType.String ? (string)title["name"] : "";
         }
         public string TitleStyle => Data["title"]?["style"]?.Type == JTokenType.String ? (string)Data["title"]["style"] : "";
-        // The title's layers; null for a title given before titles had them (it looks as its style).
+        /// <summary>The title's layers; null for a title given before titles had them (it looks as its style).</summary>
         public TitleParts? TitleLayers => ProfileNameplate.ReadLayers(Data["title"]?["layers"]);
         public string TitleDescription => Data["title"]?["description"]?.Type == JTokenType.String ? (string)Data["title"]["description"] : "";
-        // What gave it: a 段位 course's name, or the site's service ("rule", "admin", a source).
+        /// <summary>What gave it: a 段位 course's name, or the site's service ("rule", "admin", a source).</summary>
         public string CourseTitle => Data["courseTitle"]?.Type == JTokenType.String ? (string)Data["courseTitle"] : "";
         public string Service => Data["service"]?.Type == JTokenType.String ? (string)Data["service"] : "";
 
-        // dan: the badge as the emblem is drawn (PlayerInfo's dan, gold, DanComboTier); -1 without one.
+        /// <summary>
+        /// dan: the badge as the emblem is drawn (PlayerInfo's dan, gold, DanComboTier), this and
+        /// the two below; -1 without one.
+        /// </summary>
         public int DanIndex => Data["index"]?.Type == JTokenType.Integer ? (int)Data["index"] : -1;
         public bool DanGold => Data["gold"]?.Type == JTokenType.Boolean && (bool)Data["gold"];
         public int DanCombo => Data["combo"]?.Type == JTokenType.Integer ? Math.Max(0, Math.Min(2, (int)Data["combo"])) : 0;
 
-        // don_item: a part of the 3D Don, as the site describes it when fetched (its name in each
-        // language and its picture's path under the distribution root, "3dCharaPath", when the
-        // catalog has them).
+        /// <summary>
+        /// don_item: a part of the 3D Don, as the site describes it when fetched (its name in each
+        /// language and its picture's path under the distribution root, "3dCharaPath", when the
+        /// catalog has them).
+        /// </summary>
         public const string DonItemKind = "don_item";
         public string DonPart => Data["part"]?.Type == JTokenType.String ? (string)Data["part"] : "";
         public int DonItemId => Data["itemId"]?.Type == JTokenType.Integer ? (int)Data["itemId"] : 0;
         public string DonPicture => Data["3dCharaPath"]?.Type == JTokenType.String && Distribution.ValidPath((string)Data["3dCharaPath"]) ? (string)Data["3dCharaPath"] : "";
-        // The part's name in a song language (en, ja, zh), else Japanese, else its number.
+        /// <summary>The part's name in a song language (en, ja, zh), else Japanese, else its number.</summary>
         public string DonName(string language)
         {
             var names = Data["name"] as JObject;
@@ -62,6 +71,10 @@ namespace OurTaiko.Online
             return "#" + DonItemId;
         }
 
+        /// <summary>
+        /// One reward of a site's answer; null for an entry without a whole-number id and a kind.
+        /// Seat, Owner and Site are the inbox's to fill in.
+        /// </summary>
         public static Reward From(JToken value)
         {
             if (!(value is JObject o) || o["id"]?.Type != JTokenType.Integer || o["kind"]?.Type != JTokenType.String) return null;
@@ -69,18 +82,23 @@ namespace OurTaiko.Online
         }
     }
 
-    // Where one player's rewards are fetched and marked seen: the site of a server, as a seat
-    // signed in there (EndpointRewardSite). Tests give their own.
+    /// <summary>
+    /// Where one player's rewards are fetched and marked seen: the site of a server, as a seat
+    /// signed in there (EndpointRewardSite). Tests give their own.
+    /// </summary>
     public interface IRewardSite
     {
+        /// <summary>The site's answer with the player's unseen rewards ({"rewards": [...]}), as text.</summary>
         Task<string> FetchAsync(CancellationToken cancel);
         Task MarkSeenAsync(IReadOnlyList<long> ids, CancellationToken cancel);
-        // The seat still holds the player the rewards are for: not signed out, not someone else.
+        /// <summary>The seat still holds the player the rewards are for: not signed out, not someone else.</summary>
         bool Current { get; }
     }
 
-    // A seat's player on a server: through the site the server is a source of, or, for a server
-    // that names no site (an old domain, another server), through the server's own address.
+    /// <summary>
+    /// A seat's player on a server: through the site the server is a source of, or, for a server
+    /// that names no site (an old domain, another server), through the server's own address.
+    /// </summary>
     sealed class EndpointRewardSite : IRewardSite
     {
         public const string Path = "/api/v2/game/rewards";
@@ -104,18 +122,20 @@ namespace OurTaiko.Online
         }
     }
 
-    // What the players at this game were given and have not been shown yet. Every answer of a site
-    // says how many each player has waiting (OnlineEndpoint.PendingRewardsHeard); the inbox fetches
-    // a player's when there are some and none of theirs are queued already, keeps them for whoever
-    // shows them (RewardOverlay), and marks them seen when that one says they were shown.
-    //
-    // It knows nothing of drawing or scenes. A scene that shows something itself (the 段位 result's
-    // 昇段) claims it (Claim): what the claim matches is marked seen without being queued. A scene
-    // that may show something itself, if it comes in time (a beaten boss's prize on the battle's
-    // result board), holds it instead (Hold): what the hold matches is handed to the scene, and is
-    // marked seen when the scene says it showed it, or queued like any other when the scene lets go.
-    //
-    // Heard may come on any thread; everything else runs on the main thread (Pump from an Update).
+    /// <summary>
+    /// What the players at this game were given and have not been shown yet. Every answer of a site
+    /// says how many each player has waiting (OnlineEndpoint.PendingRewardsHeard); the inbox fetches
+    /// a player's when there are some and none of theirs are queued already, keeps them for whoever
+    /// shows them (RewardOverlay), and marks them seen when that one says they were shown.
+    ///
+    /// It knows nothing of drawing or scenes. A scene that shows something itself (the 段位 result's
+    /// 昇段) claims it (Claim): what the claim matches is marked seen without being queued. A scene
+    /// that may show something itself, if it comes in time (a beaten boss's prize on the battle's
+    /// result board), holds it instead (Hold): what the hold matches is handed to the scene, and is
+    /// marked seen when the scene says it showed it, or queued like any other when the scene lets go.
+    ///
+    /// Heard may come on any thread; everything else runs on the main thread (Pump from an Update).
+    /// </summary>
     public sealed class RewardInbox
     {
         public static RewardInbox Shared { get; private set; } = new RewardInbox();
@@ -128,8 +148,12 @@ namespace OurTaiko.Online
             OnlineEndpoint.PendingRewardsHeard += Listen;
         }
 
-        // A site's player is one owner however many of the site's servers (sources) told of them; a
-        // server without a site is a place of its own.
+        /// <summary>
+        /// Passes what an endpoint's answer said to the inbox under the owner key: the place, a
+        /// line break, the player's user id.
+        /// A site's player is one owner however many of the site's servers (sources) told of them; a
+        /// server without a site is a place of its own.
+        /// </summary>
         static void Listen(OnlineEndpoint endpoint, int seat, int count)
         {
             string place = endpoint.Config.site.Length > 0 ? endpoint.Config.site : endpoint.Config.baseUrl;
@@ -151,7 +175,7 @@ namespace OurTaiko.Online
             public float Until;
         }
 
-        // Rewards a scene keeps for itself while it can still show them (Hold).
+        /// <summary>Rewards a scene keeps for itself while it can still show them (Hold).</summary>
         public sealed class Held
         {
             readonly RewardInbox inbox;
@@ -163,13 +187,13 @@ namespace OurTaiko.Online
                 this.inbox = inbox; Match = match; Taken = taken;
             }
 
-            // The scene showed this one: it is marked seen.
+            /// <summary>The scene showed this one: it is marked seen.</summary>
             public void Shown(Reward reward)
             {
                 if (Kept.Remove(reward)) inbox.Shown(new[] { reward });
             }
 
-            // The scene takes no more, and what it took without showing is queued for the overlay.
+            /// <summary>The scene takes no more, and what it took without showing is queued for the overlay.</summary>
             public void Release() => inbox.Release(this);
         }
 
@@ -179,11 +203,11 @@ namespace OurTaiko.Online
         readonly List<Claimed> claims = new List<Claimed>();
         readonly List<Held> holds = new List<Held>();
 
-        // What is waiting to be shown, oldest first.
+        /// <summary>What is waiting to be shown, oldest first.</summary>
         public IReadOnlyList<Reward> Queue => queue;
         public event Action Changed;
 
-        // An answer said an owner has count rewards waiting; site is where to fetch them.
+        /// <summary>An answer said an owner has count rewards waiting; site is where to fetch them.</summary>
         public void Heard(string owner, int seat, int count, IRewardSite site)
         {
             lock (gate)
@@ -193,9 +217,11 @@ namespace OurTaiko.Online
             }
         }
 
-        // Fetches for every owner that has rewards waiting and none queued, fetched or being marked.
-        // The overlay calls this on every frame of the whole game and nearly every one finds nothing
-        // to do, so looking allocates nothing: the lists are made only when there is work.
+        /// <summary>
+        /// Fetches for every owner that has rewards waiting and none queued, fetched or being marked.
+        /// The overlay calls this on every frame of the whole game and nearly every one finds nothing
+        /// to do, so looking allocates nothing: the lists are made only when there is work.
+        /// </summary>
         public void Pump()
         {
             ForgetGone();
@@ -208,13 +234,18 @@ namespace OurTaiko.Online
             foreach (var (key, owner) in due) _ = FetchAsync(key, owner);
         }
 
-        // Under gate.
+        /// <summary>Whether any of an owner's rewards are in the queue. Under gate.</summary>
         bool IsQueued(string owner)
         {
             foreach (var reward in queue) if (reward.Owner == owner) return true;
             return false;
         }
 
+        /// <summary>
+        /// Fetches one owner's rewards: what a claim matches is marked seen, what a hold has or
+        /// wants stays with its scene, and the rest is queued unless it already is. A failure is
+        /// only logged.
+        /// </summary>
         async Task FetchAsync(string key, Owner owner)
         {
             IRewardSite site;
@@ -249,7 +280,7 @@ namespace OurTaiko.Online
             finally { lock (gate) owner.Fetching = false; }
         }
 
-        // The overlay has shown these: they leave the queue and are marked seen.
+        /// <summary>The overlay has shown these: they leave the queue and are marked seen.</summary>
         public void Shown(IEnumerable<Reward> shown)
         {
             var list = shown.ToList();
@@ -273,8 +304,10 @@ namespace OurTaiko.Online
             finally { lock (gate) owner.Marking = false; }
         }
 
-        // Forgets the owners who are gone (signed out, someone else on the seat now) and what of
-        // theirs is queued, without marking anything: it is still theirs to see.
+        /// <summary>
+        /// Forgets the owners who are gone (signed out, someone else on the seat now) and what of
+        /// theirs is queued, without marking anything: it is still theirs to see.
+        /// </summary>
         void ForgetGone()
         {
             List<string> gone = null;
@@ -294,15 +327,17 @@ namespace OurTaiko.Online
             if (changed) Changed?.Invoke();
         }
 
-        // What a scene holds of the gone owners' and has not shown is no longer the scene's to show.
-        // Apart from ForgetGone, which runs on every frame and must allocate nothing when nobody
-        // is gone: this one's lambda captures.
+        /// <summary>
+        /// What a scene holds of the gone owners' and has not shown is no longer the scene's to show.
+        /// Apart from ForgetGone, which runs on every frame and must allocate nothing when nobody
+        /// is gone: this one's lambda captures.
+        /// </summary>
         void DropHeld(List<string> gone)
         {
             foreach (var held in holds) held.Kept.RemoveAll(r => gone.Contains(r.Owner));
         }
 
-        // Forgets everything: who has what waiting, the queue, the claims and the holds (a test's end).
+        /// <summary>Forgets everything: who has what waiting, the queue, the claims and the holds (a test's end).</summary>
         public void Clear()
         {
             lock (gate) { owners.Clear(); queue.Clear(); }
@@ -312,8 +347,10 @@ namespace OurTaiko.Online
             Changed?.Invoke();
         }
 
-        // Something a scene shows by itself: rewards that match, queued now or fetched in the next
-        // `seconds`, are marked seen and not shown.
+        /// <summary>
+        /// Something a scene shows by itself: rewards that match, queued now or fetched in the next
+        /// `seconds`, are marked seen and not shown.
+        /// </summary>
         public void Claim(Func<Reward, bool> match, float seconds = 300)
         {
             claims.Add(new Claimed { Match = match, Until = Time.realtimeSinceStartup + seconds });
@@ -322,9 +359,11 @@ namespace OurTaiko.Online
             if (taken.Count > 0) Shown(taken);
         }
 
-        // Something a scene shows by itself when it comes in time: rewards that match, queued now
-        // or fetched until the scene lets go (Held.Release), are neither queued nor marked seen
-        // but handed to `taken`. The scene says which it showed (Held.Shown).
+        /// <summary>
+        /// Something a scene shows by itself when it comes in time: rewards that match, queued now
+        /// or fetched until the scene lets go (Held.Release), are neither queued nor marked seen
+        /// but handed to `taken`. The scene says which it showed (Held.Shown).
+        /// </summary>
         public Held Hold(Func<Reward, bool> match, Action<Reward> taken)
         {
             var held = new Held(this, match, taken);
@@ -353,7 +392,7 @@ namespace OurTaiko.Online
 
         bool IsKept(Reward reward) => holds.Any(h => h.Kept.Any(k => k.Owner == reward.Owner && k.Id == reward.Id));
 
-        // Hands a fetched reward to the first hold that wants it.
+        /// <summary>Hands a fetched reward to the first hold that wants it.</summary>
         bool Keep(Reward reward)
         {
             foreach (var held in holds)
@@ -366,6 +405,7 @@ namespace OurTaiko.Online
             return false;
         }
 
+        /// <summary>Whether a claim matches the reward; the claims that ran out are dropped first.</summary>
         bool IsClaimed(Reward reward)
         {
             float now = Time.realtimeSinceStartup;
@@ -373,6 +413,7 @@ namespace OurTaiko.Online
             return claims.Any(c => Safe(c.Match, reward));
         }
 
+        /// <summary>What a scene's match says of a reward; one that throws does not match.</summary>
         static bool Safe(Func<Reward, bool> match, Reward reward)
         {
             try { return match(reward); }

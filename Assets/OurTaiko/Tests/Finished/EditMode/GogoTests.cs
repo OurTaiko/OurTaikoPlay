@@ -2,10 +2,13 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // GOGO follows its #GOGOSTART / #GOGOEND events (handle_gogotime), not the notes around them.
+    /// <summary>GOGO follows its #GOGOSTART / #GOGOEND events (handle_gogotime), not the notes around them.</summary>
     public sealed class GogoTests
     {
-        // BPM 240: one measure per second, the first measure is 0–1 s.
+        /// <summary>
+        /// A chart of `body` between two measures of 1111. BPM 240: one measure per second, the first
+        /// measure is 0–1 s.
+        /// </summary>
         static TaikoChart Parse(string body) => TjaParser.Parse("BPM:240\nCOURSE:Oni\nLEVEL:10\n#START\n1111,\n" + body + "\n1111,\n#END");
 
         [Test]

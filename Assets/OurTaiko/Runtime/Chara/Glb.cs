@@ -5,9 +5,11 @@ using UnityEngine;
 
 namespace OurTaiko.Chara
 {
-    // The parts of glTF 2.0 binary (.glb) the Don models use: the JSON chunk, the BIN chunk, and
-    // accessors read out as floats or ints. Everything stays in glTF's own space (right-handed,
-    // +Y up, UV origin at the top left); Chara3D draws in that space, as YataiDON does.
+    /// <summary>
+    /// The parts of glTF 2.0 binary (.glb) the Don models use: the JSON chunk, the BIN chunk, and
+    /// accessors read out as floats or ints. Everything stays in glTF's own space (right-handed,
+    /// +Y up, UV origin at the top left); Chara3D draws in that space, as YataiDON does.
+    /// </summary>
     public sealed class Glb
     {
         public readonly JObject Json;
@@ -19,6 +21,10 @@ namespace OurTaiko.Chara
             Json = json; this.data = data; this.binStart = binStart;
         }
 
+        /// <summary>
+        /// Reads a .glb's header and finds its JSON and BIN chunks; FormatException when the bytes are
+        /// not a glb with a JSON chunk. A file without a BIN chunk parses, and fails when an accessor is read.
+        /// </summary>
         public static Glb Parse(byte[] data)
         {
             if (data == null || data.Length < 20) throw new FormatException("glb: too short");
@@ -32,6 +38,7 @@ namespace OurTaiko.Chara
             return new Glb(json, data, bin);
         }
 
+        /// <summary>A top-level array of the JSON ("accessors", "bufferViews", "images"…), empty when absent.</summary>
         public JArray Array(string name) => Json[name] as JArray ?? new JArray();
 
         static int Components(string type) => type switch
@@ -46,7 +53,7 @@ namespace OurTaiko.Chara
             _ => throw new FormatException("glb: component type " + componentType),
         };
 
-        // Where an accessor's elements are: first byte, stride, count, components per element.
+        /// <summary>Where an accessor's elements are and what they are: first byte, stride, count, components per element, component type, whether normalized.</summary>
         (int start, int stride, int count, int width, int componentType, bool normalized) Layout(int accessor)
         {
             if (binStart < 0) throw new FormatException("glb: no BIN chunk");
@@ -62,7 +69,7 @@ namespace OurTaiko.Chara
 
         public int Count(int accessor) => (int)((JObject)Array("accessors")[accessor])["count"];
 
-        // Every component as a float; normalized integers come out in [0, 1] (or [-1, 1]).
+        /// <summary>Every component as a float; normalized integers come out in [0, 1] (or [-1, 1]).</summary>
         public float[] Floats(int accessor)
         {
             var (start, stride, count, width, type, normalized) = Layout(accessor);
@@ -86,6 +93,7 @@ namespace OurTaiko.Chara
             return result;
         }
 
+        /// <summary>Every component as an int (indices, joints); normalization is not applied.</summary>
         public int[] Ints(int accessor)
         {
             var (start, stride, count, width, type, _) = Layout(accessor);
@@ -108,7 +116,7 @@ namespace OurTaiko.Chara
             return result;
         }
 
-        // An image's encoded bytes (PNG/JPEG) from its buffer view.
+        /// <summary>An image's encoded bytes (PNG/JPEG) from its buffer view.</summary>
         public byte[] ImageBytes(int image)
         {
             var img = (JObject)Array("images")[image];
@@ -121,7 +129,7 @@ namespace OurTaiko.Chara
             return bytes;
         }
 
-        // A node's local transform (matrix, or translation/rotation/scale).
+        /// <summary>A node's local transform (matrix, or translation/rotation/scale).</summary>
         public static Matrix4x4 NodeMatrix(JObject node)
         {
             if (node["matrix"] is JArray m && m.Count == 16)
@@ -134,6 +142,7 @@ namespace OurTaiko.Chara
             return Matrix4x4.TRS(t, q, s);
         }
 
+        /// <summary>A node's translation, rotation and scale, glTF's defaults where it gives none.</summary>
         public static (Vector3 t, Quaternion r, Vector3 s) NodeTrs(JObject node)
         {
             var t = node["translation"] is JArray tr ? new Vector3((float)tr[0], (float)tr[1], (float)tr[2]) : Vector3.zero;
@@ -142,7 +151,7 @@ namespace OurTaiko.Chara
             return (t, r, s);
         }
 
-        // A column-major glTF matrix at element i of a MAT4 accessor's floats.
+        /// <summary>A column-major glTF matrix at element i of a MAT4 accessor's floats.</summary>
         public static Matrix4x4 Matrix(float[] values, int i)
         {
             var m = new Matrix4x4();

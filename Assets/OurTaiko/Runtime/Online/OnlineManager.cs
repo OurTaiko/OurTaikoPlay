@@ -8,31 +8,36 @@ using UnityEngine;
 
 namespace OurTaiko.Online
 {
-    // How seating a player as an account ended (OnlineManager.SeatAsync): nobody to sign in,
-    // signed in to a server, seated without the account center answering, refused by it (the
-    // account is gone from this device), or seated with no server signed in to.
+    /// <summary>
+    /// How seating a player as an account ended (OnlineManager.SeatAsync): nobody to sign in,
+    /// signed in to a server, seated without the account center answering, refused by it (the
+    /// account is gone from this device), or seated with no server signed in to.
+    /// </summary>
     public enum SeatSignIn { Guest, SignedIn, Offline, Expired, Failed }
 
-    // A server category as a song-select folder: its songs in API order (shared SongDefinitions).
-    // Global holder of the online servers, created before the first scene and kept across loads
-    // (like SettingManager). It loads the built-in servers' song lists (at startup from the
-    // Presented scene, later from the settings), signs each player who joins in to them
-    // (LoginPanel), owns the OnlineClient, pumps its score
-    // uploads every frame and turns the connected catalog into SongDefinitions and category
-    // folders for song select.
+    /// <summary>
+    /// Global holder of the online servers, created before the first scene and kept across loads
+    /// (like SettingManager). It loads the built-in servers' song lists (at startup from the
+    /// Presented scene, later from the settings), signs each player who joins in to them
+    /// (LoginPanel), owns the OnlineClient, pumps its score
+    /// uploads every frame and turns the connected catalog into SongDefinitions and category
+    /// folders for song select.
+    /// </summary>
     public sealed class OnlineManager : MonoBehaviour
     {
         public static OnlineManager Instance { get; private set; }
 
         public OnlineClient Client { get; private set; }
-        // The connected catalog as playable songs; the same instance for a chart until Reset.
+        /// <summary>The connected catalog as playable songs; the same instance for a chart until Reset.</summary>
         public IReadOnlyList<SongDefinition> Songs => songs;
-        // One folder per server category that has a song to play, in server then catalog order.
+        /// <summary>One folder per server category that has a song to play, in server then catalog order.</summary>
         public IReadOnlyList<SongFolder> Folders => folders;
-        // The charts downloaded before from the servers that are not connected now, playable from
-        // the object cache: one folder per category they were listed under (ServerName names the
-        // server), in server then category order. A server that is connected shows its catalog
-        // instead, so nothing of its cache is listed.
+        /// <summary>
+        /// The charts downloaded before from the servers that are not connected now, playable from
+        /// the object cache: one folder per category they were listed under (ServerName names the
+        /// server), in server then category order. A server that is connected shows its catalog
+        /// instead, so nothing of its cache is listed.
+        /// </summary>
         public IReadOnlyList<SongFolder> OfflineFolders { get { if (cacheScan != null || !cacheScanned) RefreshSongs(); return offlineFolders; } }
         public IReadOnlyList<SongDefinition> OfflineSongs { get { if (cacheScan != null || !cacheScanned) RefreshSongs(); return offlineSongs; } }
 
@@ -40,16 +45,16 @@ namespace OurTaiko.Online
         readonly List<SongFolder> folders = new List<SongFolder>();
         readonly List<SongDefinition> offlineSongs = new List<SongDefinition>();
         readonly List<SongFolder> offlineFolders = new List<SongFolder>();
-        // The names of the servers OfflineFolders stand in for, by endpoint id.
+        /// <summary>The names of the servers OfflineFolders stand in for, by endpoint id.</summary>
         readonly Dictionary<string, string> offlineServerNames = new Dictionary<string, string>();
-        // The offline store as last scanned (OfflineChartStore.Scan on a worker, like the songs folder).
+        /// <summary>The offline store as last scanned (OfflineChartStore.Scan on a worker, like the songs folder).</summary>
         CachedChart[] cached = Array.Empty<CachedChart>();
         Task<CachedChart[]> cacheScan;
         bool cacheScanned;
         readonly Dictionary<string, (SongDefinition Song, OnlineChart Chart)> byKey = new Dictionary<string, (SongDefinition, OnlineChart)>();
         readonly Dictionary<SongDefinition, OnlineChart> charts = new Dictionary<SongDefinition, OnlineChart>();
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
-        // Decoded playlist covers by content hash.
+        /// <summary>Decoded playlist covers by content hash.</summary>
         readonly Dictionary<string, Sprite> covers = new Dictionary<string, Sprite>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -70,7 +75,7 @@ namespace OurTaiko.Online
 
         void Awake() => Initialize();
 
-        // Where the online files are kept (the object cache, the remembered catalogs).
+        /// <summary>Where the online files are kept (the object cache, the remembered catalogs).</summary>
         public static string DefaultCacheRoot => Path.Combine(GamePaths.Root, "cache", "fanmade");
 
         void Initialize()
@@ -84,7 +89,7 @@ namespace OurTaiko.Online
             UseProfiles(new ProfileCenter());
         }
 
-        // What the account file is encrypted with: something of this device and this game.
+        /// <summary>What the account file is encrypted with: something of this device and this game.</summary>
         static string DeviceSecret() => SystemInfo.deviceUniqueIdentifier + "\n" + Application.identifier;
 
         void Update() => Client?.Update();
@@ -99,32 +104,40 @@ namespace OurTaiko.Online
 
         (string Name, string Url, string Api, string Site)[] builtIn = ServerConfig.BuiltIn;
 
-        // The servers the game connects to: the built-in ones (tests name their own). Players sign
-        // in to them through their OurTaiko accounts.
+        /// <summary>
+        /// The servers the game connects to: the built-in ones (tests name their own). Players sign
+        /// in to them through their OurTaiko accounts.
+        /// </summary>
         public IReadOnlyList<ServerConfig> BuiltInServers => builtIn.Select(b => new ServerConfig { name = b.Name, baseUrl = b.Url, api = b.Api, site = b.Site }).ToArray();
 
-        // 1P's and 2P's OurTaiko accounts on this device, and the account center they sign in at.
+        /// <summary>1P's and 2P's OurTaiko accounts on this device, and the account center they sign in at.</summary>
         public AccountStore Accounts { get; private set; }
         public AccountCenter Center { get; private set; }
-        // Where the signed-in seats' nameplates (title and 段位) come from.
+        /// <summary>Where the signed-in seats' nameplates (title and 段位) come from.</summary>
         public ProfileCenter Profiles { get; private set; }
-        // Seats whose sign-in the account center refused (expired, signed out elsewhere, password
-        // changed) since Entry last said so.
+        /// <summary>
+        /// Seats whose sign-in the account center refused (expired, signed out elsewhere, password
+        /// changed) since Entry last said so.
+        /// </summary>
         readonly bool[] expired = new bool[OnlineEndpoint.SeatCount];
 
-        // What the running sign-in or song list request is doing, for the screen that started it,
-        // and how the last one of each ended.
+        /// <summary>
+        /// What the running sign-in or song list request is doing, for the screen that started it,
+        /// and how the last one of each ended.
+        /// </summary>
         public string Activity { get; private set; } = "";
         public string LoginSummary { get; private set; } = "";
         public string SongListSummary { get; private set; } = "";
         public bool IsBusy { get; private set; }
-        // The built-in servers' connections.
+        /// <summary>The built-in servers' connections.</summary>
         readonly List<OnlineEndpoint> builtInEndpoints = new List<OnlineEndpoint>();
 
-        // Startup: load every built-in song list and what every screen shows of any player
-        // (ReadPresentationAsync). Nobody is signed in here: a player picks an account when they
-        // join (LoginPanel, SeatAsync). Cancelling stops at the current request and keeps what has
-        // arrived.
+        /// <summary>
+        /// Startup: load every built-in song list and what every screen shows of any player
+        /// (ReadPresentationAsync). Nobody is signed in here: a player picks an account when they
+        /// join (LoginPanel, SeatAsync). Cancelling stops at the current request and keeps what has
+        /// arrived.
+        /// </summary>
         public async Task StartUpAsync(CancellationToken cancel = default)
         {
             // One rebuild of the song list for every step, also when the startup is cancelled midway.
@@ -139,7 +152,10 @@ namespace OurTaiko.Online
             if (this != null) RefreshSongs();
         }
 
-        // Tests use an account file and account center of their own.
+        /// <summary>
+        /// Sets the account file, read at once, and the account center. Tests use an account file
+        /// and account center of their own.
+        /// </summary>
         public void UseAccounts(AccountStore accounts, AccountCenter center)
         {
             Accounts = accounts;
@@ -153,7 +169,7 @@ namespace OurTaiko.Online
             Profiles = profiles;
         }
 
-        // True once after the account center refused this seat's sign-in; Entry tells the player.
+        /// <summary>True once after the account center refused this seat's sign-in; Entry tells the player.</summary>
         public bool TakeExpired(int seat)
         {
             bool was = expired[seat];
@@ -161,9 +177,11 @@ namespace OurTaiko.Online
             return was;
         }
 
-        // Versions before game accounts kept the passwords in settings.json: each signs in once,
-        // its account is saved for its seat's player to pick, and the passwords are erased from
-        // the file.
+        /// <summary>
+        /// Versions before game accounts kept the passwords in settings.json: each signs in once,
+        /// its account is saved for its seat's player to pick, and the passwords are erased from
+        /// the file.
+        /// </summary>
         async Task MigrateSettingsPasswordsAsync(CancellationToken cancel)
         {
             var manager = SettingManager.EnsureInstance();
@@ -182,11 +200,14 @@ namespace OurTaiko.Online
             manager.Set(settings);
         }
 
-        // Signs in with a username and password at the account center and saves the account (never
-        // the password) for the seat's player; connect: also seats them now (SeatAsync). The game asks
-        // nobody for a password: this serves the passwords older versions kept, and tests. Throws
-        // what the account center answered (HTTP 401: wrong username or password, 429: too many
-        // attempts).
+        /// <summary>
+        /// Signs in with a username and password at the account center and saves the account (never
+        /// the password) for the seat's player. The game asks
+        /// nobody for a password: this serves the passwords older versions kept, and tests. Throws
+        /// what the account center answered (HTTP 401: wrong username or password, 429: too many
+        /// attempts).
+        /// </summary>
+        /// <param name="connect">Also seats them now (SeatAsync).</param>
         public async Task SignInAsync(int seat, string username, string password, CancellationToken cancel = default, bool connect = true)
         {
             var account = await Center.LoginAsync(username, password, DeviceName(seat), cancel);
@@ -196,20 +217,32 @@ namespace OurTaiko.Online
             SaveAccounts();
         }
 
-        // Signs in through the player's browser, here or on their phone: authorize is given the
-        // page to open (or show as a QR code) and the code the player checks there. The account
-        // is the caller's to seat (SeatAsync); nothing of it is kept yet. Throws DEVICE_EXPIRED,
-        // DEVICE_DENIED or DEVICE_UNAVAILABLE (OnlineException), or what the account center answered.
-        // returned: told when the player comes back from the page, so that they are not kept waiting.
+        /// <summary>
+        /// Signs in through the player's browser, here or on their phone. The account
+        /// is the caller's to seat (SeatAsync); nothing of it is kept yet. Throws DEVICE_EXPIRED,
+        /// DEVICE_DENIED or DEVICE_UNAVAILABLE (OnlineException), or what the account center answered.
+        /// </summary>
+        /// <param name="authorize">
+        /// Given the page to open (or show as a QR code) and the code the player checks there.
+        /// </param>
+        /// <param name="returned">
+        /// Told when the player comes back from the page, so that they are not kept waiting.
+        /// </param>
         public Task<OurTaikoAccount> AuthorizeAsync(int seat, Action<string, string> authorize, CancellationToken cancel,
             PageReturn returned = null)
             => Center.BrowserLoginAsync(DeviceName(seat), authorize, cancel, returned);
 
-        // Seats a player who joined as an account: a saved one, or one just signed in to, which
-        // save keeps on this device. The seat is signed in to the built-in servers, with its
-        // scores, nameplate and Don. Expired: the account center refused it; the seat is a guest's
-        // and the account is no longer saved. Any other outcome leaves the player seated, online
-        // or not.
+        /// <summary>
+        /// Seats a player who joined as an account: a saved one, or one just signed in to.
+        /// The seat is signed in to the built-in servers, with its
+        /// scores, nameplate and Don.
+        /// </summary>
+        /// <param name="save">Keeps an account just signed in to on this device.</param>
+        /// <returns>
+        /// Expired: the account center refused it; the seat is a guest's
+        /// and the account is no longer saved. Any other outcome leaves the player seated, online
+        /// or not.
+        /// </returns>
         public async Task<SeatSignIn> SeatAsync(int seat, OurTaikoAccount account, bool save, CancellationToken cancel = default)
         {
             if (account == null || !account.IsSignedIn) throw new ArgumentException("An account that is signed in", nameof(account));
@@ -240,9 +273,11 @@ namespace OurTaiko.Online
             finally { Activity = ""; LoginSummary = string.Join("   •   ", results); IsBusy = false; }
         }
 
-        // A seat back to a guest: the built-in servers forget its session. An account that is not
-        // saved here is signed out at the account center, as nothing else would. Pending scores
-        // stay queued for when the player signs in again.
+        /// <summary>
+        /// A seat back to a guest: the built-in servers forget its session. An account that is not
+        /// saved here is signed out at the account center, as nothing else would. Pending scores
+        /// stay queued for when the player signs in again.
+        /// </summary>
         public void LeaveSeat(int seat)
         {
             var account = Accounts.Seats[seat];
@@ -250,6 +285,10 @@ namespace OurTaiko.Online
             if (account.IsSignedIn && !Accounts.IsSaved(account)) _ = LogoutAsync(account.Token);
         }
 
+        /// <summary>
+        /// The seat is a guest's: on this device, on the built-in servers, on its plate and its Don.
+        /// The song list is rebuilt without the account's own playlists.
+        /// </summary>
         void Unseat(int seat)
         {
             Accounts.Seat(seat, null);
@@ -260,12 +299,16 @@ namespace OurTaiko.Online
             if (this != null) RefreshSongs();
         }
 
-        // Signs a seat out on this device: its account is no longer saved here and the account
-        // center forgets the token.
+        /// <summary>
+        /// Signs a seat out on this device: its account is no longer saved here and the account
+        /// center forgets the token.
+        /// </summary>
         public Task SignOutAsync(int seat, CancellationToken cancel = default) => ForgetAsync(Accounts.Seats[seat], cancel);
 
-        // Removes an account from this device: not saved any more, signed out at the account
-        // center, and a seat it sits on is a guest's.
+        /// <summary>
+        /// Removes an account from this device: not saved any more, signed out at the account
+        /// center, and a seat it sits on is a guest's.
+        /// </summary>
         public async Task ForgetAsync(OurTaikoAccount account, CancellationToken cancel = default)
         {
             if (account == null || !account.IsSignedIn) return;
@@ -276,15 +319,19 @@ namespace OurTaiko.Online
             await LogoutAsync(account.Token, cancel);
         }
 
+        /// <summary>Signs a token out at the account center; a failure is only logged.</summary>
         async Task LogoutAsync(string token, CancellationToken cancel = default)
         {
             try { await Center.LogoutAsync(token, cancel); }
             catch (Exception error) { Log.Warn("Online", "Account center sign-out failed: " + error.Message); }
         }
 
-        // Signs each seated account in to every built-in server whose catalog names its account
-        // center again, then reads what every screen shows of a player (ReadPresentationAsync); no
-        // song list is requested. True when some seat is signed in somewhere.
+        /// <summary>
+        /// Signs each seated account in to every built-in server whose catalog names its account
+        /// center again, then reads what every screen shows of a player (ReadPresentationAsync); no
+        /// song list is requested.
+        /// </summary>
+        /// <returns>True when some seat is signed in somewhere.</returns>
         public async Task<bool> LoginAsync(CancellationToken cancel = default, bool refresh = true)
         {
             if (IsBusy) return false;
@@ -303,10 +350,13 @@ namespace OurTaiko.Online
             return any;
         }
 
-        // Signs one seat in to the servers, its outcome on each added to results. The trade for a
-        // server's game session is also the check of the account: a seat the account center refuses
-        // is a guest's again, its account no longer saved (Expired); one whose account center cannot
-        // be reached stays seated and plays offline. SignedIn when it is signed in somewhere.
+        /// <summary>
+        /// Signs one seat in to the servers, its outcome on each added to results. The trade for a
+        /// server's game session is also the check of the account: a seat the account center refuses
+        /// is a guest's again, its account no longer saved (Expired); one whose account center cannot
+        /// be reached stays seated and plays offline.
+        /// </summary>
+        /// <returns>SignedIn when it is signed in somewhere.</returns>
         async Task<SeatSignIn> ConnectAsync(int seat, IReadOnlyList<OnlineEndpoint> endpoints, List<string> results, CancellationToken cancel)
         {
             var account = Accounts.Seats[seat];
@@ -391,10 +441,12 @@ namespace OurTaiko.Online
             return any ? SeatSignIn.SignedIn : SeatSignIn.Failed;
         }
 
-        // What every screen shows of a player and the game does not carry: the nameplate set, the
-        // play backdrops' catalog and each seat's Don. Read at startup, so Presented waits for them
-        // and the first screen is drawn whole; a start that was interrupted leaves them to the
-        // first player seated (SeatAsync) or to Refresh Login.
+        /// <summary>
+        /// What every screen shows of a player and the game does not carry: the nameplate set, the
+        /// play backdrops' catalog and each seat's Don. Read at startup, so Presented waits for them
+        /// and the first screen is drawn whole; a start that was interrupted leaves them to the
+        /// first player seated (SeatAsync) or to Refresh Login.
+        /// </summary>
         async Task ReadPresentationAsync(CancellationToken cancel)
         {
             await FetchNameplatesAsync(cancel);
@@ -403,9 +455,13 @@ namespace OurTaiko.Online
             presentationRead = !cancel.IsCancellationRequested;
         }
 
-        // Whether ReadPresentationAsync has run through for the servers connected to now.
+        /// <summary>Whether ReadPresentationAsync has run through for the servers connected to now.</summary>
         bool presentationRead;
 
+        /// <summary>
+        /// The account center refused the seat's account: it is no longer saved on this device, the
+        /// seat is a guest's on every server, and TakeExpired says so once.
+        /// </summary>
         void Expire(int seat, IEnumerable<OnlineEndpoint> endpoints)
         {
             Accounts.Forget(Accounts.Seats[seat].UserId);
@@ -417,9 +473,11 @@ namespace OurTaiko.Online
             Chara.DonDownloads.Forget(seat);
         }
 
-        // The nameplate set, which the game does not carry (NameplateDownloads): read in every
-        // sign-in check, guest or not, so Presented waits for it like the Dons and the first screen
-        // draws whole plates.
+        /// <summary>
+        /// The nameplate set, which the game does not carry (NameplateDownloads): read in every
+        /// sign-in check, guest or not, so Presented waits for it like the Dons and the first screen
+        /// draws whole plates.
+        /// </summary>
         async Task FetchNameplatesAsync(CancellationToken cancel)
         {
             if (cancel.IsCancellationRequested) { NameplateDownloads.UseKept(Client.CacheRoot); return; }
@@ -429,8 +487,10 @@ namespace OurTaiko.Online
             catch (OperationCanceledException) { }
         }
 
-        // The play backdrops' catalog and index (StageDownloads), read with every sign-in check like
-        // the nameplate set; a backdrop's own files come when a play that uses it is loaded.
+        /// <summary>
+        /// The play backdrops' catalog and index (StageDownloads), read with every sign-in check like
+        /// the nameplate set; a backdrop's own files come when a play that uses it is loaded.
+        /// </summary>
         async Task FetchStageCatalogAsync(CancellationToken cancel)
         {
             if (cancel.IsCancellationRequested) return;
@@ -438,10 +498,13 @@ namespace OurTaiko.Online
             catch (OperationCanceledException) { }
         }
 
-        // Each signed-in seat's 3D Don as its player chose it on the website, its files downloaded
-        // (the progress is Activity); a seat without an account wears the plain Don. Part of every
-        // sign-in, so the login panel waits for it and a play never starts with a look still on its
-        // way. only: that seat alone.
+        /// <summary>
+        /// Each signed-in seat's 3D Don as its player chose it on the website, its files downloaded
+        /// (the progress is Activity); a seat without an account wears the plain Don. Part of every
+        /// sign-in, so the login panel waits for it and a play never starts with a look still on its
+        /// way.
+        /// </summary>
+        /// <param name="only">That seat alone.</param>
         async Task FetchDonsAsync(CancellationToken cancel, int only = -1)
         {
             for (int seat = 0; seat < Accounts.Seats.Length; seat++)
@@ -459,7 +522,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // The seat whose Don is being fetched ("1P"), "" when none: Activity then follows the bytes.
+        /// <summary>The seat whose Don is being fetched ("1P"), "" when none: Activity then follows the bytes.</summary>
         public string DonActivitySeat { get; private set; } = "";
 
         void SaveAccounts()
@@ -468,11 +531,13 @@ namespace OurTaiko.Online
             catch (Exception error) { Log.Warn("Online", "Could not save the OurTaiko accounts: " + error.Message); }
         }
 
-        // What the account center lists under 登录设备 for this sign-in.
+        /// <summary>What the account center lists under 登录设备 for this sign-in.</summary>
         static string DeviceName(int seat) => $"OurTaikoPlay {seat + 1}P · {SystemInfo.deviceName}";
 
-        // Loads the built-in servers' song lists again; accounts and scores stay as they are. A
-        // server that fails keeps the list it had.
+        /// <summary>
+        /// Loads the built-in servers' song lists again; accounts and scores stay as they are. A
+        /// server that fails keeps the list it had.
+        /// </summary>
         public async Task LoadSongListAsync(CancellationToken cancel = default, bool refresh = true)
         {
             if (IsBusy) return;
@@ -537,17 +602,23 @@ namespace OurTaiko.Online
             finally { Activity = ""; SongListSummary = string.Join("   •   ", results); IsBusy = false; }
         }
 
+        /// <summary>
+        /// A failure as the summaries word it: a wrong password (HTTP 401 or 403), too many attempts
+        /// (429), else the failure's own message.
+        /// </summary>
         public static string Describe(Exception error) =>
             error is HttpStatusException status && (status.Status == 401 || status.Status == 403) ? L10n.Get("Online", "error.wrongPassword")
             : error is HttpStatusException { Status: 429 } ? L10n.Get("Online", "error.tooManyAttempts")
             : L10n.Format("Online", "error.failed", error.Message);
 
-        // One line of LoginSummary or SongListSummary: "1P Fanmade: …".
+        /// <summary>One line of LoginSummary or SongListSummary: "1P Fanmade: …".</summary>
         static string Item(string who, string what) => L10n.Format("Online", "summary.item", who, what);
 
-        // The built-in servers that are sources of one site, which loads and signs in to them
-        // together; none when there are not at least two of one site. They are never asked one
-        // by one instead: a site that cannot answer for them fails as a whole.
+        /// <summary>
+        /// The built-in servers that are sources of one site, which loads and signs in to them
+        /// together; none when there are not at least two of one site. They are never asked one
+        /// by one instead: a site that cannot answer for them fails as a whole.
+        /// </summary>
         static OnlineEndpoint[] Together(IReadOnlyList<OnlineEndpoint> endpoints)
         {
             var sites = endpoints.Where(e => e.Config.site.Length > 0 && e.Config.SourceId.Length > 0).GroupBy(e => e.Config.site).ToArray();
@@ -555,10 +626,10 @@ namespace OurTaiko.Online
             return site == null ? Array.Empty<OnlineEndpoint>() : site.ToArray();
         }
 
-        // What a site is called: the built-in one by its name, another by its address.
+        /// <summary>What a site is called: the built-in one by its name, another by its address.</summary>
         static string SiteName(OnlineEndpoint e) => e.Config.site == ServerConfig.Site ? ServerConfig.SiteName : e.Config.site;
 
-        // One connection per built-in server, created signed out; the accounts are set when signing in.
+        /// <summary>One connection per built-in server, created signed out; the accounts are set when signing in.</summary>
         IReadOnlyList<OnlineEndpoint> BuiltInEndpoints()
         {
             var current = Client.Endpoints;
@@ -571,8 +642,10 @@ namespace OurTaiko.Online
             return builtInEndpoints.ToArray();
         }
 
-        // The seat's nameplate from Profile, or null while Profile does not answer (the plate keeps
-        // what it showed).
+        /// <summary>
+        /// The seat's nameplate from Profile, or null while Profile does not answer (the plate keeps
+        /// what it showed).
+        /// </summary>
         async Task<ProfileNameplate> NameplateAsync(OurTaikoAccount account, CancellationToken cancel)
         {
             try { return await Profiles.NameplateAsync(account.UserId, SettingManager.EnsureInstance().Settings.general.Language, cancel); }
@@ -583,16 +656,18 @@ namespace OurTaiko.Online
             }
         }
 
-        // Reads a seat's nameplate from Profile again, e.g. after a 段位 gave it something new.
+        /// <summary>Reads a seat's nameplate from Profile again, e.g. after a 段位 gave it something new.</summary>
         public async Task RefreshNameplateAsync(int seat, CancellationToken cancel = default)
         {
             var account = Accounts.Seats[seat];
             if (account.IsSignedIn) ShowAccount(seat, await NameplateAsync(account, cancel));
         }
 
-        // A seat's plate: its account's nickname, with the title and 段位 Profile gives it (plate
-        // null keeps the ones shown). A seat without an account wears the guest plate. 1P's goes
-        // into player.json, 2P's lasts this run.
+        /// <summary>
+        /// A seat's plate: its account's nickname, with the title and 段位 Profile gives it (plate
+        /// null keeps the ones shown). A seat without an account wears the guest plate. 1P's goes
+        /// into player.json, 2P's lasts this run.
+        /// </summary>
         void ShowAccount(int seat, ProfileNameplate plate = null)
         {
             if (this == null) return;
@@ -615,8 +690,10 @@ namespace OurTaiko.Online
             else if (player.Info.ToJson() != info.ToJson()) player.Set(info);
         }
 
-        // As UseUnsaved, the servers being sources of one site (a test's own): Url is the address
-        // each is known by, Source the name the site has for it.
+        /// <summary>
+        /// As UseUnsaved, the servers being sources of one site (a test's own): Url is the address
+        /// each is known by, Source the name the site has for it.
+        /// </summary>
         public void UseUnsavedSite(string cacheRoot, string site, params (string Name, string Url, string Source)[] sources)
         {
             UseUnsaved(cacheRoot);
@@ -624,8 +701,10 @@ namespace OurTaiko.Online
             builtInEndpoints.Clear();
         }
 
-        // Tests use a cache folder and accounts that never touch the player's files, and no server
-        // unless they name their own in place of the built-in ones.
+        /// <summary>
+        /// Tests use a cache folder and accounts that never touch the player's files, and no server
+        /// unless they name their own in place of the built-in ones.
+        /// </summary>
         public void UseUnsaved(string cacheRoot = null, params (string Name, string Url)[] servers)
         {
             // A test's server has its API at its own address.
@@ -638,6 +717,10 @@ namespace OurTaiko.Online
             else Disconnect();
         }
 
+        /// <summary>
+        /// A new client over a cache folder; the old one's connections and every song made from
+        /// them are dropped.
+        /// </summary>
         void UseCache(string root, string databasePath = null)
         {
             Client?.Dispose();
@@ -648,8 +731,10 @@ namespace OurTaiko.Online
             cacheScan = null; cacheScanned = false;
         }
 
-        // Reads the offline store again in the background: LocalSongLibrary starts it with each
-        // rescan of the songs folder, and the next RefreshSongs waits for it.
+        /// <summary>
+        /// Reads the offline store again in the background: LocalSongLibrary starts it with each
+        /// rescan of the songs folder, and the next RefreshSongs waits for it.
+        /// </summary>
         public void RescanCache()
         {
             if (Client == null) return;
@@ -658,6 +743,10 @@ namespace OurTaiko.Online
             cacheScan = Task.Run(() => store.Scan(root));
         }
 
+        /// <summary>
+        /// Takes what the scan of the offline store found, waiting for it; the first call starts
+        /// the scan itself when none has run.
+        /// </summary>
         void CompleteCacheScan()
         {
             if (cacheScan == null && !cacheScanned) RescanCache();
@@ -669,7 +758,7 @@ namespace OurTaiko.Online
             catch (AggregateException error) { Log.Warn("Online", "Could not read the cached charts: " + error.GetBaseException().Message); }
         }
 
-        // Forgets every connection and catalog song.
+        /// <summary>Forgets every connection and catalog song.</summary>
         public void Disconnect()
         {
             Client.Reset();
@@ -678,8 +767,10 @@ namespace OurTaiko.Online
             ClearSongs();
         }
 
-        // Publishes the client's catalog as songs, reusing the instances of charts already listed,
-        // and the offline cache of the servers that are not connected after it.
+        /// <summary>
+        /// Publishes the client's catalog as songs, reusing the instances of charts already listed,
+        /// and the offline cache of the servers that are not connected after it.
+        /// </summary>
         public void RefreshSongs()
         {
             CompleteCacheScan();
@@ -725,11 +816,13 @@ namespace OurTaiko.Online
             }
         }
 
-        // The longest side a playlist cover is kept at.
+        /// <summary>The longest side a playlist cover is kept at.</summary>
         public const int CoverSide = 512;
 
-        // Fills folder.Cover once the picture (WebP) is cached and decoded; the folder shows without it
-        // until then, and for good when the download or the image is bad.
+        /// <summary>
+        /// Fills folder.Cover once the picture (WebP) is cached and decoded; the folder shows without it
+        /// until then, and for good when the download or the image is bad.
+        /// </summary>
         async void LoadCover(SongFolder folder, OnlinePlaylist playlist)
         {
             string hash = playlist.Cover.Hash;
@@ -757,14 +850,19 @@ namespace OurTaiko.Online
             catch (Exception error) { Log.Warn("Online", "Playlist cover unavailable: " + error.Message); }
         }
 
-        // The song of a chart that came from somewhere other than the song list (a room's pick, a
-        // replay's chart): registered for preview, download and score lookup without rebuilding or
-        // replacing the browsing catalog.
+        /// <summary>
+        /// The song of a chart that came from somewhere other than the song list (a room's pick, a
+        /// replay's chart): registered for preview, download and score lookup without rebuilding or
+        /// replacing the browsing catalog.
+        /// </summary>
         public SongDefinition SearchSong(OnlineChart chart) => Register(chart, null);
 
-        // The song of a chart (the same instance for a chart until Reset), listed by its metadata
-        // until SongLoadingScene prepares it: a copy downloaded earlier may be an older version,
-        // so loading always prepares the chart again. `keep` collects the keys a rebuild retains.
+        /// <summary>
+        /// The song of a chart (the same instance for a chart until Reset), listed by its metadata
+        /// until SongLoadingScene prepares it: a copy downloaded earlier may be an older version,
+        /// so loading always prepares the chart again.
+        /// </summary>
+        /// <param name="keep">Collects the keys a rebuild retains.</param>
         SongDefinition Register(OnlineChart chart, HashSet<string> keep)
         {
             string key = SongKey(chart);
@@ -784,10 +882,12 @@ namespace OurTaiko.Online
             return entry.Song;
         }
 
-        // The cached charts of every server that is not connected, as songs under one folder per
-        // category (a chart found by search only, with no category, lists under "Other"). The
-        // charts of a server keep the server's endpoint id, so PrepareAsync finds them in the
-        // offline store, and they become the catalog's songs again once it connects.
+        /// <summary>
+        /// The cached charts of every server that is not connected, as songs under one folder per
+        /// category (a chart found by search only, with no category, lists under "Other"). The
+        /// charts of a server keep the server's endpoint id, so PrepareAsync finds them in the
+        /// offline store, and they become the catalog's songs again once it connects.
+        /// </summary>
         void AddOfflineSongs(HashSet<string> keep)
         {
             offlineSongs.Clear(); offlineFolders.Clear(); offlineServerNames.Clear();
@@ -835,18 +935,26 @@ namespace OurTaiko.Online
             }
         }
 
+        /// <summary>A server's address as addresses are compared: trimmed, without a trailing slash.</summary>
         static string Url(string baseUrl) => (baseUrl ?? "").Trim().TrimEnd('/');
 
-        // Queues a finished play for upload: on a connected server under the seat's account there;
-        // on an unreachable one under the account the seat would sign in with (OfflineAccountId),
-        // sent once that server connects again. False when nothing is queued (a guest, or a server
-        // the game does not connect to).
+        /// <summary>
+        /// Queues a finished play for upload: on a connected server under the seat's account there;
+        /// on an unreachable one under the account the seat would sign in with (OfflineAccountId),
+        /// sent once that server connects again.
+        /// </summary>
+        /// <returns>
+        /// False when nothing is queued (a guest, or a server
+        /// the game does not connect to).
+        /// </returns>
         public bool Submit(OnlineChart chart, int difficulty, OnlineScore score, PlayRecord replay = null, int seat = 0, string side = null)
             => Client.Submit(chart, difficulty, score, replay, seat, side, OfflineAccountId(chart.Server, seat));
 
-        // The queue key a seat's scores have on a server that is not connected (what
-        // OnlineEndpoint.AccountIdOf gives once it is): the seat's remembered OurTaiko account on
-        // a built-in server. null without one, and for the cache of any other server.
+        /// <summary>
+        /// The queue key a seat's scores have on a server that is not connected (what
+        /// OnlineEndpoint.AccountIdOf gives once it is): the seat's remembered OurTaiko account on
+        /// a built-in server. null without one, and for the cache of any other server.
+        /// </summary>
         public string OfflineAccountId(string server, int seat)
         {
             var entry = cached.FirstOrDefault(x => x.Server == server);
@@ -858,8 +966,10 @@ namespace OurTaiko.Online
             return OnlineEndpoint.Sha256Hex(System.Text.Encoding.UTF8.GetBytes(url + "\n" + "sso:" + account.UserId));
         }
 
-        // The display name of a server by endpoint id: a connected one's, else the name its
-        // offline cache remembers; the id itself when neither knows it.
+        /// <summary>
+        /// The display name of a server by endpoint id: a connected one's, else the name its
+        /// offline cache remembers; the id itself when neither knows it.
+        /// </summary>
         public string ServerDisplayName(string server)
         {
             var endpoint = Client?.Endpoint(server);
@@ -867,8 +977,10 @@ namespace OurTaiko.Online
             return offlineServerNames.TryGetValue(server ?? "", out string name) ? name : server;
         }
 
-        // The bar_genre frame of a server's own folder by endpoint id, as its catalog names it: the
-        // connected server's, else the newest its offline cache remembers.
+        /// <summary>
+        /// The bar_genre frame of a server's own folder by endpoint id, as its catalog names it: the
+        /// connected server's, else the newest its offline cache remembers.
+        /// </summary>
         public int ServerGenre(string server)
         {
             var endpoint = Client?.Endpoint(server);
@@ -876,16 +988,17 @@ namespace OurTaiko.Online
             return cached.Where(x => x.Server == server).OrderByDescending(x => x.Cached).FirstOrDefault()?.ServerGenre ?? 0;
         }
 
-        // What the folders of an unreachable server's cache say they are, in the player's language.
+        /// <summary>What the folders of an unreachable server's cache say they are, in the player's language.</summary>
         public static string OfflineLabel => L10n.Get("Online", "label.offlineCache");
         static string OtherLabel => L10n.Get("Online", "label.other");
 
+        /// <summary>The key a chart's song is kept under, also the song's name.</summary>
         public static string SongKey(OnlineChart chart) => "fanmade/" + chart.Server + "/" + chart.Id;
 
         public bool IsOnline(SongDefinition song) => song != null && charts.ContainsKey(song);
         public OnlineChart ChartOf(SongDefinition song) => song != null && charts.TryGetValue(song, out var chart) ? chart : null;
 
-        // After a download: the song plays the verified copy (the chart may be a newer version).
+        /// <summary>After a download: the song plays the verified copy (the chart may be a newer version).</summary>
         public void SetPrepared(SongDefinition song, OnlineChart chart, string playableTja, AudioClip music)
         {
             charts[song] = chart;
@@ -897,7 +1010,10 @@ namespace OurTaiko.Online
             if (music != null && !owned.Contains(music)) owned.Add(music);
         }
 
-        // null drops the chart: the song lists from its metadata until SongLoadingScene downloads it.
+        /// <summary>Replaces the song's playable chart text.</summary>
+        /// <param name="text">
+        /// null drops the chart: the song lists from its metadata until SongLoadingScene downloads it.
+        /// </param>
         void SetChartText(SongDefinition song, string text)
         {
             if (song.chart != null && owned.Remove(song.chart)) Destroy(song.chart);
@@ -912,7 +1028,7 @@ namespace OurTaiko.Online
             offlineSongs.Clear(); offlineFolders.Clear(); offlineServerNames.Clear();
         }
 
-        // box.def GENRE names (enums.h GENRE_MAP) to the Nijiiro bar_genre frame (GENRE_TO_REF_FRAME).
+        /// <summary>box.def GENRE names (enums.h GENRE_MAP) to the Nijiiro bar_genre frame (GENRE_TO_REF_FRAME).</summary>
         public static int GenreFrame(string genre)
         {
             switch ((genre ?? "").Trim().ToUpperInvariant())

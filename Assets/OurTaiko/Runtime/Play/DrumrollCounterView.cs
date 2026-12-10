@@ -5,6 +5,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// The drumroll's hit count in its bubble: digits from the shared sheet, centred on the number's
+    /// rect. Each hit restarts the clip, whose AnimatedFloat stretches the digits upwards; the
+    /// counter goes away once the clip has run out since the last hit.
+    /// </summary>
     [RequireComponent(typeof(ClipSampler), typeof(AnimatedFloat))]
     public sealed class DrumrollCounterView : MonoBehaviour
     {
@@ -29,6 +34,7 @@ namespace OurTaiko
             gameObject.SetActive(false);
         }
 
+        /// <summary>Shows roll `index` at `hits` hits and restarts the clip at `time`.</summary>
         public void RecordHit(int index, int hits, double time)
         {
             if (hits <= 0) return;

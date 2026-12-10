@@ -3,9 +3,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // A rectangle shaded top to bottom by a Gradient, drawn as one mesh with no texture: one band per
-    // pair of neighbouring keys, each vertex coloured from the gradient (and tinted by `color`), so it
-    // stays sharp at any size. The practice progress bar's fill is one (after YataiDON's progress_bar).
+    /// <summary>
+    /// A rectangle shaded top to bottom by a Gradient, drawn as one mesh with no texture: one band per
+    /// pair of neighbouring keys, each vertex coloured from the gradient (and tinted by `color`), so it
+    /// stays sharp at any size. The practice progress bar's fill is one (after YataiDON's progress_bar).
+    /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class VerticalGradientGraphic : MaskableGraphic
     {
@@ -14,7 +16,7 @@ namespace OurTaiko
 
         protected override void OnPopulateMesh(VertexHelper mesh) => Fill(mesh, rectTransform.rect, gradient, color);
 
-        // The bands for rect: an edge at each gradient key (and at the rect's top and bottom).
+        /// <summary>The bands for rect: an edge at each gradient key (and at the rect's top and bottom).</summary>
         public static void Fill(VertexHelper mesh, Rect rect, Gradient gradient, Color tint)
         {
             mesh.Clear();

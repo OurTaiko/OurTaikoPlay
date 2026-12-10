@@ -18,8 +18,10 @@ namespace OurTaiko.Tests
             Assert.That(map.At(10.02), Is.EqualTo(1.016).Within(1e-9));
         }
 
-        // Three presses inside one frame were all judged at its time; the same press 10 ms late was
-        // 10 ms to a frame more late, by where the note fell between frames.
+        /// <summary>
+        /// Three presses inside one frame were all judged at its time; the same press 10 ms late was
+        /// 10 ms to a frame more late, by where the note fell between frames.
+        /// </summary>
         [TestCase(60)]
         [TestCase(120)]
         [TestCase(144)]

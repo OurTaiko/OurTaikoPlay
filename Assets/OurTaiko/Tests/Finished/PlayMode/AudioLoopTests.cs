@@ -8,11 +8,16 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Music with a lead-in names the part that repeats (LOOPSTART / LOOPLENGTH, Tools/audio-loop):
-    // a looping play goes round that part, never back through the lead-in.
+    /// <summary>
+    /// Music with a lead-in names the part that repeats (LOOPSTART / LOOPLENGTH, Tools/audio-loop):
+    /// a looping play goes round that part, never back through the lead-in.
+    /// </summary>
     public sealed class AudioLoopTests
     {
-        // The series' music is in the game only with its content (EnsoBattleContent).
+        /// <summary>
+        /// Where the tagged music lies: the game's own audio, the battle series' and its stories'. The
+        /// series' music is in the game only with its content (EnsoBattleContent).
+        /// </summary>
         const string Audio = "Assets/OurTaiko/Audio/", Series = "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/",
             Stories = Series + "story/sound/";
 
@@ -37,8 +42,10 @@ namespace OurTaiko.Tests
             return engine;
         }
 
-        // The sample reads the file's loop points, and what BASS decodes at the part's end is what it
-        // decodes at its start: the jump lands on the same music.
+        /// <summary>
+        /// The sample reads the file's loop points, and what BASS decodes at the part's end is what it
+        /// decodes at its start: the jump lands on the same music.
+        /// </summary>
         [TestCaseSource(nameof(Tagged))]
         public void TheNamedPartMeetsItself(string path, int start, int length)
         {
@@ -74,6 +81,7 @@ namespace OurTaiko.Tests
             return buffer;
         }
 
+        /// <summary>How alike two equally long runs of samples are: 1 for the same wave at any volume.</summary>
         static double Correlation(float[] a, float[] b)
         {
             double ab = 0, aa = 0, bb = 0;
@@ -101,10 +109,12 @@ namespace OurTaiko.Tests
             sample.Stop();
         }
 
-        // ManagedBass keeps a callback it is handed, and to drop it with the channel sets a sync of its
-        // own on the first one: a method IL2CPP cannot hand to native code (it is not marked for it), so
-        // on iOS and Android the play threw there. The sample's loop syncs are its own static method and
-        // are set past that bookkeeping; this is what can be seen of it where the code is not IL2CPP's.
+        /// <summary>
+        /// ManagedBass keeps a callback it is handed, and to drop it with the channel sets a sync of its
+        /// own on the first one: a method IL2CPP cannot hand to native code (it is not marked for it), so
+        /// on iOS and Android the play threw there. The sample's loop syncs are its own static method and
+        /// are set past that bookkeeping; this is what can be seen of it where the code is not IL2CPP's.
+        /// </summary>
         [Test]
         public void TheLoopSyncsAreNotHandedToManagedBassToKeep()
         {

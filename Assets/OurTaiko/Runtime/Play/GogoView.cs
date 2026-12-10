@@ -2,8 +2,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Nijiiro game/gogo_time: entry resize (24/76), fire cels (68), and fireworks (23).
-    // All clips use time since the applicable START, including when practice seeks backwards.
+    /// <summary>
+    /// Nijiiro game/gogo_time: entry resize (24/76), fire cels (68), and fireworks (23).
+    /// All clips use time since the applicable START, including when practice seeks backwards.
+    /// </summary>
     public sealed class GogoView : MonoBehaviour
     {
         public UnityEngine.UI.Image lane, fire;

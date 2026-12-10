@@ -12,11 +12,13 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // A player's OurTaiko account as this device remembers it: the account center's token (never
-    // the password) and who it belongs to. The token slides forward on each use; the center
-    // forgets it after 30 days without use. LastUsed is when a player last joined as it on this
-    // device (Unix seconds; 0 for one kept before that was noted): the login panel lists the
-    // accounts by it.
+    /// <summary>
+    /// A player's OurTaiko account as this device remembers it: the account center's token (never
+    /// the password) and who it belongs to. The token slides forward on each use; the center
+    /// forgets it after 30 days without use. LastUsed is when a player last joined as it on this
+    /// device (Unix seconds; 0 for one kept before that was noted): the login panel lists the
+    /// accounts by it.
+    /// </summary>
     public sealed class OurTaikoAccount
     {
         public string Token = "", UserId = "", Username = "", Nickname = "", AvatarUrl = "";
@@ -30,6 +32,10 @@ namespace OurTaiko.Online
             ["lastUsed"] = LastUsed,
         };
 
+        /// <summary>
+        /// An account as ToJson wrote it; one without a well-formed token and user id is the empty
+        /// (signed-out) account.
+        /// </summary>
         public static OurTaikoAccount From(JToken value)
         {
             string Text(string key) => value?[key]?.Type == JTokenType.String ? (string)value[key] : "";
@@ -41,7 +47,9 @@ namespace OurTaiko.Online
             return Json.HexId(account.Token, 64) && Json.HexId(account.UserId, 32) ? account : new OurTaikoAccount();
         }
 
-        // The user object of the account center's replies.
+        /// <summary>
+        /// Takes who the account belongs to from the user object of the account center's replies.
+        /// </summary>
         internal void SetUser(JToken user)
         {
             UserId = Json.Str(user, "id");
@@ -52,39 +60,44 @@ namespace OurTaiko.Online
         }
     }
 
-    // The OurTaiko accounts of this device. Saved are the ones players chose to keep here, in one
-    // file beside settings.json; Seats are who sits at 1P and 2P now, which is never written: a
-    // player picks an account each time they join (LoginPanel), a saved one or one signed in to
-    // for this sitting only. The file is encrypted with a key of this device (AES-CBC and
-    // HMAC-SHA256): a copy taken to another device is unreadable. It does not stop software
-    // running as the player on this device; the account center's 登录设备 page signs a device out.
+    /// <summary>
+    /// The OurTaiko accounts of this device. Saved are the ones players chose to keep here, in one
+    /// file beside settings.json; Seats are who sits at 1P and 2P now, which is never written: a
+    /// player picks an account each time they join (LoginPanel), a saved one or one signed in to
+    /// for this sitting only. The file is encrypted with a key of this device (AES-CBC and
+    /// HMAC-SHA256): a copy taken to another device is unreadable. It does not stop software
+    /// running as the player on this device; the account center's 登录设备 page signs a device out.
+    /// </summary>
     public sealed class AccountStore
     {
         public const string FileName = "account.dat";
-        // What Last holds for a seat that last played without an account.
+        /// <summary>What Last holds for a seat that last played without an account.</summary>
         public const string Guest = "guest";
-        // As many as the login panel lists.
+        /// <summary>As many as the login panel lists.</summary>
         public const int SavedLimit = 6;
         readonly string path;
         readonly byte[] encryptionKey, macKey;
         public readonly OurTaikoAccount[] Seats = { new OurTaikoAccount(), new OurTaikoAccount() };
         readonly List<OurTaikoAccount> saved = new List<OurTaikoAccount>();
-        // Whom each seat last played as: a saved account's user id, Guest, or "" (nobody yet).
+        /// <summary>Whom each seat last played as: a saved account's user id, Guest, or "" (nobody yet).</summary>
         readonly string[] last = { "", "" };
 
-        // The time a player joining as an account is noted to have done so (tests set it).
+        /// <summary>The time a player joining as an account is noted to have done so (tests set it).</summary>
         public Func<DateTimeOffset> Now = () => DateTimeOffset.UtcNow;
 
         public IReadOnlyList<OurTaikoAccount> Saved => saved;
         public string LastOf(int seat) => last[seat];
 
-        // The saved accounts from the one a player joined as last to the one longest ago; among
-        // those never noted (LastUsed 0), the one kept later first.
+        /// <summary>
+        /// The saved accounts from the one a player joined as last to the one longest ago; among
+        /// those never noted (LastUsed 0), the one kept later first.
+        /// </summary>
         public List<OurTaikoAccount> ByLastUse()
             => saved.Select((account, index) => (account, index)).OrderByDescending(a => a.account.LastUsed).ThenByDescending(a => a.index)
                 .Select(a => a.account).ToList();
 
-        // path null: kept in memory only (tests).
+        /// <summary>The store of the file at `path`, its two keys made from `deviceSecret`.</summary>
+        /// <param name="path">Null: kept in memory only (tests).</param>
         public AccountStore(string path, string deviceSecret)
         {
             this.path = path;
@@ -96,8 +109,10 @@ namespace OurTaiko.Online
         public OurTaikoAccount Find(string userId) => saved.FirstOrDefault(a => a.UserId == userId);
         public bool IsSaved(OurTaikoAccount account) => account != null && account.IsSignedIn && Find(account.UserId) != null;
 
-        // Keeps an account on this device, in place of what was kept of the same player. The oldest
-        // goes when there are more than SavedLimit.
+        /// <summary>
+        /// Keeps an account on this device, in place of what was kept of the same player. The oldest
+        /// goes when there are more than SavedLimit.
+        /// </summary>
         public void Remember(OurTaikoAccount account)
         {
             if (account == null || !account.IsSignedIn) return;
@@ -107,6 +122,9 @@ namespace OurTaiko.Online
             if (saved.Count > SavedLimit) saved.RemoveAt(0);
         }
 
+        /// <summary>
+        /// Drops a saved account, also as whom a seat last played; false when it was not saved.
+        /// </summary>
         public bool Forget(string userId)
         {
             for (int seat = 0; seat < last.Length; seat++)
@@ -114,9 +132,11 @@ namespace OurTaiko.Online
             return saved.RemoveAll(a => a.UserId == userId) > 0;
         }
 
-        // Seats a player: an account (saved or not), or null for a guest. Whom the seat last
-        // played as follows, for the next time its player joins, and when the account was last
-        // used.
+        /// <summary>
+        /// Seats a player: an account (saved or not), or null for a guest. Whom the seat last
+        /// played as follows, for the next time its player joins, and when the account was last
+        /// used.
+        /// </summary>
         public void Seat(int seat, OurTaikoAccount account)
         {
             Seats[seat] = account ?? new OurTaikoAccount();
@@ -129,14 +149,17 @@ namespace OurTaiko.Online
             last[seat] = !Seats[seat].IsSignedIn ? Guest : IsSaved(Seats[seat]) ? Seats[seat].UserId : "";
         }
 
-        // The saved account a seat's player is offered first when they next join, nobody seated.
+        /// <summary>The saved account a seat's player is offered first when they next join, nobody seated.</summary>
         public void Prefer(int seat, OurTaikoAccount account)
         {
             if (IsSaved(account)) last[seat] = account.UserId;
         }
 
-        // A missing, foreign or damaged file is no account: the player signs in again. An
-        // in-memory store keeps what it holds. Nobody is seated by loading.
+        /// <summary>
+        /// Reads the saved accounts and whom each seat last played as from the file.
+        /// A missing, foreign or damaged file is no account: the player signs in again. An
+        /// in-memory store keeps what it holds. Nobody is seated by loading.
+        /// </summary>
         public void Load()
         {
             if (path == null) return;
@@ -186,6 +209,10 @@ namespace OurTaiko.Online
             File.Move(temporary, path);
         }
 
+        /// <summary>
+        /// The file's bytes: the IV (16 bytes), the AES-CBC ciphertext, then the HMAC-SHA256 of both
+        /// (32 bytes).
+        /// </summary>
         byte[] Encrypt(string text)
         {
             using var aes = Aes.Create();
@@ -198,6 +225,10 @@ namespace OurTaiko.Online
             return body.Concat(hmac.ComputeHash(body)).ToArray();
         }
 
+        /// <summary>
+        /// The text Encrypt was given; ACCOUNT_FILE_INVALID when the bytes are too short or their
+        /// HMAC is not this device's.
+        /// </summary>
         string Decrypt(byte[] data)
         {
             if (data.Length < 16 + 16 + 32) throw new OnlineException("ACCOUNT_FILE_INVALID");
@@ -214,9 +245,11 @@ namespace OurTaiko.Online
         }
     }
 
-    // The player's return from the account center's authorization page, told to the sign-in that
-    // waits for their answer there (AccountCenter.BrowserLoginAsync), which then asks the account
-    // center at once instead of at its next poll. From any thread.
+    /// <summary>
+    /// The player's return from the account center's authorization page, told to the sign-in that
+    /// waits for their answer there (AccountCenter.BrowserLoginAsync), which then asks the account
+    /// center at once instead of at its next poll. From any thread.
+    /// </summary>
     public sealed class PageReturn
     {
         readonly object gate = new object();
@@ -229,8 +262,10 @@ namespace OurTaiko.Online
             lock (gate) heard.TrySetResult(true);
         }
 
-        // Completes with the next return from now on: an earlier one is answered by the poll the
-        // caller is about to make.
+        /// <summary>
+        /// Completes with the next return from now on: an earlier one is answered by the poll the
+        /// caller is about to make.
+        /// </summary>
         internal Task Next()
         {
             lock (gate)
@@ -241,22 +276,28 @@ namespace OurTaiko.Online
         }
     }
 
-    // The account center's game account routes (sso.ourtaiko.org /api/v1/game/...: the account
-    // center's own API, which has no version 2; the site's is ServerConfig.OwnRoot). The password
-    // only ever goes here, never to a game server; the token it returns is traded here for a game
-    // session of each server that names this account center in its catalog.
+    /// <summary>
+    /// The account center's game account routes (sso.ourtaiko.org /api/v1/game/...: the account
+    /// center's own API, which has no version 2; the site's is ServerConfig.OwnRoot). The password
+    /// only ever goes here, never to a game server; the token it returns is traded here for a game
+    /// session of each server that names this account center in its catalog.
+    /// </summary>
     public sealed class AccountCenter
     {
         const string DeviceStart = "/api/v1/game/account/device";
         const string DeviceToken = DeviceStart + "/token";
         public const string DefaultIssuer = "https://sso.ourtaiko.org";
-        // Where the authorization page goes once the player has answered, when it was opened
-        // through Returning: an address of the game's own (RFC 8252, section 7.1), which the
-        // window showing the page takes as its end. It carries nothing and proves nothing: the
-        // account still comes only to the device code, which never leaves the game.
+        /// <summary>
+        /// Where the authorization page goes once the player has answered, when it was opened
+        /// through Returning: an address of the game's own (RFC 8252, section 7.1), which the
+        /// window showing the page takes as its end. It carries nothing and proves nothing: the
+        /// account still comes only to the device code, which never leaves the game.
+        /// </summary>
         public const string ReturnScheme = "org.ourtaiko.play";
-        // A poll brought forward by the player's return, at most one in this long: the account
-        // center takes three polls in ten seconds, and the usual ones are five seconds apart.
+        /// <summary>
+        /// A poll brought forward by the player's return, at most one in this long: the account
+        /// center takes three polls in ten seconds, and the usual ones are five seconds apart.
+        /// </summary>
         static readonly TimeSpan EarlyPollEvery = TimeSpan.FromSeconds(10);
         public readonly string Issuer;
 
@@ -265,8 +306,10 @@ namespace OurTaiko.Online
             Issuer = (issuer ?? DefaultIssuer).TrimEnd('/');
         }
 
-        // Signs in with a username and password; the account (with its token) on success. A wrong
-        // password is HTTP 401, too many attempts 429.
+        /// <summary>
+        /// Signs in with a username and password; the account (with its token) on success. A wrong
+        /// password is HTTP 401, too many attempts 429.
+        /// </summary>
         public async Task<OurTaikoAccount> LoginAsync(string username, string password, string deviceName, CancellationToken cancel = default)
         {
             var body = new JObject { ["username"] = username ?? "", ["password"] = password ?? "", ["deviceName"] = deviceName ?? "" };
@@ -274,19 +317,25 @@ namespace OurTaiko.Online
             return ReadAccount(reply);
         }
 
-        // The authorization page for a window that ends at ReturnScheme: only what shows the
-        // page in such a window, on the device the game runs on, may open this address. The page
-        // answers with a redirect there, which leaves a browser that cannot follow it on the form.
+        /// <summary>
+        /// The authorization page for a window that ends at ReturnScheme: only what shows the
+        /// page in such a window, on the device the game runs on, may open this address. The page
+        /// answers with a redirect there, which leaves a browser that cannot follow it on the form.
+        /// </summary>
         public static string Returning(string page) => page + "&return=app";
 
-        // The authorization page for the player's browser on a device where ReturnScheme opens
-        // the game: the page shows the answer and opens the address from there. Neither is for
-        // a phone that read the page as a QR code, which is not where the game is.
+        /// <summary>
+        /// The authorization page for the player's browser on a device where ReturnScheme opens
+        /// the game: the page shows the answer and opens the address from there. Neither is for
+        /// a phone that read the page as a QR code, which is not where the game is.
+        /// </summary>
         public static string ReturningFromBrowser(string page) => page + "&return=browser";
 
-        // Signs in by the player's approval on the account center's page. authorize is given the
-        // page and the code the player checks on it, then the account center is asked every few
-        // seconds until they have answered, and at once when returned says they are back.
+        /// <summary>
+        /// Signs in by the player's approval on the account center's page. authorize is given the
+        /// page and the code the player checks on it, then the account center is asked every few
+        /// seconds until they have answered, and at once when returned says they are back.
+        /// </summary>
         public async Task<OurTaikoAccount> BrowserLoginAsync(string deviceName, Action<string, string> authorize,
             CancellationToken cancel, PageReturn returned = null)
         {
@@ -363,14 +412,18 @@ namespace OurTaiko.Online
         public Task LogoutAsync(string token, CancellationToken cancel = default)
             => SendAsync(HttpMethod.Post, "/api/v1/game/account/logout", token, new JObject(), cancel);
 
-        // A game session of one server (its catalog's sso.service), the same kind its own game/login gives.
-        // Every trade is a use of the account's token, which moves its expiry forward; HTTP 401
-        // means the sign-in expired or was revoked.
+        /// <summary>
+        /// A game session of one server (its catalog's sso.service), the same kind its own game/login gives.
+        /// Every trade is a use of the account's token, which moves its expiry forward; HTTP 401
+        /// means the sign-in expired or was revoked.
+        /// </summary>
         public async Task<string> TradeAsync(string token, string service, CancellationToken cancel = default)
             => (await TradeReplyAsync(token, service, cancel)).Session;
 
-        // The same for a remembered account, which the answer also checks: its nickname and avatar
-        // are refreshed from it.
+        /// <summary>
+        /// The same for a remembered account, which the answer also checks: its nickname and avatar
+        /// are refreshed from it.
+        /// </summary>
         public async Task<string> TradeAsync(OurTaikoAccount account, string service, CancellationToken cancel = default)
         {
             var (session, user) = await TradeReplyAsync(account.Token, service, cancel);
@@ -386,6 +439,12 @@ namespace OurTaiko.Online
             return (session, reply["user"]);
         }
 
+        /// <summary>
+        /// One JSON request to the account center, answered within 15 seconds. A status outside
+        /// 2xx throws HttpStatusException with its Retry-After and its body's "code"; otherwise a
+        /// failure is an OnlineException: NETWORK_ERROR, NETWORK_TIMEOUT, or DOWNLOAD_CANCELLED when
+        /// `cancel` was cancelled.
+        /// </summary>
         async Task<JObject> SendAsync(HttpMethod method, string path, string token, JObject body, CancellationToken cancel)
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -426,20 +485,26 @@ namespace OurTaiko.Online
         }
     }
 
-    // A player's nameplate as the site keeps it (net.ourtaiko.org, /api/v2/users/...): the title worn
-    // (its text, its layers, and the band of six an older site gives) and the highest 段位 shown.
+    /// <summary>
+    /// A player's nameplate as the site keeps it (net.ourtaiko.org, /api/v2/users/...): the title worn
+    /// (its text, its layers, and the band of six an older site gives) and the highest 段位 shown.
+    /// </summary>
     public sealed class ProfileNameplate
     {
         public string Title = "";
         public string BandStyle = "wood";
-        // The title's band, effect and icon (NameplateSlots ids); null from a site without them.
+        /// <summary>The title's band, effect and icon (NameplateSlots ids); null from a site without them.</summary>
         public TitleParts? Layers;
         public int Dan = -1;
         public bool Gold;
-        // The ring of the emblem (PlayerInfo.danCombo): from the badge's verdict, 1..6.
+        /// <summary>The ring of the emblem (PlayerInfo.danCombo): from the badge's verdict, 1..6.</summary>
         public int Combo;
 
-        // language: the settings' song language (en, ja, zh, zh_tw, ko).
+        /// <summary>
+        /// The nameplate of the site's answer, its title in `language` where the site has it in
+        /// that language.
+        /// </summary>
+        /// <param name="language">The settings' song language (en, ja, zh, zh_tw, ko).</param>
         public static ProfileNameplate From(JObject value, string language)
         {
             var plate = new ProfileNameplate();
@@ -466,11 +531,14 @@ namespace OurTaiko.Online
             return plate;
         }
 
-        // {band, effect, icon, effectOverflow} as the site gives a title's layers: each an item of its
-        // own slot, the band there, and whether the effect is drawn over the whole plate (false from
-        // a site that does not say); anything else is no layers (the title is drawn as its style).
-        // "hashes" says which picture each part is ({band, effect, icon}: SHA-256), where the site
-        // gives it.
+        /// <summary>
+        /// A title's parts, read from {band, effect, icon, effectOverflow} as the site gives a
+        /// title's layers: each an item of its
+        /// own slot, the band there, and whether the effect is drawn over the whole plate (false from
+        /// a site that does not say); anything else is no layers (the title is drawn as its style).
+        /// "hashes" says which picture each part is ({band, effect, icon}: SHA-256), where the site
+        /// gives it.
+        /// </summary>
         public static TitleParts? ReadLayers(JToken value)
         {
             if (value is not JObject layers) return null;
@@ -492,7 +560,7 @@ namespace OurTaiko.Online
         }
     }
 
-    // The public reads of players the game needs. They are the site's own, of no song source.
+    /// <summary>The public reads of players the game needs. They are the site's own, of no song source.</summary>
     public sealed class ProfileCenter
     {
         public const string DefaultBase = ServerConfig.Site;

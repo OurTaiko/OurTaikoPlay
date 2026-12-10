@@ -10,8 +10,10 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // The background movie decoded by the vendored FFmpeg player (FFmpegMoviePlayer) in the real play scenes: an 8 s
-    // 320×180 30 fps H.264 test pattern (Fixtures/Movie~, kept out of the asset import).
+    /// <summary>
+    /// The background movie decoded by the vendored FFmpeg player (FFmpegMoviePlayer) in the real play scenes: an 8 s
+    /// 320×180 30 fps H.264 test pattern (Fixtures/Movie~, kept out of the asset import).
+    /// </summary>
     public sealed class BackgroundMovieFlowTests
     {
         static string Fixture(string name) => Path.GetFullPath("Assets/OurTaiko/Tests/Fixtures/Movie~/" + name);
@@ -109,8 +111,10 @@ namespace OurTaiko.Tests
             finally { Cleanup(); LogAssert.ignoreFailingMessages = false; }
         }
 
-        // #LANE_ALPHA over a movie: the chart's opacity times the movie's (40%), not one overwriting
-        // the other.
+        /// <summary>
+        /// #LANE_ALPHA over a movie: the chart's opacity times the movie's (40%), not one overwriting
+        /// the other.
+        /// </summary>
         [UnityTest]
         public IEnumerator TheChartsLaneAlphaMultipliesTheMovies()
         {

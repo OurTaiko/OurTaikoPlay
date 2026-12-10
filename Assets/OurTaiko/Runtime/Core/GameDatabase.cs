@@ -5,20 +5,22 @@ using SQLite;
 
 namespace OurTaiko
 {
-    // The player's scores.sqlite3: one SQLite file with the local best scores and 段位 attempts and,
-    // for OurTaiko.Online, the pending uploads, the charts cached for offline play and the measured
-    // audio levels. This owns the file's path, how a connection is opened and the schema with every
-    // table's row model (ScoreStore.Record, DanRecordStore.Attempt and, in OnlineTables.cs, Online's);
-    // each store keeps its queries in its own layer. Table and column names are the format of
-    // shipped versions and never change.
-    //
-    // Connections stay short-lived, one per operation (S: the uploads and the offline scan use the
-    // stores from worker threads); SQLite's file lock and the busy timeout order the writers.
-    //
-    // The schema's version is PRAGMA user_version. Opening runs the steps from the file's version up
-    // to Version in one transaction, so another connection sees the file before or after them, never
-    // in between. A file from a newer game (a higher version) is left as it is: sqlite-net ignores
-    // columns it does not know.
+    /// <summary>
+    /// The player's scores.sqlite3: one SQLite file with the local best scores and 段位 attempts and,
+    /// for OurTaiko.Online, the pending uploads, the charts cached for offline play and the measured
+    /// audio levels. This owns the file's path, how a connection is opened and the schema with every
+    /// table's row model (ScoreStore.Record, DanRecordStore.Attempt and, in OnlineTables.cs, Online's);
+    /// each store keeps its queries in its own layer. Table and column names are the format of
+    /// shipped versions and never change.
+    ///
+    /// Connections stay short-lived, one per operation (S: the uploads and the offline scan use the
+    /// stores from worker threads); SQLite's file lock and the busy timeout order the writers.
+    ///
+    /// The schema's version is PRAGMA user_version. Opening runs the steps from the file's version up
+    /// to Version in one transaction, so another connection sees the file before or after them, never
+    /// in between. A file from a newer game (a higher version) is left as it is: sqlite-net ignores
+    /// columns it does not know.
+    /// </summary>
     public sealed class GameDatabase
     {
         public const string FileName = "scores.sqlite3";
@@ -34,23 +36,28 @@ namespace OurTaiko
             Migrate();
         }
 
+        /// <summary>A new connection to the file, for one operation; busy for up to 5 s before a writer gives up.</summary>
         public SQLiteConnection Open() => new SQLiteConnection(FilePath) { BusyTimeout = TimeSpan.FromSeconds(5) };
 
-        // Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
-        // appends one for every table it touches, Online's included, since their rows are declared here.
+        /// <summary>
+        /// Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
+        /// appends one for every table it touches, Online's included, since their rows are declared here.
+        /// </summary>
         static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics };
 
-        // 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
-        // missing table and adds the columns an older game did not have (their rows read 0 or null),
-        // so every file an earlier version wrote comes out the same. It works from today's models: a
-        // later step that renames or drops a column must first pin that table's version-1 SQL here.
-        //
-        // 1 → 2: the same again, for the files that were at 1 without it. The game of early October 2026
-        // (cdf32a83 to 7c03b27c) wrote user_version 1 itself, when it had read the scores.json before
-        // it, so its files were taken for migrated and the first step never ran for them. What a later
-        // game had made while each store still made its own table was there; AudioLevels was not,
-        // unless the game was played between #114 and #142, and every song then logged "no such table:
-        // AudioLevels". On a file the first step did run for, this changes nothing.
+        /// <summary>
+        /// 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
+        /// missing table and adds the columns an older game did not have (their rows read 0 or null),
+        /// so every file an earlier version wrote comes out the same. It works from today's models: a
+        /// later step that renames or drops a column must first pin that table's version-1 SQL here.
+        ///
+        /// 1 → 2: the same again, for the files that were at 1 without it. The game of early October 2026
+        /// (cdf32a83 to 7c03b27c) wrote user_version 1 itself, when it had read the scores.json before
+        /// it, so its files were taken for migrated and the first step never ran for them. What a later
+        /// game had made while each store still made its own table was there; AudioLevels was not,
+        /// unless the game was played between #114 and #142, and every song then logged "no such table:
+        /// AudioLevels". On a file the first step did run for, this changes nothing.
+        /// </summary>
         static void CreateTables(SQLiteConnection db)
         {
             db.CreateTable<ScoreStore.Record>();
@@ -61,13 +68,16 @@ namespace OurTaiko
             db.CreateTable<AudioLevelRecord>();
         }
 
-        // 2 → 3: the offline store keeps an online chart's lyric file (CachedChart.Lyrics*). CreateTable
-        // adds the three columns; the charts cached before read null there and play without lyrics
-        // offline until they are prepared online again.
+        /// <summary>
+        /// 2 → 3: the offline store keeps an online chart's lyric file (CachedChart.Lyrics*). CreateTable
+        /// adds the three columns; the charts cached before read null there and play without lyrics
+        /// offline until they are prepared online again.
+        /// </summary>
         static void AddLyrics(SQLiteConnection db) => db.CreateTable<CachedChart>();
 
         public static int VersionOf(SQLiteConnection db) => db.ExecuteScalar<int>("PRAGMA user_version");
 
+        /// <summary>Runs the steps an older file lacks and sets its version, in one transaction.</summary>
         void Migrate()
         {
             using var db = Open();

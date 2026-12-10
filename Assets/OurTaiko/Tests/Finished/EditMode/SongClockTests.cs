@@ -26,7 +26,8 @@ namespace OurTaiko.Tests
             Assert.That(clock.Time, Is.EqualTo(0.03).Within(1e-9));
         }
 
-        // Frames at `fps` from `from` for `seconds`; heard(now) is the track position heard at a frame's time.
+        /// <summary>Runs the clock through frames at `fps` from `from` for `seconds`; it must move on at each.</summary>
+        /// <param name="heard">heard(now) is the track position heard at a frame's time.</param>
         static void Run(SongClock clock, double from, double seconds, System.Func<double, double?> heard, double fps = 60,
             System.Action<double> eachFrame = null)
         {
@@ -65,8 +66,10 @@ namespace OurTaiko.Tests
             Assert.That(clock.AudioDifference, Is.EqualTo(0).Within(0.0005));
         }
 
-        // The output's clock is not the computer's: 500 parts in a million apart is 60 ms after two
-        // minutes on the real clock.
+        /// <summary>
+        /// The output's clock is not the computer's: 500 parts in a million apart is 60 ms after two
+        /// minutes on the real clock.
+        /// </summary>
         [TestCase(1.0005)]
         [TestCase(0.9995)]
         public void ALongSongStaysOnTheAudio(double audioRate)
@@ -81,7 +84,7 @@ namespace OurTaiko.Tests
             Assert.That(clock.LockRate, Is.EqualTo(audioRate).Within(0.0001));
         }
 
-        // BASS reports the position in steps of the device period.
+        /// <summary>BASS reports the position in steps of the device period.</summary>
         [TestCase(60, 0.008)]
         [TestCase(120, 0.008)]
         [TestCase(144, 0.016)]
@@ -118,8 +121,10 @@ namespace OurTaiko.Tests
             Assert.That(clock.Time, Is.EqualTo(Heard(106)).Within(0.0005));
         }
 
-        // The music starts behind silence as the countdown does: its position is heard from then on,
-        // and the clock stands on the audio by the time the music comes.
+        /// <summary>
+        /// The music starts behind silence as the countdown does: its position is heard from then on,
+        /// and the clock stands on the audio by the time the music comes.
+        /// </summary>
         [Test]
         public void ATrackThatLeadsInHasTheClockOnItBeforeTheMusic()
         {

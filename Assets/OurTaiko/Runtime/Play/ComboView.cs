@@ -4,12 +4,14 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Combo (combo.cpp) on the drum: combo_ja over a row of counter digits centred on the drum. Below
-    // goldFrom the digits are white, from silverFrom silver (Nijiiro combo_color_tiers); from goldFrom
-    // they are gold with combo_100_ja and the glimmer above them. Hidden below `minimum` (skin_config
-    // combo_min). Every change restarts the text stretch (digits grow upwards, real time like the
-    // original's current_ms); the glimmer loops on the song clock. Everything but the digit sprites and
-    // the visibility is saved in the scene, so positions can be edited there.
+    /// <summary>
+    /// Combo (combo.cpp) on the drum: combo_ja over a row of counter digits centred on the drum. Below
+    /// goldFrom the digits are white, from silverFrom silver (Nijiiro combo_color_tiers); from goldFrom
+    /// they are gold with combo_100_ja and the glimmer above them. Hidden below `minimum` (skin_config
+    /// combo_min). Every change restarts the text stretch (digits grow upwards, real time like the
+    /// original's current_ms); the glimmer loops on the song clock. Everything but the digit sprites and
+    /// the visibility is saved in the scene, so positions can be edited there.
+    /// </summary>
     [RequireComponent(typeof(RectTransform), typeof(ClipSampler), typeof(AnimatedFloat))]
     public sealed class ComboView : MonoBehaviour
     {
@@ -37,10 +39,13 @@ namespace OurTaiko
         public float Stretch { get; private set; }
         public Image Digit(int index) => digits[index];
 
-        // Forgets the shown count, so the next Show draws it even when it is the same number
-        // (a 段位 course's next song shows the combo running into it).
+        /// <summary>
+        /// Forgets the shown count, so the next Show draws it even when it is the same number
+        /// (a 段位 course's next song shows the combo running into it).
+        /// </summary>
         public void ResetDisplay() => combo = -1;
 
+        /// <summary>Shows a count: its digits in the colour of its tier, hidden below `minimum`. A change from an earlier count restarts the stretch.</summary>
         public void Show(int value)
         {
             if (value == combo) return;
@@ -74,7 +79,7 @@ namespace OurTaiko
             if (glimmer.gameObject.activeSelf) glimmer.SampleLoop(songTime);
         }
 
-        // TextStretch.anim (TextStretchAnimation id 5, same 50 ms as the score counter's).
+        /// <summary>The digits' stretch now: TextStretch.anim (TextStretchAnimation id 5, same 50 ms as the score counter's).</summary>
         float SampleStretch()
         {
             var sampler = GetComponent<ClipSampler>();
@@ -88,7 +93,7 @@ namespace OurTaiko
             for (int i = 0; i < Text.Length; i++) PlaceDigit(digits[i], i, Text.Length, pitch, stretch);
         }
 
-        // x = -(count x pitch)/2 + i x pitch from the row's centre; y - stretch with height + stretch.
+        /// <summary>Places one digit of a row: x = -(count x pitch)/2 + i x pitch from the row's centre; y - stretch with height + stretch.</summary>
         public static void PlaceDigit(Image digit, int index, int count, float pitch, float stretch)
         {
             var rect = digit.rectTransform;

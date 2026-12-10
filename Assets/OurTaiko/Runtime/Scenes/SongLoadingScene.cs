@@ -7,10 +7,13 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Shown behind the parked rainbow curtain (arcade loading_song frame 55): parses the TJA with
-    // the play options applied and loads the song audio into memory, then hands both to
-    // Play.Single, whose load opens the curtain. An online song is first downloaded and
-    // verified (fanmade.cpp prepare) with its progress on the curtain; Back cancels the download.
+    /// <summary>
+    /// Shown behind the parked rainbow curtain (arcade loading_song frame 55): parses the TJA with
+    /// the play options applied and loads the song audio into memory, then hands both to
+    /// the play scene of the mode (SceneSwitcher.SelectedPlayScene; a dan course's songs go to its
+    /// own play scene), whose load opens the curtain. An online song is first downloaded and
+    /// verified (fanmade.cpp prepare) with its progress on the curtain; Back cancels the download.
+    /// </summary>
     public sealed class SongLoadingScene : MonoBehaviour
     {
         [Tooltip("The title and hints stay up at least this long, however fast the song loads.")]
@@ -19,7 +22,7 @@ namespace OurTaiko
         [Min(0)] public float errorSeconds = 3;
 
         public bool IsLoaded { get; private set; }
-        // Set when an online download failed or was cancelled; the scene then returns instead of playing.
+        /// <summary>Set when an online download failed or was cancelled; the scene then returns instead of playing.</summary>
         public string Error { get; private set; }
         CancellationTokenSource downloadCancellation;
         void OnDisable() => downloadCancellation?.Cancel();
@@ -99,9 +102,11 @@ namespace OurTaiko
         [Tooltip("The most a play waits for its backdrop's files; past it, it plays on one that is already here.")]
         [Min(0)] public float stageSeconds = 20;
 
-        // Chooses the play's backdrop (the chart's SCENEPRESET, then its folders') and downloads the
-        // files the game does not carry. Never an error: a backdrop that cannot be had in time is
-        // passed over, and the play scene draws one out of what is here.
+        /// <summary>
+        /// Chooses the play's backdrop (the chart's SCENEPRESET, then its folders') and downloads the
+        /// files the game does not carry. Never an error: a backdrop that cannot be had in time is
+        /// passed over, and the play scene draws one out of what is here.
+        /// </summary>
         IEnumerator PrepareStage(SceneSwitcher switcher, OnlineManager online, PlayRequest request)
         {
             var song = request.Song;
@@ -129,7 +134,7 @@ namespace OurTaiko
             else if (!task.IsCanceled) Log.Warn("Loading", "The backdrop could not be prepared: " + task.Exception?.GetBaseException().Message);
         }
 
-        // Decodes the song's audio into memory for the play scene; Error is set when it cannot.
+        /// <summary>Decodes the song's audio into memory for the play scene; Error is set when it cannot.</summary>
         IEnumerator DecodeAudio(SongDefinition song)
         {
             var engine = AudioEngine.EnsureInstance();
@@ -158,7 +163,10 @@ namespace OurTaiko
             }
         }
 
-        // AutoOffset off the main thread; a chart it cannot read keeps its own OFFSET.
+        /// <summary>
+        /// Measures the song's offset correction (song.measuredOffsetMs) from the audio's onsets, with
+        /// AutoOffset off the main thread; a chart it cannot read keeps its own OFFSET.
+        /// </summary>
         static IEnumerator MeasureOffset(SongDefinition song, Offset.OnsetEnvelope onsets, string chartText)
         {
             var task = Task.Run(() => AutoOffset.Measure(onsets, chartText));
@@ -172,7 +180,10 @@ namespace OurTaiko
             if (task.Result != null) Log.Info("AutoOffset", song.name + ": " + task.Result + (song.measuredOffsetMs != 0 ? " (applied)" : ""));
         }
 
-        // A server song's preview plays at its full audio's level from now on (AudioLevelStore).
+        /// <summary>
+        /// Stores a server song's measured level by its audio's hash.
+        /// A server song's preview plays at its full audio's level from now on (AudioLevelStore).
+        /// </summary>
         static void RecordLevel(SongDefinition song, AudioLevel level)
         {
             var online = OnlineManager.Instance;
@@ -182,9 +193,11 @@ namespace OurTaiko
             catch (SQLite.SQLiteException error) { Log.Warn("Loading", "Audio level not stored: " + error.Message); }
         }
 
-        // 段位道場 (under its own loading cover): every song of the course, in order: a server's song is downloaded first, then
-        // each chart is parsed with the play options and its audio decoded. Any failure returns to
-        // the course select with the reason on the curtain.
+        /// <summary>
+        /// 段位道場 (under its own loading cover): every song of the course, in order: a server's song is downloaded first, then
+        /// each chart is parsed with the play options and its audio decoded. Any failure returns to
+        /// the course select with the reason on the curtain.
+        /// </summary>
         IEnumerator LoadDan(SceneSwitcher switcher, DanRun dan)
         {
             if (!switcher.IsCovered) switcher.ParkDanCover();
@@ -224,7 +237,11 @@ namespace OurTaiko
             return songs;
         }
 
-        // titleSong: the curtain shows the downloaded song's title (a course keeps its own).
+        /// <summary>
+        /// Downloads and verifies a server's song with its progress on the cover, then points the
+        /// song at the files that came. Error is set when it fails or Back cancels it.
+        /// </summary>
+        /// <param name="titleSong">The curtain shows the downloaded song's title (a course keeps its own).</param>
         IEnumerator Download(SceneSwitcher switcher, OnlineManager online, SongDefinition song, bool titleSong = true)
         {
             var cancel = downloadCancellation = new CancellationTokenSource();
@@ -259,7 +276,7 @@ namespace OurTaiko
             switcher.SetCoverStatus("", Color.white);
         }
 
-        // The download card's lines (chart / audio, and the movie when one is fetched) as one status text.
+        /// <summary>The download card's lines (chart / audio, and the movie when one is fetched) as one status text.</summary>
         public static string Describe(DownloadProgress progress)
         {
             if (progress.Step == DownloadProgress.Stage.Checking) return L10n.Get("Menu", "loading.checking");
@@ -283,8 +300,10 @@ namespace OurTaiko
             }
         }
 
-        // The curtain's text for Error: this scene's own codes in the selected language; a server's
-        // error passes through as it came.
+        /// <summary>
+        /// The curtain's text for Error: this scene's own codes in the selected language; a server's
+        /// error passes through as it came.
+        /// </summary>
         static string Shown(string error)
         {
             switch (error)

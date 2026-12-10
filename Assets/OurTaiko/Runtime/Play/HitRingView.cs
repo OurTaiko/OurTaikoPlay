@@ -2,9 +2,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The additive ring drawn over the notes at the judge point. Like the face, Judgment only
-    // loads outer_* for 良 and 可; 不可, timeouts and roll hits draw no ring. Each variant's clip
-    // holds its four outer_* frames (animation 30), fade (animation 27) and 200 ms lifetime.
+    /// <summary>
+    /// The additive ring drawn over the notes at the judge point. Like the face, Judgment only
+    /// loads outer_* for 良 and 可; 不可, timeouts and roll hits draw no ring. Each variant's clip
+    /// holds its four outer_* frames (animation 30), fade (animation 27) and 200 ms lifetime.
+    /// </summary>
     [RequireComponent(typeof(ClipSampler))]
     public sealed class HitRingView : MonoBehaviour
     {

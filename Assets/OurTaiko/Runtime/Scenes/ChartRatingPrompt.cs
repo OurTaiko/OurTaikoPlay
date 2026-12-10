@@ -4,17 +4,19 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The result screen's question before it is left: "how was this chart?", over everything else
-    // on the stage. Three plates from left to right, each under its face: liked it (where the
-    // focus starts), not now, did not like it. Ka moves the focus, don presses the focused plate,
-    // a tap or click presses a plate directly (PlateUi). The answer goes to `chosen` once.
+    /// <summary>
+    /// The result screen's question before it is left: "how was this chart?", over everything else
+    /// on the stage. Three plates from left to right, each under its face: liked it (where the
+    /// focus starts), not now, did not like it. Ka moves the focus, don presses the focused plate,
+    /// a tap or click presses a plate directly (PlateUi). The answer goes to `chosen` once.
+    /// </summary>
     public sealed class ChartRatingPrompt
     {
         public const string Good = "good", Skip = "skip", Bad = "bad";
 
         public bool IsOpen { get; private set; }
         public string Focused => IsOpen ? ui.Focused?.Key : null;
-        // The texts shown, for tests.
+        /// <summary>The texts shown, for tests.</summary>
         public string AllText => IsOpen ? ui.AllText : "";
 
         readonly PlateUi ui;
@@ -56,11 +58,12 @@ namespace OurTaiko
             ui.Label(plate, L10n.Get("Result", text), 44, width / 2, 270, width - 40, true);
         }
 
-        // Ka: the focus to the plate on that side, round the ends.
+        /// <summary>Ka: the focus to the plate on that side, round the ends.</summary>
         public void Move(int delta) { if (IsOpen) ui.Move(delta); }
-        // Don: the focused plate.
+        /// <summary>Don: the focused plate.</summary>
         public void Press() { if (IsOpen) ui.Focused?.Press?.Invoke(); }
 
+        /// <summary>Closes the prompt and hands the answer (Good, Skip or Bad) to `chosen`.</summary>
         public void Choose(string key)
         {
             if (!IsOpen) return;

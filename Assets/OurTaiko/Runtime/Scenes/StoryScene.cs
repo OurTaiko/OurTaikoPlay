@@ -12,28 +12,30 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Story.Room, ストーリー's screen, reached from Entry's board. It opens on a black card that
-    // says where the mode comes from. Meanwhile the stories the player has reached are listed, the
-    // unwatched ones due (StoryService); the due ones are then played one after another, each
-    // kept as watched in the player's progress when it ends. After that the screen is the list of
-    // stories, from which one can be watched again.
-    //
-    // The stories, like the battles, are the series' and ship with it, among its resources
-    // (StoryPack). With more than one series in the game the player picks one after the card (and
-    // can pick again from the list), and only then are its stories listed; with one there is
-    // nothing to pick and the screen never shows the choice. Back from a battle of the series, the
-    // series is the one played.
-    //
-    // The mode is a port of the story part of YataiDON's Enso Battle
-    // (https://github.com/Yonokid/YataiDON, GPL-3.0): there the server names the scenes that are
-    // due and the client plays them from files; here the game works out what is due itself.
-    // Stories here are data played by C# (Runtime/Story).
-    //
-    // Don (Enter) goes on; ka (← →) moves in the list; Back skips a story (it stays unwatched) or
-    // leaves the list (or the choice of series).
-    // By touch a story has one way on: a tap anywhere is the next line or page and, after the last,
-    // the end; a swipe turns pages both ways, as a tap on the left edge turns back; a Skip button
-    // stands in for Back. The lists turn their pages by swipe too.
+    /// <summary>
+    /// Story.Room, ストーリー's screen, reached from Entry's board. It opens on a black card that
+    /// says where the mode comes from. Meanwhile the stories the player has reached are listed, the
+    /// unwatched ones due (StoryService); the due ones are then played one after another, each
+    /// kept as watched in the player's progress when it ends. After that the screen is the list of
+    /// stories, from which one can be watched again.
+    ///
+    /// The stories, like the battles, are the series' and ship with it, among its resources
+    /// (StoryPack). With more than one series in the game the player picks one after the card (and
+    /// can pick again from the list), and only then are its stories listed; with one there is
+    /// nothing to pick and the screen never shows the choice. Back from a battle of the series, the
+    /// series is the one played.
+    ///
+    /// The mode is a port of the story part of YataiDON's Enso Battle
+    /// (https://github.com/Yonokid/YataiDON, GPL-3.0): there the server names the scenes that are
+    /// due and the client plays them from files; here the game works out what is due itself.
+    /// Stories here are data played by C# (Runtime/Story).
+    ///
+    /// Don (Enter) goes on; ka (← →) moves in the list; Back skips a story (it stays unwatched) or
+    /// leaves the list (or the choice of series).
+    /// By touch a story has one way on: a tap anywhere is the next line or page and, after the last,
+    /// the end; a swipe turns pages both ways, as a tap on the left edge turns back; a Skip button
+    /// stands in for Back. The lists turn their pages by swipe too.
+    /// </summary>
     public sealed class StoryScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
@@ -42,19 +44,22 @@ namespace OurTaiko
         public enum Phase { Credits, Series, Loading, Playing, List }
 
         public Phase Shown { get; private set; } = Phase.Credits;
-        // Why a story could not be played; empty when all is well.
+        /// <summary>Why a story could not be played; empty when all is well.</summary>
         public string Message { get; private set; } = "";
-        // The story being played.
+        /// <summary>The story being played.</summary>
         public ChatPlayer Player { get; private set; }
         public bool HasLeft { get; private set; }
         public StoryListing Listing { get; private set; }
         public IReadOnlyList<PlateUi.Control> Controls => ui.Controls;
         public PlateUi.Control Focused => ui.Focused;
-        // The texts on screen, for tests: the card's, the story's line, or the list's.
+        /// <summary>The texts on screen, for tests: the card's, the story's line, or the list's.</summary>
         public string AllText => Shown == Phase.Credits || Shown == Phase.Loading ? cardText.text
             : Shown == Phase.Playing ? Player.LineText : ui.AllText;
 
-        // The card cannot be passed before it can be read, and passes by itself.
+        /// <summary>
+        /// The credits card's times: the card cannot be passed before it can be read
+        /// (CreditsMinSeconds), and passes by itself (CreditsSeconds).
+        /// </summary>
         public const double CreditsMinSeconds = 1, CreditsSeconds = 10, FadeSeconds = 0.25;
 
         SceneSwitcher switcher;
@@ -64,9 +69,9 @@ namespace OurTaiko
         Image cover;
         TextMeshProUGUI cardText, hint;
         RectTransform skip;
-        // A tap this near the left edge (a share of the width) turns a page back.
+        /// <summary>A tap this near the left edge (a share of the width) turns a page back.</summary>
         const float BackEdge = 0.2f;
-        // Whether the player has no drum to go by: a touch screen without a keyboard. Tests set it.
+        /// <summary>Whether the player has no drum to go by: a touch screen without a keyboard. Tests set it.</summary>
         public static bool? TouchOverride;
         static bool ByTouch => TouchOverride ?? (Application.isMobilePlatform && !InputManager.HardwareKeyboardConnected);
         CancellationTokenSource cancel;
@@ -157,6 +162,10 @@ namespace OurTaiko
 
         static double Now => Time.realtimeSinceStartupAsDouble;
 
+        /// <summary>
+        /// Turns the screen to a phase: the black card and its text, the story layer, the hint
+        /// line and, by touch, the Skip button follow it; a plate screen is rebuilt next frame.
+        /// </summary>
         void Show(Phase phase)
         {
             Shown = phase;
@@ -182,13 +191,15 @@ namespace OurTaiko
             dirty = Plates;
         }
 
-        // The screens drawn as plates, which ka, don and taps work through.
+        /// <summary>The screens drawn as plates, which ka, don and taps work through.</summary>
         bool Plates => Shown == Phase.List || Shown == Phase.Series;
-        // Rewards (a boss's prize that came after its result board) wait for the list: never over
-        // the credits, the choice of a series or a story being played.
+        /// <summary>
+        /// Rewards (a boss's prize that came after its result board) wait for the list: never over
+        /// the credits, the choice of a series or a story being played.
+        /// </summary>
         public bool IsSettled => Shown == Phase.List;
 
-        // Where the mode comes from, and under which license.
+        /// <summary>Where the mode comes from, and under which license.</summary>
         public static string Credits() => string.Join("\n", Enumerable.Range(0, 4).Select(i => StoryText.Get("credits." + i)));
 
         void Update()
@@ -224,10 +235,13 @@ namespace OurTaiko
             if (listing.IsCompleted) TakeListing();
         }
 
+        /// <summary>
+        /// Takes the finished listing, queues its due stories and plays the first.
+        /// The series' own stories are listed whatever the site answered (BattleSaves.Sync gives
+        /// up on a site it cannot reach); should the sync fail otherwise, from this device's progress.
+        /// </summary>
         void TakeListing()
         {
-            // The series' own stories are listed whatever the site answered (BattleSaves.Sync gives
-            // up on a site it cannot reach); should the sync fail otherwise, from this device's progress.
             var response = listing;
             listing = null;
             if (response.Status == TaskStatus.RanToCompletion) Listing = response.Result;
@@ -241,6 +255,10 @@ namespace OurTaiko
             PlayNext();
         }
 
+        /// <summary>
+        /// The next due story; with none left, the list, or back from a battle's result on to the
+        /// battle select.
+        /// </summary>
         void PlayNext()
         {
             if (queue.Count == 0)
@@ -266,6 +284,10 @@ namespace OurTaiko
             switcher.SwitchScene(SceneSwitcher.RpgSelectScene);
         }
 
+        /// <summary>
+        /// Opens a story's pack and plays it. One that cannot be read drops the queue and leaves
+        /// Message on the list.
+        /// </summary>
         void Begin(StoryEntry entry)
         {
             Message = "";
@@ -285,6 +307,10 @@ namespace OurTaiko
             Show(Phase.Playing);
         }
 
+        /// <summary>
+        /// Ends the story being played and goes on (PlayNext): watched, it is marked seen in the
+        /// player's progress; otherwise the rest of the queue is dropped.
+        /// </summary>
         void FinishStory(bool watched)
         {
             var entry = current;
@@ -395,7 +421,7 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // The player's series from now on, here and in its battles; its stories are listed.
+        /// <summary>The player's series from now on, here and in its battles; its stories are listed.</summary>
         void ChooseSeries(BattleSeries series)
         {
             BattleSeriesCatalog.Choose(PlayerKey, series);
@@ -447,14 +473,14 @@ namespace OurTaiko
             }
         }
 
-        // A tap or click on a story: on, or back a page from the left edge where there is one.
+        /// <summary>A tap or click on a story: on, or back a page from the left edge where there is one.</summary>
         public void TapStory(float x)
         {
             if (Shown == Phase.Playing && x < BackEdge && Player.HasPrevious) Move(-1);
             else Forward();
         }
 
-        // The one way on by touch: the next line or page of the story, then its end.
+        /// <summary>The one way on by touch: the next line or page of the story, then its end.</summary>
         public void Forward()
         {
             if (Shown != Phase.Playing) { Confirm(); return; }
@@ -464,7 +490,7 @@ namespace OurTaiko
             if (Player.IsDone) FinishStory(watched: true);
         }
 
-        // A swipe: 1 brings the next page in (dragged to the left), -1 the one before.
+        /// <summary>A swipe: 1 brings the next page in (dragged to the left), -1 the one before.</summary>
         public void Swipe(int direction)
         {
             if (HasLeft || switcher.IsInputBlocked) return;
@@ -478,7 +504,7 @@ namespace OurTaiko
             if (series) ChangeSeriesPage(direction); else ChangePage(direction);
         }
 
-        // A tap or click on a plate of the list.
+        /// <summary>A tap or click on a plate of the list.</summary>
         public void Tap(string key)
         {
             if (HasLeft || switcher.IsInputBlocked || !Plates || !ui.Focus(key)) return;
@@ -511,7 +537,7 @@ namespace OurTaiko
         }
     }
 
-    // The mode's text, from the Story string table.
+    /// <summary>The mode's text, from the Story string table.</summary>
     public static class StoryText
     {
         public const string Table = "Story";

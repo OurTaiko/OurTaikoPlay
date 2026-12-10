@@ -13,11 +13,13 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The backdrops a game does not carry: the published catalog read from the distribution root
-    // and kept for a launch that cannot reach it, a play's files downloaded by hash (asset
-    // bundles for this platform) into Resources/Stage beside the songs and drawn from there, a
-    // newer version fetched in an older one's place, and a backdrop that cannot be had passed
-    // over for one that can.
+    /// <summary>
+    /// The backdrops a game does not carry: the published catalog read from the distribution root
+    /// and kept for a launch that cannot reach it, a play's files downloaded by hash (asset
+    /// bundles for this platform) into Resources/Stage beside the songs and drawn from there, a
+    /// newer version fetched in an older one's place, and a backdrop that cannot be had passed
+    /// over for one that can.
+    /// </summary>
     public sealed class StageDownloadsTests
     {
         const string Art = "Assets/OurTaiko/Resources/Stage/";
@@ -32,7 +34,7 @@ namespace OurTaiko.Tests
 
         static string Sha(byte[] b) => ObjectCache.Sha256(b);
 
-        // A set "far" the game does not carry, and a preset "GONE" whose header is published nowhere.
+        /// <summary>A set "far" the game does not carry, and a preset "GONE" whose header is published nowhere.</summary>
         const string Published = @"{
           ""version"": 1,
           ""presets"": {
@@ -54,8 +56,10 @@ namespace OurTaiko.Tests
             },
         });
 
-        // Three small real files as bundles for the platform the Editor runs on, built once for
-        // all the tests: importing for a platform the project is not switched to takes a while.
+        /// <summary>
+        /// Three small real files as bundles for the platform the Editor runs on, built once for
+        /// all the tests: importing for a platform the project is not switched to takes a while.
+        /// </summary>
         [OneTimeSetUp]
         public void BuildBundles()
         {
@@ -136,6 +140,7 @@ namespace OurTaiko.Tests
             return true;
         }
 
+        /// <summary>Yields frames until the task is done, rethrows what it failed with, and fails after 20 s.</summary>
         static IEnumerator Wait(Task task)
         {
             float deadline = Time.realtimeSinceStartup + 20;
@@ -149,7 +154,7 @@ namespace OurTaiko.Tests
 
         Task<StageChoice> Resolve(params string[] presets) => StageDownloads.ResolveAsync(presets, StageMode.Single, 1, new System.Random(1), site.BaseUrl);
 
-        // As the next launch finds things: what was fetched is on disk, nothing is in memory.
+        /// <summary>As the next launch finds things: what was fetched is on disk, nothing is in memory.</summary>
         void Relaunch()
         {
             StageLibrary.UseFolder(folder, fetched);

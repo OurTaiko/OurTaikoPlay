@@ -4,19 +4,22 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Where songs, settings, scores and caches live (MajdataPlay MajEnv.RootPath). Desktop players
-    // keep them with the game: beside the executable on Windows and Linux, inside the .app on
-    // macOS. iOS uses Documents, which Info.plist shares as On My iPad/iPhone; Android and the
-    // Editor use persistentDataPath.
+    /// <summary>
+    /// Where songs, settings, scores and caches live (MajdataPlay MajEnv.RootPath). Desktop players
+    /// keep them with the game: beside the executable on Windows and Linux, inside the .app on
+    /// macOS. iOS uses Documents, which Info.plist shares as On My iPad/iPhone; Android and the
+    /// Editor use persistentDataPath.
+    /// </summary>
     public static class GamePaths
     {
         static string root;
-        // First read on the main thread: it asks Unity for the paths.
+        /// <summary>The folder everything is kept under. First read on the main thread: it asks Unity for the paths.</summary>
         public static string Root => root ??= Resolve();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => root = null;
 
+        /// <summary>A desktop player's own folder when it can be written; otherwise persistentDataPath.</summary>
         static string Resolve()
         {
 #if UNITY_STANDALONE && !UNITY_EDITOR
@@ -28,7 +31,7 @@ namespace OurTaiko
             return Application.persistentDataPath;
         }
 
-        // A translocated macOS app or an install under Program Files cannot be written.
+        /// <summary>Whether a file can be made in the directory. A translocated macOS app or an install under Program Files cannot be written.</summary>
         static bool Writable(string directory)
         {
             string probe = Path.Combine(directory, ".write-" + Guid.NewGuid().ToString("N"));

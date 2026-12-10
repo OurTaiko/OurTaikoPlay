@@ -5,9 +5,11 @@ using UnityEngine.Rendering;
 
 namespace OurTaiko.Chara
 {
-    // The motions of animations.glb, in its order (YataiDON's AnimIndex): 26 motions, the same 26
-    // for a Don facing the other way, 58 later ones (from ExtraStart), and those 58 facing the other
-    // way (from ExtraMirrorStart). Chara3D picks a turned or 2P motion itself when mirrored.
+    /// <summary>
+    /// The motions of animations.glb, in its order (YataiDON's AnimIndex): 26 motions, the same 26
+    /// for a Don facing the other way, 58 later ones (from ExtraStart), and those 58 facing the other
+    /// way (from ExtraMirrorStart). Chara3D picks a turned or 2P motion itself when mirrored.
+    /// </summary>
     public enum DonAnim
     {
         BalloonFailure = 0, BalloonLoop = 1, BalloonNoBeat = 2, BalloonSuccess = 3, Bind = 4, Combo = 5,
@@ -36,10 +38,12 @@ namespace OurTaiko.Chara
         ExtraMirrorStart = 110,
     }
 
-    // How a Don looks: a whole costume, or a head and a body; the three body colours, the face of
-    // the sheet it starts with, the puchichara beside it (0: none) and its makeup (0: none):
-    // YataiDON's PlayerData chara_* fields. And the background it stands in (0: none), a still
-    // model in the Don's own space (OurTaikoNet's `background` part).
+    /// <summary>
+    /// How a Don looks: a whole costume, or a head and a body; the three body colours, the face of
+    /// the sheet it starts with, the puchichara beside it (0: none) and its makeup (0: none):
+    /// YataiDON's PlayerData chara_* fields. And the background it stands in (0: none), a still
+    /// model in the Don's own space (OurTaikoNet's `background` part).
+    /// </summary>
     [Serializable]
     public struct DonLook
     {
@@ -49,7 +53,7 @@ namespace OurTaiko.Chara
 
         public static readonly Color32 Rim = new Color32(249, 240, 225, 255);
 
-        // YataiDON chara_default_color_1/2: 1P is the blue-rimmed red Don, 2P the reverse.
+        /// <summary>YataiDON chara_default_color_1/2: 1P is the blue-rimmed red Don, 2P the reverse.</summary>
         public static DonLook Default(int seat = 0) => new DonLook
         {
             costume = true,
@@ -59,28 +63,38 @@ namespace OurTaiko.Chara
         };
     }
 
-    // A 3D Don (YataiDON's Chara3D): its parts from Resources/Chara, the motion it plays (stepped
-    // by the song's tempo), its face, colours and puchichara. It draws itself into a render target
-    // in glTF space with YataiDON's camera; DonView puts that target on a canvas with the black
-    // outline and tint pass. Plain object: DonView owns one and disposes it.
+    /// <summary>
+    /// A 3D Don (YataiDON's Chara3D): its parts from Resources/Chara, the motion it plays (stepped
+    /// by the song's tempo), its face, colours and puchichara. It draws itself into a render target
+    /// in glTF space with YataiDON's camera; DonView puts that target on a canvas with the black
+    /// outline and tint pass. Plain object: DonView owns one and disposes it.
+    /// </summary>
     public sealed class Chara3D : IDisposable
     {
-        // YataiDON Chara3DConfig defaults and the PyTaikoGreen skin's chara_3d (which the Nijiiro skin
-        // inherits): the Don's size in 720-line pixels and its turn in degrees. Most places draw with
-        // the defaults; play and the AI window use the skin's 23° (useSkinPose).
+        /// <summary>
+        /// YataiDON Chara3DConfig defaults and the PyTaikoGreen skin's chara_3d (which the Nijiiro skin
+        /// inherits): the Don's size in 720-line pixels and its turn in degrees. Most places draw with
+        /// the defaults; play and the AI window use the skin's 23° (useSkinPose).
+        /// </summary>
         public const float Scale720 = 650f, RotX = 181.25f, RotY = 27.5f, SkinRotY = 23f, RotZ = 0f;
 
         const int Mirror = (int)DonAnim.MirrorOffset;
         const int ExtraStart = (int)DonAnim.ExtraStart;
         const int ExtraMirror = (int)DonAnim.ExtraMirrorStart - ExtraStart;
 
+        /// <summary>
+        /// A part as this Don wears it: its own meshes (skinned on the CPU), materials and recoloured
+        /// textures over the shared part data.
+        /// </summary>
         sealed class Part
         {
             public DonPart Data;
             public Mesh[] Meshes;
             public Vector3[][] Positions, Normals;
-            // The bind positions skinning starts from: the part's own, but the face plates' are
-            // this Don's own copy while it wears makeup (the part data is shared).
+            /// <summary>
+            /// The bind positions skinning starts from: the part's own, but the face plates' are
+            /// this Don's own copy while it wears makeup (the part data is shared).
+            /// </summary>
             public Vector3[][] Bind;
             public Material[] Materials;
             public Texture2D[] Recolored;
@@ -89,28 +103,35 @@ namespace OurTaiko.Chara
         }
 
         readonly List<Part> parts = new List<Part>();
-        // The background the Don stands in (none or one): never posed, recoloured or given a face,
-        // and not one of `parts`, since it is drawn as a layer of its own (RenderBackground) and
-        // only hides the Don where it stands in front of it (Render).
+        /// <summary>
+        /// The background the Don stands in (none or one): never posed, recoloured or given a face,
+        /// and not one of `parts`, since it is drawn as a layer of its own (RenderBackground) and
+        /// only hides the Don where it stands in front of it (Render).
+        /// </summary>
         readonly List<Part> background = new List<Part>(1);
         readonly DonMotions motions;
         static Shader modelShader;
 
         public bool IsEmpty => parts.Count == 0;
         public bool HasBackground => background.Count > 0;
-        // The picture RenderBackground draws changed (the Don was turned) since it last drew.
+        /// <summary>The picture RenderBackground draws changed (the Don was turned) since it last drew.</summary>
         public bool BackgroundDirty { get; private set; } = true;
-        // The part of the area the last RenderBackground drew in, as Covered is the Don's.
+        /// <summary>The part of the area the last RenderBackground drew in, as Covered is the Don's.</summary>
         public Rect BackgroundCovered { get; private set; }
 
         int animFrame, appliedAnim = -1, appliedFrame = -1;
-        // The motion playing (a turned or 2P one when mirrored), the one asked for, and the one a
-        // one-shot goes back to (as asked for: it is turned again when it starts).
+        /// <summary>
+        /// The motion playing (a turned or 2P one when mirrored), the one asked for, and the one a
+        /// one-shot goes back to (as asked for: it is turned again when it starts).
+        /// </summary>
         int animIndex = (int)DonAnim.Normal, requestedAnim = (int)DonAnim.Normal, prevAnim = (int)DonAnim.Normal;
-        // holding: a one-shot that stays on its last frame (YataiDON holds_last_frame).
+        /// <summary>
+        /// How the motion runs: looping, or held where it is (SetFrozen).
+        /// holding: a one-shot that stays on its last frame (YataiDON holds_last_frame).
+        /// </summary>
         bool looping = true, frozen, holding;
         double lastFrameMs;
-        // The chart's beat (SetBeat), and whether it moved on since the last one.
+        /// <summary>The chart's beat (SetBeat), and whether it moved on since the last one.</summary>
         double beat = double.NegativeInfinity;
         bool beatAdvanced;
         int currentFace = -1;
@@ -126,27 +147,29 @@ namespace OurTaiko.Chara
         public float TintAmount { get; private set; }
         public int PuchiIndex { get; private set; }
         public Texture2D PuchiTexture { get; private set; }
-        // The puchichara's animation when it is an .otanim (PuchiTexture is then its texture).
+        /// <summary>The puchichara's animation when it is an .otanim (PuchiTexture is then its texture).</summary>
         public Otanim PuchiAnim { get; private set; }
         public double PuchiMs { get; private set; }
         public int PaintIndex { get; private set; }
-        // The sheet the face plates show: the plain one, or the makeup's.
+        /// <summary>The sheet the face plates show: the plain one, or the makeup's.</summary>
         public Texture2D FaceSheet => faceSheet;
-        // Something the drawn picture shows changed since the last Render.
+        /// <summary>Something the drawn picture shows changed since the last Render.</summary>
         public bool Dirty { get; set; } = true;
-        // The part of the area the last Render drew in, black line included (units, y down from the
-        // area's top left; it may reach past the area). Empty when there was nothing to draw.
+        /// <summary>
+        /// The part of the area the last Render drew in, black line included (units, y down from the
+        /// area's top left; it may reach past the area). Empty when there was nothing to draw.
+        /// </summary>
         public Rect Covered { get; private set; }
         public DonAnim Anim => (DonAnim)animIndex;
-        // The motion last asked for (SetAnim), before it was turned for a mirrored Don.
+        /// <summary>The motion last asked for (SetAnim), before it was turned for a mirrored Don.</summary>
         public DonAnim Requested => (DonAnim)requestedAnim;
-        // YataiDON is_balloon_result: cheering or sulking about a balloon.
+        /// <summary>YataiDON is_balloon_result: cheering or sulking about a balloon.</summary>
         public bool IsBalloonResult => BaseAnim(animIndex) is (int)DonAnim.BalloonSuccess or (int)DonAnim.BalloonFailure;
         public int Face => currentFace;
 
         public static double NowMs => Time.realtimeSinceStartupAsDouble * 1000;
 
-        // A costume (look.costume) or a head and a body, recoloured, with its face and puchichara.
+        /// <summary>A costume (look.costume) or a head and a body, recoloured, with its face and puchichara.</summary>
         public Chara3D(DonLook look, bool mirror = false, bool useSkinPose = false)
         {
             motions = DonLibrary.Motions;
@@ -181,6 +204,10 @@ namespace OurTaiko.Chara
             if (part != null) parts.Add(part);
         }
 
+        /// <summary>
+        /// This Don's own copy of a part: a mesh per primitive, a material per its materials, and its
+        /// joints matched to the motions' by name. Null for a part that is not there.
+        /// </summary>
         Part MakePart(DonPart data)
         {
             if (data == null) return null;
@@ -265,6 +292,7 @@ namespace OurTaiko.Chara
 
         static int SheetFaces(Texture2D sheet) => sheet != null && sheet.width > 0 ? sheet.height / sheet.width : 0;
 
+        /// <summary>Shows a face of the sheet (they run down it) on the face plates; one the sheet does not have changes nothing.</summary>
         public void ApplyFace(int face)
         {
             int count = faceCount;
@@ -276,8 +304,10 @@ namespace OurTaiko.Chara
             Dirty = true;
         }
 
-        // YataiDON recolor_texture: on the recolourable textures, reddish texels take the body
-        // colour, greenish the face colour and bluish the rim; greys and near-blacks stay.
+        /// <summary>
+        /// YataiDON recolor_texture: on the recolourable textures, reddish texels take the body
+        /// colour, greenish the face colour and bluish the rim; greys and near-blacks stay.
+        /// </summary>
         public void SetDonColors(Color32 body, Color32 face, Color32 rim)
         {
             foreach (var part in parts)
@@ -323,9 +353,11 @@ namespace OurTaiko.Chara
             PuchiAnim = DonLibrary.PuchiAnim(index);
         }
 
-        // YataiDON Chara3D::set_paint: the makeup's face sheet (3dchara/paint/<index>.png, downloaded)
-        // in place of the plain one, on the same face plates; 0 is the plain face again. A makeup
-        // that is not here changes nothing.
+        /// <summary>
+        /// YataiDON Chara3D::set_paint: the makeup's face sheet (3dchara/paint/&lt;index>.png, downloaded)
+        /// in place of the plain one, on the same face plates; 0 is the plain face again. A makeup
+        /// that is not here changes nothing.
+        /// </summary>
         public void SetPaint(int index)
         {
             if (index < 0) index = 0;
@@ -356,7 +388,7 @@ namespace OurTaiko.Chara
             Dirty = BackgroundDirty = true;
         }
 
-        // Back to YataiDON's default size and turn, facing the given way.
+        /// <summary>Back to YataiDON's default size and turn, facing the given way.</summary>
         public void UseDefaultPose(bool mirror)
         {
             RotationX = RotX; RotationY = RotY; RotationZ = RotZ;
@@ -365,7 +397,7 @@ namespace OurTaiko.Chara
             Dirty = BackgroundDirty = true;
         }
 
-        // Turns the Don round, keeping the running motion's place.
+        /// <summary>Turns the Don round, keeping the running motion's place.</summary>
         public void SetMirror(bool value)
         {
             if (Mirrored == value) return;
@@ -380,22 +412,27 @@ namespace OurTaiko.Chara
 
         // ---- motion ----
 
-        // The motion a (possibly turned) index is. In the turned half of the first 26 miss6 comes
-        // before miss (the glb's names sort that way), so 40 is DON_MISS6 and 41 DON_MISS; YataiDON's
-        // base_anim (index % 26) has them the wrong way round, which turned a mirrored Don's miss into
-        // miss6 when it was turned round or went back to it.
+        /// <summary>
+        /// The motion a (possibly turned) index is. In the turned half of the first 26 miss6 comes
+        /// before miss (the glb's names sort that way), so 40 is DON_MISS6 and 41 DON_MISS; YataiDON's
+        /// base_anim (index % 26) has them the wrong way round, which turned a mirrored Don's miss into
+        /// miss6 when it was turned round or went back to it.
+        /// </summary>
         static int BaseAnim(int index) => index == (int)DonAnim.Miss6Mirror ? (int)DonAnim.Miss6
             : index == (int)DonAnim.MissMirror ? (int)DonAnim.Miss
             : index >= (int)DonAnim.ExtraMirrorStart ? index - ExtraMirror
             : index >= ExtraStart ? index : index % Mirror;
 
-        // The motion `anim` is, whichever way it faces and whichever player's it is.
+        /// <summary>The motion `anim` is, whichever way it faces and whichever player's it is.</summary>
         public static DonAnim BaseOf(DonAnim anim) => (DonAnim)BaseAnim((int)anim);
 
+        /// <summary>The same motion facing the other way.</summary>
         static int MirrorOf(int b) => b + (b >= ExtraStart ? ExtraMirror : Mirror);
 
-        // YataiDON two_player_of: the later motions that have a 2P version play it on a mirrored Don
-        // instead of being turned round.
+        /// <summary>
+        /// YataiDON two_player_of: the later motions that have a 2P version play it on a mirrored Don
+        /// instead of being turned round.
+        /// </summary>
         static int TwoPlayerOf(int b)
         {
             switch ((DonAnim)b)
@@ -418,20 +455,22 @@ namespace OurTaiko.Chara
             }
         }
 
-        // YataiDON holds_last_frame: these one-shots stay on their last frame.
+        /// <summary>YataiDON holds_last_frame: these one-shots stay on their last frame.</summary>
         static bool HoldsLastFrame(int b) => b == (int)DonAnim.Entry1POut || b == (int)DonAnim.Entry2POut
             || b == (int)DonAnim.Select1POut || b == (int)DonAnim.Select2POut;
 
-        // The kusudama pump is named a loop but plays once a hit.
+        /// <summary>The kusudama pump is named a loop but plays once a hit.</summary>
         static bool IsKusuPump(int b) => b == (int)DonAnim.Kusu1PLoop || b == (int)DonAnim.Kusu2PLoop;
 
         public int AnimCount => motions.Count;
         public string AnimName(int index) => index >= 0 && index < motions.Count ? motions.Names[index] : "";
 
-        // YataiDON Chara3D::set_anim. Loops (and the motions that hold) become what a one-shot
-        // returns to when it ends; ENTRY_IN and FUKKATU_START queue their loop first. A motion the
-        // file does not have plays DON_NORMAL. (YataiDON also loops DON_MISS, for a miss that its
-        // Player ends at the next good note; here a miss is a one-shot, as the lane drives it.)
+        /// <summary>
+        /// YataiDON Chara3D::set_anim. Loops (and the motions that hold) become what a one-shot
+        /// returns to when it ends; ENTRY_IN and FUKKATU_START queue their loop first. A motion the
+        /// file does not have plays DON_NORMAL. (YataiDON also loops DON_MISS, for a miss that its
+        /// Player ends at the next good note; here a miss is a one-shot, as the lane drives it.)
+        /// </summary>
         public void SetAnim(DonAnim anim)
         {
             int requested = (int)anim;
@@ -472,7 +511,7 @@ namespace OurTaiko.Chara
             if (frozen) ApplyPose();
         }
 
-        // YataiDON apply_anim_face: the face the motion shows at this frame, when it sets one.
+        /// <summary>YataiDON apply_anim_face: the face the motion shows at this frame, when it sets one.</summary>
         void ApplyAnimFace()
         {
             if (animIndex < 0 || animIndex >= motions.Count) return;
@@ -482,6 +521,7 @@ namespace OurTaiko.Chara
             if (face != currentFace) ApplyFace(face);
         }
 
+        /// <summary>Frozen, the motion stays on the frame it is at: Update no longer steps it.</summary>
         public void SetFrozen(bool value)
         {
             if (frozen == value) return;
@@ -489,7 +529,7 @@ namespace OurTaiko.Chara
             if (frozen) ApplyPose(); else lastFrameMs = 0;
         }
 
-        // Holds the running motion at a point of its loop (0..1, wrapped).
+        /// <summary>Holds the running motion at a point of its loop (0..1, wrapped).</summary>
         public void SetAnimProgress(float progress)
         {
             if (animIndex < 0 || animIndex >= motions.Count) return;
@@ -500,19 +540,23 @@ namespace OurTaiko.Chara
             ApplyPose();
         }
 
-        // The chart's beat at this frame (YataiDON set_beat): a looping motion of the first 52 then
-        // follows the beat instead of the clock.
+        /// <summary>
+        /// The chart's beat at this frame (YataiDON set_beat): a looping motion of the first 52 then
+        /// follows the beat instead of the clock.
+        /// </summary>
         public void SetBeat(double chartBeat)
         {
             beatAdvanced = chartBeat > beat;
             beat = chartBeat;
         }
 
-        // YataiDON Chara3D::update. A loop of the first 52 motions lasts a beat (DON_NORMAL four,
-        // DON_NORM_LOOP two, DON_SABI eight, the balloon loop half, the entry and select loops a
-        // little less); while the chart's beat moves on, a loop shows the frame of its place in the
-        // beat, otherwise frames are stepped by the clock. The later motions play at 60 frames a
-        // second. A one-shot then goes back, or holds its last frame.
+        /// <summary>
+        /// YataiDON Chara3D::update. A loop of the first 52 motions lasts a beat (DON_NORMAL four,
+        /// DON_NORM_LOOP two, DON_SABI eight, the balloon loop half, the entry and select loops a
+        /// little less); while the chart's beat moves on, a loop shows the frame of its place in the
+        /// beat, otherwise frames are stepped by the clock. The later motions play at 60 frames a
+        /// second. A one-shot then goes back, or holds its last frame.
+        /// </summary>
         public void Update(double currentMs)
         {
             PuchiMs = currentMs;
@@ -582,6 +626,7 @@ namespace OurTaiko.Chara
             }
         }
 
+        /// <summary>Skins the parts to the motion's frame, unless they already are in that pose, and shows its face.</summary>
         void ApplyPose()
         {
             if (appliedAnim == animIndex && appliedFrame == animFrame) return;
@@ -605,6 +650,10 @@ namespace OurTaiko.Chara
             Dirty = true;
         }
 
+        /// <summary>
+        /// Skins a part's meshes: each vertex by its up to four weighted joints; one without weights
+        /// stays where its bind pose has it.
+        /// </summary>
         static void SkinPart(Part part)
         {
             var data = part.Data;
@@ -636,6 +685,7 @@ namespace OurTaiko.Chara
             }
         }
 
+        /// <summary>m += s * w, over the three rows a point's transform uses.</summary>
         static void Add(ref Matrix4x4 m, in Matrix4x4 s, float w)
         {
             m.m00 += s.m00 * w; m.m01 += s.m01 * w; m.m02 += s.m02 * w; m.m03 += s.m03 * w;
@@ -645,7 +695,7 @@ namespace OurTaiko.Chara
 
         // ---- drawing ----
 
-        // YataiDON rotation_xyz (angles in degrees, negated as it does).
+        /// <summary>YataiDON rotation_xyz (angles in degrees, negated as it does).</summary>
         static Matrix4x4 RotationXyz(float ax, float ay, float az)
         {
             float cx = Mathf.Cos(-ax), sx = Mathf.Sin(-ax);
@@ -659,7 +709,7 @@ namespace OurTaiko.Chara
             return r;
         }
 
-        // The Don's transform onto a 2D area (y down) where it stands at (x, y), `size` units a metre.
+        /// <summary>The Don's transform onto a 2D area (y down) where it stands at (x, y), `size` units a metre.</summary>
         public Matrix4x4 ModelMatrix(float x, float y, float size)
         {
             float yAngle = Mirrored ? -RotationY : RotationY;
@@ -667,12 +717,14 @@ namespace OurTaiko.Chara
             return Matrix4x4.Translate(new Vector3(x, y, 400f)) * Matrix4x4.Scale(Vector3.one * size) * rot;
         }
 
-        // Draws into `target` the area width × height (units, y down from its top left) with the
-        // Don standing at (x, y): YataiDON's orthographic camera from z = -100 looking at +z, up -y.
-        // outlinePx is the black line's width in target pixels (YataiDON: 2.5 per 720 lines).
-        // A background is not drawn here but only written to the depth, black line included, so
-        // that what of the Don stands behind it is left out: the background's own picture is the
-        // layer RenderBackground draws, which DonView shows under this one.
+        /// <summary>
+        /// Draws into `target` the area width × height (units, y down from its top left) with the
+        /// Don standing at (x, y): YataiDON's orthographic camera from z = -100 looking at +z, up -y.
+        /// outlinePx is the black line's width in target pixels (YataiDON: 2.5 per 720 lines).
+        /// A background is not drawn here but only written to the depth, black line included, so
+        /// that what of the Don stands behind it is left out: the background's own picture is the
+        /// layer RenderBackground draws, which DonView shows under this one.
+        /// </summary>
         public void Render(CommandBuffer cmd, RenderTexture target, float width, float height, float x, float y, float size, float outlinePx)
         {
             Begin(cmd, target, width, height, outlinePx);
@@ -685,7 +737,7 @@ namespace OurTaiko.Chara
             Dirty = false;
         }
 
-        // Draws the background alone into `target`, placed as Render places the Don.
+        /// <summary>Draws the background alone into `target`, placed as Render places the Don.</summary>
         public void RenderBackground(CommandBuffer cmd, RenderTexture target, float width, float height, float x, float y, float size, float outlinePx)
         {
             Begin(cmd, target, width, height, outlinePx);
@@ -697,9 +749,13 @@ namespace OurTaiko.Chara
             Draw(cmd, background, model, 0);
         }
 
-        // DonModel.shader: the passes after the two drawn ones write the same shapes to the depth only.
+        /// <summary>DonModel.shader: the passes after the two drawn ones write the same shapes to the depth only.</summary>
         const int MaskPass = 2;
 
+        /// <summary>
+        /// Clears `target` and sets up what both renders draw with: YataiDON's camera over the area and
+        /// the black line's width.
+        /// </summary>
         void Begin(CommandBuffer cmd, RenderTexture target, float width, float height, float outlinePx)
         {
             // The whole target is cleared and drawn again, and only its picture is read afterwards:
@@ -720,7 +776,7 @@ namespace OurTaiko.Chara
             cmd.SetGlobalVector(ScreenSizeId, new Vector4(target.width, target.height, 0, 0));
         }
 
-        // The model, then its black line, with the shader's passes from firstPass on.
+        /// <summary>The model, then its black line, with the shader's passes from firstPass on.</summary>
         static void Draw(CommandBuffer cmd, List<Part> drawn, Matrix4x4 model, int firstPass)
         {
             foreach (var part in drawn)
@@ -748,10 +804,12 @@ namespace OurTaiko.Chara
                 }
         }
 
-        // The area the meshes fall on as posed now: the model matrix puts a vertex at its place in
-        // the area (the camera only looks down z), so it is the bounds of every posed vertex (the
-        // meshes' own bounds are a fixed box that keeps them from being culled), widened by the
-        // black line pushed out of them. A few thousand vertices, once a redraw.
+        /// <summary>
+        /// The area the meshes fall on as posed now: the model matrix puts a vertex at its place in
+        /// the area (the camera only looks down z), so it is the bounds of every posed vertex (the
+        /// meshes' own bounds are a fixed box that keeps them from being culled), widened by the
+        /// black line pushed out of them. A few thousand vertices, once a redraw.
+        /// </summary>
         static Rect CoveredBy(List<Part> drawn, Matrix4x4 model, float outline)
         {
             float left = float.MaxValue, top = float.MaxValue, right = float.MinValue, bottom = float.MinValue;

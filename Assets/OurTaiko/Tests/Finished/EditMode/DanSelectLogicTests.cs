@@ -4,8 +4,10 @@ namespace OurTaiko.Tests
 {
     public sealed class DanSelectLogicTests
     {
-        // The ribbon shows RibbonChips courses of a longer page and scrolls only as far as brings the
-        // selected one into view; a page that fits never scrolls.
+        /// <summary>
+        /// The ribbon shows RibbonChips courses of a longer page and scrolls only as far as brings the
+        /// selected one into view; a page that fits never scrolls.
+        /// </summary>
         [Test]
         public void TheRibbonScrollsOnlyToKeepTheSelectedCourseInView()
         {

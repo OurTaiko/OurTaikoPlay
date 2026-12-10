@@ -4,9 +4,11 @@ namespace OurTaiko.Online
 {
     public sealed partial class OnlineClient
     {
-        // Whether a search's order puts the chart first: it still lacks what the order looks for.
-        // Any qualifying play counts, even when a higher-scoring non-FC is the displayed best. The plays
-        // are those of the account of the side that searched (query.Seat).
+        /// <summary>
+        /// Whether a search's order puts the chart first: it still lacks what the order looks for.
+        /// Any qualifying play counts, even when a higher-scoring non-FC is the displayed best. The plays
+        /// are those of the account of the side that searched (query.Seat).
+        /// </summary>
         public bool SearchNeedsClear(OnlineChart chart, SongSearchQuery query)
         {
             if (query.Order == SongSearchOrder.Default) return false;

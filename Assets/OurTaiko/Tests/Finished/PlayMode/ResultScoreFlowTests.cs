@@ -57,8 +57,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The boards draw the play lanes' gauge art (SoulGaugeArt): the seat's colour, with the step up
-        // to the gold cells at the difficulty's clear cell (かんたん 30, ふつう 35), and long dividers from it.
+        /// <summary>
+        /// The boards draw the play lanes' gauge art (SoulGaugeArt): the seat's colour, with the step up
+        /// to the gold cells at the difficulty's clear cell (かんたん 30, ふつう 35), and long dividers from it.
+        /// </summary>
         [UnityTest]
         public IEnumerator EachBoardsGaugeStepsAtItsDifficultysClearCell()
         {

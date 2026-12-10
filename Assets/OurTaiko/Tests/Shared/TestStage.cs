@@ -3,13 +3,15 @@ using OurTaiko.Chara;
 
 namespace OurTaiko.Tests
 {
-    // The play backdrops in tests. The game carries a few sets; the rest are published and
-    // fetched as a play needs them, so a test of one of those runs only on a machine that has it
-    // (fetched by playing, or built in with OurTaiko/Build/Install Stage Bundles Here) and is
-    // ignored elsewhere.
+    /// <summary>
+    /// The play backdrops in tests. The game carries a few sets; the rest are published and
+    /// fetched as a play needs them, so a test of one of those runs only on a machine that has it
+    /// (fetched by playing, or built in with OurTaiko/Build/Install Stage Bundles Here) and is
+    /// ignored elsewhere.
+    /// </summary>
     public static class TestStage
     {
-        // The preset's sets are all here to draw, or the test is ignored.
+        /// <summary>The preset's sets are all here to draw, or the test is ignored.</summary>
         public static void Require(string preset)
         {
             var catalog = StageLibrary.Catalog;
@@ -20,11 +22,11 @@ namespace OurTaiko.Tests
                     Assert.Ignore($"The backdrop file {part}/{name} is not on this machine (the published ones are fetched as they are played).");
         }
 
-        // A troupe's first dancer stands for its set.
+        /// <summary>A troupe's first dancer stands for its set.</summary>
         static string SetNamed(string part, string file) =>
             part == StageCatalog.DancerFolder && file.EndsWith("_0", System.StringComparison.Ordinal) ? file.Substring(0, file.Length - 2) : file;
 
-        // The file's asset ("header/toho"), or the test is ignored on a machine that has not got it.
+        /// <summary>The file's asset ("header/toho"), or the test is ignored on a machine that has not got it.</summary>
         public static OtanimAsset Asset(string file)
         {
             int slash = file.IndexOf('/');

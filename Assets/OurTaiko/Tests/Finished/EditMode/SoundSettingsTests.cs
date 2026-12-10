@@ -156,8 +156,10 @@ namespace OurTaiko.Tests
                 Is.Not.EqualTo(LinuxAudioDevices.StableId("/sys/devices/example-port", 0, "serial-two")));
         }
 
-        // A Windows settings file with BassWASAPI opened on another platform: the row shows Automatic
-        // (the engine falls back to BassSimple there), and the device rows are Automatic's too.
+        /// <summary>
+        /// A Windows settings file with BassWASAPI opened on another platform: the row shows Automatic
+        /// (the engine falls back to BassSimple there), and the device rows are Automatic's too.
+        /// </summary>
         [Test]
         public void ABackendThePlatformLacksShowsAsAutomaticWithAutomaticRows()
         {
@@ -172,7 +174,7 @@ namespace OurTaiko.Tests
             Assert.That(Rows(SoundPlatform.Windows, AudioBackend.BassWASAPI).Select(r => r.Id), Has.Some.StartsWith("wasapi-"), "Windows still offers WASAPI.");
         }
 
-        // Sample Rate explains itself differently under WASAPI; the text must follow the backend.
+        /// <summary>Sample Rate explains itself differently under WASAPI; the text must follow the backend.</summary>
         [Test]
         public void SwitchingBackendRefreshesDependentDescriptions()
         {
@@ -187,8 +189,10 @@ namespace OurTaiko.Tests
             Assert.That(nav.Page.Rows.Single(r => r.Id == "sample-rate").Status, Is.EqualTo("kept"), "Statuses survive the rebuild.");
         }
 
-        // The overlay previews a volume through the row's group and shows the output banner on the
-        // page that says so; neither is keyed on a row or page id.
+        /// <summary>
+        /// The overlay previews a volume through the row's group and shows the output banner on the
+        /// page that says so; neither is keyed on a row or page id.
+        /// </summary>
         [Test]
         public void VolumeRowsNamePreviewGroupsAndTheSoundPageShowsTheOutput()
         {

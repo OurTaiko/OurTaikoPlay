@@ -10,7 +10,7 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // OnlineClient against the local fixture API, after OurTaikoPlayer's tests/fanmade/client.cpp.
+    /// <summary>OnlineClient against the local fixture API, after OurTaikoPlayer's tests/fanmade/client.cpp.</summary>
     public sealed class OnlineClientTests
     {
         OnlineFixture fixture;
@@ -38,11 +38,14 @@ namespace OurTaiko.Tests
             if (Directory.Exists(cache)) Directory.Delete(cache, true);
         }
 
-        // The client's awaits must not resume on the blocked Editor main thread.
+        /// <summary>
+        /// Runs the body on the thread pool and waits for it, as the overload below does: the client's
+        /// awaits must not resume on the blocked Editor main thread.
+        /// </summary>
         static void Run(Func<Task> body) => Task.Run(body).GetAwaiter().GetResult();
         static T Run<T>(Func<Task<T>> body) => Task.Run(body).GetAwaiter().GetResult();
 
-        // The song list, and unless a guest, don signed in to 1P's seat with its OurTaiko account.
+        /// <summary>The song list, and unless a guest, don signed in to 1P's seat with its OurTaiko account.</summary>
         OnlineEndpoint Connect(bool guest)
         {
             var endpoint = client.Add(fixture.Server());
@@ -264,7 +267,7 @@ namespace OurTaiko.Tests
             Assert.That(client.Best(chart, (int)Difficulty.Oni).ClearStatus, Is.EqualTo(clearStatus));
         }
 
-        // Ad-Libs as "adlib": [良, 可] and "mines" are sent only when there are any, and read back.
+        /// <summary>Ad-Libs as "adlib": [良, 可] and "mines" are sent only when there are any, and read back.</summary>
         [Test]
         public void AdLibAndMineCountsAreSentOnlyWhenThereAreAny()
         {
@@ -285,8 +288,10 @@ namespace OurTaiko.Tests
             Assert.That((best.AdLibGood, best.AdLibOk, best.Mines), Is.EqualTo((3L, 1L, 2L)));
         }
 
-        // The game sends the counts and no score: the server works the score out by the block's
-        // scoring (its "score" field is deprecated) and answers with it and its rank.
+        /// <summary>
+        /// The game sends the counts and no score: the server works the score out by the block's
+        /// scoring (its "score" field is deprecated) and answers with it and its rank.
+        /// </summary>
         [Test]
         public void AnUploadCarriesNoScoreAndTheServersScoreAndRankComeBack()
         {
@@ -304,7 +309,7 @@ namespace OurTaiko.Tests
             Assert.That(best.ScoreRank, Is.EqualTo(ScoreRank.BronzeSui), "62.53% of the line.");
         }
 
-        // A score as the servers answer with it, with "scoreRank" as given (null: left out).
+        /// <summary>A score as the servers answer with it, with "scoreRank" as given (null: left out).</summary>
         static OnlineScore WithRank(string rank)
         {
             var score = JObject.Parse("{\"id\":\"s\",\"songId\":\"song\",\"course\":\"Oni\",\"side\":\"single\",\"good\":1,\"ok\":0,\"bad\":0,"
@@ -320,8 +325,10 @@ namespace OurTaiko.Tests
         public void AScoresRankIsTheServers(string rank, ScoreRank expected)
             => Assert.That(WithRank(rank).ScoreRank, Is.EqualTo(expected));
 
-        // No rank (a server from before ranks, or a chart replaced since) or one that is not a
-        // rank: none, never a guess.
+        /// <summary>
+        /// No rank (a server from before ranks, or a chart replaced since) or one that is not a
+        /// rank: none, never a guess.
+        /// </summary>
         [TestCase(null)]
         [TestCase("8")]
         [TestCase("2.5")]
@@ -696,9 +703,11 @@ namespace OurTaiko.Tests
             Assert.That(PlayRecord.TypeOf(isKa: true, right: true), Is.EqualTo(3));
         }
 
-        // What a player has of a server (charts, offline cache, queued scores) is kept under the
-        // address the server is known by. Moving its API leaves that address, and so all of it,
-        // where it was.
+        /// <summary>
+        /// What a player has of a server (charts, offline cache, queued scores) is kept under the
+        /// address the server is known by. Moving its API leaves that address, and so all of it,
+        /// where it was.
+        /// </summary>
         [Test]
         public void AServerWhoseApiIsElsewhereIsAskedThereAndKeptUnderItsOwnAddress()
         {
@@ -726,8 +735,10 @@ namespace OurTaiko.Tests
             Assert.That(own.ApiRoot, Is.EqualTo("https://own.example/api/v2"));
         }
 
-        // The servers that are sources of one site are loaded with one request and signed in to
-        // with one session, where each alone takes four requests and a session of its own.
+        /// <summary>
+        /// The servers that are sources of one site are loaded with one request and signed in to
+        /// with one session, where each alone takes four requests and a session of its own.
+        /// </summary>
         [Test]
         public void TheSourcesOfOneSiteAreLoadedAndSignedInToTogether()
         {
@@ -782,7 +793,7 @@ namespace OurTaiko.Tests
             Assert.That(fixture.Requests, Does.Contain("GET /api/v2/sources/official/game/catalog"));
         }
 
-        // A site that has no such answer fails the load for all its sources, and none is connected.
+        /// <summary>A site that has no such answer fails the load for all its sources, and none is connected.</summary>
         [Test]
         public void ASiteThatDoesNotAnswerForItsSourcesTogetherFailsTheLoadWhole()
         {
@@ -808,8 +819,10 @@ namespace OurTaiko.Tests
             Assert.That(OnlineManager.GenreFrame("Unknown"), Is.EqualTo(0));
         }
 
-        // The game speaks version 2 of the site's API; the account center (another service) has
-        // only its own version 1, which the game keeps.
+        /// <summary>
+        /// The game speaks version 2 of the site's API; the account center (another service) has
+        /// only its own version 1, which the game keeps.
+        /// </summary>
         [Test]
         public void TheSiteIsAskedInVersionTwoAndTheAccountCenterInVersionOne()
         {
@@ -833,8 +846,10 @@ namespace OurTaiko.Tests
             Assert.That(site, Has.All.Contains(" /api/v2/"), "Everything asked of the site is version 2.");
         }
 
-        // Charts come in version 2's shape from the API, and in version 1's from the offline store
-        // (kept as received before the update) and from an online room's snapshot: both read the same.
+        /// <summary>
+        /// Charts come in version 2's shape from the API, and in version 1's from the offline store
+        /// (kept as received before the update) and from an online room's snapshot: both read the same.
+        /// </summary>
         [Test]
         public void ChartsOfEitherVersionOfTheApiReadTheSame()
         {

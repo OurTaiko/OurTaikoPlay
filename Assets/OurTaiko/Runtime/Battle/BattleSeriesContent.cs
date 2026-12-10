@@ -3,17 +3,23 @@ using UnityEngine;
 
 namespace OurTaiko.Battle
 {
-    // A series' content (everything under its ResourceRoot) may live apart from its code, in a
-    // repository of its own that a build or a fork may not have. Such content carries a manifest,
-    // content.json at the root of the folder: {"series": "<its id>", "version": <n>}. The series'
-    // code names the version it was written for (BattleSeriesCatalog.RegisterWithContent), and is
-    // in the game only while the manifest says that series and that version. A series whose
-    // resources come with its code needs no manifest and registers as it is (Register).
+    /// <summary>
+    /// A series' content (everything under its ResourceRoot) may live apart from its code, in a
+    /// repository of its own that a build or a fork may not have. Such content carries a manifest,
+    /// content.json at the root of the folder: {"series": "&lt;its id>", "version": &lt;n>}. The series'
+    /// code names the version it was written for (BattleSeriesCatalog.RegisterWithContent), and is
+    /// in the game only while the manifest says that series and that version. A series whose
+    /// resources come with its code needs no manifest and registers as it is (Register).
+    /// </summary>
     public static class BattleSeriesContent
     {
-        // The manifest's name under the series' ResourceRoot (a TextAsset, content.json).
+        /// <summary>The manifest's name under the series' ResourceRoot (a TextAsset, content.json).</summary>
         public const string Manifest = "content";
 
+        /// <summary>
+        /// What a look at a series' content finds: its manifest names that series and version, there
+        /// is none, or it is unreadable or names another.
+        /// </summary>
         public enum State { Installed, Missing, Mismatched }
 
         [Serializable]
@@ -23,8 +29,10 @@ namespace OurTaiko.Battle
             public int version;
         }
 
-        // Whether `series`' content is there and is the `version` its code was written for. When it
-        // is not, `problem` says why, for the log.
+        /// <summary>
+        /// Whether `series`' content is there and is the `version` its code was written for. When it
+        /// is not, `problem` says why, for the log.
+        /// </summary>
         public static State Check(BattleSeries series, int version, out string problem)
         {
             if (series == null) throw new ArgumentNullException(nameof(series));

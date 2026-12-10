@@ -2,14 +2,16 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // The mine (C): drawn, hit with either colour within 可 like an Ad-Lib, and then it explodes: the
-    // combo breaks and the gauge loses SoulGauge.MineDamage, shown as 不可 but not counted as one.
-    // Left alone (autoplay always) it costs nothing. It is not in the note count.
+    /// <summary>
+    /// The mine (C): drawn, hit with either colour within 可 like an Ad-Lib, and then it explodes: the
+    /// combo breaks and the gauge loses SoulGauge.MineDamage, shown as 不可 but not counted as one.
+    /// Left alone (autoplay always) it costs nothing. It is not in the note count.
+    /// </summary>
     public sealed class MineTests
     {
         static TaikoChart Chart(string body) => TjaParser.Parse("TITLE:Test\nBPM:120\nCOURSE:Oni\n#START\n" + body + "\n#END");
         static PlaySession Session(string body) => new PlaySession(Chart(body));
-        // 32 slots: a note every 62.5 ms.
+        /// <summary>A measure of 32 slots that begins with `head`: a note every 62.5 ms.</summary>
         static string Thirtyseconds(string head) => head.PadRight(32, '0') + ",";
 
         [Test] public void EitherColourExplodesIt()
@@ -33,7 +35,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // OpenTaiko: a mine hit loses the full combo (nMine > 0), and so the donderful one.
+        /// <summary>OpenTaiko: a mine hit loses the full combo (nMine > 0), and so the donderful one.</summary>
         [Test] public void AHitLosesTheFullCombo()
         {
             var session = Session("1C1C,");
@@ -91,7 +93,7 @@ namespace OurTaiko.Tests
             Assert.That(session.MinesHit, Is.Zero);
         }
 
-        // Judged from the nearest, as OpenTaiko: a press between a mine and a don goes to the nearer.
+        /// <summary>Judged from the nearest, as OpenTaiko: a press between a mine and a don goes to the nearer.</summary>
         [Test] public void APressBetweenItAndTheNextNoteGoesToTheNearer()
         {
             var nearMine = Session(Thirtyseconds("C1"));
@@ -105,8 +107,10 @@ namespace OurTaiko.Tests
             Assert.That(nearDon.Resolved[0], Is.False);
         }
 
-        // The lanes do not see a mine: a press in its 不可 range does not judge it as a note, nor the don
-        // after it, which is beyond its own 不可.
+        /// <summary>
+        /// The lanes do not see a mine: a press in its 不可 range does not judge it as a note, nor the don
+        /// after it, which is beyond its own 不可.
+        /// </summary>
         [Test] public void ItIsNotInTheLanes()
         {
             var session = Session(Thirtyseconds("C1"));
@@ -128,7 +132,7 @@ namespace OurTaiko.Tests
             Assert.That(session.Resolved, Is.All.True);
         }
 
-        // E is a blank: the same session as a 0.
+        /// <summary>E is a blank: the same session as a 0.</summary>
         [Test] public void EIsABlank()
         {
             var session = Session("1E2E,");

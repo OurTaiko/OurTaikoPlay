@@ -5,9 +5,11 @@ using System.Threading;
 
 namespace OurTaiko
 {
-    // A private session-bus connection owns the reservation, not a helper process or a saved
-    // PipeWire profile. The bus drops the name even on SIGKILL. Keep serving the protocol while
-    // holding it: WirePlumber must observe a real reservation owner before it can reclaim it.
+    /// <summary>
+    /// A private session-bus connection owns the reservation, not a helper process or a saved
+    /// PipeWire profile. The bus drops the name even on SIGKILL. Keep serving the protocol while
+    /// holding it: WirePlumber must observe a real reservation owner before it can reclaim it.
+    /// </summary>
     internal sealed class LinuxAudioReservation : IDisposable
     {
         const string Library = "libdbus-1.so.3";
@@ -17,8 +19,10 @@ namespace OurTaiko
         volatile bool stopping;
         readonly string name, path;
 
-        // `released` becomes true once the manager has let go of the card, even if acquiring then
-        // fails: the shared output must then be given time to come back.
+        /// <summary>
+        /// `released` becomes true once the manager has let go of the card, even if acquiring then
+        /// fails: the shared output must then be given time to come back.
+        /// </summary>
         public LinuxAudioReservation(int card, ref bool released)
         {
             name = Interface + ".Audio" + card;

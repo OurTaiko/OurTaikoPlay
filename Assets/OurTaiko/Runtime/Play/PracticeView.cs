@@ -3,9 +3,12 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Saved only in Play.Practice, which is copied from Play.Single by the Editor migration: the
-    // judgement panel in the corner the practice stage leaves empty and the band under the lane.
-    // The practice menu itself is the pause drawer's setup rows (PauseMenuView.UsePractice).
+    /// <summary>
+    /// Practice's own HUD: the judgement panel in the corner the practice stage leaves empty and the
+    /// band under the lane. Saved only in Play.Practice, which is copied from Play.Single by the
+    /// Editor migration.
+    /// The practice menu itself is the pause drawer's setup rows (PauseMenuView.UsePractice).
+    /// </summary>
     public sealed class PracticeView : MonoBehaviour
     {
         [Tooltip("The bottom-left judgement panel (良率, 良 / 可 / 不可 with their shares, 連打数); the lane's HUD feeds it.")]
@@ -19,7 +22,7 @@ namespace OurTaiko
         int shownTempo = -1, shownMeasure = -1, shownCount = -1;
         readonly System.Collections.Generic.List<RectTransform> gogos = new System.Collections.Generic.List<RectTransform>();
 
-        // The progress bar's fills, as fractions of the song (PracticeProgress.Fraction).
+        /// <summary>The progress bar's fills (this and ProgressMax), as fractions of the song (PracticeProgress.Fraction).</summary>
         public float ProgressNow => progressNow.anchorMax.x;
         public float ProgressMax => progressMax.anchorMax.x;
         public System.Collections.Generic.IReadOnlyList<RectTransform> GogoMarkers => gogos;
@@ -37,7 +40,7 @@ namespace OurTaiko
             fill.gameObject.SetActive(fraction > 0);
         }
 
-        // One marker per GOGO start, at its fraction of the song.
+        /// <summary>One marker per GOGO start, at its fraction of the song.</summary>
         public void ShowGogos(System.Collections.Generic.IEnumerable<double> fractions)
         {
             if (gogoMarker == null) return;
@@ -54,7 +57,7 @@ namespace OurTaiko
             }
         }
 
-        // The band's speed (tenths: 10 is 1.0×) and measure (0-based, of count).
+        /// <summary>The band's speed (tenths: 10 is 1.0×) and measure (0-based, of count).</summary>
         public void ShowStrip(int speedTenths, int measure, int count)
         {
             if (tempoValue != null && speedTenths != shownTempo)

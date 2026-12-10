@@ -6,58 +6,62 @@ using OurTaiko.Battle;
 
 namespace OurTaiko
 {
-    // One seat's play (YataiDON's Player): its session, drum, judgment effects and HUD on its own
-    // LaneViews. PlayScene owns the shared song clock, music, pause and title, and drives one lane
-    // (single play, practice) or two (Play.Double). Each lane reads only its seat's drum, so the
-    // input lock (one judged press per frame) holds per player and the players never block each other.
-    // Play.Dan prepares one lane again for each song of a course: the course's own gauge and
-    // the counts of the songs before (Carry) stay on its HUD, as YataiDON's Player keeps them.
+    /// <summary>
+    /// One seat's play (YataiDON's Player): its session, drum, judgment effects and HUD on its own
+    /// LaneViews. PlayScene owns the shared song clock, music, pause and title, and drives one lane
+    /// (single play, practice) or two (Play.Double). Each lane reads only its seat's drum, so the
+    /// input lock (one judged press per frame) holds per player and the players never block each other.
+    /// Play.Dan prepares one lane again for each song of a course: the course's own gauge and
+    /// the counts of the songs before (Carry) stay on its HUD, as YataiDON's Player keeps them.
+    /// </summary>
     public sealed class PlayerLane
     {
         public int Seat { get; }
         public LaneViews Views { get; }
-        // The drum this lane reads: its seat's, or the leading side (SceneSwitcher.Lead) for the first lane.
+        /// <summary>The drum this lane reads: its seat's, or the leading side (SceneSwitcher.Lead) for the first lane.</summary>
         public int DrumSeat { get; set; }
         public PlayerInput Input => InputManager.Players[DrumSeat];
-        // What this lane judges and scores, and what its HUD reports.
+        /// <summary>What this lane judges and scores, and what its HUD reports.</summary>
         public PlaySession Session { get; internal set; }
-        // Practice: what the paused lane draws while the stopped attempt stays in Session.
+        /// <summary>Practice: what the paused lane draws while the stopped attempt stays in Session.</summary>
         public PlaySession Preview { get; set; }
         public PlaySession Shown => Preview ?? Session;
-        // Misses in a row; any other judged note ends the streak. The Don and the backdrop darken on it.
+        /// <summary>Misses in a row; any other judged note ends the streak. The Don and the backdrop darken on it.</summary>
         public int MissStreak { get; private set; }
         public const int MissStreakDark = 6;
         public bool AutoPlay { get; }
         public PlayOptions Options { get; }
-        // Every judged drum press of this play, sent with an online score (scoreReplayVersion 1).
+        /// <summary>Every judged drum press of this play, sent with an online score (scoreReplayVersion 1).</summary>
         public Online.PlayRecord Record { get; }
-        // A recorded play striking this drum instead of the seat's input (PlayMode.ReplayOf: a replay, a ghost battle's recording).
+        /// <summary>A recorded play striking this drum instead of the seat's input (PlayMode.ReplayOf: a replay, a ghost battle's recording).</summary>
         public ReplayFeed Replay { get; set; }
         public PlayResult Result { get; internal set; }
-        // Drum sounds started so far.
+        /// <summary>Drum sounds started so far.</summary>
         public int DrumSounds { get; private set; }
         public double RenderedTime => renderer?.RenderedTime ?? 0;
-        // 音色: hit_sounds/<neiro>/don.ogg and ka.ogg; 無音 leaves both empty.
+        /// <summary>The drum sounds this lane plays. 音色: hit_sounds/&lt;neiro>/don.ogg and ka.ogg; 無音 leaves both empty.</summary>
         public AudioClip Don, Ka;
-        // 段位道場: the course's soul gauge, fed every judgment instead of the session's own.
+        /// <summary>段位道場: the course's soul gauge, fed every judgment instead of the session's own.</summary>
         public SoulGauge SharedGauge { get; set; }
-        // 段位道場: what the songs before this one counted (score, judgments, rolls) and the combo
-        // running into it, which goes on until this song's first 不可.
+        /// <summary>
+        /// 段位道場: what the songs before this one counted (score, judgments, rolls); ComboCarry
+        /// below is the combo running into it, which goes on until this song's first 不可.
+        /// </summary>
         public DanSongStats Carry { get; set; }
         public int ComboCarry { get; set; }
         bool comboCarried;
         public int DisplayCombo => comboCarried ? ComboCarry + Session.Combo : Session.Combo;
         public double GaugePoints => SharedGauge?.Points ?? Session.GaugePoints;
-        // The judgement counts on the HUD: this song's plus what Carry brought in.
+        /// <summary>The judgement counts on the HUD: this song's plus what Carry brought in.</summary>
         public (int good, int ok, int bad, int rolls) ShownCounts =>
             (Carry.Good + Session.Good, Carry.Ok + Session.Ok, Carry.Bad + Session.Bad, Carry.Rolls + Session.Rolls);
-        // After the HUD shows new counts (a judgement, a reset); for panels outside the lane's own HUD.
+        /// <summary>After the HUD shows new counts (a judgement, a reset); for panels outside the lane's own HUD.</summary>
         public event System.Action HudUpdated;
         double GaugeThreshold => SharedGauge?.ClearThreshold ?? Session.ClearThreshold;
 
         readonly PlaySceneBase scene;
         NoteLaneRenderer renderer;
-        // The seat's 3D Don above (or, for a 2P lane, below) the lane; null where a scene has none.
+        /// <summary>The seat's 3D Don above (or, for a 2P lane, below) the lane; null where a scene has none.</summary>
         public DonLaneDriver DonChara { get; private set; }
         internal double JudgeOffset => scene.JudgeOffset;
         readonly List<INoteLaneOverlay> overlays = new List<INoteLaneOverlay>();
@@ -79,7 +83,10 @@ namespace OurTaiko
 
         double ChartTime => scene.ChartTimeNow;
 
-        // Called once per play, or once per song of a 段位 course (the renderer is kept and cleared).
+        /// <summary>
+        /// Puts a session on this lane and starts its HUD, sounds and notes over. Called once per play,
+        /// or once per song of a 段位 course (the renderer is kept and cleared).
+        /// </summary>
         public void Prepare(PlaySession session)
         {
             if (Session != null) Session.Judged -= OnJudged;
@@ -126,13 +133,16 @@ namespace OurTaiko
             UpdateHud();
         }
 
-        // The 2P lane of Play.Double sits under the 1P lane.
+        /// <summary>Whether this is the lower lane: the 2P lane of Play.Double sits under the 1P lane.</summary>
         bool IsLowerLane => Views.transform is RectTransform rt && rt.anchoredPosition.y < -400;
-        // A scene's optional art: none unless every frame is there.
+        /// <summary>A scene's optional art: none unless every frame is there.</summary>
         static Sprite[] Art(Sprite[] sprites) => sprites != null && sprites.Length >= 3 && Array.TrueForAll(sprites, s => s != null) ? sprites : null;
 
-        // The Don stands on lanes that show a nameplate (play, practice, 段位); a 2P lane is the
-        // lower one. Settings → 3D Don off (or a scene without the slot) leaves it out.
+        /// <summary>
+        /// Makes the seat's 3D Don, or resets the one it has. The Don stands on lanes that show a
+        /// nameplate (play, practice, 段位); a 2P lane is the lower one. Settings → 3D Don off (or a
+        /// scene without the slot) leaves it out.
+        /// </summary>
         void PrepareDon()
         {
             if (DonChara == null)
@@ -148,7 +158,7 @@ namespace OurTaiko
             if (Session != null) Session.Judged -= OnJudged;
         }
 
-        // Swaps in another session for the same lane (practice attempts).
+        /// <summary>Swaps in another session for the same lane (practice attempts).</summary>
         public void Replace(PlaySession session)
         {
             if (Session != null) Session.Judged -= OnJudged;
@@ -158,7 +168,7 @@ namespace OurTaiko
             if (Session != null) Session.Judged += OnJudged;
         }
 
-        // What a mode draws on this lane's notes (INoteLaneOverlay); add before Prepare.
+        /// <summary>What a mode draws on this lane's notes (INoteLaneOverlay); add before Prepare.</summary>
         public void AddOverlay(INoteLaneOverlay overlay)
         {
             overlays.Add(overlay);
@@ -174,7 +184,7 @@ namespace OurTaiko
             image.sprite = sprites[Math.Min(index, sprites.Length - 1)];
         }
 
-        // Judges this frame and draws the branch that is shown.
+        /// <summary>Judges this frame and draws the branch that is shown.</summary>
         public void Advance(double time)
         {
             if (AutoPlay) SoundAhead(time);
@@ -198,6 +208,10 @@ namespace OurTaiko
 
         BattleView battleEffects;
 
+        /// <summary>
+        /// 演奏バトル: the fight's view draws this lane's flying notes, and the lane's own hit face,
+        /// ring, judgment text and timing text stay out.
+        /// </summary>
         internal void UseBattleHitEffects(BattleView effects)
         {
             battleEffects = effects;
@@ -209,7 +223,10 @@ namespace OurTaiko
             if (Views.timingFeedback != null) Views.timingFeedback.Clear();
         }
 
-        // Presentation can keep running after the result is captured, without advancing judgment.
+        /// <summary>
+        /// Draws this frame's notes, HUD and effects. Presentation can keep running after the result
+        /// is captured, without advancing judgment.
+        /// </summary>
         public void ShowVisuals(double time, double renderTime, bool preview, bool hideSkipped)
         {
             var v = Views;
@@ -231,8 +248,11 @@ namespace OurTaiko
             DonChara?.Update(time);
         }
 
-        // A paused practice previews its routes; while it plays (or rewinds) it hides what the
-        // attempt skipped, and browsing measures keeps past notes.
+        /// <summary>
+        /// Draws the shown session's notes at a chart time, with the judge where #JPOSSCROLL has it.
+        /// A paused practice previews its routes; while it plays (or rewinds) it hides what the
+        /// attempt skipped, and browsing measures keeps past notes.
+        /// </summary>
         public void RenderNotes(double time, bool preview, bool hideSkipped)
         {
             ShiftJudge(time);
@@ -241,11 +261,14 @@ namespace OurTaiko
             ShowLaneAlpha(time, preview);
         }
 
-        // #LANE_ALPHA (TJAParser Documentation~/TJA-Specification.md §13): the lane background and
-        // the tints drawn on it (the branch route's, GOGO's) fade together; the notes, the judge
-        // circle and the HUD do not. A CanvasGroup each, so the clips that animate those images'
-        // own colours keep working under it. Over a background movie the lanes are see-through too
-        // (BackgroundMovieView, the same groups): the two opacities multiply.
+        /// <summary>
+        /// The groups ShowLaneAlpha fades, found on first use.
+        /// #LANE_ALPHA (TJAParser Documentation~/TJA-Specification.md §13): the lane background and
+        /// the tints drawn on it (the branch route's, GOGO's) fade together; the notes, the judge
+        /// circle and the HUD do not. A CanvasGroup each, so the clips that animate those images'
+        /// own colours keep working under it. Over a background movie the lanes are see-through too
+        /// (BackgroundMovieView, the same groups): the two opacities multiply.
+        /// </summary>
         CanvasGroup[] laneBackground;
         public float LaneAlphaShown => laneBackground != null && laneBackground.Length > 0 ? laneBackground[0].alpha : 1;
 
@@ -265,8 +288,10 @@ namespace OurTaiko
                 if (group.alpha != alpha) group.alpha = alpha;
         }
 
-        // Input mutex: a frame judges only this seat's earliest drum press; later ones in the same frame are
-        // dropped, except one of the other colour when the first left a Kadon waiting for it.
+        /// <summary>
+        /// Input mutex: a frame judges only this seat's earliest drum press; later ones in the same frame are
+        /// dropped, except one of the other colour when the first left a Kadon waiting for it.
+        /// </summary>
         void HitFirstDrumPress()
         {
             bool first = true, kadonDone = false;
@@ -294,13 +319,11 @@ namespace OurTaiko
             DrumSounds++;
         }
 
-        // Autoplay starts each strike's sound one output latency before its judgment while the play clock is
-        // the heard position of the music (AudioOptions.clock): a sound started at a note's time is itself
-        // heard one latency later, so the drum would come after the music. A clock on the sent position
-        // needs no lead (ClockTiming.SoundLead is 0). The note is still
-        // judged, and its effects shown, on time; the judgment skips the sounds already started.
-        // A strike the look-ahead did not see (a branch decided within the latency, a chart whose notes
-        // are not in time order) sounds at its judgment as before.
+        /// <summary>
+        /// SoundAhead's state, the three lines below likewise: per note, the strikes sounded ahead and
+        /// those of them not judged yet; the notes that may have more to sound; the balloons whose pop
+        /// already sounded; the first note the look-ahead has not reached.
+        /// </summary>
         int[] aheadStrikes = Array.Empty<int>(), aheadOwed = Array.Empty<int>();
         readonly List<int> aheadOpen = new List<int>();
         readonly HashSet<int> aheadPopped = new HashSet<int>();
@@ -313,6 +336,15 @@ namespace OurTaiko
             aheadOpen.Clear(); aheadPopped.Clear(); aheadHead = 0;
         }
 
+        /// <summary>
+        /// Autoplay starts each strike's sound one output latency before its judgment while the play clock is
+        /// the heard position of the music (AudioOptions.clock): a sound started at a note's time is itself
+        /// heard one latency later, so the drum would come after the music. A clock on the sent position
+        /// needs no lead (ClockTiming.SoundLead is 0). The note is still
+        /// judged, and its effects shown, on time; the judgment skips the sounds already started.
+        /// A strike the look-ahead did not see (a branch decided within the latency, a chart whose notes
+        /// are not in time order) sounds at its judgment as before.
+        /// </summary>
         void SoundAhead(double time)
         {
             var engine = AudioEngine.Instance;
@@ -326,8 +358,11 @@ namespace OurTaiko
                 if (SoundAhead(aheadHead, time)) aheadOpen.Add(aheadHead);
         }
 
-        // Returns whether the note may have more to sound later: a long note still running, or a note on
-        // a branch not decided yet.
+        /// <summary>Starts the sounds of what autoplay strikes on one note by `time`.</summary>
+        /// <returns>
+        /// Whether the note may have more to sound later: a long note still running, or a note on
+        /// a branch not decided yet.
+        /// </returns>
         bool SoundAhead(int i, double time)
         {
             var note = Session.Chart.Notes[i];
@@ -356,11 +391,14 @@ namespace OurTaiko
             if (note.IsAdLib && scene.adLibHit != null) scene.hitAudio.PlayAudioOneShot(scene.adLibHit, AudioGroup.Drum);
         }
 
-        // A strike with no time of its own (a test's, a mode's): at the frame's chart time.
+        /// <summary>A strike with no time of its own (a test's, a mode's): at the frame's chart time.</summary>
         public void Hit(bool isKa, bool right) => Hit(isKa, right, ChartTime);
 
-        // The drum sounds in the frame that judges the press, so it waits out the input delay with the
-        // judgment. `time`: the chart time the press is judged at.
+        /// <summary>
+        /// Sounds, shows, records and judges one press of this lane's drum. The drum sounds in the
+        /// frame that judges the press, so it waits out the input delay with the judgment.
+        /// </summary>
+        /// <param name="time">The chart time the press is judged at.</param>
         void Hit(bool isKa, bool right, double time)
         {
             if (Session == null || !scene.AcceptsHits || AutoPlay)
@@ -384,7 +422,7 @@ namespace OurTaiko
             flashedAt[flash] = GameTimeline.FrameTime;
             ShowFlash(flash);
         }
-        // Real time since that drum's last hit; the clip ends switched off.
+        /// <summary>Samples one drum flash's clip at the real time since that drum's last hit; the clip ends switched off.</summary>
         void ShowFlash(int index)
         {
             flashClips ??= Array.ConvertAll(Views.drumFlashes, flash => flash.GetComponent<ClipSampler>());
@@ -465,9 +503,12 @@ namespace OurTaiko
             UpdateHud();
         }
 
-        // Good/ok notes 1-4 and Kadon fly as themselves, an Ad-Lib as the small note of the struck drum (autoplay
-        // strikes don); popped balloons fly as big don. Roll hits use the roll's size and the struck drum's colour
-        // (autoplay rolls with don). Kusudama never flies.
+        /// <summary>
+        /// Sends the judged note flying to the soul gauge.
+        /// Good/ok notes 1-4 and Kadon fly as themselves, an Ad-Lib as the small note of the struck drum (autoplay
+        /// strikes don); popped balloons fly as big don. Roll hits use the roll's size and the struck drum's colour
+        /// (autoplay rolls with don). Kusudama never flies.
+        /// </summary>
         void SpawnArc(int index, Judgment result)
         {
             if (Views.noteArcs == null && battleEffects == null) return;
@@ -528,8 +569,10 @@ namespace OurTaiko
             if (Views.branchLane != null) Views.branchLane.ShowTime(time);
         }
 
-        // Practice: the attempt stopped. Its score, counts, combo and gauge stay up; what was
-        // still animating on the chart clock does not.
+        /// <summary>
+        /// Practice: the attempt stopped. Its score, counts, combo and gauge stay up; what was
+        /// still animating on the chart clock does not.
+        /// </summary>
         public void StopAttempt()
         {
             ResetSoundAhead();
@@ -539,7 +582,7 @@ namespace OurTaiko
             DonChara?.Reset();
         }
 
-        // Practice: everything this lane shows starts over at a new attempt.
+        /// <summary>Practice: everything this lane shows starts over at a new attempt.</summary>
         public void ResetAttempt()
         {
             var v = Views;
@@ -557,8 +600,10 @@ namespace OurTaiko
             UpdateHud();
         }
 
-        // The effects timed on the chart clock (counters, kusudama, judgment text and faces, flying
-        // notes, drum flashes); a new attempt or a 段位 course's next song starts its clock over.
+        /// <summary>
+        /// Clears the effects timed on the chart clock (counters, kusudama, judgment text and faces, flying
+        /// notes, drum flashes); a new attempt or a 段位 course's next song starts its clock over.
+        /// </summary>
         public void ResetEffects()
         {
             var v = Views;
@@ -581,10 +626,13 @@ namespace OurTaiko
             Views.branchLane.SetImmediate(Shown.DisplayBranchAt(time));
         }
 
-        // OpenTaiko draws the soul gauge after the lane and before the notes (t進行描画_ゲージ, then
-        // t進行描画_チップ), so notes a vertical SCROLL or #JPOSSCROLL carries up pass over it. The
-        // rest of the HUD (combo, score, flying notes…) stays above them. The note sprites sort at
-        // -1 (bar lines) to 10 (text); the lane's canvas is at -50.
+        /// <summary>
+        /// Gives the soul gauge a canvas of its own sorted under the note sprites.
+        /// OpenTaiko draws the soul gauge after the lane and before the notes (t進行描画_ゲージ, then
+        /// t進行描画_チップ), so notes a vertical SCROLL or #JPOSSCROLL carries up pass over it. The
+        /// rest of the HUD (combo, score, flying notes…) stays above them. The note sprites sort at
+        /// -1 (bar lines) to 10 (text); the lane's canvas is at -50.
+        /// </summary>
         void PutSoulGaugeUnderNotes()
         {
             var gauge = Views.soulGauge;
@@ -595,9 +643,11 @@ namespace OurTaiko
             canvas.sortingOrder = PlayScene.SoulGaugeOrder;
         }
 
-        // What #JPOSSCROLL moves with the note origin, as OpenTaiko adds GetJPOSCROLLX/Y to them:
-        // the judge frame, judgment text, hit effects, GOGO fire and balloon counter, and the notes
-        // flying to the soul gauge leave from the moved judge (SpawnArc). The lane and its GOGO tint stay.
+        /// <summary>
+        /// What #JPOSSCROLL moves with the note origin, as OpenTaiko adds GetJPOSCROLLX/Y to them:
+        /// the judge frame, judgment text, hit effects, GOGO fire and balloon counter, and the notes
+        /// flying to the soul gauge leave from the moved judge (SpawnArc). The lane and its GOGO tint stay.
+        /// </summary>
         RectTransform[] judgeFollowers;
         Vector2[] judgeHomes;
         void ShiftJudge(double time)

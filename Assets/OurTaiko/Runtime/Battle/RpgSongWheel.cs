@@ -8,14 +8,14 @@ using State = OurTaiko.SongSelectManager.State;
 
 namespace OurTaiko.Battle
 {
-    // PyTaikoGreen's horizontal Navigator and yellow-box difficulty layout.
+    /// <summary>PyTaikoGreen's horizontal Navigator and yellow-box difficulty layout.</summary>
     internal sealed class RpgSongWheel : System.IDisposable
     {
         static readonly Difficulty[] Courses = { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard, Difficulty.Oni };
         static readonly string[] CourseKeys = { "easy", "normal", "hard", "oni", "ura" };
         readonly SongSelectManager manager;
         readonly Material[] categoryMaterials = new Material[9];
-        // A category title's outline in its genre's colour, one per UI face it has been drawn in.
+        /// <summary>A category title's outline in its genre's colour, one per UI face it has been drawn in.</summary>
         readonly Dictionary<(Material, int), Material> titleMaterials = new Dictionary<(Material, int), Material>();
         static readonly Color32[] TitleColors =
         {
@@ -37,7 +37,7 @@ namespace OurTaiko.Battle
         readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[100];
         readonly Image[] taps = new Image[13];
         readonly WheelSwipe swipe;
-        // The Oni／Ura switch on the yellow box's lower-right corner: the Oni tower's drum fills the space under it.
+        /// <summary>The Oni／Ura switch on the yellow box's lower-right corner: the Oni tower's drum fills the space under it.</summary>
         readonly UraSwitchButton uraSwitch;
         float uraSwitchOpacity; // 0 while hidden
         readonly RpgSkillPicker skills;
@@ -101,8 +101,10 @@ namespace OurTaiko.Battle
         Material Category(Item item) => categoryMaterials[Genre(item)];
 
         public void OpenSkills() => skills.Open();
+        /// <summary>Whether the support levels or the move picker is open and took the frame's input.</summary>
         public bool HandleSkillInput() => support.HandleInput() || skills.HandleInput();
 
+        /// <summary>An unseen image that takes presses.</summary>
         static Image HitArea(string name, Transform parent, float x, float y, float w, float h)
         {
             var image = SkinUi.Image(name, parent, null, w, h);
@@ -113,6 +115,11 @@ namespace OurTaiko.Battle
             return image;
         }
 
+        /// <summary>
+        /// One frame at `time` (seconds): takes the swipe, follows the focus when it moves, then draws the
+        /// boards while browsing or the wide yellow box while a course is chosen, the guide under them and
+        /// the two pickers.
+        /// </summary>
         public void Draw(float time)
         {
             drawTime = time;
@@ -192,6 +199,10 @@ namespace OurTaiko.Battle
             _ => SongSelectManager.BackLabel,
         };
 
+        /// <summary>
+        /// The wheel while browsing: up to five closed boards either side, and the focused one, which opens
+        /// once the move has ended (a folder's cover, else the yellow box with a song's courses).
+        /// </summary>
         void Browse(Item focused, float shift, bool modal)
         {
             int count = manager.BoardCount;
@@ -281,6 +292,10 @@ namespace OurTaiko.Battle
             if (!modal) Tap(443, 96, 392, 475, () => manager.SelectItem(focused));
         }
 
+        /// <summary>
+        /// Where the board `offset` places from the focus stands, on its way from where it stood before the
+        /// focus moved; those beside the focus keep 150 clear of it.
+        /// </summary>
         float Position(Item item, int offset)
         {
             float target = 594 + offset * 100 + Mathf.Sign(offset) * (offset == 0 ? 0 : 150);
@@ -290,6 +305,10 @@ namespace OurTaiko.Battle
             return value;
         }
 
+        /// <summary>
+        /// A closed board at `x` in its genre's colour: its title down it, and for a song the crown of the
+        /// hardest course it has a record on.
+        /// </summary>
         void Closed(Item item, float x, bool modal)
         {
             Shadow(x, 0);
@@ -317,6 +336,7 @@ namespace OurTaiko.Battle
             if (suffix != null) wheel.Put(art, (small ? "s_crown_" : "crown_") + suffix, dx: dx, dy: dy, frame: frame);
         }
 
+        /// <summary>A song's title and subtitle down the yellow box, placed from the box's right edge and top.</summary>
         void SongTitle(Item item, float right, float top)
         {
             Label(Title(item), right - 60, top + 33 + 417 * .5f, 40, 417, vertical: true);
@@ -328,6 +348,7 @@ namespace OurTaiko.Battle
             }
         }
 
+        /// <summary>A closed board's title, outlined in its genre's colour.</summary>
         void CategoryTitle(Item item, float x, float top)
         {
             Label(Title(item), x, top + 417 * .5f, 40, 417, vertical: true);
@@ -346,6 +367,7 @@ namespace OurTaiko.Battle
             label.UpdateMeshPadding();
         }
 
+        /// <summary>A board's shadow, to its right and below; `extra` is how much wider than a closed board it is.</summary>
         void Shadow(float x, float extra)
         {
             wheel.Put(art, "shadow_bottom_left", x + 10, 546, center: false);
@@ -355,6 +377,10 @@ namespace OurTaiko.Battle
             wheel.Put(art, "shadow_top_right", x + 70 + extra, 100, center: false);
         }
 
+        /// <summary>
+        /// The yellow box widening for the choice of a course: back, options and the moves' box, the four
+        /// towers (the last 裏 when switched to) with their stars and crowns, and the player's cursor.
+        /// </summary>
         void Choose(Item focused, bool modal)
         {
             if (focused.Info == null || manager.Cursor == null) return;
@@ -406,10 +432,13 @@ namespace OurTaiko.Battle
             else wheel.Put(art, side + "_outline_back", dx: selected == Difficulty.Neiro ? 140 : selected == Difficulty.Modifier ? 70 : 0);
         }
 
+        /// <summary>
+        /// A course's name written downwards. Fit the whole set to the same size, then place upright
+        /// glyphs at a fixed advance. The tower's label box starts below the difficulty icon (YataiDON
+        /// box_song.lua).
+        /// </summary>
         void DifficultyLabel(Difficulty difficulty, float x, float top, float width, float height)
         {
-            // Fit the whole set to the same size, then place upright glyphs at a fixed advance.
-            // The tower's label box starts below the difficulty icon (YataiDON box_song.lua).
             int longest = 1;
             for (int i = 0; i < CourseKeys.Length; i++)
                 longest = Mathf.Max(longest, new System.Globalization.StringInfo(CourseName((Difficulty)i)).LengthInTextElements);
@@ -435,6 +464,7 @@ namespace OurTaiko.Battle
             return (string)names[L10n.Language == "zh-Hans" ? "zh" : L10n.Language] ?? (string)names["en"];
         }
 
+        /// <summary>The yellow box from (x, y) to (right, bottom): corners, and edges and a centre stretched from 8-pixel tiles.</summary>
         void Box(float x, float y, float right, float bottom)
         {
             const float edge = 32, tile = 8;
@@ -451,6 +481,10 @@ namespace OurTaiko.Battle
             wheel.Put(art, "yellow_box_bottom_right", right - edge, bottom - edge, center: false);
         }
 
+        /// <summary>
+        /// The next of the frame's labels, centred on (x, y): squeezed to `maxWidth`, or with `vertical`
+        /// one character to a line and pressed into a height of `maxWidth`.
+        /// </summary>
         void Label(string value, float x, float y, float size, float maxWidth, bool vertical = false, bool ink = false)
         {
             if (vertical)
@@ -499,6 +533,7 @@ namespace OurTaiko.Battle
             label.enabled = true;
         }
 
+        /// <summary>The next of the frame's touch areas, with what a press on it does.</summary>
         void Tap(float x, float y, float w, float h, System.Action press)
         {
             var tap = taps[tapCount++];

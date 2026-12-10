@@ -11,9 +11,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // What a boss gives a signed-in player who beats it for the first time comes from the site: the
-    // save goes there when the song ends, the site's rule gives the prize, and the result board
-    // shows it in its own window; one that comes too late is shown as any other reward.
+    /// <summary>
+    /// What a boss gives a signed-in player who beats it for the first time comes from the site: the
+    /// save goes there when the song ends, the site's rule gives the prize, and the result board
+    /// shows it in its own window; one that comes too late is shown as any other reward.
+    /// </summary>
     [RequiresEnsoBattle]
     public sealed class EnsoBattlePrizeFlowTests
     {
@@ -46,7 +48,7 @@ namespace OurTaiko.Tests
             TestData.UseServers();
         }
 
-        // The title the site's rule gives for the stage's boss, as its reward describes it.
+        /// <summary>The title the site's rule gives for the stage's boss, as its reward describes it.</summary>
         static JObject Prize(string name) => new JObject
         {
             ["title"] = new JObject { ["id"] = "boss", ["name"] = name, ["style"] = "gold" },
@@ -54,7 +56,7 @@ namespace OurTaiko.Tests
             ["earned"] = new JObject { ["rule"] = 7, ["kind"] = "battle_boss", ["series"] = Series.Id, ["stage"] = Stage },
         };
 
-        // Signed in, the player plays the stage's boss, which has 1 life left, and lands one hit.
+        /// <summary>Signed in, the player plays the stage's boss, which has 1 life left, and lands one hit.</summary>
         IEnumerator BeatTheBoss()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);

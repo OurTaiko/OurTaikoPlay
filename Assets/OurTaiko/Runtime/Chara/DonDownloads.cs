@@ -10,15 +10,17 @@ using UnityEngine;
 
 namespace OurTaiko.Chara
 {
-    // Each signed-in seat's Don as the player chose it on the website (net.ourtaiko.org,
-    // GET /api/v2/users/{id}/don): the look, and its files (costume, or head and body, the
-    // puchichara and the makeup), each named by its path under the distribution root
-    // ("3dCharaPath"), downloaded from the player's root (or, when that fails, the canonical one;
-    // Online.Distribution) into the shared object cache (objects/<sha256>, checked by size and
-    // hash). The game itself carries only the plain Don (costume 0); a guest, or a seat whose look
-    // cannot be had, wears it. The last look of each account is remembered with its files' hashes
-    // (don-looks.json in the cache), so a player offline keeps theirs; a look remembered from
-    // version 1 of the API (files by "url") is read by its hashes alone, the same.
+    /// <summary>
+    /// Each signed-in seat's Don as the player chose it on the website (net.ourtaiko.org,
+    /// GET /api/v2/users/{id}/don): the look, and its files (costume, or head and body, the
+    /// puchichara and the makeup), each named by its path under the distribution root
+    /// ("3dCharaPath"), downloaded from the player's root (or, when that fails, the canonical one;
+    /// Online.Distribution) into the shared object cache (objects/&lt;sha256>, checked by size and
+    /// hash). The game itself carries only the plain Don (costume 0); a guest, or a seat whose look
+    /// cannot be had, wears it. The last look of each account is remembered with its files' hashes
+    /// (don-looks.json in the cache), so a player offline keeps theirs; a look remembered from
+    /// version 1 of the API (files by "url") is read by its hashes alone, the same.
+    /// </summary>
     public static class DonDownloads
     {
         public const string StateFile = "don-looks.json";
@@ -32,9 +34,11 @@ namespace OurTaiko.Chara
 
         static readonly Seat[] seats = { new Seat(), new Seat() };
 
-        // Each Play session starts with no looks, as a player does (the Editor here keeps statics
-        // between Play sessions, and DonLibrary forgets the downloaded files then too); the sign-in
-        // fetches them again.
+        /// <summary>
+        /// Each Play session starts with no looks, as a player does (the Editor here keeps statics
+        /// between Play sessions, and DonLibrary forgets the downloaded files then too); the sign-in
+        /// fetches them again.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -45,14 +49,15 @@ namespace OurTaiko.Chara
         }
         static readonly object gate = new object();
 
-        // A seat's look changed (signed in, signed out, downloaded): its Dons redress.
+        /// <summary>A seat's look changed (signed in, signed out, downloaded): its Dons redress.</summary>
         public static event Action<int> Changed;
 
-        // Bytes received and expected of the download running now (0, 0 when none).
+        /// <summary>Bytes received and expected of the download running now (0, 0 when none).</summary>
         public static long Received { get; private set; }
         public static long Expected { get; private set; }
         public static bool Downloading => Expected > 0;
 
+        /// <summary>What the seat wears: the look its account chose, else the plain Don in the seat's colours.</summary>
         public static DonLook For(int seat)
         {
             seat = Math.Clamp(seat, 0, 1);
@@ -60,7 +65,7 @@ namespace OurTaiko.Chara
             return s.Chosen ? s.Look : DonLook.Default(seat);
         }
 
-        // The seat signed out (or was never in): the plain Don.
+        /// <summary>The seat signed out (or was never in): the plain Don.</summary>
         public static void Forget(int seat)
         {
             seat = Math.Clamp(seat, 0, 1);
@@ -69,9 +74,11 @@ namespace OurTaiko.Chara
             Changed?.Invoke(seat);
         }
 
-        // Reads the seat's look from the site and downloads what it needs, reporting progress; on
-        // failure the account's last remembered look is worn when its files are cached, else the
-        // plain Don. Never throws but for cancellation.
+        /// <summary>
+        /// Reads the seat's look from the site and downloads what it needs, reporting progress; on
+        /// failure the account's last remembered look is worn when its files are cached, else the
+        /// plain Don. Never throws but for cancellation.
+        /// </summary>
         public static async Task FetchAsync(int seat, string userId, string siteBase, string cacheRoot, CancellationToken cancel = default)
         {
             seat = Math.Clamp(seat, 0, 1);
@@ -116,7 +123,7 @@ namespace OurTaiko.Chara
             Changed?.Invoke(seat);
         }
 
-        // The server's look: colours "#RRGGBB" or null (the seat's), the face of the sheet 0.
+        /// <summary>The server's look: colours "#RRGGBB" or null (the seat's), the face of the sheet 0.</summary>
         public static DonLook LookFrom(JObject look, int seat)
         {
             var result = DonLook.Default(seat);
@@ -141,7 +148,7 @@ namespace OurTaiko.Chara
             return result;
         }
 
-        // The files the cache lacks, from the root the site names (asked only when one is missing).
+        /// <summary>The files the cache lacks, from the root the site names (asked only when one is missing).</summary>
         static async Task DownloadAsync(List<(string kind, int id, string path, long size, string hash)> files, string siteBase, string cacheRoot, CancellationToken cancel)
         {
             var lacking = new List<(string path, long size, string hash)>();
@@ -173,6 +180,7 @@ namespace OurTaiko.Chara
 
         // ---- the remembered looks: {userId: <the site's answer>} ----
 
+        /// <summary>The remembered looks as the file has them; none when there is no file or it cannot be read.</summary>
         static JObject ReadState(string cacheRoot)
         {
             try
@@ -204,9 +212,11 @@ namespace OurTaiko.Chara
 
         static JObject Recall(string cacheRoot, string userId) => ReadState(cacheRoot)[userId] as JObject;
 
-        // The look an account had when it last signed in on this device, as `seat` would wear it,
-        // for showing it before it signs in (the login panel); null when none is remembered or
-        // its files are no longer in the cache. Nobody's seat wears it by this.
+        /// <summary>
+        /// The look an account had when it last signed in on this device, as `seat` would wear it,
+        /// for showing it before it signs in (the login panel); null when none is remembered or
+        /// its files are no longer in the cache. Nobody's seat wears it by this.
+        /// </summary>
         public static DonLook? Remembered(string cacheRoot, string userId, int seat)
         {
             try
@@ -222,6 +232,10 @@ namespace OurTaiko.Chara
             }
         }
 
+        /// <summary>
+        /// Whether every file of a remembered answer is in the cache, by size and hash; if so the
+        /// library is given them (DonLibrary.UseFile).
+        /// </summary>
         static bool TryUseCached(JObject answer, string cacheRoot)
         {
             var files = (JArray)answer["files"] ?? new JArray();

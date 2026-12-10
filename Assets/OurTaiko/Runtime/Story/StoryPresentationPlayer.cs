@@ -5,30 +5,37 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // What plays a story's pictures and words: the pages of layers below, or a scene's own player
-    // (StoryReveal).
+    /// <summary>
+    /// What plays a story's pictures and words: the pages of layers below, or a scene's own player
+    /// (StoryReveal).
+    /// </summary>
     internal interface IStoryPresenter
     {
         bool Done { get; }
-        // The player may go on (the page has been shown long enough, the reveal has settled).
+        /// <summary>The player may go on (the page has been shown long enough, the reveal has settled).</summary>
         bool Ready { get; }
+        /// <summary>What the page or scene on screen says (the story log reads it).</summary>
         string Text { get; }
         void Tick(double seconds);
-        // The rim: the next page or line (1), or the one before (-1).
+        /// <summary>The rim: the next page or line (1), or the one before (-1).</summary>
         void Advance(int direction = 1);
-        // The face: on, or the end where the story waits for it.
+        /// <summary>The face: on, or the end where the story waits for it.</summary>
         void Decide();
-        // Whether the rim has a page or line to go on to, or back to. A touch has one way on, so it
-        // goes by these: the rim while there is more, the face at the end (ChatPlayer.Forward).
+        /// <summary>
+        /// Whether the rim has a page or line to go on to, or back to. A touch has one way on, so it
+        /// goes by these: the rim while there is more, the face at the end (ChatPlayer.Forward).
+        /// </summary>
         bool HasNext { get; }
         bool HasPrevious { get; }
         void Dispose();
     }
 
-    // The one fallback for a script with a presentation ("visual"): it plays the script's pages of
-    // layers when the script has no scene, or is of a kind that neither its series nor the game has a
-    // player for (StoryReveal.For). Every story of the game's own series has a scene of a kind the
-    // game plays, so none of them comes here.
+    /// <summary>
+    /// The one fallback for a script with a presentation ("visual"): it plays the script's pages of
+    /// layers when the script has no scene, or is of a kind that neither its series nor the game has a
+    /// player for (StoryReveal.For). Every story of the game's own series has a scene of a kind the
+    /// game plays, so none of them comes here.
+    /// </summary>
     internal sealed class StoryPresentationPlayer : IStoryPresenter
     {
         readonly StoryPack pack;
@@ -57,6 +64,7 @@ namespace OurTaiko.Story
             Open(0);
         }
 
+        /// <summary>A 1280x720 root at the parent's top left, at 1.5 times: the skin's pixels on the 1920x1080 screen.</summary>
         static RectTransform MakeStage(string name, Transform parent)
         {
             var root = SkinUi.Rect(name, parent, 1280, 720);
@@ -66,6 +74,10 @@ namespace OurTaiko.Story
             return root;
         }
 
+        /// <summary>
+        /// The graphics of some layers, in order: a picture (the cast's clipped to the right half, above
+        /// the floor), a caption row by row, or a page dot. A picture the pack does not have is left out.
+        /// </summary>
         List<(StoryLayer Layer, Graphic Graphic)> MakeLayers(RectTransform parent, IEnumerable<StoryLayer> layers)
         {
             var result = new List<(StoryLayer, Graphic)>();
@@ -114,6 +126,7 @@ namespace OurTaiko.Story
             return result;
         }
 
+        /// <summary>Goes to a page: its layers replace the last page's, Text becomes its captions, its music starts.</summary>
         void Open(int index)
         {
             Index = index;
@@ -135,6 +148,7 @@ namespace OurTaiko.Story
         public bool HasNext => !Done && Index < data.Pages.Count - 1;
         public bool HasPrevious => !Done && Index > 0;
 
+        /// <summary>Turns to the page after or before, once this one is Ready; past the last the story is done.</summary>
         public void Advance(int direction = 1)
         {
             if (!Ready) return;
@@ -143,6 +157,11 @@ namespace OurTaiko.Story
             else if (next >= 0) Open(next);
         }
 
+        /// <summary>
+        /// Counts frames (60 a second): plays the page's sounds at SoundAt, shows the shared layers at the
+        /// story's time and the page's at its own (looping from LoopFrom to LoopTo), and turns the page
+        /// by itself at Auto.
+        /// </summary>
         public void Tick(double seconds)
         {
             if (Done) return;
@@ -162,6 +181,10 @@ namespace OurTaiko.Story
             if (pageFrames >= current.Auto) Advance();
         }
 
+        /// <summary>
+        /// Sets each layer's graphic for a frame: seen or not, its fade, dim or wave, and for a picture its
+        /// place and size with the layer's enter, exit, shake, bob and pulse.
+        /// </summary>
         static void Show(List<(StoryLayer Layer, Graphic Graphic)> items, float frame)
         {
             foreach (var (layer, graphic) in items)

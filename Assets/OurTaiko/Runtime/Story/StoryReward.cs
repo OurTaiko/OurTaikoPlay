@@ -5,23 +5,28 @@ using UnityEngine;
 
 namespace OurTaiko.Story
 {
-    // A reward: a purple band slides in, a white beam bursts into a flash, and a panel names what was
-    // won under three hopping words; or, at the greatest bond, a card of thanks over the ending
-    // picture, its stars twinkling (the script's twinkles). reward.lua.
+    /// <summary>
+    /// A reward: a purple band slides in, a white beam bursts into a flash, and a panel names what was
+    /// won under three hopping words; or, at the greatest bond, a card of thanks over the ending
+    /// picture, its stars twinkling (the script's twinkles). reward.lua.
+    /// </summary>
     internal sealed class StoryReward : StoryReveal
     {
-        // The beam's effects loop over these frames once they have played through.
+        /// <summary>
+        /// Frames. The beam's effects loop over these (LoopLength from LoopAt) once they have played through.
+        /// The panel comes at PanelAt; the scene may be ended from RewardHold, a card from CardHold.
+        /// </summary>
         const float LoopAt = 70, LoopLength = 150, PanelAt = 34, RewardHold = 184, CardHold = 50;
         const float BeamX = 757, BeamY = 347, PanelX = 638, PanelY = 366;
         static readonly Color HeadlineFill = new Color32(255, 205, 30, 255), HeadlineLine = new Color32(60, 25, 0, 255);
         static readonly Color NameFill = new Color32(255, 255, 99, 255), CardLine = new Color32(40, 30, 30, 255);
-        // Light streaks crossing the band each loop: from, to, brightest at, y, x from, x to, x-scale from, to, y-scale.
+        /// <summary>Light streaks crossing the band each loop: from, to, brightest at, y, x from, x to, x-scale from, to, y-scale.</summary>
         static readonly float[][] Streaks =
         {
             new[] { 118f, 146, 132, 202, 93, 1960, .23f, 1.37f, .47f }, new[] { 145f, 197, 171, 514, 221, 2022, .52f, 1.64f, .46f },
             new[] { 185f, 215, 200, 231, -255, 1754, .52f, 1.27f, .15f },
         };
-        // Sparkles around the panel: start frame in its 140-frame cycle, scale, offset from the panel.
+        /// <summary>Sparkles around the panel: start frame in its 140-frame cycle, scale, offset from the panel.</summary>
         static readonly float[][] Sparkles =
         {
             new[] { 0, .6f, 285.85f, -10.8f }, new[] { 9, 1.2f, -211.1f, 112.85f }, new[] { 29, 1.145f, 246.5f, 99.95f },
@@ -65,7 +70,7 @@ namespace OurTaiko.Story
             Music((string)pack.Script.Raw["music"]);
         }
 
-        // 0 -> 1 -> 0 over `period` frames
+        /// <summary>0 -> 1 -> 0 over `period` frames</summary>
         static float Tri(float f, float period) { float u = f % period / period; return 1 - Mathf.Abs(2 * u - 1); }
 
         protected override void Draw(float f)
@@ -81,7 +86,7 @@ namespace OurTaiko.Story
             if (f >= hold) ShowHint();
         }
 
-        // The purple band slides in, a white beam flips in and bursts into a flash, then a glow pulses with streaks.
+        /// <summary>The purple band slides in, a white beam flips in and bursts into a flash, then a glow pulses with streaks.</summary>
         void DrawBeam(float f)
         {
             float lf = f < LoopAt + LoopLength ? f : LoopAt + (f - LoopAt) % LoopLength;
@@ -117,6 +122,10 @@ namespace OurTaiko.Story
             }
         }
 
+        /// <summary>
+        /// The panel, from PanelAt: its shadow breathing, the reward's kind and name, sparkles on a
+        /// 140-frame cycle, and above it the three words.
+        /// </summary>
         void DrawPanel(float f)
         {
             float pf = f - PanelAt;
@@ -147,6 +156,10 @@ namespace OurTaiko.Story
             }
         }
 
+        /// <summary>
+        /// The card of thanks: the ending picture, and from frame 36 the panel with the message and the
+        /// twinkling stars.
+        /// </summary>
         void DrawCard(float f)
         {
             Put("ending_art", 0, 0);

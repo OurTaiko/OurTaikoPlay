@@ -2,11 +2,13 @@ using System;
 
 namespace OurTaiko
 {
-    // The doors before each song of a 段位 course (YataiDON 250834a dan_between.h with Nijiiro's
-    // dani_enso_between clip): from frame 2 they close over the lane, the song's title shows, the
-    // song may start at 201 as they part again, and all is over at 366. The clip (anim/dani_between)
-    // numbers the same frames three later (start 5, open 204, end 369). Times are milliseconds since
-    // the doors started; frames are 60 fps.
+    /// <summary>
+    /// The doors before each song of a 段位 course (YataiDON 250834a dan_between.h with Nijiiro's
+    /// dani_enso_between clip): from frame 2 they close over the lane, the song's title shows, the
+    /// song may start at 201 as they part again, and all is over at 366. The clip (anim/dani_between)
+    /// numbers the same frames three later (start 5, open 204, end 369). Times are milliseconds since
+    /// the doors started; frames are 60 fps.
+    /// </summary>
     public static class DanBetween
     {
         public const double Fps = 60, Start = 2, Open = 201, End = 366, ClipLead = 3;
@@ -16,8 +18,10 @@ namespace OurTaiko
         public static double Frame(double ms) => Math.Min(End, Start + Math.Max(0, ms) * Fps / 1000);
         public static bool IsShown(double ms) => ms >= 0 && ms < TotalMs;
 
-        // The right door's offset from its rest (1071 = off the lane, about 434 = shut); the left
-        // one mirrors it. Without the clip, dan_between.h's old linear fallback.
+        /// <summary>
+        /// The right door's offset from its rest (1071 = off the lane, about 434 = shut); the left
+        /// one mirrors it. Without the clip, dan_between.h's old linear fallback.
+        /// </summary>
         public static double DoorX(LumenClip clip, double frame)
         {
             double f = frame + ClipLead;

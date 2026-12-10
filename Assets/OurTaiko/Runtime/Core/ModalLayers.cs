@@ -4,9 +4,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Layers drawn over whatever scene is open that take the keys while they are up, such as the
-    // rewards (RewardOverlay). A layer registers once with what says it is up; scenes learn of
-    // them through SceneSwitcher.IsInputBlocked and never know which layer it is.
+    /// <summary>
+    /// Layers drawn over whatever scene is open that take the keys while they are up, such as the
+    /// rewards (RewardOverlay). A layer registers once with what says it is up; scenes learn of
+    /// them through SceneSwitcher.IsInputBlocked and never know which layer it is.
+    /// </summary>
     public static class ModalLayers
     {
         static readonly List<Func<bool>> layers = new List<Func<bool>>();
@@ -18,9 +20,10 @@ namespace OurTaiko
         public static void Register(Func<bool> isUp) { if (!layers.Contains(isUp)) layers.Add(isUp); }
         public static void Unregister(Func<bool> isUp) => layers.Remove(isUp);
 
-        // A layer closed by a key press this frame: the same press must not reach the scene.
+        /// <summary>A layer closed by a key press this frame: the same press must not reach the scene.</summary>
         public static void Released() => releasedFrame = Time.frameCount;
 
+        /// <summary>Whether a layer is up, or one was closed by a key press this frame.</summary>
         public static bool BlocksInput
         {
             get

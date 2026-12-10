@@ -4,17 +4,20 @@ using System.Linq;
 
 namespace OurTaiko.Tests
 {
-    // Pure C#: independent of frame rate, rendering and audio, and testable without a scene.
-    // Verbatim copy of PlaySession before the cursor optimisation (0e4fb7c): the full-scan reference.
-    // Branch counting follows OpenTaiko since: only #SECTION (on any route) resets the counts,
-    // and notes due at a decision or section time come before it.
+    /// <summary>
+    /// The play session ChartCursorTests compares PlaySession with.
+    /// Pure C#: independent of frame rate, rendering and audio, and testable without a scene.
+    /// Verbatim copy of PlaySession before the cursor optimisation (0e4fb7c): the full-scan reference.
+    /// Branch counting follows OpenTaiko since: only #SECTION (on any route) resets the counts,
+    /// and notes due at a decision or section time come before it.
+    /// </summary>
     public sealed class ReferencePlaySession
     {
         public const double GoodWindow = 0.0250250015258789, OkWindow = 0.0750750045776367, BadWindow = 0.108441665649414;
         public readonly TaikoChart Chart;
         public double JudgeOffset { get; }
         public readonly bool[] Resolved;
-        // Normal notes judged 不可 because the window passed without a hit.
+        /// <summary>Normal notes judged 不可 because the window passed without a hit.</summary>
         public readonly bool[] Missed;
         public readonly int[] LongHits;
         public int Score => scoring.Total;
@@ -74,8 +77,10 @@ namespace OurTaiko.Tests
 
         public bool IsActive(ChartNote note) => IsActive(note.BranchId, note.Route);
 
-        // Start a fresh practice attempt without replaying judgments, sounds or missed-note penalties.
-        // Preserve already chosen branches before the cursor, and recalculate future checkpoints.
+        /// <summary>
+        /// Start a fresh practice attempt without replaying judgments, sounds or missed-note penalties.
+        /// Preserve already chosen branches before the cursor, and recalculate future checkpoints.
+        /// </summary>
         public static ReferencePlaySession PracticeAt(TaikoChart chart, double time, ReferencePlaySession previous = null)
         {
             var session = new ReferencePlaySession(chart, previous?.JudgeOffset ?? 0) { practiceStart = time };
@@ -190,7 +195,7 @@ namespace OurTaiko.Tests
 
         bool Pending(int i) => !Resolved[i] && IsActive(Chart.Notes[i]);
 
-        // Earliest pending don (ka = false) or ka note from index start; big notes share the lane.
+        /// <summary>Earliest pending don (ka = false) or ka note from index start; big notes share the lane.</summary>
         int NextInLane(bool ka, int start)
         {
             for (int i = start; i < Chart.Notes.Count; i++)

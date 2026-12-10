@@ -5,14 +5,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The Entry screen's saved hierarchy. Layout, sprites, texts and sizes are authored in the
-    // scene; EntryScene only binds these references and drives alpha, sprite frames and the board
-    // list's slide offsets (added to each board's saved position).
+    /// <summary>
+    /// The Entry screen's saved hierarchy. Layout, sprites, texts and sizes are authored in the
+    /// scene; EntryScene only binds these references and drives alpha, sprite frames and the board
+    /// list's slide offsets (added to each board's saved position).
+    /// </summary>
     public sealed class EntryView : MonoBehaviour
     {
-        // One mode board: plates, title and comment lines, and its tap area. The title moves
-        // between the TitleClosed and TitleOpen markers with the board's openness; the tap area
-        // grows from closedHitSize to openHitSize.
+        /// <summary>
+        /// One mode board: plates, title and comment lines, and its tap area. The title moves
+        /// between the TitleClosed and TitleOpen markers with the board's openness; the tap area
+        /// grows from closedHitSize to openHitSize.
+        /// </summary>
         [Serializable]
         public sealed class BoardView
         {

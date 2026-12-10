@@ -10,22 +10,24 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // fanmade.cpp Client without rendering or Unity state, so it can be tested against a fixture
-    // server. One catalog request loads every category and chart when a server connects;
-    // song select shows each category as a folder without further catalog requests.
-    //
-    // Cache layout under the root: objects/<first two hex digits>/<sha256>, one verified file per
-    // content hash (TJA, audio or preview), shared by every server, account and chart. Paths stay
-    // short enough for Windows' 260-character limit. The playable TJA is never written to disk.
-    // Pending uploads live in the separate PendingScoreUploads SQLite table.
+    /// <summary>
+    /// fanmade.cpp Client without rendering or Unity state, so it can be tested against a fixture
+    /// server. One catalog request loads every category and chart when a server connects;
+    /// song select shows each category as a folder without further catalog requests.
+    ///
+    /// Cache layout under the root: objects/&lt;first two hex digits>/&lt;sha256>, one verified file per
+    /// content hash (TJA, audio or preview), shared by every server, account and chart. Paths stay
+    /// short enough for Windows' 260-character limit. The playable TJA is never written to disk.
+    /// Pending uploads live in the separate PendingScoreUploads SQLite table.
+    /// </summary>
     public sealed partial class OnlineClient : IDisposable
     {
         public static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(30);
-        // How long a 段位 attempt the server kept, but could not get OurTaikoProfile's answer for, is sent again.
+        /// <summary>How long a 段位 attempt the server kept, but could not get OurTaikoProfile's answer for, is sent again.</summary>
         public static readonly TimeSpan DanAwardRetryPeriod = TimeSpan.FromDays(7);
         public readonly string CacheRoot;
         public string Status { get { lock (sync) return status; } }
-        // Bumped whenever charts or scores change, so views know to refresh.
+        /// <summary>Bumped whenever charts or scores change, so views know to refresh.</summary>
         public long Revision => Interlocked.Read(ref revision);
         public bool IsUploading => uploads != null && !uploads.IsCompleted;
 
@@ -34,26 +36,28 @@ namespace OurTaiko.Online
         readonly Dictionary<string, List<OnlineChart>> charts = new Dictionary<string, List<OnlineChart>>();
         readonly Dictionary<string, List<OnlineCategory>> categoryLists = new Dictionary<string, List<OnlineCategory>>();
         readonly Dictionary<string, List<OnlinePlaylist>> playlistLists = new Dictionary<string, List<OnlinePlaylist>>();
-        // The signed-in account's own playlists: as received at login, and read against the catalog
-        // once both are there (either may arrive first).
+        /// <summary>
+        /// The signed-in account's own playlists: as received at login, and read against the catalog
+        /// once both are there (either may arrive first).
+        /// </summary>
         readonly Dictionary<string, JToken> personalPlaylists = new Dictionary<string, JToken>();
         readonly Dictionary<string, List<OnlinePlaylist>> personalLists = new Dictionary<string, List<OnlinePlaylist>>();
-        // Each server's 段位 courses (GET /game/dans), as it sent them.
+        /// <summary>Each server's 段位 courses (GET /game/dans), as it sent them.</summary>
         readonly Dictionary<string, JArray> danLists = new Dictionary<string, JArray>();
-        // What each uploaded 段位 attempt (by its queue key) got back: OurTaikoProfile's reply, or why it has none.
+        /// <summary>What each uploaded 段位 attempt (by its queue key) got back: OurTaikoProfile's reply, or why it has none.</summary>
         readonly Dictionary<string, DanAward> danAwards = new Dictionary<string, DanAward>();
         string status = "";
         long revision;
         Task uploads;
         DateTime retryAt = DateTime.MinValue;
-        // Work queued while a pass runs: that pass goes round once more instead of leaving it for the next one.
+        /// <summary>Work queued while a pass runs: that pass goes round once more instead of leaving it for the next one.</summary>
         volatile bool rerun;
 
         public PendingScoreQueue UploadQueue { get; }
         public PendingDanQueue DanQueue { get; }
-        // The charts prepared so far, playable while their server is not connected.
+        /// <summary>The charts prepared so far, playable while their server is not connected.</summary>
         public OfflineChartStore Offline { get; }
-        // What each played song's full audio measured, for its preview to sound the same.
+        /// <summary>What each played song's full audio measured, for its preview to sound the same.</summary>
         public AudioLevelStore AudioLevels { get; }
         public OnlineClient(string cacheRoot, string databasePath = null)
         {
@@ -65,15 +69,17 @@ namespace OurTaiko.Online
             AudioLevels = new AudioLevelStore(database);
         }
 
-        // A 段位 attempt's answer: Profile is OurTaikoProfile's reply ({granted, nameplate}) or null
-        // when the server could not reach it (Error says why).
+        /// <summary>
+        /// A 段位 attempt's answer: Profile is OurTaikoProfile's reply ({granted, nameplate}) or null
+        /// when the server could not reach it (Error says why).
+        /// </summary>
         public sealed class DanAward
         {
             public JObject Profile;
             public string Error = "";
         }
 
-        // Every connected server's 段位 courses: its base URL and the courses as GET /game/dans lists them.
+        /// <summary>Every connected server's 段位 courses: its base URL and the courses as GET /game/dans lists them.</summary>
         public IReadOnlyList<(string Server, JArray Dans)> Dans
         {
             get
@@ -85,7 +91,7 @@ namespace OurTaiko.Online
 
         public IReadOnlyList<OnlineEndpoint> Endpoints { get { lock (sync) return endpoints.ToArray(); } }
 
-        // Every chart of every connected server, in server then category order, one entry per chart id.
+        /// <summary>Every chart of every connected server, in server then category order, one entry per chart id.</summary>
         public IReadOnlyList<OnlineChart> Charts
         {
             get
@@ -95,7 +101,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // Every category of every connected server, in server then catalog order (empty ones included).
+        /// <summary>Every category of every connected server, in server then catalog order (empty ones included).</summary>
         public IReadOnlyList<OnlineCategory> Categories
         {
             get
@@ -105,9 +111,11 @@ namespace OurTaiko.Online
             }
         }
 
-        // Every playlist of every connected server: per server the account's own (owned, favorite,
-        // personal system ones) and then the catalog's, each in the server's order. Servers without
-        // playlists have none; a playlist without a playable catalog chart is left out.
+        /// <summary>
+        /// Every playlist of every connected server: per server the account's own (owned, favorite,
+        /// personal system ones) and then the catalog's, each in the server's order. Servers without
+        /// playlists have none; a playlist without a playable catalog chart is left out.
+        /// </summary>
         public IReadOnlyList<OnlinePlaylist> Playlists
         {
             get
@@ -125,14 +133,16 @@ namespace OurTaiko.Online
 
         public OnlineEndpoint Endpoint(string id) { lock (sync) return endpoints.Find(e => e.Id == id); }
 
-        // The endpoint of a server whose catalog is loaded now; null otherwise. A server that is
-        // listed but not connected (unreachable at start-up, start-up skipped) has
-        // no catalog to play from, so its charts play from the offline cache as if it were absent.
+        /// <summary>
+        /// The endpoint of a server whose catalog is loaded now; null otherwise. A server that is
+        /// listed but not connected (unreachable at start-up, start-up skipped) has
+        /// no catalog to play from, so its charts play from the offline cache as if it were absent.
+        /// </summary>
         OnlineEndpoint ConnectedEndpoint(string id) { lock (sync) return endpoints.Find(e => e.Id == id && e.IsConnected); }
 
         void SetStatus(string text) { lock (sync) status = text; }
 
-        // Drops every server and its catalog (uploads finish first). Pending scores stay on disk.
+        /// <summary>Drops every server and its catalog (uploads finish first). Pending scores stay on disk.</summary>
         public void Reset()
         {
             try { uploads?.Wait(); } catch (AggregateException) { }
@@ -146,7 +156,7 @@ namespace OurTaiko.Online
             Interlocked.Increment(ref revision);
         }
 
-        // A second entry for a connected server is reused.
+        /// <summary>Lists a server, not yet connected. A second entry for a connected server is reused.</summary>
         public OnlineEndpoint Add(ServerConfig config)
         {
             var endpoint = new OnlineEndpoint(config);
@@ -161,7 +171,7 @@ namespace OurTaiko.Online
             return endpoint;
         }
 
-        // Drops the matching servers and their catalogs (uploads finish first); the others stay connected.
+        /// <summary>Drops the matching servers and their catalogs (uploads finish first); the others stay connected.</summary>
         public void Remove(Predicate<OnlineEndpoint> match)
         {
             try { uploads?.Wait(); } catch (AggregateException) { }
@@ -178,8 +188,10 @@ namespace OurTaiko.Online
             Interlocked.Increment(ref revision);
         }
 
-        // GET /game/scores (and, for 1P, GET /game/playlists) of a signed-in seat, with the caller
-        // holding the endpoint's transport. 2P's own playlists are not shown: the folders are 1P's.
+        /// <summary>
+        /// GET /game/scores (and, for 1P, GET /game/playlists) of a signed-in seat, with the caller
+        /// holding the endpoint's transport. 2P's own playlists are not shown: the folders are 1P's.
+        /// </summary>
         async Task LoadAccountDataAsync(OnlineEndpoint e, int seat, CancellationToken cancel)
         {
             var scores = new List<OnlineScore>();
@@ -201,7 +213,7 @@ namespace OurTaiko.Online
             SetAccountData(e, seat, scores, playlists);
         }
 
-        // The scores of an answer of GET /game/scores.
+        /// <summary>The scores of an answer of GET /game/scores.</summary>
         static List<OnlineScore> ReadScores(JToken reply)
         {
             if (!(reply?["scores"] is JArray scoreList)) throw new OnlineException("API_SCORES_INVALID");
@@ -210,9 +222,11 @@ namespace OurTaiko.Online
             return scores;
         }
 
-        // The servers that are sources of one site are loaded together: one request to the site
-        // answers for all of them what each would answer by itself (GET /api/v2/game/sources).
-        // The part of `answer` for an endpoint, by the name the site knows the source by.
+        /// <summary>
+        /// The part of `answer` for an endpoint, by the name the site knows the source by.
+        /// The servers that are sources of one site are loaded together: one request to the site
+        /// answers for all of them what each would answer by itself (GET /api/v2/game/sources).
+        /// </summary>
         static JToken SourceOf(JToken answer, OnlineEndpoint e)
         {
             if (answer?["sources"] is JArray sources)
@@ -221,9 +235,11 @@ namespace OurTaiko.Online
             throw new OnlineException("API_SOURCES_INVALID");
         }
 
-        // Loads the song lists and 段位 courses of every endpoint of a site in one request;
-        // accounts and scores are untouched. The request failing fails them all and keeps what
-        // each had; otherwise each endpoint's own failure is reported in the result (null: loaded).
+        /// <summary>
+        /// Loads the song lists and 段位 courses of every endpoint of a site in one request;
+        /// accounts and scores are untouched. The request failing fails them all and keeps what
+        /// each had; otherwise each endpoint's own failure is reported in the result (null: loaded).
+        /// </summary>
         public async Task<Exception[]> LoadSiteAsync(IReadOnlyList<OnlineEndpoint> site, CancellationToken cancel = default)
         {
             if (site.Count == 0) return Array.Empty<Exception>();
@@ -271,9 +287,11 @@ namespace OurTaiko.Online
             return failures;
         }
 
-        // Signs a seat in to every endpoint of a site with one game session, and loads its scores
-        // (and 1P's playlists) on all of them in one request. renew trades again when the site
-        // refuses the session (GameSession).
+        /// <summary>
+        /// Signs a seat in to every endpoint of a site with one game session, and loads its scores
+        /// (and 1P's playlists) on all of them in one request.
+        /// </summary>
+        /// <param name="renew">Trades again when the site refuses the session (GameSession).</param>
         public async Task UseAccountAsync(IReadOnlyList<OnlineEndpoint> site, int seat, string token, string userId, string nickname,
             Func<CancellationToken, Task<string>> renew, CancellationToken cancel = default)
         {
@@ -313,8 +331,11 @@ namespace OurTaiko.Online
             RetryNow();
         }
 
-        // Signs a seat in with a game session traded for its OurTaiko account and loads its scores
-        // (and 1P's playlists). renew trades again when the session expires.
+        /// <summary>
+        /// Signs a seat in with a game session traded for its OurTaiko account and loads its scores
+        /// (and 1P's playlists).
+        /// </summary>
+        /// <param name="renew">Trades again when the session expires.</param>
         public async Task UseAccountAsync(OnlineEndpoint e, int seat, string token, string userId, string nickname,
             Func<CancellationToken, Task<string>> renew, CancellationToken cancel = default)
         {
@@ -334,7 +355,7 @@ namespace OurTaiko.Online
             RetryNow();
         }
 
-        // A seat back to a guest: its scores (and 1P's playlists) are dropped. Pending scores stay queued.
+        /// <summary>A seat back to a guest: its scores (and 1P's playlists) are dropped. Pending scores stay queued.</summary>
         public void SignOut(OnlineEndpoint e, int seat)
         {
             lock (sync)
@@ -345,6 +366,7 @@ namespace OurTaiko.Online
             Interlocked.Increment(ref revision);
         }
 
+        /// <summary>Replaces a seat's scores and, for 1P, the account's own playlists as received.</summary>
         void SetAccountData(OnlineEndpoint e, int seat, List<OnlineScore> scores, JToken playlists)
         {
             lock (sync)
@@ -362,8 +384,11 @@ namespace OurTaiko.Online
             Interlocked.Increment(ref revision);
         }
 
-        // Called with `sync` held, whenever the account's playlists or the catalog changed. Playlists
-        // the client cannot read are left out; the catalog and the login are not affected.
+        /// <summary>
+        /// Reads the account's own playlists against the endpoint's catalog.
+        /// Called with `sync` held, whenever the account's playlists or the catalog changed. Playlists
+        /// the client cannot read are left out; the catalog and the login are not affected.
+        /// </summary>
         void ReadPersonalPlaylists(OnlineEndpoint e)
         {
             personalLists.Remove(e.Id);
@@ -372,8 +397,10 @@ namespace OurTaiko.Online
             catch (OnlineException error) { status = e.Config.DisplayName + ": " + error.Message; }
         }
 
-        // Loads the complete catalog; the account and its scores are untouched. A failure keeps the
-        // catalog loaded before.
+        /// <summary>
+        /// Loads the complete catalog; the account and its scores are untouched. A failure keeps the
+        /// catalog loaded before.
+        /// </summary>
         public async Task LoadCatalogAsync(OnlineEndpoint e, CancellationToken cancel = default)
         {
             if (!e.HasValidUrl()) throw new OnlineException("SERVER_URL_INVALID");
@@ -383,8 +410,10 @@ namespace OurTaiko.Online
             Update();
         }
 
-        // The playlists of a catalog or of GET /game/playlists that have a chart of `catalog`, in
-        // their order. The field is optional: servers without playlists omit it.
+        /// <summary>
+        /// The playlists of a catalog or of GET /game/playlists that have a chart of `catalog`, in
+        /// their order. The field is optional: servers without playlists omit it.
+        /// </summary>
         static List<OnlinePlaylist> ReadPlaylists(JToken value, OnlineEndpoint e, ICollection<string> catalog)
         {
             var playlists = new List<OnlinePlaylist>();
@@ -400,8 +429,10 @@ namespace OurTaiko.Online
             return playlists;
         }
 
-        // One GET /game/catalog (the public song list, the same signed in or not), with the caller
-        // holding the endpoint's transport.
+        /// <summary>
+        /// One GET /game/catalog (the public song list, the same signed in or not), with the caller
+        /// holding the endpoint's transport.
+        /// </summary>
         async Task BootstrapAsync(OnlineEndpoint e, CancellationToken cancel)
         {
             try
@@ -418,8 +449,10 @@ namespace OurTaiko.Online
             }
         }
 
-        // Takes a catalog (the answer of GET /game/catalog) as the endpoint's song list. True when
-        // the server has 段位 courses to load as well.
+        /// <summary>
+        /// Takes a catalog (the answer of GET /game/catalog) as the endpoint's song list.
+        /// </summary>
+        /// <returns>True when the server has 段位 courses to load as well.</returns>
         bool ApplyCatalog(OnlineEndpoint e, JObject snapshot, CancellationToken cancel)
         {
             {
@@ -493,7 +526,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // The server's 段位 courses; a failure keeps the ones loaded before and the catalog.
+        /// <summary>The server's 段位 courses; a failure keeps the ones loaded before and the catalog.</summary>
         async Task LoadDansAsync(OnlineEndpoint e, CancellationToken cancel)
         {
             try
@@ -506,7 +539,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // Takes the answer of GET /game/dans as the endpoint's 段位 courses.
+        /// <summary>Takes the answer of GET /game/dans as the endpoint's 段位 courses.</summary>
         void ApplyDans(OnlineEndpoint e, JToken reply)
         {
             if (!(reply?["dans"] is JArray dans)) throw new OnlineException("API_DANS_INVALID");
@@ -514,7 +547,7 @@ namespace OurTaiko.Online
             Interlocked.Increment(ref revision);
         }
 
-        // The endpoint the seat (1P, or a lone 2P's 2P) is signed in to at `server`, or null.
+        /// <summary>The endpoint the seat (1P, or a lone 2P's 2P) is signed in to at `server`, or null.</summary>
         OnlineEndpoint DanEndpoint(string server, int seat = 0)
         {
             OnlineEndpoint e;
@@ -522,10 +555,12 @@ namespace OurTaiko.Online
             return e != null && HasAccount(e, seat) ? e : null;
         }
 
-        // A song's score for its 段位 attempt on `server` (SubmitDanAttempt's scores): the score as it
-        // is uploaded alone, with the hashes of the block and audio that were played, which the
-        // server checks as the game does for a score of its own. null when 1P is not signed in there
-        // or the chart is another server's: the score then goes up alone.
+        /// <summary>
+        /// A song's score for its 段位 attempt on `server` (SubmitDanAttempt's scores): the score as it
+        /// is uploaded alone, with the hashes of the block and audio that were played, which the
+        /// server checks as the game does for a score of its own. null when 1P is not signed in there
+        /// or the chart is another server's: the score then goes up alone.
+        /// </summary>
         public JObject DanAttemptScore(string server, OnlineChart chart, int difficulty, OnlineScore score, PlayRecord replay, string side, int seat = 0)
         {
             var e = DanEndpoint(server, seat);
@@ -537,11 +572,16 @@ namespace OurTaiko.Online
             return body;
         }
 
-        // Queues a 段位 attempt of a server's course for 1P's account, then sends it in the
-        // background like scores; the server asks OurTaikoProfile for its rewards. The queue key,
-        // or null when 1P is not signed in there. scores: the played songs' scores in song order
-        // (DanAttemptScore; null for a song without one). They go with the attempt to
-        // /game/dan-results, where the server saves them first and the attempt with their ids.
+        /// <summary>
+        /// Queues a 段位 attempt of a server's course for 1P's account, then sends it in the
+        /// background like scores; the server asks OurTaikoProfile for its rewards.
+        /// </summary>
+        /// <param name="scores">
+        /// The played songs' scores in song order
+        /// (DanAttemptScore; null for a song without one). They go with the attempt to
+        /// /game/dan-results, where the server saves them first and the attempt with their ids.
+        /// </param>
+        /// <returns>The queue key, or null when 1P is not signed in there.</returns>
         public string SubmitDanAttempt(string server, string courseId, int verdict, int songsPlayed, IReadOnlyList<JObject> scores = null, int seat = 0)
         {
             var e = DanEndpoint(server, seat);
@@ -561,25 +601,30 @@ namespace OurTaiko.Online
             catch (Exception error) { SetStatus("段位 queue error: " + error.Message); return null; }
         }
 
-        // The answer an uploaded attempt got; null while it waits in the queue.
+        /// <summary>The answer an uploaded attempt got; null while it waits in the queue.</summary>
         public DanAward Award(string key)
         {
             lock (sync) return key != null && danAwards.TryGetValue(key, out var award) ? award : null;
         }
 
-        // Blocks as slots of course × side with their ids (Fanmade 042), signed resource links and replay uploads.
-        // The catalog's "genreFrame": a bar_genre frame 0-12; anything else, or none, is 0.
+        /// <summary>The catalog's "genreFrame": a bar_genre frame 0-12; anything else, or none, is 0.</summary>
         public static int ReadGenreFrame(JToken value) =>
             value?.Type == JTokenType.Integer && (long)value >= 0 && (long)value <= 12 ? (int)(long)value : 0;
 
+        /// <summary>
+        /// Whether a catalog names version 1 of each thing this client needs of a server:
+        /// blocks as slots of course × side with their ids (Fanmade 042), signed resource links and replay uploads.
+        /// </summary>
         static bool SupportsProtocol(JObject snapshot) =>
             snapshot["chartSlotVersion"]?.Type == JTokenType.Integer && (long)snapshot["chartSlotVersion"] == 1
             && snapshot["resourceDownloadVersion"]?.Type == JTokenType.Integer && (long)snapshot["resourceDownloadVersion"] == 1
             && snapshot["scoreReplayVersion"]?.Type == JTokenType.Integer && (long)snapshot["scoreReplayVersion"] == 1;
 
-        // The catalog's "sso": where a game signed in to an OurTaiko account trades it for a session
-        // of this server. Optional; anything but an https issuer (http only on loopback, for
-        // development) and a plain service name is ignored, and nobody can sign in to the server.
+        /// <summary>
+        /// The catalog's "sso": where a game signed in to an OurTaiko account trades it for a session
+        /// of this server. Optional; anything but an https issuer (http only on loopback, for
+        /// development) and a plain service name is ignored, and nobody can sign in to the server.
+        /// </summary>
         static (string Issuer, string Service) ReadSso(JToken value)
         {
             if (!(value is JObject sso) || sso["issuer"]?.Type != JTokenType.String || sso["service"]?.Type != JTokenType.String) return ("", "");
@@ -593,15 +638,18 @@ namespace OurTaiko.Online
         static bool ValidCategory(string id) => id.Length > 0 && id.Length <= 64 && id[0] >= 'a' && id[0] <= 'z'
             && id.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-');
 
-        // The block of this course on the side played; without one, what the song list shows (1P alone).
+        /// <summary>The block of this course on the side played; without one, what the song list shows (1P alone).</summary>
         static OnlineDifficulty SideBlock(OnlineChart chart, int difficulty, string side)
             => chart == null || difficulty < 0 || difficulty >= 5 ? null
                 : side == null ? chart.Difficulties[difficulty] : chart.BlockOn(difficulty, side);
 
-        // Each seat has its own account (2P signs in through the account center only).
+        /// <summary>
+        /// Whether the seat is signed in to the server. Each seat has its own account (2P signs in
+        /// through the account center only).
+        /// </summary>
         static bool HasAccount(OnlineEndpoint e, int seat) => seat >= 0 && seat < OnlineEndpoint.SeatCount && e.Seats[seat].IsAuthenticated;
 
-        // The seat's account's best on this chart and course; null for a guest.
+        /// <summary>The seat's account's best on this chart and course; null for a guest.</summary>
         public OnlineScore Best(OnlineChart chart, int difficulty, int seat = 0, string side = null)
         {
             var block = SideBlock(chart, difficulty, side);
@@ -613,13 +661,18 @@ namespace OurTaiko.Online
             }
         }
 
-        // Queues a finished play of a logged-in account, then sends it in the background. Guests
-        // and unknown charts are not uploaded. The request body and its idempotency key are fixed
-        // when queued, so retries never create a second score.
-        // side is the block played (decided before the play), seat the account it belongs to.
-        // A play of a cached chart while its server is not connected is queued under
-        // `offlineAccount` (the queue key the seat's account has there, OnlineEndpoint.AccountIdOf)
-        // and sent once that account is signed in to the server again; null queues nothing offline.
+        /// <summary>
+        /// Queues a finished play of a logged-in account, then sends it in the background. Guests
+        /// and unknown charts are not uploaded. The request body and its idempotency key are fixed
+        /// when queued, so retries never create a second score.
+        /// </summary>
+        /// <param name="seat">The account the play belongs to.</param>
+        /// <param name="side">The block played (decided before the play).</param>
+        /// <param name="offlineAccount">
+        /// A play of a cached chart while its server is not connected is queued under
+        /// this (the queue key the seat's account has there, OnlineEndpoint.AccountIdOf)
+        /// and sent once that account is signed in to the server again; null queues nothing offline.
+        /// </param>
         public bool Submit(OnlineChart chart, int difficulty, OnlineScore score, PlayRecord replay = null, int seat = 0, string side = null,
             string offlineAccount = null)
         {
@@ -646,7 +699,7 @@ namespace OurTaiko.Online
             catch (Exception error) { SetStatus("Score queue error: " + error.Message); return false; }
         }
 
-        // A score as POST /game/scores takes it.
+        /// <summary>A score as POST /game/scores takes it.</summary>
         static JObject ScoreBody(OnlineDifficulty block, OnlineScore score, PlayRecord replay)
         {
             // The block that was played names the song and course.
@@ -663,7 +716,7 @@ namespace OurTaiko.Online
             return body;
         }
 
-        // Called every frame: starts a background upload pass at most every 30 s and never waits for HTTP.
+        /// <summary>Called every frame: starts a background upload pass at most every 30 s and never waits for HTTP.</summary>
         public void Update()
         {
             lock (sync)
@@ -677,7 +730,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // Starts the next upload pass at once instead of after the 30 s retry interval.
+        /// <summary>Starts the next upload pass at once instead of after the 30 s retry interval.</summary>
         public void RetryNow()
         {
             lock (sync) { retryAt = DateTime.MinValue; rerun = true; }
@@ -686,6 +739,10 @@ namespace OurTaiko.Online
 
         public Task WaitForUploadsAsync() => uploads ?? Task.CompletedTask;
 
+        /// <summary>
+        /// One upload pass: the queued scores, then each server's queued 段位 attempts; round again
+        /// while work was queued meanwhile (rerun).
+        /// </summary>
         async Task DrainAsync()
         {
             do
@@ -696,6 +753,11 @@ namespace OurTaiko.Online
             } while (rerun);
         }
 
+        /// <summary>
+        /// Sends each signed-in seat's queued scores to its connected server. A score whose block or
+        /// audio the song has replaced since, or that the server refuses for good, is kept aside
+        /// (PendingScoreQueue.Reject); any other failure leaves that account's queue for a later pass.
+        /// </summary>
         async Task DrainScoresAsync()
         {
             foreach (var e in Endpoints)
@@ -758,10 +820,13 @@ namespace OurTaiko.Online
             }
         }
 
+        /// <summary>How many scores of 1P's account on the server wait in the queue.</summary>
         public int PendingCount(OnlineEndpoint e) => UploadQueue.Pending(e.AccountId).Length;
 
-        // Each signed-in seat's queued 段位 attempts on a connected server, after its scores (2P's
-        // come from a lone 2P; a seat signed in to the same account as 1P shares 1P's queue).
+        /// <summary>
+        /// Each signed-in seat's queued 段位 attempts on a connected server, after its scores (2P's
+        /// come from a lone 2P; a seat signed in to the same account as 1P shares 1P's queue).
+        /// </summary>
         async Task DrainDansAsync(OnlineEndpoint e)
         {
             if (!e.IsConnected) return;
@@ -772,7 +837,8 @@ namespace OurTaiko.Online
             }
         }
 
-        // False when the server should be tried again later.
+        /// <summary>Sends the queued 段位 attempts of one seat's account.</summary>
+        /// <returns>False when the server should be tried again later.</returns>
         async Task<bool> DrainDansAsync(OnlineEndpoint e, int account)
         {
             foreach (var queued in DanQueue.Pending(e.AccountIdOf(account)))
@@ -830,6 +896,7 @@ namespace OurTaiko.Online
             return true;
         }
 
+        /// <summary>A new idempotency key for a queued upload: 64 hex digits.</summary>
         static string RandomKey()
         {
             var bytes = new byte[32];
@@ -842,12 +909,14 @@ namespace OurTaiko.Online
             return Task.Run(work, cancel);
         }
 
-        // The cached file for a content hash (the manifest only accepts 64-digit hex hashes).
+        /// <summary>The cached file for a content hash (the manifest only accepts 64-digit hex hashes).</summary>
         string ObjectPath(string hash) => ObjectPath(CacheRoot, hash);
         internal static string ObjectPath(string cacheRoot, string hash) => Path.Combine(cacheRoot, "objects", hash.Substring(0, 2), hash);
 
-        // The cached file of a resource, downloaded and verified (size and SHA-256) first when the
-        // cache does not hold it. `transfer` and `publish` report the steps to a progress display.
+        /// <summary>
+        /// The cached file of a resource, downloaded and verified (size and SHA-256) first when the
+        /// cache does not hold it. `transfer` and `publish` report the steps to a progress display.
+        /// </summary>
         async Task<string> EnsureObjectAsync(OnlineEndpoint e, OnlineResource resource, CancellationToken cancel,
             FileProgress transfer = null, Action publish = null)
         {
@@ -884,9 +953,11 @@ namespace OurTaiko.Online
             return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant() == resource.Hash;
         }
 
-        // Publishes verified bytes atomically. Two downloads of the same object can race (a preview
-        // requested again before the first finished, or one file on two servers): when the other
-        // one already published a matching file, or holds it open, that file is kept.
+        /// <summary>
+        /// Publishes verified bytes atomically. Two downloads of the same object can race (a preview
+        /// requested again before the first finished, or one file on two servers): when the other
+        /// one already published a matching file, or holds it open, that file is kept.
+        /// </summary>
         static void StoreObject(string path, byte[] bytes, OnlineResource resource)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));

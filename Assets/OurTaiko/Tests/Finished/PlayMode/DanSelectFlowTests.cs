@@ -42,9 +42,11 @@ namespace OurTaiko.Tests
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
         }
 
-        // The plates' stacked names: the same distance between the two characters in every interface
-        // language, whose faces have line heights of their own (the Chinese face's is far shorter
-        // than the Japanese one's, and the characters used to land on top of each other).
+        /// <summary>
+        /// The plates' stacked names: the same distance between the two characters in every interface
+        /// language, whose faces have line heights of their own (the Chinese face's is far shorter
+        /// than the Japanese one's, and the characters used to land on top of each other).
+        /// </summary>
         [UnityTest]
         public IEnumerator AStackedNameKeepsItsLinePitchInEveryLanguagesFace()
         {

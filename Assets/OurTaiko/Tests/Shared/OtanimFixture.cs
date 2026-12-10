@@ -6,14 +6,16 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // Writes small .otanim files for tests, from the format document (SPEC.md in the otanim folder
-    // beside this repository) rather than from the game's reader: a 4×4 texture (left half red,
-    // right half blue) and one square part covering it, 100 units wide, in clips that move it.
+    /// <summary>
+    /// Writes small .otanim files for tests, from the format document (SPEC.md in the otanim folder
+    /// beside this repository) rather than from the game's reader: a 4×4 texture (left half red,
+    /// right half blue) and one square part covering it, 100 units wide, in clips that move it.
+    /// </summary>
     public static class OtanimFixture
     {
         public const float Unit = 1f / 16;
 
-        // A clip: its name, loop or not, and each frame's square as its left x (bottom 0, side 100).
+        /// <summary>A clip: its name, loop or not, and each frame's square as its left x (bottom 0, side 100).</summary>
         public struct Clip
         {
             public string Name;
@@ -29,7 +31,7 @@ namespace OurTaiko.Tests
 
         public static byte[] Build(params Clip[] clips) => Build(Rect.MinMaxRect(-10, -10, 210, 110), clips);
 
-        // The same square, in a file whose view (units, y up) is `view`.
+        /// <summary>The same square, in a file whose view (units, y up) is `view`.</summary>
         public static byte[] Build(Rect view, params Clip[] clips)
         {
             var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false);

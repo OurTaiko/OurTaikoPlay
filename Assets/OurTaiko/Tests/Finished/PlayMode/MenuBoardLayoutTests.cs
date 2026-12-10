@@ -44,6 +44,7 @@ namespace OurTaiko.Tests
             TestCapture.Capture("ReturnBoardOpen720.png", 1280, 720);
         }
 
+        /// <summary>A pointer at the centre of `rect` lands on `expected` before anything else.</summary>
         internal static void AssertTopHit(GameObject expected, RectTransform rect)
         {
             var point = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));

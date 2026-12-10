@@ -6,8 +6,10 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Tests
 {
-    // The textureless gradient behind the practice progress bar's fill: an edge at every key, coloured
-    // from the gradient, top (time 0) at the rect's top.
+    /// <summary>
+    /// The textureless gradient behind the practice progress bar's fill: an edge at every key, coloured
+    /// from the gradient, top (time 0) at the rect's top.
+    /// </summary>
     public sealed class VerticalGradientGraphicTests
     {
         [Test]

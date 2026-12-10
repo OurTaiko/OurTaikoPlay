@@ -102,7 +102,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A Kadon (G) draws the purple big note with カドン under it, and both colours hit it.
+        /// <summary>A Kadon (G) draws the purple big note with カドン under it, and both colours hit it.</summary>
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator KadonDrawsItsOwnNoteAndText()
         {

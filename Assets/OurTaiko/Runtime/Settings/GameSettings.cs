@@ -4,8 +4,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The global settings saved as settings.json, one section per type of the settings menu.
-    // Missing fields keep their defaults, so older files load after new settings are added.
+    /// <summary>
+    /// The global settings saved as settings.json, one section per type of the settings menu.
+    /// Missing fields keep their defaults, so older files load after new settings are added.
+    /// </summary>
     [Serializable]
     public sealed class GameSettings
     {
@@ -18,6 +20,10 @@ namespace OurTaiko
         public GameSettings Clone() => FromJson(ToJson());
         public string ToJson() => JsonUtility.ToJson(this, true);
 
+        /// <summary>
+        /// The settings of a settings.json text (empty: the defaults), with every missing section
+        /// filled in and the values this game does not know replaced by the ones it uses for them.
+        /// </summary>
         public static GameSettings FromJson(string json)
         {
             var settings = new GameSettings();
@@ -43,8 +49,10 @@ namespace OurTaiko
 
     public static class GameSettingsCalibration
     {
-        // A result's offset recommendation applied to the whole settings file: save gets a copy of
-        // current with only the play section changed (TimingCalibration.TryApply).
+        /// <summary>
+        /// A result's offset recommendation applied to the whole settings file: save gets a copy of
+        /// current with only the play section changed (TimingCalibration.TryApply).
+        /// </summary>
         public static bool TryApply(this TimingCalibration calibration, GameSettings current, bool audio, Action<GameSettings> save)
             => calibration.TryApply(current.play, audio, play =>
             {
@@ -58,24 +66,34 @@ namespace OurTaiko
     public sealed class GeneralSettings
     {
         public static readonly string[] Languages = { "en", "ja", "zh" };
-        // Each language's own name, the same in every language.
+        /// <summary>Each language's own name, the same in every language.</summary>
         public static readonly string[] LanguageNames = { "English", "日本語", "简体中文" };
-        // The game's language: the interface (L10n) and the song titles and subtitles. Empty follows the
-        // system (SystemLanguage). Saves from before interface localization may hold zh_tw or ko.
+        /// <summary>
+        /// The game's language: the interface (L10n) and the song titles and subtitles. Empty follows the
+        /// system (SystemLanguage). Saves from before interface localization may hold zh_tw or ko.
+        /// </summary>
         public string language = "";
-        // File-only option. Additional folders alongside the always-included default Songs
-        // folder. Each custom folder must be an absolute path on the current platform.
+        /// <summary>
+        /// File-only option. Additional folders alongside the always-included default Songs
+        /// folder. Each custom folder must be an absolute path on the current platform.
+        /// </summary>
         public string[] songLibraryPaths = Array.Empty<string>();
-        // Stable page IDs. An empty list (including older saves) shows every category.
+        /// <summary>Stable page IDs. An empty list (including older saves) shows every category.</summary>
         public List<string> hiddenSettingsPages = new List<string>();
         public KeyboardBindings keyboard = new KeyboardBindings();
+        /// <summary>
+        /// The language in use: the saved one, zh for an older save's zh_tw and en for its ko, else
+        /// the system's.
+        /// </summary>
         public string Language => Array.IndexOf(Languages, language) >= 0 ? language
             : language == "zh_tw" ? "zh"
             : language == "ko" ? "en"
             : SystemLanguage();
 
-        // The language of a player who has not picked one: the system's (Chinese of either script is
-        // 简体中文), or English.
+        /// <summary>
+        /// The language of a player who has not picked one: the system's (Chinese of either script is
+        /// 简体中文), or English.
+        /// </summary>
         public static string SystemLanguage()
         {
             switch (UnityEngine.Application.systemLanguage)
@@ -91,9 +109,9 @@ namespace OurTaiko
             }
         }
         public static readonly LogLevel[] LogLevels = { OurTaiko.LogLevel.Debug, OurTaiko.LogLevel.Info, OurTaiko.LogLevel.Warning, OurTaiko.LogLevel.Error };
-        // The least severe messages the log keeps; empty (or unknown) is Log.DefaultLevel.
+        /// <summary>The least severe messages the log keeps; empty (or unknown) is Log.DefaultLevel.</summary>
         public string logLevel = "";
-        // Logs every key event, drum press and judgment (InputLog), to find lost hits. Off by default.
+        /// <summary>Logs every key event, drum press and judgment (InputLog), to find lost hits. Off by default.</summary>
         public bool inputLog;
         public LogLevel LogLevel
         {
@@ -105,10 +123,12 @@ namespace OurTaiko
         }
     }
 
-    // What older versions kept of each player's OurTaiko account: the username typed on the
-    // settings page, and before 2026-10-21 the password too. Nothing writes them now (players
-    // sign in on the login panel and the sign-in lives in account.dat, OnlineManager.Accounts);
-    // a password still found here signs in once, its account is saved, and it is erased.
+    /// <summary>
+    /// What older versions kept of each player's OurTaiko account: the username typed on the
+    /// settings page, and before 2026-10-21 the password too. Nothing writes them now (players
+    /// sign in on the login panel and the sign-in lives in account.dat, OnlineManager.Accounts);
+    /// a password still found here signs in once, its account is saved, and it is erased.
+    /// </summary>
     [Serializable]
     public sealed class AccountSettings
     {
@@ -123,32 +143,38 @@ namespace OurTaiko
         public static readonly int[] FrameRates = { 120, 60, Unlimited };
         const int MobileDisplayLimit = 1000;
 
-        // Application.targetFrameRate: 120, 60 or Unlimited (-1).
+        /// <summary>Application.targetFrameRate: 120, 60 or Unlimited (-1).</summary>
         public int targetFrameRate = 120;
-        // Wait for every display refresh (vSyncCount 1). On desktop the refresh rate then replaces
-        // targetFrameRate; mobile platforms ignore vSyncCount and always use targetFrameRate.
+        /// <summary>
+        /// Wait for every display refresh (vSyncCount 1). On desktop the refresh rate then replaces
+        /// targetFrameRate; mobile platforms ignore vSyncCount and always use targetFrameRate.
+        /// </summary>
         public bool vSync;
-        // The 3D Don (YataiDON's Chara3D) above the lane, in song select, Entry and the results.
+        /// <summary>The 3D Don (YataiDON's Chara3D) above the lane, in song select, Entry and the results.</summary>
         public bool chara3D = true;
-        // Play the chart's background movie (BGMOVIE) behind the lanes, and download it for online
-        // charts. While it plays the stage art is hidden and the lanes' backgrounds are drawn at
-        // movieLaneOpacity percent (OpenTaiko's BGAlpha, 100 of 255).
+        /// <summary>
+        /// Play the chart's background movie (BGMOVIE) behind the lanes, and download it for online
+        /// charts. While it plays the stage art is hidden and the lanes' backgrounds are drawn at
+        /// movieLaneOpacity percent (OpenTaiko's BGAlpha, 100 of 255).
+        /// </summary>
         public bool backgroundMovie = true;
         public const int MovieLaneOpacityDefault = 40, MovieLaneOpacityStep = 5;
         public int movieLaneOpacity = MovieLaneOpacityDefault;
         public float MovieLaneAlpha => Mathf.Clamp(movieLaneOpacity, 0, 100) / 100f;
-        // Show the lyric files a local chart names (LYRICS) over the play screen.
+        /// <summary>Show the lyric files a local chart names (LYRICS) over the play screen.</summary>
         public bool lyrics = true;
-        // The desktop window (DisplayWindow): windowed at windowWidth × windowHeight, or fullscreen
-        // at the display's resolution. Phones ignore them.
+        /// <summary>
+        /// The desktop window (DisplayWindow): windowed at windowWidth × windowHeight, or fullscreen
+        /// at the display's resolution. Phones ignore them.
+        /// </summary>
         public WindowMode windowMode = WindowMode.Windowed;
         public int windowWidth = 1920, windowHeight = 1080;
 
-        // An unknown mode in settings.json is a window.
+        /// <summary>The mode in use: an unknown mode in settings.json is a window.</summary>
         public WindowMode WindowMode => Enum.IsDefined(typeof(WindowMode), windowMode) ? windowMode : WindowMode.Windowed;
         public Vector2Int WindowSize => new(windowWidth, windowHeight);
 
-        // Applies these settings to the running player; render every frame (no frame skipping).
+        /// <summary>Applies these settings to the running player; render every frame (no frame skipping).</summary>
         public void Apply()
         {
             DisplayWindow.Apply(WindowMode, WindowSize);
@@ -160,9 +186,12 @@ namespace OurTaiko
             Application.targetFrameRate = DisplayRefreshRate.Request(targetFrameRate == Unlimited ? 0 : TargetFrameRate, TargetFrameRate);
         }
 
-        // An unknown value in settings.json falls back to the 120 FPS default. On mobile -1 means
-        // the platform default (30 or 60), so when the platform cannot say how fast its display is,
-        // Unlimited asks for more than any display refreshes.
+        /// <summary>
+        /// The frame rate in use.
+        /// An unknown value in settings.json falls back to the 120 FPS default. On mobile -1 means
+        /// the platform default (30 or 60), so when the platform cannot say how fast its display is,
+        /// Unlimited asks for more than any display refreshes.
+        /// </summary>
         public int TargetFrameRate
         {
             get

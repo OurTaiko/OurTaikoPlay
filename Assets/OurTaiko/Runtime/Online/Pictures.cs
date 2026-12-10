@@ -3,19 +3,23 @@ using UnityEngine;
 
 namespace OurTaiko.Online
 {
-    // Pictures the servers send, as textures: WebP (playlist covers, account pictures), which
-    // unity.webp decodes, or anything Unity reads itself (PNG, JPEG).
+    /// <summary>
+    /// Pictures the servers send, as textures: WebP (playlist covers, account pictures), which
+    /// unity.webp decodes, or anything Unity reads itself (PNG, JPEG).
+    /// </summary>
     public static class Pictures
     {
-        // A WebP file by its RIFF header.
+        /// <summary>A WebP file by its RIFF header.</summary>
         public static bool IsWebP(byte[] bytes) => bytes != null && bytes.Length >= 16
             && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
             && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
 
-        // `bytes` decoded, or null when they are not a picture or one wider or taller than `limit`
-        // (a broken WebP throws). A picture longer than `longest` on a side (0: any length) is scaled
-        // down to it, its proportions kept: a WebP as it is decoded, another once it is a texture.
-        // `readable` keeps the pixels for GetPixels; otherwise they are only on the GPU.
+        /// <summary>
+        /// `bytes` decoded, or null when they are not a picture or one wider or taller than `limit`
+        /// (a broken WebP throws). A picture longer than `longest` on a side (0: any length) is scaled
+        /// down to it, its proportions kept: a WebP as it is decoded, another once it is a texture.
+        /// `readable` keeps the pixels for GetPixels; otherwise they are only on the GPU.
+        /// </summary>
         public static Texture2D Decode(byte[] bytes, int limit, int longest = 0, bool readable = true)
         {
             if (bytes == null || bytes.Length < 16) return null;
@@ -36,7 +40,7 @@ namespace OurTaiko.Online
             return result;
         }
 
-        // The size a picture of width x height has once its longer side is `longest`.
+        /// <summary>The size a picture of width x height has once its longer side is `longest`.</summary>
         static (int Width, int Height) Fit(int width, int height, int longest)
         {
             bool wide = width >= height;
@@ -44,8 +48,10 @@ namespace OurTaiko.Online
                 wide ? Math.Max(1, (int)Math.Round((double)height * longest / width)) : longest);
         }
 
-        // A copy of `source` with its longer side `longest`, drawn on the GPU. It is halved until
-        // one more step reaches the size: a single bilinear step from far above would skip pixels.
+        /// <summary>
+        /// A copy of `source` with its longer side `longest`, drawn on the GPU. It is halved until
+        /// one more step reaches the size: a single bilinear step from far above would skip pixels.
+        /// </summary>
         static Texture2D Shrunk(Texture2D source, int longest, bool readable)
         {
             var (width, height) = Fit(source.width, source.height, longest);
@@ -72,15 +78,17 @@ namespace OurTaiko.Online
             return result;
         }
 
-        // A decoded picture before it is a texture: RGBA32 rows from the bottom up. Bytes is null
-        // when there is no picture.
+        /// <summary>
+        /// A decoded picture before it is a texture: RGBA32 rows from the bottom up. Bytes is null
+        /// when there is no picture.
+        /// </summary>
         public readonly struct Pixels
         {
             public readonly byte[] Bytes;
             public readonly int Width, Height;
             public Pixels(byte[] bytes, int width, int height) { Bytes = bytes; Width = width; Height = height; }
 
-            // Main thread only, like any texture.
+            /// <summary>The picture as a texture; null without one. Main thread only, like any texture.</summary>
             public Texture2D ToTexture(bool readable)
             {
                 if (Bytes == null) return null;
@@ -91,8 +99,10 @@ namespace OurTaiko.Online
             }
         }
 
-        // A WebP's pixels under Decode's rules (limit, longest). It touches nothing of Unity's, so a
-        // large picture can be decoded on a worker thread and made a texture afterwards.
+        /// <summary>
+        /// A WebP's pixels under Decode's rules (limit, longest). It touches nothing of Unity's, so a
+        /// large picture can be decoded on a worker thread and made a texture afterwards.
+        /// </summary>
         public static Pixels ReadWebP(byte[] bytes, int limit, int longest = 0)
         {
             if (!IsWebP(bytes)) return default;

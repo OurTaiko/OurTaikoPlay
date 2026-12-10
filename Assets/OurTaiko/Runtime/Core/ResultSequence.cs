@@ -3,18 +3,21 @@ using System.Collections.Generic;
 
 namespace OurTaiko
 {
+    /// <summary>What the result scene plays or shows when the reveal reaches it (ResultSequence.Update).</summary>
     public enum ResultCue
     {
         CountLoopStart, CountLoopStop, AchieveSoul, RowLanded, ScoreLanded,
         HighScore, ScoreRank, Crown, Message, SuccessBackground,
     }
 
-    // The single-player result reveal of scenes/result.cpp + objects/result/player.cpp driving the
-    // Nijiiro result_player.lua state machine (frame counts on the cabinet's 120 fps script clock):
-    // Fadein -> WaitUpdateTamashiiGage (100 f) -> gauge fill (7 f per cell) -> WaitUpdateScore (100 f)
-    // -> rows land every 50 f, the total 100 f after the last row (UpdateScore lasts 500 f)
-    // -> ScoreRank (2 s for a ranked score) -> Crown -> MoveResultAction (150 f for a clear).
-    // Times are milliseconds since the scene started revealing.
+    /// <summary>
+    /// The single-player result reveal of scenes/result.cpp + objects/result/player.cpp driving the
+    /// Nijiiro result_player.lua state machine (frame counts on the cabinet's 120 fps script clock):
+    /// Fadein -> WaitUpdateTamashiiGage (100 f) -> gauge fill (7 f per cell) -> WaitUpdateScore (100 f)
+    /// -> rows land every 50 f, the total 100 f after the last row (UpdateScore lasts 500 f)
+    /// -> ScoreRank (2 s for a ranked score) -> Crown -> MoveResultAction (150 f for a clear).
+    /// Times are milliseconds since the scene started revealing.
+    /// </summary>
     public sealed class ResultSequence
     {
         public const double Frame = 1000.0 / 120.0;
@@ -48,12 +51,16 @@ namespace OurTaiko
         public double? MessageAtMs { get; private set; }
         public double? HighScoreAtMs { get; private set; }
         public bool FadeInFinished => Now >= FadeInEndMs;
-        // 0 while the reveal runs (a drum press skips); afterwards the MoveResultAction beat.
+        /// <summary>0 while the reveal runs (a drum press skips); afterwards the MoveResultAction beat.</summary>
         public double RevealEndMs => messageShown ? MessageAtMs.Value : 0;
         public bool CanAdvance => RevealEndMs > 0;
         public bool ShouldAutoAdvance => false;
         public bool CanSkip => FadeInFinished;
 
+        /// <summary>
+        /// Brings the reveal to `now`. Returns the cues reached since the last call, RowLanded with its
+        /// row (0 otherwise); the list is the same one every call.
+        /// </summary>
         public IReadOnlyList<(ResultCue Cue, int Row)> Update(double now)
         {
             cues.Clear();
@@ -139,8 +146,12 @@ namespace OurTaiko
             return cues;
         }
 
-        // isEffectSkip_: every remaining state collapses at once. The caller stops the count-up loop
-        // and plays the single don_big that replaces the per-row sounds.
+        /// <summary>
+        /// Skips the rest of the reveal; the next Update lands everything.
+        /// isEffectSkip_: every remaining state collapses at once. The caller stops the count-up loop
+        /// and plays the single don_big that replaces the per-row sounds.
+        /// </summary>
+        /// <returns>False when there is nothing to skip: still fading in, skipped already or the reveal is over.</returns>
         public bool Skip()
         {
             if (Skipped || RevealEndMs > 0 || !CanSkip) return false;

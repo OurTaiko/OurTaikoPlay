@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace OurTaiko.Tests
 {
-    // GCKeyCode values are USB HID keyboard usages; GameControllerKeyboard names them as Input System keys.
+    /// <summary>GCKeyCode values are USB HID keyboard usages; GameControllerKeyboard names them as Input System keys.</summary>
     public sealed class HidUsageTests
     {
         [TestCase(0x04, Key.A)]

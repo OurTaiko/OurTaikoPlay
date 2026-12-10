@@ -13,12 +13,14 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // ゴーストバトル (issue #53): Entry's board opens the screen of recorded plays the servers keep
-    // (a server, one of its categories, a page of its plays); a picked one is raced in Play.Double,
-    // the player in the lane of their side and the recording striking the other, both on the
-    // recording's block with its options; only the player's play goes up, and the screen then shows
-    // the two results side by side. A player who joined alone with the 2P drum sits below, on 2P's
-    // drum and account.
+    /// <summary>
+    /// ゴーストバトル (issue #53): Entry's board opens the screen of recorded plays the servers keep
+    /// (a server, one of its categories, a page of its plays); a picked one is raced in Play.Double,
+    /// the player in the lane of their side and the recording striking the other, both on the
+    /// recording's block with its options; only the player's play goes up, and the screen then shows
+    /// the two results side by side. A player who joined alone with the 2P drum sits below, on 2P's
+    /// drum and account.
+    /// </summary>
     public sealed class GhostBattleFlowTests
     {
         OnlineFixture fixture;
@@ -76,7 +78,7 @@ namespace OurTaiko.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
         }
 
-        // The rival's play: ×1.5, every note 良 but the fourth, which it left alone.
+        /// <summary>The rival's play: ×1.5, every note 良 but the fourth, which it left alone.</summary>
         PlayRecord Recording()
         {
             var record = new PlayRecord { Speed = 15, AudioOffsetMs = -50, VisualOffsetMs = 20 };
@@ -86,7 +88,7 @@ namespace OurTaiko.Tests
             return PlayRecord.FromJson(record.ToJson());
         }
 
-        // Entry → (1P or a lone 2P joins) → ゴーストバトル → the list, with the replay listed.
+        /// <summary>Entry → (1P or a lone 2P joins) → ゴーストバトル → the list, with the replay listed.</summary>
         IEnumerator OpenList(bool lone2P)
         {
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
@@ -111,7 +113,7 @@ namespace OurTaiko.Tests
             Assert.That(InputManager.Lead, Is.EqualTo(lone2P ? Side.P2 : Side.P1));
         }
 
-        // The first play listed is picked: don on its plate.
+        /// <summary>The first play listed is picked: don on its plate.</summary>
         static IEnumerator Race(GhostSelectScene list)
         {
             list.Press("play:" + list.Rows[0].ScoreId);
@@ -119,14 +121,14 @@ namespace OurTaiko.Tests
                 () => "Still in " + SceneManager.GetActiveScene().name + ": " + list.Status, 40);
         }
 
-        // The screen has its servers and how many plays each lists.
+        /// <summary>The screen has its servers and how many plays each lists.</summary>
         static IEnumerator Listed(GhostSelectScene list)
         {
             yield return Waits.Until(() => list.Servers.Count > 0 && !list.IsLoading, () => "Servers: " + list.Status, 10);
             yield return null; yield return null;
         }
 
-        // Into the only server and its すべて, with its plays on the page.
+        /// <summary>Into the only server and its すべて, with its plays on the page.</summary>
         static IEnumerator OpenAll(GhostSelectScene list, int plays)
         {
             yield return Listed(list);

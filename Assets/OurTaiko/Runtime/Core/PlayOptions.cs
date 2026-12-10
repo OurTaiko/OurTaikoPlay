@@ -7,17 +7,21 @@ namespace OurTaiko
 {
     public enum RandomMode { Off, Kimagure, Detarame }
 
-    // The badge of one option that changes the play (mod_baisaku / mod_speed_x*, mod_doron, mod_abekobe,
-    // mod_kimagure, mod_detarame).
+    /// <summary>
+    /// The badge of one option that changes the play (mod_baisaku / mod_speed_x*, mod_doron, mod_abekobe,
+    /// mod_kimagure, mod_detarame).
+    /// </summary>
     public enum OptionBadge { Speed, Doron, Abekobe, Kimagure, Detarame }
 
-    // The local player's 演奏オプション (scores.h PlayerData modifier_* / neiro_index). Saved as JSON next to
-    // the scores, the role scores_manager.save_player_data plays when the option panel closes.
+    /// <summary>
+    /// The local player's 演奏オプション (scores.h PlayerData modifier_* / neiro_index). Saved as JSON next to
+    /// the scores, the role scores_manager.save_player_data plays when the option panel closes.
+    /// </summary>
     [Serializable]
     public sealed class PlayOptions
     {
         public const int DefaultSpeed = 10, MinSpeed = 1, MaxSpeed = 40, Mute = -1;
-        // One Nijiiro badge per speed value (mod_speed_x1_1 .. mod_speed_x4), in this order.
+        /// <summary>One Nijiiro badge per speed value (mod_speed_x1_1 .. mod_speed_x4), in this order.</summary>
         public static readonly int[] SpeedBadgeValues = { 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35, 40 };
 
         public bool auto;
@@ -30,21 +34,28 @@ namespace OurTaiko
         [NonSerialized] string path;
         static PlayOptions shared, second;
 
-        // Tests replace it with an unsaved instance so they never touch the player's options.
+        /// <summary>
+        /// 1P's options, from options.json. Tests replace it with an unsaved instance so they never touch
+        /// the player's options.
+        /// </summary>
         public static PlayOptions Shared
         {
             get => shared ??= Load(System.IO.Path.Combine(GamePaths.Root, "options.json"));
             set => shared = value;
         }
-        // 2P's own options (the same panel, opened by 2P), kept apart from 1P's.
+        /// <summary>2P's own options (the same panel, opened by 2P), kept apart from 1P's.</summary>
         public static PlayOptions Second
         {
             get => second ??= Load(System.IO.Path.Combine(GamePaths.Root, "options_2p.json"));
             set => second = value;
         }
-        // The options of a seat (0 1P, 1 2P); a lone player's are their side's (SceneSwitcher.Lead).
+        /// <summary>The options of a seat (0 1P, 1 2P); a lone player's are their side's (SceneSwitcher.Lead).</summary>
         public static PlayOptions ForSeat(int seat) => seat == 1 ? Second : Shared;
 
+        /// <summary>
+        /// The options saved in a file, out-of-range values put right; the defaults when it is missing or
+        /// unreadable. Save writes back to the same file.
+        /// </summary>
         public static PlayOptions Load(string path)
         {
             var options = new PlayOptions();
@@ -60,7 +71,7 @@ namespace OurTaiko
             return options;
         }
 
-        // Writes only options that came from a file path; unsaved instances stay in memory.
+        /// <summary>Writes only options that came from a file path; unsaved instances stay in memory.</summary>
         public void Save()
         {
             if (string.IsNullOrEmpty(path)) return;
@@ -72,7 +83,7 @@ namespace OurTaiko
             File.Move(temporary, path);
         }
 
-        // modifier.cpp speed_step: 0.1 steps up to 2.0, then 3.0 and 4.0, wrapping at both ends.
+        /// <summary>modifier.cpp speed_step: 0.1 steps up to 2.0, then 3.0 and 4.0, wrapping at both ends.</summary>
         public static int StepSpeed(int value, int direction)
         {
             if (direction > 0)
@@ -88,7 +99,7 @@ namespace OurTaiko
             return 30;
         }
 
-        // What one play was played with: an unsaved copy, so later changes on the option panel leave it be.
+        /// <summary>What one play was played with: an unsaved copy, so later changes on the option panel leave it be.</summary>
         public PlayOptions Copy()
         {
             var copy = (PlayOptions)MemberwiseClone();
@@ -96,9 +107,11 @@ namespace OurTaiko
             return copy;
         }
 
-        // The badges of the options that change the play, in the cabinet's order: speed, ドロン, あべこべ,
-        // ランダム (Player::draw_modifiers, result_player.lua). Speed has one only above x1.0. Auto and the
-        // hit sound have none.
+        /// <summary>
+        /// The badges of the options that change the play, in the cabinet's order: speed, ドロン, あべこべ,
+        /// ランダム (Player::draw_modifiers, result_player.lua). Speed has one only above x1.0. Auto and the
+        /// hit sound have none.
+        /// </summary>
         public List<OptionBadge> Badges()
         {
             var badges = new List<OptionBadge>();
@@ -110,7 +123,7 @@ namespace OurTaiko
             return badges;
         }
 
-        // Index into SpeedBadgeValues of the badge for a speed: the nearest lower value, or -1 at x1.0 and below.
+        /// <summary>Index into SpeedBadgeValues of the badge for a speed: the nearest lower value, or -1 at x1.0 and below.</summary>
         public static int SpeedBadge(int speed)
         {
             int best = -1;
@@ -120,21 +133,28 @@ namespace OurTaiko
         }
     }
 
-    // tja.cpp apply_modifiers, run on the parsed chart before play: inverse, then random, then speed.
-    // ドロン only marks notes hidden; bar lines stay visible (the original also hid them).
+    /// <summary>
+    /// tja.cpp apply_modifiers, run on the parsed chart before play: inverse, then random, then speed.
+    /// ドロン only marks notes hidden; bar lines stay visible (the original also hid them).
+    /// </summary>
     public static class ChartModifiers
     {
-        // Each don / ka note independently changes colour with this chance (not the original's
-        // objects/5 x level pick, which also counted bar lines and rolls).
+        /// <summary>
+        /// Each don / ka note independently changes colour with this chance (not the original's
+        /// objects/5 x level pick, which also counted bar lines and rolls).
+        /// </summary>
         public const double KimagureChance = 0.3, DetarameChance = 0.5;
 
-        // The notes ランダム flipped in each prepared chart, for the play's record (PlayRecord.Flipped).
+        /// <summary>The notes ランダム flipped in each prepared chart, for the play's record (PlayRecord.Flipped).</summary>
         static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TaikoChart, List<int>> flippedNotes
             = new System.Runtime.CompilerServices.ConditionalWeakTable<TaikoChart, List<int>>();
+        /// <summary>
+        /// The notes ランダム flipped when Apply prepared this chart (indexes into its Notes); none before that.
+        /// </summary>
         public static IReadOnlyList<int> FlippedIn(TaikoChart chart)
             => flippedNotes.TryGetValue(chart, out var flipped) ? flipped : (IReadOnlyList<int>)Array.Empty<int>();
 
-        // A recorded play's chart again: the same options, and ランダム's flips as they fell.
+        /// <summary>A recorded play's chart again: the same options, and ランダム's flips as they fell.</summary>
         public static void Apply(TaikoChart chart, Online.PlayRecord record)
         {
             var flipped = new HashSet<int>(record.Flipped);
@@ -153,6 +173,10 @@ namespace OurTaiko
             flippedNotes.Add(chart, new List<int>(record.Flipped));
         }
 
+        /// <summary>
+        /// Changes a parsed chart by the options, drawing ランダム's flips from `random` and keeping them
+        /// for FlippedIn.
+        /// </summary>
         public static void Apply(TaikoChart chart, PlayOptions options, System.Random random)
         {
             var flips = new List<int>();

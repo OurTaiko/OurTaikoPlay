@@ -4,27 +4,29 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // Recorded input sent with every score. Version 2 adds the play options, so the chart the inputs
-    // were played on can be rebuilt: ランダム is stored as the notes it flipped, not as a seed.
-    // Servers that only know version 1 drop a version 2 record and keep the score.
-    // Types: 0 left ka, 1 left don, 2 right don, 3 right ka; times are judged game time in ms.
+    /// <summary>
+    /// Recorded input sent with every score. Version 2 adds the play options, so the chart the inputs
+    /// were played on can be rebuilt: ランダム is stored as the notes it flipped, not as a seed.
+    /// Servers that only know version 1 drop a version 2 record and keep the score.
+    /// Types: 0 left ka, 1 left don, 2 right don, 3 right ka; times are judged game time in ms.
+    /// </summary>
     public sealed class PlayRecord
     {
         public const int MaxInputs = 100000, MaxFlipped = 100000;
         public const double MaxTimeMs = 86400000;
         public int AudioOffsetMs, VisualOffsetMs;
         public readonly List<(double Ms, int Type)> Inputs = new List<(double, int)>();
-        // PlayOptions as played: speed in tenths, あべこべ, ドロン, ランダム (RandomMode as its number).
+        /// <summary>PlayOptions as played: speed in tenths, あべこべ, ドロン, ランダム (RandomMode as its number).</summary>
         public int Speed = PlayOptions.DefaultSpeed, Random;
         public bool Inverse, Display;
-        // Indexes into the chart's Notes of the notes ランダム changed the colour of, ascending.
+        /// <summary>Indexes into the chart's Notes of the notes ランダム changed the colour of, ascending.</summary>
         public readonly List<int> Flipped = new List<int>();
 
         public static int TypeOf(bool isKa, bool right) => isKa ? (right ? 3 : 0) : (right ? 2 : 1);
         public static bool IsKa(int type) => type == 0 || type == 3;
         public static bool IsRight(int type) => type >= 2;
 
-        // The options `chart` was prepared with (ChartModifiers.Apply).
+        /// <summary>The options `chart` was prepared with (ChartModifiers.Apply).</summary>
         public void SetOptions(PlayOptions options, TaikoChart chart)
         {
             Speed = options.speed; Inverse = options.inverse; Display = options.display; Random = (int)options.random;
@@ -40,7 +42,10 @@ namespace OurTaiko.Online
             return copy;
         }
 
-        // null (sent as JSON null) when the record is too long or holds an invalid event.
+        /// <summary>
+        /// The record as it is sent (version 2): null (sent as JSON null) when the record is too long or
+        /// holds an invalid event.
+        /// </summary>
         public JToken ToJson()
         {
             if (Inputs.Count > MaxInputs || Flipped.Count > MaxFlipped) return JValue.CreateNull();
@@ -60,8 +65,10 @@ namespace OurTaiko.Online
             };
         }
 
-        // A stored record of version 1 (no options: played as the chart is) or 2; null when it is neither
-        // or holds anything out of range.
+        /// <summary>
+        /// A stored record of version 1 (no options: played as the chart is) or 2; null when it is neither
+        /// or holds anything out of range.
+        /// </summary>
         public static PlayRecord FromJson(JToken json)
         {
             if (!(json is JObject o) || !Int(o["version"], 1, 2, out int version)

@@ -8,16 +8,20 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // The play backdrop's bands: .otanim clips, the clear clip over them while the player is over the clear
-    // line, and how the scenes use them.
+    /// <summary>
+    /// The play backdrop's bands: .otanim clips, the clear clip over them while the player is over the clear
+    /// line, and how the scenes use them.
+    /// </summary>
     public sealed class StageBandTests
     {
         const string Art = "Assets/OurTaiko/Resources/Stage/";
 
         static OtanimAsset Asset(string name) => TestStage.Asset(name);
 
-        // A player eases a part from one frame's place to the next's, so a tile that goes back to
-        // where its scroll started must be another part there, or it is swept across the band.
+        /// <summary>
+        /// A player eases a part from one frame's place to the next's, so a tile that goes back to
+        /// where its scroll started must be another part there, or it is swept across the band.
+        /// </summary>
         [Test]
         public void NoPictureIsEasedAcrossWhereItsLoopComesRound()
         {

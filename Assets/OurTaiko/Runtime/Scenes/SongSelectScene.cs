@@ -11,19 +11,21 @@ using WheelItem = OurTaiko.SongSelectManager.WheelItem;
 
 namespace OurTaiko
 {
-    // Nijiiro single-player song select (scenes/song_select.cpp + Scripts/song_select/song_select.lua):
-    // the vertical song-board wheel, the course-select panel and the 演奏オプション panel behind the option
-    // button. The servers' categories follow the local songs as closed genre folders; a folder opens
-    // inline (Navigator::load_current_directory without child folders): its board turns into もどる,
-    // its songs follow with a もどる every ten songs, and opening another folder closes it first.
-    // A root もどる ends the list (the wheel wraps, so it sits above the first song) and leaves for
-    // Entry like the back key.
-    // Nested folders, the standalone neiro panel, dan boards and 2P are not ported.
-    //
-    // This is the view: SongSelectManager holds the wheel, focus, phase, cursor and options and runs
-    // every command; this component draws it from the saved layout, animates its events (board
-    // slides, select_on/off, genre fades, the course panel, the Ura flip, the option panel) and plays
-    // the sounds, voices, BGM and preview.
+    /// <summary>
+    /// Nijiiro single-player song select (scenes/song_select.cpp + Scripts/song_select/song_select.lua):
+    /// the vertical song-board wheel, the course-select panel and the 演奏オプション panel behind the option
+    /// button. The servers' categories follow the local songs as closed genre folders; a folder opens
+    /// inline (Navigator::load_current_directory without child folders): its board turns into もどる,
+    /// its songs follow with a もどる every seven songs, and opening another folder closes it first.
+    /// A root もどる ends the list (the wheel wraps, so it sits above the first song) and leaves for
+    /// Entry like the back key.
+    /// The standalone neiro panel and dan boards are not ported.
+    ///
+    /// This is the view: SongSelectManager holds the wheel, focus, phase, cursor and options and runs
+    /// every command; this component draws it from the saved layout, animates its events (board
+    /// slides, select_on/off, genre fades, the course panel, the Ura flip, the option panel) and plays
+    /// the sounds, voices, BGM and preview.
+    /// </summary>
     public sealed partial class SongSelectScene : MonoBehaviour, ISettledScreen
     {
         [Header("Stage")]
@@ -42,7 +44,7 @@ namespace OurTaiko
         [Tooltip("box_chara 0..9, left and right 960x480 halves.")]
         public Sprite[] charaLeft, charaRight;
         public Sprite backBoard;
-        // ランダム's board: the もどる board's shape in a rainbow (Documentation/random-board-art.swift).
+        /// <summary>ランダム's board: the もどる board's shape in a rainbow (Documentation/random-board-art.swift).</summary>
         public Sprite randomBoard;
 
         [Header("Course select art")]
@@ -73,7 +75,7 @@ namespace OurTaiko
         const double CourseFadeDelayMs = 400, CourseFadeMs = 483, GenreFadeMs = 200, BackgroundLoopMs = 15000;
         const double UraChangeMs = 1500, UraSwapMs = 450;
         const int UraCells = 90;
-        // Course card names, in Difficulty order from Easy.
+        /// <summary>Course card names, in Difficulty order from Easy.</summary>
         static readonly string[] ChipNames = { "difficulty.easy", "difficulty.normal", "difficulty.hard", "difficulty.oni", "select.courseUra" };
         static string ChipName(Difficulty difficulty)
         {
@@ -83,11 +85,12 @@ namespace OurTaiko
 
         public SongSelectManager Manager { get; private set; }
         public CoinOverlayView Coins { get; private set; }
+        /// <summary>How far the course panel has faded in (0..1): CourseFadeMs long, CourseFadeDelayMs after it was entered.</summary>
         public double CourseFade => Manager.Phase == State.Browsing ? 0 : Clamp01((Now - courseEnteredAt - CourseFadeDelayMs) / CourseFadeMs);
         public bool IsPreviewPlaying => preview != null && preview.IsAudioPlaying();
 
         sealed class Plate { public Difficulty Difficulty; public CanvasGroup Group; }
-        // A board view and its authored sizes/positions before any song changed them.
+        /// <summary>A board view and its authored sizes/positions before any song changed them.</summary>
         sealed class Slot
         {
             public SongBoardView View;
@@ -98,12 +101,14 @@ namespace OurTaiko
         // Only boards on screen hold a view (Slot): the authored songs keep their saved scene
         // boards, the rest share pooled SongBoard prefab instances, so a long online catalog costs
         // a dozen board objects instead of one per song.
+
+        /// <summary>A pooled folder board view (folder, もどる, search, ランダム) and its authored sizes/positions.</summary>
         sealed class FolderSlot
         {
             public FolderBoardView View;
             public Vector2 PanelSize, GlowSize, TitlePosition, CountPosition;
         }
-        // How one wheel item is drawn: its bound view and its slide, select_on/off and fade timing.
+        /// <summary>How one wheel item is drawn: its bound view and its slide, select_on/off and fade timing.</summary>
         sealed class Board
         {
             public WheelItem Item;
@@ -125,7 +130,7 @@ namespace OurTaiko
             public double Position, MoveFrom, MoveTo, MoveStart = -1, MoveDuration;
             public double Cross, CrossFrom, CrossTo;
             public double OpenStart = -1, CloseStart = -1, Hold;
-            // This frame's select_on / select_off clip frame (-1 closed) and how far open it has the board (0..1).
+            /// <summary>This frame's select_on / select_off clip frame (-1 closed) and how far open it has the board (0..1).</summary>
             public double Frame = -1, Open;
             public double FadeStart = -1, FadeFrom = 1, FadeTo = 1;
         }
@@ -156,27 +161,35 @@ namespace OurTaiko
         Image mark, backboard, back, option, auto, frame, glow, balloon, uraChange;
         TextMeshProUGUI header, headerSub, headerOrigin;
         OptionPanel optionPanel, optionPanel2P;
-        // Each seat's 3D Don beside its nameplate (YataiDON SongSelectPlayer's chara).
+        /// <summary>Each seat's 3D Don beside its nameplate (YataiDON SongSelectPlayer's chara).</summary>
         Chara.DonView don1P, don2P;
         Chara.DonEntrance.Arrival arrival2P;
         bool secondLeapt;
-        // When 2P joined on this screen (its plate fades in); -inf when it came in already joined.
+        /// <summary>When 2P joined on this screen (its plate fades in); -inf when it came in already joined.</summary>
         double secondJoinedAt = double.NegativeInfinity;
         Vector2 frame2PPosition, balloon2PPosition, glow2PPosition;
         Vector2 framePosition, glowPosition, balloonPosition;
         Vector2[] backgroundPositions;
         Func<bool> courseReady, wheelScrolling;
-        // When the last ka, arrow or tap started the wheel sliding.
+        /// <summary>When the last ka, arrow or tap started the wheel sliding.</summary>
         double scrolledAt = double.NegativeInfinity;
-        // The last time the wheel, a folder or the course panel moved (Now); the screen is settled
-        // once the longest of those animations is over (a folder opening and its boards fading in).
+        /// <summary>
+        /// The last time the wheel, a folder or the course panel moved (Now); the screen is settled
+        /// once the longest of those animations is over (a folder opening and its boards fading in).
+        /// </summary>
         double movedAt;
         const double SettleMs = OpenHoldMs + OpenGrowMs + BoardFadeMs;
-        // Picking for a room is never settled: the room's clock runs.
+        /// <summary>
+        /// The screen is at rest: browsing, no search dialog in the way, SettleMs since anything
+        /// moved. Picking for a room is never settled: the room's clock runs.
+        /// </summary>
         public bool IsSettled => Manager != null && Manager.Phase == State.Browsing && (view.search == null || !view.search.BlocksInput)
             && Now - movedAt >= SettleMs && !(SceneSwitcher.Instance?.MultiPick ?? false);
 
-        // The open boards' gaps this frame (row, 0..1), and the room the focused board keeps for itself.
+        /// <summary>
+        /// The open boards' gaps this frame (row, 0..1), and the room the focused board keeps for
+        /// itself (the gapReserve fields below).
+        /// </summary>
         readonly List<(double At, double Weight)> gaps = new List<(double At, double Weight)>();
         double gapReserveFrom = 1, gapReserveTo = 1, gapReserveStart = double.NegativeInfinity;
 
@@ -187,7 +200,7 @@ namespace OurTaiko
 
         Battle.BattleSelectView battleSelect;
         Battle.RpgSongWheel rpgWheel;
-        // The focused song's jacket, opposite the lone player; the battle select has none.
+        /// <summary>The focused song's jacket, opposite the lone player; the battle select has none.</summary>
         SongJacketView jacket;
         public SongJacketView Jacket => jacket;
         SongDefinition jacketSong;
@@ -242,6 +255,11 @@ namespace OurTaiko
             PlaceDons();
         }
 
+        /// <summary>
+        /// The 演奏バトル select (RpgSelectScene): the wheel, course panel, overlays, best score and
+        /// 2P's plate are made invisible, and Battle.RpgSongWheel and BattleSelectView draw the same
+        /// manager in the playfield viewport, with the nameplate, option board and search over them.
+        /// </summary>
         void BindRpgView(RectTransform viewport)
         {
             foreach (var tile in backgroundTiles) tile.gameObject.SetActive(false);
@@ -288,7 +306,7 @@ namespace OurTaiko
             }
         }
 
-        // The battle select has one Don, the leading player's, whichever seat that is.
+        /// <summary>The battle select has one Don, the leading player's, whichever seat that is.</summary>
         Chara.DonView DonOf(int seat) => rpgWheel != null ? don1P : seat == 1 ? don2P : don1P;
 
         void Start()
@@ -395,8 +413,10 @@ namespace OurTaiko
             if (clip != null) voice.PlayAudio();
         }
 
-        // Boards leaving the wheel release their views; new ones start on the anchor's slot, songs
-        // fading in as they slide to their rows (もどる and the folder board appear at once).
+        /// <summary>
+        /// Boards leaving the wheel release their views; new ones start on the anchor's slot, songs
+        /// fading in as they slide to their rows (もどる and the folder board appear at once).
+        /// </summary>
         void OnFolderChanged(SongSelectManager.FolderChange change)
         {
             movedAt = Now;
@@ -420,6 +440,10 @@ namespace OurTaiko
 
         void OnSearchRequested() => view.search?.Open();
 
+        /// <summary>
+        /// The manager replaced the whole wheel: every board is made anew and snaps to its row, the
+        /// focused one opening at once.
+        /// </summary>
         void OnWheelRebuilt()
         {
             CancelSwipe();
@@ -497,7 +521,7 @@ namespace OurTaiko
             arrival2P = Chara.DonEntrance.Arrival.Begin(don2P, 1, Chara.DonStage.SongSelect2P, secondJoinedAt);
         }
 
-        // 2P's plate (fading in like Entry's when 2P joins here).
+        /// <summary>2P's plate (fading in like Entry's when 2P joins here).</summary>
         void DrawSecondPlayer(double now)
         {
             if (view.nameplateGroup2P == null) return;
@@ -509,10 +533,12 @@ namespace OurTaiko
             don2P.Alpha = arrival2P != null || (secondLeapt && switcher.Seated.Count >= 2) ? 1 : view.nameplateGroup2P.alpha;
         }
 
-        // The focused song's jacket stands where a second player would: only while one player
-        // chooses (a room's roster and 2P's Don, plate and option board take that side). Like the
-        // preview it waits for the board to finish opening, so a wheel that is only passing by
-        // asks for nothing; once up it stays through the song's course select and back.
+        /// <summary>
+        /// The focused song's jacket stands where a second player would: only while one player
+        /// chooses (a room's roster and 2P's Don, plate and option board take that side). Like the
+        /// preview it waits for the board to finish opening, so a wheel that is only passing by
+        /// asks for nothing; once up it stays through the song's course select and back.
+        /// </summary>
         void DrawJacket(double now)
         {
             if (jacket == null) return;
@@ -530,15 +556,18 @@ namespace OurTaiko
             previousGenre = currentGenre; currentGenre = genre; genreChangedAt = Now;
         }
 
+        /// <summary>Starts the focused board's select_on, after holdMs of staying closed.</summary>
         void OpenFocused(double holdMs)
         {
             var board = FocusedBoard;
             board.OpenStart = Now; board.Hold = holdMs; board.CloseStart = -1;
         }
 
-        // Navigator::set_positions (vertical gallery): pitch 135, each row 40 px further right; a jump
-        // of a whole screen snaps instead of sliding. The +-120 around the open board follows how far
-        // the boards are open (LayOutGaps).
+        /// <summary>
+        /// Navigator::set_positions (vertical gallery): pitch 135, each row 40 px further right; a jump
+        /// of a whole screen snaps instead of sliding. The +-120 around the open board follows how far
+        /// the boards are open (LayOutGaps).
+        /// </summary>
         void SetPositions(bool snap, double duration)
         {
             var items = Manager.Items;
@@ -608,7 +637,7 @@ namespace OurTaiko
         SongPreview songPreview;
         SongPreview Preview => songPreview ??= new SongPreview(this, preview, bgm);
 
-        // The focused board is a song's and has finished opening (select_on).
+        /// <summary>The focused board is a song's and has finished opening (select_on).</summary>
         static bool SongOpened(Board board, double now)
             => board.Song != null && board.OpenStart >= 0 && now - board.OpenStart >= board.Hold + OpenGrowMs;
 
@@ -623,9 +652,11 @@ namespace OurTaiko
 
         void StopPreview() => Preview.Stop();
 
-        // The exit board (the top-level back board that leaves song select) is silent: the
-        // selection BGM keeps running underneath and comes back as soon as the focus moves on.
-        // Called wherever the focus can land: the first focus, FocusChanged and WheelRebuilt.
+        /// <summary>
+        /// The exit board (the top-level back board that leaves song select) is silent: the
+        /// selection BGM keeps running underneath and comes back as soon as the focus moves on.
+        /// Called wherever the focus can land: the first focus, FocusChanged and WheelRebuilt.
+        /// </summary>
         void UpdateBgmMute()
         {
             var item = Manager.FocusedItem;

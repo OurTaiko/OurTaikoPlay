@@ -11,9 +11,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The servers' songs in CourseSelect.Enso → download on the loading curtain → play → score upload, and
-    // the startup on the Presented card, against the local fixture API standing in for a built-in
-    // server.
+    /// <summary>
+    /// The servers' songs in CourseSelect.Enso → download on the loading curtain → play → score upload, and
+    /// the startup on the Presented card, against the local fixture API standing in for a built-in
+    /// server.
+    /// </summary>
     public sealed class OnlineSongFlowTests
     {
         OnlineFixture fixture;
@@ -34,7 +36,7 @@ namespace OurTaiko.Tests
             fixture.Charts.Add(chart);
         }
 
-        // Unload the scene first: resetting the servers destroys the online songs it may still draw.
+        /// <summary>Unload the scene first: resetting the servers destroys the online songs it may still draw.</summary>
         [UnityTearDown]
         public IEnumerator TearDown()
         {
@@ -234,11 +236,13 @@ namespace OurTaiko.Tests
             Assert.That(SongScores.Get(song, Difficulty.Oni).score, Is.EqualTo(1002540), "Practice preserves server history.");
         }
 
-        // The built-in servers' song lists load on the Presented card before Entry, once, and
-        // nobody is signed in: a player picks an account when they join. The password an older
-        // version left in the settings signs in once at the account center and is erased, and its
-        // account is saved on the device for that. Song select then lists the songs without asking
-        // again. The card calls the name, "OurTaiko", once.
+        /// <summary>
+        /// The built-in servers' song lists load on the Presented card before Entry, once, and
+        /// nobody is signed in: a player picks an account when they join. The password an older
+        /// version left in the settings signs in once at the account center and is erased, and its
+        /// account is saved on the device for that. Song select then lists the songs without asking
+        /// again. The card calls the name, "OurTaiko", once.
+        /// </summary>
         [UnityTest]
         public IEnumerator PresentedLoadsTheBuiltInSongListAndSavesAnOldPasswordsAccount()
         {
@@ -354,9 +358,11 @@ namespace OurTaiko.Tests
             Assert.That(fixture.Downloads, Is.Zero);
         }
 
-        // A playlist is one more folder after the categories, in its own genre's colours; its cover
-        // (WebP, as the server stores it) is downloaded once, verified, and fills the open board
-        // inside its frame.
+        /// <summary>
+        /// A playlist is one more folder after the categories, in its own genre's colours; its cover
+        /// (WebP, as the server stores it) is downloaded once, verified, and fills the open board
+        /// inside its frame.
+        /// </summary>
         [UnityTest]
         public IEnumerator PlaylistsFollowTheCategoriesWithTheirCover()
         {
@@ -428,8 +434,10 @@ namespace OurTaiko.Tests
             Assert.That(coverRequests, Is.EqualTo(1));
         }
 
-        // A server song's jacket comes up opposite the lone player once its board has opened,
-        // stays through its course select, and gives the side up to a second player.
+        /// <summary>
+        /// A server song's jacket comes up opposite the lone player once its board has opened,
+        /// stays through its course select, and gives the side up to a second player.
+        /// </summary>
         [UnityTest]
         public IEnumerator AServerSongsJacketStandsOppositeTheLonePlayer()
         {
@@ -519,7 +527,7 @@ namespace OurTaiko.Tests
             SongJackets.Forget();
         }
 
-        // ESE lists ~3000 charts: the wheel binds pooled board views only while boards are on screen.
+        /// <summary>ESE lists ~3000 charts: the wheel binds pooled board views only while boards are on screen.</summary>
         [UnityTest]
         public IEnumerator LargeCatalogsShareAFewPooledBoards()
         {
@@ -566,7 +574,7 @@ namespace OurTaiko.Tests
             TestCapture.Capture("SongSelectLargeFolder.png");
         }
 
-        // Steps the wheel with ka until the board at `index` is focused.
+        /// <summary>Steps the wheel with ka until the board at `index` is focused.</summary>
         static IEnumerator Focus(SongSelectScene select, int index)
         {
             for (int guard = 0; select.Manager.Focused != index && guard < 20; guard++)

@@ -7,13 +7,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The 段位道場 select's page tabs (ローカル / Fanmade / Database) and the 外伝 code entry. Both are
-    // built at run time over the saved scene, in its 1920×1080 top-left pixels, in the UI face of
-    // each text (SkinUi.UseUiFont).
+    /// <summary>
+    /// The 段位道場 select's page tabs (ローカル / Fanmade / Database); the 外伝 code entry is CodeEntry
+    /// below. Both are built at run time over the saved scene, in its 1920×1080 top-left pixels, in the UI face of
+    /// each text (SkinUi.UseUiFont).
+    /// </summary>
     public sealed class PageTabs
     {
-        // Stacked right of the ribbon, above the yellow board (where the arcade has its OK button and
-        // timer): the ribbon's 20 places end at x 1544, the board's top is at y 182.
+        /// <summary>
+        /// The tabs' place and size.
+        /// Stacked right of the ribbon, above the yellow board (where the arcade has its OK button and
+        /// timer): the ribbon's 20 places end at x 1544, the board's top is at y 182.
+        /// </summary>
         public const float Left = 1640, Top = 24, Width = 240, Height = 40, Gap = 8;
         public readonly RectTransform root;
         public readonly List<TextMeshProUGUI> labels = new List<TextMeshProUGUI>();
@@ -34,6 +39,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Lights the current page's tab and dims the others.</summary>
         public void Show(int current)
         {
             for (int i = 0; i < labels.Count; i++)
@@ -45,6 +51,11 @@ namespace OurTaiko
         }
     }
 
+    /// <summary>
+    /// The 外伝 code entry: a scrim over the whole screen (a tap on it cancels) and a box with the
+    /// page's title, a field for six letters and digits (typed letters become capitals), a message
+    /// line and a hint. Hidden until Open.
+    /// </summary>
     public sealed class CodeEntry
     {
         public readonly RectTransform root;
@@ -52,6 +63,9 @@ namespace OurTaiko
         public readonly TextMeshProUGUI title, message;
         readonly Action<string> submit;
 
+        /// <param name="submit">Takes the typed text when the field is submitted (Enter).</param>
+        /// <param name="cancel">A tap on the scrim.</param>
+        /// <param name="keyConsumed">Called when the field ends an edit: the key that ended it was the field's.</param>
         public CodeEntry(RectTransform canvas, Action<string> submit, Action cancel, Action keyConsumed)
         {
             this.submit = submit;
@@ -91,6 +105,7 @@ namespace OurTaiko
             root.gameObject.SetActive(false);
         }
 
+        /// <summary>Shows the entry, empty, for the page named and puts the caret in its field.</summary>
         public void Open(string pageTitle)
         {
             title.text = L10n.Format("Dan", "code.titleFor", pageTitle);
@@ -110,29 +125,38 @@ namespace OurTaiko
         public void Say(string text) => message.text = text;
     }
 
-    // The 段位 plates' lettering. The plaque art (yellow_box/frame, loading_dan/plaque, 280×560) is
-    // opaque in x 24..257, y 34..524 (measured on the texture): its wood is centred 140.5 px in and
-    // 279 px down, so a name centred there sits on the wood, not on the image's frame.
+    /// <summary>
+    /// The 段位 plates' lettering. The plaque art (yellow_box/frame, loading_dan/plaque, 280×560) is
+    /// opaque in x 24..257, y 34..524 (measured on the texture): its wood is centred 140.5 px in and
+    /// 279 px down, so a name centred there sits on the wood, not on the image's frame.
+    /// </summary>
     public static class DanPlateText
     {
         public const float WoodCenterX = 140.5f, WoodCenterY = 279;
-        // The select plate at (117, 171), the loading plaque at (1557, 40).
+        /// <summary>
+        /// The wood's centre on screen, for this and LoadingPlateCenter below: the select plate at
+        /// (117, 171), the loading plaque at (1557, 40).
+        /// </summary>
         public static readonly Vector2 SelectPlateCenter = new Vector2(117 + WoodCenterX, 171 + WoodCenterY);
         public static readonly Vector2 LoadingPlateCenter = new Vector2(1557 + WoodCenterX, 40 + WoodCenterY);
         public const float PlateWidth = 200, PlateHeight = 440, PlateFontMax = 96, PlateFontMin = 36;
-        // The arcade's chip (TaikoNauts screenshot, in 1920×1080 px) writes each character about 35 px
-        // wide and 32 tall, their tops 40 px apart, the pair centred 0.65 of the way down the chip;
-        // at the ribbon's ChipScale that is this size and pitch.
+        /// <summary>
+        /// The arcade's chip (TaikoNauts screenshot, in 1920×1080 px) writes each character about 35 px
+        /// wide and 32 tall, their tops 40 px apart, the pair centred 0.65 of the way down the chip;
+        /// at the ribbon's ChipScale that is this size and pitch.
+        /// </summary>
         public const float ChipFontSize = 43, ChipFontMin = 10, ChipTextTop = 72, ChipTextHeight = 112;
-        // The distance between two lines' baselines, in em (Write).
+        /// <summary>The distance between two lines' baselines, in em (Write).</summary>
         public const float PlateLinePitch = 1.35f, ChipLinePitch = 1.07f;
 
-        // A name's characters one per line.
+        /// <summary>A name's characters one per line.</summary>
         public static string Vertical(string name) => string.Join("\n", (name ?? "").Where(c => !char.IsWhiteSpace(c)).Select(c => c.ToString()));
 
-        // Writes a name top to bottom with its lines pitch em apart. TMP's lineSpacing (1/100 em) adds
-        // to the face's own line height, which differs from face to face (2 em in the Japanese
-        // face, 1.28 em in the Chinese one), so it is set for the face this name is drawn in.
+        /// <summary>
+        /// Writes a name top to bottom with its lines pitch em apart. TMP's lineSpacing (1/100 em) adds
+        /// to the face's own line height, which differs from face to face (2 em in the Japanese
+        /// face, 1.28 em in the Chinese one), so it is set for the face this name is drawn in.
+        /// </summary>
         public static void Write(TMP_Text text, string name, float pitch)
         {
             string stacked = Vertical(name);
@@ -141,7 +165,7 @@ namespace OurTaiko
             if (text.text != stacked) text.text = stacked;
         }
 
-        // A name written top to bottom in the plate, as large as fits its height.
+        /// <summary>A name written top to bottom in the plate, as large as fits its height.</summary>
         public static void StylePlate(TextMeshProUGUI text, Vector2 center)
         {
             var rect = text.rectTransform;
@@ -157,7 +181,7 @@ namespace OurTaiko
             text.overflowMode = TextOverflowModes.Overflow;
         }
 
-        // A chip's two characters, big and close together, in the lower part of the folder.
+        /// <summary>A chip's two characters, big and close together, in the lower part of the folder.</summary>
         public static void StyleChip(TextMeshProUGUI text)
         {
             var rect = text.rectTransform;
@@ -173,15 +197,19 @@ namespace OurTaiko
         }
     }
 
-    // The 自己ベスト lines under the exam conditions (dan_select "自己ベスト" rows): a small label
-    // at the left and the best value at the right, each a child of its condition's caption and
-    // as wide as it, so they line up with the caption however the board is laid out.
+    /// <summary>
+    /// The 自己ベスト lines under the exam conditions (dan_select "自己ベスト" rows): a small label
+    /// at the left and the best value at the right, each a child of its condition's caption and
+    /// as wide as it, so they line up with the caption however the board is laid out.
+    /// </summary>
     public sealed class ExamBestLines
     {
         public static string Label => L10n.Get("Dan", "select.best");
         const float LineHeight = 30, LabelSize = 20, ValueSize = 26, Below = 50, LabelInset = 12;
-        // The gauge box art (exam_gauge_box) carries a white pill at its foot for this line (its
-        // rows 735..762 on screen, the caption's top at 668.5): the line sits on the pill.
+        /// <summary>
+        /// The gauge box art (exam_gauge_box) carries a white pill at its foot for this line (its
+        /// rows 735..762 on screen, the caption's top at 668.5): the line sits on the pill.
+        /// </summary>
         const float GaugeBelow = 64.5f;
         public readonly TextMeshProUGUI gaugeLabel, gaugeValue;
         public readonly TextMeshProUGUI[][] labels, values;
@@ -205,8 +233,10 @@ namespace OurTaiko
             }
         }
 
-        // A line Below the caption's top, spanning the caption's width (its own text is right-aligned,
-        // so the value's right edge is the caption's).
+        /// <summary>
+        /// A line Below the caption's top, spanning the caption's width (its own text is right-aligned,
+        /// so the value's right edge is the caption's).
+        /// </summary>
         static TextMeshProUGUI Make(string name, TextMeshProUGUI caption, string text, float size, TextAlignmentOptions alignment, float below = Below)
         {
             var label = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
@@ -231,6 +261,7 @@ namespace OurTaiko
             return label;
         }
 
+        /// <summary>The best under the gauge's condition; value null hides its line.</summary>
         public void ShowGauge(string value)
         {
             gaugeValue.text = value ?? "";
@@ -238,7 +269,7 @@ namespace OurTaiko
             gaugeValue.gameObject.SetActive(value != null);
         }
 
-        // value null hides the segment's line.
+        /// <summary>The best under a segment of an exam row; value null hides the segment's line.</summary>
         public void ShowRow(int row, int segment, string value)
         {
             labels[row][segment].gameObject.SetActive(value != null);
@@ -247,9 +278,10 @@ namespace OurTaiko
         }
     }
 
+    /// <summary>Builders for the pieces above, in top-left pixels of their parent.</summary>
     static class DanSelectUi
     {
-        // A top-left anchored rectangle at (x, y) of the design's 1920×1080.
+        /// <summary>A top-left anchored rectangle at (x, y) of the design's 1920×1080.</summary>
         public static RectTransform Rect(string name, RectTransform parent, float x, float y, float width, float height)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -258,6 +290,7 @@ namespace OurTaiko
             return rect;
         }
 
+        /// <summary>Anchors and pivots a rect at its parent's top left, its corner at (x, y).</summary>
         public static void Place(RectTransform rect, float x, float y, float width, float height)
         {
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
@@ -272,6 +305,7 @@ namespace OurTaiko
             return image;
         }
 
+        /// <summary>A centred one-line label in the UI face that takes no pointer.</summary>
         public static TextMeshProUGUI Text(string name, RectTransform parent, string text, float size, float x, float y, float width, float height)
         {
             var label = Rect(name, parent, x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();

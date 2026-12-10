@@ -8,13 +8,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Saved uGUI dialog; the manager owns results so a played song returns to the same search.
-    // The scene holds its layout; its look is a plate of frosted glass like the login panel's
-    // (GlassBackdrop, GlassPalette), put on in Dress: the shapes are drawn at runtime.
+    /// <summary>
+    /// Song select's search, a saved uGUI dialog; the manager owns results so a played song returns to the same search.
+    /// The scene holds its layout; its look is a plate of frosted glass like the login panel's
+    /// (GlassBackdrop, GlassPalette), put on in Dress: the shapes are drawn at runtime.
+    /// </summary>
     public sealed class SongSearchView : MonoBehaviour, IPointerClickHandler
     {
         public GameObject panel;
-        // The dim over the song select, the plate, and the three filters' boxes (Keyword's is the field's own).
+        /// <summary>
+        /// The dim over the song select, the plate, and (boxes below) the three filters' boxes
+        /// (Keyword's is the field's own).
+        /// </summary>
         public Image shade, plate;
         public Image[] boxes;
         public TMP_InputField keyword;
@@ -24,6 +29,11 @@ namespace OurTaiko
         public TextMeshProUGUI title, status, summary, hint;
         public RectTransform cursor;
         SongSelectManager manager;
+        /// <summary>
+        /// The filters' values (difficulty: 0 all, then Easy to Ura; level: 0 all, then 1 to 10), the
+        /// focused row (0 the keyword, 1 to 3 the filters, 4 search, 5 back), and the frames things
+        /// last happened in.
+        /// </summary>
         int difficulty, level, order, row, closedFrame = -1, fieldSubmitFrame = -1, openedFrame = -1, editingFrame = -1, compositionFrame = -1;
         bool editingKeyword, outsidePressHeld, hardwareHint;
         string composition = "";
@@ -37,14 +47,18 @@ namespace OurTaiko
         public bool IsOpen => panel.activeSelf;
         public bool EditingKeyword => editingKeyword;
         public int FocusedRow => row;
-        // The frame typing ended in, and the rest of an outside press that ended it: what ended typing
-        // does not also operate the menu.
+        /// <summary>
+        /// The frame typing ended in, and the rest of an outside press that ended it: what ended typing
+        /// does not also operate the menu.
+        /// </summary>
         bool Settling => Time.frameCount <= fieldSubmitFrame;
+        /// <summary>Open, or closed in this very frame: song select does not read the press that closed it.</summary>
         public bool BlocksInput => IsOpen || Time.frameCount == closedFrame;
         static string Words(string key) => L10n.Get("Menu", key);
-        // The difficulty filter's values, from Easy.
+        /// <summary>The difficulty filter's values, from Easy.</summary>
         static readonly string[] DifficultyKeys = { "difficulty.easy", "difficulty.normal", "difficulty.hard", "difficulty.oni", "difficulty.ura" };
 
+        /// <summary>Wires the saved controls to the manager and dresses the panel, which starts closed.</summary>
         public void Bind(SongSelectManager model)
         {
             manager = model;
@@ -64,7 +78,7 @@ namespace OurTaiko
             panel.SetActive(false);
             RefreshSummary();
         }
-        // Dark glass with light, plain text: rounded shapes in place of the scene's bare rectangles.
+        /// <summary>Dark glass with light, plain text: rounded shapes in place of the scene's bare rectangles.</summary>
         void Dress()
         {
             group = panel.AddComponent<CanvasGroup>();
@@ -104,6 +118,7 @@ namespace OurTaiko
             return image;
         }
         void OnDisable() { editingKeyword = false; if (keyboard != null) keyboard.onIMECompositionChange -= OnComposition; if (manager != null) manager.SearchDialogOpen = false; }
+        /// <summary>Opens on the manager's current query with the first filter focused; only while song select is browsing.</summary>
         public void Open()
         {
             if (manager == null || manager.Phase != SongSelectManager.State.Browsing || SceneSwitcher.EnsureInstance().IsInputBlocked) return;
@@ -133,8 +148,11 @@ namespace OurTaiko
             panel.SetActive(false); manager.SearchDialogOpen = false; closedFrame = Time.frameCount;
             RefreshSummary();
         }
-        // The disabled TMP field lets its pointer clicks bubble to this saved parent view.
-        // Selecting a row and activating text entry are deliberately separate gestures.
+        /// <summary>
+        /// A click on the keyword field: focuses its row, or starts typing when it has the focus.
+        /// The disabled TMP field lets its pointer clicks bubble to this saved parent view.
+        /// Selecting a row and activating text entry are deliberately separate gestures.
+        /// </summary>
         public void OnPointerClick(PointerEventData eventData)
         {
             var hit = eventData.pointerPressRaycast.gameObject;
@@ -150,6 +168,10 @@ namespace OurTaiko
             keyword.enabled = true;
             keyword.Select(); keyword.ActivateInputField(); Draw();
         }
+        /// <summary>
+        /// The field's submit ends typing, except in the frame typing began and while an IME
+        /// composition is open or changed this frame.
+        /// </summary>
         void FinishKeyword()
         {
             if (!editingKeyword || Time.frameCount == editingFrame || !string.IsNullOrEmpty(composition) || Time.frameCount == compositionFrame) return;
@@ -171,6 +193,7 @@ namespace OurTaiko
             EventSystem.current?.SetSelectedGameObject(null);
             Draw();
         }
+        /// <summary>An arrow of filter `index`: focuses its row and steps its value, round its ends.</summary>
         void Change(int index, int delta)
         {
             if (editingKeyword || Settling) return;
@@ -182,14 +205,18 @@ namespace OurTaiko
             if (index == 2) order = (order + delta + OrderWords.Length) % OrderWords.Length;
             status.text = ""; Draw();
         }
-        // The search button (a tap, Enter): the lone player's side, 1P with two players.
+        /// <summary>The search button (a tap, Enter): the lone player's side, 1P with two players.</summary>
         public void Submit() => Submit(InputManager.Lead.Index());
 
-        // The Menu table's name of each SongSearchOrder.
+        /// <summary>The Menu table's name of each SongSearchOrder.</summary>
         static readonly string[] OrderWords = { "search.order.default", "search.order.notClear", "search.order.notFc", "search.order.notAp" };
 
-        // `seat`: the side whose don confirmed; its account's plays order the result. The search is
-        // answered at once, from the songs in memory.
+        /// <summary>
+        /// Searches with the dialog's values and closes it; a keyword that is too long, or takes too
+        /// long to match, is said in the status line instead. The search is answered at once, from
+        /// the songs in memory.
+        /// </summary>
+        /// <param name="seat">The side whose don confirmed; its account's plays order the result.</param>
         public void Submit(int seat)
         {
             if (!IsOpen || editingKeyword || Settling || Time.frameCount == openedFrame) return;
@@ -207,8 +234,10 @@ namespace OurTaiko
             row = (row + delta + 6) % 6;
             manager.PlaySearchSound(sound);
         }
-        // The side whose drum pressed either face this frame, or -1: the lone player's own drum, or
-        // either player's with two.
+        /// <summary>
+        /// The side whose drum pressed either face this frame, or -1: the lone player's own drum, or
+        /// either player's with two.
+        /// </summary>
         int DrumSeat(InputKey a, InputKey b)
         {
             for (int seat = 0; seat < InputManager.Players.Count; seat++)
@@ -219,6 +248,7 @@ namespace OurTaiko
             return -1;
         }
 
+        /// <summary>Each frame, from song select: fades the panel in and reads the keys, drums and pointer.</summary>
         public void Tick()
         {
             summary.gameObject.SetActive(manager.Phase == SongSelectManager.State.Browsing && !IsOpen);
@@ -265,7 +295,7 @@ namespace OurTaiko
             }
             Draw();
         }
-        // A mouse button or finger that went down this frame somewhere other than on the field.
+        /// <summary>A mouse button or finger that went down this frame somewhere other than on the field.</summary>
         bool PressedOutsideKeyword()
         {
             var mouse = Mouse.current;
@@ -327,6 +357,7 @@ namespace OurTaiko
             apply.targetGraphic.color = row == 4 ? accent : new Color(accent.r, accent.g, accent.b, 0.5f);
             close.targetGraphic.color = row == 5 ? new Color(1, 1, 1, 0.36f) : GlassPalette.Lit;
         }
+        /// <summary>The line shown outside the dialog while a search is on: how many it found, the keyword, the manager's status.</summary>
         public void RefreshSummary()
         {
             summary.text = manager.SearchActive

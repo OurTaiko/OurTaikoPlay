@@ -2,9 +2,11 @@ using UnityEngine;
 
 namespace OurTaiko.Multi
 {
-    // The art and sounds of マルチ演奏 (Assets/OurTaiko/Art/multi, drawn for this game by
-    // Documentation/multi-art.swift), in Resources so the room screen, the play scene's scoreboard
-    // and the banner over other screens all read the one asset.
+    /// <summary>
+    /// The art and sounds of マルチ演奏 (Assets/OurTaiko/Art/multi, drawn for this game by
+    /// Documentation/multi-art.swift), in Resources so the room screen, the play scene's scoreboard
+    /// and the banner over other screens all read the one asset.
+    /// </summary>
     public sealed class MultiArt : ScriptableObject
     {
         public const string ResourceName = "MultiArt";
@@ -40,7 +42,7 @@ namespace OurTaiko.Multi
         public static MultiArt Load() => loaded != null ? loaded : loaded = Resources.Load<MultiArt>(ResourceName)
             ?? throw new System.InvalidOperationException("Missing Resources/" + ResourceName + ".");
 
-        // A member's colour by their place in the room.
+        /// <summary>A member's colour by their place in the room.</summary>
         public static readonly Color[] SlotColors =
         {
             new Color(1f, 0.35f, 0.21f), new Color(0.27f, 0.78f, 0.91f), new Color(1f, 0.79f, 0.24f),
@@ -49,14 +51,14 @@ namespace OurTaiko.Multi
         };
         public static Color SlotColor(int slot) => SlotColors[((slot % SlotColors.Length) + SlotColors.Length) % SlotColors.Length];
 
-        // A course's icon; null for a course the skin has none for.
+        /// <summary>A course's icon; null for a course the skin has none for.</summary>
         public Sprite CourseIcon(string course)
         {
             int index = course switch { "Easy" => 0, "Normal" => 1, "Hard" => 2, "Oni" => 3, "Edit" => 4, _ => -1 };
             return courseIcons != null && index >= 0 && index < courseIcons.Length ? courseIcons[index] : null;
         }
 
-        // The five courses' colours, as the song list shows them.
+        /// <summary>The five courses' colours, as the song list shows them.</summary>
         public static Color CourseColor(string course) => course switch
         {
             "Easy" => new Color(0.93f, 0.26f, 0.2f), "Normal" => new Color(0.42f, 0.7f, 0.2f), "Hard" => new Color(0.2f, 0.53f, 0.75f),
@@ -64,14 +66,14 @@ namespace OurTaiko.Multi
         };
     }
 
-    // The mode's text, from the Multi string table.
+    /// <summary>The mode's text, from the Multi string table.</summary>
     public static class MultiText
     {
         public const string Table = "Multi";
         public static string Get(string key) => L10n.Get(Table, key);
         public static string Format(string key, params object[] args) => L10n.Format(Table, key, args);
 
-        // What a server or connection code means to the player.
+        /// <summary>What a server or connection code means to the player.</summary>
         public static string Describe(string code)
             => string.IsNullOrEmpty(code) ? "" : L10n.Has(Table, "error." + code) ? Get("error." + code) : Format("error.unknown", code);
 
@@ -84,7 +86,7 @@ namespace OurTaiko.Multi
 
         public static string Stamp(int id) => Get("stamp." + id);
 
-        // A nickname as shown: the server's, or a placeholder for an empty one.
+        /// <summary>A nickname as shown: the server's, or a placeholder for an empty one.</summary>
         public static string Name(string nickname) => string.IsNullOrWhiteSpace(nickname) ? Get("player.unnamed") : nickname;
     }
 }

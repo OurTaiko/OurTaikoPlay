@@ -2,14 +2,16 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // The Ad-Lib (F): hidden, hit with either colour within 可 and then judged like a small note (良/可,
-    // combo, gauge), but left out of the note count, so its points are a bonus. Its 良 and 可 are
-    // counted apart (AdLibGood, AdLibOk), not in Good and Ok. Never 不可, never missed.
+    /// <summary>
+    /// The Ad-Lib (F): hidden, hit with either colour within 可 and then judged like a small note (良/可,
+    /// combo, gauge), but left out of the note count, so its points are a bonus. Its 良 and 可 are
+    /// counted apart (AdLibGood, AdLibOk), not in Good and Ok. Never 不可, never missed.
+    /// </summary>
     public sealed class AdLibTests
     {
         static TaikoChart Chart(string body) => TjaParser.Parse("TITLE:Test\nBPM:120\nCOURSE:Oni\n#START\n" + body + "\n#END");
         static PlaySession Session(string body) => new PlaySession(Chart(body));
-        // 32 slots: a note every 62.5 ms.
+        /// <summary>A measure of 32 slots that begins with `head`: a note every 62.5 ms.</summary>
         static string Thirtyseconds(string head) => head.PadRight(32, '0') + ",";
 
         [Test] public void EitherColourJudgesItLikeASmallNote()
@@ -68,7 +70,7 @@ namespace OurTaiko.Tests
             Assert.That(late.Resolved[0], Is.False);
         }
 
-        // OpenTaiko judges an Ad-Lib from the nearest: a press between it and the next note goes to the nearer.
+        /// <summary>OpenTaiko judges an Ad-Lib from the nearest: a press between it and the next note goes to the nearer.</summary>
         [Test] public void APressBetweenItAndTheNextNoteGoesToTheNearer()
         {
             var nearAdLib = Session(Thirtyseconds("F1"));
@@ -82,7 +84,7 @@ namespace OurTaiko.Tests
             Assert.That(nearDon.Resolved[0], Is.False);
         }
 
-        // A note after the Ad-Lib, already passed and within 可, comes first; one before it is hidden by it.
+        /// <summary>A note after the Ad-Lib, already passed and within 可, comes first; one before it is hidden by it.</summary>
         [Test] public void PastNotesAroundIt()
         {
             var after = Session(Thirtyseconds("F1"));

@@ -4,17 +4,20 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Global settings holder, created before the first scene and kept across loads like
-    // PlayerInfoController. Reads settings.json (GamePaths.Root) once, writes it on every change
-    // and tells listeners through Changed.
+    /// <summary>
+    /// Global settings holder, created before the first scene and kept across loads like
+    /// PlayerInfoController. Reads settings.json (GamePaths.Root) once, writes it on every change
+    /// and tells listeners through Changed.
+    /// </summary>
     public sealed class SettingManager : MonoBehaviour
     {
         public const string FileName = "settings.json";
         public static SettingManager Instance { get; private set; }
 
         public GameSettings Settings { get; private set; } = new GameSettings();
-        // null for unsaved settings (tests); otherwise where Settings is read from and written to.
+        /// <summary>null for unsaved settings (tests); otherwise where Settings is read from and written to.</summary>
         public string FilePath { get; private set; }
+        /// <summary>Raised with the settings every time they are loaded, set, staged or replaced.</summary>
         public event Action<GameSettings> Changed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -49,7 +52,10 @@ namespace OurTaiko
             if (Instance == this) Instance = null;
         }
 
-        // A missing file is created with the defaults so it can be found and edited.
+        /// <summary>
+        /// Reads the settings from `path` and applies them; an unreadable file leaves the defaults.
+        /// A missing file is created with the defaults so it can be found and edited.
+        /// </summary>
         public void Load(string path)
         {
             FilePath = path;
@@ -63,6 +69,7 @@ namespace OurTaiko
             Apply(settings);
         }
 
+        /// <summary>Makes a copy of `settings` the current ones: written to the file, then applied.</summary>
         public void Set(GameSettings settings)
         {
             settings = settings?.Clone() ?? new GameSettings();
@@ -70,17 +77,23 @@ namespace OurTaiko
             Apply(settings);
         }
 
-        // Applies without writing, for a change that is still going on (a slider being dragged):
-        // the caller calls Set once the gesture ends, so the file is not rewritten every frame.
+        /// <summary>
+        /// Applies without writing, for a change that is still going on (a slider being dragged):
+        /// the caller calls Set once the gesture ends, so the file is not rewritten every frame.
+        /// </summary>
         public void Stage(GameSettings settings) => Apply(settings?.Clone() ?? new GameSettings());
 
-        // Tests use settings that are never written to the player's file.
+        /// <summary>Tests use settings that are never written to the player's file.</summary>
         public void UseUnsaved(GameSettings settings)
         {
             FilePath = null;
             Apply(settings?.Clone() ?? new GameSettings());
         }
 
+        /// <summary>
+        /// Makes the settings current: the log level, input log, keyboard bindings and language
+        /// follow them, then Changed is raised.
+        /// </summary>
         void Apply(GameSettings settings)
         {
             Settings = settings;
@@ -99,6 +112,7 @@ namespace OurTaiko
             Changed?.Invoke(Settings);
         }
 
+        /// <summary>Writes the file through a .tmp beside it; nothing for unsaved settings.</summary>
         void Write(GameSettings settings)
         {
             if (string.IsNullOrEmpty(FilePath)) return;

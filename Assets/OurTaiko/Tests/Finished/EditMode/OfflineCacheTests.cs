@@ -8,8 +8,10 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // A chart prepared once plays again while its server is unreachable (issue #4): the offline
-    // store remembers it with its categories and the hashes of its cached files.
+    /// <summary>
+    /// A chart prepared once plays again while its server is unreachable (issue #4): the offline
+    /// store remembers it with its categories and the hashes of its cached files.
+    /// </summary>
     public sealed class OfflineCacheTests
     {
         OnlineFixture fixture;
@@ -96,8 +98,10 @@ namespace OurTaiko.Tests
             Assert.That(error.Message, Is.EqualTo("SERVER_NOT_CONNECTED"), "A chart never prepared has no cache to play from.");
         }
 
-        // A server that is listed but not connected still plays from the cache: its endpoint stays
-        // after a failed connection (an unreachable built-in server at the next start).
+        /// <summary>
+        /// A server that is listed but not connected still plays from the cache: its endpoint stays
+        /// after a failed connection (an unreachable built-in server at the next start).
+        /// </summary>
         [Test]
         public void ACachedChartPlaysWhenItsServerFailsToConnect()
         {
@@ -120,8 +124,10 @@ namespace OurTaiko.Tests
             Assert.That(fixture.Requests.Count, Is.EqualTo(requests), "Nothing tries the unreachable server.");
         }
 
-        // Skipping the start-up in Presented cancels the catalog load: the built-in server is listed
-        // but never connected, though it is reachable.
+        /// <summary>
+        /// Skipping the start-up in Presented cancels the catalog load: the built-in server is listed
+        /// but never connected, though it is reachable.
+        /// </summary>
         [Test]
         public void ACachedChartPlaysWhenItsServerWasNeverConnected()
         {

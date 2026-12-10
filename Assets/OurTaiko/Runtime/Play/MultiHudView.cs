@@ -9,13 +9,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // マルチ演奏's scoreboard in the play scene: one card per player of the round along the top of
-    // the stage, between the nameplate and the song title, each with the player's place by score,
-    // name, score, combo and soul gauge, over the player's account picture when they have one
-    // (MultiAvatars; darkened, so the numbers stay readable). The cards keep their order (the room's
-    // places) while the rank numbers change. Built in code under the scene's 1920x1080 viewport when
-    // a round is played. In the corner where other plays have their pause button it has the way
-    // out of the room for a player without a Back key (a touch screen): a round cannot be paused.
+    /// <summary>
+    /// マルチ演奏's scoreboard in the play scene: one card per player of the round along the top of
+    /// the stage, between the nameplate and the song title, each with the player's place by score,
+    /// name, score, combo and soul gauge, over the player's account picture when they have one
+    /// (MultiAvatars; darkened, so the numbers stay readable). The cards keep their order (the room's
+    /// places) while the rank numbers change. Built in code under the scene's 1920x1080 viewport when
+    /// a round is played. In the corner where other plays have their pause button it has the way
+    /// out of the room for a player without a Back key (a touch screen): a round cannot be paused.
+    /// </summary>
     public sealed class MultiHudView
     {
         public const float CardWidth = 172, CardHeight = 204, Gap = 10, CentreX = 980, Top = 12;
@@ -24,18 +26,18 @@ namespace OurTaiko
         {
             public string UserId, AvatarUrl;
             public RectTransform Root;
-            // The account picture behind the card, hidden until it has come.
+            /// <summary>The account picture behind the card, hidden until it has come.</summary>
             public GameObject Backdrop;
             public Image Photo;
             public Image Frame, Gauge, Mark;
             public TextMeshProUGUI Rank, Name, Score, Combo;
             public Image RankDisc;
             public int Shown = -1;
-            // The gauge points this player's course clears at.
+            /// <summary>The gauge points this player's course clears at.</summary>
             public int ClearPoints = OniClearPoints;
         }
 
-        // The clear line of a course the room's song does not list: Oni's, the strictest.
+        /// <summary>The clear line of a course the room's song does not list: Oni's, the strictest.</summary>
         const int OniClearPoints = 8000;
         const float LeaveWidth = 80, LeaveHeight = 48;
 
@@ -47,19 +49,19 @@ namespace OurTaiko
 
         public int CardCount => cards.Count;
         public bool IsWaiting => waitingPlate.gameObject.activeSelf;
-        // The plate that leaves the room: pressed once it asks, pressed again it leaves (MultiMode).
+        /// <summary>The plate that leaves the room: pressed once it asks, pressed again it leaves (MultiMode).</summary>
         public Button Leave { get; }
-        // Whether a player's gauge is drawn as cleared, for tests.
+        /// <summary>Whether a player's gauge is drawn as cleared, for tests.</summary>
         public bool ClearedOf(string userId) => cards.FirstOrDefault(c => c.UserId == userId)?.Gauge.color == ClearColor;
         static readonly Color ClearColor = new Color(1f, 0.85f, 0.2f), ShortColor = new Color(1f, 0.36f, 0.3f);
-        // A card's texts, for tests: rank, name, score.
+        /// <summary>A card's texts, for tests: rank, name, score.</summary>
         public (string Rank, string Name, string Score) CardOf(string userId)
         {
             var card = cards.FirstOrDefault(c => c.UserId == userId);
             return card == null ? default : (card.Rank.text, card.Name.text, card.Score.text);
         }
 
-        // The picture behind a player's card (null: none, or not here yet), for tests.
+        /// <summary>The picture behind a player's card (null: none, or not here yet), for tests.</summary>
         public Sprite PhotoOf(string userId)
         {
             var card = cards.FirstOrDefault(c => c.UserId == userId);
@@ -100,14 +102,14 @@ namespace OurTaiko
 
         public void SetWaiting(bool waiting) => waitingPlate.gameObject.SetActive(waiting);
 
-        // Who has loaded the round, while it waits to start: the others' cards say who is waited for.
+        /// <summary>Who has loaded the round, while it waits to start: the others' cards say who is waited for.</summary>
         readonly HashSet<string> loaded = new HashSet<string>();
         public void SetLoaded(IEnumerable<string> userIds)
         {
             loaded.Clear();
             foreach (string id in userIds) loaded.Add(id);
         }
-        // The waiting plate's words and each card's mark while waiting, for tests.
+        /// <summary>The waiting plate's words and each card's mark while waiting, for tests.</summary>
         public string WaitingText => waitingText.text;
         public bool? LoadedMarkOf(string userId)
         {
@@ -115,8 +117,10 @@ namespace OurTaiko
             return card == null || !card.Mark.enabled ? (bool?)null : card.Mark.sprite == art.check;
         }
 
-        // The round's players, in the room's order, and the song they play: each on a course of
-        // their own, which has its own clear line. Called when the room changes.
+        /// <summary>
+        /// The round's players, in the room's order, and the song they play: each on a course of
+        /// their own, which has its own clear line. Called when the room changes.
+        /// </summary>
         public void SetPlayers(IEnumerable<Member> members, string myId, Song song)
         {
             var list = members.OrderBy(m => m.Slot).ToList();
@@ -129,6 +133,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Replaces every card, the row centred on CentreX; the player's own card is framed.</summary>
         void BuildCards(List<Member> list, string myId)
         {
             foreach (var card in cards) Object.Destroy(card.Root.gameObject);
@@ -187,8 +192,11 @@ namespace OurTaiko
             }
         }
 
-        // The cards from the room's statuses; `mine`, when given, is this player's own, newer than
-        // what the room has sent back.
+        /// <summary>
+        /// The cards from the room's statuses; `mine`, when given, is this player's own, newer than
+        /// what the room has sent back. `cleared` is this player's own clear; the others' gauges are
+        /// held against their course's clear line.
+        /// </summary>
         public void Show(PlayStatuses statuses, string myId, PlayerStatus mine, bool cleared)
         {
             var byUser = new Dictionary<string, MemberStatus>();
@@ -237,7 +245,7 @@ namespace OurTaiko
             if (waitingText.text != words) { waitingText.text = words; waitingText.Squeeze(920); }
         }
 
-        // Gold, silver, bronze, then plain.
+        /// <summary>Gold, silver, bronze, then plain.</summary>
         public static Color RankColor(int rank) => rank == 1 ? new Color(1f, 0.83f, 0.2f) : rank == 2 ? new Color(0.82f, 0.86f, 0.92f)
             : rank == 3 ? new Color(0.93f, 0.62f, 0.38f) : Color.white;
     }

@@ -7,13 +7,19 @@ using UnityEngine.Rendering;
 
 namespace OurTaiko.Editor
 {
-    // Renders 3D Dons to PNG files without a scene, through the same model and outline passes the
-    // game uses (DonView). Menu OurTaiko/Render Don Previews, or batch:
-    // -executeMethod OurTaiko.Editor.DonPreview.RenderBatch with DON_PREVIEW_DIR set. The costumes,
-    // heads, bodies, puchichara and makeup are not in the game: DON_ASSETS_DIR names a local copy of the
-    // bucket's 3dchara/ folder to read them from (without it only the plain Don is drawn).
+    /// <summary>
+    /// Renders 3D Dons to PNG files without a scene, through the same model and outline passes the
+    /// game uses (DonView). Menu OurTaiko/Render Don Previews, or batch:
+    /// -executeMethod OurTaiko.Editor.DonPreview.RenderBatch with DON_PREVIEW_DIR set. The costumes,
+    /// heads, bodies, puchichara and makeup are not in the game: DON_ASSETS_DIR names a local copy of the
+    /// bucket's 3dchara/ folder to read them from (without it only the plain Don is drawn).
+    /// </summary>
     public static class DonPreview
     {
+        /// <summary>
+        /// One picture: a look frozen at a point (Progress) of an animation, mirrored or not; Name is
+        /// its file name without the extension.
+        /// </summary>
         public readonly struct Shot
         {
             public readonly string Name;
@@ -27,6 +33,7 @@ namespace OurTaiko.Editor
             }
         }
 
+        /// <summary>The pictures RenderAll writes; it picks its screen comparisons from them by index.</summary>
         public static Shot[] Shots()
         {
             var basic = DonLook.Default();
@@ -76,7 +83,7 @@ namespace OurTaiko.Editor
             RenderAll(dir);
         }
 
-        // Names every model, puchichara and makeup of a local 3dchara folder to DonLibrary.
+        /// <summary>Names every model, puchichara and makeup of a local 3dchara folder to DonLibrary.</summary>
         public static int UseAssets(string folder)
         {
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return 0;
@@ -91,6 +98,10 @@ namespace OurTaiko.Editor
             return count;
         }
 
+        /// <summary>
+        /// Writes every shot to dir as &lt;name>.png, then three of them as a screen shows them, old
+        /// way and new (screen&lt;lines>-&lt;name>-old.png and -new.png).
+        /// </summary>
         public static void RenderAll(string dir)
         {
             Directory.CreateDirectory(dir);
@@ -111,8 +122,10 @@ namespace OurTaiko.Editor
             Debug.Log("Don previews written to " + dir);
         }
 
-        // How the picture is made: screen pixels per layout unit (0 keeps the supersampled target
-        // as it is), the supersampling, MSAA, and the composite's footprint filter.
+        /// <summary>
+        /// How the picture is made: screen pixels per layout unit (0 keeps the supersampled target
+        /// as it is), the supersampling, MSAA, and the composite's footprint filter.
+        /// </summary>
         public struct Options
         {
             public float Screen;
@@ -122,8 +135,10 @@ namespace OurTaiko.Editor
             public static Options Target => new Options { Screen = 0, Supersample = 2, Msaa = DonView.Msaa, Footprint = true };
         }
 
-        // One Don in a width × height layout-unit area standing at the pivot, composited onto grey
-        // (so the dark rim shows); by default the supersampled target itself.
+        /// <summary>
+        /// One Don in a width × height layout-unit area standing at the pivot, composited onto grey
+        /// (so the dark rim shows); by default the supersampled target itself.
+        /// </summary>
         public static Texture2D Render(Shot shot, int width, int height, float pivotX, float pivotY, Options? options = null)
         {
             var chara = new Chara3D(shot.Look, shot.Mirror);
@@ -137,6 +152,10 @@ namespace OurTaiko.Editor
             finally { chara.Dispose(); }
         }
 
+        /// <summary>
+        /// The same for a character the caller holds, as it stands, drawn drawScale times the
+        /// game's size. The caller destroys the returned texture.
+        /// </summary>
         public static Texture2D Render(Chara3D chara, int width, int height, float pivotX, float pivotY, float drawScale, Options options)
         {
             if (options.Supersample <= 0) options.Supersample = 2;
@@ -198,8 +217,10 @@ namespace OurTaiko.Editor
             }
         }
 
-        // The unit square once or twice, as DonImage's mesh: a quad with no red in its colour
-        // (the composite shows the background's layer there), then the Don's.
+        /// <summary>
+        /// The unit square once or twice, as DonImage's mesh: a quad with no red in its colour
+        /// (the composite shows the background's layer there), then the Don's.
+        /// </summary>
         static Mesh Quads(bool background)
         {
             int count = background ? 2 : 1;

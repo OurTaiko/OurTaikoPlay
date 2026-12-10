@@ -10,9 +10,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The result screen's "how was this chart?" prompt (ChartRatingPrompt, ResultScene.Rating.cs)
-    // against the fixture server: when it is asked, its three answers and the vote each one sends.
-    // ゴーストバトル's and マルチ演奏's results ask it in their own flow tests.
+    /// <summary>
+    /// The result screen's "how was this chart?" prompt (ChartRatingPrompt, ResultScene.Rating.cs)
+    /// against the fixture server: when it is asked, its three answers and the vote each one sends.
+    /// ゴーストバトル's and マルチ演奏's results ask it in their own flow tests.
+    /// </summary>
     public sealed class ChartRatingFlowTests
     {
         OnlineFixture fixture;
@@ -44,7 +46,7 @@ namespace OurTaiko.Tests
             L10n.SetLanguage(language);
         }
 
-        // Don presses until the result is left or asks its question. True when it asked.
+        /// <summary>Don presses until the result is left or asks its question. True when it asked.</summary>
         public static IEnumerator Leave(ResultScene result, float seconds = 20)
         {
             float deadline = Time.realtimeSinceStartup + seconds;
@@ -56,6 +58,7 @@ namespace OurTaiko.Tests
             }
         }
 
+        /// <summary>Opens the result screen on a finished play of the song, with a second seat's result if given.</summary>
         IEnumerator Result(SongDefinition song, bool autoPlay = false, PlayResult second = null)
         {
             yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked);

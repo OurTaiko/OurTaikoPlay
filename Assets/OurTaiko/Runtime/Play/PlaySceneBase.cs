@@ -2,9 +2,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // What a PlayerLane needs from the scene that drives it: the note and judgment art, the drum
-    // and pop sounds, the shared kusudama, and the play clock. PlayScene (single, double, practice)
-    // and Play.Dan (段位道場) derive from it; each keeps its own clock, music and flow.
+    /// <summary>
+    /// What a PlayerLane needs from the scene that drives it: the note and judgment art, the drum
+    /// and pop sounds, the shared kusudama, and the play clock. PlayScene (single, double, practice)
+    /// and Play.Dan (段位道場) derive from it; each keeps its own clock, music and flow.
+    /// </summary>
     public abstract class PlaySceneBase : MonoBehaviour
     {
         [Tooltip("1P's lane: the LaneViews on NoteLane. DoublePlayScene's 2P is PlayScene.secondLane.")]
@@ -32,27 +34,35 @@ namespace OurTaiko
         [Tooltip("The kusudama ball over the whole screen, shared by both seats.")]
         public KusudamaView kusudama;
 
-        // The chart time judgments and effects use this frame, in seconds.
+        /// <summary>The chart time judgments and effects use this frame, in seconds.</summary>
         internal abstract double ChartTimeNow { get; }
-        // The chart time a press of this frame is judged at: where the chart was at `inputTime`
-        // (InputPress.Time, with the input delay it waited).
+        /// <summary>
+        /// The chart time a press of this frame is judged at: where the chart was at `inputTime`
+        /// (InputPress.Time, with the input delay it waited).
+        /// </summary>
         internal abstract double ChartTimeAt(double inputTime);
         internal abstract double JudgeOffset { get; }
         internal abstract bool AcceptsHits { get; }
-        // Chart seconds per real second (practice speed).
+        /// <summary>Chart seconds per real second (practice speed).</summary>
         internal virtual double ClockRate => 1;
-        // The lane backgrounds' opacity under the background movie (BackgroundMovieView.LaneAlpha;
-        // 1 without one). #LANE_ALPHA is multiplied by it.
+        /// <summary>
+        /// The lane backgrounds' opacity under the background movie (BackgroundMovieView.LaneAlpha;
+        /// 1 without one). #LANE_ALPHA is multiplied by it.
+        /// </summary>
         internal virtual float MovieLaneAlpha => 1;
-        // A drumroll of this seat was hit (the backdrop throws its drumroll effect).
+        /// <summary>A note of this seat was judged, a roll hit aside (the backdrop reacts to it).</summary>
         internal virtual void StageJudged(int seat, bool missed, double bpm) { }
+        /// <summary>A drumroll of this seat was hit (the backdrop throws its drumroll effect).</summary>
         internal virtual void DrumrollHit(int seat) { }
 
-        // The song's lyrics over the screen (its LYRICS files; Settings > Display > Lyrics), made
-        // with the first song that has some; null before that.
+        /// <summary>
+        /// The song's lyrics over the screen (its LYRICS files; Settings > Display > Lyrics), made
+        /// with the first song that has some; null before that.
+        /// </summary>
         public LyricsView Lyrics { get; private set; }
 
-        // Reads a song's lyric files; after: the last lane, which the lyrics are drawn above.
+        /// <summary>Reads a song's lyric files.</summary>
+        /// <param name="after">The last lane, which the lyrics are drawn above.</param>
         protected void LoadLyrics(SongDefinition song, Transform after)
         {
             var track = SettingManager.EnsureInstance().Settings.display.lyrics ? LyricFile.Load(song.lyrics ?? System.Array.Empty<LyricSource>()) : null;
@@ -61,7 +71,8 @@ namespace OurTaiko
             Lyrics.Load(track);
         }
 
-        // songTime: the music's position (SongTime), which the files' times count on.
+        /// <summary>Shows the lyric line of this moment.</summary>
+        /// <param name="songTime">The music's position (SongTime), which the files' times count on.</param>
         protected void ShowLyrics(double songTime)
         {
             if (Lyrics != null) Lyrics.Show(songTime);

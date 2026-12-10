@@ -8,18 +8,20 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // マルチ演奏 over real gRPC, against an OurTaikoNet running on this machine: the one test that
-    // goes through MultiTransport's HTTP/2 handler and the server's own room. It is skipped unless
-    // the environment names the server and a game session:
-    //
-    //   OURTAIKO_MULTIPLAY_URL    e.g. http://127.0.0.1:50061 (see OurTaikoNet's README, "Local
-    //                             development"; start it with MULTIPLAY_MIN_PLAYERS=1)
-    //   OURTAIKO_MULTIPLAY_TOKEN  the development game session (go run ./tools/multiplay-smoke -do token)
-    //
-    // The player is alone in a private room and goes through a whole round by the protocol; no
-    // song is downloaded or played.
-    //
-    // Not in Finished/: it needs that external server; without it the test is skipped.
+    /// <summary>
+    /// マルチ演奏 over real gRPC, against an OurTaikoNet running on this machine: the one test that
+    /// goes through MultiTransport's HTTP/2 handler and the server's own room. It is skipped unless
+    /// the environment names the server and a game session:
+    /// <code>
+    ///   OURTAIKO_MULTIPLAY_URL    e.g. http://127.0.0.1:50061 (see OurTaikoNet's README, "Local
+    ///                             development"; start it with MULTIPLAY_MIN_PLAYERS=1)
+    ///   OURTAIKO_MULTIPLAY_TOKEN  the development game session (go run ./tools/multiplay-smoke -do token)
+    /// </code>
+    /// The player is alone in a private room and goes through a whole round by the protocol; no
+    /// song is downloaded or played.
+    ///
+    /// Not in Finished/: it needs that external server; without it the test is skipped.
+    /// </summary>
     public sealed class MultiLiveServerTests
     {
         static IEnumerator Until(Func<bool> condition, string what, float seconds = 15)

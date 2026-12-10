@@ -4,23 +4,29 @@ using UnityEngine;
 
 namespace OurTaiko.Battle
 {
+    /// <summary>
+    /// What the song select shows of one player's campaign: the sky behind, the partner with her card
+    /// (bond, experience, best power), and the stage's box with its boss's life and the tokens.
+    /// </summary>
     internal sealed class BattleSelectView
     {
         readonly BattleView.Art art;
         readonly BattleView.Layer sky, info;
-        // Draws the series' partner on `info`; nothing here plays a sound.
+        /// <summary>Draws the series' partner on `info`; nothing here plays a sound.</summary>
         readonly BattlePainter onInfo;
         readonly IBattlePartner partnerFigure;
         readonly TextMeshProUGUI partner, stage;
         readonly BattleProgress progress;
         readonly bool second;
 
-        // Where the partner stands once she has slid in, on the side of the leading player.
+        /// <summary>Where the partner stands once she has slid in, on the side of the leading player.</summary>
         const float Partner1PX = 93, Partner2PX = 1202;
-        // Where the player's Don stands in this screen's 1920x1080: beside the partner, towards the
-        // wheel, as far from her as her series says, on the floor line of PyTaikoGreen's chara_3d (y 610).
+        /// <summary>
+        /// Where the player's Don stands in this screen's 1920x1080: beside the partner, towards the
+        /// wheel, as far from her as her series says, on the floor line of PyTaikoGreen's chara_3d (y 610).
+        /// </summary>
         public Vector2 DonSpot => new Vector2((second ? Partner2PX - partnerFigure.DonGap : Partner1PX + partnerFigure.DonGap) * 1.5f, 610 * 1.5f);
-        // What is drawn over the player's Don: the partner, her card and the stage's box.
+        /// <summary>What is drawn over the player's Don: the partner, her card and the stage's box.</summary>
         public Transform Front => info.Root;
 
         public BattleSelectView(RectTransform viewport, Side seat)
@@ -50,6 +56,7 @@ namespace OurTaiko.Battle
             stage.rectTransform.Center(627, progress.BossMax > 0 ? 646.3f : 657.3f);
         }
 
+        /// <summary>The label in the interface language, else in English, else empty.</summary>
         static string Pick(JToken translations)
         {
             string language = L10n.Language;
@@ -59,7 +66,7 @@ namespace OurTaiko.Battle
         const float TokenX = 431, TokenY = 660;
         static readonly float[] CurrentOnesX = { 427, 433, 440 }, GoalOnesX = { 473.5f, 478.5f, 485.5f };
 
-        // draw_token: what is held over what the next reward asks for, or that all are given.
+        /// <summary>draw_token: what is held over what the next reward asks for, or that all are given.</summary>
         void Token(string kind, int count, int cost, float y)
         {
             if (cost < 0) { info.Put(art, kind + "_complete", TokenX, y); return; }
@@ -95,7 +102,7 @@ namespace OurTaiko.Battle
                     frame: hp > .65f ? 0 : hp > .32f ? 1 : 2);
                 info.Put(art, "boss_life_frame", 628, 661);
             }
-            // During マオウ's event the stones' token moves up for the ふしぎ玉's below it.
+            // During the series' event the stones' token moves up for the ふしぎ玉's below it.
             if (progress.OrbCost > 0 || progress.OrbsDone)
             {
                 Token("stone", progress.Stones, progress.MoveCost, TokenY - 14);

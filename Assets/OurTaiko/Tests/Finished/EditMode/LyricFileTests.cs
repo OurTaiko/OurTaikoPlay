@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // The lyric formats LYRICS names (LyricFile): LRC with word times, SRT, WebVTT and ASS/SSA.
+    /// <summary>The lyric formats LYRICS names (LyricFile): LRC with word times, SRT, WebVTT and ASS/SSA.</summary>
     public sealed class LyricFileTests
     {
         static LyricTrack Read(string text, string extension) => LyricFile.Read(text, extension);

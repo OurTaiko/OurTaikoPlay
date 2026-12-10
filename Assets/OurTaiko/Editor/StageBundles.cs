@@ -8,31 +8,35 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Builds the published play backdrops' asset bundles: every backdrop file imported for a
-    // platform, one bundle each, as StageDownloads fetches them. Written as they lie under the
-    // distribution root's stage/ folder:
-    //   stage/bundle/<version>/catalog.json             the published catalog (Tools/stage-publish/catalog.json)
-    //   stage/bundle/<version>/<platform>/index.json    each bundle's name ("header/miku"), file, size and SHA-256
-    //   stage/bundle/<version>/<platform>/<part>-<name>.<hash>
-    // A published file is never replaced (the distribution's mirror keeps the first copy it reads,
-    // and a game refuses a file whose hash is not the index's), so a bundle's name carries the
-    // start of its own SHA-256 and only the JSON says which one is current. One bundle a file, so a
-    // part several presets share is fetched once.
-    //
-    // The files are the sets the game carries and the rest, which are not in the repository:
-    // Fetch brings them from the root into Sources. Tools/stage-publish/README.md says how a set
-    // is published; the "Stage bundles" workflow runs BuildBatch for each platform.
+    /// <summary>
+    /// Builds the published play backdrops' asset bundles: every backdrop file imported for a
+    /// platform, one bundle each, as StageDownloads fetches them. Written as they lie under the
+    /// distribution root's stage/ folder:
+    /// <code>
+    ///   stage/bundle/&lt;version>/catalog.json             the published catalog (Tools/stage-publish/catalog.json)
+    ///   stage/bundle/&lt;version>/&lt;platform>/index.json    each bundle's name ("header/miku"), file, size and SHA-256
+    ///   stage/bundle/&lt;version>/&lt;platform>/&lt;part>-&lt;name>.&lt;hash>
+    /// </code>
+    /// A published file is never replaced (the distribution's mirror keeps the first copy it reads,
+    /// and a game refuses a file whose hash is not the index's), so a bundle's name carries the
+    /// start of its own SHA-256 and only the JSON says which one is current. One bundle a file, so a
+    /// part several presets share is fetched once.
+    ///
+    /// The files are the sets the game carries and the rest, which are not in the repository:
+    /// Fetch brings them from the root into Sources. Tools/stage-publish/README.md says how a set
+    /// is published; the "Stage bundles" workflow runs BuildBatch for each platform.
+    /// </summary>
     public static class StageBundles
     {
         public const string Version = StageLibrary.BundleVersion;
         public const string Carried = "Assets/OurTaiko/Resources/Stage";
         public const string Sources = "Assets/OurTaiko/StageSource";
-        // Every set and preset there is; the game's own catalog (Carried's) lists only what it carries.
+        /// <summary>Every set and preset there is; the game's own catalog (Carried's) lists only what it carries.</summary>
         public const string Catalog = "Tools/stage-publish/catalog.json";
-        // How much of a file's SHA-256 its published name carries.
+        /// <summary>How much of a file's SHA-256 its published name carries.</summary>
         public const int HashLength = 16;
 
-        // The platform's name in the files' addresses; null for one the game is not built for.
+        /// <summary>The platform's name in the files' addresses; null for one the game is not built for.</summary>
         public static string PlatformName(BuildTarget target) => target switch
         {
             BuildTarget.StandaloneWindows64 => "windows",
@@ -43,6 +47,7 @@ namespace OurTaiko.Editor
             _ => null,
         };
 
+/// <summary>The build target whose PlatformName this is; null for any other name.</summary>
         public static BuildTarget? TargetNamed(string platform)
         {
             foreach (BuildTarget target in Enum.GetValues(typeof(BuildTarget)))
@@ -50,7 +55,7 @@ namespace OurTaiko.Editor
             return null;
         }
 
-        // Every backdrop file in the project, as (part, name, asset path), in order.
+        /// <summary>Every backdrop file in the project, as (part, name, asset path), in order.</summary>
         public static List<(string part, string name, string path)> Files()
         {
             var files = new List<(string part, string name, string path)>();
@@ -70,8 +75,10 @@ namespace OurTaiko.Editor
             return files;
         }
 
-        // The sets the published catalog lists that the project has no file for: published without
-        // one, a set could never be drawn.
+        /// <summary>
+        /// The sets the published catalog lists that the project has no file for: published without
+        /// one, a set could never be drawn.
+        /// </summary>
         public static List<string> Missing()
         {
             var catalog = StageCatalogFile.Read(File.ReadAllText(Catalog));
@@ -83,7 +90,7 @@ namespace OurTaiko.Editor
             finally { UnityEngine.Object.DestroyImmediate(catalog); }
         }
 
-        // One published file, through the game's client (OurTaikoHttpClient), within five minutes.
+        /// <summary>One published file, through the game's client (OurTaikoHttpClient), within five minutes.</summary>
         static byte[] Download(string url)
         {
             using var response = OurTaikoHttpClient.GetAsync(url, TimeSpan.FromMinutes(5)).GetAwaiter().GetResult();
@@ -91,9 +98,12 @@ namespace OurTaiko.Editor
             return response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
         }
 
-        // Downloads the published files the game does not carry into Sources, from the ones
-        // <root>/otanim/index.json lists (each checked against its size and SHA-256). One already
-        // here with that hash is left. Returns what it did, for the log.
+        /// <summary>
+        /// Downloads the published files the game does not carry into Sources, from the ones
+        /// &lt;root>/otanim/index.json lists (each checked against its size and SHA-256). One already
+        /// here with that hash is left.
+        /// </summary>
+        /// <returns>What it did, for the log.</returns>
         public static string Fetch(string root)
         {
             root = root.TrimEnd('/');
@@ -118,8 +128,10 @@ namespace OurTaiko.Editor
             return $"Stage sources from {root}: {fetched} fetched, {kept} already here, {carried} carried by the game";
         }
 
-        // A batch run's setting: the value after `argument` on the command line (a CI's builder
-        // passes arguments, not its environment), else the environment variable.
+        /// <summary>
+        /// A batch run's setting: the value after `argument` on the command line (a CI's builder
+        /// passes arguments, not its environment), else the environment variable.
+        /// </summary>
         static string Setting(string argument, string variable)
         {
             string[] args = Environment.GetCommandLineArgs();
@@ -127,9 +139,12 @@ namespace OurTaiko.Editor
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : Environment.GetEnvironmentVariable(variable);
         }
 
-        // -stageBundleDir <folder> (or STAGE_BUNDLE_DIR) is where to write. -stageSourceRoot <address>
-        // (or STAGE_SOURCE_ROOT), a published folder's address, fetches the sources from there
-        // first, as a machine without them does. The bundles are for the active build target.
+        /// <summary>
+        /// The batch run: BuildAll with what the command line or the environment says.
+        /// -stageBundleDir &lt;folder> (or STAGE_BUNDLE_DIR) is where to write. -stageSourceRoot &lt;address>
+        /// (or STAGE_SOURCE_ROOT), a published folder's address, fetches the sources from there
+        /// first, as a machine without them does. The bundles are for the active build target.
+        /// </summary>
         public static void BuildBatch()
         {
             string dir = Setting("-stageBundleDir", "STAGE_BUNDLE_DIR");
@@ -146,9 +161,11 @@ namespace OurTaiko.Editor
             if (!string.IsNullOrEmpty(dir)) BuildAll(dir, EditorUserBuildSettings.activeBuildTarget);
         }
 
-        // Puts every published set on this machine as a game that had fetched them all has them:
-        // built for the platform the Editor runs on, into StageLibrary.Downloads with the catalog.
-        // For the preset viewer and the tests of sets the game does not carry.
+        /// <summary>
+        /// Puts every published set on this machine as a game that had fetched them all has them:
+        /// built for the platform the Editor runs on, into StageLibrary.Downloads with the catalog.
+        /// For the preset viewer and the tests of sets the game does not carry.
+        /// </summary>
         [MenuItem("OurTaiko/Build/Install Stage Bundles Here")]
         public static void InstallHere()
         {
@@ -175,8 +192,10 @@ namespace OurTaiko.Editor
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
-        // The catalog and one platform's bundles. Nothing is written unless every set the catalog
-        // lists has its file.
+        /// <summary>
+        /// Writes the catalog and one platform's bundles under dir. Nothing is written unless every set the catalog
+        /// lists has its file.
+        /// </summary>
         public static StageDownloads.Index BuildAll(string dir, BuildTarget target)
         {
             var missing = Missing();
@@ -187,9 +206,12 @@ namespace OurTaiko.Editor
             return Build(dir, target);
         }
 
-        // Every one of the files is imported with its picture block-compressed, whatever its
-        // import settings said: a published backdrop is as light on a player's memory as the
-        // game's own. Returns how many had to be imported again.
+        /// <summary>
+        /// Every one of the files is imported with its picture block-compressed, whatever its
+        /// import settings said: a published backdrop is as light on a player's memory as the
+        /// game's own.
+        /// </summary>
+        /// <returns>How many had to be imported again.</returns>
         public static int Compress(IEnumerable<(string part, string name, string path)> files)
         {
             int changed = 0;
@@ -206,8 +228,10 @@ namespace OurTaiko.Editor
             return changed;
         }
 
-        // One platform's bundles and their index, under dir/stage/bundle/<Version>/<platform>.
-        // files: only these (tests build a few); null for all of them.
+        /// <summary>
+        /// Builds one platform's bundles and their index, under dir/stage/bundle/&lt;Version>/&lt;platform>.
+        /// </summary>
+        /// <param name="files">Only these (tests build a few); null for all of them.</param>
         public static StageDownloads.Index Build(string dir, BuildTarget target, IReadOnlyList<(string part, string name, string path)> files = null)
         {
             string platform = PlatformName(target) ?? throw new InvalidOperationException("The game is not built for " + target);

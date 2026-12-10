@@ -8,6 +8,7 @@ namespace OurTaiko
     public sealed partial class SongSelectManager
     {
         public bool SearchDialogOpen { get; set; }
+        /// <summary>A sound of the search dialog: played only while it is open and input is not blocked.</summary>
         internal void PlaySearchSound(Sound sound)
         {
             if (SearchDialogOpen && !Switcher.IsInputBlocked) Play(sound);
@@ -20,21 +21,26 @@ namespace OurTaiko
         public event Action SearchRequested;
         public string SearchFolderTitle => L10n.Get("Menu", "select.searchTitle");
         public string SearchFolderDescription => L10n.Get("Menu", "select.searchDescription");
-        // The source folder (its key) the search covers, null for every source; set by the search
-        // board that opened the dialog and kept while the results show.
+        /// <summary>
+        /// The source folder (its key) the search covers, null for every source; set by the search
+        /// board that opened the dialog and kept while the results show.
+        /// </summary>
         public string SearchScope { get; private set; }
         string searchScopeTitle, searchHomeKey;
         static WheelItem NewSearchItem() => new WheelItem { Kind = ItemKind.Search };
 
-        // A search board names the source it searches, if it is not every source.
+        /// <summary>A search board names the source it searches, if it is not every source.</summary>
         public string SearchDescription(WheelItem item)
         {
             string scope = item.Folder >= 0 ? folders[item.Folder].Title : SearchActive ? searchScopeTitle : null;
             return scope == null ? SearchFolderDescription : scope + " · " + SearchFolderDescription;
         }
 
-        // The root board searches every source, one in a source folder only that source; while results
-        // show, the root board searches the same sources again.
+        /// <summary>
+        /// A don on a search board asks the view for the search dialog (SearchRequested).
+        /// The root board searches every source, one in a source folder only that source; while results
+        /// show, the root board searches the same sources again.
+        /// </summary>
         void RequestSearch(WheelItem item)
         {
             if (!SearchActive)
@@ -47,10 +53,12 @@ namespace OurTaiko
         }
         readonly List<SongDefinition> searchSongs = new List<SongDefinition>();
 
-        // Every source is searched here, from memory and at once: the local library by its TJA headers,
-        // a server's songs by the song list it gave (the songs the site's own search covers), and those
-        // of a server out of reach by the offline cache. No server is asked, so a song put up since the
-        // song list was read is found only after the list is read again.
+        /// <summary>
+        /// Every source is searched here, from memory and at once: the local library by its TJA headers,
+        /// a server's songs by the song list it gave (the songs the site's own search covers), and those
+        /// of a server out of reach by the offline cache. No server is asked, so a song put up since the
+        /// song list was read is found only after the list is read again.
+        /// </summary>
         public void Search(SongSearchQuery query)
         {
             var online = OnlineManager.EnsureInstance();
@@ -84,8 +92,10 @@ namespace OurTaiko
             WheelRebuilt?.Invoke();
         }
 
-        // The results sit in one closed folder per source, Local first, then the servers in endpoint
-        // order; a single source opens at once. Coming back from a song reopens its folder on it.
+        /// <summary>
+        /// The results sit in one closed folder per source, Local first, then the servers in endpoint
+        /// order; a single source opens at once. Coming back from a song reopens its folder on it.
+        /// </summary>
         void BuildSearchWheel(SongDefinition selected)
         {
             items.Clear(); open.Clear();
@@ -116,7 +126,7 @@ namespace OurTaiko
             SearchQuery = new SongSearchQuery(); SearchStatus = ""; searchSongs.Clear();
             SearchScope = searchScopeTitle = searchHomeKey = null;
         }
-        // Back to the folders open before the search, on the search board that started it.
+        /// <summary>Back to the folders open before the search, on the search board that started it.</summary>
         public void ClearSearch()
         {
             string scope = SearchScope, home = searchHomeKey;

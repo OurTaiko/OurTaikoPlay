@@ -3,9 +3,11 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // The login panel as a drum works it (LoginPanelFlow): a ring of choices for the ka on the
-    // left, the two ways to sign in on the right, the don taking the one under the cursor, and
-    // what each key asks the panel to do.
+    /// <summary>
+    /// The login panel as a drum works it (LoginPanelFlow): a ring of choices for the ka on the
+    /// left, the two ways to sign in on the right, the don taking the one under the cursor, and
+    /// what each key asks the panel to do.
+    /// </summary>
     public sealed class LoginPanelLogicTests
     {
         static LoginPanelFlow.Kind[] Kinds(LoginPanelFlow flow) => flow.Items.Select(item => item.Kind).ToArray();

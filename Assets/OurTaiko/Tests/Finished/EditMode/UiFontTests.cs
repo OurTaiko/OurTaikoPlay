@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // Each script is drawn in its own UI face and a text never mixes faces (Runtime/Text).
+    /// <summary>Each script is drawn in its own UI face and a text never mixes faces (Runtime/Text).</summary>
     public sealed class UiFontTests
     {
         static UiFontSet Set => UiFonts.Set;
@@ -44,8 +44,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Lyrics of every language share one face, the one that draws Japanese, both Chinese, Vietnamese
-        // and Cyrillic alike.
+        /// <summary>
+        /// Lyrics of every language share one face, the one that draws Japanese, both Chinese, Vietnamese
+        /// and Cyrillic alike.
+        /// </summary>
         [Test]
         public void SubtitlesHaveAFaceOfTheirOwnForEveryLanguage()
         {
@@ -97,8 +99,10 @@ namespace OurTaiko.Tests
             foreach (char c in text) Assert.That(face.Has(c), Is.True, c.ToString());
         }
 
-        // Issue #200: 方正胖娃 lacks 囧 and many traditional characters. Chinese text it cannot draw whole
-        // moves to the Chinese backup face, not to the Japanese face that comes first in the set.
+        /// <summary>
+        /// Issue #200: 方正胖娃 lacks 囧 and many traditional characters. Chinese text it cannot draw whole
+        /// moves to the Chinese backup face, not to the Japanese face that comes first in the set.
+        /// </summary>
         [TestCase("比如囧", TextScript.SimplifiedChinese)]
         [TestCase("說明", TextScript.TraditionalChinese)]
         public void ChineseTextTheChineseFaceCannotDrawGoesToTheChineseBackup(string text, TextScript script)
@@ -119,8 +123,10 @@ namespace OurTaiko.Tests
             Assert.That(Set.Pick("中国", TextScript.Latin), Is.SameAs(Face(TextScript.Japanese)));
         }
 
-        // Emoji are the system symbol font's to draw, so they never move a text to another face; ♪ is
-        // not an emoji, so text with it still moves whole to a face that has it.
+        /// <summary>
+        /// Emoji are the system symbol font's to draw, so they never move a text to another face; ♪ is
+        /// not an emoji, so text with it still moves whole to a face that has it.
+        /// </summary>
         [TestCase("我们的歌😀")]
         [TestCase("我们的歌❤️")]
         public void EmojiDoNotMoveATextToAnotherFace(string text)

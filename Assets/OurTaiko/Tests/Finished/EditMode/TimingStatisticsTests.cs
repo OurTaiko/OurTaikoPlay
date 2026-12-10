@@ -109,7 +109,7 @@ namespace OurTaiko.Tests
         static TimingStatistics Stats(params double[] values) => new TimingStatistics(values.Select((value, i) =>
             new HitTiming(i, value, Judgment.Good)), 0, 25.025, 75.075, 108.442);
 
-        // Custom windows go up to JudgeWindowMaxMs, so a judged hit can lie far past the standard ones.
+        /// <summary>Custom windows go up to JudgeWindowMaxMs, so a judged hit can lie far past the standard ones.</summary>
         [Test]
         public void WideCustomWindowsKeepEveryJudgedHitInTheHistogram()
         {

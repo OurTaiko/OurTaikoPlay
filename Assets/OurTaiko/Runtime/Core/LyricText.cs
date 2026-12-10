@@ -6,22 +6,28 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Reads the text of one subtitle line into its spans: ASS override blocks ({\k50\c&H00FFFF&}),
-    // and for the timed-text formats also their tags (<i>, <font color>, WebVTT <c.yellow>) and
-    // word times (<00:12.50>, which start a karaoke syllable). What a line's single TMP text cannot
-    // draw is left out: other fonts, rotation, clipping, transforms (\t), drawings (\p).
+    /// <summary>
+    /// Reads the text of one subtitle line into its spans: ASS override blocks ({\k50\c&amp;H00FFFF&amp;}),
+    /// and for the timed-text formats also their tags (&lt;i>, &lt;font color>, WebVTT &lt;c.yellow>) and
+    /// word times (&lt;00:12.50>, which start a karaoke syllable). What a line's single TMP text cannot
+    /// draw is left out: other fonts, rotation, clipping, transforms (\t), drawings (\p).
+    /// </summary>
     public static class LyricText
     {
-        // markup: the timed-text tags; wordTime reads a word time (seconds on the audio's clock,
-        // null: not one); named finds an ASS style for \r.
+        /// <summary>How Read reads a line's text, by the format it comes from.</summary>
         public sealed class Options
         {
+            /// <summary>The timed-text tags are read, and ASS's \N, \n and \h are not.</summary>
             public bool Markup;
+            /// <summary>The script's WrapStyle: with 2 a \n breaks the line, otherwise it is a space.</summary>
             public int WrapStyle;
+            /// <summary>Reads a word time (seconds on the audio's clock, null: not one).</summary>
             public Func<string, double?> WordTime;
+            /// <summary>Finds an ASS style for \r.</summary>
             public Func<string, LyricStyle> Named;
         }
 
+        /// <summary>The colours, size and decorations the text being read is in; From sets them back to a style's.</summary>
         sealed class State
         {
             public Color32 Primary, Secondary;
@@ -36,8 +42,10 @@ namespace OurTaiko
             }
         }
 
-        // Fills line.Spans (and the line's own position, fades and border) from text, starting in
-        // line.Style.
+        /// <summary>
+        /// Fills line.Spans (and the line's own position, fades and border) from text, starting in
+        /// line.Style.
+        /// </summary>
         public static void Read(LyricLine line, string text, Options options)
         {
             var state = new State();
@@ -146,14 +154,17 @@ namespace OurTaiko
             }
         }
 
-        // The karaoke syllable the next text belongs to. An ASS \k gives its length; a word time
-        // starts the next one and ends the one before.
+        /// <summary>
+        /// The karaoke syllable the next text belongs to. An ASS \k gives its length; a word time
+        /// starts the next one and ends the one before.
+        /// </summary>
         struct Syllable
         {
             public KaraokeKind Kind;
             public double Start, End;
             double next;
 
+            /// <summary>An ASS \k of `length` seconds: the syllable starts where the one before ended.</summary>
             public void Advance(KaraokeKind kind, double length)
             {
                 Kind = kind;
@@ -162,7 +173,7 @@ namespace OurTaiko
                 next = End;
             }
 
-            // A word time: the syllable runs until the next one (or the line's end).
+            /// <summary>A word time: the syllable runs until the next one (or the line's end).</summary>
             public void StartAt(double time)
             {
                 Kind = KaraokeKind.Sweep;
@@ -171,7 +182,7 @@ namespace OurTaiko
             }
         }
 
-        // The timed-text tags; false for a tag that is not one (it is kept as text).
+        /// <summary>Applies one of the timed-text tags; false for a tag that is not one (it is kept as text).</summary>
         static bool Markup(string tag, ref int italic, ref int underline, ref int strike, ref int rubyText,
             Stack<Color32> colors, State state, LyricStyle style, Action flush)
         {
@@ -209,6 +220,7 @@ namespace OurTaiko
             return false;
         }
 
+        /// <summary>The value a tag gives an attribute, quoted or up to the next space; null when it has none.</summary>
         static string Attribute(string tag, string name)
         {
             int at = tag.IndexOf(name, StringComparison.OrdinalIgnoreCase);
@@ -225,7 +237,7 @@ namespace OurTaiko
             return stop < 0 ? rest : rest.Substring(0, stop);
         }
 
-        // #rrggbb, #rgb or a colour name (WebVTT's classes among them).
+        /// <summary>A colour written as #rrggbb, #rgb or a colour name (WebVTT's classes among them); null for anything else.</summary>
         public static Color32? HtmlColor(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
@@ -244,7 +256,7 @@ namespace OurTaiko
             return ColorUtility.TryParseHtmlString(value.StartsWith("#") ? value : "#" + value, out var color) ? (Color32)color : (Color32?)null;
         }
 
-        // An override block's tags in order: \k50 → ("k", "50"), \pos(1,2) → ("pos", "1,2").
+        /// <summary>An override block's tags in order: \k50 → ("k", "50"), \pos(1,2) → ("pos", "1,2").</summary>
         internal static IEnumerable<(string name, string arg)> Tags(string block)
         {
             int i = block.IndexOf('\\');
@@ -291,6 +303,11 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Applies one override tag: to the state of the text that follows, or to the line itself.
+        /// The line's alignment, position and fade are each set once, by the first tag that gives
+        /// one; its border, shadow, box and \fscx only with lineLevel.
+        /// </summary>
         static void Apply(string name, string arg, LyricLine line, State state, ref Syllable syllable, ref bool drawing,
             ref bool placed, ref bool aligned, ref bool faded, bool lineLevel, Options options)
         {
@@ -377,7 +394,7 @@ namespace OurTaiko
 
         static bool Flag(string arg, bool fallback) => int.TryParse(arg, out int value) ? value != 0 : fallback;
 
-        // SSA's \a: 1–3 bottom, +4 top, +8 middle.
+        /// <summary>SSA's \a (1–3 bottom, +4 top, +8 middle) as ASS's \an; 0 for a number that is none.</summary>
         public static int LegacyAlignment(int a)
         {
             if (a >= 1 && a <= 3) return a;
@@ -398,7 +415,7 @@ namespace OurTaiko
             return true;
         }
 
-        // &HBBGGRR& (an override's colour): the alpha is left to the caller.
+        /// <summary>&amp;HBBGGRR&amp; (an override's colour): the alpha is left to the caller.</summary>
         static bool Color(string arg, out Color32 color)
         {
             color = default;
@@ -407,7 +424,7 @@ namespace OurTaiko
             return true;
         }
 
-        // &HAA&: ASS alpha counts transparency.
+        /// <summary>&amp;HAA&amp;: ASS alpha counts transparency.</summary>
         static bool Alpha(string arg, out byte alpha)
         {
             alpha = 255;
@@ -416,7 +433,7 @@ namespace OurTaiko
             return true;
         }
 
-        // &H…& hexadecimal, or a decimal number as SSA styles write colours.
+        /// <summary>&amp;H…&amp; hexadecimal, or a decimal number as SSA styles write colours.</summary>
         public static bool AssNumber(string arg, out uint value)
         {
             value = 0;
@@ -427,7 +444,7 @@ namespace OurTaiko
             return false;
         }
 
-        // A style's colour, &HAABBGGRR with the alpha counting transparency.
+        /// <summary>A style's colour, &amp;HAABBGGRR with the alpha counting transparency.</summary>
         public static Color32 StyleColor(string arg, Color32 fallback)
         {
             if (!AssNumber(arg, out uint value)) return fallback;

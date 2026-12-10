@@ -160,7 +160,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Entry with 1P joined and the ゲーム設定 board selected.
+        /// <summary>Entry with 1P joined and the ゲーム設定 board selected.</summary>
         static IEnumerator OpenEntrySettingsBoard(Action<EntryScene> use)
         {
             Settings.UseUnsaved(new GameSettings());
@@ -182,8 +182,10 @@ namespace OurTaiko.Tests
             use(entry);
         }
 
-        // Captures render the overlay through its own camera at 1920x1080, as it is laid out on a
-        // 16:9 screen (the batchmode screen is not 16:9), over Entry rendered by the main camera.
+        /// <summary>
+        /// Captures render the overlay through its own camera at 1920x1080, as it is laid out on a
+        /// 16:9 screen (the batchmode screen is not 16:9), over Entry rendered by the main camera.
+        /// </summary>
         static Camera overlayCamera;
         static RenderTexture overlayTarget;
 
@@ -287,7 +289,7 @@ namespace OurTaiko.Tests
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.EntryScene));
         }
 
-        // Issue #173: the touch drum is drawn over the overlay as play shows it, only on the rows that shape it.
+        /// <summary>Issue #173: the touch drum is drawn over the overlay as play shows it, only on the rows that shape it.</summary>
         [UnityTest]
         public IEnumerator TouchDrumPreviewFollowsTheLayoutAndSizeRows()
         {

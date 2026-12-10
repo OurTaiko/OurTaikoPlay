@@ -3,9 +3,11 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Resources/SettingsOverlay.prefab: the settings overlay and the sounds it plays. The overlay
-    // builds its hierarchy at runtime, so the prefab holds only the component and its clips.
-    // Rebuilding keeps the prefab's GUID.
+    /// <summary>
+    /// Resources/SettingsOverlay.prefab: the settings overlay and the sounds it plays. The overlay
+    /// builds its hierarchy at runtime, so the prefab holds only the component and its clips.
+    /// Rebuilding keeps the prefab's GUID.
+    /// </summary>
     public static class SettingsOverlayAsset
     {
         const string Path = "Assets/OurTaiko/Resources/" + SettingsOverlay.ResourceName + ".prefab";

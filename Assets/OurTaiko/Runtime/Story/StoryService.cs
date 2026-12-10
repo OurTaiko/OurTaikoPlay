@@ -8,6 +8,7 @@ using UnityEngine;
 
 namespace OurTaiko.Story
 {
+    /// <summary>One story in a listing: its id, its title by language, and whether the player has watched it.</summary>
     public sealed class StoryEntry
     {
         public string Id = "";
@@ -15,22 +16,27 @@ namespace OurTaiko.Story
         public bool Seen;
     }
 
+    /// <summary>The stories a player has reached, in the series' order, and which of them are due.</summary>
     public sealed class StoryListing
     {
         public List<StoryEntry> Stories = new List<StoryEntry>();
-        // The stories to play now, in order.
+        /// <summary>The stories to play now, in order.</summary>
         public List<string> Due = new List<string>();
     }
 
-    // Which of a series' stories (its own resources, StoryPack) a player has reached, in the
-    // series' order, and which of those are due: the ones not yet watched. What was watched is
-    // kept in the player's progress in the series (BattleProgress), on the device and, for a
-    // signed-in player, on the site with the rest of it (BattleSaves). A guest has the same stories,
-    // and needs no connection to watch them.
+    /// <summary>
+    /// Which of a series' stories (its own resources, StoryPack) a player has reached, in the
+    /// series' order, and which of those are due: the ones not yet watched. What was watched is
+    /// kept in the player's progress in the series (BattleProgress), on the device and, for a
+    /// signed-in player, on the site with the rest of it (BattleSaves). A guest has the same stories,
+    /// and needs no connection to watch them.
+    /// </summary>
     public static class StoryService
     {
-        // The stories of the series the leading player plays. A signed-in player's progress on
-        // another device comes first: it decides what is due.
+        /// <summary>
+        /// The stories of the series the leading player plays. A signed-in player's progress on
+        /// another device comes first: it decides what is due.
+        /// </summary>
         public static async Task<StoryListing> ListAsync(CancellationToken cancel)
         {
             var lead = SceneSwitcher.EnsureInstance().Lead;
@@ -38,7 +44,7 @@ namespace OurTaiko.Story
             return List(BattleProgress.For(lead));
         }
 
-        // The stories of `progress`'s series that it has reached.
+        /// <summary>The stories of `progress`'s series that it has reached.</summary>
         public static StoryListing List(BattleProgress progress)
         {
             var listing = new StoryListing();
@@ -50,7 +56,7 @@ namespace OurTaiko.Story
             return listing;
         }
 
-        // Every story the series has, by its scripts: an id (the script's name) and its titles.
+        /// <summary>Every story the series has, by its scripts: an id (the script's name) and its titles.</summary>
         public static List<(string Id, Dictionary<string, string> Title)> Catalog(BattleSeries series)
         {
             var stories = new List<(string, Dictionary<string, string>)>();
@@ -63,7 +69,7 @@ namespace OurTaiko.Story
             return stories;
         }
 
-        // Keeps the stories the series has opened at `progress`, in its order, and makes the unseen due.
+        /// <summary>Keeps the stories the series has opened at `progress`, in its order, and makes the unseen due.</summary>
         internal static void Arrange(StoryListing listing, BattleProgress progress)
         {
             var series = progress.Series;

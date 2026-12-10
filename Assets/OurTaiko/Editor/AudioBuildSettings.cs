@@ -7,6 +7,10 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
+    /// <summary>
+    /// What a player build needs of the native audio backend (BASS): the checks that fail a build
+    /// which could not play, and the import settings of its plugins and of the game's clips.
+    /// </summary>
     public sealed class AudioBuildSettings : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;
@@ -18,7 +22,12 @@ namespace OurTaiko.Editor
             Configure();
         }
 
-        // Runs before every player build (OnPreprocessBuild).
+        /// <summary>
+        /// Defines __STATIC_LINKING__ for iOS, enables each BASS plugin under
+        /// Assets/Plugins/Un4seen.Bass only for the platform and CPU its folder names, and sets
+        /// every AudioClip under Assets/OurTaiko to compressed in memory without preloading.
+        /// Runs before every player build (OnPreprocessBuild).
+        /// </summary>
         public static void Configure()
         {
             var targetName = UnityEditor.Build.NamedBuildTarget.iOS;
@@ -81,6 +90,10 @@ namespace OurTaiko.Editor
             }
         }
 #if UNITY_IOS
+        /// <summary>
+        /// Gives the exported Xcode project's targets the Frameworks run path and links libc++ into
+        /// UnityFramework.
+        /// </summary>
         [UnityEditor.Callbacks.PostProcessBuild(45)]
         static void ConfigureIos(BuildTarget target, string path)
         {

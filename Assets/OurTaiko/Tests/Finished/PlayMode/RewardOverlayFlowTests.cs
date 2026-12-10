@@ -15,9 +15,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The rewards a player was given (RewardInbox, RewardOverlay) against the fixture site: the
-    // header on any answer brings them, they wait for a screen that allows them, come one at a time
-    // over it, take its keys while up, and are marked seen when closed.
+    /// <summary>
+    /// The rewards a player was given (RewardInbox, RewardOverlay) against the fixture site: the
+    /// header on any answer brings them, they wait for a screen that allows them, come one at a time
+    /// over it, take its keys while up, and are marked seen when closed.
+    /// </summary>
     public sealed class RewardOverlayFlowTests
     {
         OnlineFixture fixture;
@@ -50,7 +52,7 @@ namespace OurTaiko.Tests
             L10n.SetLanguage(language);
         }
 
-        // Signed in as "don" through a site with one source, as the built-in servers are.
+        /// <summary>Signed in as "don" through a site with one source, as the built-in servers are.</summary>
         IEnumerator Connect()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
@@ -131,7 +133,7 @@ namespace OurTaiko.Tests
             Assert.That(RewardInbox.Shared.Queue, Is.Empty);
         }
 
-        // One title that answers at once, for putting a reward in the inbox at a chosen moment.
+        /// <summary>One title that answers at once, for putting a reward in the inbox at a chosen moment.</summary>
         sealed class OneTitle : IRewardSite
         {
             public readonly List<long> Seen = new List<long>();
@@ -187,8 +189,10 @@ namespace OurTaiko.Tests
             Assert.That(site.Seen, Is.EqualTo(new long[] { 99 }));
         }
 
-        // A part of the 3D Don: its picture (by the path the site described it with, under the root
-        // the site names; here a mirror that has lost it, so it comes from the canonical root) and its name.
+        /// <summary>
+        /// A part of the 3D Don: its picture (by the path the site described it with, under the root
+        /// the site names; here a mirror that has lost it, so it comes from the canonical root) and its name.
+        /// </summary>
         [UnityTest]
         public IEnumerator APartOfTheDonComesWithItsPicture()
         {

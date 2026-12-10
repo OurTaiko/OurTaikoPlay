@@ -3,7 +3,11 @@ using UnityEngine;
 
 namespace OurTaiko.Battle
 {
-    // PyTaikoGreen's enso_battle and note_arc effects use 1280x720 positions and a 60 Hz clock.
+    /// <summary>
+    /// What a hit sets off in a battle: the burst and the damage number at the judge circle, the
+    /// rolls' numbers, the marks on a boss, and the note flying off in an arc.
+    /// PyTaikoGreen's enso_battle and note_arc effects use 1280x720 positions and a 60 Hz clock.
+    /// </summary>
     internal sealed class BattleHitEffects
     {
         const float FrameSeconds = .01667f;
@@ -37,6 +41,10 @@ namespace OurTaiko.Battle
 
         Vector2 Judge(Vector2 shift) => judgeOrigin + shift / 1.5f;
 
+        /// <summary>
+        /// A hit at `time` worth `value`: a roll adds a number of its own (14 at most), any other sets
+        /// the damage number and a burst at the judge circle; on a boss it also leaves a mark (6 at most).
+        /// </summary>
         public void Hit(float time, int value, Judgment judgment, bool critical, bool ka, bool big, bool boss)
         {
             if (judgment == Judgment.Roll)
@@ -59,6 +67,7 @@ namespace OurTaiko.Battle
 
         float Range(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
 
+        /// <summary>The bursts and the damage number at the judge circle (moved by `shift`), and the rolls' numbers.</summary>
         public void DrawFront(BattleView.Layer layer, float time, Vector2 shift)
         {
             strikes.RemoveAll(strike => time - strike.At >= JudgeLife);
@@ -106,6 +115,7 @@ namespace OurTaiko.Battle
             layer.Number(hud, digits, value, x + step * (count - 1) / 2, y, step, fade, scale);
         }
 
+        /// <summary>The marks of the hits on the boss: with `sparks` a ring and an animated spark, else the plain mark.</summary>
         public void DrawBoss(BattleView.Layer layer, float time, bool sparks)
         {
             bossHits.RemoveAll(hit => time - hit.At >= BossLife);
@@ -132,6 +142,7 @@ namespace OurTaiko.Battle
             }
         }
 
+        /// <summary>A struck don or ka sets off from the judge circle; a balloon's draws a rainbow instead of the note.</summary>
         public void SpawnArc(NoteKind note, bool balloon, double time, Vector2 judgeShift)
         {
             int frame = note switch
@@ -145,6 +156,7 @@ namespace OurTaiko.Battle
             if (frame >= 0) arcs.Add(((float)time, Judge(judgeShift), frame, frame >= 2, balloon));
         }
 
+        /// <summary>The flights on their own layer: the note fading along its arc, a big one's fireworks, a balloon's rainbow.</summary>
         public void DrawArcs(float time)
         {
             flight.Begin();
@@ -184,6 +196,7 @@ namespace OurTaiko.Battle
             flight.End();
         }
 
+        /// <summary>A point of the flight's curve from `origin`, in steps of a hundredth of the way.</summary>
         Vector2 ArcPoint(Vector2 origin, float progress)
         {
             float t = Mathf.Floor(Mathf.Clamp01(progress) * 100) / 100;

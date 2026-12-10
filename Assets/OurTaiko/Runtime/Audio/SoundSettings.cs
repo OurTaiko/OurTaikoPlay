@@ -9,7 +9,7 @@ namespace OurTaiko
     [Serializable]
     public sealed class SoundVolumes
     {
-        // Multipliers preserve the authored mix when loading an older settings file.
+        /// <summary>Multipliers preserve the authored mix when loading an older settings file.</summary>
         public float master = 1, bgm = 1, track = 1, drum = 1, effects = 1, voice = 1;
         static float Safe(float value) => float.IsNaN(value) || float.IsInfinity(value) ? 1 : Mathf.Clamp(value, 0, 2);
         public float Gain(AudioGroup group) => Safe(master) * Safe(group switch

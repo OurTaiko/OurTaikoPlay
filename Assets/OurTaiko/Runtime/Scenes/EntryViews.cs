@@ -7,13 +7,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Entry:draw_background (Nijiiro entry.lua): the street, four twinkles and two lantern glows
-    // sampled from anim/entry_bg (a 360-frame loop), and the street-light flash over the first
-    // 19 frames only. The other parent layers (tower, shops, people, lights) are not drawn.
-    // The images are saved in the scene (EntryView); only alpha and twinkle scale change here.
+    /// <summary>
+    /// Entry:draw_background (Nijiiro entry.lua): the street, four twinkles and two lantern glows
+    /// sampled from anim/entry_bg (a 360-frame loop), and the street-light flash over the first
+    /// 19 frames only. The other parent layers (tower, shops, people, lights) are not drawn.
+    /// The images are saved in the scene (EntryView); only alpha and twinkle scale change here.
+    /// </summary>
     public sealed class EntryBackground
     {
-        // anim/entry_bg track of each twinkle (EntryView.twinkles order)
+        /// <summary>anim/entry_bg track of each twinkle (EntryView.twinkles order)</summary>
         static readonly string[] TwinkleTracks = { "#11@1/#5@0/#3@0", "#11@1/#9@2/#3@0", "#11@1/#8@1/#6@0", "#11@1/#10@3/#6@0" };
         const double StreetLitFrames = 19;
 
@@ -31,6 +33,7 @@ namespace OurTaiko
             streetLit = view.streetLit;
         }
 
+        /// <summary>Draws the backdrop `elapsedMs` after the scene started.</summary>
         public void Show(double elapsedMs)
         {
             double frames = elapsedMs * 0.06;
@@ -50,10 +53,12 @@ namespace OurTaiko
         }
     }
 
-    // Entry:draw_credit — the arcade credit rows 「１人プレイ」/「２人プレイ」 with
-    // 「太鼓をたたいてスタート！」: both blink on anim/credit_row (120-frame loop from frame 5),
-    // fade in on anim/credit_fade, and on a join the joined row flashes white for 24 frames before
-    // the rows fade out.
+    /// <summary>
+    /// Entry:draw_credit — the arcade credit rows 「１人プレイ」/「２人プレイ」 with
+    /// 「太鼓をたたいてスタート！」: both blink on anim/credit_row (120-frame loop from frame 5),
+    /// fade in on anim/credit_fade, and on a join the joined row flashes white for 24 frames before
+    /// the rows fade out.
+    /// </summary>
     public sealed class EntryCredit
     {
         const double LoopStart = 5, LoopFrames = 120, DecideFlashFrames = 24;
@@ -62,6 +67,7 @@ namespace OurTaiko
         readonly Image[] pills, flashes;
         readonly TextMeshProUGUI[] labels, messages, highlights;
 
+        /// <summary>The rows' alpha as last drawn; FlashAlpha below is the joined row's white flash.</summary>
         public float Alpha { get; private set; }
         public float FlashAlpha { get; private set; }
         public bool IsVisible => Alpha > 0.002f;
@@ -74,7 +80,7 @@ namespace OurTaiko
             view.credit.gameObject.SetActive(true);
         }
 
-        // Credit screen: rows fade in on credit_fade frames 5..15 and blink together (arcade model).
+        /// <summary>Credit screen: rows fade in on credit_fade frames 5..15 and blink together (arcade model).</summary>
         public void ShowWaiting(double msSinceStart, double msSinceBlink)
         {
             double fi = Math.Min(15, 5 + msSinceStart * 0.06);
@@ -82,8 +88,11 @@ namespace OurTaiko
             Draw((float)fade.Get("player1_text_instance", fi, "a", 1), blink, -1, 0);
         }
 
-        // Entry:draw_credit_decide: flash the joined row (credit_row #8@4 from `choose`), then fade
-        // out on credit_fade from frame 16. Returns false once the rows are gone.
+        /// <summary>
+        /// Entry:draw_credit_decide: flash the joined row (credit_row #8@4 from `choose`), then fade
+        /// out on credit_fade from frame 16.
+        /// </summary>
+        /// <returns>False once the rows are gone.</returns>
         public bool ShowDecided(double msSinceDecide, int joinedRow)
         {
             double t = msSinceDecide * 0.06;
@@ -97,6 +106,10 @@ namespace OurTaiko
 
         public void Hide() => Draw(0, LoopStart, -1, 0);
 
+        /// <summary>
+        /// Draws both rows at `alpha`, their message and its yellow highlight blinking on credit_row
+        /// `frame`, with the white `flash` over row `flashRow` (-1: none).
+        /// </summary>
         void Draw(float alpha, double frame, int flashRow, float flash)
         {
             Alpha = alpha;
@@ -117,25 +130,29 @@ namespace OurTaiko
         }
     }
 
-    // One mode board of the Entry list: its saved title and the scene it opens. The title is read
-    // from its label, which shows it in the selected language.
+    /// <summary>
+    /// One mode board of the Entry list: its saved title and the scene it opens. The title is read
+    /// from its label, which shows it in the selected language.
+    /// </summary>
     public sealed class EntryMode
     {
         public TMP_Text Label;
         public string Scene;
-        // 練習モード: song select's scene, played as practice.
+        /// <summary>練習モード: song select's scene, played as practice.</summary>
         public bool Practice;
         public string Title => Label != null ? Label.text : "";
     }
 
-    // EntryBox:draw (Nijiiro box.lua): the arcade mode list. The selected board sits open at the
-    // centre and the others closed in mode_list slots; as on the arcade, the open board never
-    // leaves the centre, so at either end of the list the slots past it stay empty and boards two
-    // or more slots out are cut by the stage edge. A ka slides every board linearly
-    // over 9 frames, and the newly selected board only opens (select_on) after the slide while the
-    // old one closes (select_off). The first appearance plays `in`: the selected board fades up and
-    // opens, the closed boards fly in from three slots out. The cursor glow pulses on cursor_glow,
-    // and the decide plays `choose`'s white flash while the list fades out (entry animation 9).
+    /// <summary>
+    /// EntryBox:draw (Nijiiro box.lua): the arcade mode list. The selected board sits open at the
+    /// centre and the others closed in mode_list slots; as on the arcade, the open board never
+    /// leaves the centre, so at either end of the list the slots past it stay empty and boards two
+    /// or more slots out are cut by the stage edge. A ka slides every board linearly
+    /// over 9 frames, and the newly selected board only opens (select_on) after the slide while the
+    /// old one closes (select_off). The first appearance plays `in`: the selected board fades up and
+    /// opens, the closed boards fly in from three slots out. The cursor glow pulses on cursor_glow,
+    /// and the decide plays `choose`'s white flash while the list fades out (entry animation 9).
+    /// </summary>
     public sealed class EntryModeList
     {
         const double FrameMs = 1000.0 / 60, SlideFrames = 9, ListInDelay = 10, ListInFrames = 12;
@@ -149,15 +166,20 @@ namespace OurTaiko
         public RectTransform Root { get; }
         public IReadOnlyList<EntryModeBoard> Boards => boards;
         public EntryModeBoard Selected => boards[selected];
-        // The selected board's state, as the single-board version reported it.
+        /// <summary>The selected board's state (this, Fade and ChooseFlash), as the single-board version reported it.</summary>
         public float Openness => Selected.Openness;
         public float Fade => Selected.Fade;
         public float ChooseFlash => Selected.ChooseFlash;
 
-        // The boards are saved at their first layout (the first board selected), so each board's
-        // base is its saved position minus that slot; the slides add slot offsets to the base.
-        // `shown` are the saved boards of the modes the game has, in their saved order; they take
-        // the slots one after another, and the others are put away as if they had never been.
+        /// <summary>
+        /// Builds the list over the saved boards.
+        /// The boards are saved at their first layout (the first board selected), so each board's
+        /// base is its saved position minus that slot; the slides add slot offsets to the base.
+        /// </summary>
+        /// <param name="shown">
+        /// The saved boards of the modes the game has, in their saved order; they take
+        /// the slots one after another, and the others are put away as if they had never been.
+        /// </param>
         public EntryModeList(EntryView view, IReadOnlyList<EntryView.BoardView> shown, LumenClip board, LumenClip glow, LumenClip list)
         {
             this.board = board; this.glow = glow; this.list = list;
@@ -181,8 +203,10 @@ namespace OurTaiko
 
         Vector2 Slot(int rel) => Slot(list, rel);
 
-        // A board's offset (y down) from the open-board slot, rel slots below it (mode_list
-        // `wait`): kanban_1 is the selected slot; the slots above/below are kanban_2/3, 4/5, 6/7.
+        /// <summary>
+        /// A board's offset (y down) from the open-board slot, rel slots below it (mode_list
+        /// `wait`): kanban_1 is the selected slot; the slots above/below are kanban_2/3, 4/5, 6/7.
+        /// </summary>
         public static Vector2 Slot(LumenClip list, int rel)
         {
             if (rel == 0) return Vector2.zero;
@@ -195,18 +219,30 @@ namespace OurTaiko
             return new Vector2(sign * (50 + (n - 1) * 40), sign * (305 + (n - 1) * 191));
         }
 
+        /// <summary>
+        /// A board's openness 0..1 at a frame of the board clip, from board_bg_center_instance's sy
+        /// (ClosedSy closed, 1 open).
+        /// </summary>
         double Open(double frame)
         {
             double sy = board.Get("board_bg_center_instance", frame, "sy", EntryModeBoard.ClosedSy);
             return Math.Max(0, Math.Min(1, (sy - EntryModeBoard.ClosedSy) / (1 - EntryModeBoard.ClosedSy)));
         }
 
+        /// <summary>The frame `u` frames into the segment that starts at `label`, held at its `limit`.</summary>
         static double Segment(double label, double u, double limit) => label + Math.Max(0, Math.Min(limit, u));
         static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
         static double EaseOut(double t) { t = Clamp01(t); return 1 - (1 - t) * (1 - t); }
 
-        // nowMs: real clock; msSinceIn: since the list first appeared; selectedIndex: the flow's
-        // selection; fade: entry animation 9 (1 until decided); msSinceChoose: negative before it.
+        /// <summary>
+        /// Draws every board: its slide to its slot, the list's first appearance, the opening and
+        /// closing, the cursor glow's pulse and the decide's flash.
+        /// </summary>
+        /// <param name="nowMs">Real clock.</param>
+        /// <param name="msSinceIn">Since the list first appeared.</param>
+        /// <param name="selectedIndex">The flow's selection.</param>
+        /// <param name="fade">Entry animation 9 (1 until decided).</param>
+        /// <param name="msSinceChoose">Since the decide; negative before it.</param>
         public void Show(double nowMs, double msSinceIn, int selectedIndex, float fade, double msSinceChoose)
         {
             selected = Math.Max(0, Math.Min(boards.Length - 1, selectedIndex));
@@ -261,9 +297,10 @@ namespace OurTaiko
         }
     }
 
-    // One board's saved plates and texts, drawn at a list offset (y down) from its saved slot.
+    /// <summary>One board's saved plates and texts, drawn at a list offset (y down) from its saved slot.</summary>
     public sealed class EntryModeBoard
     {
+        /// <summary>The board plate's sy (board_bg_center_instance) when the board is closed.</summary>
         public const double ClosedSy = 0.1857;
 
         readonly EntryView.BoardView view;
@@ -282,10 +319,16 @@ namespace OurTaiko
         public float Fade { get; private set; }
         public float ChooseFlash { get; private set; }
         public Vector2 Position { get; private set; }
+        /// <summary>
+        /// Kept by EntryModeList, with the two below: whether the board was selected when last drawn,
+        /// whether it is opening (else closing), and when that starts (ms).
+        /// </summary>
         internal bool WasSelected;
         internal bool Opening;
         internal double OpenStartedAt = double.NaN;
 
+        /// <summary>A board over its saved view.</summary>
+        /// <param name="savedSlot">The slot's offset the board is saved at; its base is its saved position minus this.</param>
         public EntryModeBoard(EntryView.BoardView view, Vector2 savedSlot)
         {
             this.view = view;
@@ -297,8 +340,10 @@ namespace OurTaiko
             basePosition = Root.anchoredPosition - new Vector2(savedSlot.x, -savedSlot.y);
         }
 
-        // list_anim_up / list_anim_down: every board moves to its next slot linearly. The first
-        // call places the board.
+        /// <summary>
+        /// list_anim_up / list_anim_down: every board moves to its next slot linearly. The first
+        /// call places the board.
+        /// </summary>
         public void Retarget(double nowMs, Vector2 slot, double slideMs)
         {
             if (double.IsNaN(slideStartedAt))
@@ -316,6 +361,11 @@ namespace OurTaiko
             Position = Vector2.Lerp(from, target, p);
         }
 
+        /// <summary>
+        /// Places the board `offset` from its base and applies its state: the closed and open plates
+        /// cross-fade with `openness`, the title and the tap area move between their closed and open
+        /// shapes. A board faded out is deactivated.
+        /// </summary>
         public void Draw(Vector2 offset, float openness, float fade, float infoAlpha, float cursorAlpha, float titleAlpha, float chooseFlash)
         {
             Root.anchoredPosition = basePosition + new Vector2(offset.x, -offset.y);

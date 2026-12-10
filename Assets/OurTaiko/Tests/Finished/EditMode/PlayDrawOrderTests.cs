@@ -49,6 +49,10 @@ namespace OurTaiko.Tests
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
+        /// <summary>
+        /// The sorting order of the Canvas that draws a transform: the nearest one above it that is a
+        /// root or overrides sorting.
+        /// </summary>
         static int Order(Transform transform)
         {
             for (var node = transform; node != null; node = node.parent)

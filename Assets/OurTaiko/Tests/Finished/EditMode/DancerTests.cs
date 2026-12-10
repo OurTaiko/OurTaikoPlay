@@ -6,14 +6,19 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // The backdrop dancers: the troupe's shared playhead (Nijiiro ArcadeDancerGroup's rules) and
-    // each dancer's timeline baked into one .otanim clip.
+    /// <summary>
+    /// The backdrop dancers: the troupe's shared playhead (Nijiiro ArcadeDancerGroup's rules) and
+    /// each dancer's timeline baked into one .otanim clip.
+    /// </summary>
     public sealed class DancerTests
     {
         const string Art = "Assets/OurTaiko/Resources/Stage/dancers/";
 
-        // 150 BPM is 100 rig frames a second, so the half-second way in is 50 of them and the
-        // playhead starts at 30, landing the opening troupe on 80.
+        /// <summary>
+        /// A troupe of five at 150 BPM whose playhead is at rig frame `frame`; `time` is the song time
+        /// of that frame. 150 BPM is 100 rig frames a second, so the half-second way in is 50 of them
+        /// and the playhead starts at 30, landing the opening troupe on 80.
+        /// </summary>
         static DancerTroupe TroupeAt(double frame, out double time)
         {
             var troupe = new DancerTroupe(Enumerable.Repeat(new DancerRig(800, 80, 720), 5).ToArray());
@@ -41,7 +46,7 @@ namespace OurTaiko.Tests
             Assert.That(troupe.FrameOf(0), Is.EqualTo(90), "The dance loops without replaying the hop in.");
         }
 
-        // Measured on the arcade: the way in is half a second at any tempo, and lands on the beat.
+        /// <summary>Measured on the arcade: the way in is half a second at any tempo, and lands on the beat.</summary>
         [TestCase(75.0)]
         [TestCase(150.0)]
         [TestCase(300.0)]
@@ -59,7 +64,7 @@ namespace OurTaiko.Tests
             Assert.That(troupe.Frame, Is.EqualTo(80 + 0.001 * bpm / 60 * DancerTroupe.BeatFrames).Within(1e-6), "The dance starts on its phrase.");
         }
 
-        // The way out mirrors the way in: it starts on a phrase and takes half a second at any tempo.
+        /// <summary>The way out mirrors the way in: it starts on a phrase and takes half a second at any tempo.</summary>
         [TestCase(75.0)]
         [TestCase(150.0)]
         [TestCase(300.0)]
@@ -86,8 +91,10 @@ namespace OurTaiko.Tests
             Assert.That(troupe.FrameOf(0), Is.GreaterThanOrEqualTo(80), "The lead stays.");
         }
 
-        // A play never goes below the fewest; Assemble does, so the ones who always stay can be seen
-        // leaving and coming back by their own ways.
+        /// <summary>
+        /// A play never goes below the fewest; Assemble does, so the ones who always stay can be seen
+        /// leaving and coming back by their own ways.
+        /// </summary>
         [Test]
         public void AssembleTakesEvenTheOnesWhoAlwaysStayOffAndBack()
         {
@@ -109,7 +116,7 @@ namespace OurTaiko.Tests
             Assert.That(Frames(troupe), Is.All.EqualTo(320), "Landed on it, on the shared frame.");
         }
 
-        // A rig whose dance starts at 0 has no way in: the opening troupe is dancing from the start.
+        /// <summary>A rig whose dance starts at 0 has no way in: the opening troupe is dancing from the start.</summary>
         [Test]
         public void ARigWithNoWayInDancesFromTheStart()
         {
@@ -201,7 +208,7 @@ namespace OurTaiko.Tests
 
         static OtanimAsset Dancer(int which) => TestStage.Asset($"dancers/toho_{which}");
 
-        // A collab troupe's lead comes alone; the others join as the gauge fills, all by the clear.
+        /// <summary>A collab troupe's lead comes alone; the others join as the gauge fills, all by the clear.</summary>
         [Test]
         public void ATroupeWhoseLeadComesFirstGrowsToFiveByTheClear()
         {
@@ -215,7 +222,7 @@ namespace OurTaiko.Tests
             Assert.That(new[] { 0, 0.49, 0.5, 0.99 }.Select(g => DancerTroupe.CountFor(g, false)), Is.EqualTo(new[] { 3, 3, 4, 4 }));
         }
 
-        // A troupe that is one movie: all of it on stage from the start, replayed on the beat.
+        /// <summary>A troupe that is one movie: all of it on stage from the start, replayed on the beat.</summary>
         [Test]
         public void AMovieTroupeIsOneClipReplayedOnTheBeat()
         {

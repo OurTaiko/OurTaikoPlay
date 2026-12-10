@@ -9,8 +9,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Taiko input mutex: InputManager keeps the order of presses within a frame,
-    // and the play scene judges only the earliest drum press of each frame.
+    /// <summary>
+    /// Taiko input mutex: InputManager keeps the order of presses within a frame,
+    /// and the play scene judges only the earliest drum press of each frame.
+    /// </summary>
     public sealed class DrumInputMutexTests
     {
         Keyboard keyboard;
@@ -41,7 +43,7 @@ namespace OurTaiko.Tests
             settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
         }
 
-        // Queues one keyboard state event per step, each later than the last, all within one frame.
+        /// <summary>Queues one keyboard state event per step, each later than the last, all within one frame.</summary>
         void Press(params Key[] order)
         {
             for (int i = 1; i <= order.Length; i++)

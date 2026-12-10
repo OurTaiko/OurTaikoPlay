@@ -3,15 +3,17 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // #JPOSSCROLL as OpenTaiko reads and plays it (plan: OurTaikoLogs OurTaikoPlay/Documentation/
-    // 2026-10-14-bmscroll-plan.md, "追加计划：#JPOSSCROLL"), but for a move the next one interrupts:
-    // it keeps its whole distance (TJAParser 0.19, issue #190).
+    /// <summary>
+    /// #JPOSSCROLL as OpenTaiko reads and plays it (plan: OurTaikoLogs OurTaikoPlay/Documentation/
+    /// 2026-10-14-bmscroll-plan.md, "追加计划：#JPOSSCROLL"), but for a move the next one interrupts:
+    /// it keeps its whole distance (TJAParser 0.19, issue #190).
+    /// </summary>
     public sealed class JudgeShiftTests
     {
         static TaikoChart Parse(string body) => TjaParser.Parse("TITLE:Jpos\nBPM:120\nCOURSE:Oni\n#START\n" + body + "\n#END");
         static (double, double, double, double) Move(ChartJudgeMove m) => (m.Time, m.Duration, m.MoveX, m.MoveY);
 
-        // J1
+        /// <summary>J1 of the plan.</summary>
         [Test] public void MovesReadTheirTimeDurationAndDirection()
         {
             Assert.That(Move(Parse("#JPOSSCROLL 1 100\n1,").JudgeMoves.Single()), Is.EqualTo((0.0, 1000.0, -100.0, 0.0)), "Direction 0 turns it around.");
@@ -26,7 +28,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // J2
+        /// <summary>J2 of the plan.</summary>
         [Test] public void EachMoveStartsWhereTheLastEndedAndAnUnfinishedOneArrivesByThen()
         {
             // 1 s to the right by 100, then at 0.5 s 0.5 s back by 20.
@@ -35,7 +37,7 @@ namespace OurTaiko.Tests
             Assert.That((moves[1].FromX, moves[1].FromY), Is.EqualTo((100.0, 40.0)));
         }
 
-        // J3
+        /// <summary>J3 of the plan.</summary>
         [Test] public void TheShiftRunsLinearlyInWholeMillisecondsAndStays()
         {
             var moves = Parse("#JPOSSCROLL 1 100+40i 1\n1\n#JPOSSCROLL 0.5 -20 1\n000,").JudgeMoves;

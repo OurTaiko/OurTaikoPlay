@@ -4,15 +4,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // A soul gauge strip (the empty cells or the border) drawn from a narrow sprite. The full-width
-    // art is long runs of identical columns; the sprite keeps a few columns of each run and Art.stretches
-    // says how wide each was, so this draws the run as one stretched quad and every other column as is.
-    // A run keeps 8 columns, not 1: then a whole 4 x 4 block holds only the run's colour and block
-    // compression (BC7, ASTC) keeps it exact, where one column would share blocks with its neighbours.
-    // The art's full width and height fill the rect, as an Image of the full-width sprite would.
+    /// <summary>
+    /// A soul gauge strip (the empty cells or the border) drawn from a narrow sprite. The full-width
+    /// art is long runs of identical columns; the sprite keeps a few columns of each run and Art.stretches
+    /// says how wide each was, so this draws the run as one stretched quad and every other column as is.
+    /// A run keeps 8 columns, not 1: then a whole 4 x 4 block holds only the run's colour and block
+    /// compression (BC7, ASTC) keeps it exact, where one column would share blocks with its neighbours.
+    /// The art's full width and height fill the rect, as an Image of the full-width sprite would.
+    /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SoulGaugeStrip : MaskableGraphic
     {
+        /// <summary>One run of identical columns that the sprite keeps only a few columns of.</summary>
         [Serializable]
         public struct Stretch
         {
@@ -24,6 +27,7 @@ namespace OurTaiko
             public int width;
         }
 
+        /// <summary>A narrow sprite and the runs collapsed in it.</summary>
         [Serializable]
         public sealed class Art
         {
@@ -31,6 +35,7 @@ namespace OurTaiko
             [Tooltip("The collapsed runs, left to right.")]
             public Stretch[] stretches;
 
+            /// <summary>The full art's width: the sprite's, with every run as wide as it was.</summary>
             public float FullWidth
             {
                 get

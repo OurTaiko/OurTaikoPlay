@@ -8,20 +8,22 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // 段位道場's play scene (YataiDON DanGameScreen): one lane plays the course's songs in turn.
-    // Each song gets a new PlaySession, so its branches and their counters start over at 普通譜面
-    // (OpenTaiko resets them at every #NEXTSONG too), while the course's soul gauge, score,
-    // judgments and the running combo carry on (PlayerLane.SharedGauge / Carry). The exams are
-    // judged by DanProgress: a less exam fails the moment its allowance is used up, a more exam
-    // when its song (or the course) ends. Every song plays out, music and all, even after an exam
-    // has failed; once its music has finished the course goes on to the next song. When the course
-    // is over (the last song, or an exam failed) it ends as a normal play does (SongEnd): 合格 /
-    // 不合格 starts two seconds after the last note while the music fades out under it, and the
-    // result follows once that ending has played.
-    // Before each song the doors close over the lane with its title (DanBetween), and the song
-    // begins once they have parted and its title has gone from the lane. Pause offers resume,
-    // restart (the whole course) and back (the course select); the doors, the music's tail and the
-    // delays to the result wait while it is paused.
+    /// <summary>
+    /// 段位道場's play scene (YataiDON DanGameScreen): one lane plays the course's songs in turn.
+    /// Each song gets a new PlaySession, so its branches and their counters start over at 普通譜面
+    /// (OpenTaiko resets them at every #NEXTSONG too), while the course's soul gauge, score,
+    /// judgments and the running combo carry on (PlayerLane.SharedGauge / Carry). The exams are
+    /// judged by DanProgress: a less exam fails the moment its allowance is used up, a more exam
+    /// when its song (or the course) ends. Every song plays out, music and all, even after an exam
+    /// has failed; once its music has finished the course goes on to the next song. When the course
+    /// is over (the last song, or an exam failed) it ends as a normal play does (SongEnd): 合格 /
+    /// 不合格 starts two seconds after the last note while the music fades out under it, and the
+    /// result follows once that ending has played.
+    /// Before each song the doors close over the lane with its title (DanBetween), and the song
+    /// begins once they have parted and its title has gone from the lane. Pause offers resume,
+    /// restart (the whole course) and back (the course select); the doors, the music's tail and the
+    /// delays to the result wait while it is paused.
+    /// </summary>
     public sealed class DanPlayScene : PlaySceneBase
     {
         public DanPlayView view;
@@ -35,7 +37,7 @@ namespace OurTaiko
         [Tooltip("anim/dani_between (Nijiiro): the doors' and the title's clip.")]
         public TextAsset betweenTimeline;
 
-        // Between songs the music waits at most 20 s past the last note (a long silent tail).
+        /// <summary>Between songs the music waits at most 20 s past the last note (a long silent tail).</summary>
         const double MaxTail = 20;
 
         public PlayerLane Lane { get; private set; }
@@ -49,9 +51,9 @@ namespace OurTaiko
         public bool SongEnded { get; private set; }
         public double SongTime => songClock.Time;
         public double BetweenStartedAt { get; private set; } = double.NaN;
-        // Milliseconds since the doors started, on the pause-aware clock.
+        /// <summary>Milliseconds since the doors started, on the pause-aware clock.</summary>
         public double BetweenElapsedMs => PlayNow * 1000 - BetweenStartedAt;
-        // A failed exam ended the course with this song: it plays out, then 不合格 and the result.
+        /// <summary>A failed exam ended the course with this song: it plays out, then 不合格 and the result.</summary>
         public bool FailedOut { get; private set; }
 
         readonly SongClock songClock = new SongClock();
@@ -70,11 +72,11 @@ namespace OurTaiko
         int playedAudioOffsetMs, songMaxCombo;
         bool autoPlay, closingPauseMenu, betweenOpened;
         double songEndedAt, lastNoteEnd, musicEndedAt = double.NaN;
-        // After the course's end: its ending, under which the music fades out.
+        /// <summary>The course's result, set at its end. This and the fields below are for after the course's end: its ending, under which the music fades out.</summary>
         DanPlayResult courseResult;
         double endingDuration, endingStartedAt, endedAt;
         bool resultShown;
-        // Real time less the time spent paused, in seconds.
+        /// <summary>The time spent paused, and when the current pause began (NaN while not paused), for PlayNow: real time less the time spent paused, in seconds.</summary>
         double pausedTotal, pausedAt = double.NaN;
         double PlayNow => (double.IsNaN(pausedAt) ? GameTimeline.FrameTime : pausedAt) - pausedTotal;
         LumenClip betweenClip;
@@ -150,8 +152,10 @@ namespace OurTaiko
             StartSong();
         }
 
-        // The next song on the same lane: a new session (so branches start over), the effects timed
-        // on the old chart cleared, and the course's counts carried into the lane's HUD.
+        /// <summary>
+        /// The next song on the same lane: a new session (so branches start over), the effects timed
+        /// on the old chart cleared, and the course's counts carried into the lane's HUD.
+        /// </summary>
         void BeginSong(int index)
         {
             SongIndex = index;
@@ -186,10 +190,13 @@ namespace OurTaiko
             ShowExams();
         }
 
-        // The doors close and part again over the song's title (hidden songs keep it back), which
-        // stays on the lane until their animation ends (frame 366); only then does the song begin,
-        // with the same lead as a normal play (2 s, or more when its OFFSET asks for it), so no note
-        // shows while the title does.
+        /// <summary>
+        /// Starts the song's doors and its clock.
+        /// The doors close and part again over the song's title (hidden songs keep it back), which
+        /// stays on the lane until their animation ends (frame 366); only then does the song begin,
+        /// with the same lead as a normal play (2 s, or more when its OFFSET asks for it), so no note
+        /// shows while the title does.
+        /// </summary>
         void StartSong()
         {
             var session = Session;
@@ -206,6 +213,7 @@ namespace OurTaiko
             else StartDueMusic();
         }
 
+        /// <summary>Starts the music once the song clock has reached the track's start; a track that is already over by then is skipped.</summary>
         void StartDueMusic()
         {
             if (songClock.TrackDue(GameTimeline.AudioNow) is not double position) return;
@@ -249,6 +257,7 @@ namespace OurTaiko
             ShowExams();
         }
 
+        /// <summary>The frame's step of the song clock, following the music where it plays, and with it the press times, the movie and the lyrics.</summary>
         void TickSong()
         {
             double? playback = music.AudioClockPosition(songClock.Rate);
@@ -262,10 +271,10 @@ namespace OurTaiko
             ShowLyrics(SongTime);
         }
 
-        // The song's end (SongEnd), as PlayScene's.
+        /// <summary>The song's end (SongEnd), as PlayScene's.</summary>
         public double SongEndNow() => SongEnd.Of(Session.Chart, judgeOffset);
 
-        // The song's music has played out (or it has none), or its tail has run 20 s past the last note.
+        /// <summary>The song's music has played out (or it has none), or its tail has run 20 s past the last note.</summary>
         bool MusicOver()
         {
             double audio = music.AudioLength();
@@ -278,6 +287,7 @@ namespace OurTaiko
             AdLibGood = Session.AdLibGood, AdLibOk = Session.AdLibOk, Mines = Session.MinesHit,
         };
 
+        /// <summary>The song is over for the exams: those judged at a song's end are, and the song's result and record are kept.</summary>
         void EndSong()
         {
             SongEnded = true;
@@ -295,6 +305,7 @@ namespace OurTaiko
             songRecords.Add(Lane.Record.Copy());
         }
 
+        /// <summary>Carries the finished song's counts and combo into the lane and starts the next song.</summary>
         void NextSong()
         {
             var finished = Stats();
@@ -305,7 +316,7 @@ namespace OurTaiko
             StartSong();
         }
 
-        // The course's end: input stops and 合格 or 不合格 plays over the lane while the music fades out.
+        /// <summary>The course's end: input stops and 合格 or 不合格 plays over the lane while the music fades out.</summary>
         void Finish()
         {
             IsFinished = true;
@@ -325,9 +336,12 @@ namespace OurTaiko
             endedAt = ChartTime;
         }
 
-        // The song clock runs on under the ending and the music fades out linearly over it; the
-        // result follows once it has played. A course finished while paused (tests) carries the
-        // lane on in real time.
+        /// <summary>
+        /// Plays the course's ending, then shows the result.
+        /// The song clock runs on under the ending and the music fades out linearly over it; the
+        /// result follows once it has played. A course finished while paused (tests) carries the
+        /// lane on in real time.
+        /// </summary>
         void UpdateEnding()
         {
             if (courseResult == null || resultShown) return;
@@ -346,6 +360,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- HUD
 
+        /// <summary>The course plate, and the gauge's border plate and cell at the gauge exam's red border.</summary>
         void ShowCourse()
         {
             var course = Run.Entry.Course;
@@ -371,7 +386,7 @@ namespace OurTaiko
             view.between.gameObject.SetActive(false);
         }
 
-        // YataiDON draw_exam_row for each exam other than the gauge, up to three rows.
+        /// <summary>YataiDON draw_exam_row for each exam other than the gauge, up to three rows.</summary>
         void ShowExams()
         {
             var exams = Run.Entry.Course.Exams;
@@ -384,6 +399,7 @@ namespace OurTaiko
             for (; slot < view.rows.Length; slot++) view.rows[slot].root.gameObject.SetActive(false);
         }
 
+        /// <summary>One exam row: badge, icon, caption, bar and count; under a per-song exam, the earlier songs' own bars and counts.</summary>
         void ShowRow(DanPlayView.ExamRowView row, DanExam exam, DanExamView state)
         {
             row.root.gameObject.SetActive(true);
@@ -426,7 +442,7 @@ namespace OurTaiko
             }
         }
 
-        // A full bar ("max") is the scrolling rainbow; the others stretch their colour across the width.
+        /// <summary>Draws a bar at a width. A full bar ("max") is the scrolling rainbow; the others stretch their colour across the width.</summary>
         void Fill(Image bar, RawImage rainbow, Sprite sprite, Texture rainbowTexture, float width, string state, bool song)
         {
             bool empty = width <= 0.01f || state == "empty";
@@ -448,7 +464,7 @@ namespace OurTaiko
             }
         }
 
-        // Digits left-aligned from x (live values), or right-aligned ending at x (song counts).
+        /// <summary>Digits left-aligned from x (live values), or right-aligned ending at x (song counts).</summary>
         static void ShowDigits(Image[] digits, string value, Sprite[] sprites, float x, float margin, bool rightAligned)
         {
             for (int k = 0; k < digits.Length; k++)
@@ -470,9 +486,12 @@ namespace OurTaiko
             view.betweenSubtitle.Squeeze(1300);
         }
 
-        // The doors close over the lane and part again (no black behind them); the song's title is
-        // written on the lane under them, so it shows once they have parted, until their animation
-        // ends and the song begins.
+        /// <summary>
+        /// Draws the doors and the title for the time since they started.
+        /// The doors close over the lane and part again (no black behind them); the song's title is
+        /// written on the lane under them, so it shows once they have parted, until their animation
+        /// ends and the song begins.
+        /// </summary>
         void ShowBetween()
         {
             double elapsed = BetweenElapsedMs;
@@ -545,6 +564,7 @@ namespace OurTaiko
             if (!focused && Session != null && !IsPaused && !IsFinished) TogglePause();
         }
 
+        /// <summary>Turns off this scene's drum pads, remembered so that Resume turns them back on.</summary>
         void DisableDrumPads()
         {
             foreach (var pad in FindObjectsByType<DrumPad>())
@@ -555,7 +575,7 @@ namespace OurTaiko
             }
         }
 
-        // The whole course again, through the loading curtain.
+        /// <summary>The whole course again, through the loading curtain.</summary>
         public void Restart() => LeavePlay(() => switcher.PlayDan(switcher.SelectedDan));
         public void Back() => LeavePlay(() => switcher.SwitchScene(SceneSwitcher.DanSelectScene));
 

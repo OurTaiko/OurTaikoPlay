@@ -4,19 +4,23 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Refined judgement counter (user design after the arcade's): a translucent orange panel beside
-    // the lane's Don with 良 / 可 / 不可 / 連打数 bars (labels cut from result/score/max_combo_ja) and
-    // each count right-aligned in the score counter's score_number digits, under an optional 良率 row:
-    // (良 + 可 / 2) / (良 + 可 + 不可) to a tenth, the tenths and % smaller on the whole part's baseline.
-    // Replaces the original's percentage JudgeCounter, which Nijiiro does not skin. Everything but
-    // the digits is saved in the scene; the digits hang from each row's `counts` rect (and `rate`),
-    // right edge on its right edge. Play.Practice keeps a larger copy in the bottom-left corner the
-    // practice stage leaves empty (the original draws its JudgeCounter there in practice), which adds
-    // each judgement's share beside its count (`shares`).
+    /// <summary>
+    /// Refined judgement counter (user design after the arcade's): a translucent orange panel beside
+    /// the lane's Don with 良 / 可 / 不可 / 連打数 bars (labels cut from result/score/max_combo_ja) and
+    /// each count right-aligned in the score counter's score_number digits, under an optional 良率 row:
+    /// (良 + 可 / 2) / (良 + 可 + 不可) to a tenth, the tenths and % smaller on the whole part's baseline.
+    /// Replaces the original's percentage JudgeCounter, which Nijiiro does not skin. Everything but
+    /// the digits is saved in the scene; the digits hang from each row's `counts` rect (and `rate`),
+    /// right edge on its right edge. Play.Practice keeps a larger copy in the bottom-left corner the
+    /// practice stage leaves empty (the original draws its JudgeCounter there in practice), which adds
+    /// each judgement's share beside its count (`shares`).
+    /// </summary>
     public sealed class JudgeCounterView : MonoBehaviour
     {
-        // score_number's cells: 56 × 64, glyphs from y 10 to the baseline at 53 (from the top), ink
-        // from x 11 to 45. Neighbouring glyphs share Overlap px of outline, as in the score counter.
+        /// <summary>
+        /// score_number's cells: 56 × 64, glyphs from y 10 to the baseline at 53 (from the top), ink
+        /// from x 11 to 45. Neighbouring glyphs share Overlap px of outline, as in the score counter.
+        /// </summary>
         public const float CellHeight = 64, Baseline = 53, Overlap = 4;
         public static readonly Vector2 DigitInk = new Vector2(11, 45);
 
@@ -45,7 +49,7 @@ namespace OurTaiko
         readonly List<Image>[] images = { new List<Image>(), new List<Image>(), new List<Image>(), new List<Image>() };
         readonly int[] shown = { -1, -1, -1, -1 };
 
-        // 良率 (and share) glyphs left to right: three for the whole part, the point, the tenth, the %.
+        /// <summary>良率 (and share) glyphs left to right: three for the whole part, the point, the tenth, the %.</summary>
         Image[] rateGlyphs;
         int shownRate = -1;
         Image[][] shareGlyphs;
@@ -53,12 +57,13 @@ namespace OurTaiko
 
         public string Text(int row) => shown[row] < 0 ? "" : shown[row].ToString();
         public Image Digit(int row, int index) => images[row][index];
-        // The 良率 shown, as "97.3" (empty before the first Show, or without the row).
+        /// <summary>The 良率 shown, as "97.3" (empty before the first Show, or without the row).</summary>
         public string RateText => shownRate < 0 ? "" : RateString(shownRate);
         public Image RateGlyph(int index) => rateGlyphs[index];
-        // Row's share as "33.3" (empty before the first Show, or without the column).
+        /// <summary>Row's share as "33.3" (empty before the first Show, or without the column).</summary>
         public string ShareText(int row) => shownShares == null || shownShares[row] < 0 ? "" : RateString(shownShares[row]);
 
+        /// <summary>The four counts, with the 良率 and the shares on boards that have them.</summary>
         public void Show(int good, int ok, int bad, int drumrolls)
         {
             ShowRow(0, good); ShowRow(1, ok); ShowRow(2, bad); ShowRow(3, drumrolls);
@@ -71,15 +76,17 @@ namespace OurTaiko
             }
         }
 
-        // count / (良 + 可 + 不可) in tenths of a percent, cut like the 良率; nothing judged yet is 0.0.
+        /// <summary>count / (良 + 可 + 不可) in tenths of a percent, cut like the 良率; nothing judged yet is 0.0.</summary>
         public static int ShareTenths(int count, int good, int ok, int bad)
         {
             long total = (long)Mathf.Max(0, good) + Mathf.Max(0, ok) + Mathf.Max(0, bad);
             return total == 0 ? 0 : (int)(Mathf.Max(0, count) * 1000L / total);
         }
 
-        // (良 + 可 / 2) / (良 + 可 + 不可) in tenths of a percent, cut rather than rounded so that one 可 or 不可
-        // never reads 100.0; nothing judged yet is 100.0.
+        /// <summary>
+        /// (良 + 可 / 2) / (良 + 可 + 不可) in tenths of a percent, cut rather than rounded so that one 可 or 不可
+        /// never reads 100.0; nothing judged yet is 100.0.
+        /// </summary>
         public static int RateTenths(int good, int ok, int bad)
         {
             long goodCount = Mathf.Max(0, good), okCount = Mathf.Max(0, ok);
@@ -109,7 +116,7 @@ namespace OurTaiko
             ShowPercent(shares[row], ref shareGlyphs[row], tenths, shareHeight);
         }
 
-        // A percentage to a tenth, right-aligned in rect, the whole part `height` tall.
+        /// <summary>A percentage to a tenth, right-aligned in rect, the whole part `height` tall.</summary>
         void ShowPercent(RectTransform rect, ref Image[] glyphs, int tenths, float height)
         {
             if (glyphs == null)
@@ -132,9 +139,12 @@ namespace OurTaiko
             }
         }
 
-        // A glyph in a CellHeight-tall cell, `height` tall, with the ink between inkLeft and inkRight
-        // (cell pixels) ending at `right` and its baseline on that of a `fullHeight` cell centred in
-        // the rect. Returns where the next glyph's ink ends.
+        /// <summary>
+        /// A glyph in a CellHeight-tall cell, `height` tall, with the ink between inkLeft and inkRight
+        /// (cell pixels) ending at `right` and its baseline on that of a `fullHeight` cell centred in
+        /// the rect.
+        /// </summary>
+        /// <returns>Where the next glyph's ink ends.</returns>
         static float PlaceGlyph(Image glyph, Sprite sprite, float right, float inkLeft, float inkRight, float height, float fullHeight)
         {
             glyph.sprite = sprite;
@@ -166,7 +176,10 @@ namespace OurTaiko
             }
         }
 
-        // Digit i of n, right-aligned: its right edge is (n - 1 - i) pitches left of the rect's right edge.
+        /// <summary>
+        /// Digit `index` of `count`, right-aligned: its right edge is (count - 1 - index) pitches left
+        /// of the rect's right edge.
+        /// </summary>
         public static void PlaceDigit(Image digit, Sprite sprite, int index, int count, float height, float pitch)
         {
             digit.sprite = sprite;

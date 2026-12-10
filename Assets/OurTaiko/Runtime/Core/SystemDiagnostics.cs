@@ -6,16 +6,21 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // What the system recorded of the game stopping or crashing, kept beside the log files. On iOS
-    // MetricKit hands the application a diagnostic with the main thread's call stack after a hang
-    // or a crash (Plugins/iOS/OurTaikoDiagnostics.mm writes each as Logs/metrickit-*.json); other
-    // platforms have nothing of the kind here. The newest KeptFiles are kept, as the logs are.
+    /// <summary>
+    /// What the system recorded of the game stopping or crashing, kept beside the log files. On iOS
+    /// MetricKit hands the application a diagnostic with the main thread's call stack after a hang
+    /// or a crash (Plugins/iOS/OurTaikoDiagnostics.mm writes each as Logs/metrickit-*.json); other
+    /// platforms have nothing of the kind here. The newest KeptFiles are kept, as the logs are.
+    /// </summary>
     public static class SystemDiagnostics
     {
         public const string Pattern = "metrickit-*.json";
         public const int KeptFiles = 10;
 
-        // After the log file has started (BeforeSceneLoad), so the line below is in it.
+        /// <summary>
+        /// Prunes the kept files, logs how many there are and, on iOS, asks MetricKit for new ones.
+        /// After the log file has started (BeforeSceneLoad), so the line below is in it.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartForPlayer()
         {
@@ -32,7 +37,7 @@ namespace OurTaiko
             catch (Exception error) { Log.Warn("Log", "No system diagnostics: " + error.Message); }
         }
 
-        // Leaves the newest `keep` files (names sort by time); returns how many are left.
+        /// <summary>Leaves the newest `keep` files (names sort by time); returns how many are left.</summary>
         public static int Prune(string folder, int keep)
         {
             var files = Directory.GetFiles(folder, Pattern).OrderByDescending(f => f, StringComparer.Ordinal).ToArray();

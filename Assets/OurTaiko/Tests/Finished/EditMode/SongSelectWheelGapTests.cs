@@ -4,8 +4,10 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // The gap around the open song board follows how far the boards are open, so moving the focus
-    // never closes the rows in on a board that is still closing.
+    /// <summary>
+    /// The gap around the open song board follows how far the boards are open, so moving the focus
+    /// never closes the rows in on a board that is still closing.
+    /// </summary>
     public sealed class SongSelectWheelGapTests
     {
         const double Gap = 120;
@@ -48,7 +50,7 @@ namespace OurTaiko.Tests
             Assert.That(SongSelectScene.FocusedGap(0.4, 0, 0), Is.EqualTo(0.4));
         }
 
-        // A board leaving part-way open shrinks from its own size instead of snapping fully open.
+        /// <summary>A board leaving part-way open shrinks from its own size instead of snapping fully open.</summary>
         [Test]
         public void ClosingStartsFromHowFarTheBoardIsOpen()
         {

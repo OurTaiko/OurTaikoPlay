@@ -6,6 +6,10 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
+    /// <summary>
+    /// An answer whose HTTP status is not a success ("HTTP_" + status): with the seconds its
+    /// Retry-After names (0 without one) and the error code of its body (null without one).
+    /// </summary>
     public sealed class HttpStatusException : OnlineException
     {
         public readonly int Status;
@@ -19,32 +23,38 @@ namespace OurTaiko.Online
         }
     }
 
-    // One server category in catalog order, with its charts in API order. A chart listed in
-    // several categories is the same OnlineChart (by id) in each.
+    /// <summary>
+    /// One server category in catalog order, with its charts in API order. A chart listed in
+    /// several categories is the same OnlineChart (by id) in each.
+    /// </summary>
     public sealed class OnlineCategory
     {
         public string Server = "", ServerName = "", Id = "", Title = "", Genre = "";
-        // The play backdrop the server names for the folder ("scenePreset"); "" when it names none.
+        /// <summary>The play backdrop the server names for the folder ("scenePreset"); "" when it names none.</summary>
         public string ScenePreset = "";
         public readonly List<string> ChartIds = new List<string>();
     }
 
-    // A playlist folder from the catalog or GET /game/playlists: the account's own ("owned") and favorite playlists and the
-    // server's "system" ones, with its playable catalog charts in playlist order. Genre selects the
-    // folder artwork like a category's; Cover is the optional WebP shown on the open folder
-    // (songListCoverPath, songListCoverSha256 and songListCoverSize).
+    /// <summary>
+    /// A playlist folder from the catalog or GET /game/playlists: the account's own ("owned") and favorite playlists and the
+    /// server's "system" ones, with its playable catalog charts in playlist order. Genre selects the
+    /// folder artwork like a category's; Cover is the optional WebP shown on the open folder
+    /// (songListCoverPath, songListCoverSha256 and songListCoverSize).
+    /// </summary>
     public sealed class OnlinePlaylist
     {
-        // The most a cover may have: what the server lets a cover upload become (8 MiB).
+        /// <summary>The most a cover may have: what the server lets a cover upload become (8 MiB).</summary>
         public const long MaxCoverBytes = 8L * 1024 * 1024;
         public string Server = "", ServerName = "", Id = "", Title = "", Genre = "", Kind = "", Owner = "";
-        // The play backdrop its owner chose for it ("scenePreset"); "" when none.
+        /// <summary>The play backdrop its owner chose for it ("scenePreset"); "" when none.</summary>
         public string ScenePreset = "";
         public OnlineResource Cover;
         public readonly List<string> ChartIds = new List<string>();
 
-        // One playlist. Charts outside `catalog` (not listed or not playable here) and
-        // repeated ones are skipped, so ChartIds may come out empty.
+        /// <summary>
+        /// One playlist. Charts outside `catalog` (not listed or not playable here) and
+        /// repeated ones are skipped, so ChartIds may come out empty.
+        /// </summary>
         public static OnlinePlaylist From(JToken v, string server, string serverName, ICollection<string> catalog)
         {
             if (!(v["chartIds"] is JArray members)) throw new OnlineException("API_PLAYLIST_INVALID");
@@ -69,17 +79,20 @@ namespace OurTaiko.Online
         }
     }
 
+    /// <summary>One score of a play as a server gives it.</summary>
     public sealed class OnlineScore
     {
-        // Difficulty is the played block's name (OnlineDifficulty.Name).
+        /// <summary>Difficulty is the played block's name (OnlineDifficulty.Name).</summary>
         public string Id = "", Song = "", Difficulty = "";
         public long Good, Ok, Bad, Score, Drumroll, MaxCombo, ClearStatus;
-        // Ad-Libs hit 良 and 可 (sent as "adlib": [良, 可]) and mines hit, apart from Good/Ok/Bad.
+        /// <summary>Ad-Libs hit 良 and 可 (sent as "adlib": [良, 可]) and mines hit, apart from Good/Ok/Bad.</summary>
         public long AdLibGood, AdLibOk, Mines;
-        // False once the song's files were replaced after the play.
+        /// <summary>False once the song's files were replaced after the play.</summary>
         public bool IsLatest = true;
-        // The rank the server gave the score against its chart's kiwami line (OurTaikoNet's
-        // net.score_rank); null when it gave none (the chart's content was replaced since).
+        /// <summary>
+        /// The rank the server gave the score against its chart's kiwami line (OurTaikoNet's
+        /// net.score_rank); null when it gave none (the chart's content was replaced since).
+        /// </summary>
         public ScoreRank? ScoreRank;
 
         public static OnlineScore From(JToken v) => new OnlineScore
@@ -99,7 +112,7 @@ namespace OurTaiko.Online
                 ? (ScoreRank)(int)rank : null,
         };
 
-        // An optional count: 0 when missing or not a whole number of at least 0.
+        /// <summary>An optional count: 0 when missing or not a whole number of at least 0.</summary>
         static long Count(JToken v) => v?.Type == JTokenType.Integer ? Math.Max(0, (long)v) : 0;
     }
 
@@ -117,7 +130,7 @@ namespace OurTaiko.Online
         public enum Stage { Checking, Files, Preparing, Ready }
         public Stage Step;
         public FileProgress Chart = new FileProgress(), Audio = new FileProgress();
-        // Only when the background movie is being fetched.
+        /// <summary>Only when the background movie is being fetched.</summary>
         public FileProgress Movie;
         public DownloadProgress Clone() => new DownloadProgress { Step = Step, Chart = Chart.Clone(), Audio = Audio.Clone(), Movie = Movie?.Clone() };
     }

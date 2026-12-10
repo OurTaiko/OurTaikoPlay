@@ -8,13 +8,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The settings overlay's hierarchy, built in code over whatever scene is open (Steam overlay
-    // layout): a dimmed backdrop, a panel with the header, the category rail on the left, the
-    // page's rows on the right and the footer with the focused row's hint and the drum keys. List
-    // and key rows open a side sheet; text rows and key capture open a card. One focus ring follows
-    // the focused rail entry, row or sheet option, snaps there quickly and pulses (Switch feel);
-    // it bumps at either end of a list. Sizes are design pixels of the 1920x1080 canvas, chosen so a
-    // row stays at least 44 pt tall on a phone.
+    /// <summary>
+    /// The settings overlay's hierarchy, built in code over whatever scene is open (Steam overlay
+    /// layout): a dimmed backdrop, a panel with the header, the category rail on the left, the
+    /// page's rows on the right and the footer with the focused row's hint and the drum keys. List
+    /// and key rows open a side sheet; text rows and key capture open a card. One focus ring follows
+    /// the focused rail entry, row or sheet option, snaps there quickly and pulses (Switch feel);
+    /// it bumps at either end of a list. Sizes are design pixels of the 1920x1080 canvas, chosen so a
+    /// row stays at least 44 pt tall on a phone.
+    /// </summary>
     public sealed class SettingsOverlayView : MonoBehaviour
     {
         public static readonly Color Ink = Hex(0xF4F7FB), Muted = Hex(0x9FB0CC), Section = Hex(0x8496B6), Dark = Hex(0x0E1626),
@@ -25,8 +27,10 @@ namespace OurTaiko
         const float Inset = 30, HeaderHeight = 108, FooterHeight = 90, RailWidth = 435, RailItem = 102, RailGap = 9, RailFadeHeight = 36, RowHeight = 120,
             RowGap = 12, GroupGap = 39, WrappedSpacing = -32, SectionHeight = 48, PagePad = 48, SheetWidth = 810, SheetOption = 126, DescWidth = 760;
 
-        // Taps and drags, wired by SettingsOverlay. SetRow is a tap's change; DragRow is one in the
-        // middle of a gesture (a slider drag, a held stepper) that is still going on.
+        /// <summary>
+        /// Taps and drags, wired by SettingsOverlay. SetRow is a tap's change; DragRow is one in the
+        /// middle of a gesture (a slider drag, a held stepper) that is still going on.
+        /// </summary>
         public Action<int> TapPage, TapRow, OpenRow, TapSheet;
         public Action<int, int> SetRow, DragRow;
         public Action TapShade;
@@ -57,7 +61,7 @@ namespace OurTaiko
         Rect ringRect;
         SettingsZone lastZone;
         int lastFocus = -1;
-        // The navigator last drawn: rows grow and shrink over several frames, so the page is stacked again every frame.
+        /// <summary>The navigator last drawn: rows grow and shrink over several frames, so the page is stacked again every frame.</summary>
         SettingsNavigator shownNav;
 
         static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
@@ -65,12 +69,12 @@ namespace OurTaiko
 
         public bool IsShown => group != null && group.alpha > 0.001f;
 
-        // The play scenes' touch drum picture, for the preview; set before Build.
+        /// <summary>The play scenes' touch drum picture, for the preview; set before Build.</summary>
         public Sprite TouchDrum { get; set; }
         RectTransform drumPreview;
         readonly Image[] previewDrums = new Image[2];
 
-        // Builds the canvas and its hierarchy under this object.
+        /// <summary>Builds the canvas and its hierarchy under this object.</summary>
         public void Build()
         {
             var canvas = gameObject.AddComponent<Canvas>();
@@ -239,7 +243,7 @@ namespace OurTaiko
             hints.gameObject.SetActive(!Application.isMobilePlatform);
         }
 
-        // Lays one footer key hint out leftwards from x; returns where the next one ends.
+        /// <summary>Lays one footer key hint out leftwards from x; returns where the next one ends.</summary>
         float Hint(float x, string name, string text, out TextMeshProUGUI label, Func<RectTransform> icon)
         {
             label = Label("Hint " + name, hints, text, 27, Ink, TextAlignmentOptions.MidlineLeft);
@@ -339,8 +343,10 @@ namespace OurTaiko
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         }
 
-        // The fixed labels again, in the language just selected; the rows and the sheet are rebuilt
-        // on the next Show.
+        /// <summary>
+        /// The fixed labels again, in the language just selected; the rows and the sheet are rebuilt
+        /// on the next Show.
+        /// </summary>
         public void Relabel()
         {
             headerTitle.text = T("overlay.title");
@@ -354,13 +360,14 @@ namespace OurTaiko
         static string T(string key) => SettingsCatalog.T(key);
         static string T(string key, params object[] args) => SettingsCatalog.T(key, args);
 
+        /// <summary>The focus ring bumps against the end of its list: -1 upwards, 1 downwards, 0 not at all.</summary>
         public void Bump(int direction)
         {
             bumpAt = Time.unscaledTime;
             bumpDirection = direction;
         }
 
-        // The seats' sign-in chips: a name, or null when not signed in.
+        /// <summary>The seats' sign-in chips: a name, or null when not signed in.</summary>
         public void ShowSeats(string p1, string p2)
         {
             for (int seat = 0; seat < 2; seat++)
@@ -371,8 +378,10 @@ namespace OurTaiko
             }
         }
 
-        // Draws the navigator's state. status replaces the footer hint; sound is the Sound page's
-        // banner (null hides it), soundPending marks it as waiting for the overlay to close.
+        /// <summary>Draws the navigator's state.</summary>
+        /// <param name="status">Replaces the footer hint.</param>
+        /// <param name="sound">The Sound page's banner (null hides it).</param>
+        /// <param name="soundPending">Marks the banner as waiting for the overlay to close.</param>
         public void Show(SettingsNavigator nav, string status, string sound, bool soundPending)
         {
             ShowRail(nav);
@@ -450,6 +459,10 @@ namespace OurTaiko
             Recolor(railClose.label, nav.OnClose ? Ink : Muted);
         }
 
+        /// <summary>
+        /// Scrolls the rail's entries to `offset`, kept within the list and, while the rail follows
+        /// the focus, with the focused entry in view; each fade shows while more entries lie past it.
+        /// </summary>
         void PositionRail(float offset)
         {
             float visible = railViewport.rect.height;
@@ -468,9 +481,12 @@ namespace OurTaiko
             railBottomFade.enabled = maxOffset - offset > 0.5f;
         }
 
-        // Rows are rebuilt when the page, its set of rows or a row's text changes, not for a value
-        // change. A key row draws its keys as keycaps, so its keys are part of the signature (not
-        // just how many: Reset to Default can swap one key for another).
+        /// <summary>
+        /// What the page's built rows depend on, as text.
+        /// Rows are rebuilt when the page, its set of rows or a row's text changes, not for a value
+        /// change. A key row draws its keys as keycaps, so its keys are part of the signature (not
+        /// just how many: Reset to Default can swap one key for another).
+        /// </summary>
         static string Signature(SettingsNavigator nav)
         {
             if (nav.Page == null) return "";
@@ -522,8 +538,10 @@ namespace OurTaiko
         static readonly Color GoodBand = Hex(0xFFE36B), OkBand = Hex(0xF08A3C), BadBand = Hex(0x5AA6F0);
         const float DiagramHeight = 300, DiagramPad = 60;
 
-        // The Timing group's picture of the judgment windows (JudgeDiagramState): the BAD, OK and
-        // GOOD bands around the note line, moved by Offset B, with the axis in ms below.
+        /// <summary>
+        /// The Timing group's picture of the judgment windows (JudgeDiagramState): the BAD, OK and
+        /// GOOD bands around the note line, moved by Offset B, with the axis in ms below.
+        /// </summary>
         RowView JudgeWindowDiagram()
         {
             var box = SettingsShapes.Box("JudgeWindowDiagram", list, RowColor, 24);
@@ -603,9 +621,11 @@ namespace OurTaiko
             });
         }
 
-        // The touch drum as play draws it (DrumPadPreview), over the whole overlay while the focus is on
-        // a row that shapes it: the same picture at the same place, size and half opacity, inside the
-        // centred 1920x1080 area a play scene shows. It takes no clicks.
+        /// <summary>
+        /// The touch drum as play draws it (DrumPadPreview), over the whole overlay while the focus is on
+        /// a row that shapes it: the same picture at the same place, size and half opacity, inside the
+        /// centred 1920x1080 area a play scene shows. It takes no clicks.
+        /// </summary>
         void ShowDrumPreview(SettingsNavigator nav)
         {
             bool shows = TouchDrum != null && DrumPadPreview.Shows(nav);
@@ -634,8 +654,10 @@ namespace OurTaiko
             if (sides) DrumPad.Place(previewDrums[1].rectTransform, state.Layout, false, state.SizePercent);
         }
 
-        // A child spanning its parent's height at fraction x of its width (pivot px horizontally);
-        // grow extends it that far past the top and bottom.
+        /// <summary>
+        /// A child spanning its parent's height at fraction x of its width (pivot px horizontally);
+        /// grow extends it that far past the top and bottom.
+        /// </summary>
         static void Place(RectTransform rect, float x, float width, float px, float grow = 0)
         {
             rect.anchorMin = new Vector2(x, 0); rect.anchorMax = new Vector2(x, 1);
@@ -644,7 +666,7 @@ namespace OurTaiko
             rect.anchoredPosition = Vector2.zero;
         }
 
-        // Stacks the page and keeps the focused row in view.
+        /// <summary>Stacks the page and keeps the focused row in view.</summary>
         void Layout(SettingsNavigator nav)
         {
             // y is where each row is drawn this frame (animated heights); goal is where it is heading,
@@ -669,7 +691,7 @@ namespace OurTaiko
             listHeight = goal + 36;
         }
 
-        // Keeps the focused row inside the page with a margin, unless the page was scrolled by hand.
+        /// <summary>Keeps the focused row inside the page with a margin, unless the page was scrolled by hand.</summary>
         void Follow()
         {
             if (following && focusBottom >= 0)
@@ -793,7 +815,7 @@ namespace OurTaiko
             PlaceRing(now, dt);
         }
 
-        // The panel keeps clear of notches and rounded corners; phones get a thinner margin.
+        /// <summary>The panel keeps clear of notches and rounded corners; phones get a thinner margin.</summary>
         void FitSafeArea()
         {
             var canvas = (RectTransform)transform;
@@ -805,6 +827,10 @@ namespace OurTaiko
             panel.offsetMax = new Vector2(-(Screen.width - safe.xMax) * sx - inset, -(Screen.height - safe.yMax) * sy - inset);
         }
 
+        /// <summary>
+        /// Moves the focus ring and its glow towards the focused entry, with the pulse and the bump;
+        /// amber while a row is adjusted. Hidden under the card and when nothing is focused.
+        /// </summary>
         void PlaceRing(float now, float dt)
         {
             var target = FocusTarget(out float radius);
@@ -835,6 +861,10 @@ namespace OurTaiko
             glowImage.pixelsPerUnitMultiplier = 64f / (r + spread);
         }
 
+        /// <summary>
+        /// What the focus ring goes around, with its corner radius; null when there is nothing (a
+        /// rail entry scrolled away by hand included).
+        /// </summary>
         RectTransform FocusTarget(out float radius)
         {
             radius = 24;
@@ -870,14 +900,14 @@ namespace OurTaiko
             rect.offsetMin = new Vector2(left, bottom); rect.offsetMax = new Vector2(-right, -top);
         }
 
-        // A full-width strip `height` tall at `top` below the parent's top edge; right < 0 insets the right edge.
+        /// <summary>A full-width strip `height` tall at `top` below the parent's top edge; right &lt; 0 insets the right edge.</summary>
         internal static void Top(RectTransform rect, float left, float top, float right, float height)
         {
             rect.anchorMin = new Vector2(0, 1); rect.anchorMax = Vector2.one; rect.pivot = new Vector2(0.5f, 1);
             rect.offsetMin = new Vector2(left, -top - height); rect.offsetMax = new Vector2(right, -top);
         }
 
-        // Centres a rect at x from the parent's left (or right) edge and y below its top.
+        /// <summary>Centres a rect at x from the parent's left (or right) edge and y below its top.</summary>
         internal static void Pin(RectTransform rect, float x, float y, bool left, float width = -1)
         {
             if (width >= 0) rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
@@ -920,7 +950,7 @@ namespace OurTaiko
             return label;
         }
 
-        // Light text has the shared black outline and dark text none (SkinUi.UseUiFont).
+        /// <summary>Light text has the shared black outline and dark text none (SkinUi.UseUiFont).</summary>
         internal static void Recolor(TMP_Text text, Color color)
         {
             bool dark = SkinUi.IsDark(color);
@@ -937,19 +967,21 @@ namespace OurTaiko
             return box;
         }
 
-        // One row (or a group's section title) of the page.
+        /// <summary>One row (or a group's section title) of the page.</summary>
         sealed class RowView
         {
             public RectTransform Root { get; private set; }
             public bool IsSection { get; private set; }
             public int Index { get; private set; }
-            // The height the row is heading for (taller while focused, to fit its description) and
-            // the height it is drawn at this frame.
+            /// <summary>
+            /// The height the row is heading for (taller while focused, to fit its description);
+            /// ShownHeight is the height it is drawn at this frame.
+            /// </summary>
             public float Height { get; private set; } = RowHeight;
             public float ShownHeight => widget != null ? Height : shownHeight;
             float shownHeight = RowHeight, expand, descHeight;
             bool focusedNow, placed;
-            // The page's current row object; the pages rebuild their rows on every change.
+            /// <summary>The page's current row object; the pages rebuild their rows on every change.</summary>
             SettingRow row;
             readonly Image box;
             readonly TextMeshProUGUI label, description;
@@ -962,7 +994,7 @@ namespace OurTaiko
             RowView() { }
 
             public static RowView Section(TextMeshProUGUI title) => new RowView { Root = title.rectTransform, IsSection = true, Index = -1 };
-            // A picture under a group's rows: laid out like a row, never focused, redrawn on every Show.
+            /// <summary>A picture under a group's rows: laid out like a row, never focused, redrawn on every Show.</summary>
             public static RowView Widget(RectTransform root, float height, Action<SettingsNavigator> show)
                 => new RowView { Root = root, Index = -1, Height = height, widget = show };
             Action<SettingsNavigator> widget;
@@ -1122,6 +1154,7 @@ namespace OurTaiko
                 }
             }
 
+            /// <summary>A number row's stepper button: one step of `delta` on press, repeating while held.</summary>
             static RectTransform Repeat(SettingsOverlayView view, string glyph, int index, int delta)
             {
                 // The press repeats; the click is swallowed so it does not reach the row.
@@ -1190,8 +1223,10 @@ namespace OurTaiko
                 }
             }
 
-            // Focus grows the row to fit its description and fades the description in (and back out
-            // when the focus leaves), over about 0.2 s.
+            /// <summary>
+            /// Focus grows the row to fit its description and fades the description in (and back out
+            /// when the focus leaves), over about 0.2 s.
+            /// </summary>
             void ApplyExpand()
             {
                 float e = expand * expand * (3 - 2 * expand);
@@ -1223,7 +1258,7 @@ namespace OurTaiko
         }
     }
 
-    // A vertical gradient that becomes transparent towards the category labels.
+    /// <summary>A vertical gradient that becomes transparent towards the category labels.</summary>
     public sealed class RailScrollFade : Image
     {
         public bool AtTop { get; set; }
@@ -1243,7 +1278,7 @@ namespace OurTaiko
         }
     }
 
-    // Wheel and drag scrolling of the page; a drag that starts on a row still scrolls.
+    /// <summary>Wheel and drag scrolling of the page; a drag that starts on a row still scrolls.</summary>
     public sealed class SettingsScroll : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
     {
         public Action<float> Scrolled;
@@ -1255,7 +1290,7 @@ namespace OurTaiko
         public void OnScroll(PointerEventData eventData) => Scrolled?.Invoke(-eventData.scrollDelta.y * 60);
     }
 
-    // A slider's track: pressing or dragging reports the position along it, 0 to 1.
+    /// <summary>A slider's track: pressing or dragging reports the position along it, 0 to 1.</summary>
     public sealed class SettingsSliderDrag : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler
     {
         public Action<float> Dragged;
@@ -1272,8 +1307,10 @@ namespace OurTaiko
         public void OnDrag(PointerEventData eventData) => Report(eventData);
     }
 
-    // A stepper button: one step on press, then repeating faster while held. Pressed says whether
-    // the step is a repeat (true) or the press itself (false).
+    /// <summary>
+    /// A stepper button: one step on press, then repeating faster while held. Pressed says whether
+    /// the step is a repeat (true) or the press itself (false).
+    /// </summary>
     public sealed class SettingsRepeatPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         public Action<bool> Pressed;

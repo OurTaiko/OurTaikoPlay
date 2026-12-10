@@ -6,8 +6,10 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // A player's progress in a series, put back after a test as it was before: the test starts
-    // from a fresh one and may set it, and watch stories in it.
+    /// <summary>
+    /// A player's progress in a series, put back after a test as it was before: the test starts
+    /// from a fresh one and may set it, and watch stories in it.
+    /// </summary>
     sealed class KeptProgress
     {
         static readonly string[] Numbers =
@@ -37,7 +39,7 @@ namespace OurTaiko.Tests
             PlayerPrefs.Save();
         }
 
-        // Every story of the series is watched but `due`.
+        /// <summary>Every story of the series is watched but `due`.</summary>
         public void WatchAllBut(params string[] due)
         {
             var progress = Progress;

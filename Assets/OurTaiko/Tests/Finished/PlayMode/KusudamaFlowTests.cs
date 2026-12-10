@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Kusudama (issue #29): the shared ball over the screen, YataiDON's KusudamaCounter with Nijiiro art.
+    /// <summary>Kusudama (issue #29): the shared ball over the screen, YataiDON's KusudamaCounter with Nijiiro art.</summary>
     public sealed class KusudamaFlowTests
     {
         PlayOptions originalFirst, originalSecond;

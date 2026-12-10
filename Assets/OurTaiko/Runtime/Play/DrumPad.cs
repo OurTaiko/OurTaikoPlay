@@ -5,20 +5,22 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The original's touch drum (OurTaiko.cpp / input.cpp touch_quadrant_vkey): a half drum at the
-    // bottom of the 1920x1080 design area. Inside the drum's ellipse is don and everywhere else ka,
-    // split left/right at the centre. DrumPadLayout.Sides moves the drum to the two bottom corners
-    // instead, a quarter in each, and the size setting scales it about its centre (issue #173). InputManager
-    // hit-tests touches and the mouse against every enabled pad in its per-frame update, alongside
-    // the keyboard.
+    /// <summary>
+    /// The original's touch drum (OurTaiko.cpp / input.cpp touch_quadrant_vkey): a half drum at the
+    /// bottom of the 1920x1080 design area. Inside the drum's ellipse is don and everywhere else ka,
+    /// split left/right at the centre. DrumPadLayout.Sides moves the drum to the two bottom corners
+    /// instead, a quarter in each, and the size setting scales it about its centre (issue #173). InputManager
+    /// hit-tests touches and the mouse against every enabled pad in its per-frame update, alongside
+    /// the keyboard.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class DrumPad : MonoBehaviour
     {
-        // Ellipse radii at 100% as fractions of the design width, centred on the bottom edge.
+        /// <summary>Ellipse radii at 100% as fractions of the design width, centred on the bottom edge.</summary>
         public const float RadiusX = 0.262f, RadiusY = 0.242f;
         [Tooltip("The drum picture; DrumSqueeze.anim scales it about its bottom-centre pivot when pressed.")]
         public RectTransform drum;
-        // Sides: `drum` is the left corner's drum and this copy of it the right corner's.
+        /// <summary>Sides: `drum` is the left corner's drum and this copy of it the right corner's.</summary>
         RectTransform rightDrum;
         ClipSampler squeeze, rightSqueeze;
         RectTransform rect;
@@ -28,15 +30,17 @@ namespace OurTaiko
 
         public DrumPadLayout Layout { get; private set; }
         public int SizePercent { get; private set; } = PlaySettings.DrumPadSizeDefault;
-        // The right corner's drum picture; null in the Centre layout.
+        /// <summary>The right corner's drum picture; null in the Centre layout.</summary>
         public RectTransform RightDrum => Layout == DrumPadLayout.Sides ? rightDrum : null;
 
-        // Where a drum's centre sits along the bottom edge, in design widths from the left.
+        /// <summary>Where a drum's centre sits along the bottom edge, in design widths from the left.</summary>
         public static float CentreX(DrumPadLayout layout, bool left) => layout == DrumPadLayout.Sides ? left ? 0 : 1 : 0.5f;
 
-        // The drum pictures are the same full-area art, placed so that the drum's centre (their
-        // bottom-centre pivot) lands where the layout puts it and sized by the setting; what leaves
-        // the design area is not shown.
+        /// <summary>
+        /// Lays the pad out and sizes it. The drum pictures are the same full-area art, placed so that the drum's centre (their
+        /// bottom-centre pivot) lands where the layout puts it and sized by the setting; what leaves
+        /// the design area is not shown.
+        /// </summary>
         public void Use(DrumPadLayout layout, int sizePercent)
         {
             Layout = layout;
@@ -54,8 +58,10 @@ namespace OurTaiko
             Rest();
         }
 
-        // Puts a full-area drum picture (pivot at its bottom centre) where the layout's left or right
-        // drum goes; the settings preview places its pictures the same way.
+        /// <summary>
+        /// Puts a full-area drum picture (pivot at its bottom centre) where the layout's left or right
+        /// drum goes; the settings preview places its pictures the same way.
+        /// </summary>
         public static void Place(RectTransform picture, DrumPadLayout layout, bool left, int sizePercent)
         {
             float centre = CentreX(layout, left), scale = sizePercent / 100f;
@@ -83,8 +89,11 @@ namespace OurTaiko
             Rest();
         }
 
-        // Real time, like the original's get_current_ms; disabled pads cannot animate or emit input.
-        // With a drum on each side only the struck side's drum squeezes.
+        /// <summary>
+        /// Starts the squeeze of the drum a key struck. Real time, like the original's get_current_ms;
+        /// disabled pads cannot animate or emit input. With a drum on each side only the struck side's
+        /// drum squeezes.
+        /// </summary>
         public void Press(InputKey key)
         {
             if (!isActiveAndEnabled) return;
@@ -99,15 +108,16 @@ namespace OurTaiko
             if (RightDrum != null) Squeeze(rightDrum, ref rightSqueeze, rightPressedAt);
         }
 
-        // Global animation 66, restarted per press; the clip ends back at full size.
+        /// <summary>Global animation 66, restarted per press; the clip ends back at full size.</summary>
         static void Squeeze(RectTransform picture, ref ClipSampler sampler, double pressedAt)
         {
             if (sampler == null) sampler = picture.GetComponent<ClipSampler>();
             sampler.Sample(System.Math.Min(GameTimeline.FrameTime - pressedAt, sampler.clip.length));
         }
 
-        // The drum face a point strikes. x and y are measured from the design area's bottom-left
-        // corner in design widths, so the area is 1 wide; points beside it count too.
+        /// <summary>The drum face a point strikes; points beside the design area count too.</summary>
+        /// <param name="x">From the design area's left edge in design widths, so the area is 1 wide.</param>
+        /// <param name="y">From the design area's bottom edge, in design widths as well.</param>
         public static InputKey Zone(DrumPadLayout layout, int sizePercent, float x, float y)
         {
             bool left = x < 0.5f;
@@ -117,7 +127,11 @@ namespace OurTaiko
             return don ? left ? InputKey.LeftDon : InputKey.RightDon : left ? InputKey.LeftKa : InputKey.RightKa;
         }
 
-        // Covers the whole screen like the original; points over a uGUI control are left to that control.
+        /// <summary>
+        /// The drum face a screen point strikes on this pad. Covers the whole screen like the original;
+        /// points over a uGUI control are left to that control.
+        /// </summary>
+        /// <returns>False when the pad is disabled or a control takes the point.</returns>
         public bool TryHit(Vector2 screenPoint, out InputKey key)
         {
             key = default;

@@ -10,43 +10,49 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // The nameplate set (NameplateSet) the game does not carry, as the site says there is:
-    //   GET <site>/api/v2/nameplate/set   {"version": 1, "layout": <the plate's layouts>,
-    //                                      "files": {"<folder>/<name>": "<sha256>"}}
-    //   GET <site>/api/v2/title/items     {"presets": [{"name", "kind": "player"|"ai",
-    //                                      "layers": {"band", "effect", "icon", "effectOverflow"}}], …}
-    // and each picture under the distribution root by its hash, nameplate/items/<sha256>.otanim.
-    // Read in every sign-in check, guest or not, so the first screen already draws whole plates,
-    // anyone's: every file the cache lacks is downloaded into the object cache (objects/<sha256>),
-    // a few at a time. The whole set is about 2.3 MB, read once; a picture's file is never
-    // replaced (a new picture is a new hash), so a later check downloads only what is new, and
-    // reading a file into a plate waits until a plate wears it (NameplateItems).
-    // What the site last said is kept in the cache (StateFile) and used at once at launch, and in
-    // place of the site's when that cannot be read: what was downloaded draws offline.
-    // A title the site gives says which picture each of its parts is, by hash (TitleParts): one
-    // the cache lacks, of a part added since the set was read, is fetched when a plate first wears
-    // it (Wanted), and the plates are drawn again when it has come.
+    /// <summary>
+    /// The nameplate set (NameplateSet) the game does not carry, as the site says there is:
+    /// <code>
+    ///   GET &lt;site>/api/v2/nameplate/set   {"version": 1, "layout": &lt;the plate's layouts>,
+    ///                                      "files": {"&lt;folder>/&lt;name>": "&lt;sha256>"}}
+    ///   GET &lt;site>/api/v2/title/items     {"presets": [{"name", "kind": "player"|"ai",
+    ///                                      "layers": {"band", "effect", "icon", "effectOverflow"}}], …}
+    /// </code>
+    /// and each picture under the distribution root by its hash, nameplate/items/&lt;sha256>.otanim.
+    /// Read in every sign-in check, guest or not, so the first screen already draws whole plates,
+    /// anyone's: every file the cache lacks is downloaded into the object cache (objects/&lt;sha256>),
+    /// a few at a time. The whole set is about 2.3 MB, read once; a picture's file is never
+    /// replaced (a new picture is a new hash), so a later check downloads only what is new, and
+    /// reading a file into a plate waits until a plate wears it (NameplateItems).
+    /// What the site last said is kept in the cache (StateFile) and used at once at launch, and in
+    /// place of the site's when that cannot be read: what was downloaded draws offline.
+    /// A title the site gives says which picture each of its parts is, by hash (TitleParts): one
+    /// the cache lacks, of a part added since the set was read, is fetched when a plate first wears
+    /// it (Wanted), and the plates are drawn again when it has come.
+    /// </summary>
     public static class NameplateDownloads
     {
         public const string Folder = "nameplate/items/", SetPath = "/api/v2/nameplate/set", PartsPath = "/api/v2/title/items";
         public const string StateFile = "nameplate-set.json";
         public const int SetVersion = 1;
-        // How many files are downloaded at once.
+        /// <summary>How many files are downloaded at once.</summary>
         public const int Parallel = 4;
-        // The largest file a picture may be.
+        /// <summary>The largest file a picture may be.</summary>
         const long MostBytes = 8 * 1024 * 1024;
 
         static readonly Regex itemId = new Regex(@"^(band|effect|icon|composition)/[a-z0-9][a-z0-9_.-]{0,63}$");
         static readonly Regex presetName = new Regex(@"^[a-z0-9][a-z0-9_.-]{0,63}$");
-        // The set made from what the site said here and that text, so the same again draws nothing anew.
+        /// <summary>The set made from what the site said here and that text, so the same again draws nothing anew.</summary>
         static (NameplateSet set, string text) made;
-        // Where pictures are kept and which site's root they come from, as last used, and the
-        // hashes asked for one by one there (each once: one that cannot be had is tried again by the
-        // next launch).
+        /// <summary>
+        /// Where pictures are kept and which site's root they come from, as last used, and the
+        /// hashes asked for one by one there (each once: one that cannot be had is tried again by the
+        /// next launch).
+        /// </summary>
         static (string cacheRoot, string site) from;
         static readonly HashSet<string> asked = new HashSet<string>(StringComparer.Ordinal);
 
-        // Pictures are kept under `cacheRoot` and fetched from the root of `site` from now on.
+        /// <summary>Pictures are kept under `cacheRoot` and fetched from the root of `site` from now on.</summary>
         static void Keep(string cacheRoot, string site)
         {
             if (from.cacheRoot != cacheRoot || from.site != site) asked.Clear();
@@ -54,13 +60,17 @@ namespace OurTaiko.Online
             NameplateItems.UsePictures(hash => ObjectCache.PathOf(cacheRoot, hash), Wanted);
         }
 
-        // A plate wears a part told by a hash the cache has no picture of. Main thread.
+        /// <summary>
+        /// Fetches a picture by its hash, once: a plate wears a part told by a hash the cache has no
+        /// picture of. Main thread.
+        /// </summary>
         static void Wanted(string hash)
         {
             if (!ObjectCache.ValidHash(hash) || !asked.Add(hash)) return;
             _ = FetchOneAsync(hash, from.cacheRoot, from.site);
         }
 
+        /// <summary>Downloads one picture into the object cache; the plates are drawn again when it has come.</summary>
         static async Task FetchOneAsync(string hash, string cacheRoot, string site)
         {
             try
@@ -73,15 +83,17 @@ namespace OurTaiko.Online
             catch (Exception error) { Log.Warn("Nameplate", $"The nameplate picture {hash} could not be downloaded: {error.Message}"); }
         }
 
-        // Where the picture of that hash is under the distribution root.
+        /// <summary>Where the picture of that hash is under the distribution root.</summary>
         public static string PathOf(string hash) => Folder + hash + NameplateItems.Extension;
 
-        // What is kept of the site's two answers, and read back: one text.
+        /// <summary>What is kept of the site's two answers, and read back: one text.</summary>
         public static string Kept(string set, string parts) => new JObject { ["set"] = JObject.Parse(set), ["parts"] = JObject.Parse(parts) }.ToString(Newtonsoft.Json.Formatting.None);
 
-        // The site's answers as kept (Kept): the catalog plates are drawn by (the layouts, and the
-        // presets as its titles and AI titles) and each picture's hash by id. Throws FormatException
-        // when they are not what this game reads.
+        /// <summary>
+        /// The site's answers as kept (Kept): the catalog plates are drawn by (the layouts, and the
+        /// presets as its titles and AI titles) and each picture's hash by id. Throws FormatException
+        /// when they are not what this game reads.
+        /// </summary>
         public static (JObject catalog, Dictionary<string, string> files) Read(string text)
         {
             JObject kept;
@@ -126,7 +138,7 @@ namespace OurTaiko.Online
             return (catalog, files);
         }
 
-        // The set the site names, its files where the object cache keeps them.
+        /// <summary>The set the site names, its files where the object cache keeps them.</summary>
         public static NameplateSet SetOf(JObject catalog, Dictionary<string, string> files, string cacheRoot)
         {
             var paths = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -134,7 +146,7 @@ namespace OurTaiko.Online
             return new NameplateSet(catalog, paths);
         }
 
-        // Draws plates from what an earlier launch kept, when no set is in use yet. Never throws.
+        /// <summary>Draws plates from what an earlier launch kept, when no set is in use yet. Never throws.</summary>
         public static void UseKept(string cacheRoot)
         {
             Keep(cacheRoot, from.site ?? ServerConfig.Site);
@@ -153,11 +165,14 @@ namespace OurTaiko.Online
             }
         }
 
-        // Asks the site what there is (at `api`, where its API answers: the site itself unless said),
-        // downloads the files the cache lacks from the root `site` names and draws plates from it; a
-        // file that cannot be had is left out (its slot is drawn empty) and tried again next time.
-        // When the site cannot be asked, what was kept goes on being used. Never throws but for
-        // cancellation.
+        /// <summary>
+        /// Asks the site what there is, downloads the files the cache lacks from the root `site`
+        /// names and draws plates from it; a
+        /// file that cannot be had is left out (its slot is drawn empty) and tried again next time.
+        /// When the site cannot be asked, what was kept goes on being used. Never throws but for
+        /// cancellation.
+        /// </summary>
+        /// <param name="api">Where the site's API answers: the site itself unless said.</param>
         public static async Task RefreshAsync(string cacheRoot, string site = ServerConfig.Site, CancellationToken cancel = default, string api = null)
         {
             Keep(cacheRoot, site);

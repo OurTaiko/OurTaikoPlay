@@ -4,11 +4,13 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Black bars over everything outside the play scene's 1920x1080 viewport (issue #43). The canvas
-    // expands with windows of another shape, so notes passing the lane's left edge, the header art and
-    // the soul gauge would otherwise show beside the letterbox. The bars sit on their own overlay
-    // canvas, above the scene's camera canvas and its SpriteRenderer notes, below the settings overlay
-    // and SceneSwitcher's transitions.
+    /// <summary>
+    /// Black bars over everything outside the play scene's 1920x1080 viewport (issue #43). The canvas
+    /// expands with windows of another shape, so notes passing the lane's left edge, the header art and
+    /// the soul gauge would otherwise show beside the letterbox. The bars sit on their own overlay
+    /// canvas, above the scene's camera canvas and its SpriteRenderer notes, below the settings overlay
+    /// and SceneSwitcher's transitions.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayfieldMask : MonoBehaviour
     {
@@ -23,7 +25,7 @@ namespace OurTaiko
 
         public RectTransform Viewport => viewport;
 
-        // Covers the scene of the given component; does nothing when the scene has no viewport.
+        /// <summary>Covers the scene of the given component; does nothing when the scene has no viewport.</summary>
         public static PlayfieldMask Cover(Component owner)
         {
             var viewport = FindViewport(owner.gameObject.scene);
@@ -35,7 +37,7 @@ namespace OurTaiko
             return mask;
         }
 
-        // The scene's 1920x1080 stage (null when it has none).
+        /// <summary>The scene's 1920x1080 stage (null when it has none).</summary>
         public static RectTransform FindViewport(Scene scene)
         {
             foreach (var root in scene.GetRootGameObjects())
@@ -69,7 +71,10 @@ namespace OurTaiko
 
         void LateUpdate() => Fit();
 
-        // In screen pixels, which the unscaled overlay canvas uses as its units.
+        /// <summary>
+        /// Puts the four bars around the viewport when it or the screen changed. In screen pixels,
+        /// which the unscaled overlay canvas uses as its units.
+        /// </summary>
         void Fit()
         {
             if (viewport == null) return;

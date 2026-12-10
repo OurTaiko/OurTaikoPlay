@@ -5,6 +5,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// One player's two pages of the result screen and the slide between them: the score, and the
+    /// details of the play's hit timing (a histogram, the mean and deviations, early and late counts)
+    /// with the controls that put the recommended audio or judge offset in the settings.
+    /// </summary>
     public sealed class ResultAnalysisView : MonoBehaviour
     {
         public CanvasGroup scorePage, detailPage;
@@ -20,11 +25,16 @@ namespace OurTaiko
         public float pageX = 960;
         PlayResult boundResult;
         string calibrationError;
+        /// <summary>Whether the details page is the one shown.</summary>
         public bool Details { get; private set; }
         double changedAt = double.NegativeInfinity;
         int direction = 1;
         const double TransitionDuration = .16;
         public bool IsTransitioning => GameTimeline.FrameTime - changedAt < TransitionDuration;
+        /// <summary>
+        /// Fills the details page from a result's timing (an オート play has none to show) and goes back to
+        /// the score page.
+        /// </summary>
         public void Bind(PlayResult result)
         {
             boundResult = result;
@@ -47,6 +57,11 @@ namespace OurTaiko
             Details = false; changedAt = double.NegativeInfinity;
             DrawPages();
         }
+        /// <summary>
+        /// Puts the play's recommended audio offset (true) or judge offset (false) in the settings. Only on
+        /// the details page at rest, for a play that was not オート.
+        /// </summary>
+        /// <returns>False when nothing was applied, or the settings could not be saved.</returns>
         public bool ApplyOffset(bool audio)
         {
             if (!Details || IsTransitioning || boundResult == null || boundResult.AutoPlay) return false;
@@ -67,6 +82,10 @@ namespace OurTaiko
             }
         }
         static string Milliseconds(int value) => value.ToString("+0;-0;0", CultureInfo.InvariantCulture) + " ms";
+        /// <summary>
+        /// The offset controls: each offset as it is and as recommended (or as adjusted), dimmed when it
+        /// cannot be applied, and the status line under them.
+        /// </summary>
         void DrawCalibration()
         {
             if (offsetControls == null) return;
@@ -89,6 +108,7 @@ namespace OurTaiko
             else if (calibration.CorrectionMs == 0) calibrationStatus.text = L10n.Get("Result", "calibration.belowOne");
             else calibrationStatus.text = L10n.Get("Result", "calibration.hint");
         }
+        /// <summary>Goes to the other page, which slides in from the left (-1) or from the right (1).</summary>
         public void SetPage(bool details, int moveDirection)
         {
             if (Details == details) return;

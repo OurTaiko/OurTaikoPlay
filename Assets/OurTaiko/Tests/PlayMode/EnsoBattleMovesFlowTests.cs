@@ -7,11 +7,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Tests
 {
-    // Each special move set in the first slot fires in a real battle and draws its own effect.
+    /// <summary>Each special move set in the first slot fires in a real battle and draws its own effect.</summary>
     [RequiresEnsoBattle]
     public sealed class EnsoBattleMovesFlowTests
     {
-        // The guest P1's progress in the series being played.
+        /// <summary>The guest P1's progress in the series being played.</summary>
         static string Key => OurTaiko.Battle.BattleProgress.Prefix(OurTaiko.Battle.BattleSeriesCatalog.Current, "P1");
         static readonly string[] Saved = { "skill.0", "skill.1", "skill.2", "moves", "orbRewards", "power" };
         readonly int?[] before = new int?[Saved.Length];
@@ -31,7 +31,7 @@ namespace OurTaiko.Tests
             PlayerPrefs.Save();
         }
 
-        // The move and a picture only its effect draws, late in the cut-in.
+        /// <summary>The move and a picture only its effect draws, late in the cut-in.</summary>
         static readonly object[] Moves =
         {
             new object[] { 0, "slash" },
@@ -71,8 +71,10 @@ namespace OurTaiko.Tests
                 TestCapture.Capture("RpgMove" + (id + 1) + ".png");
         }
 
-        // A special's kills are not counted at once: sparkles fly from the fallen to the count, which
-        // then ticks up beside a "+N" of its own.
+        /// <summary>
+        /// A special's kills are not counted at once: sparkles fly from the fallen to the count, which
+        /// then ticks up beside a "+N" of its own.
+        /// </summary>
         [UnityTest]
         public IEnumerator ASpecialsKillsFlyToTheCount()
         {

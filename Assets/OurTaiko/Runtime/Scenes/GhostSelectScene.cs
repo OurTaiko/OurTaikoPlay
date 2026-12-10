@@ -9,58 +9,63 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // ゴーストバトル's screen (issue #53), reached from Entry's board: the player picks someone's
-    // recorded play and plays against it (PlayRequest.GhostBattle) on its own song and block, which
-    // the song loading scene downloads like any online song. It looks and works like マルチ演奏's
-    // room (PlateUi): one view at a time, drawn in code and drawn again when what it shows changes.
-    //
-    //   Servers     a board for each connected built-in server, with how many plays it lists.
-    //   Categories  the chosen server's categories: すべて, then its catalog's.
-    //   Plays       the chosen category's recorded plays (GET /api/v2/replays?categoryId=), newest
-    //               first, a few to a page. A category loads its first page the first time it is
-    //               opened and further ones as the player nears their end.
-    //   Result      after a battle and the two result boards: the player and the recording side by
-    //               side, the winner first. Closing it returns to the page the play was picked on.
-    //
-    // Ka (← →) moves between the controls, don (Enter) presses the focused one, a tap or click
-    // presses a control directly, Back goes one view up and from the servers to Entry. Plays of
-    // replaced files are not listed, and one whose song has changed since the list came is refused
-    // with a message.
+    /// <summary>
+    /// ゴーストバトル's screen (issue #53), reached from Entry's board: the player picks someone's
+    /// recorded play and plays against it (PlayRequest.GhostBattle) on its own song and block, which
+    /// the song loading scene downloads like any online song. It looks and works like マルチ演奏's
+    /// room (PlateUi): one view at a time, drawn in code and drawn again when what it shows changes.
+    /// <code>
+    ///   Servers     a board for each connected built-in server, with how many plays it lists.
+    ///   Categories  the chosen server's categories: すべて, then its catalog's.
+    ///   Plays       the chosen category's recorded plays (GET /api/v2/replays?categoryId=), newest
+    ///               first, a few to a page. A category loads its first page the first time it is
+    ///               opened and further ones as the player nears their end.
+    ///   Result      after a battle and the two result boards: the player and the recording side by
+    ///               side, the winner first. Closing it returns to the page the play was picked on.
+    /// </code>
+    /// Ka (← →) moves between the controls, don (Enter) presses the focused one, a tap or click
+    /// presses a control directly, Back goes one view up and from the servers to Entry. Plays of
+    /// replaced files are not listed, and one whose song has changed since the list came is refused
+    /// with a message.
+    /// </summary>
     public sealed partial class GhostSelectScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
         public AudioSource sfx, bgm;
-        // How long the screen waits for a server to connect before saying there is none.
+        /// <summary>How long the screen waits for a server to connect before saying there is none.</summary>
         public float connectSeconds = 10;
-        // Plays on a page.
+        /// <summary>Plays on a page.</summary>
         public const int PageRows = 5;
 
         public enum View { Servers, Categories, Plays, Result }
 
+        /// <summary>A connected server on the screen and its categories, すべて first.</summary>
         public sealed class Server
         {
             public string Id = "", Name = "";
             public readonly List<Category> Categories = new List<Category>();
         }
 
-        // A server's category and the plays listed under it.
+        /// <summary>A server's category and the plays listed under it.</summary>
         public sealed class Category
         {
-            // A catalog category's id; null for すべて.
+            /// <summary>A catalog category's id; null for すべて.</summary>
             public string Id, Title = "", Server = "";
             public readonly List<OnlineReplay> Rows = new List<OnlineReplay>();
             public int Total { get; internal set; }
+            /// <summary>Its first page has been asked for; cleared when that page fails, so it is asked for again.</summary>
             public bool Started { get; internal set; }
             public bool IsLoading => Loading != null && !Loading.IsCompleted;
-            // The page of PageRows now shown, from 0.
+            /// <summary>The page of PageRows now shown, from 0.</summary>
             public int Page { get; internal set; }
             public int Pages => Math.Max(1, (Rows.Count + PageRows - 1) / PageRows);
+            /// <summary>The server's page to ask for next, from 1; null once the last has come.</summary>
             internal int? NextPage;
             internal string Error;
             internal Task Loading;
         }
 
-        // The battle just played, for the Result view.
+        /// <summary>The battle just played, for the Result view.</summary>
         public sealed class Outcome
         {
             public string Title = "", PlayerName = "", GhostName = "";
@@ -78,15 +83,15 @@ namespace OurTaiko
         public Category CurrentCategory { get; private set; }
         public IReadOnlyList<OnlineReplay> Rows => CurrentCategory?.Rows ?? (IReadOnlyList<OnlineReplay>)Array.Empty<OnlineReplay>();
         public Outcome LastOutcome { get; private set; }
-        // What the screen says under its list: progress, an empty list, or why a pick failed.
+        /// <summary>What the screen says under its list: progress, an empty list, or why a pick failed.</summary>
         public string Status { get; private set; } = "";
         public bool IsLoading => !connected || servers.Any(s => s.Categories[0].IsLoading) || (CurrentCategory?.IsLoading ?? false);
         public bool IsStarting { get; private set; }
         public bool HasLeft { get; private set; }
-        // The lists have come in and no battle is starting.
+        /// <summary>The lists have come in and no battle is starting.</summary>
         public bool IsSettled => !IsLoading && !IsStarting && !HasLeft;
 
-        // Where the player was when a battle began, so its result returns there.
+        /// <summary>Where the player was when a battle began, so its result returns there.</summary>
         static (string Server, string Category, int Page, string ScoreId)? resume;
 
         readonly List<Server> servers = new List<Server>();
@@ -96,7 +101,7 @@ namespace OurTaiko
         PlateUi ui;
         CancellationTokenSource cancel;
         bool connected, resumed, dirty = true;
-        // A pick failed: its message stays until the player does something.
+        /// <summary>A pick failed: its message stays until the player does something.</summary>
         bool failed;
         float deadline, nextServerCheck;
 
@@ -147,7 +152,7 @@ namespace OurTaiko
 
         void OnChanged() => dirty = true;
 
-        // Back from the result boards of a battle: the two results, for the Result view.
+        /// <summary>Back from the result boards of a battle: the two results, for the Result view.</summary>
         void TakeOutcome()
         {
             var ghost = switcher.Request?.Ghost;
@@ -199,7 +204,7 @@ namespace OurTaiko
             control.Press?.Invoke();
         }
 
-        // A tap or click: the control is focused and pressed.
+        /// <summary>A tap or click: the control is focused and pressed.</summary>
         public void Tap(string key)
         {
             if (HasLeft || IsStarting || switcher.IsInputBlocked || !ui.Focus(key)) return;
@@ -208,7 +213,7 @@ namespace OurTaiko
 
         public void Press(string key) => Tap(key);
 
-        // One view up; from the servers, back to Entry.
+        /// <summary>One view up; from the servers, back to Entry.</summary>
         public void Back()
         {
             if (HasLeft || IsStarting || switcher.IsInputBlocked) return;
@@ -246,7 +251,7 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // A category's plays; its first page is asked for the first time, and again when it failed.
+        /// <summary>A category's plays; its first page is asked for the first time, and again when it failed.</summary>
         public void OpenCategory(Category category)
         {
             CurrentCategory = category;
@@ -255,6 +260,10 @@ namespace OurTaiko
             dirty = true;
         }
 
+        /// <summary>
+        /// The page before or after. Near the end of what has come, the server's next page is asked
+        /// for.
+        /// </summary>
         public void TurnPage(int delta)
         {
             var category = CurrentCategory;
@@ -267,7 +276,7 @@ namespace OurTaiko
             dirty = true;
         }
 
-        // The result is closed: back to the page the play was picked on, once its server is here.
+        /// <summary>The result is closed: back to the page the play was picked on, once its server is here.</summary>
         public void CloseResult()
         {
             LastOutcome = null;
@@ -276,6 +285,10 @@ namespace OurTaiko
             dirty = true;
         }
 
+        /// <summary>
+        /// After a battle: opens the server and category the play was picked in, once that server is
+        /// here (すべて when the category is gone).
+        /// </summary>
         void Resume()
         {
             // Once: a category that fails to load is the player's to open again.
@@ -288,7 +301,7 @@ namespace OurTaiko
             OpenCategory(category);
         }
 
-        // The page the resumed play is on, once its rows have come.
+        /// <summary>The page the resumed play is on, once its rows have come.</summary>
         void ResumePage(Category category)
         {
             if (!resume.HasValue || category != CurrentCategory) return;
@@ -299,6 +312,11 @@ namespace OurTaiko
             dirty = true;
         }
 
+        /// <summary>
+        /// Starts a battle against a listed play: its song and recording are prepared (PrepareAsync),
+        /// where it was picked is remembered for the way back, and the screen leaves for the play. A
+        /// failure says why in the status.
+        /// </summary>
         public async void Pick(OnlineReplay row)
         {
             if (row == null || HasLeft || IsStarting || switcher.IsInputBlocked) return;
@@ -332,7 +350,11 @@ namespace OurTaiko
 
         string pickMessage = "", startingName = "";
 
-        // The listed play's song (registered as an online song) and its recording.
+        /// <summary>
+        /// The listed play's song (registered as an online song) and its recording. Throws
+        /// OnlineException SERVER_NOT_CONNECTED, CHART_NOT_FOUND, or REPLAY_OUTDATED when the song no
+        /// longer has the play's block.
+        /// </summary>
         public static async Task<(SongDefinition Song, GhostMatch Ghost)> PrepareAsync(OnlineReplay row, CancellationToken cancel)
         {
             var online = OnlineManager.EnsureInstance();
@@ -348,6 +370,7 @@ namespace OurTaiko
             });
         }
 
+        /// <summary>What the status says for a pick that failed, by the error's code.</summary>
         static string Describe(Exception error) => error.Message switch
         {
             "REPLAY_OUTDATED" => L10n.Get("Play", "ghostSelect.outdated"),
@@ -359,10 +382,12 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- servers and pages
 
-        // Each connected server joins the screen with すべて and its catalog categories, in catalog
-        // order: after the ones already there, whenever it connects, so no board moves under the
-        // player. One that disconnects stays; its categories then say so. すべて's first page is
-        // asked for at once: it tells how many plays the server lists.
+        /// <summary>
+        /// Each connected server joins the screen with すべて and its catalog categories, in catalog
+        /// order: after the ones already there, whenever it connects, so no board moves under the
+        /// player. One that disconnects stays; its categories then say so. すべて's first page is
+        /// asked for at once: it tells how many plays the server lists.
+        /// </summary>
         void AddServers()
         {
             nextServerCheck = Time.realtimeSinceStartup + 0.25f;
@@ -383,8 +408,10 @@ namespace OurTaiko
             Resume();
         }
 
-        // The category's first page comes in the first time it is shown, and is asked for again when
-        // it failed and the player comes back to the category.
+        /// <summary>
+        /// The category's first page comes in the first time it is shown, and is asked for again when
+        /// it failed and the player comes back to the category.
+        /// </summary>
         void Open(Category category)
         {
             if (category == null || category.Started) return;
@@ -393,7 +420,7 @@ namespace OurTaiko
             category.Loading = LoadMoreAsync(category);
         }
 
-        // Near the end of what has come, the server's next page comes in (again, if it failed before).
+        /// <summary>Near the end of what has come, the server's next page comes in (again, if it failed before).</summary>
         void LoadNearEnd(Category category)
         {
             if (category != null && category.Started && !category.IsLoading && category.NextPage.HasValue
@@ -401,6 +428,10 @@ namespace OurTaiko
                 category.Loading = LoadMoreAsync(category);
         }
 
+        /// <summary>
+        /// Asks the category's server for its next page of plays (newest first) and adds the rows not
+        /// already listed; the first page also tells the total.
+        /// </summary>
         async Task LoadMoreAsync(Category category)
         {
             var client = OnlineManager.EnsureInstance().Client;
@@ -427,7 +458,7 @@ namespace OurTaiko
             ResumePage(category);
         }
 
-        // The line under the list.
+        /// <summary>The line under the list.</summary>
         string StatusNow()
         {
             if (IsStarting) return L10n.Format("Play", "ghostSelect.loadingPlay", startingName);
@@ -436,6 +467,7 @@ namespace OurTaiko
             return Shown == View.Plays ? CategoryStatus(CurrentCategory) : "";
         }
 
+        /// <summary>The Plays view's status: loading, the list's error, or that nothing is listed.</summary>
         static string CategoryStatus(Category category)
         {
             if (category == null) return "";
@@ -446,7 +478,7 @@ namespace OurTaiko
             return "";
         }
 
-        // How many plays a category lists, once it is known.
+        /// <summary>How many plays a category lists, once it is known.</summary>
         static string Count(Category category) => category.Started && !category.IsLoading && category.Error == null ? L10n.Format("Play", "ghostSelect.count", category.Total) : "";
 
         public static string CourseName(string course) => MultiText.Course(course);

@@ -7,8 +7,10 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // A play's record (PlayRecord, version 2) holds what is needed to see the play again: the options
-    // the chart was prepared with and every judged press. ReplayFeed judges it again.
+    /// <summary>
+    /// A play's record (PlayRecord, version 2) holds what is needed to see the play again: the options
+    /// the chart was prepared with and every judged press. ReplayFeed judges it again.
+    /// </summary>
     public sealed class ReplayTests
     {
         const string Tja = "TITLE:Replay\nBPM:150\nCOURSE:Oni\nLEVEL:8\nBALLOON:4,6\n#START\n"
@@ -17,8 +19,10 @@ namespace OurTaiko.Tests
 
         static TaikoChart Chart() => TjaParser.Parse(Tja);
 
-        // A play as PlayerLane makes it: a frame advances the session, then judges the presses it took,
-        // each recorded at the frame's time.
+        /// <summary>
+        /// A play as PlayerLane makes it: a frame advances the session, then judges the presses it took,
+        /// each recorded at the frame's time.
+        /// </summary>
         static (PlaySession, PlayRecord) Play(TaikoChart chart, int seed, double frame, double accuracy)
         {
             var random = new Random(seed);

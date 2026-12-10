@@ -5,12 +5,14 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The 段位道場 select screen's saved hierarchy (Nijiiro dan_select art, PyTaikoGreen
-    // dan_select.lua layout in 1920×1080 top-left pixels). DanSelectScene binds these references and
-    // drives positions, frames, texts and alpha; the layout itself is authored in the scene.
+    /// <summary>
+    /// The 段位道場 select screen's saved hierarchy (Nijiiro dan_select art, PyTaikoGreen
+    /// dan_select.lua layout in 1920×1080 top-left pixels). DanSelectScene binds these references and
+    /// drives positions, frames, texts and alpha; the layout itself is authored in the scene.
+    /// </summary>
     public sealed class DanSelectView : MonoBehaviour
     {
-        // One course chip of the ribbon (box/folder, 88×184, its name written top to bottom).
+        /// <summary>One course chip of the ribbon (box/folder, 88×184, its name written top to bottom).</summary>
         [Serializable]
         public sealed class ChipView
         {
@@ -20,7 +22,7 @@ namespace OurTaiko
             public PointerRelay hit;
         }
 
-        // One song row of the details board, dan_yellow_box_offset (110 px) below the one above.
+        /// <summary>One song row of the details board, dan_yellow_box_offset (110 px) below the one above.</summary>
         [Serializable]
         public sealed class SongRowView
         {
@@ -31,7 +33,7 @@ namespace OurTaiko
             public TextMeshProUGUI title, subtitle;
         }
 
-        // One right-hand exam row (judge_box): its icon and one segment per song, or one for the course.
+        /// <summary>One right-hand exam row (judge_box): its icon and one segment per song, or one for the course.</summary>
         [Serializable]
         public sealed class ExamRowView
         {

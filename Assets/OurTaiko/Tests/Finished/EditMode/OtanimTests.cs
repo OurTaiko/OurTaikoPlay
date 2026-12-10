@@ -6,9 +6,11 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // Animated puchichara (.otanim): the file reads back as written, frames ease into each other,
-    // loops wrap and one-shots hold, the Don's motion picks the clip, and a downloaded .otanim
-    // puchichara is told apart from a two-frame picture by its bytes.
+    /// <summary>
+    /// Animated puchichara (.otanim): the file reads back as written, frames ease into each other,
+    /// loops wrap and one-shots hold, the Don's motion picks the clip, and a downloaded .otanim
+    /// puchichara is told apart from a two-frame picture by its bytes.
+    /// </summary>
     public sealed class OtanimTests
     {
         static Otanim Fixture() => Otanim.Parse(OtanimFixture.Build(
@@ -36,9 +38,11 @@ namespace OurTaiko.Tests
             Assert.That(file.Find("gogo").Duration, Is.EqualTo(0.25f).Within(1e-6));
         }
 
-        // SongSelectSavedLayoutTests copies a scene whose plates are drawn: the copy of a shown view
-        // must still build its meshes (it logged "Failed setting triangles" when the indices were
-        // copied without their vertices).
+        /// <summary>
+        /// SongSelectSavedLayoutTests copies a scene whose plates are drawn: the copy of a shown view
+        /// must still build its meshes (it logged "Failed setting triangles" when the indices were
+        /// copied without their vertices).
+        /// </summary>
         [Test]
         public void ACopyOfAShownViewDrawsNothingUntilItIsShown()
         {
@@ -114,6 +118,7 @@ namespace OurTaiko.Tests
             Assert.Throws<InvalidDataException>(() => Otanim.Parse(OtanimFixture.Build(bad)), "a one-shot has no loop start");
         }
 
+        /// <summary>The vertices of a clip drawn white at a time; the fixture's clips draw one quad.</summary>
         static List<UIVertex> Sample(Otanim file, string clip, double seconds, Rect box, bool mirror = false)
         {
             var vertices = new List<UIVertex>();
@@ -169,9 +174,11 @@ namespace OurTaiko.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
-        // Every clip loops; only the resting one is cut; the rest play to the end of their pass (the
-        // Don's one-beat COMBO must not cut the puchichara's reaction). The website's OtanimPlayer
-        // test has the same steps.
+        /// <summary>
+        /// Every clip loops; only the resting one is cut; the rest play to the end of their pass (the
+        /// Don's one-beat COMBO must not cut the puchichara's reaction). The website's OtanimPlayer
+        /// test has the same steps.
+        /// </summary>
         [Test]
         public void ClipsLoopAndOnlyTheRestingOneIsCut()
         {

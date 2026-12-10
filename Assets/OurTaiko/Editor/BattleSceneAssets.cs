@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace OurTaiko.Editor
 {
+    /// <summary>Creates the RPG mode's scenes from the scenes they are based on.</summary>
     public static class BattleSceneAssets
     {
         const string Play = "Assets/Scenes/Play/Play.RPG.unity";
@@ -16,6 +17,12 @@ namespace OurTaiko.Editor
         const string Select = "Assets/Scenes/CourseSelect/CourseSelect.RPG.unity";
         const string Result = "Assets/Scenes/Result/Result.RPG.unity";
 
+        /// <summary>
+        /// Creates the scenes that are missing and enables all three in the build settings:
+        /// Play.RPG is the former Play.Battle moved, else a copy of Play.Single; CourseSelect.RPG a
+        /// copy of CourseSelect.Enso; Result.RPG a copy of Story.Room whose StoryScene becomes an
+        /// RpgResultScene on the same stage. Play.Battle leaves the build settings.
+        /// </summary>
         [MenuItem("OurTaiko/Battle/Set Up RPG Scenes")]
         public static void Create()
         {
@@ -79,6 +86,11 @@ namespace OurTaiko.Editor
         }
     }
 
+    /// <summary>
+    /// The Enso Battle package's textures (Runtime/Resources/EnsoBattle) import at their own size:
+    /// no mip maps, no power-of-two scaling, uncompressed, clamped, up to 8192. Its story pictures
+    /// are left to StoryPictureImport.
+    /// </summary>
     sealed class BattleTextureImport : AssetPostprocessor
     {
         void OnPreprocessTexture()
@@ -95,10 +107,12 @@ namespace OurTaiko.Editor
         }
     }
 
-    // A series' content checked out or removed while the Editor is open takes the series in or out
-    // of the game at once, without waiting for the next domain reload; so does content imported
-    // only after the reload that registered its series, as on a project's first import
-    // (BattleSeriesCatalog.CheckContent).
+    /// <summary>
+    /// A series' content checked out or removed while the Editor is open takes the series in or out
+    /// of the game at once, without waiting for the next domain reload; so does content imported
+    /// only after the reload that registered its series, as on a project's first import
+    /// (BattleSeriesCatalog.CheckContent).
+    /// </summary>
     sealed class BattleSeriesContentImport : AssetPostprocessor
     {
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom, bool didDomainReload)
@@ -111,9 +125,11 @@ namespace OurTaiko.Editor
             => Regex.IsMatch(assetPath.Replace('\\', '/'), @"/Resources/(?:[^/]+/)*" + Battle.BattleSeriesContent.Manifest + @"\.json\z");
     }
 
-    // A series' story pictures (<its ResourceRoot>story/art, StoryPack) are sprites as the story
-    // players draw them: one sprite per file, no mip maps, the file's own pixels. The rule knows no
-    // series: it takes the folder wherever a series keeps its resources.
+    /// <summary>
+    /// A series' story pictures (&lt;its ResourceRoot>story/art, StoryPack) are sprites as the story
+    /// players draw them: one sprite per file, no mip maps, the file's own pixels. The rule knows no
+    /// series: it takes the folder wherever a series keeps its resources.
+    /// </summary>
     public sealed class StoryPictureImport : AssetPostprocessor
     {
         public static bool IsStoryPicture(string assetPath)

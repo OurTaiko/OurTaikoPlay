@@ -2,11 +2,16 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // Autoplay strikes a drumroll 30 times a second; a balloon or kusudama is struck evenly so that it
-    // breaks on its tail, up to 60 a second.
+    /// <summary>
+    /// Autoplay strikes a drumroll 30 times a second; a balloon or kusudama is struck evenly so that it
+    /// breaks on its tail, up to 60 a second.
+    /// </summary>
     public sealed class AutoBalloonPaceTests
     {
-        // At BPM 120 a measure is 2 s: the long note of "x008," runs 0-1.5 s.
+        /// <summary>
+        /// A chart of `body` with the BALLOON: list `balloon`. At BPM 120 a measure is 2 s: the long
+        /// note of "x008," runs 0-1.5 s.
+        /// </summary>
         static TaikoChart Parse(string body, string balloon) => TjaParser.Parse(
             "BPM:120\nCOURSE:Oni\nLEVEL:8\nBALLOON:" + balloon + "\n#START\n" + body + "\n#END");
 

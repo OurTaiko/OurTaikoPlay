@@ -4,20 +4,22 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Makes the Image it is on a plate of frosted glass: the screen as it was when Capture was
-    // asked, blurred (Resources/GlassBlur.shader), shows through the plate's shape under a wash of
-    // Tint (Resources/Glass.shader). The picture is taken once, at the end of the frame Capture is
-    // called in, so whatever should not be behind the glass (the plate itself) must not be drawn in
-    // that frame; what moves behind the plate afterwards is not followed. Until the picture is
-    // there, and where a frame's end never comes (batch mode), the plate is the tint alone.
-    //
-    // Every scene draws on screen-space overlay canvases, which no camera texture holds: hence a
-    // picture of the finished screen. Each vertex carries its place on the screen in the second
-    // UV set, so the plate reads the right part of the picture wherever it is.
+    /// <summary>
+    /// Makes the Image it is on a plate of frosted glass: the screen as it was when Capture was
+    /// asked, blurred (Resources/GlassBlur.shader), shows through the plate's shape under a wash of
+    /// Tint (Resources/Glass.shader). The picture is taken once, at the end of the frame Capture is
+    /// called in, so whatever should not be behind the glass (the plate itself) must not be drawn in
+    /// that frame; what moves behind the plate afterwards is not followed. Until the picture is
+    /// there, and where a frame's end never comes (batch mode), the plate is the tint alone.
+    ///
+    /// Every scene draws on screen-space overlay canvases, which no camera texture holds: hence a
+    /// picture of the finished screen. Each vertex carries its place on the screen in the second
+    /// UV set, so the plate reads the right part of the picture wherever it is.
+    /// </summary>
     [RequireComponent(typeof(Image))]
     public sealed class GlassBackdrop : BaseMeshEffect
     {
-        // How many times the picture is halved, and doubled back all but once: it ends at half size.
+        /// <summary>How many times the picture is halved, and doubled back all but once: it ends at half size.</summary>
         const int Passes = 4;
         static readonly int GlassTex = Shader.PropertyToID("_GlassTex"), TintId = Shader.PropertyToID("_Tint"), GlassId = Shader.PropertyToID("_Glass");
 
@@ -27,10 +29,10 @@ namespace OurTaiko
         Color tint = new Color(1, 1, 1, 0.6f);
         int screenWidth, screenHeight;
 
-        // Whether the blurred screen is behind the plate now.
+        /// <summary>Whether the blurred screen is behind the plate now.</summary>
         public bool HasPicture => blurred != null;
 
-        // The wash over the blurred screen: its alpha is how much of it.
+        /// <summary>The wash over the blurred screen: its alpha is how much of it.</summary>
         public Color Tint
         {
             get => tint;
@@ -61,14 +63,14 @@ namespace OurTaiko
             base.OnDestroy();
         }
 
-        // Takes the picture at the end of this frame.
+        /// <summary>Takes the picture at the end of this frame.</summary>
         public void Capture()
         {
             Release();
             if (isActiveAndEnabled) capture = StartCoroutine(CaptureAtFrameEnd());
         }
 
-        // Back to the tint alone; the picture is freed.
+        /// <summary>Back to the tint alone; the picture is freed.</summary>
         public void Release()
         {
             if (capture != null) StopCoroutine(capture);
@@ -90,6 +92,10 @@ namespace OurTaiko
             graphic.SetVerticesDirty();
         }
 
+        /// <summary>
+        /// The source blurred into a new texture of half its size, which the caller owns: halved Passes
+        /// times, then doubled back.
+        /// </summary>
         RenderTexture Blur(Texture source)
         {
             if (blur == null) blur = new Material(Shader.Find("Hidden/OurTaiko/Glass Blur")) { hideFlags = HideFlags.DontSave };
@@ -120,7 +126,10 @@ namespace OurTaiko
             if (graphic != null) graphic.SetVerticesDirty();
         }
 
-        // An overlay canvas's world is the screen in pixels.
+        /// <summary>
+        /// Writes each vertex's place on the screen (0 to 1) into the second UV set. An overlay canvas's
+        /// world is the screen in pixels.
+        /// </summary>
         public override void ModifyMesh(VertexHelper helper)
         {
             if (!IsActive()) return;

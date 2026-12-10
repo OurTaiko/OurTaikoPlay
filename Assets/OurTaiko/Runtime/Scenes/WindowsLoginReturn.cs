@@ -10,42 +10,50 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Brings the player back to the game from the account center's authorization page in their
-    // browser, on Windows, where a program in the background may not come to the front by itself.
-    //
-    // Every time it starts, the game makes the return address (AccountCenter.ReturnScheme) a URL
-    // protocol of the player's own account (HKEY_CURRENT_USER, no administrator needed) that
-    // starts the game's own program, from where it is now, with the address as its last argument
-    // and without a window. When the player has answered, the page opens the address and the
-    // browser, after asking, starts that program. Started by the program at the front, it may
-    // choose the window at the front: it brings up the window of the game that waits for the
-    // answer (marked with a window property while it waits) and ends before anything of the game
-    // has started. The game, at the front again, asks the account center at once (LoginPanel
-    // hears the focus).
-    //
-    // The address opened with no sign-in waiting (a link on the website) brings up a game that is
-    // running, and starts the game when none is.
-    //
-    // Compiled for every desktop target and the Editor so that it is compiled where it is
-    // written; only a Windows player ever calls into Windows.
+    /// <summary>
+    /// Brings the player back to the game from the account center's authorization page in their
+    /// browser, on Windows, where a program in the background may not come to the front by itself.
+    ///
+    /// Every time it starts, the game makes the return address (AccountCenter.ReturnScheme) a URL
+    /// protocol of the player's own account (HKEY_CURRENT_USER, no administrator needed) that
+    /// starts the game's own program, from where it is now, with the address as its last argument
+    /// and without a window. When the player has answered, the page opens the address and the
+    /// browser, after asking, starts that program. Started by the program at the front, it may
+    /// choose the window at the front: it brings up the window of the game that waits for the
+    /// answer (marked with a window property while it waits) and ends before anything of the game
+    /// has started. The game, at the front again, asks the account center at once (LoginPanel
+    /// hears the focus).
+    ///
+    /// The address opened with no sign-in waiting (a link on the website) brings up a game that is
+    /// running, and starts the game when none is.
+    ///
+    /// Compiled for every desktop target and the Editor so that it is compiled where it is
+    /// written; only a Windows player ever calls into Windows.
+    /// </summary>
     public static class WindowsLoginReturn
     {
-        // Window properties: on every window of the game, and on the one waiting for an answer.
+        /// <summary>Window properties: on every window of the game, and on the one waiting for an answer.</summary>
         const string Game = "OurTaikoPlay.Game", Waiting = "OurTaikoPlay.LoginWaiting";
         const string UnityWindow = "UnityWndClass";
         const string Classes = @"Software\Classes\";
 
-        // The command Windows runs for the return address. No window, no graphics and no log: the
-        // program started by it only brings a game up, and the game's own log is not its to
-        // rotate. The address is quoted and comes last; nothing reads what it says.
+        /// <summary>
+        /// The command Windows runs for the return address. No window, no graphics and no log: the
+        /// program started by it only brings a game up, and the game's own log is not its to
+        /// rotate. The address is quoted and comes last; nothing reads what it says.
+        /// </summary>
         public static string Command(string program) => "\"" + program + "\" -batchmode -nographics -nolog \"%1\"";
 
-        // Whether the program was started for the return address rather than to play.
+        /// <summary>Whether the program was started for the return address rather than to play.</summary>
         public static bool StartedForReturn(string[] arguments)
             => arguments.Any(argument => argument.StartsWith(AccountCenter.ReturnScheme + ":", StringComparison.OrdinalIgnoreCase));
 
         static bool IsWindows => Application.platform == RuntimePlatform.WindowsPlayer;
 
+        /// <summary>
+        /// The program started for the return address: brings up the game's window that waits for
+        /// the answer, else any window of the game, else starts the game; then ends itself.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Deliver()
         {
@@ -62,8 +70,10 @@ namespace OurTaiko
             Process.GetCurrentProcess().Kill();
         }
 
-        // The game itself, started to play: the return address is its program's from now on,
-        // wherever the game was moved or installed anew, and its window is known as a game's.
+        /// <summary>
+        /// The game itself, started to play: the return address is its program's from now on,
+        /// wherever the game was moved or installed anew, and its window is known as a game's.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Announce()
         {
@@ -73,9 +83,11 @@ namespace OurTaiko
             if (window != IntPtr.Zero) SetPropW(window, Game, new IntPtr(1));
         }
 
-        // Marks the game's window as the one waiting for an answer. False when the return address
-        // is not this game's or the window was not found (or this is not Windows): the page is
-        // then opened as one that does not come back.
+        /// <summary>
+        /// Marks the game's window as the one waiting for an answer. False when the return address
+        /// is not this game's or the window was not found (or this is not Windows): the page is
+        /// then opened as one that does not come back.
+        /// </summary>
         public static bool Prepare()
         {
             if (!IsWindows || !Register()) return false;
@@ -83,7 +95,7 @@ namespace OurTaiko
             return window != IntPtr.Zero && SetPropW(window, Waiting, new IntPtr(1));
         }
 
-        // Nobody waits for an answer any more.
+        /// <summary>Nobody waits for an answer any more.</summary>
         public static void Done()
         {
             if (!IsWindows) return;
@@ -91,8 +103,10 @@ namespace OurTaiko
             if (window != IntPtr.Zero) RemovePropW(window, Waiting);
         }
 
-        // Makes the return address a URL protocol that runs this program. Only what differs is
-        // written. "URL Protocol" is what makes a class a protocol; the command is what it runs.
+        /// <summary>
+        /// Makes the return address a URL protocol that runs this program. Only what differs is
+        /// written. "URL Protocol" is what makes a class a protocol; the command is what it runs.
+        /// </summary>
         static bool Register()
         {
             string program = Program();
@@ -102,8 +116,10 @@ namespace OurTaiko
                 && Keep(scheme + @"\shell\open\command", null, Command(program));
         }
 
-        // Starts the game as the player would, and lets its window take the front, which only
-        // this program, started from the front, may give.
+        /// <summary>
+        /// Starts the game as the player would, and lets its window take the front, which only
+        /// this program, started from the front, may give.
+        /// </summary>
         static void Start()
         {
             string program = Program();
@@ -112,6 +128,7 @@ namespace OurTaiko
             if (game != null) AllowSetForegroundWindow((uint)game.Id);
         }
 
+        /// <summary>This program's full path; null when Windows does not give it.</summary>
         static string Program()
         {
             var path = new StringBuilder(32768);
@@ -121,6 +138,7 @@ namespace OurTaiko
 
         static IntPtr Next(IntPtr after) => FindWindowExW(IntPtr.Zero, after, UnityWindow, null);
 
+        /// <summary>The first Unity window that carries a window property, of any process; zero when none does.</summary>
         static IntPtr Marked(string property)
         {
             for (var window = Next(IntPtr.Zero); window != IntPtr.Zero; window = Next(window))
@@ -128,6 +146,7 @@ namespace OurTaiko
             return IntPtr.Zero;
         }
 
+        /// <summary>This process's Unity window; zero when it has none.</summary>
         static IntPtr Own()
         {
             uint me = GetCurrentProcessId();
@@ -139,6 +158,7 @@ namespace OurTaiko
             return IntPtr.Zero;
         }
 
+        /// <summary>Writes a text value of the player's registry unless it already says so. False when it could not be written.</summary>
         static bool Keep(string key, string name, string value)
         {
             var kept = new StringBuilder(32768);
@@ -154,7 +174,7 @@ namespace OurTaiko
             finally { RegCloseKey(opened); }
         }
 
-        // HKEY_CURRENT_USER, KEY_WRITE, REG_SZ, RRF_RT_REG_SZ, SW_RESTORE.
+        /// <summary>HKEY_CURRENT_USER; the constants below are KEY_WRITE, REG_SZ, RRF_RT_REG_SZ, SW_RESTORE.</summary>
         static readonly IntPtr CurrentUser = new IntPtr(unchecked((int)0x80000001));
         const int KeyWrite = 0x20006, Text = 1, TextOnly = 2, Restore = 9;
 

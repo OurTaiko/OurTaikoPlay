@@ -11,8 +11,10 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // Explicit validation build only; absent from normal Player builds. Data lives beside the
-    // isolated validation Player, never in an installed game's directory.
+    /// <summary>
+    /// Explicit validation build only; absent from normal Player builds. Data lives beside the
+    /// isolated validation Player, never in an installed game's directory.
+    /// </summary>
     public sealed class LinuxAudioPlayerProbe : MonoBehaviour
     {
         [Serializable] public sealed class Item { public string resource, hash; public float length; public int samples, frequency, channels; }

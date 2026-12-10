@@ -5,16 +5,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // One player's reveal on its ResultBoardView (YataiDON's ResultPlayer): its ResultSequence, the
-    // rows and score counting in, the gauge filling, high score, rank, crown and message. ResultScene
-    // owns the backdrop, input and audio; a two-player result runs two boards side by side.
+    /// <summary>
+    /// One player's reveal on its ResultBoardView (YataiDON's ResultPlayer): its ResultSequence, the
+    /// rows and score counting in, the gauge filling, high score, rank, crown and message. ResultScene
+    /// owns the backdrop, input and audio; a two-player result runs two boards side by side.
+    /// </summary>
     public sealed class ResultBoard
     {
         public int Seat { get; }
         public PlayResult Result { get; }
         public ResultSequence Sequence { get; }
         public ResultBoardView View { get; }
-        // When the clear backdrop started fading in (ResultCue.SuccessBackground); -1 before.
+        /// <summary>When the clear backdrop started fading in (ResultCue.SuccessBackground); -1 before.</summary>
         public double SuccessAt { get; private set; } = -1;
 
         readonly ResultScene scene;
@@ -31,8 +33,10 @@ namespace OurTaiko
         Vector2 highScoreBase, crownBase;
         Image crownImage, crownGhost, burstA, burstB, stars, shine, messageImage;
         TextMeshProUGUI messageText;
-        // The seat's 3D Don by its plate (YataiDON ResultPlayer's chara): DON_NORMAL, DON_MISS_NORMAL
-        // for a failed gauge, which drops to the DON_MISS6 loop once the rows have landed.
+        /// <summary>
+        /// The seat's 3D Don by its plate (YataiDON ResultPlayer's chara): DON_NORMAL, DON_MISS_NORMAL
+        /// for a failed gauge, which drops to the DON_MISS6 loop once the rows have landed.
+        /// </summary>
         Chara.DonView don;
         bool donMissLoop;
 
@@ -67,7 +71,7 @@ namespace OurTaiko
             }
         }
 
-        // How far the clear backdrop has faded in (anim crear_1P_l), 0 for a failed gauge.
+        /// <summary>How far the clear backdrop has faded in (anim crear_1P_l), 0 for a failed gauge.</summary>
         public float Clear(double clock)
         {
             if (Result.GaugeState == GaugeState.Failed || SuccessAt < 0) return 0;
@@ -82,7 +86,7 @@ namespace OurTaiko
             foreach (var (cue, row) in Sequence.Update(now)) Play(cue, row, clock);
         }
 
-        // ResultScreen::handle_input's skip: lands everything at once.
+        /// <summary>ResultScreen::handle_input's skip: lands everything at once.</summary>
         public bool Skip(double now, double clock)
         {
             if (!Sequence.Skip()) return false;
@@ -113,6 +117,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- drawing
 
+        /// <summary>A number's scale in its landing pop (the clip's sx from the moment it landed); 1 once the clip has run out.</summary>
         static float Pop(LumenClip clip, string track, double? landMs, double now)
         {
             if (!landMs.HasValue) return 1;
@@ -140,6 +145,10 @@ namespace OurTaiko
             Digits(scoreFill, scene.scoreDigits, shown ? Result.Score : -1, scale, 10);
         }
 
+        /// <summary>
+        /// Shows a number on its digit images, ones digit first, and hides the unused ones; a negative
+        /// value shows none. `offset` is where the digit 0 sits in the sprites.
+        /// </summary>
         static void Digits(Image[] images, Sprite[] sprites, int value, float scale, int offset)
         {
             string text = value < 0 ? "" : value.ToString();
@@ -292,11 +301,10 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- binding
 
-        // Fills the saved board with this run. The clear marks are saved for view.gaugeArt and
-        // shifted by the clear-cell difference for the run's gauge art. 2P uses the 2p gauge art
-        // and the right-hand message bubbles (crown/message frames 4..7).
-        // result_player.lua's option icons: the played options' badges on a plate as wide as their count.
-        // They stand from the start, like the difficulty.
+        /// <summary>
+        /// result_player.lua's option icons: the played options' badges on a plate as wide as their count.
+        /// They stand from the start, like the difficulty.
+        /// </summary>
         void BindOptions()
         {
             var badges = Result.Options.Badges();
@@ -311,6 +319,11 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Fills the saved board with this run. The clear marks are saved for view.gaugeArt and
+        /// shifted by the clear-cell difference for the run's gauge art. 2P uses the 2p gauge art
+        /// and the right-hand message bubbles (crown/message frames 4..7).
+        /// </summary>
         void Bind()
         {
             var view = View;

@@ -11,13 +11,16 @@ using WheelItem = OurTaiko.SongSelectManager.WheelItem;
 
 namespace OurTaiko
 {
-    // Song select: drawing the wheel, its boards, the course panel and the overlays each frame.
+    /// <remarks>Song select: drawing the wheel, its boards, the course panel and the overlays each frame.</remarks>
     public sealed partial class SongSelectScene
     {
         // ---------------------------------------------------------------- drawing
 
-        // The genre strips stop at 9 while the boards go to 12: the deep blue board 10 (Fanmade's
-        // folder) wears the blue strip 1, any other past the end the last strip.
+        /// <summary>
+        /// The background strip a genre wears.
+        /// The genre strips stop at 9 while the boards go to 12: the deep blue board 10 (Fanmade's
+        /// folder) wears the blue strip 1, any other past the end the last strip.
+        /// </summary>
         public static int BackgroundFrame(int genre, int strips) =>
             genre < strips ? Math.Max(0, genre) : genre == 10 && strips > 1 ? 1 : strips - 1;
 
@@ -36,7 +39,7 @@ namespace OurTaiko
             }
         }
 
-        // Moves a board along its slide and works out how far its select_on / select_off has it open.
+        /// <summary>Moves a board along its slide and works out how far its select_on / select_off has it open.</summary>
         void AdvanceBoard(Board board, bool focused, double now)
         {
             if (board.MoveStart >= 0)
@@ -54,13 +57,15 @@ namespace OurTaiko
         LumenClip ClipOf(Board board) => board.Kind == ItemKind.Song ? songBoard : folderClip;
         double CloseMsOf(Board board) => board.Kind == ItemKind.Song ? CloseMs : FolderCloseMs;
 
-        // How far the clip's board centre has grown from its closed sy at a frame (-1: closed).
+        /// <summary>How far the clip's board centre has grown from its closed sy at a frame (-1: closed).</summary>
         public static double OpenAmount(LumenClip clip, double frame)
             => frame < 0 ? 0 : Clamp01((clip.Get("instance_board_center", frame, "sy", 0.2168) - 0.2168) / (1 - 0.2168));
 
-        // The focused board leaves: select_off from where the board is. One still in its hold just
-        // stays closed, one part-way open shrinks from its current size instead of jumping to the
-        // fully open start of select_off.
+        /// <summary>
+        /// The focused board leaves: select_off from where the board is. One still in its hold just
+        /// stays closed, one part-way open shrinks from its current size instead of jumping to the
+        /// fully open start of select_off.
+        /// </summary>
         void CloseBoard(Board board, double now)
         {
             var clip = ClipOf(board);
@@ -71,7 +76,7 @@ namespace OurTaiko
             board.CloseStart = now - (CloseFrame(clip, from, CloseMsOf(board) * 0.06, open) - from) / 0.06;
         }
 
-        // The first select_off frame at which the board is no more open than open.
+        /// <summary>The first select_off frame at which the board is no more open than open.</summary>
         public static double CloseFrame(LumenClip clip, double from, double span, double open)
         {
             double frame = from;
@@ -79,8 +84,10 @@ namespace OurTaiko
             return frame;
         }
 
-        // The frame of the board's clip (anim/song_board or anim/folder_board) for its select_on,
-        // after the pre-growth hold (OpenHoldMs), or select_off; -1 while it sits closed.
+        /// <summary>
+        /// The frame of the board's clip (anim/song_board or anim/folder_board) for its select_on,
+        /// after the pre-growth hold (OpenHoldMs), or select_off; -1 while it sits closed.
+        /// </summary>
         double BoardFrame(Board board, LumenClip clip, bool focused, double now)
         {
             if (focused && board.OpenStart >= 0)
@@ -97,11 +104,13 @@ namespace OurTaiko
             return -1;
         }
 
-        // Navigator::set_positions' gap of expandGap either side of the open board, given room only
-        // as far as the boards are open: a board closing keeps its gap while it shrinks, and the
-        // focused board takes over what the others let go of (all of it once they are closed), so
-        // the rows never close in on a board that is still open. While a swipe lays the wheel out
-        // the focused board's reserved gap eases away, and back when it settles.
+        /// <summary>
+        /// Navigator::set_positions' gap of expandGap either side of the open board, given room only
+        /// as far as the boards are open: a board closing keeps its gap while it shrinks, and the
+        /// focused board takes over what the others let go of (all of it once they are closed), so
+        /// the rows never close in on a board that is still open. While a swipe lays the wheel out
+        /// the focused board's reserved gap eases away, and back when it settles.
+        /// </summary>
         void LayOutGaps(double now)
         {
             gaps.Clear();
@@ -117,12 +126,14 @@ namespace OurTaiko
             gaps.Add((focused.Position, FocusedGap(focused.Open, others, GapReserve(now))));
         }
 
-        // The focused board's share of the gap: as far as it is open, and at least the room the
-        // closing boards have let go of (up to the reserve).
+        /// <summary>
+        /// The focused board's share of the gap: as far as it is open, and at least the room the
+        /// closing boards have let go of (up to the reserve).
+        /// </summary>
         public static double FocusedGap(double open, double othersOpen, double reserve)
             => Math.Max(open, Math.Min(reserve, Math.Max(0, 1 - othersOpen)));
 
-        // How far the gaps (row, 0..1) push a board on the given row: away from each, by gap px at most.
+        /// <summary>How far the gaps (row, 0..1) push a board on the given row: away from each, by gap px at most.</summary>
         public static double GapShift(double position, IReadOnlyList<(double At, double Weight)> gaps, double gap)
         {
             double shift = 0;
@@ -130,6 +141,10 @@ namespace OurTaiko
             return shift;
         }
 
+        /// <summary>
+        /// Eases the room the focused board keeps for itself (GapReserve) to `to` over MoveMs:
+        /// 0 while a swipe lays the wheel out, 1 otherwise.
+        /// </summary>
         void ReserveGap(double to)
         {
             double now = Now;
@@ -173,9 +188,11 @@ namespace OurTaiko
             DrawScoreRank(board, (float)pb, (float)(pb > 0 ? ia : 1));
         }
 
-        // draw_folder_board / draw_back_board: the genre folder grows into folder_graphic with its two
-        // characters and song count (anim/folder_board, labels select_on 5 / select_off 30); もどる
-        // only grows and glows.
+        /// <summary>
+        /// draw_folder_board / draw_back_board: the genre folder grows into folder_graphic with its two
+        /// characters and song count (anim/folder_board, labels select_on 5 / select_off 30); もどる
+        /// only grows and glows.
+        /// </summary>
         void DrawFolderBoard(Board board, double position, double now)
         {
             if (position <= -400 || position >= 1480) { ReleaseView(board); return; }
@@ -227,8 +244,10 @@ namespace OurTaiko
             DrawFolderCover(item, pb > 0 && board.Folder >= 0 ? Manager.Folders[board.Folder].Cover : null, slot.PanelSize + expansion);
         }
 
-        // A playlist's picture fills the open board under the fading closed look, cropped to cover
-        // it whatever its proportions; null hides it.
+        /// <summary>
+        /// A playlist's picture fills the open board under the fading closed look, cropped to cover
+        /// it whatever its proportions; null hides it.
+        /// </summary>
         static void DrawFolderCover(FolderBoardView item, Sprite picture, Vector2 boardSize)
         {
             item.coverMask.gameObject.SetActive(picture != null);
@@ -252,8 +271,10 @@ namespace OurTaiko
                 plate.Group.alpha = !both ? 1 : plate.Difficulty == Difficulty.Ura ? ura : plate.Difficulty == Difficulty.Oni ? oni : 1;
         }
 
-        // SetCrown / SearchAnyCrown: the highest crowned course; 72 px at (-425,-114) open,
-        // 0.75 scale at (-425,-27) closed.
+        /// <summary>
+        /// SetCrown / SearchAnyCrown: the highest crowned course; 72 px at (-425,-114) open,
+        /// 0.75 scale at (-425,-27) closed.
+        /// </summary>
         void DrawCrown(Board board, float p, float fade)
         {
             Crown best = Crown.None; Difficulty course = Difficulty.Easy;
@@ -314,11 +335,16 @@ namespace OurTaiko
             DrawSecondCursor(second, cardX, ura, part);
         }
 
-        // Oni and Ura share a column; Back and Modifier are their buttons.
+        /// <summary>
+        /// The slot of the course panel a cursor sits on. Oni and Ura share a column; Back and
+        /// Modifier are their buttons.
+        /// </summary>
         static int CourseSlot(Difficulty difficulty) => difficulty >= Difficulty.Easy ? Math.Min((int)Difficulty.Oni, (int)difficulty) : (int)difficulty;
 
-        // 2P's cursor by 1P's rules: difficulty_select_bar2 on a card, the button glow on もどる /
-        // オプション, and 2p_balloon above.
+        /// <summary>
+        /// 2P's cursor by 1P's rules: difficulty_select_bar2 on a card, the button glow on もどる /
+        /// オプション, and 2p_balloon above.
+        /// </summary>
         void DrawSecondCursor(DifficultyCursor cursor, float cardX, double ura, float part)
         {
             var frame2 = view.frame2P; var balloon2 = view.balloon2P; var glow2 = view.glow2P;
@@ -345,6 +371,7 @@ namespace OurTaiko
             balloon2.rectTransform.anchoredPosition = balloon2PPosition + Vector2.right * (x - cardX + part);
         }
 
+        /// <summary>The UraCells cells of an Oni／Ura change sheet (340x400, ten a row), cut once and kept in `cells`.</summary>
         Sprite[] UraFrames(ref Sprite[] cells, Texture2D sheet)
         {
             if (cells != null) return cells;

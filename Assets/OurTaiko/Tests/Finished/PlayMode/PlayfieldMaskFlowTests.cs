@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
 {
     public sealed class PlayfieldMaskFlowTests
     {
-        // Issue #43: whatever the Game view's shape, the bars and the 1920x1080 viewport tile the screen.
+        /// <summary>Issue #43: whatever the Game view's shape, the bars and the 1920x1080 viewport tile the screen.</summary>
         [UnityTest]
         public IEnumerator BarsCoverEverythingOutsideTheViewport()
         {

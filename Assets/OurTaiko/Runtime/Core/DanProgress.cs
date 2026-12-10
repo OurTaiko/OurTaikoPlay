@@ -4,13 +4,15 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // What one song of a course has counted: the song's own counts, not the course's so far. The one
-    // exception is MaxCombo, the highest running course combo during the song: as in YataiDON the
-    // combo carries on from the songs before.
+    /// <summary>
+    /// What one song of a course has counted: the song's own counts, not the course's so far. The one
+    /// exception is MaxCombo, the highest running course combo during the song: as in YataiDON the
+    /// combo carries on from the songs before.
+    /// </summary>
     public struct DanSongStats
     {
         public int Good, Ok, Bad, Rolls, Score, MaxCombo;
-        // Kept apart from Good/Ok/Bad as in PlaySession; a mine hit spoils a clean run.
+        /// <summary>Kept apart from Good/Ok/Bad as in PlaySession; a mine hit spoils a clean run.</summary>
         public int AdLibGood, AdLibOk, Mines;
 
         public static DanSongStats operator +(DanSongStats a, DanSongStats b) => new DanSongStats
@@ -21,11 +23,13 @@ namespace OurTaiko
         };
     }
 
-    // How an exam's bar reads now (YataiDON DanExamInfo): the counted value or, for less, what is
-    // left; the bar's fill and art state; for per-song exams, each reached song's own.
+    /// <summary>
+    /// How an exam's bar reads now (YataiDON DanExamInfo): the counted value or, for less, what is
+    /// left; the bar's fill and art state; for per-song exams, each reached song's own.
+    /// </summary>
     public sealed class DanExamView
     {
-        // HasBorder is false while the current song of a per-song exam has none (null).
+        /// <summary>HasBorder is false while the current song of a per-song exam has none (null).</summary>
         public bool HasBorder;
         public int Red, Gold, Counter;
         public float Progress;
@@ -36,9 +40,11 @@ namespace OurTaiko
         public readonly string[] SongState = { "empty", "empty", "empty" };
     }
 
-    // The exams of a course as its songs are played (YataiDON DanGameScreen): less exams fail the
-    // moment their allowance is used up, more exams when their song (or the course) ends. A failed
-    // exam ends the course once the song playing is over.
+    /// <summary>
+    /// The exams of a course as its songs are played (YataiDON DanGameScreen): less exams fail the
+    /// moment their allowance is used up, more exams when their song (or the course) ends. A failed
+    /// exam ends the course once the song playing is over.
+    /// </summary>
     public sealed class DanProgress
     {
         public readonly DanCourse Course;
@@ -56,12 +62,15 @@ namespace OurTaiko
         public int TotalNotes { get; }
         public int RemainingNotes { get { var t = Total; return Math.Max(0, TotalNotes - t.Good - t.Ok - t.Bad); } }
         public bool AnyFailed => failed.Any(f => f);
-        // The course is over: its last song ended, or a song ended with an exam failed.
+        /// <summary>The course is over: its last song ended, or a song ended with an exam failed.</summary>
         public bool IsEnded { get; private set; }
         public bool IsFailed(int exam) => failed[exam];
 
-        // songNotes: the judgeable notes of each song, for the gold of 良/hits/combo exams and the
-        // near-the-end bar states.
+        /// <summary>The exams of `course` before its first song.</summary>
+        /// <param name="songNotes">
+        /// The judgeable notes of each song, for the gold of 良/hits/combo exams and the
+        /// near-the-end bar states.
+        /// </param>
         public DanProgress(DanCourse course, IReadOnlyList<int> songNotes)
         {
             Course = course ?? throw new ArgumentNullException(nameof(course));
@@ -71,16 +80,20 @@ namespace OurTaiko
             failed = new bool[course.Exams.Count];
         }
 
-        // Every frame: the current song's counts so far and the course gauge. Returns the exams that
-        // failed just now (a less exam's allowance used up).
+        /// <summary>
+        /// Every frame: the current song's counts so far and the course gauge. Returns the exams that
+        /// failed just now (a less exam's allowance used up).
+        /// </summary>
         public IReadOnlyList<int> Update(DanSongStats song, int gauge)
         {
             current = song; gaugePercent = gauge;
             return Check(songEnded: false, courseEnded: false);
         }
 
-        // The current song is over: more exams are judged (per-song ones now, course-wide ones at
-        // the last song). Returns the exams that failed just now. Call Next to move on.
+        /// <summary>
+        /// The current song is over: more exams are judged (per-song ones now, course-wide ones at
+        /// the last song). Returns the exams that failed just now. Call Next to move on.
+        /// </summary>
         public IReadOnlyList<int> EndSong()
         {
             if (IsEnded) throw new InvalidOperationException("The course is over.");
@@ -89,7 +102,7 @@ namespace OurTaiko
             return now;
         }
 
-        // The course goes on with the next song (only after EndSong, when nothing failed and songs remain).
+        /// <summary>The course goes on with the next song (only after EndSong, when nothing failed and songs remain).</summary>
         public void Next()
         {
             if (IsEnded) throw new InvalidOperationException("The course is over.");
@@ -97,6 +110,10 @@ namespace OurTaiko
             current = default;
         }
 
+        /// <summary>
+        /// Marks the exams that fail now and returns them: a less exam once its value reaches the red,
+        /// a more exam under its red when its song (per-song) or the course has ended.
+        /// </summary>
         List<int> Check(bool songEnded, bool courseEnded)
         {
             var now = new List<int>();
@@ -119,8 +136,10 @@ namespace OurTaiko
 
         DanSongStats StatsOf(int song) => song < finished.Count ? finished[song] : song == SongIndex ? current : default;
 
-        // The value an exam counts over the course (song -1) or over one song. The gauge is the
-        // course's either way.
+        /// <summary>
+        /// The value an exam counts over the course (song -1) or over one song. The gauge is the
+        /// course's either way.
+        /// </summary>
         public int Value(DanExam exam, int song)
         {
             if (exam.Type == DanExamType.Gauge) return gaugePercent;
@@ -138,7 +157,7 @@ namespace OurTaiko
             }
         }
 
-        // YataiDON calculate_dan_info for the HUD (live) and the result (not live).
+        /// <summary>YataiDON calculate_dan_info for the HUD (live) and the result (not live).</summary>
         public DanExamView View(int index, bool live = true)
         {
             var exam = Course.Exams[index];
@@ -170,8 +189,10 @@ namespace OurTaiko
             return view;
         }
 
-        // 0 failed, 1 red, 2 gold for one exam at the end of the course. A per-song exam takes its
-        // worst song; songs without a border do not count.
+        /// <summary>
+        /// 0 failed, 1 red, 2 gold for one exam at the end of the course. A per-song exam takes its
+        /// worst song; songs without a border do not count.
+        /// </summary>
         public int Tier(int index, bool reachedEverySong)
         {
             if (!reachedEverySong) return 0;
@@ -183,9 +204,11 @@ namespace OurTaiko
             return tier;
         }
 
-        // YataiDON odai_result: 0 failed; 1/2/3 red, 4/5/6 gold, each with bads, no bads, no oks and
-        // no bads. A course with no exams cannot pass; a skipped one records nothing. Only once the
-        // course is over (EndSong), except when skipped.
+        /// <summary>
+        /// YataiDON odai_result: 0 failed; 1/2/3 red, 4/5/6 gold, each with bads, no bads, no oks and
+        /// no bads. A course with no exams cannot pass; a skipped one records nothing. Only once the
+        /// course is over (EndSong), except when skipped.
+        /// </summary>
         public int Verdict(bool skipped = false)
         {
             if (skipped || Course.Exams.Count == 0) return 0;

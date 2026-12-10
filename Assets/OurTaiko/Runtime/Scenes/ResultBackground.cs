@@ -3,18 +3,23 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Nijiiro animated 1P result backdrop (Scripts/result/result_bg_layers.lua): two sky halves,
-    // Mt Fuji and eleven drifting cloud bars on the exported 720-frame loop, the header band on top,
-    // and the clear variant cross-faded in by `clear` (0..1). The images are saved in the scene
-    // (ResultView.BackgroundView) at their frame-0 places; the timelines move them from there.
+    /// <summary>
+    /// Nijiiro animated 1P result backdrop (Scripts/result/result_bg_layers.lua): two sky halves,
+    /// Mt Fuji and eleven drifting cloud bars on the exported 720-frame loop, the header band on top,
+    /// and the clear variant cross-faded in by `clear` (0..1). The images are saved in the scene
+    /// (ResultView.BackgroundView) at their frame-0 places; the timelines move them from there.
+    /// </summary>
     public sealed class ResultBackground
     {
         const double Loop = 720, MsToFrame = 0.06;
         public const float FujiX = 583, FujiY = 280, FujiClearX = 584.65f, FujiHeight = 800;
         public const string FujiTrack = "huji_1p_l_mc/#84@0";
 
-        // cloud index, y, scale, mirrored, track, frame-0 tx, frame-0 alpha. A negative x-scale
-        // makes the arcade tx the sprite's right edge, which with the top-left pivot is its x.
+        /// <summary>
+        /// The eleven cloud bars, back to front: cloud index, y, scale, mirrored, track, frame-0 tx,
+        /// frame-0 alpha. A negative x-scale
+        /// makes the arcade tx the sprite's right edge, which with the top-left pivot is its x.
+        /// </summary>
         public static readonly (int Cloud, float Y, float Scale, bool Mirror, string Track, float X, float A)[] Layers = {
             (0, 162.60f, 1.0f, false, "#67@3", 1705.70f, 0),
             (1, 905.25f, 1.0f, false, "#69@4", 1240.00f, 0),
@@ -55,9 +60,10 @@ namespace OurTaiko
             fujiClearHeight = fujiClear.rectTransform.sizeDelta.y;
         }
 
-        // A cloud's frame-0 place, where the scene saves it.
+        /// <summary>A cloud's frame-0 place, where the scene saves it.</summary>
         public static Vector2 Default(int layer) => new Vector2(Layers[layer].X, -Layers[layer].Y);
 
+        /// <summary>Places every layer for the time since the scene started, the clear variant at alpha `clear`.</summary>
         public void Draw(double nowMs, float clear)
         {
             double frame = nowMs * MsToFrame % Loop;

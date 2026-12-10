@@ -8,20 +8,23 @@ using UnityEngine.TextCore.LowLevel;
 
 namespace OurTaiko.Editor
 {
-    // Builds the UI faces and the UiFontSet that lists them (Runtime/Text/UiFontSet.cs). Each face is a
-    // dynamic SDF font asset (64-point sampling, 32 padding so the outline never meets the cell edge,
-    // 1024 multi-atlas) with a black-outline material for light text. Faces that exist are kept, so
-    // their GUIDs and the references to them stay; rebuilding only refreshes the outline materials,
-    // the fallbacks and the set. Each face falls back on the others, in set order, for characters it
-    // lacks; UiFontSet.Pick only lets that happen when no face has every character of a text.
+    /// <summary>
+    /// Builds the UI faces and the UiFontSet that lists them (Runtime/Text/UiFontSet.cs). Each face is a
+    /// dynamic SDF font asset (64-point sampling, 32 padding so the outline never meets the cell edge,
+    /// 1024 multi-atlas) with a black-outline material for light text. Faces that exist are kept, so
+    /// their GUIDs and the references to them stay; rebuilding only refreshes the outline materials,
+    /// the fallbacks and the set. Each face falls back on the others, in set order, for characters it
+    /// lacks; UiFontSet.Pick only lets that happen when no face has every character of a text.
+    /// </summary>
     public static class UiFontBuilder
     {
         public const string Folder = "Assets/OurTaiko/Resources/UiFonts";
         public const string SetPath = Folder + "/UiFontSet.asset";
         const int SamplingPointSize = 64, AtlasPadding = 32, AtlasSize = 1024;
-        // TMP's color glyph shader, for the system emoji font SymbolFont makes at run time.
+        /// <summary>TMP's color glyph shader, for the system emoji font SymbolFont makes at run time.</summary>
         const string ColorGlyphShaderPath = "Assets/TextMesh Pro/Shaders/TMP_Sprite.shader";
 
+/// <summary>One face: its name, its source font file and the scripts it is for.</summary>
         sealed class Spec
         {
             public readonly string Name, Source;
@@ -38,9 +41,11 @@ namespace OurTaiko.Editor
             public string OutlinePath => Folder + "/" + Name + " SDF Outline.mat";
         }
 
-        // In UiFontSet order: the first face is also the one for scripts no face lists, and a script's
-        // first face is its own; a later face for the same script is its backup (Resource Han Rounded
-        // has every GBK and Big5 ideograph that 方正胖娃 lacks).
+        /// <summary>
+        /// The faces, in UiFontSet order: the first face is also the one for scripts no face lists, and a script's
+        /// first face is its own; a later face for the same script is its backup (Resource Han Rounded
+        /// has every GBK and Big5 ideograph that 方正胖娃 lacks).
+        /// </summary>
         static readonly Spec[] Specs =
         {
             new Spec("Edo", "Assets/OurTaiko/Art/大江户勘亭流.otf", TextScript.Japanese),
@@ -49,8 +54,10 @@ namespace OurTaiko.Editor
             new Spec("HanRounded", "Assets/OurTaiko/Art/ResourceHanRoundedCN-Heavy.ttf", TextScript.SimplifiedChinese, TextScript.TraditionalChinese),
         };
 
-        // The face of every lyric line (UiFontSet.Subtitles): the one with the widest coverage, every
-        // GBK and Big5 ideograph, JIS levels 1 and 2, kana, Latin-1, Vietnamese, Greek and Cyrillic.
+        /// <summary>
+        /// The face of every lyric line (UiFontSet.Subtitles): the one with the widest coverage, every
+        /// GBK and Big5 ideograph, JIS levels 1 and 2, kana, Latin-1, Vietnamese, Greek and Cyrillic.
+        /// </summary>
         const string SubtitleFace = "HanRounded";
 
         [MenuItem("OurTaiko/Build UI Fonts")]
@@ -90,6 +97,10 @@ namespace OurTaiko.Editor
             UiFontAtlas.Regenerate();
         }
 
+/// <summary>
+/// The face's font asset: the one that exists, else a new dynamic SDF asset made from its
+/// source font, with its atlas and material inside it.
+/// </summary>
         static TMP_FontAsset FontAsset(Spec spec)
         {
             var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.FontPath);
@@ -113,8 +124,10 @@ namespace OurTaiko.Editor
             return font;
         }
 
-        // Light text's material: the face's own with an opaque black outline as wide as the dilation, so
-        // the white face keeps its full weight. TMP widths are a fraction of the em.
+        /// <summary>
+        /// Light text's material: the face's own with an opaque black outline as wide as the dilation, so
+        /// the white face keeps its full weight. TMP widths are a fraction of the em.
+        /// </summary>
         static Material Outline(Spec spec, TMP_FontAsset font)
         {
             var outline = AssetDatabase.LoadAssetAtPath<Material>(spec.OutlinePath);

@@ -2,17 +2,19 @@ using System;
 
 namespace OurTaiko
 {
-    // YataiDON DanSelectScreen without its timer (the simulator does not limit the player's time):
-    // ka walks the course ribbon (it wraps), don opens the confirmation on a playable course, where
-    // ka moves between オプション, はい and いいえ (left to right, いいえ first) after a 500 ms lock and
-    // don picks one. Times are real-clock milliseconds.
+    /// <summary>
+    /// YataiDON DanSelectScreen without its timer (the simulator does not limit the player's time):
+    /// ka walks the course ribbon (it wraps), don opens the confirmation on a playable course, where
+    /// ka moves between オプション, はい and いいえ (left to right, いいえ first) after a 500 ms lock and
+    /// don picks one. Times are real-clock milliseconds.
+    /// </summary>
     public sealed class DanSelectFlow
     {
         public enum Phase { Browsing, Confirm, Options, Started, Left }
         public enum Choice { Option, Yes, No }
 
         public const double ConfirmInputLockMs = 500;
-        // DanNavigator::move_left/right: the ribbon slides for 166 ms.
+        /// <summary>DanNavigator::move_left/right: the ribbon slides for 166 ms.</summary>
         public const double SlideMs = 166;
 
         readonly Func<int, bool> playable;
@@ -34,7 +36,7 @@ namespace OurTaiko
 
         public bool IsSelectedPlayable => Count > 0 && playable(Selected);
 
-        // A ka in the ribbon: the previous (-1) or next (+1) course, wrapping around.
+        /// <summary>A ka in the ribbon: the previous (-1) or next (+1) course, wrapping around.</summary>
         public bool Move(int delta, double now)
         {
             if (State != Phase.Browsing || Count < 2 || delta == 0) return false;
@@ -43,7 +45,7 @@ namespace OurTaiko
             return true;
         }
 
-        // A don in the ribbon: the confirmation opens (いいえ selected) when the course can be played.
+        /// <summary>A don in the ribbon: the confirmation opens (いいえ selected) when the course can be played.</summary>
         public bool Open(double now)
         {
             if (State != Phase.Browsing || !IsSelectedPlayable) return false;
@@ -55,7 +57,7 @@ namespace OurTaiko
 
         public bool AcceptsConfirmInput(double now) => State == Phase.Confirm && now - ConfirmOpenedAt >= ConfirmInputLockMs;
 
-        // A ka in the confirmation, clamped at both ends.
+        /// <summary>A ka in the confirmation, clamped at both ends.</summary>
         public bool MoveChoice(int delta, double now)
         {
             if (!AcceptsConfirmInput(now)) return false;
@@ -65,7 +67,7 @@ namespace OurTaiko
             return true;
         }
 
-        // A tap on a choice moves the cursor to it.
+        /// <summary>A tap on a choice moves the cursor to it.</summary>
         public bool Point(Choice choice, double now)
         {
             if (!AcceptsConfirmInput(now)) return false;
@@ -73,7 +75,7 @@ namespace OurTaiko
             return true;
         }
 
-        // A don in the confirmation: the choice under the cursor. Returns what was picked, or null.
+        /// <summary>A don in the confirmation: the choice under the cursor. Returns what was picked, or null.</summary>
         public Choice? Decide(double now)
         {
             if (!AcceptsConfirmInput(now)) return null;
@@ -86,13 +88,13 @@ namespace OurTaiko
             return Cursor;
         }
 
-        // The options panel has slid out: back to the confirmation, the cursor still on オプション.
+        /// <summary>The options panel has slid out: back to the confirmation, the cursor still on オプション.</summary>
         public void OptionsClosed()
         {
             if (State == Phase.Options) State = Phase.Confirm;
         }
 
-        // Esc / back: the confirmation closes, or the ribbon leaves for Entry.
+        /// <summary>Esc / back: the confirmation closes, or the ribbon leaves for Entry.</summary>
         public bool Back()
         {
             if (State == Phase.Confirm) { State = Phase.Browsing; return true; }

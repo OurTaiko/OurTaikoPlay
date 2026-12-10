@@ -2,13 +2,15 @@ using System;
 
 namespace OurTaiko
 {
-    // Play events a branch condition counts, raised by PlaySession as each result is applied
-    // within the game loop's update. Only #SECTION raises Reset, as in OpenTaiko.
+    /// <summary>
+    /// Play events a branch condition counts, raised by PlaySession as each result is applied
+    /// within the game loop's update. Only #SECTION raises Reset, as in OpenTaiko.
+    /// </summary>
     public sealed class BranchFeed
     {
-        // A normal note's result and the points it scored.
+        /// <summary>A normal note's result and the points it scored.</summary>
         public event Action<ChartNote, Judgment, int> NoteJudged;
-        // One drumroll or balloon hit and the points it scored.
+        /// <summary>One drumroll or balloon hit and the points it scored.</summary>
         public event Action<ChartNote, int> LongHit;
         public event Action Reset;
 
@@ -17,10 +19,12 @@ namespace OurTaiko
         internal void Clear() => Reset?.Invoke();
     }
 
-    // Counts play since the last reset and reports the value of a #BRANCHSTART condition,
-    // compared against its expert and master thresholds when the branch is decided.
-    // Big-only conditions (OpenTaiko's upper-case types) read a second tally of big notes,
-    // big drumrolls and kusudama.
+    /// <summary>
+    /// Counts play since the last reset and reports the value of a #BRANCHSTART condition,
+    /// compared against its expert and master thresholds when the branch is decided.
+    /// Big-only conditions (OpenTaiko's upper-case types) read a second tally of big notes,
+    /// big drumrolls and kusudama.
+    /// </summary>
     public sealed class BranchCounter
     {
         sealed class Tally
@@ -62,7 +66,7 @@ namespace OurTaiko
             else tally.Bad++;
         }
 
-        // Truncated percentage, as the reference player compares p.
+        /// <summary>Truncated percentage, as the reference player compares p.</summary>
         static double Percent(double points, int notes) => notes == 0 ? 0 : Math.Max(0, Math.Min(100, (int)(points / notes * 100)));
 
         public double Value(ChartBranch branch)

@@ -6,7 +6,7 @@ namespace OurTaiko.Tests
     {
         const double Distance = 1280 - 414;
 
-        // Independent reference: original Player::get_position_x in ms, normal scroll mode.
+        /// <summary>Independent reference: original Player::get_position_x in ms, normal scroll mode.</summary>
         [TestCase(120, 1, 1)]
         [TestCase(160, 1, 1)]
         [TestCase(160, 2, 1)]

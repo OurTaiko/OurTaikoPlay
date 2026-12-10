@@ -35,9 +35,11 @@ namespace OurTaiko.Tests
 
             Assert.That(AudioBus.LiveNativeStreams, Is.EqualTo(streamsBefore), "Native streams must be released on scene/object destruction.");
         }
-        // The onsets AutoOffset reads come from the file as it was made: a 44.1 kHz stereo file goes
-        // through BASS's own downmix and resampling to OTOffset's rate without moving its hits, and only
-        // a decode asked for them carries them.
+        /// <summary>
+        /// The onsets AutoOffset reads come from the file as it was made: a 44.1 kHz stereo file goes
+        /// through BASS's own downmix and resampling to OTOffset's rate without moving its hits, and only
+        /// a decode asked for them carries them.
+        /// </summary>
         [Test]
         public void TheDecodedTrackMeasuresAsItsFileWasMade()
         {
@@ -55,8 +57,10 @@ namespace OurTaiko.Tests
             Assert.That(AutoOffset.Correction(result), Is.EqualTo(20).Within(2), result.ToString());
         }
 
-        // A song (played by BassSimple through a mixer of its own) can start behind silence: the track
-        // position is counted up to through the silence and carries on without a step when the music comes.
+        /// <summary>
+        /// A song (played by BassSimple through a mixer of its own) can start behind silence: the track
+        /// position is counted up to through the silence and carries on without a step when the music comes.
+        /// </summary>
         [UnityTest]
         public IEnumerator ASongLeadsInWithSilenceAndItsPositionRunsThroughIt()
         {
@@ -101,8 +105,10 @@ namespace OurTaiko.Tests
             Assert.That(song.Position, Is.EqualTo(song.Length).Within(0.01));
         }
 
-        // What a song clock follows: nothing while nothing plays; on BassSimple the heard position, and a
-        // latency on from it when the player's clock is the one sent to the device.
+        /// <summary>
+        /// What a song clock follows: nothing while nothing plays; on BassSimple the heard position, and a
+        /// latency on from it when the player's clock is the one sent to the device.
+        /// </summary>
         [UnityTest]
         public IEnumerator TheClockPositionIsTheHeardOneOrALatencyOnAndNothingWhileStopped()
         {

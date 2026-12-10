@@ -3,12 +3,15 @@ using UnityEngine.Rendering;
 
 namespace OurTaiko
 {
-    // Each pass shares one clipped material. Clipping follows its design rectangle
-    // after Canvas layout, including window resizing and offscreen test captures.
-    // Only the right edge: as in OpenTaiko, notes that a vertical SCROLL or #JPOSSCROLL takes off
-    // the lane stay drawn over the backgrounds (the HUD above still covers them), and a note
-    // passing the lane's left edge is not cut there: it slides under the player cover, which
-    // LaneForeground draws above the notes like OpenTaiko's drum panel (actMtaiko after the chips).
+    /// <summary>
+    /// One pass of the lane's LaneSprites: it holds their material and keeps its clip rectangle.
+    /// Each pass shares one clipped material. Clipping follows its design rectangle
+    /// after Canvas layout, including window resizing and offscreen test captures.
+    /// Only the right edge: as in OpenTaiko, notes that a vertical SCROLL or #JPOSSCROLL takes off
+    /// the lane stay drawn over the backgrounds (the HUD above still covers them), and a note
+    /// passing the lane's left edge is not cut there: it slides under the player cover, which
+    /// LaneForeground draws above the notes like OpenTaiko's drum panel (actMtaiko after the chips).
+    /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(SortingGroup))]
     public sealed class LaneSpriteLayer : MonoBehaviour
     {
@@ -19,7 +22,7 @@ namespace OurTaiko
         readonly Vector3[] corners = new Vector3[4];
         Vector4 previousClip;
         static readonly int ClipId = Shader.PropertyToID("_ClipRect");
-        // Far beyond any world position the canvas takes.
+        /// <summary>Far beyond any world position the canvas takes.</summary>
         const float Unbounded = 1e6f;
 
         public Material Material

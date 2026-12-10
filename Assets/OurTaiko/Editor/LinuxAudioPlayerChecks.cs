@@ -8,11 +8,18 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Explicit validation Player: normal builds never define OURTAIKO_AUDIO_PROBE.
+    /// <summary>Explicit validation Player: normal builds never define OURTAIKO_AUDIO_PROBE.</summary>
     public static class LinuxAudioPlayerChecks
     {
         [Serializable] sealed class Item { public string resource, hash; public float length; public int samples, frequency, channels; }
         [Serializable] sealed class Manifest { public Item[] items; }
+        /// <summary>
+        /// Builds a development Linux Player with OURTAIKO_AUDIO_PROBE defined to the path given by
+        /// -customBuildPath. It carries LinuxAudioProbeManifest.json: for every AudioClip under
+        /// Assets/OurTaiko its native resource, the SHA-256 of its source file, and the length,
+        /// samples, frequency and channels Unity imported. The preloaded assets, the probe folder
+        /// and Unity's audio output are put back whether the build succeeds or not.
+        /// </summary>
         public static void Build()
         {
             const string resources = "Assets/OurTaikoAudioProbe/Resources";

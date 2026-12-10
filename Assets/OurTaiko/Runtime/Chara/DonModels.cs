@@ -5,9 +5,11 @@ using UnityEngine;
 
 namespace OurTaiko.Chara
 {
-    // One part of a Don (a costume, a head or a body) as its glb has it, shared by every Chara3D
-    // wearing it: the primitives in bind pose, the skin, the materials sorted by how YataiDON draws
-    // them, and the decoded textures. Read-only once loaded; Chara3D skins and recolours copies.
+    /// <summary>
+    /// One part of a Don (a costume, a head or a body) as its glb has it, shared by every Chara3D
+    /// wearing it: the primitives in bind pose, the skin, the materials sorted by how YataiDON draws
+    /// them, and the decoded textures. Read-only once loaded; Chara3D skins and recolours copies.
+    /// </summary>
     public sealed class DonPart
     {
         public sealed class Primitive
@@ -21,6 +23,7 @@ namespace OurTaiko.Chara
             public int Material;
         }
 
+        /// <summary>A material and how it is drawn, read from its glTF entry and from its name.</summary>
         public sealed class MaterialInfo
         {
             public string Name;
@@ -35,19 +38,26 @@ namespace OurTaiko.Chara
         public string[] JointNames = Array.Empty<string>();
         public Matrix4x4[] InverseBind = Array.Empty<Matrix4x4>();
         public int FaceMaterial = -1;
-        // The face is chibidon's (body 27): a small static plate that mirrors the player's face.
+        /// <summary>The face is chibidon's (body 27): a small static plate that mirrors the player's face.</summary>
         public bool MiniFace;
 
-        // head/body parts always get the standard 0.137 face plate; a costume keeps its own plate
-        // (some are deliberately small) but never a larger one -- cos 30 (鏡もち) and cos 9 ship a
-        // 0.18 plate that overflows the drum head (YataiDON Chara3D::load_part).
+        /// <summary>
+        /// The standard face plate's size.
+        /// head parts always get the standard 0.137 face plate; any other part keeps its own plate
+        /// (some are deliberately small) but never a larger one -- cos 30 (鏡もち) and cos 9 ship a
+        /// 0.18 plate that overflows the drum head (YataiDON Chara3D::load_part).
+        /// </summary>
         public const float FacePlaneSize = 0.137f;
-        // Every face is drawn on its plate a third larger: the sheets (the plain one and every
-        // makeup's) leave that margin round each face. Chibidon's small plate keeps its size.
+        /// <summary>
+        /// Every face is drawn on its plate a third larger: the sheets (the plain one and every
+        /// makeup's) leave that margin round each face. Chibidon's small plate keeps its size.
+        /// </summary>
         public const float FacePlateScale = 4f / 3f;
-        // YataiDON parse_glb_material_indices: chibidon's face plate is this material.
+        /// <summary>YataiDON parse_glb_material_indices: chibidon's face plate is this material.</summary>
         const string MiniFaceMaterial = "body_027000_02_";
 
+        /// <summary>A part read from its glb: materials, images, skin and meshes, the face plate fitted.</summary>
+        /// <param name="normalizeFace">The face plate is brought to FacePlaneSize whatever its own size.</param>
         public static DonPart Load(byte[] glbBytes, bool normalizeFace)
         {
             var glb = Glb.Parse(glbBytes);
@@ -60,6 +70,10 @@ namespace OurTaiko.Chara
             return part;
         }
 
+        /// <summary>
+        /// The materials and how each is drawn: by its extras' shaderType (recoloured, face) and by
+        /// the cabinet's shader in its name (additive, cutout, blended, two-sided).
+        /// </summary>
         void ReadMaterials(Glb glb)
         {
             var textures = glb.Array("textures");
@@ -179,7 +193,7 @@ namespace OurTaiko.Chara
             }
         }
 
-        // The face plates at their plate's size, FacePlateScale times it (YataiDON load_part).
+        /// <summary>The face plates at their plate's size, FacePlateScale times it (YataiDON load_part).</summary>
         void FitFacePlane(bool normalize)
         {
             foreach (var prim in Primitives)
@@ -211,17 +225,21 @@ namespace OurTaiko.Chara
         }
     }
 
-    // animations.glb: a skeleton without meshes and the Don's 168 motions, in AnimIndex order (the 26
-    // first ones, their _mirror versions, the 58 later ones, their _mirror versions). Each motion is
-    // sampled at 60 frames a second into model-space joint poses, as YataiDON's load_model_animations
-    // bakes them; a part's skinning matrix for a joint is then the pose times the part's inverse bind
-    // matrix. A motion is baked the first time a Don plays it (all of them would be some 20 MB), and
-    // its key frames are let go then.
+    /// <summary>
+    /// animations.glb: a skeleton without meshes and the Don's 168 motions, in AnimIndex order (the 26
+    /// first ones, their _mirror versions, the 58 later ones, their _mirror versions). Each motion is
+    /// sampled at 60 frames a second into model-space joint poses, as YataiDON's load_model_animations
+    /// bakes them; a part's skinning matrix for a joint is then the pose times the part's inverse bind
+    /// matrix. A motion is baked the first time a Don plays it (all of them would be some 20 MB), and
+    /// its key frames are let go then.
+    /// </summary>
     public sealed class DonMotions
     {
         public const float FrameRate = 60f;
-        // YataiDON read_glb_faces: the face of the sheet a frame shows is the EXTRA joint's x
-        // translation times 100, 0 to 11.
+        /// <summary>
+        /// YataiDON read_glb_faces: the face of the sheet a frame shows is the EXTRA joint's x
+        /// translation times 100, 0 to 11.
+        /// </summary>
         const string FaceJoint = "EXTRA";
         const int LastFace = 11;
 
@@ -232,33 +250,39 @@ namespace OurTaiko.Chara
 
         public int Count => Names.Length;
 
-        // [motion][frame * joints + joint], and [motion][frame] the face; null until baked.
+        /// <summary>[motion][frame * joints + joint], and [motion][frame] the face; null until baked.</summary>
         Matrix4x4[][] poses = Array.Empty<Matrix4x4[]>();
         int[][] faces = Array.Empty<int[]>();
-        // [motion][joint, translation / rotation / scale]: a motion's key frames until it is baked.
+        /// <summary>[motion][joint, translation / rotation / scale]: a motion's key frames until it is baked.</summary>
         Sampler[][,] keys = Array.Empty<Sampler[,]>();
-        // What every motion's poses are built on: the plain nodes above each joint (raylib bakes them
-        // into its pose), the joint each joint hangs from, the joints' rest pose, parents first.
+        /// <summary>
+        /// What every motion's poses are built on: the plain nodes above each joint (raylib bakes them
+        /// into its pose), the joint each joint hangs from, the joints' rest pose, parents first.
+        /// </summary>
         Matrix4x4[] external;
         int[] parentJoint;
         (Vector3 t, Quaternion r, Vector3 s)[] rest;
         List<int> order;
         int faceJoint = -1;
 
-        // A motion's joint poses (frame * JointCount + joint).
+        /// <summary>A motion's joint poses (frame * JointCount + joint).</summary>
         public Matrix4x4[] Poses(int motion)
         {
             Bake(motion);
             return poses[motion];
         }
 
-        // A motion's face for each frame; empty when the motion does not move the EXTRA joint.
+        /// <summary>A motion's face for each frame; empty when the motion does not move the EXTRA joint.</summary>
         public int[] Faces(int motion)
         {
             Bake(motion);
             return faces[motion];
         }
 
+        /// <summary>
+        /// The skeleton and every motion's key frames; nothing is baked yet. A glb without a skin or
+        /// animations gives no motions.
+        /// </summary>
         public static DonMotions Load(byte[] glbBytes)
         {
             var glb = Glb.Parse(glbBytes);
@@ -335,6 +359,10 @@ namespace OurTaiko.Chara
             return motions;
         }
 
+        /// <summary>
+        /// Samples a motion into model-space joint poses and its face track, the first time it is
+        /// asked for, and lets its key frames go.
+        /// </summary>
         void Bake(int a)
         {
             if (poses[a] != null) return;
@@ -375,6 +403,7 @@ namespace OurTaiko.Chara
             keys[a] = null;
         }
 
+        /// <summary>The joints in an order that has each one after the joint it hangs from.</summary>
         static List<int> ParentsFirst(int[] parent)
         {
             var order = new List<int>();
@@ -389,6 +418,7 @@ namespace OurTaiko.Chara
             return order;
         }
 
+        /// <summary>A matrix taken apart into translation, rotation and scale.</summary>
         static (Vector3, Quaternion, Vector3) Decompose(Matrix4x4 m)
         {
             Vector3 c0 = m.GetColumn(0), c1 = m.GetColumn(1), c2 = m.GetColumn(2);
@@ -399,13 +429,17 @@ namespace OurTaiko.Chara
             return ((Vector3)m.GetColumn(3), rot, s);
         }
 
+        /// <summary>
+        /// One channel's key frames, Width values a key. A cubic spline's keys are read by their
+        /// values alone, without the tangents.
+        /// </summary>
         sealed class Sampler
         {
             public float[] Times, Values;
             public int Width;
             public bool Step, Cubic;
 
-            // The keyframe before time and how far toward the next.
+            /// <summary>The keyframe before time and how far toward the next.</summary>
             (int i, float u) Find(float time)
             {
                 int n = Times.Length;
@@ -451,24 +485,30 @@ namespace OurTaiko.Chara
         }
     }
 
-    // Loads and keeps what every Don shares: parts by path, the motions, the face sheet and
-    // puchichara pictures. The game carries the plain Don under Resources/Chara (costume 0, the
-    // motions and the face sheet, from YataiDON's PyTaikoGreen skin);
-    // every other costume, head, body, puchichara and makeup is a file DonDownloads fetched from the
-    // public bucket (3dchara/) and named here with UseFile.
+    /// <summary>
+    /// Loads and keeps what every Don shares: parts by path, the motions, the face sheet and
+    /// puchichara pictures. The game carries the plain Don under Resources/Chara (costume 0, the
+    /// motions and the face sheet, from YataiDON's PyTaikoGreen skin);
+    /// every other costume, head, body, puchichara and makeup is a file DonDownloads fetched from the
+    /// public bucket (3dchara/) and named here with UseFile.
+    /// </summary>
     public static class DonLibrary
     {
         public const string Root = "Chara/";
-        // Parts by path: the ones a Don wears, and the last few nobody wears (so going back and
-        // forth between costumes does not reload them). The rest are freed.
+        /// <summary>
+        /// A part kept in `parts`, with how many Dons wear it and when it was last used.
+        /// Parts by path: the ones a Don wears, and the last few nobody wears (so going back and
+        /// forth between costumes does not reload them). The rest are freed.
+        /// </summary>
         sealed class Entry { public DonPart Part; public int Users; public long LastUsed; }
         static readonly Dictionary<string, Entry> parts = new Dictionary<string, Entry>();
         public const int IdlePartsKept = 8;
         static long clock;
         static DonMotions motions;
-        // Downloaded files by "kind/id" (cos, head, body, puchi, paint): what Part, Puchi and Paint read.
+        /// <summary>Downloaded files by "kind/id" (cos, head, body, puchi, paint): what Part, Puchi and Paint read.</summary>
         static readonly Dictionary<string, string> files = new Dictionary<string, string>();
 
+        /// <summary>Names the downloaded file a part, puchichara or makeup is read from.</summary>
         public static void UseFile(string kind, int index, string path) => files[kind + "/" + index] = path;
 
         public static bool HasFile(string kind, int index) => files.ContainsKey(kind + "/" + index);
@@ -477,10 +517,12 @@ namespace OurTaiko.Chara
         static readonly Dictionary<int, Otanim> puchiAnims = new Dictionary<int, Otanim>();
         static readonly Dictionary<int, Texture2D> paints = new Dictionary<int, Texture2D>();
 
-        // The Editor here enters Play mode without reloading the domain (EditorSettings: Enter Play
-        // Mode Options), so these statics outlive a Play session, while every texture made in it is
-        // destroyed when it stops: a cached part would come back with its images gone and its Don
-        // drawn white. Each Play session starts from nothing (as a player does).
+        /// <summary>
+        /// The Editor here enters Play mode without reloading the domain (EditorSettings: Enter Play
+        /// Mode Options), so these statics outlive a Play session, while every texture made in it is
+        /// destroyed when it stops: a cached part would come back with its images gone and its Don
+        /// drawn white. Each Play session starts from nothing (as a player does).
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -492,13 +534,14 @@ namespace OurTaiko.Chara
             faceSheet = null;
         }
 
-        // A texture Unity destroyed (== null) that was there (not a reference that was null from the start).
+        /// <summary>A texture Unity destroyed (== null) that was there (not a reference that was null from the start).</summary>
         static bool Destroyed(UnityEngine.Object o) => !ReferenceEquals(o, null) && o == null;
 
-        // "cos", "head" or "body"; null when that model is not in the build. Peeks: Acquire it to keep it.
+        /// <summary>A part; null when that model is not in the build. Peeks: Acquire it to keep it.</summary>
+        /// <param name="kind">"cos", "head", "body" or "background".</param>
         public static DonPart Part(string kind, int index, bool normalizeFace = false) => Find(kind, index, normalizeFace)?.Part;
 
-        // A part a Don wears until it calls Release.
+        /// <summary>A part a Don wears until it calls Release.</summary>
         public static DonPart Acquire(string kind, int index, bool normalizeFace = false)
         {
             var entry = Find(kind, index, normalizeFace);
@@ -507,6 +550,7 @@ namespace OurTaiko.Chara
             return entry.Part;
         }
 
+        /// <summary>A Don no longer wears the part; it is kept idle for a while (Trim).</summary>
         public static void Release(DonPart part)
         {
             foreach (var entry in parts.Values)
@@ -519,6 +563,10 @@ namespace OurTaiko.Chara
             Trim();
         }
 
+        /// <summary>
+        /// The part's entry, read the first time from its downloaded file, else from Resources; null
+        /// when it is not there or cannot be read.
+        /// </summary>
         static Entry Find(string kind, int index, bool normalizeFace)
         {
             files.TryGetValue(kind + "/" + index, out string file);
@@ -553,6 +601,7 @@ namespace OurTaiko.Chara
             return entry;
         }
 
+        /// <summary>Frees the parts nobody wears beyond the IdlePartsKept used last.</summary>
         static void Trim()
         {
             var idle = new List<KeyValuePair<string, Entry>>();
@@ -569,6 +618,7 @@ namespace OurTaiko.Chara
 
         public static int CachedParts => parts.Count;
 
+        /// <summary>The motions, read from Resources' animations.glb the first time; none when the build has no such file.</summary>
         public static DonMotions Motions
         {
             get
@@ -581,7 +631,7 @@ namespace OurTaiko.Chara
             }
         }
 
-        // The face sheet: square faces stacked top to bottom (YataiDON takes the first face_*.png).
+        /// <summary>The face sheet: square faces stacked top to bottom (YataiDON takes the first face_*.png).</summary>
         public static Texture2D FaceSheet => faceSheet != null ? faceSheet : faceSheet = Resources.Load<Texture2D>(Root + "face/face_000000");
 
         public static int FaceCount
@@ -593,9 +643,11 @@ namespace OurTaiko.Chara
             }
         }
 
-        // A puchichara's picture: a two-frame one (frames stacked top to bottom), or the texture
-        // of an animated one (.otanim, then PuchiAnim answers it too); null for 0 or one that has
-        // not been downloaded. Downloaded files have no extension, so the bytes tell which.
+        /// <summary>
+        /// A puchichara's picture: a two-frame one (frames stacked top to bottom), or the texture
+        /// of an animated one (.otanim, then PuchiAnim answers it too); null for 0 or one that has
+        /// not been downloaded. Downloaded files have no extension, so the bytes tell which.
+        /// </summary>
         public static Texture2D Puchi(int index)
         {
             if (index <= 0 || !files.TryGetValue("puchi/" + index, out string file)) return null;
@@ -625,17 +677,21 @@ namespace OurTaiko.Chara
             return texture;
         }
 
-        // An animated puchichara (.otanim; its texture is Puchi(index)); null for a two-frame one,
-        // 0, or one that has not been downloaded.
+        /// <summary>
+        /// An animated puchichara (.otanim; its texture is Puchi(index)); null for a two-frame one,
+        /// 0, or one that has not been downloaded.
+        /// </summary>
         public static Otanim PuchiAnim(int index)
         {
             if (Puchi(index) == null) return null;
             return puchiAnims.TryGetValue(index, out var anim) ? anim : null;
         }
 
-        // A makeup's face sheet (faces stacked top to bottom like FaceSheet, on the same face
-        // plate); null for 0 or one that has not been downloaded. Sampled like the face
-        // sheet: no mipmaps, bilinear, clamped.
+        /// <summary>
+        /// A makeup's face sheet (faces stacked top to bottom like FaceSheet, on the same face
+        /// plate); null for 0 or one that has not been downloaded. Sampled like the face
+        /// sheet: no mipmaps, bilinear, clamped.
+        /// </summary>
         public static Texture2D Paint(int index)
         {
             if (index <= 0 || !files.TryGetValue("paint/" + index, out string file)) return null;

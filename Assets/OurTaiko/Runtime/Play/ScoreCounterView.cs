@@ -4,9 +4,12 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // ScoreCounter: lane_score_cover, then score_number digits right-aligned at x 255 in the lane. Each
-    // change restarts the text stretch (digits grow upwards). Runs on real time like the original's
-    // current_ms; Nijiiro's delay_score_addition is off, so the count follows the score at once.
+    /// <summary>
+    /// The score on the lane's HUD.
+    /// ScoreCounter: lane_score_cover, then score_number digits right-aligned at x 255 in the lane. Each
+    /// change restarts the text stretch (digits grow upwards). Runs on real time like the original's
+    /// current_ms; Nijiiro's delay_score_addition is off, so the count follows the score at once.
+    /// </summary>
     [RequireComponent(typeof(RectTransform), typeof(ClipSampler), typeof(AnimatedFloat))]
     public sealed class ScoreCounterView : MonoBehaviour
     {
@@ -26,6 +29,10 @@ namespace OurTaiko
         public float Stretch { get; private set; }
         public Image Digit(int index) => images[index];
 
+        /// <summary>
+        /// Shows a score. An increase also starts a row with the points added; a decrease clears
+        /// those rows.
+        /// </summary>
         public void Show(int value, int kiwamiThreshold = 1000000)
         {
             if (scoreRank != null) scoreRank.ShowScore(value, GameTimeline.FrameTime, kiwamiThreshold);
@@ -71,7 +78,7 @@ namespace OurTaiko
             foreach (var row in additions) if (row.gameObject.activeSelf) row.ShowTime(GameTimeline.FrameTime);
         }
 
-        // TextStretch.anim (TextStretchAnimation id 4): how many pixels the digits grow upwards.
+        /// <summary>TextStretch.anim (TextStretchAnimation id 4): how many pixels the digits grow upwards.</summary>
         float SampleStretch()
         {
             var sampler = GetComponent<ClipSampler>();

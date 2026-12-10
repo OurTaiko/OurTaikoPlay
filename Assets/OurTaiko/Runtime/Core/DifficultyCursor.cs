@@ -3,9 +3,11 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // Course-select cursor of the original single-player song select
-    // (src/objects/song_select/player.cpp + difficulty_selection.h). The RPG selector uses
-    // the NEIRO position for its special-move panel.
+    /// <summary>
+    /// Course-select cursor of the original single-player song select
+    /// (src/objects/song_select/player.cpp + difficulty_selection.h). The RPG selector uses
+    /// the NEIRO position for its special-move panel.
+    /// </summary>
     public sealed class DifficultyCursor
     {
         const int UraPresses = 10;
@@ -25,16 +27,21 @@ namespace OurTaiko
             Selected = Initial(VisibleCourses(this.courses, IsUra), lastDifficulty);
         }
 
+        /// <summary>Whether the shared column shows Ura: the song has it, and it is preferred or there is no Oni.</summary>
         public static bool UraMode(IList<Difficulty> courses, bool preferred)
             => courses.Contains(Difficulty.Ura) && (preferred || !courses.Contains(Difficulty.Oni));
 
-        // Oni and Edit share a column; a standalone Edit is always visible.
+        /// <summary>The courses that show as columns. Oni and Edit share a column; a standalone Edit is always visible.</summary>
         public static List<Difficulty> VisibleCourses(IList<Difficulty> courses, bool ura)
         {
             ura = UraMode(courses, ura);
             return courses.Where(d => !(d == Difficulty.Oni && ura) && !(d == Difficulty.Ura && !ura)).ToList();
         }
 
+        /// <summary>
+        /// Where the cursor starts: the highest visible course not above `last` (Edit counts as Oni),
+        /// else the lowest visible one; Back when `last` is below Easy or no course is visible.
+        /// </summary>
         public static Difficulty Initial(IList<Difficulty> visible, int last)
         {
             if (last < (int)Difficulty.Easy) return Difficulty.Back;
@@ -48,6 +55,10 @@ namespace OurTaiko
             return pick;
         }
 
+        /// <summary>
+        /// One step left: through the courses, then Neiro (with skills), Modifier and Back, where it
+        /// stays.
+        /// </summary>
         public void Left()
         {
             var visible = Visible;
@@ -60,7 +71,7 @@ namespace OurTaiko
             else Selected = visible[visible.IndexOf(Selected) - 1];
         }
 
-        // Returns true when the tenth consecutive right press on Oni/Edit flips the column.
+        /// <summary>One step right. Returns true when a right press on Oni/Edit flips the column: every tenth one, counted across leaving the card and coming back until a flip.</summary>
         public bool Right()
         {
             var visible = Visible;
@@ -82,7 +93,7 @@ namespace OurTaiko
             return false;
         }
 
-        // song_select_2p: when one player flips the Oni/Ura column the other follows, so both see the same cards.
+        /// <summary>song_select_2p: when one player flips the Oni/Ura column the other follows, so both see the same cards.</summary>
         public void SyncUra(bool ura)
         {
             if (IsUra == ura || !courses.Contains(Difficulty.Oni) || !courses.Contains(Difficulty.Ura)) return;
@@ -91,6 +102,7 @@ namespace OurTaiko
             if (Selected == Difficulty.Oni || Selected == Difficulty.Ura) Selected = ura ? Difficulty.Ura : Difficulty.Oni;
         }
 
+        /// <summary>Flips the Oni/Ura column and puts the cursor on it; false when the song lacks either course.</summary>
         public bool TryToggleUra()
         {
             if (!courses.Contains(Difficulty.Oni) || !courses.Contains(Difficulty.Ura)) return false;

@@ -6,8 +6,10 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // The servers' pictures: WebP decoded by unity.webp (scaled down on request), anything else
-    // by Unity, and nothing for what is not a picture or is too big.
+    /// <summary>
+    /// The servers' pictures: WebP decoded by unity.webp (scaled down on request), anything else
+    /// by Unity, and nothing for what is not a picture or is too big.
+    /// </summary>
     public sealed class PicturesTests
     {
         static readonly byte[] Cover = File.ReadAllBytes("Assets/OurTaiko/Tests/Fixtures/playlist-cover.webp");

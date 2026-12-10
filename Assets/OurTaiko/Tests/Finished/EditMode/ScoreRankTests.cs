@@ -33,8 +33,10 @@ namespace OurTaiko.Tests
         [TestCase(800000, 4)] [TestCase(900000, 5)] [TestCase(950000, 6)] [TestCase(1000000, 7)]
         public void ScoreThresholds(int score, int rank) => Assert.That((int)ScoreRankUtil.FromScore(score, 1000000), Is.EqualTo(rank));
 
-        // 50, 60, 70, 80, 90 and 95 % of the line, not rounded: of 1234567, 50 % is 617283.5, so
-        // 617283 is short of it. OurTaikoNet's net.score_rank agrees.
+        /// <summary>
+        /// 50, 60, 70, 80, 90 and 95 % of the line, not rounded: of 1234567, 50 % is 617283.5, so
+        /// 617283 is short of it. OurTaikoNet's net.score_rank agrees.
+        /// </summary>
         [TestCase(1234567, 617284, 1)] [TestCase(1234567, 617283, 0)] [TestCase(1234567, 1111111, 5)] [TestCase(1234567, 1172839, 6)]
         [TestCase(1234567, 1172838, 5)] [TestCase(1234567, 1234567, 7)]
         public void LinesAreSharesOfTheKiwamiLine(int line, int score, int rank)

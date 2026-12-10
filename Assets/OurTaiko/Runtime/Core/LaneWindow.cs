@@ -4,13 +4,15 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // Lane geometry shared by the renderer and its tests. x is the lane-local centre, 0 at the
-    // lane's left edge; an object is drawn while [x + min, x + max] overlaps [0, width].
+    /// <summary>
+    /// Lane geometry shared by the renderer and its tests. x is the lane-local centre, 0 at the
+    /// lane's left edge; an object is drawn while [x + min, x + max] overlaps [0, width].
+    /// </summary>
     public static class LaneCull
     {
         public static bool InLane(double x, double min, double max, double width) => x + max >= 0 && x + min <= width;
 
-        // Horizontal extent of a note's sprites relative to its centre.
+        /// <summary>Horizontal extent of a note's sprites relative to its centre.</summary>
         public static void NoteReach(ChartNote note, double width, double height, double length, double tailAspect,
             double balloonFace, out double min, out double max)
         {
@@ -28,7 +30,7 @@ namespace OurTaiko
             else min = Math.Min(-half, length - tail);
         }
 
-        // Text under a note: plain text is its own width, roll text runs from head to tail.
+        /// <summary>Text under a note: plain text is its own width, roll text runs from head to tail.</summary>
         public static void MojiReach(bool roll, double width, double length, out double min, out double max)
         {
             double half = width / 2;
@@ -37,11 +39,13 @@ namespace OurTaiko
             min = Math.Min(-half, length - half); max = Math.Max(half, length + half);
         }
 
-        // Render times during which an object whose sprites reach at most extent from its
-        // centre can touch the lane. x(t) = judgeX + (hitTime - t) * speed is linear, so the set
-        // is one interval; negative speed only swaps its ends. Zero or non-finite speed keeps the
-        // object in place (DistanceFromJudge is 0), so it is always a candidate. A balloon stays
-        // on the judge after its hit time, so its interval never ends.
+        /// <summary>
+        /// Render times during which an object whose sprites reach at most extent from its
+        /// centre can touch the lane. x(t) = judgeX + (hitTime - t) * speed is linear, so the set
+        /// is one interval; negative speed only swaps its ends. Zero or non-finite speed keeps the
+        /// object in place (DistanceFromJudge is 0), so it is always a candidate. A balloon stays
+        /// on the judge after its hit time, so its interval never ends.
+        /// </summary>
         public static void Interval(double hitTime, double bpm, double scroll, double travelDistance, double judgeX,
             double width, double extent, bool holdsAtJudge, out double start, out double end)
         {
@@ -55,9 +59,11 @@ namespace OurTaiko
             if (double.IsNaN(end)) end = double.PositiveInfinity;
         }
 
-        // The same for a BM/HB-scroll note: x = judgeX + (clock - clock(t)) * scroll * travel, so
-        // the note is on the lane while the route's clock is within a range, whose times the clock
-        // timeline gives as one span.
+        /// <summary>
+        /// The same for a BM/HB-scroll note: x = judgeX + (clock - clock(t)) * scroll * travel, so
+        /// the note is on the lane while the route's clock is within a range, whose times the clock
+        /// timeline gives as one span.
+        /// </summary>
         public static void ClockInterval(ChartNote note, ScrollClockTimeline clocks, double travelDistance, double judgeX,
             double width, double extent, out double start, out double end)
         {
@@ -71,6 +77,10 @@ namespace OurTaiko
             if (double.IsNaN(end)) end = double.PositiveInfinity;
         }
 
+        /// <summary>
+        /// A note's or bar line's interval by its scroll mode (Interval or ClockInterval), starting no
+        /// later than a #SUDDEN note appears standing on the lane.
+        /// </summary>
         static void ObjectInterval(ChartNote note, ScrollClockTimeline clocks, double travel, double judgeX, double width,
             double extent, bool holdsAtJudge, out double start, out double end)
         {
@@ -83,11 +93,13 @@ namespace OurTaiko
             if (InLane(x, -extent, extent, width)) start = Math.Min(start, note.Time - note.SuddenShow);
         }
 
-        // Candidate windows for the renderer. The extent over-covers every sprite: a balloon with
-        // its tail reaches 1.5 notes from its centre, a roll its length plus the tail, its text
-        // half the text width plus the length; three of the wider sprite plus the length leaves
-        // ample margin. Bar lines are a few pixels wide and keep one sprite of margin.
-        // `shift` is how far #JPOSSCROLL may move the judge across; it widens every interval.
+        /// <summary>
+        /// Candidate windows for the renderer. The extent over-covers every sprite: a balloon with
+        /// its tail reaches 1.5 notes from its centre, a roll its length plus the tail, its text
+        /// half the text width plus the length; three of the wider sprite plus the length leaves
+        /// ample margin. Bar lines are a few pixels wide and keep one sprite of margin.
+        /// </summary>
+        /// <param name="shift">How far #JPOSSCROLL may move the judge across; it widens every interval.</param>
         public static LaneWindow ForNotes(IReadOnlyList<ChartNote> notes, ScrollClockTimeline clocks, double width, double judgeX,
             double spriteWidth, double travel, double shift = 0)
         {
@@ -101,6 +113,7 @@ namespace OurTaiko
             return new LaneWindow(start, end);
         }
 
+        /// <summary>Candidate windows for the bar lines (see ForNotes).</summary>
         public static LaneWindow ForBars(IReadOnlyList<ChartNote> bars, ScrollClockTimeline clocks, double width, double judgeX,
             double spriteWidth, double travel, double shift = 0)
         {
@@ -111,10 +124,12 @@ namespace OurTaiko
         }
     }
 
-    // The objects whose precomputed lane interval contains the render time. Only a filter:
-    // callers still cull each candidate exactly, so a generous interval costs a few checks
-    // but never hides anything. Moving forward walks the start-sorted order; any step back
-    // (seek, rewind, a lane resize) rebuilds the set once.
+    /// <summary>
+    /// The objects whose precomputed lane interval contains the render time. Only a filter:
+    /// callers still cull each candidate exactly, so a generous interval costs a few checks
+    /// but never hides anything. Moving forward walks the start-sorted order; any step back
+    /// (seek, rewind, a lane resize) rebuilds the set once.
+    /// </summary>
     public sealed class LaneWindow
     {
         readonly double[] start, end;
@@ -135,7 +150,7 @@ namespace OurTaiko
         public int this[int k] => active[k];
         public bool Contains(int index) => listed[index];
 
-        // Moves to time and adds the indices that left the window to left.
+        /// <summary>Moves to time and adds the indices that left the window to left.</summary>
         public void Seek(double time, List<int> left)
         {
             if (!(time >= last))
@@ -165,6 +180,7 @@ namespace OurTaiko
             last = time;
         }
 
+        /// <summary>Lists the objects, in start order from where it stopped, whose interval has started by time and not ended.</summary>
         void Enter(double time)
         {
             for (; next < byStart.Length && start[byStart[next]] <= time; next++)

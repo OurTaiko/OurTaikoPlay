@@ -10,30 +10,34 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // 段位道場 course select, reached from Entry's board (YataiDON DanSelectScreen with Nijiiro's
-    // dan_select art and PyTaikoGreen's dan_select.lua layout). The courses are read here: each song
-    // library root's Dan/*.otdan.json, then the DanServerTest/ stand-in for server courses. The
-    // ribbon of course chips runs along the top, the selected course's songs and exams sit on the
-    // yellow board, and a don opens the confirmation (オプション / はい / いいえ). Courses that cannot
-    // be played (a song not found, a broken file) are listed greyed out with the reason. The 段位道場
-    // doors (DanIntroView) open over it first, the whole intro after Entry, and the screen takes input
-    // once they have. The music and the welcome voice start as the board shows from under the dojo
-    // picture (DanIntroView.Reveal; YataiDON starts them with the screen; issue #39). No timer (user decision: the simulator does not limit the player's time).
-    // Three pages (DanSelectPages): ローカル, Fanmade and Database, the online ones listing only the
-    // official courses and ending with the 外伝 entry, where a course's code is typed to challenge
-    // it (GET /api/v2/game/dans/{code}); the course then joins the page.
+    /// <summary>
+    /// 段位道場 course select, reached from Entry's board (YataiDON DanSelectScreen with Nijiiro's
+    /// dan_select art and PyTaikoGreen's dan_select.lua layout). The courses are read here: each song
+    /// library root's Dan/*.otdan.json, then the DanServerTest/ stand-in for server courses. The
+    /// ribbon of course chips runs along the top, the selected course's songs and exams sit on the
+    /// yellow board, and a don opens the confirmation (オプション / はい / いいえ). Courses that cannot
+    /// be played (a song not found, a broken file) are listed greyed out with the reason. The 段位道場
+    /// doors (DanIntroView) open over it first, the whole intro after Entry, and the screen takes input
+    /// once they have. The music and the welcome voice start as the board shows from under the dojo
+    /// picture (DanIntroView.Reveal; YataiDON starts them with the screen; issue #39). No timer (user decision: the simulator does not limit the player's time).
+    /// Three pages (DanSelectPages): ローカル, Fanmade and Database, the online ones listing only the
+    /// official courses and ending with the 外伝 entry, where a course's code is typed to challenge
+    /// it (GET /api/v2/game/dans/{code}); the course then joins the page.
+    /// </summary>
     public sealed class DanSelectScene : MonoBehaviour, ISettledScreen
     {
-        // The ribbon, as the arcade lays it out: every course of the page in order from the left, the
-        // first chip's centre at RibbonLeft and each next one RibbonPitch to the right; the selected
-        // chip stands SelectedDrop lower. The arcade's chips are 63×157 px, the folder art's 69×162
-        // (opaque), so the chips are drawn at ChipScale. A page of more than RibbonChips courses
-        // shows RibbonChips of them and scrolls to keep the selected one in view.
+        /// <summary>
+        /// The ribbon, as the arcade lays it out: every course of the page in order from the left, the
+        /// first chip's centre at RibbonLeft and each next one RibbonPitch to the right; the selected
+        /// chip stands SelectedDrop lower. The arcade's chips are 63×157 px, the folder art's 69×162
+        /// (opaque), so the chips are drawn at ChipScale. A page of more than RibbonChips courses
+        /// shows RibbonChips of them and scrolls to keep the selected one in view.
+        /// </summary>
         public const float RibbonLeft = 220, RibbonPitch = 68, ChipScale = 0.92f, SelectedDrop = 24;
         public const int RibbonChips = 20;
-        // The arrows stand ArrowOffset either side of the selected chip's centre.
+        /// <summary>The arrows stand ArrowOffset either side of the selected chip's centre.</summary>
         const float ArrowOffset = 55;
-        // Yellow board (animations 13–18): left/right/width over 116.67 ms, then top/height over 133.33 ms.
+        /// <summary>Yellow board (animations 13–18): left/right/width over 116.67 ms, then top/height over 133.33 ms.</summary>
         const double BoxOutMs = 116.67, BoxUpMs = 133.33, ContentsDelayMs = 116.67 + 16.67 + 133.33, ContentsMs = 116.67;
         const double ConfirmDelayMs = 183.33, ConfirmFadeMs = 183.33;
         static readonly int[] GenreBannerOrder = { 0, 0, 1, 2, 3, 4, 5, 6, 7 };
@@ -50,7 +54,7 @@ namespace OurTaiko
         public AudioClip introSound;
 
         public DanSelectFlow Flow { get; private set; }
-        // The current page's courses.
+        /// <summary>The current page's courses.</summary>
         public IReadOnlyList<DanCourseEntry> Courses => courses;
         public IReadOnlyList<DanSelectPage> Pages => pages;
         public int Page { get; private set; }
@@ -58,12 +62,18 @@ namespace OurTaiko
         public string CodeMessage => codeEntry?.message.text ?? "";
         public bool HasLeft { get; private set; }
         public OptionMenu Options { get; private set; }
-        // The doors play once the cover has opened; the screen takes input after them.
+        /// <summary>
+        /// Whether the whole door intro plays (coming from Entry) or only the opening. The doors play
+        /// once the cover has opened; the screen takes input after them (IntroDone).
+        /// </summary>
         public bool FullIntro { get; private set; }
         public bool IntroDone => intro == null || !intro.IsPlaying && !double.IsNaN(introStartedAt);
-        // The doors have opened and no code is being typed.
+        /// <summary>The doors have opened and no code is being typed.</summary>
         public bool IsSettled => IntroDone && !HasLeft && !IsEnteringCode;
-        // The music and the welcome voice wait for the board to show (issue #39).
+        /// <summary>
+        /// Whether the music and the welcome voice have started: they wait for the board to show
+        /// (issue #39).
+        /// </summary>
         public bool MusicStarted { get; private set; }
         bool introSoundPlayed;
 
@@ -76,15 +86,17 @@ namespace OurTaiko
         PageTabs tabs;
         CodeEntry codeEntry;
         ExamBestLines bestLines;
-        // The code lookup under way, and the frame the input field consumed a key on.
+        /// <summary>The code lookup under way, and the frame the input field consumed a key on.</summary>
         Task<string> lookup;
         string lookupCode;
         int fieldKeyFrame = -1;
-        // ribbonFrom/To: the first course shown (fractional while the ribbon scrolls); dropFrom: the
-        // course selected before the last move, rising back into line.
+        /// <summary>
+        /// ribbonFrom/To: the first course shown (fractional while the ribbon scrolls); dropFrom: the
+        /// course selected before the last move, rising back into line.
+        /// </summary>
         double ribbonFrom, ribbonTo, ribbonMovedAt = double.NegativeInfinity, boardShownAt, introStartedAt = double.NaN;
         int dropFrom = -1;
-        // The cursor's and the arrows' saved heights (the chip's top, the chip's middle), unscaled.
+        /// <summary>The cursor's and the arrows' saved heights (the chip's top, the chip's middle), unscaled.</summary>
         float cursorY, arrowY;
         int shownCourse = -1;
         string language = "ja";
@@ -142,8 +154,11 @@ namespace OurTaiko
 
         static bool Same(DanCourseEntry a, DanCourseEntry b) => a.Course.Id == b.Course.Id && a.Course.Server == b.Course.Server && a.Path == b.Path;
 
-        // The local courses (each library root in order) on the first page, each connected server's
-        // official courses on its page, the server stand-in's on the page of its server.
+        /// <summary>
+        /// Reads every course and builds the pages:
+        /// the local courses (each library root in order) on the first page, each connected server's
+        /// official courses on its page, the server stand-in's on the page of its server.
+        /// </summary>
         void Load()
         {
             var library = LocalSongLibrary.EnsureInstance();
@@ -164,7 +179,7 @@ namespace OurTaiko
             }
         }
 
-        // Shows a page with its chip at `selected` under the cursor.
+        /// <summary>Shows a page with its chip at `selected` under the cursor.</summary>
         void OpenPage(int index, int selected)
         {
             Page = Math.Max(0, Math.Min(pages.Count - 1, index));
@@ -176,7 +191,7 @@ namespace OurTaiko
             tabs?.Show(Page);
         }
 
-        // The page to the left (-1) or right (+1); the pages do not wrap.
+        /// <summary>The page to the left (-1) or right (+1); the pages do not wrap.</summary>
         public bool SwitchPage(int delta)
         {
             if (switcher.IsInputBlocked || HasLeft || !IntroDone || IsEnteringCode || Flow.State != DanSelectFlow.Phase.Browsing) return false;
@@ -187,7 +202,7 @@ namespace OurTaiko
             return true;
         }
 
-        // A server's song by id: the endpoint whose base URL the course names, then its song.
+        /// <summary>A server's song by id: the endpoint whose base URL the course names, then its song.</summary>
         static SongDefinition FindServerSong(Online.OnlineManager online, string server, string id)
         {
             var endpoints = online.Client?.Endpoints;
@@ -196,6 +211,10 @@ namespace OurTaiko
             return online.Songs.FirstOrDefault(s => s.onlineChart != null && ids.Contains(s.onlineChart.Server) && s.onlineChart.Id == id);
         }
 
+        /// <summary>
+        /// Wires taps and swipes to the same actions as the drum, saves the cursor's and arrows'
+        /// heights, and builds the option panel, the best lines, the page tabs and the code entry.
+        /// </summary>
         void Bind()
         {
             for (int i = 0; i < view.chips.Length; i++)
@@ -235,6 +254,10 @@ namespace OurTaiko
             Show(now);
         }
 
+        /// <summary>
+        /// Plays the doors from the frame the cover has opened on, with the whole intro's sound, and
+        /// starts the music at DanIntroView.Reveal (at once when no doors play).
+        /// </summary>
         void ShowIntro(double now)
         {
             if (intro == null || !intro.IsPlaying) { StartMusic(); return; }
@@ -289,7 +312,7 @@ namespace OurTaiko
 
         static bool Pressed(params InputKey[] keys) => keys.Any(InputManager.PlayerKeyDown);
 
-        // A drum face hit: the confirmation opens on a playable course, or decides there.
+        /// <summary>A drum face hit: the confirmation opens on a playable course, or decides there.</summary>
         public void Don()
         {
             if (switcher.IsInputBlocked || HasLeft || !IntroDone) return;
@@ -323,7 +346,7 @@ namespace OurTaiko
             }
         }
 
-        // A rim hit: the ribbon moves (wrapping), or the confirmation's cursor does.
+        /// <summary>A rim hit: the ribbon moves (wrapping), or the confirmation's cursor does.</summary>
         public void Ka(int delta)
         {
             if (switcher.IsInputBlocked || HasLeft || !IntroDone) return;
@@ -340,6 +363,7 @@ namespace OurTaiko
             else if (Flow.MoveChoice(delta, now)) Play(sfx, ka, true);
         }
 
+        /// <summary>Back: closes the code entry or the confirmation, else leaves for Entry.</summary>
         public void Back()
         {
             if (switcher.IsInputBlocked || HasLeft || !IntroDone) return;
@@ -351,6 +375,7 @@ namespace OurTaiko
             switcher.SwitchScene(SceneSwitcher.EntryScene);
         }
 
+        /// <summary>A tap on a chip: a don on the selected course, else the ribbon moves to that one.</summary>
         void TapChip(DanSelectView.ChipView chip)
         {
             int index = Array.IndexOf(view.chips, chip);
@@ -360,6 +385,7 @@ namespace OurTaiko
             Ka(course - Flow.Selected);
         }
 
+        /// <summary>A tap on a choice of the confirmation: a don on the one under the cursor, else the cursor moves to it.</summary>
         void TapChoice(DanSelectFlow.Choice choice)
         {
             double now = Now;
@@ -374,6 +400,10 @@ namespace OurTaiko
             optionPanel.Changed(direction, Now);
         }
 
+        /// <summary>
+        /// A tap on an option row (direction 0: selects it, or confirms the one already selected) or on
+        /// one of its arrows (-1 / +1: selects it and changes its value).
+        /// </summary>
         void TapOptionRow(int row, int direction)
         {
             if (Options == null || Options.IsConfirmed) return;
@@ -394,6 +424,10 @@ namespace OurTaiko
             Options.ConfirmAll();
         }
 
+        /// <summary>
+        /// はい: starts the course with the seat's play options saved. When the play scene cannot be
+        /// entered the screen goes back to browsing on the same course.
+        /// </summary>
         void Begin(DanCourseEntry entry)
         {
             switcher.SelectedDan = entry;
@@ -423,7 +457,7 @@ namespace OurTaiko
             fieldKeyFrame = Time.frameCount;
         }
 
-        // Asks the page's server for the course; the answer is taken in Update (PollLookup).
+        /// <summary>Asks the page's server for the course; the answer is taken in Update (PollLookup).</summary>
         public void SubmitCode(string typed)
         {
             if (!IsEnteringCode || lookup != null) return;
@@ -440,6 +474,10 @@ namespace OurTaiko
             lookup = endpoint.RequestAsync("/api/v2/game/dans/" + code);
         }
 
+        /// <summary>
+        /// Takes the code lookup's answer once it is in: the course joins the page and is selected, or
+        /// the code entry says why not (404: no course has that code).
+        /// </summary>
         void PollLookup()
         {
             if (lookup == null || !lookup.IsCompleted) return;
@@ -467,6 +505,7 @@ namespace OurTaiko
             OpenPage(Page, index);
         }
 
+        /// <summary>Plays a clip on a source: a one-shot over what it plays, or in place of it.</summary>
         static void Play(AudioSource source, AudioClip clip, bool oneShot = false)
         {
             if (source == null || clip == null) return;
@@ -480,8 +519,10 @@ namespace OurTaiko
 
         int[] chipCourse = Array.Empty<int>();
 
-        // The first course shown so the selected one is in view: the current first if it already is,
-        // else as little a scroll as brings it in.
+        /// <summary>
+        /// The first course shown so the selected one is in view: the current first if it already is,
+        /// else as little a scroll as brings it in.
+        /// </summary>
         public static int FirstShown(int selected, int first, int count, int shown)
         {
             if (count <= shown) return 0;
@@ -489,15 +530,16 @@ namespace OurTaiko
             return Math.Max(0, Math.Min(count - shown, first));
         }
 
-        // A course's chip centre with `first` the first course shown.
+        /// <summary>A course's chip centre with `first` the first course shown.</summary>
         public static float ChipX(int index, double first) => RibbonLeft + (float)((index - first) * RibbonPitch);
 
+        /// <summary>How far the ribbon is through its slide after the last move, 0..1.</summary>
         double Slide(double now) => Math.Min(1, Math.Max(0, (now - ribbonMovedAt) / DanSelectFlow.SlideMs));
 
-        // The first course shown (fractional while sliding).
+        /// <summary>The first course shown (fractional while sliding).</summary>
         double Ribbon(double now) => ribbonFrom + (ribbonTo - ribbonFrom) * Slide(now);
 
-        // How far below the row a course's chip stands: the selected one drops as the previous rises.
+        /// <summary>How far below the row a course's chip stands: the selected one drops as the previous rises.</summary>
         float Drop(int course, double now)
         {
             float t = (float)Slide(now);
@@ -517,6 +559,10 @@ namespace OurTaiko
             ShowConfirm(now);
         }
 
+        /// <summary>
+        /// Places the chips of the courses in view (chipCourse remembers which course each shows), the
+        /// cursor on the selected one and the arrows either side of it.
+        /// </summary>
         void ShowRibbon(double now)
         {
             if (chipCourse.Length != view.chips.Length) chipCourse = new int[view.chips.Length];
@@ -561,9 +607,10 @@ namespace OurTaiko
             view.arrowLeft.Alpha(aa);
         }
 
-        // DanNavigator dan_cursor_alpha: the cursor's breathing loop, one arcade second.
+        /// <summary>DanNavigator dan_cursor_alpha: the cursor's breathing loop, one arcade second.</summary>
         static readonly float[] CursorTable = { 1.000f, 0.977f, 0.910f, 0.801f, 0.645f, 0.441f, 0.301f, 0.520f, 0.699f, 0.836f, 0.934f, 0.988f };
 
+        /// <summary>The cursor's alpha `ms` into the loop: CursorTable, an entry every 5 frames at 60 fps, interpolated.</summary>
         public static float CursorAlpha(double ms)
         {
             double f = (ms * 0.06) % 60;
@@ -574,8 +621,10 @@ namespace OurTaiko
             return CursorTable[i % 12] * (1 - u) + CursorTable[(i + 1) % 12] * u;
         }
 
-        // What a chip says: 外伝, the rank a server's course awards (五級 .. 達人, two characters), else
-        // the course's own name (a local or unranked course). The plate carries the full name.
+        /// <summary>
+        /// What a chip says: 外伝, the rank a server's course awards (五級 .. 達人, two characters), else
+        /// the course's own name (a local or unranked course). The plate carries the full name.
+        /// </summary>
         public string ChipLabel(DanCourseEntry entry)
         {
             if (entry.IsGaiden) return DanText.GaidenTitle;
@@ -583,7 +632,7 @@ namespace OurTaiko
             return rank >= 0 ? DanText.RankName(rank) : entry.Course.Title(language);
         }
 
-        // The yellow board opens like the song wheel's (animations 13–18); its contents fade in last.
+        /// <summary>The yellow board opens like the song wheel's (animations 13–18); its contents fade in last.</summary>
         void ShowBoard(double t)
         {
             double p = Math.Min(1, Math.Max(0, t / BoxOutMs));
@@ -597,6 +646,7 @@ namespace OurTaiko
             view.contents.alpha = (float)Math.Min(1, Math.Max(0, (t - ContentsDelayMs) / ContentsMs));
         }
 
+        /// <summary>Puts an image's corner at (x, y) in top-left pixels; one without area is hidden.</summary>
         static void Place(Image image, float x, float y, float width, float height)
         {
             var rect = image.rectTransform;
@@ -605,6 +655,10 @@ namespace OurTaiko
             image.enabled = width > 0.01f && height > 0.01f;
         }
 
+        /// <summary>
+        /// Fills the board for a course: its plate, its song rows, then its exams with the recorded
+        /// bests, or the reason it cannot be played. The 外伝 entry shows only its hint.
+        /// </summary>
         void ShowCourse(DanCourseEntry entry)
         {
             var course = entry.Course;
@@ -655,12 +709,14 @@ namespace OurTaiko
             row.subtitle.Squeeze(1140);
         }
 
-        // The difficulty_level picture for a level: ★1 .. ★10, the last (★10+) for anything higher.
+        /// <summary>The difficulty_level picture for a level: ★1 .. ★10, the last (★10+) for anything higher.</summary>
         public static int LevelPicture(int level, int pictures) => Math.Min(Math.Max(level, 1), pictures) - 1;
 
-        // PyTaikoGreen draw_exam_grid (Nijiiro sets dan_exam_grid): the first gauge exam on the left,
-        // up to three more on the right, each with one segment for the course or one per song.
-        // bests: DanRecordStore.ExamBests, or null when nothing is recorded.
+        /// <summary>
+        /// PyTaikoGreen draw_exam_grid (Nijiiro sets dan_exam_grid): the first gauge exam on the left,
+        /// up to three more on the right, each with one segment for the course or one per song.
+        /// </summary>
+        /// <param name="bests">DanRecordStore.ExamBests, or null when nothing is recorded.</param>
         void ShowExams(DanCourse course, int?[][] bests)
         {
             var gauge = course.Exams.FirstOrDefault(e => e.Type == DanExamType.Gauge);
@@ -697,15 +753,17 @@ namespace OurTaiko
             }
         }
 
-        // The 自己ベスト under an exam's segment: the recorded best, "0" where no attempt counted it
-        // (as the arcade shows), the gauge with its ％.
+        /// <summary>
+        /// The 自己ベスト under an exam's segment: the recorded best, "0" where no attempt counted it
+        /// (as the arcade shows), the gauge with its ％.
+        /// </summary>
         static string BestText(DanExam exam, int?[][] bests, int exam_index, int segment)
         {
             int value = bests != null && exam_index >= 0 && exam_index < bests.Length && segment < bests[exam_index].Length ? bests[exam_index][segment] ?? 0 : 0;
             return exam.Type == DanExamType.Gauge ? value + " %" : value.ToString();
         }
 
-        // skin_config dan_exam_text_*: "100 ％以上", "5 未満".
+        /// <summary>An exam's border as its caption. skin_config dan_exam_text_*: "100 ％以上", "5 未満".</summary>
         static string Caption(DanExam exam, int red) => exam.Caption(red);
 
         void ShowConfirm(double now)

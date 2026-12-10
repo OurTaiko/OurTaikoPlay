@@ -3,17 +3,19 @@ using System.Collections.Generic;
 
 namespace OurTaiko
 {
-    // YataiDON DanResultScreen's pages and timeline (dan_result.cpp). Page 1 slides in each song's
-    // plate (at 40, 65 and 90 frames, 22 frames each, overshooting 35 px); a drum hit shows them all
-    // and the next turns to page 2, which fades in over 500 ms and plays out on its own schedule
-    // (build_page2_timeline): 94 frames in, the totals count up digit by digit (500 ms a place) while
-    // the soul gauge fills (25 ms a percent), then each exam row lands, fills its bar and shows its
-    // number, and the 合格 / 不合格 stamp lands 500 ms after the last row, its voice 89 frames later.
-    // A hit on page 2 before the stamp lands everything at once with the stamp 500 ms on; once the
-    // stamp has shown for 500 ms a hit leaves, or first shows the 昇段 celebration (a better pass than
-    // before), which a hit after 3.5 s ends, and the 祝 popup (the highest course's first pass), which
-    // leaves by itself. Every change locks the drum for 500 ms. Nothing else moves on by itself (user
-    // decision: the simulator does not limit the player's time). Times are milliseconds.
+    /// <summary>
+    /// YataiDON DanResultScreen's pages and timeline (dan_result.cpp). Page 1 slides in each song's
+    /// plate (at 40, 65 and 90 frames, 22 frames each, overshooting 35 px); a drum hit shows them all
+    /// and the next turns to page 2, which fades in over 500 ms and plays out on its own schedule
+    /// (build_page2_timeline): 94 frames in, the totals count up digit by digit (500 ms a place) while
+    /// the soul gauge fills (25 ms a percent), then each exam row lands, fills its bar and shows its
+    /// number, and the 合格 / 不合格 stamp lands 500 ms after the last row, its voice 89 frames later.
+    /// A hit on page 2 before the stamp lands everything at once with the stamp 500 ms on; once the
+    /// stamp has shown for 500 ms a hit leaves, or first shows the 昇段 celebration (a better pass than
+    /// before), which a hit after 3.5 s ends, and the 祝 popup (the highest course's first pass), which
+    /// leaves by itself. Every change locks the drum for 500 ms. Nothing else moves on by itself (user
+    /// decision: the simulator does not limit the player's time). Times are milliseconds.
+    /// </summary>
     public sealed class DanResultFlow
     {
         public const double FrameMs = 1000.0 / 60, LuaFrameMs = 1000.0 / 120;
@@ -26,15 +28,19 @@ namespace OurTaiko
 
         public enum Phase { Songs, Totals, Celebrating, Congrats, Left }
 
-        // One exam row on page 2, in ms from the page's start: when it shows, when its bar starts to
-        // move and for how long, and when its number shows.
+        /// <summary>
+        /// One exam row on page 2, in ms from the page's start: when it shows, when its bar starts to
+        /// move and for how long, and when its number shows.
+        /// </summary>
         public struct Row
         {
             public double Land, Fill, FillMs, Number;
         }
 
-        // What page 2 has to show: the longest total (in digits), the soul gauge row's value (-1 for
-        // none) and, for every other exam, how far its bar travels (0..1).
+        /// <summary>
+        /// What page 2 has to show: the longest total (in digits), the soul gauge row's value (-1 for
+        /// none) and, for every other exam, how far its bar travels (0..1).
+        /// </summary>
         public sealed class Page
         {
             public int Digits = 1;
@@ -53,7 +59,10 @@ namespace OurTaiko
         public bool Celebrates { get; }
         public bool Congratulates { get; }
 
-        // Page 2's schedule, from TotalsAt; a hit before the stamp lands everything (Skipped).
+        /// <summary>
+        /// When the totals start counting. This and the five below are page 2's schedule, from
+        /// TotalsAt; a hit before the stamp lands everything (Skipped).
+        /// </summary>
         public double TotalsStart { get; private set; }
         public double TotalsEnd { get; private set; }
         public Row[] Rows { get; }
@@ -72,7 +81,7 @@ namespace OurTaiko
             Schedule();
         }
 
-        // build_page2_timeline.
+        /// <summary>Lays out page 2's schedule (build_page2_timeline).</summary>
         void Schedule()
         {
             TotalsStart = TotalSlideMs;
@@ -98,10 +107,10 @@ namespace OurTaiko
             VoiceAt = StampAt + StampAnimationMs;
         }
 
-        // When song `index`'s plate lands, from the start of page 1.
+        /// <summary>When song `index`'s plate lands, from the start of page 1.</summary>
         public static double LandMs(int index) => (40 + 25 * index) * FrameMs;
 
-        // A plate's offset to the right while it slides in (dan_result_draw.lua slide_offset).
+        /// <summary>A plate's offset to the right while it slides in (dan_result_draw.lua slide_offset).</summary>
         public static double SlideOffset(double t)
         {
             if (t <= 0) return SlideDistance;
@@ -111,16 +120,16 @@ namespace OurTaiko
             return SlideBreakX * (1 - (p - SlideBreakAt) / (1 - SlideBreakAt));
         }
 
-        // Page 1's time for plate placement: a hit there jumps to the end of the slides.
+        /// <summary>Page 1's time for plate placement: a hit there jumps to the end of the slides.</summary>
         public double SongsTime(double now) => double.IsNaN(SongsShownAt) ? now - StartedAt : Math.Max(now - StartedAt, SongsShownAt);
         double SongsEndMs => Songs > 0 ? LandMs(Songs - 1) + SlideMs : 0;
 
-        // Milliseconds into page 2 (negative before it).
+        /// <summary>Milliseconds into page 2 (negative before it).</summary>
         public double PageTime(double now) => double.IsNaN(TotalsAt) ? -1 : now - TotalsAt;
 
         public bool StampShown(double now) => !double.IsNaN(TotalsAt) && PageTime(now) >= StampAt;
 
-        // A drum hit; returns whether it did anything.
+        /// <summary>A drum hit; returns whether it did anything.</summary>
         public bool Hit(double now)
         {
             if (now - ChangedAt < InputLockMs) return false;
@@ -152,7 +161,7 @@ namespace OurTaiko
             }
         }
 
-        // The page-2 hit before the stamp: every total, bar and number lands now, the stamp 500 ms on.
+        /// <summary>The page-2 hit before the stamp: every total, bar and number lands now, the stamp 500 ms on.</summary>
         void Skip(double on)
         {
             Skipped = true;
@@ -169,7 +178,7 @@ namespace OurTaiko
             VoiceAt = StampAt + StampAnimationMs;
         }
 
-        // Called every frame: the 祝 popup leaves by itself. Returns whether the screen should leave.
+        /// <summary>Called every frame: the 祝 popup leaves by itself. Returns whether the screen should leave.</summary>
         public bool Update(double now)
         {
             if (State != Phase.Congrats || now - CongratsAt < CongratsMs) return false;
@@ -177,6 +186,7 @@ namespace OurTaiko
             return true;
         }
 
+        /// <summary>Leaves from any phase; false when the screen has left already.</summary>
         public bool Leave()
         {
             if (State == Phase.Left) return false;
@@ -184,7 +194,7 @@ namespace OurTaiko
             return true;
         }
 
-        // Page 2's bar for one exam row: the share of its travel shown at `on` (1 once it has filled).
+        /// <summary>Page 2's bar for one exam row: the share of its travel shown at `on` (1 once it has filled).</summary>
         public double FillShare(int row, double on)
         {
             var r = Rows[row];
@@ -192,7 +202,7 @@ namespace OurTaiko
             return Math.Min(1, Math.Max(0, (on - r.Fill) / r.FillMs));
         }
 
-        // The soul gauge row's value at `on`, and whether it has finished filling.
+        /// <summary>The soul gauge row's value at `on`, and whether it has finished filling.</summary>
         public int GaugeAt(double on, out bool landed)
         {
             landed = Skipped || on >= TotalsStart + page.GaugeValue * GaugeUnitMs;
@@ -200,10 +210,10 @@ namespace OurTaiko
             return (int)Math.Min(page.GaugeValue, Math.Max(0, (on - TotalsStart) / GaugeUnitMs));
         }
 
-        // draw_digit_counter's roll: how long the totals have been counting (-1 once they have landed).
+        /// <summary>draw_digit_counter's roll: how long the totals have been counting (-1 once they have landed).</summary>
         public double RollTime(double on) => Skipped || on >= TotalsEnd ? -1 : on - TotalsStart;
 
-        // One digit of a rolling total (`place` 0 = ones): -1 hidden, else the digit to show.
+        /// <summary>One digit of a rolling total (`place` 0 = ones): -1 hidden, else the digit to show.</summary>
         public static int RollDigit(int digit, int place, double roll)
         {
             if (roll < 0) return digit;
@@ -212,7 +222,7 @@ namespace OurTaiko
             return digit;
         }
 
-        // How far a bar travels on page 2 (dan_result.cpp: a less exam drains from full).
+        /// <summary>How far a bar travels on page 2 (dan_result.cpp: a less exam drains from full).</summary>
         public static double Travel(DanExam exam, double progress, IReadOnlyList<double> songs = null)
         {
             double Of(double p) => exam.Range == DanExamRange.Less ? 1 - p : p;
@@ -222,19 +232,21 @@ namespace OurTaiko
             return travel;
         }
 
-        // The bar shown while it fills: a less exam drains from full, a more exam grows from empty.
+        /// <summary>The bar shown while it fills: a less exam drains from full, a more exam grows from empty.</summary>
         public static double FillProgress(DanExam exam, double progress, double share)
             => exam.Range == DanExamRange.Less ? 1 - (1 - progress) * share : progress * share;
 
-        // A filling bar's colour by how far it has got (dan_result_draw.lua; "up_100" is the plain full bar).
+        /// <summary>A filling bar's colour by how far it has got (dan_result_draw.lua; "up_100" is the plain full bar).</summary>
         public static string FillState(double progress)
         {
             int g = (int)Math.Floor(progress * 100);
             return g <= 0 ? "empty" : g <= 49 ? "up_50" : g <= 99 ? "up_80" : "up_100";
         }
 
-        // dan_result_draw.lua draw_best_score: the pill's drop (y offset, alpha) by frames since the
-        // totals started counting (5..52).
+        /// <summary>
+        /// dan_result_draw.lua draw_best_score: the pill's drop (y offset, alpha) by frames since the
+        /// totals started counting (5..52).
+        /// </summary>
         static readonly double[,] BestScoreKeys =
         {
             { 5, 24, 0 }, { 6, 7.45, 0.36 }, { 7, -5.4, 0.64 }, { 8, -14.6, 0.84 }, { 9, -20.1, 0.96 }, { 10, -21.95, 1 },
@@ -242,6 +254,7 @@ namespace OurTaiko
             { 21, 1.1, 1 }, { 22, 0.3, 1 }, { 23, 0, 1 }, { 52, 0, 1 },
         };
 
+        /// <summary>The pill's y offset and alpha at frame `f` (BestScoreKeys); at rest outside those frames.</summary>
         public static (double Y, double Alpha) BestScorePill(double f)
         {
             for (int i = 0; i < BestScoreKeys.GetLength(0) - 1; i++)
@@ -254,8 +267,10 @@ namespace OurTaiko
             return (0, 1);
         }
 
-        // The 昇段 text: the course's rank as two glyphs (shoudan text frames), or none for a course
-        // with no rank (only 合格 shows). Frames 18 and 19 are 合 and 格.
+        /// <summary>
+        /// The 昇段 text: the course's rank as two glyphs (shoudan text frames), or none for a course
+        /// with no rank (only 合格 shows). Frames 18 and 19 are 合 and 格.
+        /// </summary>
         public static (int Left, int Right)? RankGlyphs(int danIndex)
         {
             if (danIndex == 0) return (10, 11);                           // 初級
@@ -266,7 +281,7 @@ namespace OurTaiko
             return null;
         }
 
-        // Dan table keys of the 段位 names: 初級, 十級 .. 一級, 初段, 二段 .. 十段, 玄人, 名人, 超人, 達人.
+        /// <summary>Dan table keys of the 段位 names: 初級, 十級 .. 一級, 初段, 二段 .. 十段, 玄人, 名人, 超人, 達人.</summary>
         static readonly string[] RankKeys =
         {
             "rank.shokyu", "rank.kyu10", "rank.kyu9", "rank.kyu8", "rank.kyu7", "rank.kyu6", "rank.kyu5", "rank.kyu4", "rank.kyu3", "rank.kyu2", "rank.kyu1",
@@ -274,11 +289,13 @@ namespace OurTaiko
             "rank.kuroto", "rank.meijin", "rank.chojin", "rank.tatsujin",
         };
 
-        // The Dan table key of a 段位's name (0 初級 .. 24 達人, as OurTaikoProfile and the websites
-        // number them); null outside that range. DanText.RankName looks it up.
+        /// <summary>
+        /// The Dan table key of a 段位's name (0 初級 .. 24 達人, as OurTaikoProfile and the websites
+        /// number them); null outside that range. DanText.RankName looks it up.
+        /// </summary>
         public static string RankKey(int danIndex) => danIndex >= 0 && danIndex < RankKeys.Length ? RankKeys[danIndex] : null;
 
-        // YataiDON odai_result as the result and the course select name it.
+        /// <summary>YataiDON odai_result as the result and the course select name it.</summary>
         public static string VerdictName(int verdict) => verdict switch
         {
             1 => "赤合格", 2 => "赤合格・フルコンボ", 3 => "赤合格・全良",

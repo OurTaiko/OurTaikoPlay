@@ -6,8 +6,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Issue #5: 2P joins with its own don on Entry or CourseSelect.Enso, shows its nameplate, and picks its
-    // own course and options before both seats play.
+    /// <summary>
+    /// Issue #5: 2P joins with its own don on Entry or CourseSelect.Enso, shows its nameplate, and picks its
+    /// own course and options before both seats play.
+    /// </summary>
     public sealed class TwoPlayerMenuFlowTests
     {
         PlayOptions originalFirst, originalSecond;

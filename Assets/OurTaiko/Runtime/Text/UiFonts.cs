@@ -6,15 +6,17 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Keeps every UI text in the face of its own script (UiFontSet.Pick): Japanese in the Japanese
-    // face, Simplified and Traditional Chinese in theirs, and text of no particular script in the
-    // interface language's (the Latin face in English). A text whose font is one of the set's gets a FaceSelector as its TMP text
-    // preprocessor, which TMP runs whenever it parses the text, before it measures or draws it, so the
-    // face changes with the text and layout always measures the face that is drawn.
-    //
-    // Texts get the selector from SkinUi.UseUiFont, from a scan of every loaded scene, and otherwise
-    // the first time TMP draws them (prefabs instantiated at run time), which then redraws them in the
-    // right face before they are shown.
+    /// <summary>
+    /// Keeps every UI text in the face of its own script (UiFontSet.Pick): Japanese in the Japanese
+    /// face, Simplified and Traditional Chinese in theirs, and text of no particular script in the
+    /// interface language's (the Latin face in English). A text whose font is one of the set's gets a FaceSelector as its TMP text
+    /// preprocessor, which TMP runs whenever it parses the text, before it measures or draws it, so the
+    /// face changes with the text and layout always measures the face that is drawn.
+    ///
+    /// Texts get the selector from SkinUi.UseUiFont, from a scan of every loaded scene, and otherwise
+    /// the first time TMP draws them (prefabs instantiated at run time), which then redraws them in the
+    /// right face before they are shown.
+    /// </summary>
     public static class UiFonts
     {
         static UiFontSet set;
@@ -24,9 +26,11 @@ namespace OurTaiko
         public static UiFontSet Set => set != null ? set : set = Resources.Load<UiFontSet>(UiFontSet.ResourcePath)
             ?? throw new System.InvalidOperationException("Missing " + UiFontSet.ResourcePath + " font set.");
 
-        // The script that text of no particular script is drawn in: the interface language's. Read from
-        // the settings rather than L10n, so choosing a face never forces Localization to initialize;
-        // before the settings load it is the system's, and not kept.
+        /// <summary>
+        /// The script that text of no particular script is drawn in: the interface language's. Read from
+        /// the settings rather than L10n, so choosing a face never forces Localization to initialize;
+        /// before the settings load it is the system's, and not kept.
+        /// </summary>
         public static TextScript LanguageScript
         {
             get
@@ -39,8 +43,11 @@ namespace OurTaiko
             }
         }
 
-        // English text is drawn in the Latin face; Japanese and any other language in the Japanese face,
-        // which the skin was drawn with.
+        /// <summary>
+        /// The script of an interface language (a GeneralSettings code).
+        /// English text is drawn in the Latin face; Japanese and any other language in the Japanese face,
+        /// which the skin was drawn with.
+        /// </summary>
         public static TextScript ScriptOf(string language) => language switch
         {
             "zh" => TextScript.SimplifiedChinese,
@@ -48,27 +55,31 @@ namespace OurTaiko
             _ => TextScript.Japanese,
         };
 
-        // The face for new text in the interface language.
+        /// <summary>The face for new text in the interface language.</summary>
         public static TMP_FontAsset Default => Set.FaceFor(LanguageScript).font;
 
-        // The face text is drawn in (Use picks it): for a caller that draws with a material of its own,
-        // made from that face's.
+        /// <summary>
+        /// The face text is drawn in (Use picks it): for a caller that draws with a material of its own,
+        /// made from that face's.
+        /// </summary>
         public static UiFontSet.Face FaceFor(string text) => Set.Pick(text, LanguageScript);
 
-        // The face lyrics are drawn in (UiFontSet.Subtitles): one for every language, not chosen by script.
+        /// <summary>The face lyrics are drawn in (UiFontSet.Subtitles): one for every language, not chosen by script.</summary>
         public static UiFontSet.Face Subtitles => Set.Subtitles;
 
         public static bool IsUiFont(TMP_FontAsset font) => Set.FaceOf(font) != null;
 
-        // Whether text has its face's black outline (light text) rather than none.
+        /// <summary>Whether text has its face's black outline (light text) rather than none.</summary>
         public static bool IsOutlined(TMP_Text text)
         {
             var face = Set.FaceOf(text.font);
             return face != null && text.fontSharedMaterial == face.outline;
         }
 
-        // Draws text in the face of its current content, outlined or plain, and keeps it in the right
-        // face as the text changes.
+        /// <summary>
+        /// Draws text in the face of its current content, outlined or plain, and keeps it in the right
+        /// face as the text changes.
+        /// </summary>
         public static void Use(TMP_Text text, bool outlined)
         {
             var face = Set.Pick(text.text, LanguageScript);
@@ -77,7 +88,7 @@ namespace OurTaiko
             Attach(text);
         }
 
-        // Lets a text that already uses one of the faces follow its content from now on.
+        /// <summary>Lets a text that already uses one of the faces follow its content from now on.</summary>
         public static void Attach(TMP_Text text)
         {
             if (text == null || text.textPreprocessor is FaceSelector || !IsUiFont(text.font)) return;
@@ -87,8 +98,10 @@ namespace OurTaiko
             selector.Select(text.text);
         }
 
-        // The same for a text whose writing system is known, such as a song's original title: where its
-        // characters are of no particular script it is drawn in neutral's face, not the interface language's.
+        /// <summary>
+        /// The same for a text whose writing system is known, such as a song's original title: where its
+        /// characters are of no particular script it is drawn in neutral's face, not the interface language's.
+        /// </summary>
         public static void Attach(TMP_Text text, TextScript neutral)
         {
             Attach(text);
@@ -97,6 +110,7 @@ namespace OurTaiko
             selector.Select(text.text);
         }
 
+        /// <summary>Forgets the last session's set, script and selectors, and subscribes the three hooks below.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Install()
         {
@@ -111,7 +125,10 @@ namespace OurTaiko
             L10n.LanguageChanged += OnLanguageChanged;
         }
 
-        // The hooks stay subscribed after the Editor leaves Play mode; they must not touch scenes being edited.
+        /// <summary>
+        /// Gives every text of a scene its selector as the scene loads. The hooks (this and the two below)
+        /// stay subscribed after the Editor leaves Play mode; they must not touch scenes being edited.
+        /// </summary>
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (!Application.isPlaying) return;
@@ -121,8 +138,10 @@ namespace OurTaiko
                     Attach(text);
         }
 
-        // A text TMP drew before it had a selector: select now and, if that changed the face, draw it
-        // again at once so the wrong face never reaches the screen.
+        /// <summary>
+        /// A text TMP drew before it had a selector: select now and, if that changed the face, draw it
+        /// again at once so the wrong face never reaches the screen.
+        /// </summary>
         static void OnTextChanged(Object changed)
         {
             if (!Application.isPlaying || !(changed is TMP_Text text) || text.textPreprocessor != null || !IsUiFont(text.font)) return;
@@ -131,6 +150,7 @@ namespace OurTaiko
             if (text.font != font) text.ForceMeshUpdate();
         }
 
+        /// <summary>Selects every text's face again: text of no particular script follows the interface language.</summary>
         static void OnLanguageChanged()
         {
             languageScript = null;
@@ -139,10 +159,11 @@ namespace OurTaiko
             foreach (var selector in selectors) selector.Select(selector.Text.text);
         }
 
+        /// <summary>One text's preprocessor: changes nothing in the text, moves it to the face of what it is about to parse.</summary>
         sealed class FaceSelector : ITextPreprocessor
         {
             public readonly TMP_Text Text;
-            // The script Text's neutral content is in; none: the interface language's.
+            /// <summary>The script Text's neutral content is in; none: the interface language's.</summary>
             public TextScript? Neutral;
 
             public FaceSelector(TMP_Text text) => Text = text;
@@ -153,9 +174,11 @@ namespace OurTaiko
                 return text;
             }
 
-            // Moves the text to the face for content, keeping its outlined or plain material. TMP parses
-            // inside the canvas's graphic rebuild, where it ignores new dirty flags: the face then takes
-            // effect in the parse under way, and the material goes to the renderer here.
+            /// <summary>
+            /// Moves the text to the face for content, keeping its outlined or plain material. TMP parses
+            /// inside the canvas's graphic rebuild, where it ignores new dirty flags: the face then takes
+            /// effect in the parse under way, and the material goes to the renderer here.
+            /// </summary>
             public void Select(string content)
             {
                 var current = Set.FaceOf(Text.font);

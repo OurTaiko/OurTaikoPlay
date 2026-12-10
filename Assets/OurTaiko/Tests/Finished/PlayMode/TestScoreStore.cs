@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // Every PlayMode test in this assembly uses temporary scores, options and player info.
+    /// <summary>Every PlayMode test in this assembly uses temporary scores, options and player info.</summary>
     [SetUpFixture]
     public sealed class TestScoreStore
     {

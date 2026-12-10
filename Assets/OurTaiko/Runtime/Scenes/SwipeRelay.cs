@@ -4,9 +4,11 @@ using UnityEngine.EventSystems;
 
 namespace OurTaiko
 {
-    // A vertical swipe over a list: every `step` design pixels dragged reports one row. Dragging
-    // upwards (the list pulled up) is +1, the next row; downwards is -1. Taps still reach the rows'
-    // PointerRelays, since the event system sends no click once a drag has started.
+    /// <summary>
+    /// A vertical swipe over a list: every `step` design pixels dragged reports one row. Dragging
+    /// upwards (the list pulled up) is +1, the next row; downwards is -1. Taps still reach the rows'
+    /// PointerRelays, since the event system sends no click once a drag has started.
+    /// </summary>
     public sealed class SwipeRelay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
     {
         [Tooltip("Design pixels of drag per row.")]

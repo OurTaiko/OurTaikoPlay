@@ -6,8 +6,10 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // .glb files import as their own bytes (GlbAsset), so the Don models under Resources/Chara stay
-    // glb and Chara3D reads them at run time, as YataiDON does.
+    /// <summary>
+    /// .glb files import as their own bytes (GlbAsset), so the Don models under Resources/Chara stay
+    /// glb and Chara3D reads them at run time, as YataiDON does.
+    /// </summary>
     [ScriptedImporter(1, "glb")]
     public sealed class GlbImporter : ScriptedImporter
     {
@@ -20,9 +22,11 @@ namespace OurTaiko.Editor
         }
     }
 
-    // The face sheet and puchichara pictures under Resources/Chara are sampled by cell, so they keep
-    // their size (the face sheet is 128×1536), no mipmaps, clamped. The face sheet stays
-    // uncompressed (a cell is 128 px); the 213 puchichara are compressed.
+    /// <summary>
+    /// The face sheet and puchichara pictures under Resources/Chara are sampled by cell, so they keep
+    /// their size (the face sheet is 128×1536), no mipmaps, clamped. The face sheet stays
+    /// uncompressed (a cell is 128 px); the 213 puchichara are compressed.
+    /// </summary>
     sealed class CharaTextureImport : AssetPostprocessor
     {
         void OnPreprocessTexture()

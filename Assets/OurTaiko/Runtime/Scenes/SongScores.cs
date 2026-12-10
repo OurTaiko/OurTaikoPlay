@@ -2,14 +2,21 @@ using System;
 
 namespace OurTaiko
 {
-    // Server bests are session data loaded at login, never a fallback to the local database.
+    /// <summary>
+    /// A song's best record and score rank: the local database's, or for a server's song the account's.
+    /// Server bests are session data loaded at login, never a fallback to the local database.
+    /// </summary>
     public static class SongScores
     {
+        /// <summary>Whether the song's scores are a server's: its name is an online score key, or the online manager has it.</summary>
         public static bool IsOnline(SongDefinition song) => song != null &&
             (ScoreStore.IsOnlineKey(song.name) || (Online.OnlineManager.Instance != null && Online.OnlineManager.Instance.IsOnline(song)));
 
-        // An online song's best is the account's of `seat`: by default the side a lone player sits on
-        // (InputManager.Lead; 1P's with two players). Local songs keep one record for every seat.
+        /// <summary>
+        /// The best record on a song's course, null when there is none.
+        /// An online song's best is the account's of `seat`: by default the side a lone player sits on
+        /// (InputManager.Lead; 1P's with two players). Local songs keep one record for every seat.
+        /// </summary>
         public static ScoreStore.Record Get(SongDefinition song, Difficulty difficulty, int seat = -1)
         {
             if (song == null || difficulty < Difficulty.Easy || difficulty > Difficulty.Ura) return null;
@@ -29,6 +36,7 @@ namespace OurTaiko
 
         static int Clamp(long value) => (int)Math.Clamp(value, 0, int.MaxValue);
 
+        /// <summary>The score rank of the best on a song's course.</summary>
         public static ScoreRank Rank(SongDefinition song, Difficulty difficulty)
         {
             var record = Get(song, difficulty);

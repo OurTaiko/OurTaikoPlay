@@ -13,41 +13,47 @@ using AOT;
 
 namespace OurTaiko
 {
-    // One BASS output for the application. Scene AudioSources only keep their authored clip/volume;
-    // all playback goes through AudioBus. When no device opens, BASS's "No Sound" device keeps
-    // streams and positions running silently.
+    /// <summary>
+    /// One BASS output for the application. Scene AudioSources only keep their authored clip/volume;
+    /// all playback goes through AudioBus. When no device opens, BASS's "No Sound" device keeps
+    /// streams and positions running silently.
+    /// </summary>
     public sealed class AudioEngine : MonoBehaviour
     {
         public static AudioEngine Instance { get; private set; }
         public AudioBackend Backend { get; private set; } = AudioBackend.BassSimple;
         public string Diagnostics { get; private set; }
-        // The ALSA card BassSimple holds exclusively; null on the shared output.
+        /// <summary>The ALSA card BassSimple holds exclusively; null on the shared output.</summary>
 #if UNITY_EDITOR_LINUX || (UNITY_STANDALONE_LINUX && !UNITY_EDITOR)
         public string ExclusiveDevice => linuxDevice?.Name;
-        // Why the ALSA card that was asked for is not the one playing; null otherwise.
+        /// <summary>Why the ALSA card that was asked for is not the one playing; null otherwise.</summary>
         public string ExclusiveFailure => linuxDevice == null && appliedOptions != null
             && appliedOptions.UsesLinuxAlsa(SoundSettings.Platform) ? Failure : null;
 #else
         public string ExclusiveDevice => null;
         public string ExclusiveFailure => null;
 #endif
-        // Why the requested output could not open; null while it plays through a device.
+        /// <summary>Why the requested output could not open; null while it plays through a device.</summary>
         public string Failure { get; private set; }
         public bool Silent { get; private set; }
-        // False only when the BASS library itself cannot initialize; playback calls then do nothing.
+        /// <summary>False only when the BASS library itself cannot initialize; playback calls then do nothing.</summary>
         public bool Available { get; private set; }
-        // Test seam: makes every device fail so the silent output is exercised without hardware.
+        /// <summary>Test seam: makes every device fail so the silent output is exercised without hardware.</summary>
         public static bool SimulateDeviceFailure { get; set; }
         public int Mixer { get; private set; }
-        // Seconds between handing a sound to the output and hearing it, as the output reports it: BASS_INFO
-        // latency (BassSimple; 0 on the silent device), the WASAPI buffer, the ASIO output latency.
-        // Tests set it, so the look-ahead runs without a device.
+        /// <summary>
+        /// Seconds between handing a sound to the output and hearing it, as the output reports it: BASS_INFO
+        /// latency (BassSimple; 0 on the silent device), the WASAPI buffer, the ASIO output latency.
+        /// Tests set it, so the look-ahead runs without a device.
+        /// </summary>
         public double OutputLatency { get; set; }
-        // The clock setting (AudioOptions.clock) for this output; read live.
+        /// <summary>The clock setting (AudioOptions.clock) for this output; read live.</summary>
         public ClockTiming Timing => new ClockTiming(SettingManager.EnsureInstance().Settings.audio.HeardClock(Backend), Backend, OutputLatency);
-        // How long what the game's mixer hands the device now takes to be heard, asked of the device as
-        // it stands (MajdataPlay's GetOutputLatencySeconds): the data WASAPI has queued, ASIO's latency.
-        // 0 where the output has no mixer of the game's, and where the device cannot say.
+        /// <summary>
+        /// How long what the game's mixer hands the device now takes to be heard, asked of the device as
+        /// it stands (MajdataPlay's GetOutputLatencySeconds): the data WASAPI has queued, ASIO's latency.
+        /// 0 where the output has no mixer of the game's, and where the device cannot say.
+        /// </summary>
         public double MixerDelay
         {
             get
@@ -73,7 +79,9 @@ namespace OurTaiko
         public float[,] MixingMatrix { get; private set; }
         AudioOptions appliedOptions;
         public bool HasPendingDeviceChanges => appliedOptions != null && !appliedOptions.SameDeviceSettings(SettingManager.EnsureInstance().Settings.audio);
+        /// <summary>Held while the output is opened or closed, and by native sample preparation.</summary>
         internal static readonly object DeviceLock = new object();
+        /// <summary>Goes up each time the output is closed; a sample or decode of an earlier generation is stale.</summary>
         public int Generation { get; private set; }
         bool applying;
         bool initialized;
@@ -81,9 +89,9 @@ namespace OurTaiko
 #if UNITY_EDITOR_LINUX || (UNITY_STANDALONE_LINUX && !UNITY_EDITOR)
         LinuxAudioReservation linuxReservation;
         LinuxAudioDevice linuxDevice;
-        // Set once the ALSA manager has let go of a card: the shared output may need a moment to return.
+        /// <summary>Set once the ALSA manager has let go of a card: the shared output may need a moment to return.</summary>
         bool linuxRecoveryPending;
-        // BASS's current device is per thread; an output opened off the main thread is selected here again.
+        /// <summary>BASS's current device is per thread; an output opened off the main thread is selected here again.</summary>
         int openedDevice = -1;
 #endif
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
@@ -119,6 +127,10 @@ namespace OurTaiko
             appliedOptions = SettingManager.EnsureInstance().Settings.Clone().audio;
             InitializeOutput(appliedOptions, true);
         }
+        /// <summary>
+        /// Opens the output the options ask for. With `allowFallback` a failure falls back to BassSimple's
+        /// default device, then to the silent one, and is kept in Failure; without it the failure is thrown.
+        /// </summary>
         void InitializeOutput(AudioOptions options, bool allowFallback)
         {
             Backend = AudioBackend.BassSimple; Failure = null; Silent = false; Available = false; OutputLatency = 0;
@@ -350,8 +362,12 @@ namespace OurTaiko
             Available = true;
         }
 #endif
-        // Called under the settings scene's closed transition, before the next scene loads.
-        // Native preparation holds the same lock; wait without blocking the main thread.
+        /// <summary>
+        /// Reopens the output with the device settings that changed; when that fails, restores the last
+        /// usable ones (in the saved settings too) and throws. Called under the settings scene's closed
+        /// transition, before the next scene loads. Native preparation holds the same lock; wait without
+        /// blocking the main thread.
+        /// </summary>
         public async Task ApplyPendingSettingsAsync()
         {
             if (!HasPendingDeviceChanges) return;
@@ -410,6 +426,10 @@ namespace OurTaiko
                 applying = false;
             }
         }
+        /// <summary>
+        /// The matrix that spreads a stereo source over a mixer's output channels: left to the even
+        /// ones, right to the odd ones. A single channel takes half of each, as does the middle of three.
+        /// </summary>
         public static float[,] CreateMixingMatrix(int channels)
         {
             var matrix = new float[channels, 2];

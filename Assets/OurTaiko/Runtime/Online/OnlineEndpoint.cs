@@ -17,9 +17,11 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // A game session traded for a seat's account at the OurTaiko account center: the bearer token,
-    // which lives only in memory, and the trade that replaces it when a server refuses it. The
-    // servers that are sources of one site share one, so a trade by any of them serves them all.
+    /// <summary>
+    /// A game session traded for a seat's account at the OurTaiko account center: the bearer token,
+    /// which lives only in memory, and the trade that replaces it when a server refuses it. The
+    /// servers that are sources of one site share one, so a trade by any of them serves them all.
+    /// </summary>
     public sealed class GameSession
     {
         readonly Func<CancellationToken, Task<string>> trade;
@@ -27,7 +29,7 @@ namespace OurTaiko.Online
         volatile string token;
 
         public string Token => token;
-        // False for a session nothing can replace: a refusal is then the caller's to handle.
+        /// <summary>False for a session nothing can replace: a refusal is then the caller's to handle.</summary>
         public bool CanRenew => trade != null;
 
         public GameSession(string token, Func<CancellationToken, Task<string>> trade)
@@ -37,9 +39,14 @@ namespace OurTaiko.Online
             this.trade = trade;
         }
 
-        // Trades for a new session and returns it. refused is the token a server turned down:
-        // requests refused at the same time trade once, the later ones take what the first got.
-        // null trades regardless.
+        /// <summary>
+        /// Trades for a new session and returns it.
+        /// </summary>
+        /// <param name="refused">
+        /// The token a server turned down:
+        /// requests refused at the same time trade once, the later ones take what the first got.
+        /// null trades regardless.
+        /// </param>
         public async Task<string> RenewAsync(string refused, CancellationToken cancel)
         {
             if (trade == null) throw new OnlineException("API_TOKEN_INVALID");
@@ -54,8 +61,10 @@ namespace OurTaiko.Online
             finally { renewing.Release(); }
         }
 
-        // Sends a request with the session. One the server refuses (HTTP 401) is sent once more
-        // with a session traded anew.
+        /// <summary>
+        /// Sends a request with the session. One the server refuses (HTTP 401) is sent once more
+        /// with a session traded anew.
+        /// </summary>
         public async Task<T> SendAsync<T>(Func<string, Task<T>> send, CancellationToken cancel)
         {
             string used = token;
@@ -67,21 +76,24 @@ namespace OurTaiko.Online
         }
     }
 
-    // A player signed in to one server: 1P (seat 0) or 2P (seat 1), with the game session its
-    // requests are sent with.
+    /// <summary>
+    /// A player signed in to one server: 1P (seat 0) or 2P (seat 1), with the game session its
+    /// requests are sent with.
+    /// </summary>
     public sealed class OnlineSeat
     {
         internal GameSession Session;
         internal string Token => Session?.Token ?? "";
         public bool IsAuthenticated { get; internal set; }
         public string Nickname { get; internal set; } = "";
-        // The account center's user id.
+        /// <summary>The account center's user id.</summary>
         public string UserId { get; internal set; } = "";
-        // Account scores from GET /game/scores, kept only while signed in.
+        /// <summary>Account scores from GET /game/scores, kept only while signed in.</summary>
         internal readonly List<OnlineScore> Scores = new List<OnlineScore>();
         internal readonly Dictionary<string, OnlineScore> Best = new Dictionary<string, OnlineScore>();
         public int ScoreCount => Scores.Count;
 
+        /// <summary>Makes the score the best of its song and block when it beats the one kept.</summary>
         internal void IndexScore(OnlineScore score)
         {
             var key = OnlineEndpoint.ScoreKey(score.Song, score.Difficulty);
@@ -97,37 +109,47 @@ namespace OurTaiko.Online
         }
     }
 
-    // One server (fanmade.cpp Endpoint + request/authorized), on the game's one HttpClient
-    // (OurTaikoHttpClient: redirects refused, TLS verified, no proxy, the environment's included),
-    // with a seat per player.
+    /// <summary>
+    /// One server (fanmade.cpp Endpoint + request/authorized), on the game's one HttpClient
+    /// (OurTaikoHttpClient: redirects refused, TLS verified, no proxy, the environment's included),
+    /// with a seat per player.
+    /// </summary>
     public sealed partial class OnlineEndpoint
     {
         public const long DefaultLimit = 64L * 1024 * 1024;
         public const int SeatCount = 2;
         public readonly ServerConfig Config;
-        // sha256(base_url + "\n"): what the server's charts and offline cache are kept under. Of the
-        // address the server is known by, not of where its API is (ServerConfig.BuiltIn).
+        /// <summary>
+        /// sha256(base_url + "\n"): what the server's charts and offline cache are kept under. Of the
+        /// address the server is known by, not of where its API is (ServerConfig.BuiltIn).
+        /// </summary>
         public readonly string Id;
-        // What 1P's pending scores are queued under (AccountIdOf(0)).
+        /// <summary>What 1P's pending scores are queued under (AccountIdOf(0)).</summary>
         public string AccountId => AccountIdOf(0);
         public bool IsConnected { get; internal set; }
-        // 1P's seat.
+        /// <summary>Whether 1P's seat is signed in.</summary>
         public bool IsAuthenticated => Seats[0].IsAuthenticated;
         public int ChartCount { get; internal set; } = -1;
-        // The bar_genre frame (0-12) the catalog names for this server's own song-select folder
-        // ("genreFrame"); 0, the default yellow, when it names none.
+        /// <summary>
+        /// The bar_genre frame (0-12) the catalog names for this server's own song-select folder
+        /// ("genreFrame"); 0, the default yellow, when it names none.
+        /// </summary>
         public int GenreFrame { get; internal set; }
         public readonly OnlineSeat[] Seats = { new OnlineSeat(), new OnlineSeat() };
-        // The account center the catalog names ("sso"), and this service's name there; empty when
-        // the catalog names none, and nobody can sign in.
+        /// <summary>
+        /// The account center the catalog names ("sso"), and this service's name there; empty when
+        /// the catalog names none, and nobody can sign in.
+        /// </summary>
         public string SsoIssuer { get; internal set; } = "";
         public string SsoService { get; internal set; } = "";
-        // Serializes HTTP per endpoint, like the C++ http_mutex.
+        /// <summary>Serializes HTTP per endpoint, like the C++ http_mutex.</summary>
         internal readonly SemaphoreSlim Transport = new SemaphoreSlim(1, 1);
 
 
-        // The key a seat's pending scores are queued under: its account center user on this server
-        // (the server's Id for a seat that is not signed in, which queues nothing).
+        /// <summary>
+        /// The key a seat's pending scores are queued under: its account center user on this server
+        /// (the server's Id for a seat that is not signed in, which queues nothing).
+        /// </summary>
         public string AccountIdOf(int seat)
         {
             string user = Seats[seat].UserId;
@@ -141,6 +163,7 @@ namespace OurTaiko.Online
             Id = Sha256Hex(Encoding.UTF8.GetBytes(Config.baseUrl + "\n"));
         }
 
+        /// <summary>The bytes' SHA-256 in lowercase hex.</summary>
         public static string Sha256Hex(byte[] bytes)
         {
             using var sha = SHA256.Create();
@@ -150,6 +173,10 @@ namespace OurTaiko.Online
             return hex.ToString();
         }
 
+        /// <summary>
+        /// Whether the server's addresses (its base URL, and its API's and site's when given) are
+        /// well-formed http or https ones without query, fragment, credentials or spaces.
+        /// </summary>
         public bool HasValidUrl()
         {
             return Valid(Config.baseUrl) && (Config.api.Length == 0 || Valid(Config.api)) && (Config.site.Length == 0 || Valid(Config.site));
@@ -157,8 +184,10 @@ namespace OurTaiko.Online
                 && url.IndexOfAny(new[] { '?', '#', '@', ' ', '\r', '\n' }) < 0 && Uri.IsWellFormedUriString(url, UriKind.Absolute);
         }
 
-        // A seat signed in with a game session traded for its OurTaiko account (user id and
-        // nickname from the account center).
+        /// <summary>
+        /// A seat signed in with a game session traded for its OurTaiko account (user id and
+        /// nickname from the account center). Scores kept of another user are dropped.
+        /// </summary>
         internal void UseAccount(int seat, GameSession session, string userId, string nickname)
         {
             var s = Seats[seat];
@@ -167,8 +196,11 @@ namespace OurTaiko.Online
             s.UserId = userId ?? ""; s.Nickname = nickname ?? ""; s.IsAuthenticated = true;
         }
 
-        // A request with a seat's token. An expired token is traded for once more and the request
-        // repeated. method: null is GET, or POST with a body.
+        /// <summary>
+        /// A request with a seat's token. An expired token is traded for once more and the request
+        /// repeated.
+        /// </summary>
+        /// <param name="method">null is GET, or POST with a body.</param>
         public async Task<string> AuthorizedAsync(string path, string body = "", string key = "", CancellationToken cancel = default, int seat = 0,
             HttpMethod method = null)
         {
@@ -177,7 +209,8 @@ namespace OurTaiko.Online
             return session == null ? await Send("") : await session.SendAsync(Send, cancel);
         }
 
-        // bearer null: 1P's token (anonymous requests are unaffected by it).
+        /// <summary>A request to the server's API; the answer as text (UTF-8).</summary>
+        /// <param name="bearer">null: 1P's token (anonymous requests are unaffected by it).</param>
         public async Task<string> RequestAsync(string path, string body = "", string key = "", long limit = DefaultLimit,
             CancellationToken cancel = default, Action<long, long> progress = null, string bearer = null, HttpMethod method = null)
         {
@@ -185,14 +218,17 @@ namespace OurTaiko.Online
             return new UTF8Encoding(false).GetString(bytes);
         }
 
-        // A request to the site this server is a source of, not to the server: path is the site's
-        // own ("/api/v2/game/sources"). Anonymous unless a session is given. The answer holds what
-        // every source would answer by itself, so it is given as long as those would take together.
-        // body: a POST with this JSON instead of a GET.
+        /// <summary>
+        /// A request to the site this server is a source of, not to the server.
+        /// Anonymous unless a session is given. The answer holds what
+        /// every source would answer by itself, so it is given as long as those would take together.
+        /// </summary>
+        /// <param name="path">The site's own ("/api/v2/game/sources").</param>
+        /// <param name="body">A POST with this JSON instead of a GET.</param>
         public async Task<string> SiteRequestAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "")
             => new UTF8Encoding(false).GetString(await SendAsync(Config.site + path, path, body ?? "", "", DefaultLimit, cancel, null, bearer ?? "", 60));
 
-        // A request to the site with a seat's session, renewed like AuthorizedAsync's.
+        /// <summary>A request to the site with a seat's session, renewed like AuthorizedAsync's.</summary>
         public async Task<string> AuthorizedSiteAsync(string path, int seat, CancellationToken cancel = default, string body = "")
         {
             Task<string> Send(string token) => SiteRequestAsync(path, cancel, token, body);
@@ -200,15 +236,23 @@ namespace OurTaiko.Online
             return session == null ? await Send("") : await session.SendAsync(Send, cancel);
         }
 
-        // The header of a site's every answer to a signed-in request: how many rewards that player
-        // has not seen (OurTaikoNet's internal/rewards). See PendingRewardsHeard.
+        /// <summary>
+        /// The header of a site's every answer to a signed-in request: how many rewards that player
+        /// has not seen (OurTaikoNet's internal/rewards). See PendingRewardsHeard.
+        /// </summary>
         public const string PendingRewardsHeader = "X-Pending-Rewards";
 
-        // An answer said how many rewards a seat's player has not seen: the endpoint, the seat and
-        // the number. Raised for every answer that carries PendingRewardsHeader, on whatever thread
-        // the answer came in on; what to do about it is the listener's (RewardInbox).
+        /// <summary>
+        /// An answer said how many rewards a seat's player has not seen: the endpoint, the seat and
+        /// the number. Raised for every answer that carries PendingRewardsHeader, on whatever thread
+        /// the answer came in on; what to do about it is the listener's (RewardInbox).
+        /// </summary>
         public static event Action<OnlineEndpoint, int, int> PendingRewardsHeard;
 
+        /// <summary>
+        /// Raises PendingRewardsHeard for an answer that carries the header, for the signed-in seat
+        /// whose token the request was sent with.
+        /// </summary>
         void HearPendingRewards(HttpResponseMessage response, string token)
         {
             if (string.IsNullOrEmpty(token) || PendingRewardsHeard == null) return;
@@ -220,10 +264,16 @@ namespace OurTaiko.Online
             catch (Exception error) { Log.Warn("Rewards", "A listener failed: " + error.Message); }
         }
 
+        /// <summary>A request to the server's API (Config.Address); the answer's bytes.</summary>
         public Task<byte[]> RequestBytesAsync(string path, string body = "", string key = "", long limit = DefaultLimit,
             CancellationToken cancel = default, Action<long, long> progress = null, string bearer = null, HttpMethod method = null)
             => SendAsync(Config.Address(path), path, body, key, limit, cancel, progress, bearer, method: method);
 
+        /// <summary>
+        /// One request and its answer's bytes (gzip unpacked), at most `limit` of them and `seconds`
+        /// long. `key` goes as the Idempotency-Key. A status outside 2xx is an HttpStatusException;
+        /// a cancellation, timeout or network failure an OnlineException with its code (NetworkCode).
+        /// </summary>
         async Task<byte[]> SendAsync(string address, string path, string body, string key, long limit,
             CancellationToken cancel, Action<long, long> progress, string bearer, int seconds = 15, HttpMethod method = null)
         {
@@ -273,7 +323,7 @@ namespace OurTaiko.Online
             catch (IOException error) { throw new OnlineException(NetworkCode(error), error); }
         }
 
-        // The distinct DNS / connect / TLS codes OurTaikoPlayer shows instead of one network error.
+        /// <summary>The distinct DNS / connect / TLS codes OurTaikoPlayer shows instead of one network error.</summary>
         static string NetworkCode(Exception error)
         {
             for (var e = error; e != null; e = e.InnerException)
@@ -300,10 +350,13 @@ namespace OurTaiko.Online
             return "NETWORK_ERROR";
         }
 
-        // 1P's account scores.
+        /// <summary>1P's account scores.</summary>
         internal List<OnlineScore> Scores => Seats[0].Scores;
         internal Dictionary<string, OnlineScore> Best => Seats[0].Best;
-        // The catalog sent chartSlotVersion 1: blocks have ids, a course covers all its sides.
+        /// <summary>
+        /// The key a seat's best score of a song's block is kept under (Best).
+        /// The catalog sent chartSlotVersion 1: blocks have ids, a course covers all its sides.
+        /// </summary>
         internal static string ScoreKey(string song, string difficulty) => song + "/" + difficulty;
 
         internal void IndexScore(OnlineScore score) => Seats[0].IndexScore(score);

@@ -8,28 +8,32 @@ using UnityEngine;
 
 namespace OurTaiko.Multi
 {
-    // Players' account pictures for マルチ演奏: fetched once by address, decoded (the account center
-    // serves WebP; unity.webp reads it) and kept in two shapes: a disc for the room's cards and
-    // ranking, and the whole square for the play scene's scoreboard, which lays it behind a card.
-    // Get and GetSquare answer at once, with the picture when it is here and null while it is on
-    // its way or when there is none; Loaded says when one arrived, for whoever drew a placeholder
-    // meanwhile.
+    /// <summary>
+    /// Players' account pictures for マルチ演奏: fetched once by address, decoded (the account center
+    /// serves WebP; unity.webp reads it) and kept in two shapes: a disc for the room's cards and
+    /// ranking, and the whole square for the play scene's scoreboard, which lays it behind a card.
+    /// Get and GetSquare answer at once, with the picture when it is here and null while it is on
+    /// its way or when there is none; Loaded says when one arrived, for whoever drew a placeholder
+    /// meanwhile.
+    /// </summary>
     public static class MultiAvatars
     {
-        // The sides of a kept picture's disc and square, the most bytes a picture may have, and
-        // how many pictures are kept.
+        /// <summary>
+        /// The sides of a kept picture's disc and square; the two below are the most bytes a
+        /// picture may have and how many pictures are kept.
+        /// </summary>
         public const int Size = 128, SquareSize = 256;
         public const long ByteLimit = 2 * 1024 * 1024;
         public const int Kept = 96;
         const int SourceLimit = 2048;
 
         public static event Action Loaded;
-        // Fetches a picture's bytes (DownloadAsync). Tests may put their own here.
+        /// <summary>Fetches a picture's bytes (DownloadAsync). Tests may put their own here.</summary>
         public static Func<string, CancellationToken, Task<byte[]>> Fetch { get; set; } = DownloadAsync;
 
         static readonly Dictionary<string, (Sprite Disc, Sprite Square)> ready = new Dictionary<string, (Sprite, Sprite)>();
         static readonly List<string> order = new List<string>();
-        // Asked for, and either still coming or not to be had.
+        /// <summary>Asked for, and either still coming or not to be had.</summary>
         static readonly HashSet<string> asked = new HashSet<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -39,9 +43,9 @@ namespace OurTaiko.Multi
             Loaded = null; Fetch = DownloadAsync;
         }
 
-        // The picture at an address as a disc, or null: not here yet, none to be had, or no address.
+        /// <summary>The picture at an address as a disc, or null: not here yet, none to be had, or no address.</summary>
         public static Sprite Get(string url) => Find(url).Disc;
-        // The same picture uncut: its middle square.
+        /// <summary>The same picture uncut: its middle square.</summary>
         public static Sprite GetSquare(string url) => Find(url).Square;
 
         static (Sprite Disc, Sprite Square) Find(string url)
@@ -52,7 +56,10 @@ namespace OurTaiko.Multi
             return default;
         }
 
-        // Only what a browser would call secure, or this machine (a development server).
+        /// <summary>
+        /// Whether a picture may be fetched from an address. Only what a browser would call secure,
+        /// or this machine (a development server).
+        /// </summary>
         public static bool IsAllowed(string url)
         {
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
@@ -90,10 +97,12 @@ namespace OurTaiko.Multi
             }
         }
 
-        // A picture's bytes. The account center gives full addresses; one on the canonical
-        // distribution root (https://distrib.ourtaiko.org/sso/avatars/...) is read from the same
-        // path on the player's root (the mirror in mainland China), and from the canonical address
-        // when that fails (Online.Distribution). Any other address is read as it is.
+        /// <summary>
+        /// A picture's bytes. The account center gives full addresses; one on the canonical
+        /// distribution root (https://distrib.ourtaiko.org/sso/avatars/...) is read from the same
+        /// path on the player's root (the mirror in mainland China), and from the canonical address
+        /// when that fails (Online.Distribution). Any other address is read as it is.
+        /// </summary>
         public static async Task<byte[]> DownloadAsync(string url, CancellationToken cancel)
         {
             string path = Online.Distribution.PathOf(url);
@@ -120,7 +129,9 @@ namespace OurTaiko.Multi
             return output.ToArray();
         }
 
-        // The middle square of a picture, scaled to `size`; `disc` cuts it to a disc with a soft edge.
+        /// <summary>The middle square of a picture, scaled.</summary>
+        /// <param name="size">The side of the result, in pixels.</param>
+        /// <param name="disc">Cuts it to a disc with a soft edge.</param>
         static Sprite Shape(Color32[] from, int width, int height, int size, bool disc)
         {
             int side = Math.Min(width, height);

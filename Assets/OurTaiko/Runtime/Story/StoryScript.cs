@@ -6,31 +6,38 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Story
 {
-    // A story as its script (a series' story/scripts/<id>.json, StoryPack) says it: data only.
-    // What a story can do is what the players in this folder (ChatPlayer, and those of the kinds the
-    // game plays: StoryReveal) and its series' own players know how to show; a story carries no code.
-    //
-    // The story mode is a port of the story part of YataiDON's Enso Battle
-    // (https://github.com/Yonokid/YataiDON, GPL-3.0): there a scene is a Lua table with a `kind`
-    // that picks its player; here it is JSON, and the players are C#.
+    /// <summary>
+    /// A story as its script (a series' story/scripts/&lt;id>.json, StoryPack) says it: data only.
+    /// What a story can do is what the players in this folder (ChatPlayer, and those of the kinds the
+    /// game plays: StoryReveal) and its series' own players know how to show; a story carries no code.
+    ///
+    /// The story mode is a port of the story part of YataiDON's Enso Battle
+    /// (https://github.com/Yonokid/YataiDON, GPL-3.0): there a scene is a Lua table with a `kind`
+    /// that picks its player; here it is JSON, and the players are C#.
+    /// </summary>
     public sealed class StoryScript
     {
-        // The kind of a story of lines, which ChatPlayer types out itself.
+        /// <summary>The kind of a story of lines, which ChatPlayer types out itself.</summary>
         public const string ChatKind = "chat";
 
         public string Id = "", Kind = "";
-        // By language (ja, en, zh).
+        /// <summary>The story's title, by language (ja, en, zh).</summary>
         public Dictionary<string, string> Title = new Dictionary<string, string>();
-        // Names of pictures of the series' stories (StoryPack.Art); empty: none.
+        /// <summary>Names of pictures of the series' stories (StoryPack.Art); empty: none.</summary>
         public string Backdrop = "", Bubble = "";
+        /// <summary>The pages of layers of a script with a presentation ("visual"); null for a plain chat.</summary>
         public StoryPresentation Presentation;
-        // The scene the player of its kind (StoryReveal) plays, as the skin's scene table says it; null without one.
+        /// <summary>The scene the player of its kind (StoryReveal) plays, as the skin's scene table says it; null without one.</summary>
         public JObject Scene;
-        // The whole script, for what a scene's own player reads beside its scene.
+        /// <summary>The whole script, for what a scene's own player reads beside its scene.</summary>
         public JObject Raw;
         public List<StoryLine> Lines = new List<StoryLine>();
 
-        // Throws FormatException for a script no player can show.
+        /// <summary>
+        /// Reads a script: one with a presentation ("visual": "pytaiko-green"), of any kind, with its
+        /// scene and pages, or a plain chat with its lines. Throws FormatException for a script no player
+        /// can show.
+        /// </summary>
         public static StoryScript Parse(string json)
         {
             JObject root;
@@ -68,8 +75,10 @@ namespace OurTaiko.Story
             return script;
         }
 
-        // The title a script gives, by language, read without the rest of it: a list of stories
-        // reads every script. Throws FormatException for one that is not a JSON object.
+        /// <summary>
+        /// The title a script gives, by language, read without the rest of it: a list of stories
+        /// reads every script. Throws FormatException for one that is not a JSON object.
+        /// </summary>
         public static Dictionary<string, string> TitleOf(string json)
         {
             try
@@ -88,6 +97,7 @@ namespace OurTaiko.Story
             catch (JsonException error) { throw new FormatException("a story script is not JSON: " + error.Message); }
         }
 
+        /// <summary>A JSON object of texts by language as a dictionary; empty for anything else.</summary>
         static Dictionary<string, string> Texts(JToken token)
         {
             var texts = new Dictionary<string, string>();
@@ -96,7 +106,7 @@ namespace OurTaiko.Story
             return texts;
         }
 
-        // A text in the player's language, else English, else Japanese.
+        /// <summary>A text in the player's language, else English, else Japanese.</summary>
         public static string Pick(IReadOnlyDictionary<string, string> texts, string language)
         {
             if (texts == null) return "";
@@ -105,7 +115,7 @@ namespace OurTaiko.Story
             return "";
         }
 
-        // Every picture the script names.
+        /// <summary>Every picture the script names.</summary>
         public IEnumerable<string> Pictures()
         {
             var names = new HashSet<string>();
@@ -123,9 +133,11 @@ namespace OurTaiko.Story
         }
     }
 
-    // One thing said. Left and Right are the pictures of who stands on each side from this line
-    // on: null keeps who was there, "" clears the side. Speaker ("left", "right" or "") is who
-    // says it: the other side dims.
+    /// <summary>
+    /// One thing said. Left and Right are the pictures of who stands on each side from this line
+    /// on: null keeps who was there, "" clears the side. Speaker ("left", "right" or "") is who
+    /// says it: the other side dims.
+    /// </summary>
     public sealed class StoryLine
     {
         public string Left, Right, Speaker = "";

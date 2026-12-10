@@ -3,8 +3,10 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // #SUDDEN as OpenTaiko reads and draws it (plan: OurTaikoLogs OurTaikoPlay/Documentation/
-    // 2026-10-14-bmscroll-plan.md, "追加计划：#SUDDEN").
+    /// <summary>
+    /// #SUDDEN as OpenTaiko reads and draws it (plan: OurTaikoLogs OurTaikoPlay/Documentation/
+    /// 2026-10-14-bmscroll-plan.md, "追加计划：#SUDDEN").
+    /// </summary>
     public sealed class SuddenTests
     {
         const double Travel = 1302, Unset = double.PositiveInfinity;
@@ -12,7 +14,7 @@ namespace OurTaiko.Tests
         static TaikoChart Parse(string body) => TjaParser.Parse("TITLE:Sudden\nBPM:120\nBALLOON:3\nCOURSE:Oni\n#START\n" + body + "\n#END");
         static (double, double)[] Times(TaikoChart chart) => chart.Notes.Select(n => (n.SuddenShow, n.SuddenMove)).ToArray();
 
-        // S1
+        /// <summary>S1 of the plan.</summary>
         [Test] public void NotesTakeTheTimesWrittenBeforeThem()
         {
             var chart = Parse("#SUDDEN 1 0.5\n1,\n#SUDDEN 0 0\n1,");
@@ -33,7 +35,7 @@ namespace OurTaiko.Tests
             Assert.That(Route(BranchRoute.Expert), Is.EqualTo((1.0, 0.5)));
         }
 
-        // S2
+        /// <summary>S2 of the plan.</summary>
         [Test] public void NotesAppearAtTheirShowTimeAndAreStillJudged()
         {
             var chart = Parse("0001,\n#SUDDEN 1 0.5\n1,");
@@ -46,7 +48,7 @@ namespace OurTaiko.Tests
             Assert.That(session.Good, Is.EqualTo(2));
         }
 
-        // S3
+        /// <summary>S3 of the plan.</summary>
         [Test] public void NotesStandWhereTheyWillStartUntilTheyMove()
         {
             // NM: the note at 1.5 s starts moving at 0.5 s, from (0.5 s × 120 / 240) × SCROLL 2 travels out.
@@ -67,7 +69,7 @@ namespace OurTaiko.Tests
             Assert.That(NoteScroll.Distance(roll, -2, clocks, Travel).X, Is.EqualTo(NoteScroll.DistanceFromJudge(0, -1, 120, 1, Travel)));
         }
 
-        // S4
+        /// <summary>S4 of the plan.</summary>
         [Test] public void AnAppearanceWithoutAMoveTimeHidesRollsAndBalloons()
         {
             var chart = Parse("#SUDDEN 1 0\n5008,\n7008,\n1,");

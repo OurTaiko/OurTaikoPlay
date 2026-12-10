@@ -2,8 +2,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Keeps the skin's authored rectangle while drawing with SpriteRenderer, not CanvasRenderer.
-    // Geometry changes only when the sprite or rectangle changes; moving the note just moves its transform.
+    /// <summary>
+    /// Keeps the skin's authored rectangle while drawing with SpriteRenderer, not CanvasRenderer.
+    /// Geometry changes only when the sprite or rectangle changes; moving the note just moves its transform.
+    /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(RectTransform))]
     public sealed class LaneSprite : MonoBehaviour
     {
@@ -18,6 +20,10 @@ namespace OurTaiko
         public Color color { get => spriteRenderer.color; set => spriteRenderer.color = value; }
         public SpriteRenderer Renderer => spriteRenderer;
 
+        /// <summary>
+        /// Makes the child SpriteRenderer with the layer's clipped material at sorting order `order`.
+        /// Without a source it draws the layer's white sprite.
+        /// </summary>
         public void Initialize(LaneSpriteLayer owner, Sprite source, int order)
         {
             rect = (RectTransform)transform;
@@ -34,6 +40,7 @@ namespace OurTaiko
         void OnDisable() { if (spriteRenderer != null) spriteRenderer.enabled = false; }
         void OnRectTransformDimensionsChange() { if (spriteRenderer != null) Fit(); }
 
+        /// <summary>Scales and places the child renderer so the sprite fills the rectangle.</summary>
         void Fit()
         {
             var source = spriteRenderer.sprite;

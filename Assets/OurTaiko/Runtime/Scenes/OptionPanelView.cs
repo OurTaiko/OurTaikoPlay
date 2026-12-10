@@ -5,8 +5,10 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The editable, saved hierarchy. OptionPanel binds input and animates these objects at runtime;
-    // the resting board and arrow positions come from their RectTransforms, not fixed coordinates.
+    /// <summary>
+    /// The editable, saved hierarchy. OptionPanel binds input and animates these objects at runtime;
+    /// the resting board and arrow positions come from their RectTransforms, not fixed coordinates.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class OptionPanelView : MonoBehaviour
     {

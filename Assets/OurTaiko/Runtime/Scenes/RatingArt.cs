@@ -2,9 +2,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The faces of the result screen's "how was this chart?" prompt (Assets/OurTaiko/Art/rating,
-    // drawn for this game by Documentation/rating-art.swift), in Resources. The prompt's plates,
-    // panel and focus ring are マルチ演奏's (MultiArt).
+    /// <summary>
+    /// The faces of the result screen's "how was this chart?" prompt (Assets/OurTaiko/Art/rating,
+    /// drawn for this game by Documentation/rating-art.swift), in Resources. The prompt's plates,
+    /// panel and focus ring are マルチ演奏's (MultiArt).
+    /// </summary>
     public sealed class RatingArt : ScriptableObject
     {
         public const string ResourceName = "RatingArt";

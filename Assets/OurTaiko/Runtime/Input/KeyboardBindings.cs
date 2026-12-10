@@ -5,7 +5,10 @@ using UnityEngine.InputSystem;
 
 namespace OurTaiko
 {
-    // General settings: keyboard controls are shared by menus and gameplay.
+    /// <summary>
+    /// The physical keys bound to each InputKey. General settings: keyboard controls are shared by
+    /// menus and gameplay.
+    /// </summary>
     [Serializable]
     public sealed class KeyboardBindings
     {
@@ -32,17 +35,21 @@ namespace OurTaiko
             new Binding(InputKey.P2LeftKa, Key.Z), new Binding(InputKey.P2RightKa, Key.V),
         };
 
-        // The settings list: 1P drum, then 2P drum, then the menu keys.
+        /// <summary>The settings list: 1P drum, then 2P drum, then the menu keys.</summary>
         public static IEnumerable<InputKey> SettingsOrder => Enum.GetValues(typeof(InputKey)).Cast<InputKey>()
             .OrderBy(k => k.IsDrum() ? k.Seat() : InputKeyExtensions.Seats).ThenBy(k => k);
 
         public static Key[] DefaultKeys(InputKey action) => Defaults().First(b => b.action == action).keys;
+        /// <summary>The keys without None, undefined values and repeats.</summary>
         public static Key[] Clean(IEnumerable<Key> keys) => (keys ?? Array.Empty<Key>())
             .Where(k => k != Key.None && Enum.IsDefined(typeof(Key), k)).Distinct().ToArray();
         public IReadOnlyList<Key> Get(InputKey action) => bindings.First(b => b.action == action).keys;
 
-        // Explicit empty arrays stay empty. Missing entries inherit defaults; malformed and duplicate
-        // physical keys are removed. Explicit assignments take priority over missing-entry defaults.
+        /// <summary>
+        /// Repairs loaded bindings into one entry per action, in InputKey order.
+        /// Explicit empty arrays stay empty. Missing entries inherit defaults; malformed and duplicate
+        /// physical keys are removed. Explicit assignments take priority over missing-entry defaults.
+        /// </summary>
         public void Normalize()
         {
             var source = bindings ?? Array.Empty<Binding>();
@@ -59,6 +66,7 @@ namespace OurTaiko
             bindings = result.OrderBy(b => b.action).ToArray();
         }
 
+        /// <summary>Binds the keys to the action, taking them from whichever actions had them.</summary>
         public void Set(InputKey action, params Key[] keys)
         {
             var clean = Clean(keys);
@@ -66,6 +74,7 @@ namespace OurTaiko
                 binding.keys = binding.action == action ? clean : binding.keys.Where(k => !clean.Contains(k)).ToArray();
         }
 
+        /// <summary>Makes these the bindings InputManager reads.</summary>
         public void Apply()
         {
             foreach (InputKey action in Enum.GetValues(typeof(InputKey))) InputManager.SetBinding(action);
@@ -73,7 +82,7 @@ namespace OurTaiko
         }
 
         public string Format(InputKey action) => Get(action).Count == 0 ? L10n.Get(SettingsCatalog.Table, "value.unbound") : string.Join(" / ", Get(action));
-        // The action's name in Settings > Controls (Settings table, key.<action in lowerCamel>).
+        /// <summary>The action's name in Settings > Controls (Settings table, key.&lt;action in lowerCamel>).</summary>
         public static string Label(InputKey action) => L10n.Get(SettingsCatalog.Table, LabelKey(action));
         public static string LabelKey(InputKey action)
         {

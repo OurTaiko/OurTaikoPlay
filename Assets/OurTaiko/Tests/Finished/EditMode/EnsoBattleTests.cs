@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
     public sealed class EnsoBattleTests
     {
         static BattleSeries Enso => BattleSeriesCatalog.Get("enso_battle");
-        // The ids of the series' own stories.
+        /// <summary>The ids of the series' own stories.</summary>
         static string[] Stories => StoryService.Catalog(Enso).Select(story => story.Id).ToArray();
 
         [Test, RequiresEnsoBattle]
@@ -70,7 +70,8 @@ namespace OurTaiko.Tests
         static readonly string[] ProgressKeys =
             { "stage", "bond", "exp", "power", "hp", "stones", "moves", "beaten", "orbs", "orbRewards", "skill.0", "skill.1", "skill.2" };
 
-        // series: the first series when null.
+        /// <summary>Deletes a player's saved progress in a series.</summary>
+        /// <param name="series">The first series when null.</param>
         static void Forget(string player, BattleSeries series = null)
         {
             foreach (string key in ProgressKeys) UnityEngine.PlayerPrefs.DeleteKey(BattleProgress.Prefix(series ?? Enso, player) + key);
@@ -218,8 +219,10 @@ namespace OurTaiko.Tests
             Assert.That(Enso.Attack(65), Is.EqualTo(1700));
         }
 
-        // Which series a player plays is theirs to choose, kept on this device; while they have
-        // chosen none, or theirs is gone, they play the first.
+        /// <summary>
+        /// Which series a player plays is theirs to choose, kept on this device; while they have
+        /// chosen none, or theirs is gone, they play the first.
+        /// </summary>
         [Test, RequiresEnsoBattle]
         public void EachPlayerPlaysTheSeriesTheyChose()
         {
@@ -274,9 +277,11 @@ namespace OurTaiko.Tests
             Assert.That(nameless.Card, Is.Null, "Without a picture: none");
         }
 
-        // With no series in the game (its content not installed) there is no current series and no
-        // battle mode: its scenes are not offered and cannot be switched to; the other scenes are as
-        // always. Progress and rounds exist only within a series and refuse to be made without one.
+        /// <summary>
+        /// With no series in the game (its content not installed) there is no current series and no
+        /// battle mode: its scenes are not offered and cannot be switched to; the other scenes are as
+        /// always. Progress and rounds exist only within a series and refuse to be made without one.
+        /// </summary>
         [Test]
         public void WithNoSeriesThereIsNoneCurrentAndNoBattleMode()
         {
@@ -308,9 +313,11 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A series whose content is kept apart registers only with that content installed, of the
-        // version its code names (the manifest content.json: the tests' own is ContentBattle's, at
-        // version 2). Missing content is normal and no error; another version is, and keeps it out.
+        /// <summary>
+        /// A series whose content is kept apart registers only with that content installed, of the
+        /// version its code names (the manifest content.json: the tests' own is ContentBattle's, at
+        /// version 2). Missing content is normal and no error; another version is, and keeps it out.
+        /// </summary>
         [Test]
         public void ASeriesIsInTheGameOnlyWithItsContentOfTheVersionItsCodeNames()
         {
@@ -342,11 +349,13 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A series of three stages, the second a boss's, with two moves and no event. Its boss (in the
-        // fight and in its reveal), cut-in, partner and story player are its own and draw nothing:
-        // they note what the engine asks of them. It has no pictures of its own: it keeps Pocket's
-        // resources (the tests' Tests/Fixtures/Editor/Resources/PocketBattle), three stories and the
-        // pictures they show, so it needs no series' content to be installed.
+        /// <summary>
+        /// A series of three stages, the second a boss's, with two moves and no event. Its boss (in the
+        /// fight and in its reveal), cut-in, partner and story player are its own and draw nothing:
+        /// they note what the engine asks of them. It has no pictures of its own: it keeps Pocket's
+        /// resources (the tests' Tests/Fixtures/Editor/Resources/PocketBattle), three stories and the
+        /// pictures they show, so it needs no series' content to be installed.
+        /// </summary>
         sealed class LittleSeries : BattleSeries
         {
             readonly string id, root;
@@ -393,7 +402,7 @@ namespace OurTaiko.Tests
                 return new LittleEntrance(Asked);
             }
 
-            // Two stories of its own: dusk opens once the boss is beaten, and comes first.
+            /// <summary>Two stories of its own: dusk opens once the boss is beaten, and comes first.</summary>
             public override bool StoryUnlocked(string id, BattleProgress progress) => id switch
             {
                 "dawn" => true,
@@ -402,8 +411,10 @@ namespace OurTaiko.Tests
             };
             public override int StoryOrder(string id) => id == "dusk" ? 0 : 1;
 
-            // Its stories of the kind "lantern" play by its own player; a test may take it away, or
-            // give it the kind of another.
+            /// <summary>
+            /// Its stories of the kind "lantern" play by its own player; a test may take it away, or
+            /// give it the kind of another.
+            /// </summary>
             public readonly Dictionary<string, StoryRevealFactory> Players = new();
             public override IReadOnlyDictionary<string, StoryRevealFactory> StoryPlayers => Players;
             public StoryReveal Lantern(UnityEngine.RectTransform parent, StoryPack pack, string language, BattleSeries series)
@@ -416,6 +427,7 @@ namespace OurTaiko.Tests
             public override BattleFanfare Fanfare(BattleOutcome outcome) => default;
         }
 
+        /// <summary>LittleSeries' own player for stories of the kind "lantern": it draws nothing and says one line.</summary>
         sealed class LanternReveal : StoryReveal
         {
             public LanternReveal(UnityEngine.RectTransform parent, StoryPack pack, string language, BattleSeries series)
@@ -462,7 +474,7 @@ namespace OurTaiko.Tests
             public void DrawOnSelect(BattlePainter select, float x, float y, float? time, bool mirror) => asked.Add("partner on select");
         }
 
-        // BattleView's own members are the engine's (internal): they are reached by name, as the game's battle makes it.
+        /// <summary>BattleView's own members are the engine's (internal): they are reached by name, as the game's battle makes it.</summary>
         [Test]
         public void TheEngineFightsWithTheBossCutinAndPartnerItsSeriesMakes()
         {
@@ -583,8 +595,10 @@ namespace OurTaiko.Tests
             finally { Forget(player, series); Forget(player, other); }
         }
 
-        // Every imported story has its pages, pictures and sounds, from the series' own (which
-        // StoryScriptTests checks are there).
+        /// <summary>
+        /// Every imported story has its pages, pictures and sounds, from the series' own (which
+        /// StoryScriptTests checks are there).
+        /// </summary>
         [Test, RequiresEnsoBattle]
         public void EveryImportedStoryHasPagesPicturesAndAudio()
         {
@@ -605,7 +619,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The stories this series opens at points along its campaign, and their order.
+        /// <summary>The stories this series opens at points along its campaign, and their order.</summary>
         [Test, RequiresEnsoBattle]
         public void TheSeriesOpensItsStoriesAlongTheCampaignInItsOrder()
         {
@@ -658,9 +672,11 @@ namespace OurTaiko.Tests
             finally { Forget(player); }
         }
 
-        // The arcade game's figures: a boss's stage opens at bond 14, 26, 38, 50 and 62, the first
-        // two fields' talks at the bonds players recorded, and every later talk at the bond the talk
-        // before it says the next one comes at.
+        /// <summary>
+        /// The arcade game's figures: a boss's stage opens at bond 14, 26, 38, 50 and 62, the first
+        /// two fields' talks at the bonds players recorded, and every later talk at the bond the talk
+        /// before it says the next one comes at.
+        /// </summary>
         [Test, RequiresEnsoBattle]
         public void StagesAndTalksOpenAtTheArcadeGamesBonds()
         {
@@ -704,7 +720,7 @@ namespace OurTaiko.Tests
             finally { Forget(player); }
         }
 
-        // The engine lists a series' stories by that series' rules, whatever its stories are called.
+        /// <summary>The engine lists a series' stories by that series' rules, whatever its stories are called.</summary>
         [Test]
         public void TheEngineAsksTheSeriesWhichStoriesAreOpenAndInWhatOrder()
         {
@@ -736,8 +752,10 @@ namespace OurTaiko.Tests
             finally { Forget(player, series); }
         }
 
-        // A story of a kind the series plays itself goes to the series' player; one of a kind neither
-        // it nor the game plays goes to its pages.
+        /// <summary>
+        /// A story of a kind the series plays itself goes to the series' player; one of a kind neither
+        /// it nor the game plays goes to its pages.
+        /// </summary>
         [Test]
         public void TheEngineGivesAStoryOfTheSeriesOwnKindToItsPlayer()
         {
@@ -761,9 +779,11 @@ namespace OurTaiko.Tests
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
-        // Stories of the kinds the game plays, for a series that has no players of its own: each is
-        // played by the game's player of its kind, a boss's reveal showing the series' own boss come
-        // in. What a series' scripts do not have (a route, a cast, pictures) is simply not drawn.
+        /// <summary>
+        /// Stories of the kinds the game plays, for a series that has no players of its own: each is
+        /// played by the game's player of its kind, a boss's reveal showing the series' own boss come
+        /// in. What a series' scripts do not have (a route, a cast, pictures) is simply not drawn.
+        /// </summary>
         static readonly (string Kind, string Scene, string Says)[] GameKinds =
         {
             ("chat", "{\"stage\":1,\"node\":2,\"lines\":[{\"right\":\"glad\",\"left\":\"up\",\"bubble\":\"round\",\"text\":{\"en\":\"Hello\"}}]}", "Hello"),
@@ -800,7 +820,7 @@ namespace OurTaiko.Tests
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
-        // A series' own player for a kind the game plays is the one that plays it.
+        /// <summary>A series' own player for a kind the game plays is the one that plays it.</summary>
         [Test]
         public void ASeriesOwnPlayerOfAKindReplacesTheGames()
         {

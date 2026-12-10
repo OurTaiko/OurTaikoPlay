@@ -16,7 +16,10 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace OurTaiko.Tests
 {
-    // TestScoreStore gives this assembly temporary scores, options and player information.
+    /// <summary>
+    /// The pause menu in the real play scenes, opened and worked by keyboard, mouse and touch.
+    /// TestScoreStore gives this assembly temporary scores, options and player information.
+    /// </summary>
     public sealed class PauseMenuFlowTests
     {
         Keyboard keyboard;
@@ -423,6 +426,10 @@ namespace OurTaiko.Tests
             if (expected != null) Assert.That(hits[0].gameObject.GetComponentInParent<Button>(), Is.SameAs(expected));
         }
 
+        /// <summary>
+        /// The screen point of a place in a rect: `relative` is 0..1 from its bottom left, its centre
+        /// when left out.
+        /// </summary>
         static Vector2 ScreenPoint(RectTransform rect, Vector2? relative = null)
         {
             var normalized = relative ?? new Vector2(0.5f, 0.5f);
@@ -449,8 +456,10 @@ namespace OurTaiko.Tests
             }
         }
     }
-    // Runs between GameLoop (-32000) and the default-order PlayScene, reproducing
-    // a pointer callback that opens Pause in the same frame as a previously published keyboard shortcut.
+    /// <summary>
+    /// Runs between GameLoop (-32000) and the default-order PlayScene, reproducing
+    /// a pointer callback that opens Pause in the same frame as a previously published keyboard shortcut.
+    /// </summary>
     [DefaultExecutionOrder(-31000)]
     public sealed class PauseClickBeforePlayUpdate : MonoBehaviour
     {

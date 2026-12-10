@@ -3,22 +3,24 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The 段位道場 doors over the course select (YataiDON song_select/dan_transition.lua draw_open,
-    // Nijiiro loading_dani_intro clip #15 as anim/dani_intro). Coming from Entry the whole intro
-    // plays (frames 5..262): the shut doors under a black scrim that eases to half, 段 位 道 場
-    // stamped in one by one, then the doors part, the scrim clears and the dojo picture pushes in
-    // and fades. From anywhere else only the opening plays (182..262).
-    // The whole intro goes with song_select/dan_intro, whose drum hits come every ~0.5 s while the
-    // clip at 60 fps stamps the kanji every 25–27 frames: the clip is paced so that each kanji lands
-    // (frames 75, 100, 126, 153) on its hit and the doors part (182) on the last, boom (user
-    // feedback; YataiDON plays the sound at the start and the clip at 60 fps throughout).
+    /// <summary>
+    /// The 段位道場 doors over the course select (YataiDON song_select/dan_transition.lua draw_open,
+    /// Nijiiro loading_dani_intro clip #15 as anim/dani_intro). Coming from Entry the whole intro
+    /// plays (frames 5..262): the shut doors under a black scrim that eases to half, 段 位 道 場
+    /// stamped in one by one, then the doors part, the scrim clears and the dojo picture pushes in
+    /// and fades. From anywhere else only the opening plays (182..262).
+    /// The whole intro goes with song_select/dan_intro, whose drum hits come every ~0.5 s while the
+    /// clip at 60 fps stamps the kanji every 25–27 frames: the clip is paced so that each kanji lands
+    /// (frames 75, 100, 126, 153) on its hit and the doors part (182) on the last, boom (user
+    /// feedback; YataiDON plays the sound at the start and the clip at 60 fps throughout).
+    /// </summary>
     public sealed class DanIntroView : MonoBehaviour
     {
         public const double FullFrom = 5, OpenFrom = 182, End = 262, FrameMs = 1000.0 / 60;
-        // Label `out`: the dojo picture, opaque until now, fades and uncovers the course board.
+        /// <summary>Label `out`: the dojo picture, opaque until now, fades and uncovers the course board.</summary>
         public const double Reveal = 253;
         const float DoorWidth = 1200, Kanji = 400, AtlasWidth = 2000, AtlasHeight = 1080;
-        // The kanji cells of the atlas (段, 位, 道, 場) and the track that places each.
+        /// <summary>The kanji cells of the atlas (段, 位, 道, 場) and the track that places each.</summary>
         static readonly (string Track, float X, float Y)[] Cells = { ("#7@4", 1200, 0), ("#9@5", 1600, 0), ("#11@6", 1200, 400), ("#13@7", 1600, 400) };
 
         [Tooltip("anim/dani_intro (Nijiiro).")]
@@ -36,12 +38,12 @@ namespace OurTaiko
 
         public void Hide() => gameObject.SetActive(false);
 
-        // The hits of dan_intro.ogg (ms into the sound, measured) and the frames they go with.
+        /// <summary>The hits of dan_intro.ogg (ms into the sound, measured) and the frames they go with.</summary>
         static readonly (double Ms, double Frame)[] Hits = { (365, 75), (945, 100), (1455, 126), (1945, 153), (2400, 182) };
-        // When the sound starts in the whole intro: the clip runs at 60 fps up to the first kanji.
+        /// <summary>When the sound starts in the whole intro: the clip runs at 60 fps up to the first kanji.</summary>
         public static readonly double SoundDelayMs = (Hits[0].Frame - FullFrom) * FrameMs - Hits[0].Ms;
 
-        // The frame `elapsedMs` into the intro (past End once it is over).
+        /// <summary>The frame `elapsedMs` into the intro (past End once it is over).</summary>
         public static double Frame(bool full, double elapsedMs)
         {
             if (!full) return OpenFrom + elapsedMs / FrameMs;
@@ -57,6 +59,7 @@ namespace OurTaiko
             return last.Frame + (t - last.Ms) / FrameMs;
         }
 
+        /// <summary>Draws the intro at clip frame `f`; from End on it hides.</summary>
         public void Show(double f)
         {
             if (f >= End) { Hide(); return; }
@@ -107,13 +110,14 @@ namespace OurTaiko
             }
         }
 
-        // Centre (x, y) in top-left screen pixels.
+        /// <summary>Sizes and places a rect by its centre (x, y) in top-left screen pixels.</summary>
         static void Place(RectTransform rect, double x, double y, double width, double height)
         {
             rect.sizeDelta = new Vector2((float)width, (float)height);
             rect.anchoredPosition = new Vector2((float)(x - width / 2), (float)-(y - height / 2));
         }
 
+        /// <summary>Sizes and places a rect by its top-left corner (x, y) in top-left screen pixels.</summary>
         static void Corner(RectTransform rect, double x, double y, double width, double height)
         {
             rect.sizeDelta = new Vector2((float)width, (float)height);

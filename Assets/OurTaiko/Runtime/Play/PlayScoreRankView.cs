@@ -3,8 +3,11 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Nijiiro background/bg_objects/rank_badge.lua: restart the HUD clip only when
-    // the score enters another rank. Practice can also lower/reset the score.
+    /// <summary>
+    /// The score rank badge on the play HUD.
+    /// Nijiiro background/bg_objects/rank_badge.lua: restart the HUD clip only when
+    /// the score enters another rank. Practice can also lower/reset the score.
+    /// </summary>
     [RequireComponent(typeof(ClipSampler))]
     public sealed class PlayScoreRankView : MonoBehaviour
     {

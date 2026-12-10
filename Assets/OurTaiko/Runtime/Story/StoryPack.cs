@@ -6,10 +6,12 @@ using UnityEngine;
 
 namespace OurTaiko.Story
 {
-    // One story ready to play: its script and its pictures and sounds by name. A series keeps its
-    // stories among its resources (BattleSeries.ResourceRoot): a script per story in
-    // story/scripts/<id>.json, and the pictures and sounds the scripts name in story/art/<name>.png
-    // and story/sound/<name>.bytes, each kept once for all the stories that show it.
+    /// <summary>
+    /// One story ready to play: its script and its pictures and sounds by name. A series keeps its
+    /// stories among its resources (BattleSeries.ResourceRoot): a script per story in
+    /// story/scripts/&lt;id>.json, and the pictures and sounds the scripts name in story/art/&lt;name>.png
+    /// and story/sound/&lt;name>.bytes, each kept once for all the stories that show it.
+    /// </summary>
     public sealed class StoryPack
     {
         public const string Scripts = "story/scripts", Art = "story/art", Sounds = "story/sound";
@@ -17,9 +19,13 @@ namespace OurTaiko.Story
         public readonly StoryScript Script;
         readonly Dictionary<string, Sprite> pictures = new();
         readonly Dictionary<string, TextAsset> sounds = new();
-        // What Open loaded, to be let go of again; empty for a pack made of things its maker keeps.
+        /// <summary>What Open loaded, to be let go of again; empty for a pack made of things its maker keeps.</summary>
         readonly List<UnityEngine.Object> loaded = new();
 
+        /// <summary>
+        /// A pack of pictures and sounds its maker keeps, found by their names; Open makes the pack of a
+        /// series' story.
+        /// </summary>
         public StoryPack(StoryScript script, IEnumerable<Sprite> sprites, IEnumerable<TextAsset> audio = null)
         {
             Script = script ?? throw new ArgumentNullException(nameof(script));
@@ -27,9 +33,11 @@ namespace OurTaiko.Story
             if (audio != null) foreach (var sound in audio) if (sound != null) sounds[sound.name] = sound;
         }
 
-        // The series' story `id`, with every picture and sound its script names loaded up front, so
-        // that nothing is read from disk while it plays. Throws FormatException for a story the
-        // series does not have or whose script no player can show.
+        /// <summary>
+        /// The series' story `id`, with every picture and sound its script names loaded up front, so
+        /// that nothing is read from disk while it plays. Throws FormatException for a story the
+        /// series does not have or whose script no player can show.
+        /// </summary>
         public static StoryPack Open(BattleSeries series, string id)
         {
             var text = series.Load<TextAsset>(Scripts + "/" + id);
@@ -54,13 +62,14 @@ namespace OurTaiko.Story
             return pack;
         }
 
-        // Null for a picture the series lacks: the player leaves its place empty.
+        /// <summary>A picture by name. Null for a picture the series lacks: the player leaves its place empty.</summary>
         public Sprite Picture(string name)
             => !string.IsNullOrEmpty(name) && pictures.TryGetValue(name, out var sprite) ? sprite : null;
 
+        /// <summary>A sound's file by name; null for one the pack does not have.</summary>
         public TextAsset Sound(string name) => !string.IsNullOrEmpty(name) && sounds.TryGetValue(name, out var sound) ? sound : null;
 
-        // Lets go of what Open loaded: the next story that shows a picture loads it again.
+        /// <summary>Lets go of what Open loaded: the next story that shows a picture loads it again.</summary>
         public void Unload()
         {
             pictures.Clear(); sounds.Clear();

@@ -66,9 +66,11 @@ namespace OurTaiko.Tests
             }
             Assert.That(NativeAudioSample.LiveStreams, Is.EqualTo(before));
         }
-        // BASS packs a level as left | right << 16 in an unsigned word: a full-scale right channel
-        // reads as a negative int, which must not end the peak scan early (a quiet opening then
-        // set the gain to dozens of times the song's volume).
+        /// <summary>
+        /// BASS packs a level as left | right &lt;&lt; 16 in an unsigned word: a full-scale right channel
+        /// reads as a negative int, which must not end the peak scan early (a quiet opening then
+        /// set the gain to dozens of times the song's volume).
+        /// </summary>
         [Test]
         public void NormalizationScansPastFullScaleRightChannel()
         {
@@ -86,7 +88,7 @@ namespace OurTaiko.Tests
             Assert.That(NativeAudioSample.LiveStreams, Is.EqualTo(before));
         }
 
-        // The decode measures the song's loudness; the bus decides whether the gain balances it.
+        /// <summary>The decode measures the song's loudness; the bus decides whether the gain balances it.</summary>
         [TestCase(0.1f)]
         [TestCase(0.9f)]
         public void DecodeMeasuresLoudnessForBalancing(float amplitude)

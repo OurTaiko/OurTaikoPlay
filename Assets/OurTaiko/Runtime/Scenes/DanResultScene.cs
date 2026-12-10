@@ -8,17 +8,19 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // 段位道場's result (YataiDON DanResultScreen with Nijiiro's dan_result art). On arrival the
-    // attempt is recorded locally (DanRecordStore; not under オート) and each song played is saved
-    // as a normal score: local songs in ScoreStore, a server's songs queued for upload with their
-    // drum inputs. Page 1 slides in each song's plate (unreached ones dimmed); page 2 counts up the
-    // totals, fills the soul gauge and each exam's bar in turn and stamps 合格 / 不合格 (timeline in
-    // DanResultFlow). A pass better than any before shows the 昇段 celebration (with the course's
-    // rank when a server's course names one, else 合格 alone), and the first pass of the highest
-    // listed rank the 祝 popup. Those are only shown: what a server's course grants comes from its
-    // server, which the attempt is uploaded to (not under オート) and which asks OurTaikoProfile.
-    // The result does not say what was granted; once Profile answers, 1P's nameplate is read
-    // again. Local courses grant nothing.
+    /// <summary>
+    /// 段位道場's result (YataiDON DanResultScreen with Nijiiro's dan_result art). On arrival the
+    /// attempt is recorded locally (DanRecordStore; not under オート) and each song played is saved
+    /// as a normal score: local songs in ScoreStore, a server's songs queued for upload with their
+    /// drum inputs. Page 1 slides in each song's plate (unreached ones dimmed); page 2 counts up the
+    /// totals, fills the soul gauge and each exam's bar in turn and stamps 合格 / 不合格 (timeline in
+    /// DanResultFlow). A pass better than any before shows the 昇段 celebration (with the course's
+    /// rank when a server's course names one, else 合格 alone), and the first pass of the highest
+    /// listed rank the 祝 popup. Those are only shown: what a server's course grants comes from its
+    /// server, which the attempt is uploaded to (not under オート) and which asks OurTaikoProfile.
+    /// The result does not say what was granted; once Profile answers, 1P's nameplate is read
+    /// again. Local courses grant nothing.
+    /// </summary>
     public sealed class DanResultScene : MonoBehaviour, ISettledScreen
     {
         public DanResultView view;
@@ -27,7 +29,7 @@ namespace OurTaiko
         public AudioClip stampClear, stampClearGold, stampFail, atmosClear, voiceClear, voiceClearGold, voiceFail;
         public AudioClip advanceIntro, voiceAdvance, advanceShogo, voiceGlad, popupSuperlative;
 
-        // The celebration and the popup move the nameplate here (dan_result_draw.lua nameplate_pos).
+        /// <summary>The celebration and the popup move the nameplate here (dan_result_draw.lua nameplate_pos).</summary>
         static readonly Vector2 CelebrationPlate = new Vector2(763, -912);
 
         public DanPlayResult Result { get; private set; }
@@ -36,13 +38,15 @@ namespace OurTaiko
         public bool Recorded { get; private set; }
         public bool HasLeft { get; private set; }
         public bool Celebrates { get; private set; }
-        // The player's 3D Don (YataiDON DanResultScreen's chara); for the celebration and the popup it
-        // stands on the drum in the middle, over the art (dan_result_draw.lua chara_pos 927, 923).
+        /// <summary>
+        /// The player's 3D Don (YataiDON DanResultScreen's chara); for the celebration and the popup it
+        /// stands on the drum in the middle, over the art (dan_result_draw.lua chara_pos 927, 923).
+        /// </summary>
         Chara.DonView donView;
         bool donCentred;
         static readonly Vector2 CelebrationDon = new Vector2(927, 923);
         public bool Congratulates { get; private set; }
-        // The upload of a server course's attempt (OnlineClient queue key), null for none.
+        /// <summary>The upload of a server course's attempt (OnlineClient queue key), null for none.</summary>
         public string DanUpload { get; private set; }
 
         bool awardAnswered;
@@ -60,9 +64,11 @@ namespace OurTaiko
 
         double Now => GameTimeline.FrameTime * 1000;
 
-        // Page 2 has come in, its stamp has landed and been called. A 昇段 is the end of this
-        // screen's show and a hit after it leaves, so a screen that celebrates never settles: what
-        // waits for it comes on the next screen.
+        /// <summary>
+        /// Page 2 has come in, its stamp has landed and been called. A 昇段 is the end of this
+        /// screen's show and a hit after it leaves, so a screen that celebrates never settles: what
+        /// waits for it comes on the next screen.
+        /// </summary>
         public bool IsSettled => Flow != null && !HasLeft && !Celebrates && Flow.State == DanResultFlow.Phase.Totals
             && Flow.PageTime(Now) >= Flow.VoiceAt;
 
@@ -100,7 +106,7 @@ namespace OurTaiko
             Play(sfx, partialIntro, true);
         }
 
-        // Once per result: the attempt and each song's score.
+        /// <summary>Once per result: the attempt and each song's score.</summary>
         void Save()
         {
             if (Result.Saved) { Recorded = Result.IsRecordable; PreviousBest = Result.PreviousBest; return; }
@@ -128,8 +134,10 @@ namespace OurTaiko
                 DanUpload = Result.Upload = Online.OnlineManager.EnsureInstance().Client?.SubmitDanAttempt(course.Server, course.Id, Result.Verdict, Result.Songs.Length, scores, switcher.Lead.Index());
         }
 
-        // Once OurTaikoProfile has answered the upload, 1P's nameplate is read again for what it
-        // may have granted.
+        /// <summary>
+        /// Once OurTaikoProfile has answered the upload, 1P's nameplate is read again for what it
+        /// may have granted.
+        /// </summary>
         void RefreshNameplateOnAward()
         {
             if (DanUpload == null || awardAnswered) return;
@@ -161,7 +169,7 @@ namespace OurTaiko
             Show(now);
         }
 
-        // A drum face hit: shows the plates, turns the page, lands page 2, then celebrates or leaves.
+        /// <summary>A drum face hit: shows the plates, turns the page, lands page 2, then celebrates or leaves.</summary>
         public void Don()
         {
             if (switcher.IsInputBlocked || HasLeft || Flow == null) return;
@@ -184,6 +192,10 @@ namespace OurTaiko
             if (Flow.State == DanResultFlow.Phase.Left) Leave();
         }
 
+        /// <summary>
+        /// Plays the nameplate icon's clip "&lt;rank label>/&lt;phase>" for the course's rank; nothing
+        /// for a course without one.
+        /// </summary>
         void PlayRankClip(string phase)
         {
             int rank = Result.Run.Entry.Course.DanIndex;
@@ -192,6 +204,7 @@ namespace OurTaiko
             view.nameplate.PlayLayerClip(NameplateSlot.Icon, label + "/" + phase, foreground: true);
         }
 
+        /// <summary>To the course select, once: Back, or the end of the show.</summary>
         public void Leave()
         {
             if (HasLeft) return;
@@ -200,8 +213,10 @@ namespace OurTaiko
             switcher.SwitchScene(SceneSwitcher.DanSelectScene);
         }
 
-        // update_sounds: page 2's count-up, fills and judgements as they happen (not after a skip),
-        // the stamp and its voice, then the celebration's and the popup's.
+        /// <summary>
+        /// update_sounds: page 2's count-up, fills and judgements as they happen (not after a skip),
+        /// the stamp and its voice, then the celebration's and the popup's.
+        /// </summary>
         void Sounds(double now)
         {
             if (Flow.State == DanResultFlow.Phase.Congrats)
@@ -245,6 +260,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Plays a clip on a source: a one-shot over what it plays, or in place of it.</summary>
         static void Play(AudioSource source, AudioClip clip, bool oneShot = false)
         {
             if (source == null || clip == null) return;
@@ -256,6 +272,11 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- binding
 
+        /// <summary>
+        /// Fills the view from the result as it ended: the song plates, the course's plate, the totals,
+        /// the exam rows, the stamp, the best-score pill and the celebration. The pages' timeline
+        /// (DanResultFlow.Page) is worked out here too.
+        /// </summary>
         void Bind()
         {
             var run = Result.Run;
@@ -341,9 +362,11 @@ namespace OurTaiko
             BindCelebration(course);
         }
 
-        // apply_reward: 昇段 is a pass better than every attempt before (rank = verdict + 1, a failed
-        // attempt is 1); the 祝 popup follows for the first pass of the highest-ranked course listed.
-        // An オート play records nothing, so it has nothing to celebrate.
+        /// <summary>
+        /// apply_reward: 昇段 is a pass better than every attempt before (rank = verdict + 1, a failed
+        /// attempt is 1); the 祝 popup follows for the first pass of the highest-ranked course listed.
+        /// An オート play records nothing, so it has nothing to celebrate.
+        /// </summary>
         void BindCelebration(DanCourse course)
         {
             int previous = PreviousBest.HasValue ? PreviousBest.Value.Verdict + 1 : 0;
@@ -374,13 +397,13 @@ namespace OurTaiko
             if (plateGroup == null) plateGroup = view.nameplate.gameObject.AddComponent<CanvasGroup>();
         }
 
-        // genre_banner's frame_order: 0 for the default and pops, then one per genre.
+        /// <summary>genre_banner's frame_order: 0 for the default and pops, then one per genre.</summary>
         static int GenreFrame(int genre) => Math.Max(0, Math.Min(8, genre) - 1);
 
-        // The saved right edge of a right-aligned digit row: its last digit's position.
+        /// <summary>The saved right edge of a right-aligned digit row: its last digit's position.</summary>
         static float RightEdge(Image[] digits) => digits[digits.Length - 1].rectTransform.anchoredPosition.x;
 
-        // More digit images when a value is longer than the saved row (a score exam's 1,000,000).
+        /// <summary>More digit images when a value is longer than the saved row (a score exam's 1,000,000).</summary>
         static Image[] Grow(Image[] digits, int count)
         {
             if (digits.Length >= count) return digits;
@@ -395,11 +418,11 @@ namespace OurTaiko
             return grown;
         }
 
-        // Right-aligned digits whose last one sits at `right` (draw_digit_counter with x_off = margin).
+        /// <summary>Right-aligned digits whose last one sits at `right` (draw_digit_counter with x_off = margin).</summary>
         static Image[] Digits(Image[] digits, string value, Sprite[] sprites, float right, float margin)
             => RollDigits(digits, value, sprites, right, margin, -1, true);
 
-        // The same, counting up (DanResultFlow.RollDigit): the ones first, a place every 500 ms.
+        /// <summary>The same, counting up (DanResultFlow.RollDigit): the ones first, a place every 500 ms.</summary>
         static Image[] RollDigits(Image[] digits, string value, Sprite[] sprites, float right, float margin, double roll, bool shown)
         {
             int n = value.Length;
@@ -416,7 +439,7 @@ namespace OurTaiko
             return digits;
         }
 
-        // Left-aligned digits from `left`.
+        /// <summary>Left-aligned digits from `left`.</summary>
         static Image[] DigitsLeft(Image[] digits, string value, Sprite[] sprites, float left, float margin)
         {
             digits = Grow(digits, value.Length);
@@ -431,8 +454,10 @@ namespace OurTaiko
             return digits;
         }
 
-        // The rows as the course ended: the first gauge exam as the soul gauge row, the others as
-        // bars (one per song reached for a per-song exam). Their animation is in ShowExams.
+        /// <summary>
+        /// The rows as the course ended: the first gauge exam as the soul gauge row, the others as
+        /// bars (one per song reached for a per-song exam). Their animation is in ShowExams.
+        /// </summary>
         void BindExams()
         {
             var course = Result.Run.Entry.Course;
@@ -474,8 +499,16 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// How many per-song bars an exam's row shows: the songs reached, 1 to 3. None for the gauge
+        /// row or an exam over the whole course.
+        /// </summary>
         int Reached(DanExam exam, bool gauge) => exam.PerSong && !gauge ? Math.Min(Math.Max(1, Result.Songs.Length), 3) : 0;
 
+        /// <summary>
+        /// How far each exam row's bar fills (DanResultFlow.Travel), for the page's timeline; the gauge
+        /// row's stays 0.
+        /// </summary>
         double[] ExamTravel()
         {
             var exams = Result.Run.Entry.Course.Exams;
@@ -494,6 +527,7 @@ namespace OurTaiko
 
         static string Caption(DanExam exam, int red) => exam.Caption(red);
 
+        /// <summary>The bar sprite for a fill state, from the per-song set or the whole-course one.</summary>
         Sprite Bar(string state, bool song) => state switch
         {
             "up_50" => song ? view.songRed : view.barRed,
@@ -502,7 +536,7 @@ namespace OurTaiko
             _ => song ? view.songMax : view.barMax,
         };
 
-        // A full bar ("max") is the scrolling rainbow; the others stretch their colour across the width.
+        /// <summary>A full bar ("max") is the scrolling rainbow; the others stretch their colour across the width.</summary>
         static void Fill(Image bar, RawImage rainbow, Sprite sprite, Texture rainbowTexture, float width, string state)
         {
             bool empty = width <= 0.01f || state == "empty";
@@ -521,6 +555,10 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Scrolls the rainbow under a full bar: one period (half the texture's width) every 80 frames
+        /// at 60 fps.
+        /// </summary>
         static void ScrollRainbow(RawImage rainbow)
         {
             if (!rainbow.enabled || rainbow.texture == null) return;
@@ -531,6 +569,10 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- drawing
 
+        /// <summary>
+        /// Draws the screen at `now`: nothing before the cover opens, then page 1's plates sliding in
+        /// and page 2 over them, or the celebration and the popup in their place.
+        /// </summary>
         void Show(double now)
         {
             if (Flow == null)
@@ -569,7 +611,7 @@ namespace OurTaiko
             view.stamp.enabled = Flow.StampShown(now);
         }
 
-        // The six totals and the score count up from the totals' start (their labels show at once).
+        /// <summary>The six totals and the score count up from the totals' start (their labels show at once).</summary>
         void ShowTotals(double on)
         {
             bool shown = Flow.Skipped || on >= Flow.TotalsStart;
@@ -579,6 +621,10 @@ namespace OurTaiko
             view.scoreDigits = RollDigits(view.scoreDigits, Result.Score.ToString(), view.scoreDigitSprites, 782, 46, roll, shown);
         }
 
+        /// <summary>
+        /// The exam rows `on` ms into page 2: each lands, fills and shows its number at its times in
+        /// Flow.Rows (all at once after a skip). The gauge row is ShowGauge.
+        /// </summary>
         void ShowExams(double on)
         {
             var course = Result.Run.Entry.Course;
@@ -618,8 +664,10 @@ namespace OurTaiko
             }
         }
 
-        // draw_gauge_row: the cells fill 25 ms a percent; the number shows once they have, and a
-        // full gauge's soul then burns (flame, flicker and glow).
+        /// <summary>
+        /// draw_gauge_row: the cells fill 25 ms a percent; the number shows once they have, and a
+        /// full gauge's soul then burns (flame, flicker and glow).
+        /// </summary>
         void ShowGauge(DanResultView.ExamRowView row, DanExam exam, double on)
         {
             int border = exam.Course.Red;
@@ -662,8 +710,10 @@ namespace OurTaiko
             if (row.feverGlow != null && f >= 24 && (f < 29 || tick)) row.feverGlow.Alpha(0.6f);
         }
 
-        // draw_best_score: the pill drops in as the totals start counting, its number follows, and a
-        // glow swells off it once.
+        /// <summary>
+        /// draw_best_score: the pill drops in as the totals start counting, its number follows, and a
+        /// glow swells off it once.
+        /// </summary>
         void ShowBestScore(double on)
         {
             if (!view.bestScore.gameObject.activeSelf) return;
@@ -684,9 +734,11 @@ namespace OurTaiko
             view.bestScoreGlow.color = new Color(1, 1, 1, (float)(1 - u));
         }
 
-        // draw_celebration / draw_congrats: the 昇段 glyphs pop in (the rank at 35 frames, 合格 at 63),
-        // throw a ghost as they settle and again at 110; the nameplate comes up beside them. The popup
-        // fades its band and text in over the same background.
+        /// <summary>
+        /// draw_celebration / draw_congrats: the 昇段 glyphs pop in (the rank at 35 frames, 合格 at 63),
+        /// throw a ghost as they settle and again at 110; the nameplate comes up beside them. The popup
+        /// fades its band and text in over the same background.
+        /// </summary>
         void ShowCelebration(double now)
         {
             bool celebrating = Flow.State == DanResultFlow.Phase.Celebrating || Flow.State == DanResultFlow.Phase.Left && !double.IsNaN(Flow.CelebratedAt) && double.IsNaN(Flow.CongratsAt);

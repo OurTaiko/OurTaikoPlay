@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>The sprites, cursor timeline and sounds of the 演奏オプション board (OptionPanel).</summary>
     [Serializable]
     public sealed class OptionPanelArt
     {
@@ -15,10 +16,12 @@ namespace OurTaiko
         public AudioClip voice;
     }
 
-    // Nijiiro's 演奏オプション board (song_select.lua draw_option_board, which replaces ModifierSelector::draw):
-    // modifier/top at (5, 532) when open, rows every 61 px from y 618, name at x 44, value centred at x 300.
-    // Off-default values get a yellow box, the cursor row pulses (anim/option_cursor), the pressed
-    // arrow nudges 5 px outward and the greyed row gets a flat grey plate and a 50 % black scrim.
+    /// <summary>
+    /// Nijiiro's 演奏オプション board (song_select.lua draw_option_board, which replaces ModifierSelector::draw):
+    /// modifier/top at (5, 532) when open, rows every 61 px from y 618, name at x 44, value centred at x 300.
+    /// Off-default values get a yellow box, the cursor row pulses (anim/option_cursor), the pressed
+    /// arrow nudges 5 px outward and the greyed row gets a flat grey plate and a 50 % black scrim.
+    /// </summary>
     public sealed class OptionPanel
     {
         const float Nudge = 5;
@@ -37,10 +40,11 @@ namespace OurTaiko
         public OptionMenu Menu { get; private set; }
         public bool IsOpen => Menu != null;
         public bool IsClosing => closedAt >= 0;
-        // Raised by touch: (row, direction) with direction -1/+1 for the value arrows, 0 for the row itself.
+        /// <summary>Raised by touch: (row, direction) with direction -1/+1 for the value arrows, 0 for the row itself.</summary>
         public event Action<int, int> RowTapped;
         public event Action OutsideTapped;
 
+        /// <summary>Binds the saved board and its seven rows, and their taps; hidden until Open.</summary>
         public OptionPanel(OptionPanelView view, OptionPanelArt art)
         {
             if (view == null) throw new ArgumentNullException(nameof(view));
@@ -68,7 +72,7 @@ namespace OurTaiko
             root.gameObject.SetActive(false);
         }
 
-        // Shows SongSelectManager's menu; the panel only draws it and slides.
+        /// <summary>Shows SongSelectManager's menu; the panel only draws it and slides.</summary>
         public void Open(OptionMenu menu, double now)
         {
             Menu = menu ?? throw new ArgumentNullException(nameof(menu));
@@ -77,7 +81,7 @@ namespace OurTaiko
             root.gameObject.SetActive(true);
         }
 
-        // Starts the slide out once the menu is confirmed.
+        /// <summary>Starts the slide out once the menu is confirmed.</summary>
         public void Close(double now)
         {
             if (Menu == null || closedAt >= 0) return;
@@ -85,13 +89,15 @@ namespace OurTaiko
             closedAt = now;
         }
 
+        /// <summary>A value went down (-1) or up (1): that side's arrow is nudged outward, easing back over 250 ms.</summary>
         public void Changed(int direction, double now)
         {
             changeDirection = direction;
             changedAt = now;
         }
 
-        // Returns true on the frame the slide out ends; the panel is hidden from then on.
+        /// <summary>Draws the board at `now` (ms): its slide in or out, the cursor's pulse, each row.</summary>
+        /// <returns>True on the frame the slide out ends; the panel is hidden from then on.</returns>
         public bool Draw(double now)
         {
             if (Menu == null) return false;
@@ -114,8 +120,10 @@ namespace OurTaiko
             return false;
         }
 
-        // A greyed row's 50 % black scrim. The saved panel has one on the row that is always greyed;
-        // a row greyed only in some menus gets a copy of it the first time it is.
+        /// <summary>
+        /// A greyed row's 50 % black scrim. The saved panel has one on the row that is always greyed;
+        /// a row greyed only in some menus gets a copy of it the first time it is.
+        /// </summary>
         UnityEngine.UI.Image Scrim(int index, bool wanted)
         {
             var view = rows[index];
@@ -166,14 +174,17 @@ namespace OurTaiko
             }
         }
 
-        // A set's name in the selected language (Menu options.neiro.<index>, in HitSounds.asset's
-        // order), else the asset's own name.
+        /// <summary>
+        /// A set's name in the selected language (Menu options.neiro.&lt;index>, in HitSounds.asset's
+        /// order), else the asset's own name.
+        /// </summary>
         string NeiroName(int slot)
         {
             string key = "options.neiro." + slot;
             return L10n.Has("Menu", key) ? L10n.Get("Menu", key) : art.hitSounds.names[slot];
         }
 
+        /// <summary>The badge of the row's value (a speed, a random mode, a modifier that is on); null without one.</summary>
         Sprite Icon(OptionRow row)
         {
             var options = Menu.Options;

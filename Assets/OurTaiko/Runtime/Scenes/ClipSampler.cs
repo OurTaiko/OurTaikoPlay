@@ -4,9 +4,11 @@ using UnityEngine.Playables;
 
 namespace OurTaiko
 {
-    // Applies one AnimationClip at a time chosen by code, through a manually evaluated
-    // Playables graph (AnimationClip.SampleAnimation does not apply sprite keys). Views keep
-    // their own clocks (song time, real time, restarts) and call Sample every frame.
+    /// <summary>
+    /// Applies one AnimationClip at a time chosen by code, through a manually evaluated
+    /// Playables graph (AnimationClip.SampleAnimation does not apply sprite keys). Views keep
+    /// their own clocks (song time, real time, restarts) and call Sample every frame.
+    /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Animator))]
     public sealed class ClipSampler : MonoBehaviour
@@ -25,6 +27,10 @@ namespace OurTaiko
             return sampler;
         }
 
+        /// <summary>
+        /// Applies the clip at `seconds`. The graph is built on first use and the playable replaced
+        /// when the clip has changed.
+        /// </summary>
         public void Sample(double seconds)
         {
             if (clip == null) return;
@@ -46,7 +52,7 @@ namespace OurTaiko
             graph.Evaluate();
         }
 
-        // A looping clip on a clock that may start below zero (held on its first frame until then).
+        /// <summary>A looping clip on a clock that may start below zero (held on its first frame until then).</summary>
         public void SampleLoop(double seconds)
         {
             if (clip == null) return;
@@ -54,7 +60,7 @@ namespace OurTaiko
             Sample(length > 0 ? System.Math.Max(0, seconds) % length : 0);
         }
 
-        // Switches to another clip (a variant) and samples it.
+        /// <summary>Switches to another clip (a variant) and samples it.</summary>
         public void Play(AnimationClip next, double seconds)
         {
             clip = next;

@@ -6,16 +6,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The Nijiiro song-loading rainbow curtain (Scripts/global/transition.lua over
-    // anim/loading_song.lua, arcade loading/loading_song.nulm @ 60 fps). The close runs over
-    // the song select (frames 5..55), SongLoadingScene parks it on frame 55, and the open
-    // runs over the play scene (frames 60..109); each half lasts song_info_fade's 532 ms.
+    /// <summary>
+    /// The Nijiiro song-loading rainbow curtain (Scripts/global/transition.lua over
+    /// anim/loading_song.lua, arcade loading/loading_song.nulm @ 60 fps). The close runs over
+    /// the song select (frames 5..55), SongLoadingScene parks it on frame 55, and the open
+    /// runs over the play scene (frames 60..109); each half lasts song_info_fade's 532 ms.
+    /// </summary>
     public sealed class SongTransition : MonoBehaviour
     {
         public const float SceneSeconds = 0.532f, FadeDelay = 0.266f, FadeSeconds = 0.266f, FadeOutSeconds = 0.133f;
         const double FrameIn = 5, FrameStop = 55, FrameOut = 60, FrameEnd = 109, FullFrom = 35, FullTo = 78;
 
-        // Sprite 3's eleven star placements in screen pixels: centre x, centre y, scale.
+        /// <summary>Sprite 3's eleven star placements in screen pixels: centre x, centre y, scale.</summary>
         static readonly float[,] Stars =
         {
             { 209.75f, 542.55f, 0.59998f }, { 92.35f, 283.00f, 0.47829f },
@@ -42,6 +44,7 @@ namespace OurTaiko
         string pendingTitle = "", pendingSubtitle = "";
         LumenClip Clip => clip ??= timeline != null ? LumenClip.Parse(timeline.text) : LumenClip.Empty;
 
+        /// <summary>The title and subtitle the curtain shows when it next appears; the status is cleared.</summary>
         public void SetSong(string songTitle, string songSubtitle)
         {
             pendingTitle = songTitle ?? "";
@@ -57,7 +60,10 @@ namespace OurTaiko
             status.color = color;
         }
 
-        // Text layout needs an active object, so the song is applied as the curtain appears.
+        /// <summary>
+        /// Activates the curtain if it is hidden. Text layout needs an active object, so the song is
+        /// applied as the curtain appears.
+        /// </summary>
         void Appear()
         {
             if (gameObject.activeSelf) return;
@@ -69,7 +75,7 @@ namespace OurTaiko
             subtitle.Squeeze(1920);
         }
 
-        // Frame 55 with the title fully shown: what SongLoadingScene displays while it loads.
+        /// <summary>Frame 55 with the title fully shown: what SongLoadingScene displays while it loads.</summary>
         public void Park()
         {
             Appear();
@@ -84,6 +90,10 @@ namespace OurTaiko
             gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Plays one half over SceneSeconds: the close leaves the curtain shut (IsClosed), the open
+        /// hides it at its end.
+        /// </summary>
         public async Task PlayAsync(bool closing, CancellationToken cancellation)
         {
             Appear();
@@ -100,8 +110,10 @@ namespace OurTaiko
             else Hide();
         }
 
-        // SongTransition:update — scene 1 maps 0..532 ms onto frames 5..55 and fades the title
-        // in on song_info_fade (delay 266 + 266 ms); scene 2 maps it onto 60..109 and fades out in 133 ms.
+        /// <summary>
+        /// SongTransition:update — scene 1 maps 0..532 ms onto frames 5..55 and fades the title
+        /// in on song_info_fade (delay 266 + 266 ms); scene 2 maps it onto 60..109 and fades out in 133 ms.
+        /// </summary>
         public void ShowTime(float seconds, bool closing)
         {
             float t = Mathf.Clamp(seconds, 0, SceneSeconds);
@@ -109,7 +121,13 @@ namespace OurTaiko
             else Show(FrameOut + (FrameEnd - FrameOut) * t / SceneSeconds, Mathf.Clamp01(1 - t / FadeOutSeconds), true);
         }
 
-        // SongTransition:draw_bg plus the engine's draw_song_info, in their draw order.
+        /// <summary>
+        /// Draws the curtain at one frame: SongTransition:draw_bg plus the engine's draw_song_info,
+        /// in their draw order.
+        /// </summary>
+        /// <param name="f">The frame of the loading_song clip.</param>
+        /// <param name="info">The title's alpha (0..1); the title band's size follows it.</param>
+        /// <param name="second">Scene 2, the open: the band squashes shut instead of opening.</param>
         public void Show(double f, float info, bool second)
         {
             Frame = f; InfoAlpha = info;
@@ -158,6 +176,7 @@ namespace OurTaiko
             title.enabled = subtitle.enabled = info > 0.002f;
         }
 
+        /// <summary>An alpha of 0.002 or less counts as hidden.</summary>
         static float Visible(double alpha) => alpha > 0.002 ? (float)alpha : 0;
 
         static void Curtain(Image image, double x, double scale)

@@ -5,11 +5,13 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // Songs play at a common loudness (BS.1770 integrated LUFS) unless the player turns it off;
-    // the files are never changed, only the gain they play at.
+    /// <summary>
+    /// Songs play at a common loudness (BS.1770 integrated LUFS) unless the player turns it off;
+    /// the files are never changed, only the gain they play at.
+    /// </summary>
     public sealed class LoudnessTests
     {
-        // A 997 Hz sine on every channel, `seconds` long, at `amplitude` (1 = full scale).
+        /// <summary>A 997 Hz sine on every channel, `seconds` long, at `amplitude` (1 = full scale).</summary>
         static float[] Sine(int rate, int channels, double seconds, float amplitude, double startSeconds = 0)
         {
             int frames = (int)(rate * seconds), start = (int)(rate * startSeconds);
@@ -35,8 +37,10 @@ namespace OurTaiko.Tests
             return meter.Integrated();
         }
 
-        // BS.1770's reference: a 0 dBFS 1 kHz sine on one channel reads -3.01 LKFS, so on both
-        // channels a -20 dBFS sine reads -20.
+        /// <summary>
+        /// BS.1770's reference: a 0 dBFS 1 kHz sine on one channel reads -3.01 LKFS, so on both
+        /// channels a -20 dBFS sine reads -20.
+        /// </summary>
         [TestCase(48000)]
         [TestCase(44100)]
         [TestCase(32000)]
@@ -54,8 +58,10 @@ namespace OurTaiko.Tests
             Assert.That(Measure(samples, 44100, 2, 2), Is.EqualTo(Measure(samples, 44100, 2, 16384)).Within(1e-9));
         }
 
-        // Ungated, 20 s of silence before 4 s of music would read about 8 LU lower; the gates keep
-        // it to the blocks that straddle the start (a fraction of a LU).
+        /// <summary>
+        /// Ungated, 20 s of silence before 4 s of music would read about 8 LU lower; the gates keep
+        /// it to the blocks that straddle the start (a fraction of a LU).
+        /// </summary>
         [Test]
         public void SilenceBeforeTheMusicIsGatedOut()
         {

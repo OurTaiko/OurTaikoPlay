@@ -3,8 +3,10 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // #NMSCROLL / #BMSCROLL / #HBSCROLL as OpenTaiko reads them (plan: OurTaikoLogs
-    // OurTaikoPlay/Documentation/2026-10-14-bmscroll-plan.md). Stage 1: modes and the beat clock.
+    /// <summary>
+    /// #NMSCROLL / #BMSCROLL / #HBSCROLL as OpenTaiko reads them (plan: OurTaikoLogs
+    /// OurTaikoPlay/Documentation/2026-10-14-bmscroll-plan.md). Stage 1: modes and the beat clock; stage 2 follows its divider below.
+    /// </summary>
     public sealed class ScrollModeTests
     {
         static TaikoChart Parse(string body, string beforeStart = "", string header = "", int bpm = 120)
@@ -12,7 +14,7 @@ namespace OurTaiko.Tests
 
         static ScrollMode[] Modes(TaikoChart chart) => chart.Notes.Select(n => n.ScrollMode).ToArray();
 
-        // T1
+        /// <summary>T1 of the plan.</summary>
         [Test] public void ModesFollowTheCommandsBeforeAndInTheChart()
         {
             var chart = Parse("1,\n#HBSCROLL\n1,\n#NMSCROLL\n1,", "#BMSCROLL");
@@ -31,7 +33,7 @@ namespace OurTaiko.Tests
             Assert.That(chart.Notes.Last().ScrollMode, Is.EqualTo(ScrollMode.Normal), "After the branch the last route's mode goes on.");
         }
 
-        // T2
+        /// <summary>T2 of the plan.</summary>
         [Test] public void TheClockCountsWrittenMeasuresAndDelays()
         {
             // The empty measure (2.75–3.75) and the delay at BPM 240 (+0.5) both advance the clock.
@@ -52,7 +54,7 @@ namespace OurTaiko.Tests
             Assert.That(chart.Notes.Last().ScrollClock, Is.EqualTo(2), "After the branch the last route's clock goes on.");
         }
 
-        // T3
+        /// <summary>T3 of the plan.</summary>
         [Test] public void BpmPointsMarkTheStartBpmChangesAndBranches()
         {
             var chart = Parse("1,\n#BPMCHANGE 240\n1,\n#BRANCHSTART p,0,0\n#N\n1,\n#E\n1,\n#M\n#BPMCHANGE 60\n1,\n#BRANCHEND\n1,", header: "OFFSET:1");
@@ -68,9 +70,10 @@ namespace OurTaiko.Tests
         }
 
         // Stage 2 ------------------------------------------------------------------------
+
         const double Travel = 1302;
 
-        // T5
+        /// <summary>T5 of the plan.</summary>
         [Test] public void TheClockRunsAtTheBpmAndThroughDelays()
         {
             // Measure 1 at 120 (0–2 s), measure 2 at 240 (2–3 s), a 1 s delay, the last note at 4 s.
@@ -97,7 +100,7 @@ namespace OurTaiko.Tests
             Assert.That(ScrollClockTimeline.RouteOf(chart.Notes[0]), Is.EqualTo(BranchRoute.Normal), "Common notes read the Normal clock.");
         }
 
-        // T6
+        /// <summary>T6 of the plan.</summary>
         [Test] public void PositionsFollowTheModes()
         {
             var normal = Parse("#SCROLL 2\n1,\n#BPMCHANGE 240\n1,");
@@ -118,7 +121,7 @@ namespace OurTaiko.Tests
             Assert.That(At(bm, 2, 1.75).Item1, Is.EqualTo(System.Math.Truncate(1.125 * Travel)), "Before the change it came at 120.");
         }
 
-        // T7
+        /// <summary>T7 of the plan.</summary>
         [Test] public void RollsAreRigidInEveryMode()
         {
             var hb = Parse("#HBSCROLL\n#SCROLL 2\n5000,\n#BPMCHANGE 60\n0008,");
@@ -130,7 +133,7 @@ namespace OurTaiko.Tests
             Assert.That(NoteScroll.RollLength(normal.Notes[0], Travel), Is.EqualTo(NoteScroll.DistanceFromJudge(1.5, 0, 120, 2, Travel)));
         }
 
-        // T8 (the full cull comparison is ChartCursorTests' "Synthetic BM and HB scrolls")
+        /// <summary>T8 of the plan (the full cull comparison is ChartCursorTests' "Synthetic BM and HB scrolls")</summary>
         [Test] public void ClockIntervalsCoverTheLane()
         {
             var chart = Parse("#BMSCROLL\n1,\n#BPMCHANGE 240\n1,\n1,");
@@ -148,7 +151,8 @@ namespace OurTaiko.Tests
 
         // Times and pixels (plan: "追加计划：时间与位置取整"; times no longer on whole milliseconds
         // since TJAParser v0.13.0) -----------------
-        // M1
+
+        /// <summary>M1 of the plan.</summary>
         [Test] public void ChartTimesAreOnAThousandthOfAMillisecond()
         {
             // At 140 BPM a quarter is 428.571428… ms: each time is the nearest thousandth of a
@@ -166,7 +170,7 @@ namespace OurTaiko.Tests
             Assert.That((branched.Branches[0].Time, branched.Branches[0].DecisionTime), Is.EqualTo((3.428571, 1.714286)));
         }
 
-        // M2
+        /// <summary>M2 of the plan.</summary>
         [Test] public void TheClockComparesWholeMillisecondsAndRunsFromTheRawTime()
         {
             var chart = Parse("#BMSCROLL\n1,\n#BPMCHANGE 280\n1,", bpm: 140);
@@ -179,7 +183,7 @@ namespace OurTaiko.Tests
             Assert.That(clocks.At16(BranchRoute.Normal, 1.7149), Is.EqualTo(clocks.At16(BranchRoute.Normal, 1.714)), "Times are cut to whole milliseconds.");
         }
 
-        // M4
+        /// <summary>M4 of the plan.</summary>
         [Test] public void PositionsAreCutToWholePixels()
         {
             var chart = Parse("01005008,", bpm: 140);
@@ -199,7 +203,7 @@ namespace OurTaiko.Tests
             Assert.That((x, y), Is.EqualTo((System.Math.Truncate(0.5 * Travel), System.Math.Truncate(-0.25 * Travel))), "Cut toward zero.");
         }
 
-        // A6: OpenTaiko's complex SCROLL — the imaginary part is the vertical speed.
+        /// <summary>A6 of the plan: OpenTaiko's complex SCROLL — the imaginary part is the vertical speed.</summary>
         [TestCase("1.5", 1.5, 0.0)]
         [TestCase("1+2i", 1.0, 2.0)]
         [TestCase("1 +2i", 1.0, 2.0)]
@@ -238,7 +242,7 @@ namespace OurTaiko.Tests
             Assert.That(NoteScroll.TailDistance(roll, -1, clocks, Travel), Is.EqualTo((0.0, System.Math.Truncate(2 * 2500 * 120 / 240000.0 * Travel))));
         }
 
-        // T4
+        /// <summary>T4 of the plan.</summary>
         [TestCase("#BMSCROLL")]
         [TestCase("#HBSCROLL")]
         [TestCase("#NMSCROLL")]

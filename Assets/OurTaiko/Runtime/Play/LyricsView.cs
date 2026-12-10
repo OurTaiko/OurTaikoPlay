@@ -6,13 +6,15 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // A song's lyrics (LyricTrack, from its LYRICS files) over the play screen, on the music's clock.
-    // Each shown line is one TMP text in the subtitle face (UiFonts.Subtitles, whatever the language):
-    // its spans keep their sizes, italics and colours, karaoke syllables turn from the secondary
-    // to the primary colour as they are sung (\kf and word times sweep across the syllable), and
-    // the line takes its place from \pos / \move or its alignment and margins, lines in the same
-    // place stacking as in ASS. Border and shadow are the line's own material (one per look);
-    // BorderStyle 3 draws a box behind it. The track's canvas is scaled onto 1920 × 1080.
+    /// <summary>
+    /// A song's lyrics (LyricTrack, from its LYRICS files) over the play screen, on the music's clock.
+    /// Each shown line is one TMP text in the subtitle face (UiFonts.Subtitles, whatever the language):
+    /// its spans keep their sizes, italics and colours, karaoke syllables turn from the secondary
+    /// to the primary colour as they are sung (\kf and word times sweep across the syllable), and
+    /// the line takes its place from \pos / \move or its alignment and margins, lines in the same
+    /// place stacking as in ASS. Border and shadow are the line's own material (one per look);
+    /// BorderStyle 3 draws a box behind it. The track's canvas is scaled onto 1920 × 1080.
+    /// </summary>
     public sealed class LyricsView : MonoBehaviour
     {
         RectTransform rect;
@@ -33,15 +35,15 @@ namespace OurTaiko
             public TextMeshProUGUI text;
             public Image box;
             public LyricLine line;
-            // The span of each character TMP counts (null when the counts disagree: one colour).
+            /// <summary>The span of each character TMP counts (null when the counts disagree: one colour).</summary>
             public int[] spanOf;
-            // Each span's syllable's left and right, for a sweep.
+            /// <summary>Each span's syllable's left and right, for a sweep.</summary>
             public Vector2[] sweep;
             public float height;
             public bool karaoke;
         }
 
-        // A line's border and shadow, in the face it is drawn in.
+        /// <summary>A line's border and shadow, in the face it is drawn in.</summary>
         readonly struct Look : System.IEquatable<Look>
         {
             readonly Material face;
@@ -62,11 +64,11 @@ namespace OurTaiko
         }
 
         public LyricTrack Track => track;
-        // The lines on screen now, in drawing order (tests read them).
+        /// <summary>The lines on screen now, in drawing order (tests read them).</summary>
         public IReadOnlyList<LyricLine> Shown => shown;
         public TMP_Text TextOf(LyricLine line) => rows.TryGetValue(line, out var row) ? row.text : null;
 
-        // The view over the play screen's viewport, drawn just above `after` (the last lane).
+        /// <summary>The view over the play screen's viewport, drawn just above `after` (the last lane).</summary>
         public static LyricsView Create(Transform after)
         {
             var go = new GameObject("Lyrics", typeof(RectTransform));
@@ -86,8 +88,10 @@ namespace OurTaiko
             materials.Clear();
         }
 
-        // Shows a track from now on (null: none). Its characters go into the faces' atlases at once,
-        // so no line rebuilds an atlas while the song plays.
+        /// <summary>
+        /// Shows a track from now on (null: none). Its characters go into the faces' atlases at once,
+        /// so no line rebuilds an atlas while the song plays.
+        /// </summary>
         public void Load(LyricTrack lyrics)
         {
             Clear();
@@ -108,7 +112,7 @@ namespace OurTaiko
             track = null;
         }
 
-        // The lines at a song time (SongTime: the music's position, seconds).
+        /// <summary>The lines at a song time (SongTime: the music's position, seconds).</summary>
         public void Show(double time)
         {
             if (track == null) return;
@@ -127,6 +131,10 @@ namespace OurTaiko
             foreach (var line in shown) Colour(rows[line], time);
         }
 
+        /// <summary>
+        /// A row set up for a line: its markup, material, alignment and size, its syllables' extents,
+        /// and the box behind it for BorderStyle 3.
+        /// </summary>
         Row Take(LyricLine line)
         {
             var row = spare.Count > 0 ? spare.Pop() : NewRow();
@@ -207,7 +215,7 @@ namespace OurTaiko
             spare.Push(row);
         }
 
-        // The spans as TMP rich text, each one's words kept from TMP's own tags.
+        /// <summary>The spans as TMP rich text, each one's words kept from TMP's own tags.</summary>
         string Markup(LyricLine line, out int[] spanOf)
         {
             var text = new StringBuilder();
@@ -239,7 +247,7 @@ namespace OurTaiko
             return text.ToString();
         }
 
-        // Each span's syllable's extent on screen: the spans of one sweep share it.
+        /// <summary>Each span's syllable's extent on screen: the spans of one sweep share it.</summary>
         void Sweeps(Row row)
         {
             var spans = row.line.Spans;
@@ -272,8 +280,10 @@ namespace OurTaiko
         static bool SameSyllable(LyricSpan a, LyricSpan b)
             => a.Karaoke == b.Karaoke && a.KaraokeStart == b.KaraokeStart && a.KaraokeEnd == b.KaraokeEnd;
 
-        // Lines placed by \pos or \move go there; the others take their alignment's place, a later
-        // line in the same place going above (bottom) or below (top) the ones already there.
+        /// <summary>
+        /// Lines placed by \pos or \move go there; the others take their alignment's place, a later
+        /// line in the same place going above (bottom) or below (top) the ones already there.
+        /// </summary>
         void Place(double time)
         {
             stacked.Clear();
@@ -301,7 +311,7 @@ namespace OurTaiko
             }
         }
 
-        // The characters' colours now: karaoke, and the line's fade.
+        /// <summary>The characters' colours now: karaoke, and the line's fade.</summary>
         void Colour(Row row, double time)
         {
             var line = row.line;
@@ -338,7 +348,7 @@ namespace OurTaiko
             row.text.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
         }
 
-        // Whether a vertex at x of a span is in its sung colour at t (seconds into the line).
+        /// <summary>Whether a vertex at x of a span is in its sung colour at t (seconds into the line).</summary>
         static bool Sung(LyricSpan span, double t, Vector2 sweep, float x)
         {
             switch (span.Karaoke)
@@ -354,15 +364,18 @@ namespace OurTaiko
             }
         }
 
-        // A line keeps the subtitle face Take gave it: UiFonts' selector (which would put back the
-        // face's own material) leaves a text with a preprocessor alone.
+        /// <summary>
+        /// A preprocessor that changes nothing, set on every line's text.
+        /// A line keeps the subtitle face Take gave it: UiFonts' selector (which would put back the
+        /// face's own material) leaves a text with a preprocessor alone.
+        /// </summary>
         sealed class OwnFace : ITextPreprocessor
         {
             public static readonly OwnFace Instance = new OwnFace();
             public string PreprocessText(string text) => text;
         }
 
-        // The face's material with the line's border and shadow; the plain one without either.
+        /// <summary>The face's material with the line's border and shadow; the plain one without either.</summary>
         Material MaterialFor(UiFontSet.Face face, LyricStyle style, float fontSize)
         {
             float k = track.ScaledBorder ? sy : 1;

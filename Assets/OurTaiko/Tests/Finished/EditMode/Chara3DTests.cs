@@ -6,12 +6,16 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // The 3D Don ported from YataiDON: its glb parts and motions load from Resources/Chara, the
-    // motion and face logic follows Chara3D::set_anim/update, and it draws something.
+    /// <summary>
+    /// The 3D Don ported from YataiDON: its glb parts and motions load from Resources/Chara, the
+    /// motion and face logic follows Chara3D::set_anim/update, and it draws something.
+    /// </summary>
     public sealed class Chara3DTests
     {
-        // A copy of the built-in costume 0 as a downloaded file would be (Resources/Chara keeps
-        // only the plain Don; the rest come from the public bucket).
+        /// <summary>
+        /// A copy of the built-in costume 0 as a downloaded file would be (Resources/Chara keeps
+        /// only the plain Don; the rest come from the public bucket).
+        /// </summary>
         internal static string CopyOfPlainDon(string name)
         {
             var asset = Resources.Load<GlbAsset>(DonLibrary.Root + "cos/0");
@@ -75,8 +79,10 @@ namespace OurTaiko.Tests
             finally { chara.Dispose(); }
         }
 
-        // YataiDON two_player_of: a later motion with a 2P version plays that on a mirrored Don,
-        // the others their turned copy; either way it is the motion that was asked for.
+        /// <summary>
+        /// YataiDON two_player_of: a later motion with a 2P version plays that on a mirrored Don,
+        /// the others their turned copy; either way it is the motion that was asked for.
+        /// </summary>
         [Test]
         public void MirroredDonPlaysTheTwoPlayerMotions()
         {
@@ -98,8 +104,10 @@ namespace OurTaiko.Tests
             finally { chara.Dispose(); }
         }
 
-        // YataiDON Chara3D::update: a loop of the first motions follows the chart's beat while it
-        // moves on (DON_NORMAL over four beats), whatever the clock does.
+        /// <summary>
+        /// YataiDON Chara3D::update: a loop of the first motions follows the chart's beat while it
+        /// moves on (DON_NORMAL over four beats), whatever the clock does.
+        /// </summary>
         [Test]
         public void ALoopFollowsTheChartBeat()
         {
@@ -121,8 +129,10 @@ namespace OurTaiko.Tests
             finally { chara.Dispose(); }
         }
 
-        // A one-shot lasts its beat however rarely it is updated: missed frames are caught up, and
-        // a motion just started (its clock from long ago) begins with one frame, not a burst.
+        /// <summary>
+        /// A one-shot lasts its beat however rarely it is updated: missed frames are caught up, and
+        /// a motion just started (its clock from long ago) begins with one frame, not a burst.
+        /// </summary>
         [Test]
         public void AOneShotLastsABeatAtAnyFrameRate()
         {
@@ -140,8 +150,10 @@ namespace OurTaiko.Tests
             finally { chara.Dispose(); }
         }
 
-        // The later motions play at the 60 frames a second they were made at, whatever the tempo;
-        // the ones that end a screen stay on their last frame.
+        /// <summary>
+        /// The later motions play at the 60 frames a second they were made at, whatever the tempo;
+        /// the ones that end a screen stay on their last frame.
+        /// </summary>
         [Test]
         public void LaterMotionsKeepTheirOwnSpeed()
         {
@@ -167,7 +179,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // YataiDON read_glb_faces: each motion carries its faces on the EXTRA joint, frame by frame.
+        /// <summary>YataiDON read_glb_faces: each motion carries its faces on the EXTRA joint, frame by frame.</summary>
         [Test]
         public void AMotionChangesTheFaceAsItPlays()
         {
@@ -192,7 +204,7 @@ namespace OurTaiko.Tests
             finally { chara.Dispose(); }
         }
 
-        // The revive motions show one face all through.
+        /// <summary>The revive motions show one face all through.</summary>
         [Test]
         public void FukkatuHoldsTheReviveFace()
         {
@@ -223,9 +235,11 @@ namespace OurTaiko.Tests
             finally { worn.Dispose(); }
         }
 
-        // The Editor keeps statics between Play sessions and destroys the textures a session made
-        // when it stops: a Don made after that must not wear a cached part's destroyed images (it
-        // came out white, its colour textures missing).
+        /// <summary>
+        /// The Editor keeps statics between Play sessions and destroys the textures a session made
+        /// when it stops: a Don made after that must not wear a cached part's destroyed images (it
+        /// came out white, its colour textures missing).
+        /// </summary>
         [Test]
         public void ADonAfterItsCachedTexturesWereDestroyedStillHasItsColours()
         {
@@ -259,7 +273,7 @@ namespace OurTaiko.Tests
             Assert.That(DonLibrary.FaceCount, Is.EqualTo(12));
         }
 
-        // The face plate as drawn (posed): the largest side of its box.
+        /// <summary>The face plate as drawn (posed): the largest side of its box.</summary>
         static float FacePlateSize(Chara3D chara)
         {
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -274,8 +288,10 @@ namespace OurTaiko.Tests
             return Math.Max(max.x - min.x, Math.Max(max.y - min.y, max.z - min.z));
         }
 
-        // YataiDON set_paint: makeup swaps the face sheet on the same plate (every face is drawn on
-        // a plate a third larger); 0 brings back the plain face; makeup not downloaded changes nothing.
+        /// <summary>
+        /// YataiDON set_paint: makeup swaps the face sheet on the same plate (every face is drawn on
+        /// a plate a third larger); 0 brings back the plain face; makeup not downloaded changes nothing.
+        /// </summary>
         [Test]
         public void MakeupSwapsTheFaceSheet()
         {
@@ -333,9 +349,11 @@ namespace OurTaiko.Tests
             finally { UnityEngine.Object.DestroyImmediate(picture); }
         }
 
-        // The canvas draws only the part of the Don's area the Don is in (DonView.ShownPart), since
-        // the rim pass costs twenty texture reads a pixel: in every motion that part must hold all
-        // of the Don and its rim, and be a small share of the 640 × 640 a lane gives it.
+        /// <summary>
+        /// The canvas draws only the part of the Don's area the Don is in (DonView.ShownPart), since
+        /// the rim pass costs twenty texture reads a pixel: in every motion that part must hold all
+        /// of the Don and its rim, and be a small share of the 640 × 640 a lane gives it.
+        /// </summary>
         [Test]
         public void TheShownPartOfItsAreaHoldsTheWholeDonInEveryMotion()
         {
@@ -383,7 +401,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // How many pixels of the Don's own render target (what Chara3D.Render draws) are drawn on.
+        /// <summary>How many pixels of the Don's own render target (what Chara3D.Render draws) are drawn on.</summary>
         static int PixelsOfTheDon(Chara3D chara)
         {
             var target = new RenderTexture(320, 320, 24, RenderTextureFormat.ARGB32);
@@ -408,10 +426,12 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A look's background is a still model in the Don's space that is not drawn with the Don:
-        // it is a picture of its own under the Don's (RenderBackground, which DonView keeps), and
-        // in the Don's picture it only hides what stands behind it. So the part of its area the
-        // canvas runs the rim pass over stays the Don's, whatever the background covers.
+        /// <summary>
+        /// A look's background is a still model in the Don's space that is not drawn with the Don:
+        /// it is a picture of its own under the Don's (RenderBackground, which DonView keeps), and
+        /// in the Don's picture it only hides what stands behind it. So the part of its area the
+        /// canvas runs the rim pass over stays the Don's, whatever the background covers.
+        /// </summary>
         [Test]
         public void ABackgroundIsAPictureOfItsOwnThatHidesTheDonBehindIt()
         {

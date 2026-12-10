@@ -6,49 +6,63 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The layers a nameplate can wear (NameplateSlots) and the plate's own pictures: the few the
-    // game carries itself (Resources/Nameplate/<slot>/<name>: the rank-up effect, which is the
-    // plate's own and no title's part), the items of the set in use (NameplateSet: the titles'
-    // parts and the plate's composition) and the player's own .otanim files in the Nameplate
-    // folder beside their songs, Nameplate/<slot>/<name>.otanim. Each is read when a plate first
-    // wears it, and a player's
-    // file again when it changes. An item draws on the whole plate canvas: its view must be
-    // 0, 0, Width, Height (NameplateLayout), y up, and it plays its "idle" clip (else its first)
-    // over and over. A file that cannot be read, or is drawn for another box, is said in the log
-    // and not worn: the plate is drawn as if the slot were empty.
+    /// <summary>
+    /// The layers a nameplate can wear (NameplateSlots) and the plate's own pictures: the few the
+    /// game carries itself (Resources/Nameplate/&lt;slot>/&lt;name>: the rank-up effect, which is the
+    /// plate's own and no title's part), the items of the set in use (NameplateSet: the titles'
+    /// parts and the plate's composition) and the player's own .otanim files in the Nameplate
+    /// folder beside their songs, Nameplate/&lt;slot>/&lt;name>.otanim. Each is read when a plate first
+    /// wears it, and a player's
+    /// file again when it changes. An item draws on the whole plate canvas: its view must be
+    /// 0, 0, Width, Height (NameplateLayout), y up, and it plays its "idle" clip (else its first)
+    /// over and over. A file that cannot be read, or is drawn for another box, is said in the log
+    /// and not worn: the plate is drawn as if the slot were empty.
+    /// </summary>
     public static class NameplateItems
     {
         public const string FolderName = "Nameplate", Extension = ".otanim", ClipName = "idle";
-        // Where the items the game carries are, under Resources.
+        /// <summary>Where the items the game carries are, under Resources.</summary>
         public const string ResourceFolder = "Nameplate/";
 
         static string folder;
-        // Where the picture of a hash is kept (whether or not it is there yet), and whom to tell of
-        // one a plate wears that is not: Online.NameplateDownloads, which fetches it.
+        /// <summary>Where the picture of a hash is kept (whether or not it is there yet).</summary>
         static Func<string, string> pictureOf;
+        /// <summary>
+        /// Whom to tell of a picture a plate wears that is not there: Online.NameplateDownloads, which
+        /// fetches it.
+        /// </summary>
         static Action<string> wanted;
         static NameplateSet set;
         static PlateComposition.Catalog catalog;
-        // The player's files read, by path, with the time each was written (null: it could not be used).
+        /// <summary>The player's files read, by path, with the time each was written (null: it could not be used).</summary>
         static readonly Dictionary<string, (OtanimAsset asset, DateTime stamp)> loaded = new Dictionary<string, (OtanimAsset, DateTime)>();
-        // The set's files read, by path. Kept while the game runs, as Resources kept assets: plates
-        // draw them (the layers' mask is cut from one), and a downloaded file's path is its
-        // contents' hash, so a later set naming it names the same picture.
+        /// <summary>
+        /// The set's files read, by path. Kept while the game runs, as Resources kept assets: plates
+        /// draw them (the layers' mask is cut from one), and a downloaded file's path is its
+        /// contents' hash, so a later set naming it names the same picture.
+        /// </summary>
         static readonly Dictionary<string, (OtanimAsset asset, DateTime stamp)> fromSet = new Dictionary<string, (OtanimAsset, DateTime)>();
-        // Earlier reads of the player's files that changed: plates on screen may still draw them
-        // until they are shown again, so they are freed with the rest.
+        /// <summary>
+        /// Earlier reads of the player's files that changed: plates on screen may still draw them
+        /// until they are shown again, so they are freed with the rest.
+        /// </summary>
         static readonly List<OtanimAsset> replaced = new List<OtanimAsset>();
 
-        // The set the plates are drawn from and its catalog; null until one is used (a first
-        // launch that has not downloaded it yet): a plate is then its text alone.
+        /// <summary>
+        /// The set the plates are drawn from and (Catalog) its catalog; null until one is used (a first
+        /// launch that has not downloaded it yet): a plate is then its text alone.
+        /// </summary>
         public static NameplateSet Set => set;
         public static PlateComposition.Catalog Catalog => catalog;
-        // Another set is used: plates on screen are drawn again from it.
+        /// <summary>Another set is used: plates on screen are drawn again from it.</summary>
         public static event Action SetChanged;
 
-        // The set and what was read of it stay from one Editor Play session to the next (domain
-        // reload is off): they hold no scene objects, and a launch starts from the set last
-        // downloaded too.
+        /// <summary>
+        /// Forgets the player's files, their folder and who listens.
+        /// The set and what was read of it stay from one Editor Play session to the next (domain
+        /// reload is off): they hold no scene objects, and a launch starts from the set last
+        /// downloaded too.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -61,15 +75,17 @@ namespace OurTaiko
 
         public static string Folder => folder ??= Path.Combine(GamePaths.Root, FolderName);
 
-        // Another folder as the player's (tests, the Editor's preview).
+        /// <summary>Another folder as the player's (tests, the Editor's preview).</summary>
         public static void UseFolder(string path)
         {
             Forget();
             folder = path;
         }
 
-        // Plates are drawn from `next` from now on (null: none). Throws InvalidDataException when its
-        // catalog cannot be read; the set in use then stays.
+        /// <summary>
+        /// Plates are drawn from `next` from now on (null: none). Throws InvalidDataException when its
+        /// catalog cannot be read; the set in use then stays.
+        /// </summary>
         public static void Use(NameplateSet next)
         {
             PlateComposition.Catalog read = null;
@@ -86,18 +102,19 @@ namespace OurTaiko
             SetChanged?.Invoke();
         }
 
-        // Pictures told by their hash are at `pathOf` of it; `missing` is told of one a plate wears
-        // that is not there. Null: no part is found by its hash.
+        /// <summary>Says where pictures told by their hash are found. Null: no part is found by its hash.</summary>
+        /// <param name="pathOf">Where the picture of a hash is, there or not.</param>
+        /// <param name="missing">Told of one a plate wears that is not there.</param>
         public static void UsePictures(Func<string, string> pathOf, Action<string> missing)
         {
             pictureOf = pathOf;
             wanted = missing;
         }
 
-        // A picture a plate was waiting for has come: plates on screen are drawn again.
+        /// <summary>A picture a plate was waiting for has come: plates on screen are drawn again.</summary>
         public static void Redraw() => SetChanged?.Invoke();
 
-        // Frees what was read of the player's files; the next use reads them again.
+        /// <summary>Frees what was read of the player's files; the next use reads them again.</summary>
         public static void Forget()
         {
             foreach (var entry in loaded.Values) Release(entry.asset);
@@ -108,7 +125,7 @@ namespace OurTaiko
 
         public static string PathOf(NameplateSlot slot, string name) => Path.Combine(Folder, NameplateSlots.Folder(slot), name + Extension);
 
-        // The names of the slot's files, in order.
+        /// <summary>The names of the slot's items, the set's and the player's own files alike, sorted by name.</summary>
         public static List<string> Names(NameplateSlot slot)
         {
             var names = new List<string>();
@@ -135,17 +152,20 @@ namespace OurTaiko
             return names;
         }
 
-        // The item an id names, if it is in the slot it is worn in and can be drawn: the game's own,
-        // else the picture of `hash` when the title says which it is (a site's title), else the
-        // set's of that name, else the player's file of that name; else null. A picture told by its
-        // hash that is not here yet is asked for, and the plate is drawn again when it comes; until
-        // then the part is drawn as the set has it.
+        /// <summary>
+        /// The item an id names, if it is in the slot it is worn in and can be drawn: the game's own,
+        /// else the picture of `hash` when the title says which it is (a site's title), else the
+        /// set's of that name, else the player's file of that name; else null. A picture told by its
+        /// hash that is not here yet is asked for, and the plate is drawn again when it comes; until
+        /// then the part is drawn as the set has it.
+        /// </summary>
         public static OtanimAsset Load(NameplateSlot slot, string id, string hash = null)
         {
             if (!NameplateSlots.TryParse(id, out var named, out string name) || named != slot) return null;
             return Carried(slot, name) ?? ByHash(hash, name) ?? LoadPath(set?.PathOf(id), name, fromSet) ?? LoadPath(PathOf(slot, name), name, loaded);
         }
 
+        /// <summary>The picture of a hash, read as an item; one that is not here yet is asked for, and null.</summary>
         static OtanimAsset ByHash(string hash, string name)
         {
             if (hash == null || pictureOf == null) return null;
@@ -154,15 +174,20 @@ namespace OurTaiko
             return LoadPath(path, name, fromSet);
         }
 
-        // An item the game carries, which needs no set and is Unity's to keep and free.
+        /// <summary>An item the game carries, which needs no set and is Unity's to keep and free.</summary>
         static OtanimAsset Carried(NameplateSlot slot, string name) =>
             Resources.Load<OtanimAsset>(ResourceFolder + NameplateSlots.Folder(slot) + "/" + name);
 
-        // One of the plate's own pictures (composition/<name>: plates, badges, blank, dan-*).
+        /// <summary>One of the plate's own pictures (composition/&lt;name>: plates, badges, blank, dan-*).</summary>
         public static OtanimAsset CompositionPart(string name) =>
             NameplateSlots.IsName(name) ? LoadPath(set?.PathOf("composition/" + name), name, fromSet) : null;
 
-        // `name` names what is read (a downloaded file's own name is its hash).
+        /// <summary>
+        /// The item in the file at a path, read once and again when the file was written since; null
+        /// when there is no file or it cannot be used.
+        /// </summary>
+        /// <param name="name">Names what is read (a downloaded file's own name is its hash).</param>
+        /// <param name="read">The files read so far it is kept among: loaded or fromSet.</param>
         static OtanimAsset LoadPath(string path, string name, Dictionary<string, (OtanimAsset asset, DateTime stamp)> read)
         {
             if (path == null) return null;
@@ -189,10 +214,12 @@ namespace OurTaiko
             new System.Runtime.CompilerServices.ConditionalWeakTable<OtanimAsset, object>();
         const int IconLeftSamples = 32;
 
-        // Where an icon's picture really starts on the plate (canvas x) across the title text's rows:
-        // the leftmost column that is opaque at least half the time over its clip, so a glint
-        // sweeping across the band now and then does not count. Measured once per item from its picture; null when there is
-        // no picture to measure (an item the game carries keeps only its texture on the GPU).
+        /// <summary>
+        /// Where an icon's picture really starts on the plate (canvas x) across the title text's rows:
+        /// the leftmost column that is opaque at least half the time over its clip, so a glint
+        /// sweeping across the band now and then does not count. Measured once per item from its picture; null when there is
+        /// no picture to measure (an item the game carries keeps only its texture on the GPU).
+        /// </summary>
         public static float? IconLeft(OtanimAsset icon)
         {
             if (icon == null) return null;
@@ -230,13 +257,14 @@ namespace OurTaiko
             finally { Destroy(picture); }
         }
 
-        // The clip a worn item plays.
+        /// <summary>The clip a worn item plays.</summary>
         public static Otanim.Clip ClipOf(Otanim file) =>
             file == null || file.Clips.Length == 0 ? null : file.Find(ClipName) ?? file.Clips[0];
 
-        // The box every item draws in: the whole plate canvas.
+        /// <summary>The box every item draws in: the whole plate canvas.</summary>
         public static readonly Rect View = new Rect(0, 0, NameplateLayout.Width, NameplateLayout.Height);
 
+        /// <summary>Whether the file is drawn for the plate canvas: its view is View, to 0.01.</summary>
         public static bool Fits(Otanim file)
         {
             const float slack = 0.01f;
@@ -245,6 +273,10 @@ namespace OurTaiko
                 && Mathf.Abs(v.width - View.width) < slack && Mathf.Abs(v.height - View.height) < slack;
         }
 
+        /// <summary>
+        /// Reads an item's file. One that cannot be read, is drawn for another box or has no clip is said
+        /// in the log, and null.
+        /// </summary>
         static OtanimAsset Read(string path, string name)
         {
             OtanimAsset asset = null;

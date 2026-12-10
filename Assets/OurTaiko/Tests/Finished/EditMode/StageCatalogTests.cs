@@ -8,13 +8,15 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // Which backdrop a play gets (the chart's #SCENEPRESET, or a draw from the pool), that the
-    // game's own catalog lists only what is there, and the drumroll effect.
+    /// <summary>
+    /// Which backdrop a play gets (the chart's #SCENEPRESET, or a draw from the pool), that the
+    /// game's own catalog lists only what is there, and the drumroll effect.
+    /// </summary>
     public sealed class StageCatalogTests
     {
         static StageSet[] Sets(params string[] names) => names.Select(n => new StageSet { name = n.TrimEnd('*'), pooled = !n.EndsWith("*") }).ToArray();
 
-        // Names ending in * are a preset's only, out of the pool.
+        /// <summary>A catalog made for these tests. Names ending in * are a preset's only, out of the pool.</summary>
         static StageCatalog Made()
         {
             var catalog = ScriptableObject.CreateInstance<StageCatalog>();
@@ -79,8 +81,10 @@ namespace OurTaiko.Tests
             finally { Object.DestroyImmediate(catalog); }
         }
 
-        // A song is asked a backdrop by its chart and by the folders it is in: the smallest scope
-        // the catalog has a pack for decides, and a name it has none for is passed over.
+        /// <summary>
+        /// A song is asked a backdrop by its chart and by the folders it is in: the smallest scope
+        /// the catalog has a pack for decides, and a name it has none for is passed over.
+        /// </summary>
         [Test]
         public void TheNearestPresetTheCatalogHasDecides()
         {
@@ -150,10 +154,14 @@ namespace OurTaiko.Tests
 
         static bool HasLayer(Otanim file) => file.Clips.Any(c => c.Name == StageBandView.LayerClip || c.Name.StartsWith(StageBandView.LayerClip + "_"));
 
-        // Whoever adds a set runs this: every set the catalog lists is there, with the clips its part
-        // plays, and every pack names sets the catalog has.
-        // published: the catalog of every set there is (Tools/stage-publish), checked against the
-        // sources where the project has them; else the one the game carries.
+        /// <summary>
+        /// Whoever adds a set runs this: every set the catalog lists is there, with the clips its part
+        /// plays, and every pack names sets the catalog has.
+        /// </summary>
+        /// <param name="published">
+        /// The catalog of every set there is (Tools/stage-publish), checked against the
+        /// sources where the project has them; else the one the game carries.
+        /// </param>
         [TestCase(false)]
         [TestCase(true)]
         public void ACatalogListsOnlyWhatIsThere(bool published)
@@ -229,9 +237,11 @@ namespace OurTaiko.Tests
             Assert.That(catalog.Troupe(catalog.Pack("YOKAI_MATSURI").troupe).LeaveAt(3), Is.EqualTo(400));
         }
 
-        // Every drumroll set is made for the layer it is drawn on, the whole play area, and each of
-        // its hits is on screen for a good part of its run. TOHO's were made for a header: placed at
-        // its right edge, falling out of it in a third of a second, they were not seen at all.
+        /// <summary>
+        /// Every drumroll set is made for the layer it is drawn on, the whole play area, and each of
+        /// its hits is on screen for a good part of its run. TOHO's were made for a header: placed at
+        /// its right edge, falling out of it in a third of a second, they were not seen at all.
+        /// </summary>
         [TestCase(false)]
         [TestCase(true)]
         public void EveryDrumrollHitIsSeenOnThePlayArea(bool published)
@@ -252,6 +262,7 @@ namespace OurTaiko.Tests
             Object.DestroyImmediate(catalog);
         }
 
+        /// <summary>The box around one drawn part's corners in a clip, in the file's units.</summary>
         static Rect Bounds(Otanim file, Otanim.Clip clip, Otanim.Draw draw)
         {
             int count = file.Parts[draw.Part].UVs.Length;

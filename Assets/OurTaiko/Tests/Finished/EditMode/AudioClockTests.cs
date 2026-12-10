@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // AudioOptions.clock chooses what the song clock reads; ClockTiming is how each output carries it out.
+    /// <summary>AudioOptions.clock chooses what the song clock reads; ClockTiming is how each output carries it out.</summary>
     public sealed class AudioClockTests
     {
         const double L = 0.026;

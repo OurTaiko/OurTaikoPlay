@@ -8,9 +8,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The arrow keys on song select, after CStageSongSelect: held, an arrow keeps stepping the wheel
-    // once per slide; while the wheel slides a fresh press is ignored; on the option panel up/down
-    // walk the rows.
+    /// <summary>
+    /// The arrow keys on song select, after CStageSongSelect: held, an arrow keeps stepping the wheel
+    /// once per slide; while the wheel slides a fresh press is ignored; on the option panel up/down
+    /// walk the rows.
+    /// </summary>
     public sealed class SongSelectKeyRepeatFlowTests
     {
         Keyboard keyboard;

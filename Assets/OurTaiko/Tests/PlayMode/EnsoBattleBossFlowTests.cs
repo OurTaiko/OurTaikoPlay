@@ -7,11 +7,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Tests
 {
-    // Each boss throws its own things across the lane, one set in normal time and another in GOGO time.
+    /// <summary>Each boss throws its own things across the lane, one set in normal time and another in GOGO time.</summary>
     [RequiresEnsoBattle]
     public sealed class EnsoBattleBossFlowTests
     {
-        // The guest P1's progress in the series being played.
+        /// <summary>The guest P1's progress in the series being played.</summary>
         static string Key => OurTaiko.Battle.BattleProgress.Prefix(OurTaiko.Battle.BattleSeriesCatalog.Current, "P1");
         static readonly string[] Saved = { "stage", "bond", "hp", "exp", "beaten", "orbs", "orbRewards", "power", "stones", "moves" };
         readonly int?[] before = new int?[Saved.Length];
@@ -31,7 +31,7 @@ namespace OurTaiko.Tests
             PlayerPrefs.Save();
         }
 
-        // The stage, the bond level it opens at, and a picture of its normal and of its GOGO patterns.
+        /// <summary>The stage, the bond level it opens at, and a picture of its normal and of its GOGO patterns.</summary>
         static readonly object[] Bosses =
         {
             new object[] { 2, 13, "wood_chick", "wood_chick" },
@@ -77,7 +77,8 @@ namespace OurTaiko.Tests
                 TestCapture.Capture("RpgBoss" + stage + "Gogo.png");
         }
 
-        // Opens Play.RPG on `stage`'s boss with `chart`; hp: what is left of the boss's life (0: all of it).
+        /// <summary>Opens Play.RPG on `stage`'s boss with `chart`.</summary>
+        /// <param name="hp">What is left of the boss's life (0: all of it).</param>
         IEnumerator Fight(int stage, int bond, string chart, bool autoPlay, int hp = 0)
         {
             PlayerPrefs.SetInt(Key + "stage", stage);
@@ -101,7 +102,7 @@ namespace OurTaiko.Tests
 
         PlayScene battle;
 
-        // Whether a picture whose name starts with `picture` is drawn on the battle's field or its HUD.
+        /// <summary>Whether a picture whose name starts with `picture` is drawn on the battle's field or its HUD.</summary>
         bool Drawn(string picture)
         {
             var field = PlayfieldMask.FindViewport(battle.gameObject.scene).Find("Battle Field");
@@ -115,7 +116,7 @@ namespace OurTaiko.Tests
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) TestCapture.Capture(name);
         }
 
-        // The stage, its bond level, the boss's standing picture and the one it falls back in.
+        /// <summary>The stage, its bond level, the boss's standing picture and the one it falls back in.</summary>
         static readonly object[] Thrown =
         {
             new object[] { 10, 64, "boss_dragon_head", "boss_dragon_king_fall" },
@@ -136,7 +137,7 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => Drawn(standing), "The boss does not stand again", seconds: 4);
         }
 
-        // The stage, its bond level, and the picture the beaten boss shakes in.
+        /// <summary>The stage, its bond level, and the picture the beaten boss shakes in.</summary>
         static readonly object[] Beaten = { new object[] { 2, 13, "boss_ghost_wood" } };
 
         [UnityTest]

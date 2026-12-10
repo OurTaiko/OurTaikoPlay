@@ -3,11 +3,13 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // 手つなぎ (OpenTaiko's A and B): a seat's partner note holds hands with the other seat's partner
-    // notes at the same time, as YataiDON's Player::linked; it plays as the big note it is.
+    /// <summary>
+    /// 手つなぎ (OpenTaiko's A and B): a seat's partner note holds hands with the other seat's partner
+    /// notes at the same time, as YataiDON's Player::linked; it plays as the big note it is.
+    /// </summary>
     public sealed class PartnerNotesTests
     {
-        // At BPM 120 a measure is 2 s.
+        /// <summary>An Oni chart of the body. At BPM 120 a measure is 2 s.</summary>
         static TaikoChart Parse(string body) => TjaParser.Parse("BPM:120\nCOURSE:Oni\nLEVEL:8\n#START\n" + body + "\n#END");
 
         static bool[] Hands(PlaySession session) => Enumerable.Range(0, session.Chart.Notes.Count).Select(session.HoldsHands).ToArray();
@@ -44,7 +46,7 @@ namespace OurTaiko.Tests
             Assert.That(partner.Score, Is.EqualTo(big.Score));
         }
 
-        // The other seat's partner note counts only while that seat shows its route.
+        /// <summary>The other seat's partner note counts only while that seat shows its route.</summary>
         [Test]
         public void APartnerOnARouteNotShownDoesNotHoldHands()
         {

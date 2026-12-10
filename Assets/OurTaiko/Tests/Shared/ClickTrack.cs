@@ -6,9 +6,11 @@ using System.Linq;
 
 namespace OurTaiko.Tests
 {
-    // A short song for the automatic offset (AutoOffset): a chart of 16 bars at 150 BPM on Oni and
-    // Easy, and audio with a hit (a click and a low thump) at every note of a chart. Made with one
-    // OFFSET and read with another, the two are that far apart.
+    /// <summary>
+    /// A short song for the automatic offset (AutoOffset): a chart of 16 bars at 150 BPM on Oni and
+    /// Easy, and audio with a hit (a click and a low thump) at every note of a chart. Made with one
+    /// OFFSET and read with another, the two are that far apart.
+    /// </summary>
     public static class ClickTrack
     {
         public const double Seconds = 30;
@@ -23,7 +25,7 @@ namespace OurTaiko.Tests
                 + $"COURSE:Oni\nLEVEL:8\n#START\n{oni}\n#END\n\nCOURSE:Easy\nLEVEL:2\n#START\n{easy}\n#END\n";
         }
 
-        // The notes of Tja(offset), in seconds: a bar is 1.6 s, a sixteenth 0.1 s.
+        /// <summary>The notes of Tja(offset), in seconds: a bar is 1.6 s, a sixteenth 0.1 s.</summary>
         public static List<double> Notes(double offset)
         {
             var times = new SortedSet<double>();
@@ -34,7 +36,7 @@ namespace OurTaiko.Tests
             return times.ToList();
         }
 
-        // Mono samples at `rate`, a hit at each time over a faint noise bed.
+        /// <summary>Mono samples at `rate`, a hit at each time over a faint noise bed.</summary>
         public static float[] Hits(int rate, IEnumerable<double> times, int seed = 1)
         {
             var random = new Random(seed);
@@ -54,7 +56,7 @@ namespace OurTaiko.Tests
             return pcm;
         }
 
-        // The samples as a 16-bit stereo WAV file, both channels the same.
+        /// <summary>The samples as a 16-bit stereo WAV file, both channels the same.</summary>
         public static byte[] Wav(float[] mono, int rate)
         {
             using var stream = new MemoryStream();

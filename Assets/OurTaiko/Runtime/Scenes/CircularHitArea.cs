@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Keep the whole circle clickable, including the transparent centre of an outlined icon.
+    /// <summary>Keep the whole circle clickable, including the transparent centre of an outlined icon.</summary>
     public sealed class CircularHitArea : MonoBehaviour, ICanvasRaycastFilter
     {
         public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)

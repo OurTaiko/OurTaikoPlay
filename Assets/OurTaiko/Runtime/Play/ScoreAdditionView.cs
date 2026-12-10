@@ -3,12 +3,15 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Nijiiro ScoreCounterAnimation IDs 35-39, using the total score's sprites and coordinate system.
+    /// <summary>
+    /// One row of points just added to the score, started by ScoreCounterView.
+    /// Nijiiro ScoreCounterAnimation IDs 35-39, using the total score's sprites and coordinate system.
+    /// </summary>
     [RequireComponent(typeof(RectTransform), typeof(CanvasGroup), typeof(ClipSampler))]
     public sealed class ScoreAdditionView : MonoBehaviour
     {
         public UnityEngine.UI.Image[] digits;
-        // Driven by ScoreAddition.anim, relative to the normal score digit baseline.
+        /// <summary>Driven by ScoreAddition.anim, relative to the normal score digit baseline.</summary>
         public float horizontalOffset, verticalOffset;
         public string Text { get; private set; } = "";
         double startedAt;

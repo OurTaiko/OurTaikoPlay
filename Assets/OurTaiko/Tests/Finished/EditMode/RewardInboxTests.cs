@@ -8,11 +8,13 @@ using OurTaiko.Online;
 
 namespace OurTaiko.Tests
 {
-    // RewardInbox without a server: what answers said is waiting, what it fetches, what it queues,
-    // what it marks seen, and what a scene claims or holds.
+    /// <summary>
+    /// RewardInbox without a server: what answers said is waiting, what it fetches, what it queues,
+    /// what it marks seen, and what a scene claims or holds.
+    /// </summary>
     public sealed class RewardInboxTests
     {
-        // A player's rewards as a site keeps them; it answers at once.
+        /// <summary>A player's rewards as a site keeps them; it answers at once.</summary>
         sealed class Site : IRewardSite
         {
             public readonly List<JObject> Waiting = new List<JObject>();
@@ -86,8 +88,10 @@ namespace OurTaiko.Tests
             Assert.That(site.Fetches, Is.EqualTo(1));
         }
 
-        // The overlay pumps on every frame of the whole game, a play included, and nearly every one
-        // of those finds nothing to fetch: looking must not leave garbage behind.
+        /// <summary>
+        /// The overlay pumps on every frame of the whole game, a play included, and nearly every one
+        /// of those finds nothing to fetch: looking must not leave garbage behind.
+        /// </summary>
         [Test]
         public void AFrameWithNothingToFetchAllocatesNothing()
         {
@@ -313,8 +317,10 @@ namespace OurTaiko.Tests
             Assert.That((bare.DanIndex, bare.DanGold, bare.DanCombo, bare.TitleName("en")), Is.EqualTo((-1, false, 0, "")));
         }
 
-        // The overlay names the kind of a part of the Don it shows (RewardOverlay.DrawDonItem): every
-        // kind the site gives has its words, a background included.
+        /// <summary>
+        /// The overlay names the kind of a part of the Don it shows (RewardOverlay.DrawDonItem): every
+        /// kind the site gives has its words, a background included.
+        /// </summary>
         [Test]
         public void EveryKindOfPartOfTheDonHasItsWords()
         {

@@ -9,15 +9,18 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Glyphs TMP adds while the Editor or tests run are written into the dynamic UI font assets
-    // (the faces of UiFontSet). Their atlases are emptied so each saved asset only depends on its
-    // source font; every glyph is added on demand at runtime. Extra atlas pages get new file IDs
-    // each time they are created, so none are kept and the result is identical on every run. This
-    // happens on its own whenever Play mode exits and before every build, which replaces TMP's Clear
-    // Dynamic Data On Build (that one shrinks the atlas to 1x1 and keeps the ligature table, so the
-    // asset never matched what is committed). TMP text in an open scene adds glyphs in Edit mode
-    // too, right after that cleanup, so any other save of the assets (Ctrl+S, quitting the Editor)
-    // is dropped; only Regenerate writes them.
+    /// <summary>
+    /// Keeps the committed UI font assets free of the glyphs TMP adds to them.
+    /// Glyphs TMP adds while the Editor or tests run are written into the dynamic UI font assets
+    /// (the faces of UiFontSet). Their atlases are emptied so each saved asset only depends on its
+    /// source font; every glyph is added on demand at runtime. Extra atlas pages get new file IDs
+    /// each time they are created, so none are kept and the result is identical on every run. This
+    /// happens on its own whenever Play mode exits and before every build, which replaces TMP's Clear
+    /// Dynamic Data On Build (that one shrinks the atlas to 1x1 and keeps the ligature table, so the
+    /// asset never matched what is committed). TMP text in an open scene adds glyphs in Edit mode
+    /// too, right after that cleanup, so any other save of the assets (Ctrl+S, quitting the Editor)
+    /// is dropped; only Regenerate writes them.
+    /// </summary>
     [InitializeOnLoad]
     public static class UiFontAtlas
     {
@@ -32,13 +35,14 @@ namespace OurTaiko.Editor
             };
         }
 
-        // The faces' fonts; none before UiFontBuilder has made the set.
+        /// <summary>The faces' fonts; none before UiFontBuilder has made the set.</summary>
         static TMP_FontAsset[] Fonts()
         {
             var set = AssetDatabase.LoadAssetAtPath<UiFontSet>(UiFontBuilder.SetPath);
             return set == null ? Array.Empty<TMP_FontAsset>() : set.Faces.Select(face => face.font).Where(font => font != null).ToArray();
         }
 
+/// <summary>Empties every UI font's atlas and saves it: the one save of these assets SaveFilter lets through.</summary>
         [MenuItem("OurTaiko/Regenerate UI Font Atlas")]
         public static void Regenerate()
         {
@@ -62,6 +66,7 @@ namespace OurTaiko.Editor
             Debug.Log("OurTaiko: regenerated the atlases of " + fonts.Length + " UI fonts.");
         }
 
+/// <summary>Takes the UI font assets out of every save but Regenerate's.</summary>
         sealed class SaveFilter : AssetModificationProcessor
         {
             static string[] OnWillSaveAssets(string[] paths)

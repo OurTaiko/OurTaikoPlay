@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace OurTaiko
 {
+    /// <summary>One judged press: its note, how late (positive) or early it was in chart milliseconds, and its judgment.</summary>
     public readonly struct HitTiming
     {
         public readonly int NoteIndex;
@@ -13,12 +14,14 @@ namespace OurTaiko
         { NoteIndex = noteIndex; OffsetMs = offsetMs; Judgment = judgment; }
     }
 
-    // A detached snapshot of actual manual note hits. Misses have no measured timing.
+    /// <summary>A detached snapshot of actual manual note hits. Misses have no measured timing.</summary>
     public sealed class TimingStatistics
     {
-        // Columns are 5 ms wide with one centred on zero. The axis is at least the standard ±132.5 ms
-        // and grows by whole columns past the play's 不可 window, which custom windows
-        // (up to PlaySettings.JudgeWindowMaxMs) and practice rates can widen.
+        /// <summary>
+        /// Columns are 5 ms wide with one centred on zero. The axis is at least the standard ±132.5 ms
+        /// and grows by whole columns past the play's 不可 window, which custom windows
+        /// (up to PlaySettings.JudgeWindowMaxMs) and practice rates can widen.
+        /// </summary>
         public const double BinWidthMs = 5, StandardRangeMs = 132.5;
         public double MinimumMs => -MaximumMs;
         public double MaximumMs { get; }
@@ -36,7 +39,7 @@ namespace OurTaiko
         public double OkWindowMs { get; }
         public double BadWindowMs { get; }
 
-        // The smallest half-width on the column grid that is past badWindowMs, and no less than the standard.
+        /// <summary>The smallest half-width on the column grid that is past badWindowMs, and no less than the standard.</summary>
         public static double RangeFor(double badWindowMs)
         {
             if (double.IsNaN(badWindowMs) || double.IsInfinity(badWindowMs) || badWindowMs < 0)
@@ -75,6 +78,7 @@ namespace OurTaiko
             if (count > 1) StandardDeviationMs = Math.Sqrt(Math.Max(0, m2 / count));
         }
 
+        /// <summary>A session's hits as they stand; the misses leave out the notes practice skipped.</summary>
         public static TimingStatistics From(PlaySession session) => new TimingStatistics(session.HitTimings,
             session.Missed.Where((value, i) => value && !session.Skipped[i]).Count(),
             session.GoodWindowMs, session.OkWindowMs, session.BadWindowMs);

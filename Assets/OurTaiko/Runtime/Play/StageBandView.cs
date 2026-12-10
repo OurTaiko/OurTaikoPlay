@@ -4,12 +4,15 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // One band of the play backdrop (the header above the lane, the scene below it, the stand, the
-    // crowd), drawn from an .otanim the stage gave it. Its layers (the clips named normal, and
-    // normal_*) loop on the wall clock, so they keep moving through pauses; while Cleared, its
-    // clear clip plays over them from its start (its opening once, then its loop) until Cleared
-    // goes. Each change fades, so neither is a cut. A band of a player in a streak of misses is
-    // drawn dark.
+    /// <summary>
+    /// One band of the play backdrop (the header above the lane, the scene below it, the stand, the
+    /// crowd), drawn from an .otanim the stage gave it. Its layers (the clips named normal, and
+    /// normal_*) loop on the wall clock, so they keep moving through pauses; while Cleared, its
+    /// clear clip plays over them from its start (its opening once, then its loop) until Cleared
+    /// goes. Each change fades, so neither is a cut. Its top clips (top, and top_*) are drawn over
+    /// both as a foreground, and a crowd's clear file may have a release clip, played once when
+    /// Cleared goes. A band of a player in a streak of misses is drawn dark.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class StageBandView : MonoBehaviour
     {
@@ -22,20 +25,20 @@ namespace OurTaiko
         [Tooltip("How bright the band is while Dark, 0 to 1.")]
         public float darkShade = 0.55f;
 
-        // Set by the stage: the player is over the clear line (for the crowd, the gauge is full).
+        /// <summary>Set by the stage: the player is over the clear line (for the crowd, the gauge is full).</summary>
         public bool Cleared { get; set; }
-        // Set by the stage: the player is in a streak of misses.
+        /// <summary>Set by the stage: the player is in a streak of misses.</summary>
         public bool Dark { get; set; }
-        // How much of the clear clip shows, 0 to 1.
+        /// <summary>How much of the clear clip shows, 0 to 1.</summary>
         public float ClearAlpha { get; private set; }
-        // How bright the band is drawn: 1, down to darkShade.
+        /// <summary>How bright the band is drawn: 1, down to darkShade.</summary>
         public float Shade { get; private set; } = 1;
-        // Seconds the layers have been looping.
+        /// <summary>Seconds the layers have been looping.</summary>
         public double Seconds => double.IsNaN(started) ? 0 : shownAt - started;
-        // Seconds into the clear clip, while it shows.
+        /// <summary>Seconds into the clear clip, while it shows.</summary>
         public double ClearSeconds => double.IsNaN(clearStarted) ? 0 : shownAt - clearStarted;
         public IReadOnlyList<OtanimView> Layers => layers;
-        // Null when the band has no clear clip.
+        /// <summary>Null when the band has no clear clip.</summary>
         public OtanimView Clear => overlays.Count > 0 ? overlays[0] : null;
 
         readonly List<OtanimView> overlays = new List<OtanimView>();
@@ -47,12 +50,15 @@ namespace OurTaiko
         Otanim.Clip release;
         bool crowdWasFull;
         double crowdBeats;
+        /// <summary>The tempo the crowd's clips count their beats at.</summary>
         public double Bpm { get; set; } = 120;
         double started = double.NaN, clearStarted = double.NaN, shownAt;
 
-        // The band's file: every clip of it named normal or normal_* is a layer, back to front in
-        // the file's order. Its clear clip is `clearClip` of `clearFile`, or of the same file when
-        // none is given; a null clip name leaves the band without one. A null file leaves it empty.
+        /// <summary>
+        /// Sets the band's file: every clip of it named normal or normal_* is a layer, back to front in
+        /// the file's order. Its clear clip is `clearClip` of `clearFile`, or of the same file when
+        /// none is given; a null clip name leaves the band without one. A null file leaves it empty.
+        /// </summary>
         public void Use(OtanimAsset file, OtanimAsset clearFile = null, string clearClip = ClearClip, bool alignClear = false)
         {
             foreach (var view in views) view.Show(null, 0);

@@ -4,25 +4,29 @@ using System.Linq;
 
 namespace OurTaiko
 {
-    // A song-select folder: a local box.def folder or a server category. Its sub-folders, then its
-    // songs, open inline under it.
+    /// <summary>
+    /// A song-select folder: a local box.def folder or a server category. Its sub-folders, then its
+    /// songs, open inline under it.
+    /// </summary>
     public sealed class SongFolder
     {
         public string Key = "", Title = "", ServerName = "";
-        // The endpoint id of a server folder; null for local folders.
+        /// <summary>The endpoint id of a server folder; null for local folders.</summary>
         public string Server;
         public int Genre;
-        // The play backdrop the folder asks for, for the songs opened from it and from the folders
-        // inside it that ask for none: a box.def's #SCENEPRESET, a server category's or playlist's
-        // scenePreset. "" when it names none.
+        /// <summary>
+        /// The play backdrop the folder asks for, for the songs opened from it and from the folders
+        /// inside it that ask for none: a box.def's #SCENEPRESET, a server category's or playlist's
+        /// scenePreset. "" when it names none.
+        /// </summary>
         public string ScenePreset = "";
-        // The box.def folders inside a local folder (OpenTaiko's nested BOX); server folders have none.
+        /// <summary>The box.def folders inside a local folder (OpenTaiko's nested BOX); server folders have none.</summary>
         public SongFolder[] Folders = Array.Empty<SongFolder>();
         public SongDefinition[] Songs = Array.Empty<SongDefinition>();
-        // A playlist's own picture for the open folder; null without one or until it has loaded.
+        /// <summary>A playlist's own picture for the open folder; null without one or until it has loaded.</summary>
         public UnityEngine.Sprite Cover;
 
-        // Every song in this folder and the folders inside it.
+        /// <summary>Every song in this folder and the folders inside it.</summary>
         public IEnumerable<SongDefinition> AllSongs() => Songs.Concat(Folders.SelectMany(f => f.AllSongs()));
         public int SongCount => Songs.Length + Folders.Sum(f => f.SongCount);
     }

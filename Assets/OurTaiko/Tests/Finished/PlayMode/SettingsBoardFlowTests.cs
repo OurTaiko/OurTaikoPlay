@@ -17,7 +17,7 @@ namespace OurTaiko.Tests
             Settings.UseUnsaved(new GameSettings());
         }
 
-        // Display › Frame Rate (120 by default, 60 or Unlimited) and VSync (off by default) apply at once.
+        /// <summary>Display › Frame Rate (120 by default, 60 or Unlimited) and VSync (off by default) apply at once.</summary>
         [UnityTest]
         public IEnumerator FrameRateAndVSyncApplyAtOnce()
         {

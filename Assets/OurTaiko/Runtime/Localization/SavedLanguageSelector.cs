@@ -4,8 +4,10 @@ using UnityEngine.Localization.Settings;
 
 namespace OurTaiko
 {
-    // The Localization Settings' first startup locale selector: GeneralSettings.Language, which is the
-    // language picked in Settings > General, or the system's when none was picked.
+    /// <summary>
+    /// The Localization Settings' first startup locale selector: GeneralSettings.Language, which is the
+    /// language picked in Settings > General, or the system's when none was picked.
+    /// </summary>
     [Serializable]
     public sealed class SavedLanguageSelector : IStartupLocaleSelector
     {

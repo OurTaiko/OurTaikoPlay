@@ -3,14 +3,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Song select's jacket: the focused song's cover picture in a white frame, on the side of
-    // the screen the lone player's plate and Don are not on (the right), above the 2P invite.
-    // Drawn in code on the 1920x1080 stage; SongSelectScene says each frame which picture, if
-    // any, it should show, and the frame fades between them.
+    /// <summary>
+    /// Song select's jacket: the focused song's cover picture in a white frame, on the side of
+    /// the screen the lone player's plate and Don are not on (the right), above the 2P invite.
+    /// Drawn in code on the 1920x1080 stage; SongSelectScene says each frame which picture, if
+    /// any, it should show, and the frame fades between them.
+    /// </summary>
     public sealed class SongJacketView
     {
-        // The frame's middle on the stage, the picture's longest side, and the frame around it:
-        // a white border inside a black edge, like the boards'.
+        /// <summary>
+        /// The frame's middle on the stage, the picture's longest side, and (Border, Edge and Radius
+        /// below) the frame around it: a white border inside a black edge, like the boards'.
+        /// </summary>
         public const float CentreX = 1740, CentreY = 430, Size = 288;
         const float Border = 8, Edge = 6, Radius = 18;
         public const double FadeMs = 150;
@@ -22,11 +26,12 @@ namespace OurTaiko
         float alpha;
 
         public RectTransform Root => root;
-        // The picture in the frame, null while the frame is away.
+        /// <summary>The picture in the frame, null while the frame is away.</summary>
         public Sprite Shown => alpha > 0 ? picture.sprite : null;
         public float Alpha => alpha;
 
-        // `order`: where among the stage's children the frame is drawn.
+        /// <summary>The frame on the stage, away until Show gives it a picture.</summary>
+        /// <param name="order">Where among the stage's children the frame is drawn.</param>
         public SongJacketView(RectTransform stage, int order)
         {
             root = SkinUi.Rect("Jacket", stage);
@@ -42,8 +47,10 @@ namespace OurTaiko
             root.gameObject.SetActive(false);
         }
 
-        // Shows `jacket` (null: nothing) at time `now` in ms: the frame fades out, takes the new
-        // picture's shape and fades in with it.
+        /// <summary>
+        /// Shows `jacket` (null: nothing) at time `now` in ms: the frame fades out, takes the new
+        /// picture's shape and fades in with it.
+        /// </summary>
         public void Show(Sprite jacket, double now)
         {
             float step = double.IsNaN(drawnAt) ? 1 : (float)((now - drawnAt) / FadeMs);
@@ -62,7 +69,7 @@ namespace OurTaiko
             if (root.gameObject.activeSelf != active) root.gameObject.SetActive(active);
         }
 
-        // The picture keeps its proportions inside Size x Size; the frame hugs it.
+        /// <summary>The picture keeps its proportions inside Size x Size; the frame hugs it.</summary>
         void Fit(Vector2 pixels)
         {
             float longest = Mathf.Max(1, Mathf.Max(pixels.x, pixels.y));

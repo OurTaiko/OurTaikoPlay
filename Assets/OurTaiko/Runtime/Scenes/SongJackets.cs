@@ -8,29 +8,35 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Songs' jackets (cover pictures) for song select. A server song's is the cover its chart
-    // was uploaded with, read through the chart's resource manifest into the shared object
-    // cache; a local song's is the PREIMAGE picture beside its TJA. Either is read and (a WebP)
-    // decoded off the main thread and kept as a sprite; the Kept most lately shown stay. Get
-    // answers at once, with the picture when it is here and null while it is on its way or when
-    // the song has none; whoever draws it asks again each frame.
+    /// <summary>
+    /// Songs' jackets (cover pictures) for song select. A server song's is the cover its chart
+    /// was uploaded with, read through the chart's resource manifest into the shared object
+    /// cache; a local song's is the PREIMAGE picture beside its TJA. Either is read and (a WebP)
+    /// decoded off the main thread and kept as a sprite; the Kept most lately shown stay. Get
+    /// answers at once, with the picture when it is here and null while it is on its way or when
+    /// the song has none; whoever draws it asks again each frame.
+    /// </summary>
     public static class SongJackets
     {
-        // The longest side a jacket is kept at (the server keeps up to 1600 px; the screen shows
-        // 288 design pixels), and how many are kept.
+        /// <summary>
+        /// The longest side a jacket is kept at (the server keeps up to 1600 px; the screen shows
+        /// 288 design pixels), and how many are kept.
+        /// </summary>
         public const int Side = 512, Kept = 24;
-        // The widest or tallest picture read, and the most bytes a local file may have (a
-        // server's is limited by its manifest).
+        /// <summary>
+        /// The widest or tallest picture read, and (FileLimit below) the most bytes a local file
+        /// may have (a server's is limited by its manifest).
+        /// </summary>
         const int SourceLimit = 4096;
         public const long FileLimit = 16L * 1024 * 1024;
 
-        // Reads a server chart's jacket bytes, null when it has none (FromServer). Tests may put their own here.
+        /// <summary>Reads a server chart's jacket bytes, null when it has none (FromServer). Tests may put their own here.</summary>
         public static Func<OnlineChart, CancellationToken, Task<byte[]>> Fetch { get; set; } = FromServer;
 
         static readonly Dictionary<string, Sprite> ready = new Dictionary<string, Sprite>();
-        // Keys of `ready`, the most lately shown last.
+        /// <summary>Keys of `ready`, the most lately shown last.</summary>
         static readonly List<string> order = new List<string>();
-        // Asked for, and either still coming or not to be had.
+        /// <summary>Asked for, and either still coming or not to be had.</summary>
         static readonly HashSet<string> asked = new HashSet<string>();
         static int generation;
 
@@ -41,7 +47,7 @@ namespace OurTaiko
             Fetch = FromServer;
         }
 
-        // Drops every jacket, the ones on their way too.
+        /// <summary>Drops every jacket, the ones on their way too.</summary>
         public static void Forget()
         {
             generation++;
@@ -49,7 +55,7 @@ namespace OurTaiko
             ready.Clear(); order.Clear(); asked.Clear();
         }
 
-        // The song's jacket, or null: not here yet, none to be had, or no song.
+        /// <summary>The song's jacket, or null: not here yet, none to be had, or no song.</summary>
         public static Sprite Get(SongDefinition song)
         {
             if (song == null) return null;
@@ -66,6 +72,7 @@ namespace OurTaiko
             return null;
         }
 
+        /// <summary>The cover from the chart's server; throws SERVER_NOT_CONNECTED when the game is not online.</summary>
         static Task<byte[]> FromServer(OnlineChart chart, CancellationToken cancel)
         {
             var online = OnlineManager.Instance;
@@ -79,6 +86,10 @@ namespace OurTaiko
             return File.ReadAllBytes(file);
         }
 
+        /// <summary>
+        /// Reads and decodes one jacket and keeps its sprite, letting go of the ones shown longest
+        /// ago past Kept. A Forget meanwhile drops what it read.
+        /// </summary>
         static async Task LoadAsync(string key, Func<Task<byte[]>> read)
         {
             int started = generation;

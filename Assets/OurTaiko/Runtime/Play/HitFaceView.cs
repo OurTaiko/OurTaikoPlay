@@ -2,8 +2,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The face at the judge point. Judgment only loads hit_effect_* for 良 and 可;
-    // 不可, timeouts and roll hits draw no face. HitFace.anim holds its timing.
+    /// <summary>
+    /// The face at the judge point. Judgment only loads hit_effect_* for 良 and 可;
+    /// 不可, timeouts and roll hits draw no face. HitFace.anim holds its timing.
+    /// </summary>
     [RequireComponent(typeof(ClipSampler))]
     public sealed class HitFaceView : MonoBehaviour
     {

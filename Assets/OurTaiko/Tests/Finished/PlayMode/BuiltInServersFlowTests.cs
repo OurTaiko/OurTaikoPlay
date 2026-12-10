@@ -10,8 +10,10 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // The game connects to its two built-in servers only: no servers.json, and no login screen
-    // between Entry and song select.
+    /// <summary>
+    /// The game connects to its two built-in servers only: no servers.json, and no login screen
+    /// between Entry and song select.
+    /// </summary>
     public sealed class BuiltInServersFlowTests
     {
         string folder;
@@ -28,8 +30,10 @@ namespace OurTaiko.Tests
             if (folder != null && Directory.Exists(folder)) Directory.Delete(folder, true);
         }
 
-        // 演奏ゲーム leaves Entry straight for song select; on the way every folder closes and the
-        // songs folder is read again, so a song added since the last visit is listed.
+        /// <summary>
+        /// 演奏ゲーム leaves Entry straight for song select; on the way every folder closes and the
+        /// songs folder is read again, so a song added since the last visit is listed.
+        /// </summary>
         [UnityTest]
         public IEnumerator EntryGoesStraightToSongSelectAndListsSongsAddedSince()
         {

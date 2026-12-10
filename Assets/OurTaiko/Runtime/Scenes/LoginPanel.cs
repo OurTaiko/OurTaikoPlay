@@ -10,53 +10,61 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The login panel: a plate of frosted glass over whatever screen a player joins on (Entry's
-    // credit screen, 2P's late join on song select), asking who they are before they are in. On
-    // its left is a ring of pedestals the ka turns: playing as a guest, signing in to a new
-    // account, then the accounts of this device from the one used last on, each with its Don
-    // standing still in the look it had when it last signed in here (DonStill, DonDownloads
-    // .Remembered). On its right are the two ways to sign in to a new account, in this device's
-    // browser or by a QR code for a phone (both the account center's device authorization). The
-    // joining player's drum works it: ka moves, don takes (LoginPanelFlow). A pointer taps, and
-    // a finger dragged across the ring turns it under the finger; and
-    // whatever the drum and the back key do has something to tap: a phone has neither. A new
-    // account asks whether to keep it on this device before it signs in. The panel closes with
-    // the player seated (OnlineManager.SeatAsync or LeaveSeat), whose Don then leaps from its
-    // pedestal to the seat's place on the screen underneath (DonEntrance), or with nobody joined
-    // (the back key, the cross in its corner).
-    //
-    // It is drawn in code on its own canvas and looks unlike the Nijiiro screens under it on
-    // purpose: the first piece of a later interface. Scenes ask through Ask and learn nothing of
-    // the panel but whether the player joined.
+    /// <summary>
+    /// The login panel: a plate of frosted glass over whatever screen a player joins on (Entry's
+    /// credit screen, 2P's late join on song select), asking who they are before they are in. On
+    /// its left is a ring of pedestals the ka turns: playing as a guest, signing in to a new
+    /// account, then the accounts of this device from the one used last on, each with its Don
+    /// standing still in the look it had when it last signed in here (DonStill, DonDownloads
+    /// .Remembered). On its right are the two ways to sign in to a new account, in this device's
+    /// browser or by a QR code for a phone (both the account center's device authorization). The
+    /// joining player's drum works it: ka moves, don takes (LoginPanelFlow). A pointer taps, and
+    /// a finger dragged across the ring turns it under the finger; and
+    /// whatever the drum and the back key do has something to tap: a phone has neither. A new
+    /// account asks whether to keep it on this device before it signs in. The panel closes with
+    /// the player seated (OnlineManager.SeatAsync or LeaveSeat), whose Don then leaps from its
+    /// pedestal to the seat's place on the screen underneath (DonEntrance), or with nobody joined
+    /// (the back key, the cross in its corner).
+    ///
+    /// It is drawn in code on its own canvas and looks unlike the Nijiiro screens under it on
+    /// purpose: the first piece of a later interface. Scenes ask through Ask and learn nothing of
+    /// the panel but whether the player joined.
+    /// </summary>
     public sealed class LoginPanel : MonoBehaviour
     {
-        // Over the rewards (31000), under the settings (32000) and SceneSwitcher's cover (32767).
+        /// <summary>Over the rewards (31000), under the settings (32000) and SceneSwitcher's cover (32767).</summary>
         public const int SortingOrder = 31500;
         const float FadeSeconds = 0.16f;
 
         public static LoginPanel Instance { get; private set; }
-        // How a joining player is asked who they are: done(true) once they are seated, done(false)
-        // when they turned back. The panel by default; tests of other screens seat players as they
-        // are.
+        /// <summary>
+        /// How a joining player is asked who they are: done(true) once they are seated, done(false)
+        /// when they turned back. The panel by default; tests of other screens seat players as they
+        /// are.
+        /// </summary>
         public static Action<int, Action<bool>> Ask { get; set; } = Open;
-        // Shows the player the account center's page on this device.
+        /// <summary>Shows the player the account center's page on this device.</summary>
         public static Action<string> OpenBrowser { get; set; } = LoginBrowser.Open;
         public static bool IsOpen => Instance != null && Instance.open;
 
-        // Dark glass with light inks (GlassPalette); the text is drawn plain (Label).
+        /// <summary>Dark glass with light inks (GlassPalette); the text is drawn plain (Label).</summary>
         static readonly Color Ink = GlassPalette.Ink, Muted = GlassPalette.Muted, Accent = GlassPalette.Accent, Faint = GlassPalette.Faint,
             Lit = GlassPalette.Lit, Warn = GlassPalette.Warn, Glass = GlassPalette.Glass,
             Rim = GlassPalette.Rim, Line = GlassPalette.Line, Shade = GlassPalette.Shade;
 
         public LoginPanelFlow Flow { get; private set; }
         public int Seat { get; private set; }
-        // The accounts listed, in the flow's order, the one a player joined as last first: the
-        // saved ones, and the one the seat's player signed in to for this sitting only, if any.
+        /// <summary>
+        /// The accounts listed, in the flow's order, the one a player joined as last first: the
+        /// saved ones, and the one the seat's player signed in to for this sitting only, if any.
+        /// </summary>
         public IReadOnlyList<OurTaikoAccount> Accounts => accounts;
-        // What went wrong last, "" when nothing.
+        /// <summary>What went wrong last, "" when nothing.</summary>
         public string Message { get; private set; } = "";
-        // While a new account waits to be authorized: the page, the code the player checks on it,
-        // and the page as a QR code (the QR way only).
+        /// <summary>
+        /// While a new account waits to be authorized: the page (Url), the code the player checks on
+        /// it (Code), and the page as a QR code (Qr, the QR way only).
+        /// </summary>
         public string Url { get; private set; } = "";
         public string Code { get; private set; } = "";
         public QrCode Qr { get; private set; }
@@ -70,7 +78,7 @@ namespace OurTaiko
         OnlineManager online;
         SceneSwitcher switcher;
         CancellationTokenSource authorizing;
-        // The sign-in that waits for the player's answer on the page hears of their return here.
+        /// <summary>The sign-in that waits for the player's answer on the page hears of their return here.</summary>
         PageReturn returned;
         OurTaikoAccount authorized;
         Canvas canvas;
@@ -80,7 +88,7 @@ namespace OurTaiko
         TMP_Text activity;
         Texture2D qrTexture;
 
-        // One choice of the ring as it is drawn: a pedestal with a still Don or an emblem on it.
+        /// <summary>One choice of the ring as it is drawn: a pedestal with a still Don or an emblem on it.</summary>
         sealed class Pedestal
         {
             public int Index;
@@ -92,23 +100,30 @@ namespace OurTaiko
         }
         readonly List<Pedestal> pedestals = new List<Pedestal>();
         readonly List<Pedestal> byDepth = new List<Pedestal>();
-        // The stills made so far, by whose they are (a user id, GuestKey): kept while the panel is up.
+        /// <summary>The stills made so far, by whose they are (a user id, GuestKey): kept while the panel is up.</summary>
         readonly Dictionary<string, RenderTexture> stills = new Dictionary<string, RenderTexture>();
         const string GuestKey = "guest";
         Material stillMaterial;
-        // Which choice of the ring faces the player, on its way to the flow's (in choices, any turn).
+        /// <summary>Which choice of the ring faces the player, on its way to the flow's (in choices, any turn).</summary>
         float ringShown;
-        // The ring for a finger: a drag across it turns it under the finger, a tap takes the
-        // pedestal under it. It lies over the pedestals and outlives them (the plate's content is
-        // made again whenever the cursor moves, which would end a drag that began on a pedestal).
+        /// <summary>
+        /// The ring for a finger: a drag across it turns it under the finger, a tap takes the
+        /// pedestal under it. It lies over the pedestals and outlives them (the plate's content is
+        /// made again whenever the cursor moves, which would end a drag that began on a pedestal).
+        /// </summary>
         Image ringTouch;
-        // A finger is turning the ring: it stays where the finger has it instead of going to the
-        // cursor. ringSpeed: how fast, in choices a second (to the right positive), smoothed.
+        /// <summary>
+        /// A finger is turning the ring: it stays where the finger has it instead of going to the
+        /// cursor.
+        /// </summary>
         bool ringHeld;
+        /// <summary>How fast the finger turns it, in choices a second (to the right positive), smoothed.</summary>
         float ringSpeed;
 
-        // What a pointer does on the ring: a drag (design pixels along x, each frame's share), its
-        // end, a tap that was not the end of a drag (where on the screen), a wheel's step.
+        /// <summary>
+        /// What a pointer does on the ring: a drag (design pixels along x, each frame's share), its
+        /// end, a tap that was not the end of a drag (where on the screen), a wheel's step.
+        /// </summary>
         sealed class RingTouch : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler, IScrollHandler
         {
             public Action Held, Released;
@@ -226,13 +241,14 @@ namespace OurTaiko
             if (open) Rebuild();
         }
 
-        // The screen under the panel is going: nobody joined it.
+        /// <summary>The screen under the panel is going: nobody joined it.</summary>
         void OnSceneChanging(string scene)
         {
             if (open) Close(false);
         }
 
-        // Asks the player joining at a seat who they are. done: whether they joined.
+        /// <summary>Asks the player joining at a seat who they are.</summary>
+        /// <param name="done">Told whether they joined; false at once when the panel is already up.</param>
         public void Show(int seat, Action<bool> done)
         {
             if (open) { done?.Invoke(false); return; }
@@ -249,7 +265,7 @@ namespace OurTaiko
             glass.Capture();
         }
 
-        // The choices as they are now: after opening, and after an account turned out expired.
+        /// <summary>The choices as they are now: after opening, and after an account turned out expired.</summary>
         void Begin()
         {
             var store = online.Accounts;
@@ -270,12 +286,16 @@ namespace OurTaiko
             Rebuild();
         }
 
-        // The player is back from the account center's page, having answered there or not: the
-        // account center is asked now, not at the next poll.
+        /// <summary>
+        /// The player is back from the account center's page, having answered there or not: the
+        /// account center is asked now, not at the next poll.
+        /// </summary>
         public void PlayerReturned() => returned?.Signal();
 
-        // The page in the player's browser: coming back to the game is all that tells of it. The
-        // sign-in window never takes the player away, and says itself when it has closed.
+        /// <summary>
+        /// The page in the player's browser: coming back to the game is all that tells of it. The
+        /// sign-in window never takes the player away, and says itself when it has closed.
+        /// </summary>
         void OnApplicationFocus(bool focused)
         {
             if (focused && !LoginBrowser.IsUp) PlayerReturned();
@@ -306,11 +326,14 @@ namespace OurTaiko
         public void Ka(int delta) => Act(Flow.Move(delta), don: false);
         public void Don() => Act(Flow.Confirm(), don: true);
         public void Back() => Act(Flow.Back(), don: false);
-        // A tap on a choice of the ring, and on one of the two answers about keeping the account.
+        /// <summary>A tap on a choice of the ring.</summary>
         public void Pick(int index) => Act(Flow.Pick(index), don: true);
+        /// <summary>A tap on one of the two answers about keeping the account.</summary>
         public void Answer(bool save) => Act(Flow.Answer(save), don: true);
-        // The ring one free choice to the left (-1) or to the right (1), from wherever the cursor
-        // is: a swipe across it, or one of the arrows beside it.
+        /// <summary>
+        /// The ring one free choice to the left (-1) or to the right (1), from wherever the cursor
+        /// is: a swipe across it, or one of the arrows beside it.
+        /// </summary>
         public void Turn(int step)
         {
             if (step == 0 || Flow.State != LoginPanelFlow.Phase.Choose) return;
@@ -320,7 +343,7 @@ namespace OurTaiko
             Act(Flow.Pick(to), don: false);
         }
 
-        // A finger has taken hold of the ring.
+        /// <summary>A finger has taken hold of the ring.</summary>
         void HoldRing()
         {
             if (!open || Flow.State != LoginPanelFlow.Phase.Choose) return;
@@ -328,9 +351,11 @@ namespace OurTaiko
             ringSpeed = 0;
         }
 
-        // The finger moved `pixels` design pixels along x: the ring turns with it, to the left
-        // bringing round what was on the right. The cursor follows the pedestal nearest the front
-        // as they pass, so the name under the ring is always the one facing the player.
+        /// <summary>
+        /// The finger moved `pixels` design pixels along x: the ring turns with it, to the left
+        /// bringing round what was on the right. The cursor follows the pedestal nearest the front
+        /// as they pass, so the name under the ring is always the one facing the player.
+        /// </summary>
         void DragRing(float pixels)
         {
             if (!ringHeld) return;
@@ -345,8 +370,10 @@ namespace OurTaiko
             else PlaceRing();
         }
 
-        // The finger let go: the ring settles on the cursor's pedestal, or, flicked on while it
-        // was already leaving that one, on the next.
+        /// <summary>
+        /// The finger let go: the ring settles on the cursor's pedestal, or, flicked on while it
+        /// was already leaving that one, on the next.
+        /// </summary>
         void ReleaseRing()
         {
             if (!ringHeld) return;
@@ -357,7 +384,7 @@ namespace OurTaiko
             if (Mathf.Abs(ringSpeed) >= FlickSpeed && past * ringSpeed > 0) Turn(ringSpeed > 0 ? 1 : -1);
         }
 
-        // A tap on the ring at a point of the screen: the nearest pedestal under it is picked.
+        /// <summary>A tap on the ring at a point of the screen: the nearest pedestal under it is picked.</summary>
         void TapRing(Vector2 screen)
         {
             for (int i = byDepth.Count - 1; i >= 0; i--)
@@ -370,6 +397,10 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Carries out what the flow answered to an input, with the menu sound (don or ka), and draws
+        /// the plate again. Nothing while the panel is closed or the flow answered None.
+        /// </summary>
         void Act(LoginPanelFlow.Act act, bool don)
         {
             if (!open || act == LoginPanelFlow.Act.None) return;
@@ -406,8 +437,10 @@ namespace OurTaiko
             Rebuild();
         }
 
-        // Starts the account center's device authorization and waits for the player to approve it,
-        // in the browser it opens here or on the phone that reads the QR code.
+        /// <summary>
+        /// Starts the account center's device authorization and waits for the player to approve it,
+        /// in the browser it opens here or on the phone that reads the QR code.
+        /// </summary>
         async void Authorize()
         {
             var cancel = authorizing = new CancellationTokenSource();
@@ -444,9 +477,11 @@ namespace OurTaiko
             Rebuild();
         }
 
-        // Nobody waits for an answer on the account center's page any more: it was given, refused
-        // or given up. The page's window, where it is still up (the answer came from elsewhere, or
-        // the time ran out), goes with it.
+        /// <summary>
+        /// Nobody waits for an answer on the account center's page any more: it was given, refused
+        /// or given up. The page's window, where it is still up (the answer came from elsewhere, or
+        /// the time ran out), goes with it.
+        /// </summary>
         void StopWaiting()
         {
             authorizing?.Cancel();
@@ -455,8 +490,10 @@ namespace OurTaiko
             LoginBrowser.Close();
         }
 
-        // Seats the player as the account. One the account center refuses is gone from the list;
-        // any other outcome, online or not, is the player in.
+        /// <summary>
+        /// Seats the player as the account. One the account center refuses is gone from the list;
+        /// any other outcome, online or not, is the player in.
+        /// </summary>
         async void SignIn(OurTaikoAccount account, bool save)
         {
             SeatSignIn outcome;
@@ -480,6 +517,10 @@ namespace OurTaiko
             Close(true);
         }
 
+        /// <summary>
+        /// Closes the panel and tells whoever asked whether the player joined. A sign-in still waiting
+        /// is given up, and an account authorized but not yet used is forgotten.
+        /// </summary>
         void Close(bool joined)
         {
             if (!open) return;
@@ -505,12 +546,17 @@ namespace OurTaiko
         const float PlateWidth = 1340, PlateHeight = 780, PlateLeft = (1920 - PlateWidth) / 2, PlateTop = (1080 - PlateHeight) / 2;
         const float LeftX = PlateLeft + 56, LeftWidth = 540, RightX = LeftX + LeftWidth + 64, RightWidth = PlateLeft + PlateWidth - 56 - RightX;
         const float ListTop = PlateTop + 178;
-        // The ring: where its front pedestal's Don stands, how far the pedestals swing to the
-        // sides and how much higher the back one is, and the Dons' draw scale front and back.
-        // Design pixels a finger drags across the ring to turn it one choice, and how fast (choices
-        // a second) a finger that lets go has to be for the ring to go one further.
+        /// <summary>Design pixels a finger drags across the ring to turn it one choice.</summary>
         public const float SwipeStep = 110;
+        /// <summary>
+        /// How fast (choices a second) a finger that lets go has to be for the ring to go one further.
+        /// </summary>
         const float FlickSpeed = 2.5f;
+        /// <summary>
+        /// The ring: where its front pedestal's Don stands, how far the pedestals swing to the
+        /// sides and how much higher the back one is, and the Dons' draw scale front and back
+        /// (FrontScale below).
+        /// </summary>
         const float RingX = LeftX + LeftWidth / 2, FeetY = PlateTop + 500, RingRadius = 200, RingRise = 124, BackScale = 0.44f;
         public const float FrontScale = 0.72f;
         const float ButtonHeight = 64, ButtonGap = 14, ButtonsBottom = PlateTop + PlateHeight - 30;
@@ -518,6 +564,7 @@ namespace OurTaiko
         static string T(string key) => L10n.Get("Menu", key);
         static string Name(OurTaikoAccount account) => account.Nickname.Length > 0 ? account.Nickname : account.Username;
 
+        /// <summary>Makes the plate's content again for the flow's state: the ring on the left, the phase's part on the right.</summary>
         void Rebuild()
         {
             for (int i = content.childCount - 1; i >= 0; i--)
@@ -551,6 +598,10 @@ namespace OurTaiko
             foreach (var graphic in content.GetComponentsInChildren<Transform>(true)) graphic.gameObject.layer = gameObject.layer;
         }
 
+        /// <summary>
+        /// One line of plain text (no outline) at a top-left place in design pixels, on the plate's
+        /// content unless a parent is given.
+        /// </summary>
         TextMeshProUGUI Label(string name, string text, float size, Color color, float x, float y, float width, TextAlignmentOptions alignment,
             Transform parent = null)
         {
@@ -565,7 +616,8 @@ namespace OurTaiko
             return label;
         }
 
-        // A choice's box: lit with an accent rim under the cursor. onTap: a pointer takes it.
+        /// <summary>A choice's box: lit with an accent rim under the cursor.</summary>
+        /// <param name="onTap">A pointer takes it; not while the choice is disabled.</param>
         Image Choice(string name, float x, float y, float width, float height, bool selected, bool enabled, Action onTap)
         {
             var box = SettingsShapes.Box(name, content, selected ? Lit : Faint, 18);
@@ -585,7 +637,7 @@ namespace OurTaiko
             return box;
         }
 
-        // What a key does, for a pointer to tap: the text names the key too.
+        /// <summary>What a key does, for a pointer to tap: the text names the key too.</summary>
         void Button(string name, string text, float y, Action onTap)
         {
             var box = Choice(name, RightX, y, RightWidth, ButtonHeight, false, true, onTap);
@@ -593,7 +645,7 @@ namespace OurTaiko
             Label("Name", text, size, Ink, 0, (ButtonHeight - size * 1.6f) / 2, RightWidth, TextAlignmentOptions.Center, box.transform).Squeeze(RightWidth - 48);
         }
 
-        // The back key for a pointer, in the plate's corner: the panel closes with nobody joined.
+        /// <summary>The back key for a pointer, in the plate's corner: the panel closes with nobody joined.</summary>
         void DrawClose()
         {
             const float size = 60;
@@ -609,7 +661,7 @@ namespace OurTaiko
             }
         }
 
-        // The ring of pedestals and, under it, who the one facing the player is.
+        /// <summary>The ring of pedestals and, under it, who the one facing the player is.</summary>
         void DrawRing(bool choosing)
         {
             pedestals.Clear();
@@ -671,7 +723,7 @@ namespace OurTaiko
             DrawTurn("Next", LeftX + LeftWidth - 64, 1);
         }
 
-        // The new account's pedestal: a plus where the others have a Don.
+        /// <summary>The new account's pedestal: a plus where the others have a Don.</summary>
         void DrawPlus(Transform root)
         {
             var disc = SettingsShapes.Dot("Emblem", root, Faint, 150);
@@ -689,7 +741,7 @@ namespace OurTaiko
             }
         }
 
-        // An arrow beside the ring that turns it one free choice that way (step -1 or 1).
+        /// <summary>An arrow beside the ring that turns it one free choice that way (step -1 or 1).</summary>
         void DrawTurn(string name, float x, int step)
         {
             const float size = 56;
@@ -707,7 +759,7 @@ namespace OurTaiko
             }
         }
 
-        // The ring a little further on its way to where the flow has it.
+        /// <summary>The ring a little further on its way to where the flow has it.</summary>
         void TurnRing(float seconds)
         {
             // Under a finger the ring is where the finger has it.
@@ -719,9 +771,11 @@ namespace OurTaiko
             PlaceRing();
         }
 
-        // Each pedestal at its place on the ring as it is turned now: the one facing the player
-        // nearest and largest, the others smaller, higher and fainter the further round they are,
-        // the nearer drawn over the further. An account the other seat plays as is fainter still.
+        /// <summary>
+        /// Each pedestal at its place on the ring as it is turned now: the one facing the player
+        /// nearest and largest, the others smaller, higher and fainter the further round they are,
+        /// the nearer drawn over the further. An account the other seat plays as is fainter still.
+        /// </summary>
         void PlaceRing()
         {
             int count = Flow.RingCount;
@@ -741,8 +795,10 @@ namespace OurTaiko
             for (int i = 0; i < byDepth.Count; i++) byDepth[i].Root.SetSiblingIndex(i);
         }
 
-        // Makes one Don's picture a frame, the nearest to the player first: a ring of them at once
-        // would hold the panel's first frame up.
+        /// <summary>
+        /// Makes one Don's picture a frame, the nearest to the player first: a ring of them at once
+        /// would hold the panel's first frame up.
+        /// </summary>
         void MakeStill()
         {
             Pedestal next = null;
@@ -769,8 +825,10 @@ namespace OurTaiko
             stills.Clear();
         }
 
-        // The player is in as the choice facing them: its Don leaves the pedestal for the seat's
-        // place on the screen underneath, which brings it on from here (DonEntrance).
+        /// <summary>
+        /// The player is in as the choice facing them: its Don leaves the pedestal for the seat's
+        /// place on the screen underneath, which brings it on from here (DonEntrance).
+        /// </summary>
         void LeavePedestal()
         {
             if (!Flow.OnRing) return;
@@ -780,7 +838,7 @@ namespace OurTaiko
             Chara.DonEntrance.Leave(Seat, pedestal.Root.position, pedestal.Root.lossyScale.y);
         }
 
-        // The account's picture as a disc, or its initial on the accent until (or without) one.
+        /// <summary>The account's picture as a disc, or its initial on the accent until (or without) one.</summary>
         void Avatar(Transform parent, OurTaikoAccount account, float x, float y, float size)
         {
             var picture = MultiAvatars.Get(account.AvatarUrl);
@@ -794,6 +852,7 @@ namespace OurTaiko
             initial.rectTransform.anchoredPosition = Vector2.zero;
         }
 
+        /// <summary>The right half while choosing: the two ways to sign in to a new account, and what went wrong last.</summary>
         void DrawMethods()
         {
             Label("OtherHeader", T("login.other"), 26, Muted, RightX, PlateTop + 132, RightWidth, TextAlignmentOptions.Left);
@@ -812,7 +871,7 @@ namespace OurTaiko
             if (Message.Length > 0) Paragraph("Message", Message, 26, Warn, y + 16);
         }
 
-        // Wrapped, centred text across the right half.
+        /// <summary>Wrapped, centred text across the right half.</summary>
         TextMeshProUGUI Paragraph(string name, string text, float size, Color color, float y)
         {
             var label = Label(name, text, size, color, RightX, y, RightWidth, TextAlignmentOptions.Top);
@@ -822,6 +881,10 @@ namespace OurTaiko
             return label;
         }
 
+        /// <summary>
+        /// The right half while a new account waits to be authorized: the code, the QR code for the QR
+        /// way, and the buttons for what the keys do.
+        /// </summary>
         void DrawWaiting()
         {
             bool qr = Flow.Method == LoginPanelFlow.Kind.Qr;
@@ -854,8 +917,11 @@ namespace OurTaiko
             Paragraph("Hint", T(qr ? "login.waitQr" : "login.waitBrowser"), 24, Muted, y + (qr ? 96 : 112));
         }
 
-        // One pixel per module would blur when scaled up: whole pixels per module, the four
-        // modules of quiet zone included.
+        /// <summary>
+        /// The QR code as a texture, which replaces the one made before. One pixel per module would
+        /// blur when scaled up: whole pixels per module, the four
+        /// modules of quiet zone included.
+        /// </summary>
         Texture2D QrTexture(QrCode code)
         {
             if (qrTexture != null) Destroy(qrTexture);
@@ -877,6 +943,7 @@ namespace OurTaiko
             return qrTexture;
         }
 
+        /// <summary>The right half once authorized: who it is, and whether to keep the account on this device.</summary>
         void DrawQuestion()
         {
             Label("OtherHeader", T("login.other"), 26, Muted, RightX, PlateTop + 132, RightWidth, TextAlignmentOptions.Left);
@@ -897,13 +964,14 @@ namespace OurTaiko
             Paragraph("Hint", T("login.keepHint"), 24, Muted, y + 378);
         }
 
+        /// <summary>The right half while the player is being seated.</summary>
         void DrawWorking()
         {
             Paragraph("Working", T("login.signingIn"), 36, Ink, ListTop + 150);
             activity = Paragraph("Activity", Activity(), 24, Muted, ListTop + 230);
         }
 
-        // What the sign-in is doing now; while the player's 3D Don downloads, how far it is.
+        /// <summary>What the sign-in is doing now; while the player's 3D Don downloads, how far it is.</summary>
         string Activity()
         {
             if (!Chara.DonDownloads.Downloading || online.DonActivitySeat.Length == 0) return online.Activity;

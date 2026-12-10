@@ -11,24 +11,26 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Editor
 {
-    // A nameplate outside play: the game's own Nameplate prefab in a preview scene of its own,
-    // wearing what it is given (a PlayerInfo: its layout and title, or its own band, effect and icon
-    // items) at a time the caller moves on, drawn to a texture. It draws the baked set
-    // (NameplateSet.BakedFolder, not in the repository), which is what is published, rather than
-    // the one a play downloaded. NameplatePreviewWindow shows it;
-    // batch: -executeMethod OurTaiko.Editor.NameplatePreview.RenderBatch with NAMEPLATE_PREVIEW_DIR
-    // set (and NAMEPLATE_ITEMS_DIR for another items folder) writes the sheets RenderAll makes.
+    /// <summary>
+    /// A nameplate outside play: the game's own Nameplate prefab in a preview scene of its own,
+    /// wearing what it is given (a PlayerInfo: its layout and title, or its own band, effect and icon
+    /// items) at a time the caller moves on, drawn to a texture. It draws the baked set
+    /// (NameplateSet.BakedFolder, not in the repository), which is what is published, rather than
+    /// the one a play downloaded. NameplatePreviewWindow shows it;
+    /// batch: -executeMethod OurTaiko.Editor.NameplatePreview.RenderBatch with NAMEPLATE_PREVIEW_DIR
+    /// set (and NAMEPLATE_ITEMS_DIR for another items folder) writes the sheets RenderAll makes.
+    /// </summary>
     public sealed class NameplatePreview : IDisposable
     {
         public const string PrefabPath = "Assets/OurTaiko/Resources/Nameplate.prefab";
-        // Space around the plate, in plate pixels: an icon may stand out of it.
+        /// <summary>Space around the plate, in plate pixels: an icon may stand out of it.</summary>
         public const int Margin = 16;
         const int UiLayer = 5;
 
         public NameplateView Plate { get; }
         public PlayerInfo Info { get; private set; } = new PlayerInfo();
         public int Side { get; private set; }
-        // Seconds the layers have been running since Show.
+        /// <summary>Seconds the layers have been running since Show.</summary>
         public double Seconds { get; private set; }
 
         public static int Width => (int)NameplateLayout.Width + 2 * Margin;
@@ -40,9 +42,11 @@ namespace OurTaiko.Editor
         readonly CanvasScaler scaler;
         RenderTexture target;
 
-        // Slots left out of the picture, and whether the rest of the plate (base, badge, rank and
-        // text) is too: to look at a title's layers one by one. Only the picture changes; the
-        // plate wears the same, so its clips run on.
+        /// <summary>
+        /// Slots left out of the picture, and (LayersOnly, below) whether the rest of the plate (base,
+        /// badge, rank and text) is too: to look at a title's layers one by one. Only the picture changes; the
+        /// plate wears the same, so its clips run on.
+        /// </summary>
         public readonly HashSet<NameplateSlot> Hidden = new HashSet<NameplateSlot>();
         public bool LayersOnly { get; set; }
 
@@ -92,8 +96,11 @@ namespace OurTaiko.Editor
             }
         }
 
-        // The baked set, read again when `again` or when another set has been used since (a play);
-        // without one, plates are their text alone. During a play the game's own set stays.
+        /// <summary>
+        /// Makes the baked set the one plates are drawn from (NameplateItems.Use).
+        /// The baked set, read again when `again` or when another set has been used since (a play);
+        /// without one, plates are their text alone. During a play the game's own set stays.
+        /// </summary>
         public static void UseBakedSet(bool again = false)
         {
             if (Application.isPlaying || (!again && baked != null && NameplateItems.Set == baked)) return;
@@ -103,6 +110,7 @@ namespace OurTaiko.Editor
 
         static NameplateSet baked;
 
+        /// <summary>The plate wears a copy of info on the given side, its layers starting over at 0.</summary>
         public void Show(PlayerInfo info, int side)
         {
             UseBakedSet();
@@ -113,7 +121,7 @@ namespace OurTaiko.Editor
             Plate.ShowAt(0);
         }
 
-        // Shows the same again, its files read again if they changed.
+        /// <summary>Shows the same again, its files read again if they changed.</summary>
         public void Refresh() { Plate.Pin(Info, Side); Plate.ShowAt(Seconds); }
 
         public void Step(double seconds)
@@ -128,7 +136,7 @@ namespace OurTaiko.Editor
             Plate.ShowAt(Seconds);
         }
 
-        // The plate and its margin, `scale` pixels to a plate pixel.
+        /// <summary>The plate and its margin, `scale` pixels to a plate pixel.</summary>
         public RenderTexture Render(int scale)
         {
             scale = Math.Max(1, scale);
@@ -154,7 +162,7 @@ namespace OurTaiko.Editor
             return target;
         }
 
-        // Turns off what the picture leaves out, and says what to turn on again.
+        /// <summary>Turns off what the picture leaves out, and says what to turn on again.</summary>
         List<GameObject> HideForPicture()
         {
             var hidden = new List<GameObject>();
@@ -184,6 +192,7 @@ namespace OurTaiko.Editor
             return hidden;
         }
 
+        /// <summary>Render's picture read into a new texture, which the caller destroys.</summary>
         public Texture2D Capture(int scale)
         {
             var rendered = Render(scale);
@@ -211,17 +220,21 @@ namespace OurTaiko.Editor
             if (scene.IsValid()) EditorSceneManager.ClosePreviewScene(scene);
         }
 
-        // The plate every rendered sheet wears: a title and a 段位, so the band and the chip show.
-        // A sheet writes what each picture is in its title text.
+        /// <summary>
+        /// The plate every rendered sheet wears: a title and a 段位, so the band and the chip show.
+        /// A sheet writes what each picture is in its title text.
+        /// </summary>
         public static PlayerInfo SampleInfo(string title = "Nameplate layers") => new PlayerInfo { plateState = "custom", name = "OurTaiko", title = title, dan = 10, danCombo = 1 };
 
-        // A title of the set as a player's plate wears it, its label in the title text. An AI title
-        // is shown on the AI plate that wears one.
+        /// <summary>
+        /// A title of the set as a player's plate wears it, its label in the title text. An AI title
+        /// is shown on the AI plate that wears one.
+        /// </summary>
         public static PlayerInfo TitleInfo(string label, bool ai) => ai
             ? new PlayerInfo { plateState = "ai_data_shougou", plateAiTitle = label, name = "OurTaiko", title = "AI " + label }
             : new PlayerInfo { plateTitle = label, name = "OurTaiko", title = label, dan = 10, danCombo = 1 };
 
-        // The titles made with an item ("AI " before an AI title's label), in the catalog's order.
+        /// <summary>The titles made with an item ("AI " before an AI title's label), in the catalog's order.</summary>
         public static List<string> UsedBy(PlateComposition.Catalog catalog, NameplateSlot slot, string id)
         {
             var titles = new List<string>();
@@ -232,15 +245,17 @@ namespace OurTaiko.Editor
             return titles;
         }
 
-        // The family a title belongs to, for grouping long lists: what comes before its first "_"
-        // ("toho_y22_3" is a toho title), or the label itself.
+        /// <summary>
+        /// The family a title belongs to, for grouping long lists: what comes before its first "_"
+        /// ("toho_y22_3" is a toho title), or the label itself.
+        /// </summary>
         public static string Series(string label)
         {
             int cut = label.IndexOf('_');
             return cut > 0 ? label.Substring(0, cut) : label;
         }
 
-        // How long an item's clip takes to come round (its loop, or a one-shot's length).
+        /// <summary>How long an item's clip takes to come round (its loop, or a one-shot's length).</summary>
         public static double Length(Otanim file)
         {
             var clip = NameplateItems.ClipOf(file);
@@ -258,14 +273,17 @@ namespace OurTaiko.Editor
         }
 
         public const int Frames = 6, MostCombinations = 64;
-        // When a title sheet catches its titles: late enough for the first glints.
+        /// <summary>When a title sheet catches its titles: late enough for the first glints.</summary>
         public const double TitleMoment = 1;
 
-        // titles.png: every title of the set (88, then the 8 AI ones) as a plate wears it, its label
-        // in its title text; items.png: a row an item, worn alone and named in the title text, at
-        // Frames moments of its clip; layouts.png: every layout; combinations.png: every band,
-        // effect and icon of the items folder worn together (none among them), each half a second
-        // in. A sheet too big for one picture goes on in name-2.png and so on.
+        /// <summary>
+        /// Writes the sheets to dir, a plate `scale` pixels to a plate pixel.
+        /// titles.png: every title of the set (88, then the 8 AI ones) as a plate wears it, its label
+        /// in its title text; items.png: a row an item, worn alone and named in the title text, at
+        /// Frames moments of its clip; layouts.png: every layout; combinations.png: every band,
+        /// effect and icon of the items folder worn together (none among them), each half a second
+        /// in. A sheet too big for one picture goes on in name-2.png and so on.
+        /// </summary>
         public static void RenderAll(string dir, int scale = 1)
         {
             scale = Math.Max(1, scale);
@@ -382,7 +400,7 @@ namespace OurTaiko.Editor
             }
         }
 
-        // The slot's items in the items folder (not the set's), and "" for none.
+        /// <summary>The slot's items in the items folder (not the set's), and "" for none.</summary>
         static List<string> Choices(NameplateSlot slot, PlateComposition.Catalog catalog)
         {
             var list = new List<string> { "" };
@@ -394,11 +412,11 @@ namespace OurTaiko.Editor
             return list;
         }
 
-        // An item of the set (a part of a title, or the rank-up effect), not a file of the items folder.
+        /// <summary>An item of the set (a part of a title, or the rank-up effect), not a file of the items folder.</summary>
         public static bool InSet(PlateComposition.Catalog catalog, NameplateSlot slot, string id) =>
             catalog.Contains(slot, id) || id == PlateComposition.RankUpItem;
 
-        // Rows of same-sized pictures, the first at the top.
+        /// <summary>Writes one PNG of rows of same-sized pictures, the first at the top.</summary>
         static void Sheet(List<Texture2D[]> rows, string path)
         {
             if (rows.Count == 0) return;

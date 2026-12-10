@@ -3,17 +3,23 @@ using System.Collections.Generic;
 
 namespace OurTaiko.Battle
 {
-    // The three slots a player sets the series' special moves in. Adapted from YataiDON's
-    // battle_match.h, GPL-3.0.
+    /// <summary>
+    /// The three slots a player sets the series' special moves in. Adapted from YataiDON's
+    /// battle_match.h, GPL-3.0.
+    /// </summary>
     public static class BattleMoves
     {
-        // Besides a move (0..BattleSeries.MoveCount-1) a slot may hold Random (one of the unlocked
-        // moves) or None. These two are saved and sent to the site (OurTaikoNet internal/battle
-        // takes 0..11), so they stay put whatever a series has.
+        /// <summary>
+        /// Besides a move (0..BattleSeries.MoveCount-1) a slot may hold Random (one of the unlocked
+        /// moves) or None. These two are saved and sent to the site (OurTaikoNet internal/battle
+        /// takes 0..11), so they stay put whatever a series has.
+        /// </summary>
         public const int Random = 10, None = 11, SlotCount = 3;
 
-        // What a slot can be set to, in the picker's order: the unlocked moves, Random, None.
-        // eventMove: the event's move was given.
+        /// <summary>
+        /// What a slot can be set to, in the picker's order: the unlocked moves, Random, None.
+        /// </summary>
+        /// <param name="eventMove">The event's move was given.</param>
         public static List<int> SlotItems(BattleSeries series, int moves, bool eventMove)
         {
             var unlocks = series.UnlockOrder;
@@ -29,8 +35,10 @@ namespace OurTaiko.Battle
             return items;
         }
 
-        // The move the next special fires: the set slots take turns; -1 with none set. A Random slot
-        // draws from the unlocked moves.
+        /// <summary>
+        /// The move the next special fires: the set slots take turns; -1 with none set. A Random slot
+        /// draws from the unlocked moves.
+        /// </summary>
         public static int SlotMove(BattleSeries series, IReadOnlyList<int> slots, int moves, bool eventMove, int fired, System.Random random)
         {
             var set = new List<int>();

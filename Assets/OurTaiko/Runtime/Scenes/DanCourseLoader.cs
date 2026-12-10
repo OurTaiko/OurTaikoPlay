@@ -7,14 +7,20 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko
 {
-    // Reads the course files: each song library root's Dan/*.otdan.json (local courses), and until
-    // servers hand courses out, the stand-in for their answer in DanServerTest/*.json:
-    // { "server": "<base URL>", "dans": [ <course>, ... ] }, the body GET /api/v2/game/dans is to
-    // return plus the server it came from.
+    /// <summary>
+    /// Reads the course files: each song library root's Dan/*.otdan.json (local courses), and until
+    /// servers hand courses out, the stand-in for their answer in DanServerTest/*.json:
+    /// { "server": "&lt;base URL>", "dans": [ &lt;course>, ... ] }, the body GET /api/v2/game/dans is to
+    /// return plus the server it came from.
+    /// </summary>
     public static class DanCourseLoader
     {
         public const string LocalFolder = "Dan", LocalPattern = "*.otdan.json", ServerTestFolder = "DanServerTest";
 
+        /// <summary>
+        /// Every root's Dan/*.otdan.json (subfolders too), in ordinal path order. A file that cannot
+        /// be read or parsed becomes an entry that carries the error.
+        /// </summary>
         public static List<DanCourseEntry> LoadLocal(IEnumerable<string> roots, DanCourseResolver resolver)
         {
             var entries = new List<DanCourseEntry>();
@@ -34,6 +40,10 @@ namespace OurTaiko
             return entries;
         }
 
+        /// <summary>
+        /// The courses of the stand-in files in `folder`, each resolved against the server its file
+        /// names. A broken file or course becomes an entry that carries the error.
+        /// </summary>
         public static List<DanCourseEntry> LoadServerTest(string folder, DanCourseResolver resolver)
         {
             var entries = new List<DanCourseEntry>();
@@ -59,8 +69,10 @@ namespace OurTaiko
             return entries;
         }
 
-        // A connected server's courses as GET /api/v2/game/dans lists them; path names the list
-        // for the entries (and their errors).
+        /// <summary>
+        /// A connected server's courses as GET /api/v2/game/dans lists them; path names the list
+        /// for the entries (and their errors).
+        /// </summary>
         public static List<DanCourseEntry> LoadServer(string server, JArray dans, DanCourseResolver resolver)
         {
             var entries = new List<DanCourseEntry>();
@@ -75,6 +87,7 @@ namespace OurTaiko
 
         static string ReadText(string file) => LocalSongScanner.ReadText(File.ReadAllBytes(file));
 
+        /// <summary>An entry for a file or course that could not be read: named after the file, with the error.</summary>
         static DanCourseEntry Broken(string file, string error, string server = null)
         {
             string name = Path.GetFileName(file);

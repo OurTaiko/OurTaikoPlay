@@ -8,16 +8,20 @@ using UnityEngine;
 
 namespace OurTaiko.Online
 {
-    // One public file's addresses: on the player's root, and on the canonical root to try once
-    // when the first fails (null when the two are the same address).
+    /// <summary>
+    /// One public file's addresses: on the player's root, and on the canonical root to try once
+    /// when the first fails (null when the two are the same address).
+    /// </summary>
     public readonly struct FileAddress
     {
         public readonly string Url, Fallback;
         public FileAddress(string url, string fallback) { Url = url; Fallback = fallback == url ? null : fallback; }
     }
 
-    // A root public files are read from: the one the site chose for this player (Base, the mirror
-    // in mainland China), and the canonical one (Canonical) to fall back on.
+    /// <summary>
+    /// A root public files are read from: the one the site chose for this player (Base, the mirror
+    /// in mainland China), and the canonical one (Canonical) to fall back on.
+    /// </summary>
     public sealed class FileRoot
     {
         public readonly string Base, Canonical;
@@ -28,8 +32,10 @@ namespace OurTaiko.Online
             Base = baseUrl; Canonical = canonical; Mirror = mirror;
         }
 
-        // The addresses of the file at `path`, as the API gives it. A path that is not one
-        // (Distribution.ValidPath) is RESOURCE_PATH_INVALID.
+        /// <summary>
+        /// The addresses of the file at `path`, as the API gives it. A path that is not one
+        /// (Distribution.ValidPath) is RESOURCE_PATH_INVALID.
+        /// </summary>
         public FileAddress Locate(string path)
         {
             if (!Distribution.ValidPath(path)) throw new OnlineException("RESOURCE_PATH_INVALID");
@@ -37,13 +43,15 @@ namespace OurTaiko.Online
         }
     }
 
-    // Where the public files come from (OurTaikoNet's API version 2, internal/files). The API
-    // names every public file by its path under the distribution root ("fanmade/<sha256>.ogg",
-    // "3dchara/cos/0.glb", "nameplate/shadow.png"); the site says once which root this player
-    // reads from (GET /api/v2/distribution/source): its mirror for mainland China, the canonical
-    // root otherwise. This is the one place a path is joined to a root. The answer is asked once
-    // per launch for each site (in a release only net.ourtaiko.org) and kept in memory only; when
-    // the site cannot be asked, the canonical root is used.
+    /// <summary>
+    /// Where the public files come from (OurTaikoNet's API version 2, internal/files). The API
+    /// names every public file by its path under the distribution root ("fanmade/&lt;sha256>.ogg",
+    /// "3dchara/cos/0.glb", "nameplate/shadow.png"); the site says once which root this player
+    /// reads from (GET /api/v2/distribution/source): its mirror for mainland China, the canonical
+    /// root otherwise. This is the one place a path is joined to a root. The answer is asked once
+    /// per launch for each site (in a release only net.ourtaiko.org) and kept in memory only; when
+    /// the site cannot be asked, the canonical root is used.
+    /// </summary>
     public static class Distribution
     {
         public const string CanonicalBase = "https://distrib.ourtaiko.org/";
@@ -53,25 +61,27 @@ namespace OurTaiko.Online
         static readonly object gate = new object();
         static readonly Dictionary<string, Task<FileRoot>> roots = new Dictionary<string, Task<FileRoot>>(StringComparer.OrdinalIgnoreCase);
 
-        // Each Play session asks again, as a launch does (the Editor keeps statics between them).
+        /// <summary>Each Play session asks again, as a launch does (the Editor keeps statics between them).</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Forget();
 
-        // Forgets every answer: the next file asks its site again.
+        /// <summary>Forgets every answer: the next file asks its site again.</summary>
         public static void Forget()
         {
             lock (gate) roots.Clear();
         }
 
-        // A root given rather than asked for (tests): the files of `site` come from it.
+        /// <summary>A root given rather than asked for (tests): the files of `site` come from it.</summary>
         public static void Use(string site, FileRoot root)
         {
             lock (gate) roots[Key(site)] = Task.FromResult(root);
         }
 
-        // The root the files of `site` come from, asked of the site the first time. Never fails:
-        // the canonical root when the site cannot be asked or gives one that cannot be used.
-        // `cancel` stops this caller's wait only; the question goes on for the next one.
+        /// <summary>
+        /// The root the files of `site` come from, asked of the site the first time. Never fails:
+        /// the canonical root when the site cannot be asked or gives one that cannot be used.
+        /// </summary>
+        /// <param name="cancel">Stops this caller's wait only; the question goes on for the next one.</param>
         public static Task<FileRoot> RootAsync(string site = ServerConfig.Site, CancellationToken cancel = default)
         {
             Task<FileRoot> task;
@@ -83,15 +93,17 @@ namespace OurTaiko.Online
             return task.IsCompleted || !cancel.CanBeCanceled ? task : WaitAsync(task, cancel);
         }
 
-        // The addresses of a file of `site`, the root asked for first when it is not known yet.
+        /// <summary>The addresses of a file of `site`, the root asked for first when it is not known yet.</summary>
         public static async Task<FileAddress> LocateAsync(string path, string site = ServerConfig.Site, CancellationToken cancel = default)
             => (await RootAsync(site, cancel)).Locate(path);
 
-        // Reads a file with `fetch` from its address on the player's root and, when that fails
-        // (a network error, a refusal, bytes that are not what the API described: whatever
-        // `fetch` throws), once more from the canonical root. A cancellation by `cancel` is never
-        // retried; a timeout is, though HttpClient reports it as a cancellation too: a mirror that
-        // hangs is the likeliest way for it to fail.
+        /// <summary>
+        /// Reads a file with `fetch` from its address on the player's root and, when that fails
+        /// (a network error, a refusal, bytes that are not what the API described: whatever
+        /// `fetch` throws), once more from the canonical root. A cancellation by `cancel` is never
+        /// retried; a timeout is, though HttpClient reports it as a cancellation too: a mirror that
+        /// hangs is the likeliest way for it to fail.
+        /// </summary>
         public static async Task<T> FetchAsync<T>(FileAddress address, Func<string, Task<T>> fetch, CancellationToken cancel = default)
         {
             try { return await fetch(address.Url); }
@@ -102,8 +114,10 @@ namespace OurTaiko.Online
             }
         }
 
-        // The path of an address on the canonical root ("sso/avatars/a/b.webp"), or null when it
-        // is not a plain address there (another host, a query, a path that leaves the root).
+        /// <summary>
+        /// The path of an address on the canonical root ("sso/avatars/a/b.webp"), or null when it
+        /// is not a plain address there (another host, a query, a path that leaves the root).
+        /// </summary>
         public static string PathOf(string address)
         {
             if (address == null || !address.StartsWith(CanonicalBase, StringComparison.Ordinal)) return null;
@@ -111,8 +125,10 @@ namespace OurTaiko.Online
             return ValidPath(path) ? path : null;
         }
 
-        // A path a file may have under the root, as the server checks it (files.Valid): relative,
-        // clean, with no query, fragment, escape or backslash.
+        /// <summary>
+        /// Whether this is a path a file may have under the root, as the server checks it (files.Valid): relative,
+        /// clean, with no query, fragment, escape or backslash.
+        /// </summary>
         public static bool ValidPath(string path)
         {
             if (string.IsNullOrEmpty(path) || path.Length > 1024 || path[0] == '/' || path.IndexOfAny(new[] { '?', '#', '\\', '%', '\0', ':' }) >= 0)
@@ -124,8 +140,10 @@ namespace OurTaiko.Online
             return true;
         }
 
-        // The site's answer as the game uses it: {"mirror", "baseUrl", "canonicalBaseUrl"}, each
-        // root checked (Root); the canonical root for an answer that cannot be used.
+        /// <summary>
+        /// The site's answer as the game uses it: {"mirror", "baseUrl", "canonicalBaseUrl"}, each
+        /// root checked (Root); the canonical root for an answer that cannot be used.
+        /// </summary>
         public static FileRoot Read(JToken answer, string site)
         {
             if (!(answer is JObject o)) return CanonicalRoot;
@@ -134,9 +152,12 @@ namespace OurTaiko.Online
             return new FileRoot(baseUrl, Root(o["canonicalBaseUrl"], site) ?? CanonicalBase, o["mirror"]?.Type == JTokenType.Boolean && (bool)o["mirror"]);
         }
 
-        // A root is an https address without credentials, query or fragment, ending in a slash.
-        // A site on this machine (a development server, a test's) may give plain-HTTP roots on
-        // this machine too.
+        /// <summary>
+        /// A root named in the site's answer, or null when it cannot be used.
+        /// A root is an https address without credentials, query or fragment, ending in a slash.
+        /// A site on this machine (a development server, a test's) may give plain-HTTP roots on
+        /// this machine too.
+        /// </summary>
         static string Root(JToken value, string site)
         {
             if (value?.Type != JTokenType.String) return null;
@@ -148,6 +169,10 @@ namespace OurTaiko.Online
             return uri.Scheme == Uri.UriSchemeHttps || local ? text : null;
         }
 
+        /// <summary>
+        /// Asks the site which root this player reads from (SourcePath); the canonical root when
+        /// it cannot be asked.
+        /// </summary>
         static async Task<FileRoot> AskAsync(string site)
         {
             try
@@ -169,6 +194,7 @@ namespace OurTaiko.Online
             }
         }
 
+        /// <summary>The task's result, or a cancellation that stops this wait and not the task.</summary>
         static async Task<FileRoot> WaitAsync(Task<FileRoot> task, CancellationToken cancel)
         {
             var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -177,10 +203,10 @@ namespace OurTaiko.Online
             return await task;
         }
 
-        // The site as a key and a request address: no trailing slash.
+        /// <summary>The site as a key and a request address: no trailing slash.</summary>
         static string Key(string site) => (string.IsNullOrEmpty(site) ? ServerConfig.Site : site).Trim().TrimEnd('/');
 
-        // Only the host, for the log.
+        /// <summary>Only the host, for the log.</summary>
         static string Host(string address) => Uri.TryCreate(address, UriKind.Absolute, out var uri) ? uri.Authority : "?";
     }
 }

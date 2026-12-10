@@ -4,24 +4,28 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Chara
 {
-    // A Don that stands still: one picture of it in a look, made once and then only shown (the
-    // login panel's pedestals, one for each account of the device). A DonView keeps a model and
-    // a multisampled target as large as its area for a Don that moves; a row of those is more
-    // memory than a phone has to spare, and these never move. The picture is the Don's render as
-    // DonView makes it, resolved into a plain texture; it is shown through the same composite
-    // (the dark rim), so a still and a moving Don of one look are the same drawing. The
-    // puchichara and the background of a look are not in it.
+    /// <summary>
+    /// A Don that stands still: one picture of it in a look, made once and then only shown (the
+    /// login panel's pedestals, one for each account of the device). A DonView keeps a model and
+    /// a multisampled target as large as its area for a Don that moves; a row of those is more
+    /// memory than a phone has to spare, and these never move. The picture is the Don's render as
+    /// DonView makes it, resolved into a plain texture; it is shown through the same composite
+    /// (the dark rim), so a still and a moving Don of one look are the same drawing. The
+    /// puchichara and the background of a look are not in it.
+    /// </summary>
     public static class DonStill
     {
-        // The area a still covers, in layout units at draw scale 1, and where in it the Don stands
-        // (as DonView's default area, cut closer to the Don).
+        /// <summary>
+        /// The area a still covers, in layout units at draw scale 1, and where in it the Don stands
+        /// (as DonView's default area, cut closer to the Don).
+        /// </summary>
         public const float Width = 440, Height = 460, PivotY = 0.18f;
-        // Texture pixels per layout unit: stills are shown below draw scale 1.
+        /// <summary>Texture pixels per layout unit: stills are shown below draw scale 1.</summary>
         const float PixelsPerUnit = 1.5f;
 
         static Shader shader;
 
-        // The picture of a Don in `look`, in its rest pose. The caller releases it (Release).
+        /// <summary>The picture of a Don in `look`, in its rest pose. The caller releases it (Release).</summary>
         public static RenderTexture Render(DonLook look, bool mirror)
         {
             int w = Mathf.CeilToInt(Width * PixelsPerUnit), h = Mathf.CeilToInt(Height * PixelsPerUnit);
@@ -62,7 +66,7 @@ namespace OurTaiko.Chara
             Object.Destroy(still);
         }
 
-        // The material every still of a screen is shown through; the caller destroys it.
+        /// <summary>The material every still of a screen is shown through; the caller destroys it.</summary>
         public static Material Material()
         {
             if (shader == null) shader = Resources.Load<Shader>(DonLibrary.Root + "DonComposite");
@@ -72,8 +76,10 @@ namespace OurTaiko.Chara
             return material;
         }
 
-        // An image of a still's area under `parent`, the Don's feet at its pivot, to be given a
-        // picture (RawImage.texture) and placed and scaled by its transform.
+        /// <summary>
+        /// An image of a still's area under `parent`, the Don's feet at its pivot, to be given a
+        /// picture (RawImage.texture) and placed and scaled by its transform.
+        /// </summary>
         public static RawImage Image(string name, Transform parent, Material material)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));

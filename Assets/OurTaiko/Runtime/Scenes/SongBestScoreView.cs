@@ -4,8 +4,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Prefer Oni/Ura and cycle between them; otherwise show the hardest recorded lower course.
-    // All objects and sprites are authored in CourseSelect.Enso; this only fills the saved window.
+    /// <summary>
+    /// Song select's window with the focused song's best score and judgments.
+    /// Prefer Oni/Ura and cycle between them; otherwise show the hardest recorded lower course.
+    /// All objects and sprites are authored in CourseSelect.Enso; this only fills the saved window.
+    /// </summary>
     public sealed class SongBestScoreView : MonoBehaviour
     {
         public CanvasGroup group;
@@ -25,9 +28,14 @@ namespace OurTaiko
         long onlineRevision = -1;
         double started;
 
-        // Saved sample content is visible in the Editor; never flash it before runtime binding.
+        /// <summary>Saved sample content is visible in the Editor; never flash it before runtime binding.</summary>
         void Awake() => group.alpha = 0;
 
+        /// <summary>
+        /// Fills the window for the selected song at `alpha`, hidden when it has no record. The
+        /// records are read again when the song or a score store's revision changes; `now` (seconds)
+        /// turns between Oni and Ura every cycleSeconds.
+        /// </summary>
         public void Show(SongDefinition selected, SongInfo info, float alpha, double now)
         {
             int local = SongScores.IsOnline(selected) ? -1 : ScoreStore.Shared.Revision;

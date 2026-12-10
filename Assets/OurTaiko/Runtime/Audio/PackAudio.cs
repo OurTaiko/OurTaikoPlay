@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Plays encoded audio directly from a bundle or other packed text asset.
+    /// <summary>Plays encoded audio directly from a bundle or other packed text asset.</summary>
     internal sealed class PackAudio : IDisposable
     {
         readonly Func<string, TextAsset> find;
@@ -48,7 +48,7 @@ namespace OurTaiko
             music = null; track = null;
         }
 
-        // A jingle takes the music's place: once through, or round the part it names if it names one.
+        /// <summary>A jingle takes the music's place: once through, or round the part it names if it names one.</summary>
         public void Jingle(string key)
         {
             music?.Stop();

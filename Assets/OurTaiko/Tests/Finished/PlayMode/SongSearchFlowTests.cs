@@ -168,7 +168,7 @@ namespace OurTaiko.Tests
             manager.Confirm();
             Assert.That(manager.Cursor.Selected, Is.EqualTo(Difficulty.Ura), "A Ura search must open the Ura side of the Oni card.");
         }
-        // Issue #216: 未クリア優先 puts the songs not cleared yet first, and the dialog names it.
+        /// <summary>Issue #216: 未クリア優先 puts the songs not cleared yet first, and the dialog names it.</summary>
         [UnityTest]
         public IEnumerator UnclearedFirstPutsTheSongsNotClearedYetFirst()
         {
@@ -440,8 +440,10 @@ namespace OurTaiko.Tests
             Assert.That(scene.Manager.SearchQuery.Keyword, Is.EqualTo("保留关键词"));
         }
 
-        // No on-screen keyboard appears to dismiss while a hardware keyboard is connected (iOS), and a
-        // drum on keyboard keys has no Enter: a press outside the field is the way out of typing.
+        /// <summary>
+        /// No on-screen keyboard appears to dismiss while a hardware keyboard is connected (iOS), and a
+        /// drum on keyboard keys has no Enter: a press outside the field is the way out of typing.
+        /// </summary>
         [UnityTest]
         public IEnumerator PressingOutsideKeywordEndsTypingWithoutOperatingTheMenu()
         {
@@ -506,6 +508,7 @@ namespace OurTaiko.Tests
             }
         }
 
+        /// <summary>A hardware keyboard that is connected and sends no keys.</summary>
         sealed class ConnectedKeyboard : IKeyboardSource
         {
             public bool Active { get; set; } = true;

@@ -4,70 +4,80 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // How a span of a karaoke line turns from its secondary colour to its primary one (ASS \k, \kf,
-    // \ko; enhanced LRC and WebVTT word times are Fill).
+    /// <summary>
+    /// How a span of a karaoke line turns from its secondary colour to its primary one (ASS \k, \kf,
+    /// \ko; enhanced LRC and WebVTT word times are Fill).
+    /// </summary>
     public enum KaraokeKind { None, Fill, Sweep, Outline }
 
-    // An ASS style, or the one the timed-text formats (LRC, SRT, WebVTT) are drawn in. Sizes and
-    // margins are in the track's own pixels (LyricTrack.Width × Height).
+    /// <summary>
+    /// An ASS style, or the one the timed-text formats (LRC, SRT, WebVTT) are drawn in. Sizes and
+    /// margins are in the track's own pixels (LyricTrack.Width × Height).
+    /// </summary>
     public sealed class LyricStyle
     {
         public string Name = "Default";
         public float FontSize = 56;
-        // Primary: the text, and a karaoke syllable once sung; Secondary: a syllable not yet sung;
-        // Outline: the border; Back: the shadow, or the box of BorderStyle 3.
+        /// <summary>
+        /// The four colours. Primary: the text, and a karaoke syllable once sung; Secondary: a syllable
+        /// not yet sung; Outline: the border; Back: the shadow, or the box of BorderStyle 3.
+        /// </summary>
         public Color32 Primary = new Color32(255, 255, 255, 255);
         public Color32 Secondary = new Color32(176, 196, 230, 255);
         public Color32 Outline = new Color32(0, 64, 200, 255);
         public Color32 Back = new Color32(0, 0, 0, 128);
         public bool Bold, Italic, Underline, StrikeOut;
         public float ScaleX = 100, ScaleY = 100, Spacing;
-        // 1: outline and shadow; 3: an opaque box behind the text.
+        /// <summary>1: outline and shadow; 3: an opaque box behind the text.</summary>
         public int BorderStyle = 1;
         public float OutlineWidth = 4, Shadow;
-        // Numpad alignment: 1–3 bottom, 4–6 middle, 7–9 top; left, centre, right.
+        /// <summary>Numpad alignment: 1–3 bottom, 4–6 middle, 7–9 top; left, centre, right.</summary>
         public int Alignment = 2;
         public float MarginL = 40, MarginR = 40, MarginV = 48;
 
         public LyricStyle Clone() => (LyricStyle)MemberwiseClone();
     }
 
-    // A run of a line drawn the same way, with the karaoke timing of the syllable it belongs to.
+    /// <summary>A run of a line drawn the same way, with the karaoke timing of the syllable it belongs to.</summary>
     public sealed class LyricSpan
     {
-        // The text, with '\n' for a forced line break.
+        /// <summary>The text, with '\n' for a forced line break.</summary>
         public string Text = "";
         public Color32 Primary, Secondary;
         public float FontSize, Spacing;
         public bool Italic, Underline, StrikeOut;
         public KaraokeKind Karaoke;
-        // The syllable's start and end, seconds after the line's start.
+        /// <summary>The syllable's start and end, seconds after the line's start.</summary>
         public double KaraokeStart, KaraokeEnd;
     }
 
-    // One subtitle event: its time, where it goes and its spans. Outline, shadow and box are the
-    // line's, from its style and the first override that sets them (a TMP text has one outline).
+    /// <summary>
+    /// One subtitle event: its time, where it goes and its spans. Outline, shadow and box are the
+    /// line's, from its style and the first override that sets them (a TMP text has one outline).
+    /// </summary>
     public sealed class LyricLine
     {
-        // Seconds from the audio's start.
+        /// <summary>Seconds from the audio's start.</summary>
         public double Start, End;
         public int Layer;
-        // The order the file wrote it in: the later of two lines in the same place goes above.
+        /// <summary>The order the file wrote it in: the later of two lines in the same place goes above.</summary>
         public int Order;
         public LyricStyle Style;
         public int Alignment;
         public float MarginL, MarginR, MarginV;
-        // \pos, or \move's start and end (track pixels) with its times (seconds after Start;
-        // MoveEnd 0: the whole line).
+        /// <summary>
+        /// \pos, or \move's start and end (track pixels) with its times (seconds after Start;
+        /// MoveEnd 0: the whole line).
+        /// </summary>
         public Vector2? Position;
         public Vector2 MoveTo;
         public bool Moves;
         public double MoveStart, MoveEnd;
-        // \fad in and out (seconds), or \fade's alphas (0 opaque … 255 clear) and times.
+        /// <summary>\fad in and out (seconds), or \fade's alphas (0 opaque … 255 clear) and times.</summary>
         public double FadeIn, FadeOut;
         public int[] FadeAlphas;
         public double[] FadeTimes;
-        // WrapStyle 2 or a timed-text line: no automatic wrapping.
+        /// <summary>WrapStyle 2 or a timed-text line: no automatic wrapping.</summary>
         public bool NoWrap;
         public readonly List<LyricSpan> Spans = new List<LyricSpan>();
 
@@ -83,7 +93,7 @@ namespace OurTaiko
 
         public bool IsShownAt(double time) => time >= Start && time < End;
 
-        // The line's opacity at a time (its fades), 0–1.
+        /// <summary>The line's opacity at a time (its fades), 0–1.</summary>
         public float Opacity(double time)
         {
             double t = time - Start, length = End - Start;
@@ -105,8 +115,10 @@ namespace OurTaiko
 
         static int Lerp(int a, int b, double f) => (int)Math.Round(a + (b - a) * Math.Max(0, Math.Min(1, f)));
 
-        // Where \pos or \move puts the line's anchor at a time (track pixels); null: it is laid out
-        // by its alignment and margins.
+        /// <summary>
+        /// Where \pos or \move puts the line's anchor at a time (track pixels); null: it is laid out
+        /// by its alignment and margins.
+        /// </summary>
         public Vector2? PositionAt(double time)
         {
             if (!Position.HasValue || !Moves) return Position;
@@ -116,19 +128,23 @@ namespace OurTaiko
         }
     }
 
-    // A song's lyrics: the lines of its LYRICS files on the audio's clock, laid out on a canvas of
-    // Width × Height pixels (ASS PlayResX × PlayResY; 1920 × 1080 for the timed-text formats).
+    /// <summary>
+    /// A song's lyrics: the lines of its LYRICS files on the audio's clock, laid out on a canvas of
+    /// Width × Height pixels (ASS PlayResX × PlayResY; 1920 × 1080 for the timed-text formats).
+    /// </summary>
     public sealed class LyricTrack
     {
         public float Width = 1920, Height = 1080;
-        // ASS ScaledBorderAndShadow: borders and shadows scale with the canvas (always, here, except
-        // when a script says no: then they are in screen pixels).
+        /// <summary>
+        /// ASS ScaledBorderAndShadow: borders and shadows scale with the canvas (always, here, except
+        /// when a script says no: then they are in screen pixels).
+        /// </summary>
         public bool ScaledBorder = true;
         public readonly List<LyricLine> Lines = new List<LyricLine>();
 
         public bool IsEmpty => Lines.Count == 0;
 
-        // The lines shown at a time, in drawing order (layer, then file order).
+        /// <summary>The lines shown at a time, in drawing order (layer, then file order).</summary>
         public void Shown(double time, List<LyricLine> into)
         {
             into.Clear();
@@ -144,8 +160,10 @@ namespace OurTaiko
             return byLayer != 0 ? byLayer : a.Order.CompareTo(b.Order);
         }
 
-        // Several files (LYRICS:a,b) are played together on one canvas: the first file's canvas,
-        // the others' lines scaled onto it.
+        /// <summary>
+        /// Several files (LYRICS:a,b) are played together on one canvas: the first file's canvas,
+        /// the others' lines scaled onto it.
+        /// </summary>
         public static LyricTrack Merge(IReadOnlyList<LyricTrack> tracks)
         {
             if (tracks.Count == 1) return tracks[0];

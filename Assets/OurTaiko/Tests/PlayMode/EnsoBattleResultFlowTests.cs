@@ -6,11 +6,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The battle's result board shows what the song earned: levels, a new special move, a beaten boss.
+    /// <summary>The battle's result board shows what the song earned: levels, a new special move, a beaten boss.</summary>
     [RequiresEnsoBattle]
     public sealed class EnsoBattleResultFlowTests
     {
-        // The guest P1's progress in the series being played.
+        /// <summary>The guest P1's progress in the series being played.</summary>
         static string Key => OurTaiko.Battle.BattleProgress.Prefix(OurTaiko.Battle.BattleSeriesCatalog.Current, "P1");
         static readonly string[] Saved = { "stage", "bond", "exp", "hp", "beaten", "orbs", "orbRewards", "power", "stones", "moves", "skill.0", "skill.1", "skill.2" };
         readonly int?[] before = new int?[Saved.Length];
@@ -35,7 +35,10 @@ namespace OurTaiko.Tests
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) TestCapture.Capture(name);
         }
 
-        // strike: the player lands one hit on the stage's boss, which a boss with 1 life falls to.
+        /// <summary>Plays a one-note song in Play.RPG through to the battle's result board.</summary>
+        /// <param name="strike">
+        /// The player lands one hit on the stage's boss, which a boss with 1 life falls to.
+        /// </param>
         IEnumerator PlayToResult(bool autoPlay, bool strike = false)
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
@@ -99,8 +102,10 @@ namespace OurTaiko.Tests
             PlayerPrefs.SetInt(Key + "hp", 1);
         }
 
-        // What a boss gives on its first defeat is the site's to say, some time after the song: the
-        // board's last window opens for it only if it has come by then.
+        /// <summary>
+        /// What a boss gives on its first defeat is the site's to say, some time after the song: the
+        /// board's last window opens for it only if it has come by then.
+        /// </summary>
         [UnityTest]
         public IEnumerator ABosssPrizeHasItsWindowWhenItHasComeInTime()
         {

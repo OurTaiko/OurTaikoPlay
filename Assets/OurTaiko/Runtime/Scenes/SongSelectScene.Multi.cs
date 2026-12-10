@@ -4,16 +4,22 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Song select in a マルチ演奏 room's draw: the wheel's boards are the members' picks
-    // (SongSelectManager.ShowRoomDraw), and each wears whose pick it is at its left end, the
-    // member's picture and name, with the title narrowed to make room.
+    /// <remarks>
+    /// Song select in a マルチ演奏 room's draw: the wheel's boards are the members' picks
+    /// (SongSelectManager.ShowRoomDraw), and each wears whose pick it is at its left end, the
+    /// member's picture and name, with the title narrowed to make room.
+    /// </remarks>
     public sealed partial class SongSelectScene
     {
         const string PickName = "RoomPick";
         const float PickLeft = -396, PickDisc = 84, PickTitleWidth = 600;
         PlateUi pickUi;
 
-        // Boards are pooled: a board that showed a pick and is bound to another item loses it.
+        /// <summary>
+        /// Puts whose pick a board is at its left end and narrows the title; null for a board that
+        /// is no pick. Boards are pooled: a board that showed a pick and is bound to another item
+        /// loses it.
+        /// </summary>
         void ShowPick(RectTransform root, TextMeshProUGUI title, SongSelectManager.RoomPick pick)
         {
             var old = root.Find(PickName);

@@ -5,7 +5,10 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Only local charts belong here. Connections are short-lived; the song wheel reads the cache.
+    /// <summary>
+    /// The best score of each local chart and course (table BestScores), read into memory once.
+    /// Only local charts belong here. Connections are short-lived; the song wheel reads the cache.
+    /// </summary>
     public sealed class ScoreStore
     {
         [UnityEngine.Scripting.Preserve, Table("BestScores")]
@@ -19,17 +22,21 @@ namespace OurTaiko
             [Column("maxCombo")] public int maxCombo { get; set; }
             [Column("rolls")] public int rolls { get; set; }
             [Column("crown")] public Crown crown { get; set; }
-            // Added later: GameDatabase's first step (sqlite-net's CreateTable) adds the columns to an older file, rows reading 0.
+            /// <summary>
+            /// The best play's Ad-Libs and mines, this and the two below. Added later: GameDatabase's first
+            /// step (sqlite-net's CreateTable) adds the columns to an older file, rows reading 0.
+            /// </summary>
             [Column("adLibGood")] public int adLibGood { get; set; }
             [Column("adLibOk")] public int adLibOk { get; set; }
             [Column("mines")] public int mines { get; set; }
-            // An online best's rank as its server gave it (OnlineScore.ScoreRank); not stored.
+            /// <summary>An online best's rank as its server gave it (OnlineScore.ScoreRank); not stored.</summary>
             [Ignore] public ScoreRank? serverRank { get; set; }
         }
 
         static ScoreStore shared;
         readonly GameDatabase database;
         readonly Dictionary<string, Record> records = new Dictionary<string, Record>();
+        /// <summary>Goes up with every save.</summary>
         public int Revision { get; private set; }
         public static ScoreStore Shared
         {
@@ -46,12 +53,17 @@ namespace OurTaiko
             foreach (var record in db.Table<Record>()) records[record.key] = record;
         }
 
-        // A server song's key (OnlineManager.SongKey): its bests are the server's, never stored here.
+        /// <summary>A server song's key (OnlineManager.SongKey): its bests are the server's, never stored here.</summary>
         public static bool IsOnlineKey(string key) => key != null && key.StartsWith("fanmade/", StringComparison.Ordinal);
         public static string Key(string chartKey, Difficulty difficulty) => chartKey + "/" + SongInfo.CourseName(difficulty);
+        /// <summary>A local chart's best on a difficulty; null without one, and for a server song.</summary>
         public Record Get(string chartKey, Difficulty difficulty)
             => !IsOnlineKey(chartKey) && records.TryGetValue(Key(chartKey, difficulty), out var record) ? record : null;
 
+        /// <summary>
+        /// Keeps a recordable result of a local chart: the counts of the higher score, the better crown
+        /// of the two. Sets result.PreviousBest to the score that stood before.
+        /// </summary>
         public void Save(PlayResult result)
         {
             if (!result.IsRecordable || IsOnlineKey(result.ChartKey)) return;

@@ -162,7 +162,7 @@ namespace OurTaiko.Tests
             restarted.Back(); yield return WaitForScene(SceneSwitcher.SongSelectScene);
         }
 
-        // Issue #173: a drum in each bottom corner, each squeezing on its own.
+        /// <summary>Issue #173: a drum in each bottom corner, each squeezing on its own.</summary>
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator TouchDrumSidesLayoutPutsADrumInEachCorner()
         {
@@ -592,7 +592,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Checks real audio output timing; CI containers have no audio device.
+        /// <summary>Checks real audio output timing; CI containers have no audio device.</summary>
         [UnityTest, Category("AudioDevice")]
         public IEnumerator SongSelectPlayPauseResumeRestartAndReturn()
         {

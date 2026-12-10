@@ -5,24 +5,26 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Song select's preview: the selected song's audio on its own AudioSource. Play starts loading
-    // in the host's coroutine; Stop (any selection change) cancels a load in flight and stops it.
-    // While the preview sounds, the selection BGM is paused (issue #44); the preview fades out at
-    // its end and fades in again from its start, and the BGM resumes only once the preview stops.
+    /// <summary>
+    /// Song select's preview: the selected song's audio on its own AudioSource. Play starts loading
+    /// in the host's coroutine; Stop (any selection change) cancels a load in flight and stops it.
+    /// While the preview sounds, the selection BGM is paused (issue #44); the preview fades out at
+    /// its end and fades in again from its start, and the BGM resumes only once the preview stops.
+    /// </summary>
     public sealed class SongPreview
     {
         public const double FadeOutSeconds = 1, FadeInSeconds = 1;
-        // How close to the end counts as the end, in seconds.
+        /// <summary>How close to the end counts as the end, in seconds.</summary>
         const double EndSlack = 0.05;
         readonly MonoBehaviour host;
         readonly AudioSource source, bgm;
         bool bgmPaused;
         int generation;
         CancellationTokenSource cancellation;
-        // The stand-in that holds an online song's decoded preview.
+        /// <summary>The stand-in that holds an online song's decoded preview.</summary>
         SongDefinition onlineSong;
 
-        // Play was asked for the current selection (it may still be loading).
+        /// <summary>Play was asked for the current selection (it may still be loading).</summary>
         public bool Started { get; private set; }
 
         public SongPreview(MonoBehaviour host, AudioSource source, AudioSource bgm = null)
@@ -30,13 +32,14 @@ namespace OurTaiko
             this.host = host; this.source = source; this.bgm = bgm;
         }
 
+        /// <summary>Starts loading the song's preview; a local song's starts at `demoStart` seconds.</summary>
         public void Play(SongDefinition song, double demoStart)
         {
             Started = true;
             host.StartCoroutine(Load(song, demoStart, ++generation));
         }
 
-        // Selection changes stop the preview; the selection BGM resumes where it was paused.
+        /// <summary>Selection changes stop the preview; the selection BGM resumes where it was paused.</summary>
         public void Stop()
         {
             cancellation?.Cancel();
@@ -69,8 +72,10 @@ namespace OurTaiko
             UnityEngine.Object.Destroy(onlineSong); onlineSong = null;
         }
 
-        // Runs while this play is current: fades the preview out over its last second, then
-        // restarts it from its start under a fade-in. The BGM never sounds in between.
+        /// <summary>
+        /// Runs while this play is current: fades the preview out over its last second, then
+        /// restarts it from its start under a fade-in. The BGM never sounds in between.
+        /// </summary>
         IEnumerator Loop(double start, int generation)
         {
             double restartedAt = -1;
@@ -96,6 +101,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>The level stored for the server song's whole audio; null until that song has been played.</summary>
         static AudioLevel? FullSongLevel(Online.OnlineManager online, SongDefinition song)
         {
             var chart = online.ChartOf(song);
@@ -103,8 +109,11 @@ namespace OurTaiko
             catch (SQLite.SQLiteException error) { Log.Warn("Preview", "Audio level not read: " + error.Message); return null; }
         }
 
-        // An online song's preview file comes from its server (cached by content) and starts at
-        // its beginning; a local song decodes its own audio and starts at DEMOSTART.
+        /// <summary>
+        /// Loads the preview and plays it in a loop, unless the selection has changed by then.
+        /// An online song's preview file comes from its server (cached by content) and starts at
+        /// its beginning; a local song decodes its own audio and starts at DEMOSTART.
+        /// </summary>
         IEnumerator Load(SongDefinition song, double demoStart, int generation)
         {
             var engine = AudioEngine.EnsureInstance();

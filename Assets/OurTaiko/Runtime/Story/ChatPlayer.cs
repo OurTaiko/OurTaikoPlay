@@ -6,16 +6,18 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // Plays a story on the story screen (StoryScene.Player). A script with a scene goes to the player
-    // of its kind (StoryReveal.For: the series' own, else the game's), or, of a kind none plays, to
-    // its pages (StoryPresentationPlayer). A plain "chat" script (lines without a scene, as a series
-    // can write one without any of the game's art) is played here: a backdrop, one character on each
-    // side and a bubble in which the lines are typed out one after another. Advance() finishes the
-    // line being typed, or goes to the next; after the last the story is done. It only draws and
-    // counts time: the screen that owns it reads the input and decides what follows.
-    //
-    // The plain talk is after the chat player of YataiDON's Enso Battle story (chat.lua): characters
-    // by side, the speaker's hop, text per language. The look and the timings are this game's own.
+    /// <summary>
+    /// Plays a story on the story screen (StoryScene.Player). A script with a scene goes to the player
+    /// of its kind (StoryReveal.For: the series' own, else the game's), or, of a kind none plays, to
+    /// its pages (StoryPresentationPlayer). A plain "chat" script (lines without a scene, as a series
+    /// can write one without any of the game's art) is played here: a backdrop, one character on each
+    /// side and a bubble in which the lines are typed out one after another. Advance() finishes the
+    /// line being typed, or goes to the next; after the last the story is done. It only draws and
+    /// counts time: the screen that owns it reads the input and decides what follows.
+    ///
+    /// The plain talk is after the chat player of YataiDON's Enso Battle story (chat.lua): characters
+    /// by side, the speaker's hop, text per language. The look and the timings are this game's own.
+    /// </summary>
     public sealed class ChatPlayer
     {
         public const double CharactersPerSecond = 40, HopSeconds = 0.32;
@@ -27,11 +29,11 @@ namespace OurTaiko.Story
         public int Line { get; private set; } = -1;
         bool done;
         public bool IsDone => presentation?.Done ?? done;
-        // The whole text of the line on screen, typed out or not.
+        /// <summary>The whole text of the line on screen, typed out or not.</summary>
         string lineText = "";
         public string LineText => presentation?.Text ?? lineText;
         public bool LineComplete => presentation?.Ready ?? (text == null || text.maxVisibleCharacters >= characters);
-        // The pictures standing on each side now ("" for nobody).
+        /// <summary>The pictures standing on each side now ("" for nobody).</summary>
         public string Left { get; private set; } = "";
         public string Right { get; private set; } = "";
         public string Speaker { get; private set; } = "";
@@ -44,7 +46,12 @@ namespace OurTaiko.Story
         int characters;
         bool revealLine;
 
-        // series: the story's, whose players come first and whose pictures the game's players draw.
+        /// <summary>
+        /// Builds the story under `parent`: the player of the script's scene when it has one, else the
+        /// plain talk, standing at its first line.
+        /// </summary>
+        /// <param name="fallbackBubble">The plain talk's bubble when the pack has no picture for it.</param>
+        /// <param name="series">The story's, whose players come first and whose pictures the game's players draw.</param>
         public ChatPlayer(RectTransform parent, StoryPack pack, string language, Sprite fallbackBubble, BattleSeries series)
         {
             Pack = pack ?? throw new ArgumentNullException(nameof(pack));
@@ -70,6 +77,10 @@ namespace OurTaiko.Story
             Next();
         }
 
+        /// <summary>
+        /// The plain talk's next line: who stands on each side, who speaks, and the text, typed from
+        /// nothing. After the last line the talk is done.
+        /// </summary>
         void Next()
         {
             Line++;
@@ -98,6 +109,7 @@ namespace OurTaiko.Story
             if (sprite != null) image.rectTransform.sizeDelta = sprite.rect.size;
         }
 
+        /// <summary>Puts the cast and the bubble where this moment of the line has them: the speaker hops as it starts.</summary>
         void Place()
         {
             float hop = lineSeconds < HopSeconds ? 44 * Mathf.Sin(Mathf.PI * (float)(lineSeconds / HopSeconds)) : 0;
@@ -109,6 +121,7 @@ namespace OurTaiko.Story
             text.rectTransform.Center(x, BubbleY - 4);
         }
 
+        /// <summary>Counts time: types the line out and moves the speaker's hop, or passes the time to the scene's player.</summary>
         public void Tick(double seconds)
         {
             if (IsDone) return;
@@ -118,7 +131,7 @@ namespace OurTaiko.Story
             Place();
         }
 
-        // The line being typed is shown whole; a whole line gives way to the next.
+        /// <summary>The line being typed is shown whole; a whole line gives way to the next.</summary>
         public void Advance()
         {
             if (IsDone) return;
@@ -127,24 +140,29 @@ namespace OurTaiko.Story
             Next();
         }
 
-        // The one way on a touch has: the next line or page while there is one, then the end.
+        /// <summary>The one way on a touch has: the next line or page while there is one, then the end.</summary>
         public void Forward()
         {
             if (presentation != null && presentation.HasNext) presentation.Advance(1);
             else Advance();
         }
 
-        // A page before this one can be turned back to.
+        /// <summary>A page before this one can be turned back to.</summary>
         public bool HasPrevious => presentation?.HasPrevious ?? false;
-        // The story is read in pages that turn both ways.
+        /// <summary>The story is read in pages that turn both ways.</summary>
         public bool Paged => presentation is StoryIntro or StoryPresentationPlayer;
 
+        /// <summary>
+        /// A turn by `delta`: a scene's player (StoryReveal) is told the direction, pages only go forward,
+        /// and the plain talk has nothing to turn.
+        /// </summary>
         public void Move(int delta)
         {
             if (presentation is StoryReveal) presentation.Advance(delta);
             else if (presentation != null && delta > 0) presentation.Advance();
         }
 
+        /// <summary>Removes the story from the screen, ends its player and unloads the pack.</summary>
         public void Destroy()
         {
             if (Root != null) UnityEngine.Object.Destroy(Root.gameObject);

@@ -6,8 +6,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // A play's music starts with the countdown, behind silence, so the song clock is on the audio
-    // before the first sound (PlayScene.LeadInMusic).
+    /// <summary>
+    /// A play's music starts with the countdown, behind silence, so the song clock is on the audio
+    /// before the first sound (PlayScene.LeadInMusic).
+    /// </summary>
     public sealed class MusicLeadInFlowTests
     {
         [UnityTest]

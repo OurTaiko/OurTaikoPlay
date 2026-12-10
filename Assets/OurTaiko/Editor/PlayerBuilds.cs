@@ -8,7 +8,11 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Menus survive platform/domain reloads; batch builds select -buildTarget before executeMethod.
+    /// <summary>
+    /// Builds the players: the OurTaiko/Build menus queue their targets, and the Build* methods
+    /// build the active target in batch mode.
+    /// Menus survive platform/domain reloads; batch builds select -buildTarget before executeMethod.
+    /// </summary>
     [InitializeOnLoad]
     public static class PlayerBuilds
     {
@@ -17,9 +21,11 @@ namespace OurTaiko.Editor
         static bool building;
         static readonly double loadedAt;
 
+        /// <summary>The queued targets and which is next, kept in SessionState (PendingKey) across domain reloads.</summary>
         [Serializable]
         sealed class QueueState { public BuildTarget[] targets; public int next; }
 
+        /// <summary>What Builds/build-status.json and Builds/Reports/&lt;target>.json hold.</summary>
         [Serializable]
         sealed class Result
         {
@@ -35,6 +41,10 @@ namespace OurTaiko.Editor
             EditorApplication.update += ResumeQueue;
         }
 
+/// <summary>
+/// The player settings every build is made with: name and icons, the mobile identifier,
+/// Mono on desktop and IL2CPP with low stripping on phones, Android ARM64, landscape only.
+/// </summary>
         [MenuItem("OurTaiko/Build/Configure Platforms")]
         public static void ConfigurePlatforms()
         {
@@ -74,6 +84,10 @@ namespace OurTaiko.Editor
         public static void BuildAndroid() => Build(BuildTarget.Android);
         public static void BuildIOS() => Build(BuildTarget.iOS);
 
+/// <summary>
+/// Queues the targets for ResumeQueue. Refuses while another queue is pending, during a play,
+/// or without a target's build module; does nothing when the user keeps unsaved scenes open.
+/// </summary>
         static void Enqueue(params BuildTarget[] targets)
         {
             if (building || SessionState.GetString(PendingKey, "") != "")
@@ -88,6 +102,10 @@ namespace OurTaiko.Editor
             WriteStatus(new Result { status = "Queued", platform = targets[0].ToString() });
         }
 
+/// <summary>
+/// Editor update: once the Editor is idle, switches to the next queued target (the reload
+/// that follows comes back here) or builds it. A failure drops the rest of the queue.
+/// </summary>
         static void ResumeQueue()
         {
             if (building || EditorApplication.isCompiling || EditorApplication.isUpdating ||
@@ -139,6 +157,12 @@ namespace OurTaiko.Editor
                 throw new BuildFailedException("Install the Unity " + Application.unityVersion + " build module for " + target + ".");
         }
 
+/// <summary>
+/// Builds the active target to -customBuildPath, else OutputPath, from the enabled scenes.
+/// Its progress goes to Builds/build-status.json and its result to
+/// Builds/Reports/&lt;target>.json; a build that did not succeed throws. The preloaded assets and
+/// the iOS build number are put back either way.
+/// </summary>
         static void Build(BuildTarget target)
         {
             CheckModule(target);
@@ -212,7 +236,10 @@ namespace OurTaiko.Editor
             }
         }
 
-        // CI (game-ci unity-builder) passes version and signing values; local menu builds keep Player Settings.
+        /// <summary>
+        /// Takes -buildVersion, -androidVersionCode and the -androidKeystore* / -androidKeyalias* arguments into the Player Settings.
+        /// CI (game-ci unity-builder) passes version and signing values; local menu builds keep Player Settings.
+        /// </summary>
         static void ApplyCommandLine(BuildTarget target)
         {
             string version = Argument("-buildVersion");
@@ -233,7 +260,7 @@ namespace OurTaiko.Editor
             }
         }
 
-        // Number of commits reachable from HEAD, as CI uses for the Android version code.
+        /// <summary>Number of commits reachable from HEAD, as CI uses for the Android version code.</summary>
         static string CommitCount()
         {
             var info = new System.Diagnostics.ProcessStartInfo("git", "rev-list HEAD --count")
@@ -270,6 +297,7 @@ namespace OurTaiko.Editor
         }
 #endif
 
+/// <summary>The value after `name` on the command line; null without one or when it is empty.</summary>
         static string Argument(string name)
         {
             var args = Environment.GetCommandLineArgs();

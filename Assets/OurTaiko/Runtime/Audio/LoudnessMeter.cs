@@ -3,17 +3,19 @@ using System.Collections.Generic;
 
 namespace OurTaiko
 {
-    // Integrated loudness (LUFS) and sample peak of decoded audio, per ITU-R BS.1770-4: K-weighting,
-    // 400 ms blocks overlapping by 75 %, an absolute gate at -70 LUFS and a relative gate 10 LU
-    // below the absolute-gated loudness. Feed interleaved float samples in order with Add.
+    /// <summary>
+    /// Integrated loudness (LUFS) and sample peak of decoded audio, per ITU-R BS.1770-4: K-weighting,
+    /// 400 ms blocks overlapping by 75 %, an absolute gate at -70 LUFS and a relative gate 10 LU
+    /// below the absolute-gated loudness. Feed interleaved float samples in order with Add.
+    /// </summary>
     public sealed class LoudnessMeter
     {
-        // Two biquads per channel: the high shelf (head effect) then the high pass (RLB curve).
+        /// <summary>Two biquads per channel: the high shelf (head effect) then the high pass (RLB curve).</summary>
         readonly double[] shelfB = new double[3], shelfA = new double[3], passB = new double[3], passA = new double[3];
         readonly double[] state;
         readonly double[] weights;
         readonly int channels, subBlockFrames;
-        // Weighted sum of squares of each finished 100 ms sub-block.
+        /// <summary>Weighted sum of squares of each finished 100 ms sub-block.</summary>
         readonly List<double> subBlocks = new List<double>();
         double current;
         int currentFrames;
@@ -42,8 +44,11 @@ namespace OurTaiko
             passA[1] = 2 * (k * k - 1) / a0; passA[2] = (1 - k / q + k * k) / a0;
         }
 
-        // A mono file plays on both speakers, so it is measured as two identical channels (+3 dB);
-        // 5.1 follows BS.1770 (no LFE, surrounds +1.5 dB); other layouts weigh every channel alike.
+        /// <summary>
+        /// The weight of each channel in the sum.
+        /// A mono file plays on both speakers, so it is measured as two identical channels (+3 dB);
+        /// 5.1 follows BS.1770 (no LFE, surrounds +1.5 dB); other layouts weigh every channel alike.
+        /// </summary>
         static double[] Weights(int channels)
         {
             if (channels == 1) return new[] { 2.0 };
@@ -53,7 +58,9 @@ namespace OurTaiko
             return weights;
         }
 
-        // `count` samples of `samples` (interleaved, whole frames).
+        /// <summary>Measures the next samples of the audio.</summary>
+        /// <param name="samples">Interleaved, whole frames.</param>
+        /// <param name="count">How many samples of `samples` to take.</param>
         public void Add(float[] samples, int count)
         {
             if (samples == null) throw new ArgumentNullException(nameof(samples));
@@ -83,8 +90,10 @@ namespace OurTaiko
             Peak = peak;
         }
 
-        // The gated loudness of everything added so far; NaN when it is shorter than one block or
-        // silent (no block above -70 LUFS).
+        /// <summary>
+        /// The gated loudness of everything added so far; NaN when it is shorter than one block or
+        /// silent (no block above -70 LUFS).
+        /// </summary>
         public double Integrated()
         {
             int blocks = subBlocks.Count - 3;
@@ -101,7 +110,7 @@ namespace OurTaiko
         static double Loudness(double power) => power > 0 ? -0.691 + 10 * Math.Log10(power) : double.NegativeInfinity;
         static double Power(double loudness) => Math.Pow(10, (loudness + 0.691) / 10);
 
-        // Mean of the block powers strictly above `threshold`; 0 when none are.
+        /// <summary>Mean of the block powers strictly above `threshold`; 0 when none are.</summary>
         static double Mean(double[] powers, double threshold)
         {
             double sum = 0; int n = 0;

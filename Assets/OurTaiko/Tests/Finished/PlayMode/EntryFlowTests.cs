@@ -77,10 +77,12 @@ namespace OurTaiko.Tests
             Assert.That(SceneSwitcher.LastScene, Is.EqualTo(SceneSwitcher.EntryScene));
         }
 
-        // Without a battle series (its content not installed) the game has no battle mode: Entry has
-        // no ストーリー board, and the boards after it close up as if it had never been there. Each
-        // board in turn opens at the same place in the centre with the next one in the slot below,
-        // ゲーム設定 is last and opens the settings, and the story room cannot be switched to.
+        /// <summary>
+        /// Without a battle series (its content not installed) the game has no battle mode: Entry has
+        /// no ストーリー board, and the boards after it close up as if it had never been there. Each
+        /// board in turn opens at the same place in the centre with the next one in the slot below,
+        /// ゲーム設定 is last and opens the settings, and the story room cannot be switched to.
+        /// </summary>
         [UnityTest]
         public IEnumerator WithNoBattleSeriesTheStoryBoardIsLeftOut()
         {
@@ -165,7 +167,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A rect's centre, in design pixels from the stage's top.
+        /// <summary>A rect's centre, in design pixels from the stage's top.</summary>
         static float StageY(EntryScene entry, RectTransform rect)
         {
             var point = entry.stage.InverseTransformPoint(rect.TransformPoint(rect.rect.center));

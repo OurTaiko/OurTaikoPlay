@@ -8,7 +8,7 @@ namespace OurTaiko.Online
     // GameDatabase owns, so they are declared here beside it; the queries stay with their stores in
     // OurTaiko.Online (PendingScoreQueue, PendingDanQueue, OfflineChartStore, AudioLevelStore).
 
-    // A score waiting for its server (PendingScoreQueue).
+    /// <summary>A score waiting for its server (PendingScoreQueue).</summary>
     [UnityEngine.Scripting.Preserve, Table("PendingScoreUploads")]
     public sealed class PendingScoreUpload
     {
@@ -16,16 +16,18 @@ namespace OurTaiko.Online
         [Indexed] public string Endpoint { get; set; }
         [Column("Body")] public string Body { get; set; }
         [Column("Rejected")] public bool Rejected { get; set; }
-        // The played block's content hash (rows queued before 2026-10-23 have the TJA file hash
-        // in the old TjaHash column instead and are rejected).
+        /// <summary>
+        /// The played block's content hash (rows queued before 2026-10-23 have the TJA file hash
+        /// in the old TjaHash column instead and are rejected).
+        /// </summary>
         public string ChartHash { get; set; }
         public string AudioHash { get; set; }
-        // The played song; null in rows queued before bodies named only the block.
+        /// <summary>The played song; null in rows queued before bodies named only the block.</summary>
         public string Song { get; set; }
         [Column("Created")] public long Created { get; set; }
     }
 
-    // A 段位 attempt waiting for its server (PendingDanQueue).
+    /// <summary>A 段位 attempt waiting for its server (PendingDanQueue).</summary>
     [UnityEngine.Scripting.Preserve, Table("PendingDanAttempts")]
     public sealed class PendingDanAttempt
     {
@@ -36,44 +38,50 @@ namespace OurTaiko.Online
         public long Created { get; set; }
     }
 
-    // A chart cached for offline play (OfflineChartStore).
+    /// <summary>A chart cached for offline play (OfflineChartStore).</summary>
     [UnityEngine.Scripting.Preserve, Table("CachedCharts")]
     public sealed class CachedChart
     {
-        // Server + "/" + ChartId.
+        /// <summary>Server + "/" + ChartId.</summary>
         [PrimaryKey] public string Key { get; set; }
-        // The endpoint the chart came through (OnlineEndpoint.Id), its API root and its name then.
+        /// <summary>The endpoint the chart came through (OnlineEndpoint.Id), its API root and its name then.</summary>
         [Indexed] public string Server { get; set; }
         public string ServerUrl { get; set; }
         public string ServerName { get; set; }
-        // The server's own folder board then (OnlineEndpoint.GenreFrame); 0 in entries cached
-        // before servers named one.
+        /// <summary>
+        /// The server's own folder board then (OnlineEndpoint.GenreFrame); 0 in entries cached
+        /// before servers named one.
+        /// </summary>
         public int ServerGenre { get; set; }
         public string ChartId { get; set; }
-        // GET /api/v2/charts/{id} as received; OnlineChart.From reads it back.
+        /// <summary>GET /api/v2/charts/{id} as received; OnlineChart.From reads it back.</summary>
         public string ChartJson { get; set; }
-        // [{"id","title","genre"}] in catalog order: the categories the chart was listed under.
+        /// <summary>[{"id","title","genre"}] in catalog order: the categories the chart was listed under.</summary>
         public string Categories { get; set; }
         public string TjaHash { get; set; }
         public long TjaSize { get; set; }
         public string AudioHash { get; set; }
         public long AudioSize { get; set; }
-        // The manifest's audio content type (audio/ogg or audio/mpeg): the playable copy's WAVE name.
+        /// <summary>The manifest's audio content type (audio/ogg or audio/mpeg): the playable copy's WAVE name.</summary>
         public string AudioType { get; set; }
-        // The background movie's and the preview excerpt's objects when the manifest named them;
-        // null otherwise. Either plays offline only if it was cached while online.
+        /// <summary>
+        /// The background movie's and the preview excerpt's objects when the manifest named them;
+        /// null otherwise. Either plays offline only if it was cached while online.
+        /// </summary>
         public string MovieHash { get; set; }
         public long MovieSize { get; set; }
         public string PreviewHash { get; set; }
         public long PreviewSize { get; set; }
         public long Cached { get; set; }
-        // The lyric file's object and the extension of its format, as the movie's are kept (version 3
-        // of the file; last, where adding them to an older file puts them).
+        /// <summary>
+        /// The lyric file's object and the extension of its format, as the movie's are kept (version 3
+        /// of the file; last, where adding them to an older file puts them).
+        /// </summary>
         public string LyricsHash { get; set; }
         public long LyricsSize { get; set; }
         public string LyricsFormat { get; set; }
 
-        // The chart as the server described it when it was cached; throws OnlineException on a damaged row.
+        /// <summary>The chart as the server described it when it was cached; throws OnlineException on a damaged row.</summary>
         public OnlineChart ToChart()
         {
             var chart = OnlineChart.From(Json.Parse(ChartJson ?? ""), Server);
@@ -83,7 +91,7 @@ namespace OurTaiko.Online
             return chart;
         }
 
-        // The categories the chart was listed under; empty for one found by search only, or a damaged row.
+        /// <summary>The categories the chart was listed under; empty for one found by search only, or a damaged row.</summary>
         public IReadOnlyList<(string Id, string Title, string Genre)> CategoryList()
         {
             var list = new List<(string, string, string)>();
@@ -102,14 +110,14 @@ namespace OurTaiko.Online
         }
     }
 
-    // The level a server song's full audio measured (AudioLevelStore).
+    /// <summary>The level a server song's full audio measured (AudioLevelStore).</summary>
     [UnityEngine.Scripting.Preserve, Table("AudioLevels")]
     public sealed class AudioLevelRecord
     {
         [PrimaryKey] public string Hash { get; set; }
         public int Meter { get; set; }
         public float Peak { get; set; }
-        // Integrated LUFS; null when unmeasurable (silent or under 400 ms).
+        /// <summary>Integrated LUFS; null when unmeasurable (silent or under 400 ms).</summary>
         public double? Loudness { get; set; }
         public long Measured { get; set; }
     }

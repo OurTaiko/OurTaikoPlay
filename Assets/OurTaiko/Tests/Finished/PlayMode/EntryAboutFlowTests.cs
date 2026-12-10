@@ -10,8 +10,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Entry's about pieces (EntryAbout): the version at the top left, the feedback and GitHub
-    // buttons at the top right and the star pill below them.
+    /// <summary>
+    /// Entry's about pieces (EntryAbout): the version at the top left, the feedback and GitHub
+    /// buttons at the top right and the star pill below them.
+    /// </summary>
     public sealed class EntryAboutFlowTests
     {
         System.Func<Task<string>> ask;
@@ -96,7 +98,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A rect's box in stage pixels (1920x1080, y down).
+        /// <summary>A rect's box in stage pixels (1920x1080, y down).</summary>
         static Rect Corners(RectTransform rect, EntryScene entry)
         {
             var world = new Vector3[4];
@@ -106,7 +108,7 @@ namespace OurTaiko.Tests
             return Rect.MinMaxRect(a.x, -a.y, b.x, -b.y);
         }
 
-        // The top UI object under a stage point, as the event system sees it.
+        /// <summary>The top UI object under a stage point, as the event system sees it.</summary>
         static GameObject TopHit(EntryScene entry, float x, float y)
         {
             var world = entry.stage.TransformPoint(new Vector3(x, -y, 0) + new Vector3(entry.stage.rect.xMin, entry.stage.rect.yMax, 0));

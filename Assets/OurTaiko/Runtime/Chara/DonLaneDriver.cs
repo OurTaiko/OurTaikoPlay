@@ -4,27 +4,38 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // A lane's 3D Don during play (YataiDON's game Player and its chara): which motion the play
-    // calls for, its tempo, its tint, and where it stands. PlayerLane feeds it judgments and the
-    // frame's chart time.
+    /// <summary>
+    /// A lane's 3D Don during play (YataiDON's game Player and its chara): which motion the play
+    /// calls for, its tempo, its tint, and where it stands. PlayerLane feeds it judgments and the
+    /// frame's chart time.
+    /// </summary>
     public sealed class DonLaneDriver
     {
-        // YataiDON skin chara_3d, Nijiiro layout (1920×1080), from the lane's top left: "game_p1",
-        // "game_p2" (a 2P lane, below it). The judge counter panel (JudgeCounterView) stands to the
-        // right of game_p1 and game_p2, clear of both.
+        /// <summary>
+        /// Where the Don stands during play.
+        /// YataiDON skin chara_3d, Nijiiro layout (1920×1080), from the lane's top left: "game_p1",
+        /// "game_p2" (a 2P lane, below it). The judge counter panel (JudgeCounterView) stands to the
+        /// right of game_p1 and game_p2, clear of both.
+        /// </summary>
         static readonly Vector2 SpotP1 = new Vector2(248, 29);
         static readonly Vector2 SpotP2 = new Vector2(240, 558);
-        // While a balloon is being hit. YataiDON's Nijiiro skin inherits PyTaikoGreen's 720p
-        // "game_balloon" (420, 120) ×1.5 = (630, 180); against the cabinet (issue #161) the Don
-        // stands 15 to the left.
+        /// <summary>
+        /// Where it stands while a balloon is being hit. YataiDON's Nijiiro skin inherits PyTaikoGreen's 720p
+        /// "game_balloon" (420, 120) ×1.5 = (630, 180); against the cabinet (issue #161) the Don
+        /// stands 15 to the left.
+        /// </summary>
         static readonly Vector2 SpotBalloon = new Vector2(615, 180);
-        // game_balloon_counter_2p_offset: on the 2P lane the balloon (and its counter) is lower.
+        /// <summary>game_balloon_counter_2p_offset: on the 2P lane the balloon (and its counter) is lower.</summary>
         const float Balloon2PDrop = 180;
-        // Player::draw_lane_cover: standing on the lane, over the header and the song title, under
-        // the lane (-50) and notes.
+        /// <summary>
+        /// Player::draw_lane_cover: standing on the lane, over the header and the song title, under
+        /// the lane (-50) and notes.
+        /// </summary>
         public const int SortingOrder = -60;
-        // Player::draw_overlays: holding a balloon, over the lane, its notes and its foreground (50:
-        // drum, nameplate) and under the HUD (100) with the judge and balloon counters.
+        /// <summary>
+        /// Player::draw_overlays: holding a balloon, over the lane, its notes and its foreground (50:
+        /// drum, nameplate) and under the HUD (100) with the judge and balloon counters.
+        /// </summary>
         public const int BalloonSortingOrder = 90;
         const int MissStreakTint = PlayerLane.MissStreakDark; // misses in a row that darken the Don
 
@@ -34,11 +45,11 @@ namespace OurTaiko
         readonly Vector2 home, balloonSpot;
 
         bool gogo, gaugeClear, gaugeFull, tintedMissStreak, tintedRainbow;
-        // A balloon: its note, whether hits stopped for a while, whether its counter is up.
+        /// <summary>A balloon: its note, whether hits stopped for a while, whether its counter is up.</summary>
         int balloon = -1, finishedBalloon = -1;
         bool balloonIdle, balloonCounting;
         double lastBalloonHit;
-        // A kusudama this Don is pumping (YataiDON kusu_anim): its note, until the ball breaks or ends.
+        /// <summary>A kusudama this Don is pumping (YataiDON kusu_anim): its note, until the ball breaks or ends.</summary>
         int kusudama = -1;
 
         public DonLaneDriver(PlayerLane lane, Transform laneRoot, bool lowerLane)
@@ -52,9 +63,10 @@ namespace OurTaiko
             View.Seat = lane.Seat;
         }
 
+        /// <summary>The loop the Don goes back to: GOGO's, the cleared gauge's, or the plain one.</summary>
         DonAnim RestAnim => gogo ? DonAnim.Sabi : gaugeClear ? DonAnim.NormLoop : DonAnim.Normal;
 
-        // A new play or practice attempt: the Don starts over, as at the start of a song.
+        /// <summary>A new play or practice attempt: the Don starts over, as at the start of a song.</summary>
         public void Reset()
         {
             gogo = gaugeClear = gaugeFull = tintedMissStreak = tintedRainbow = false;
@@ -65,8 +77,10 @@ namespace OurTaiko
             Stand(false);
         }
 
-        // Where the Don stands and which layer draws it: on its spot under the lane, or holding the
-        // balloon over it.
+        /// <summary>
+        /// Where the Don stands and which layer draws it: on its spot under the lane, or holding the
+        /// balloon over it.
+        /// </summary>
         void Stand(bool holdingBalloon)
         {
             var spot = holdingBalloon ? balloonSpot : home;
@@ -74,6 +88,10 @@ namespace OurTaiko
             View.SortingOrder = holdingBalloon ? BalloonSortingOrder : SortingOrder;
         }
 
+        /// <summary>
+        /// A note was judged: a roll's hit goes to its balloon or kusudama, a 不可 plays a miss, and every
+        /// tenth combo a cheer.
+        /// </summary>
         public void OnJudged(int index, Judgment result)
         {
             if (Chara == null || lane.Session == null) return;
@@ -96,6 +114,7 @@ namespace OurTaiko
             if (!note.IsLong && combo > 0 && combo % 10 == 0 && !gogo) Chara.SetAnim(DonAnim.Combo);
         }
 
+        /// <summary>A hit on a balloon: the Don takes it up and pumps, and cheers on the hit that pops it.</summary>
         void BalloonHit(int index, ChartNote note)
         {
             if (index == finishedBalloon) return; // hits judged after it popped
@@ -122,8 +141,10 @@ namespace OurTaiko
             balloon = -1; balloonIdle = false; balloonCounting = false;
         }
 
-        // Player::on_kusudama_hit: the first hit raises the arms, each later one pumps. The hit that
-        // breaks the ball ends it (the other seat's Don sees the ball broken at its next frame).
+        /// <summary>
+        /// Player::on_kusudama_hit: the first hit raises the arms, each later one pumps. The hit that
+        /// breaks the ball ends it (the other seat's Don sees the ball broken at its next frame).
+        /// </summary>
         void KusudamaHit(int index, Kusudama ball)
         {
             if (kusudama != index)
@@ -136,8 +157,10 @@ namespace OurTaiko
             if (ball.IsBroken) EndKusudama();
         }
 
-        // Player::end_kusu_anim: broken, missed or over, the Don lowers its arms (YataiDON plays
-        // KUSU1P_FAILURE however the ball ended).
+        /// <summary>
+        /// Player::end_kusu_anim: broken, missed or over, the Don lowers its arms (YataiDON plays
+        /// KUSU1P_FAILURE however the ball ended).
+        /// </summary>
         void EndKusudama()
         {
             kusudama = -1;
@@ -145,6 +168,7 @@ namespace OurTaiko
             Chara.SetAnim(DonAnim.Kusu1PFailure);
         }
 
+        /// <summary>Ends the kusudama once its ball is broken or gone, or its time is over.</summary>
         void UpdateKusudama(double time)
         {
             if (kusudama < 0) return;
@@ -153,7 +177,7 @@ namespace OurTaiko
             if (ball == null || ball.IsBroken || time > note.EndTime + lane.JudgeOffset) EndKusudama();
         }
 
-        // Once a frame, on the chart clock: tempo, GOGO, the gauge, the balloon, the tint.
+        /// <summary>Once a frame, on the chart clock: tempo, GOGO, the gauge, the balloon, the tint.</summary>
         public void Update(double time)
         {
             if (Chara == null || lane.Session == null) return;
@@ -203,6 +227,10 @@ namespace OurTaiko
             Stand(balloonCounting || counter != null && counter.IsVisible || Chara.IsBalloonResult);
         }
 
+        /// <summary>
+        /// Ends a balloon whose time is over, sulking when it was not popped; while hits have stopped
+        /// the Don waits with it.
+        /// </summary>
         void UpdateBalloon(double time)
         {
             if (balloon < 0) return;
@@ -225,7 +253,7 @@ namespace OurTaiko
             }
         }
 
-        // Player::spawn_ending_anim: a cleared play without a 不可 cheers.
+        /// <summary>Player::spawn_ending_anim: a cleared play without a 不可 cheers.</summary>
         public void OnEnding(bool cleared, int bad)
         {
             if (Chara == null) return;

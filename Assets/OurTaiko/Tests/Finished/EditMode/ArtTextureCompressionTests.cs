@@ -4,9 +4,11 @@ using UnityEditor;
 
 namespace OurTaiko.Tests
 {
-    // The game's art is compressed in the build (BC7 on desktop, ASTC on phones), a quarter of the
-    // memory of raw RGBA. Only small pictures stay raw: under 128×128 compression saves almost
-    // nothing, and on digits and icons that small its blocks can be seen.
+    /// <summary>
+    /// The game's art is compressed in the build (BC7 on desktop, ASTC on phones), a quarter of the
+    /// memory of raw RGBA. Only small pictures stay raw: under 128×128 compression saves almost
+    /// nothing, and on digits and icons that small its blocks can be seen.
+    /// </summary>
     public sealed class ArtTextureCompressionTests
     {
         const string ArtRoot = "Assets/OurTaiko/Art";

@@ -2,8 +2,10 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // PlayerLane starts autoplay's drum sounds ahead of the judgment; for a long note it asks the
-    // session how many hits autoplay will have made by then.
+    /// <summary>
+    /// PlayerLane starts autoplay's drum sounds ahead of the judgment; for a long note it asks the
+    /// session how many hits autoplay will have made by then.
+    /// </summary>
     public sealed class AutoSoundAheadTests
     {
         static PlaySession Session(string body) => new PlaySession(TjaParser.Parse("TITLE:Test\nBPM:120\nCOURSE:Oni\nBALLOON:5\n#START\n" + body + "\n#END"));

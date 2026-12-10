@@ -4,7 +4,7 @@ namespace OurTaiko.Tests
 {
     public sealed class WheelMomentumTests
     {
-        // A drag of `rows` over 80 ms in four moves, released at the last one.
+        /// <summary>A drag of `rows` over 80 ms in four moves, released at the last one.</summary>
         static double Flick(WheelMomentum wheel, double rows, double time)
         {
             wheel.Press();
@@ -14,6 +14,7 @@ namespace OurTaiko.Tests
             return time + 0.08;
         }
 
+        /// <summary>Ticks the wheel at 60 frames a second for `seconds`; the time it reaches.</summary>
         static double Glide(WheelMomentum wheel, double from, double seconds)
         {
             double time = from;

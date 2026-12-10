@@ -4,12 +4,14 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // ComboAnnounce (combo_announce.cpp with Nijiiro's combo_announce.lua): at 50 and every 100 combo the scroll
-    // (announce_bg_1p) shows the count in announce_digit_1p and コンボ!, fading in over 100 ms, holding
-    // until 1666.67 ms and fading out over 100 ms (ComboAnnounce.anim, song clock); a newer announce
-    // replaces it. The combo's voice (Sounds/game/combo/<n>_1p) is returned once per announce. Drawn
-    // after the soul gauge like the original's draw_overlays, and over the judge counter panel, which
-    // sits where the scroll unrolls; positions are saved in the scene.
+    /// <summary>
+    /// ComboAnnounce (combo_announce.cpp with Nijiiro's combo_announce.lua): at 50 and every 100 combo the scroll
+    /// (announce_bg_1p) shows the count in announce_digit_1p and コンボ!, fading in over 100 ms, holding
+    /// until 1666.67 ms and fading out over 100 ms (ComboAnnounce.anim, song clock); a newer announce
+    /// replaces it. The combo's voice (Sounds/game/combo/&lt;n>_1p) is returned once per announce. Drawn
+    /// after the soul gauge like the original's draw_overlays, and over the judge counter panel, which
+    /// sits where the scroll unrolls; positions are saved in the scene.
+    /// </summary>
     [RequireComponent(typeof(RectTransform), typeof(CanvasGroup), typeof(ClipSampler))]
     public sealed class ComboAnnounceView : MonoBehaviour
     {
@@ -30,7 +32,7 @@ namespace OurTaiko
         public int Combo { get; private set; }
         public bool IsShowing => gameObject.activeSelf;
 
-        // 50 or each multiple of 100 starts a new announce; returns its voice (null if there is none).
+        /// <summary>50 or each multiple of 100 starts a new announce; returns its voice (null if there is none).</summary>
         public AudioClip Announce(int combo, double songTime)
         {
             Combo = combo;
@@ -53,8 +55,11 @@ namespace OurTaiko
 
         public void Hide() => gameObject.SetActive(false);
 
-        // layout(): up to 3 digits 64 apart at full width, 4 condensed to 0.85 and 54 apart, more
-        // condensed further to fit; コンボ! follows, squeezed by the same factor.
+        /// <summary>
+        /// Places the count's digits and コンボ! on the scroll.
+        /// layout(): up to 3 digits 64 apart at full width, 4 condensed to 0.85 and 54 apart, more
+        /// condensed further to fit; コンボ! follows, squeezed by the same factor.
+        /// </summary>
         public void Layout(string count)
         {
             int n = count.Length;

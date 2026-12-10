@@ -3,11 +3,13 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The soul gauge's cell dividers, drawn from one tick sprite instead of a 1200 x 84 overlay per
-    // difficulty: 51 quads in one mesh, rebuilt only when the long ticks move. Ticks from LongFrom on
-    // (the clear zone) are full height, the ones before it show only the tick's lower part.
-    // Positions are the old 1200 x 84 overlays' pixels from their top-left; that art fills the rect,
-    // as SoulGaugeStrip's does, so a smaller rect (the result board's 0.7) scales the ticks with it.
+    /// <summary>
+    /// The soul gauge's cell dividers, drawn from one tick sprite instead of a 1200 x 84 overlay per
+    /// difficulty: 51 quads in one mesh, rebuilt only when the long ticks move. Ticks from LongFrom on
+    /// (the clear zone) are full height, the ones before it show only the tick's lower part.
+    /// Positions are the old 1200 x 84 overlays' pixels from their top-left; that art fills the rect,
+    /// as SoulGaugeStrip's does, so a smaller rect (the result board's 0.7) scales the ticks with it.
+    /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SoulGaugeTicks : MaskableGraphic
     {

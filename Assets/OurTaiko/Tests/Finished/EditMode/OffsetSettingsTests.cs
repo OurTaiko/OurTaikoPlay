@@ -210,7 +210,7 @@ namespace OurTaiko.Tests
             Assert.That(late.X(-10000), Is.Zero);
         }
 
-        // Custom windows mark the result, and it is neither saved, uploaded nor celebrated.
+        /// <summary>Custom windows mark the result, and it is neither saved, uploaded nor celebrated.</summary>
         [Test]
         public void CustomJudgeWindowResultIsNotRecordable()
         {

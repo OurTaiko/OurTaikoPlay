@@ -55,7 +55,7 @@ namespace OurTaiko.Tests
             Assert.That(menu.Move(+1), Is.False, "A closed panel ignores the arrows.");
         }
 
-        // The settings steppers and the pause drawer's arrows: a pause, then steps that quicken.
+        /// <summary>The settings steppers and the pause drawer's arrows: a pause, then steps that quicken.</summary>
         [Test]
         public void HeldStepperStepsQuicken()
         {

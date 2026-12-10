@@ -152,8 +152,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A plate on screen is drawn whole when the set comes (a sign-in check downloads it); until
-        // then it is its text alone.
+        /// <summary>
+        /// A plate on screen is drawn whole when the set comes (a sign-in check downloads it); until
+        /// then it is its text alone.
+        /// </summary>
         [UnityTest]
         public IEnumerator APlateOnScreenIsDrawnWhenTheSetComes()
         {
@@ -235,9 +237,11 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The name stands on its row in every interface language's face. The faces' line boxes sit
-        // differently around their glyphs (the Latin face's far below its capitals), so the name is
-        // placed by its capitals, not by its line box.
+        /// <summary>
+        /// The name stands on its row in every interface language's face. The faces' line boxes sit
+        /// differently around their glyphs (the Latin face's far below its capitals), so the name is
+        /// placed by its capitals, not by its line box.
+        /// </summary>
         [UnityTest]
         public IEnumerator TheNameIsCentredOnItsRowInEveryLanguagesFace()
         {
@@ -292,8 +296,11 @@ namespace OurTaiko.Tests
                 "SDF scale must match the Canvas render mode on first render and after resizing.");
         }
 
-        // Compare properties, not identity: TMP swaps in a per-page copy of the shared material when a
-        // text's glyphs all sit on a later page of the dynamic atlas.
+        /// <summary>
+        /// A text is in a UI face with the shared outline for its colour (none on black text).
+        /// Compare properties, not identity: TMP swaps in a per-page copy of the shared material when a
+        /// text's glyphs all sit on a later page of the dynamic atlas.
+        /// </summary>
         static void AssertUiFont(TMP_Text text)
         {
             Assert.That(UiFonts.IsUiFont(text.font), Is.True, "The play scene name and title must use the UI faces.");

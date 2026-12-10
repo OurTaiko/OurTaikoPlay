@@ -45,7 +45,7 @@ namespace OurTaiko.Tests
             Assert.Throws<FormatException>(() => StoryScript.Parse(json));
         }
 
-        // Which kinds have players of their own is a series' to say; any other plays as its pages.
+        /// <summary>Which kinds have players of their own is a series' to say; any other plays as its pages.</summary>
         [Test]
         public void APresentationOfAnyKindIsReadButItMustNameOne()
         {
@@ -55,7 +55,7 @@ namespace OurTaiko.Tests
             Assert.Throws<FormatException>(() => StoryScript.Parse(Presentation.Replace("KIND", "")));
         }
 
-        // A list of stories reads only each script's title.
+        /// <summary>A list of stories reads only each script's title.</summary>
         [Test]
         public void AScriptsTitleIsReadWithoutTheRest()
         {
@@ -66,9 +66,11 @@ namespace OurTaiko.Tests
             Assert.Throws<FormatException>(() => StoryScript.TitleOf("[]"));
         }
 
-        // Every series' stories can be played: each script reads, says its own id, and names only
-        // pictures and sounds the series keeps; and every picture and sound the series keeps for its
-        // stories is one a script names. The 54 are 演奏バトル's.
+        /// <summary>
+        /// Every series' stories can be played: each script reads, says its own id, and names only
+        /// pictures and sounds the series keeps; and every picture and sound the series keeps for its
+        /// stories is one a script names. The 54 are 演奏バトル's.
+        /// </summary>
         [Test, RequiresEnsoBattle]
         public void EveryStoryOfEverySeriesNamesOnlyPicturesAndSoundsItsSeriesHas()
         {

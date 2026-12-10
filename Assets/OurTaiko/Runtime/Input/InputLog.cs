@@ -8,18 +8,22 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace OurTaiko
 {
-    // Diagnostics for lost hits, tag "Input", at Info level. Devices are always logged as they come
-    // and go. With Settings → General → Input Log on (Enabled), every layer a press passes is logged
-    // too, so a session's log shows where a hit went missing:
-    //   event     a device's state event: the buttons it changed and those it left held (every device
-    //             but mice, touchscreens and pens; a keyboard event that changed no key is logged too)
-    //   text      a character the keyboard typed, what a text box would get
-    //   poll      a press the event hook missed and the frame's poll found
-    //   source    a key change from InputManager.KeyboardSource (iOS: the GameController keyboard)
-    //   pad       a touch or click on an on-screen drum zone
-    //   publish   a press handed to this frame's scripts (after the input delay)
-    //   judge     a lane judging a press, with the judgment
-    //   drop      a lane dropping a press, with the reason
+    /// <summary>
+    /// Diagnostics for lost hits, tag "Input", at Info level. Devices are always logged as they come
+    /// and go. With Settings → General → Input Log on (Enabled), every layer a press passes is logged
+    /// too, so a session's log shows where a hit went missing:
+    /// <code>
+    ///   event     a device's state event: the buttons it changed and those it left held (every device
+    ///             but mice, touchscreens and pens; a keyboard event that changed no key is logged too)
+    ///   text      a character the keyboard typed, what a text box would get
+    ///   poll      a press the event hook missed and the frame's poll found
+    ///   source    a key change from InputManager.KeyboardSource (iOS: the GameController keyboard)
+    ///   pad       a touch or click on an on-screen drum zone
+    ///   publish   a press handed to this frame's scripts (after the input delay)
+    ///   judge     a lane judging a press, with the judgment
+    ///   drop      a lane dropping a press, with the reason
+    /// </code>
+    /// </summary>
     public static class InputLog
     {
         public const string Tag = "Input";
@@ -53,6 +57,7 @@ namespace OurTaiko
             };
         }
 
+        /// <summary>A device as the log names it: name#id, layout, display name, what its description gives, and its state.</summary>
         public static string Describe(InputDevice device)
         {
             var d = device.description;
@@ -70,8 +75,11 @@ namespace OurTaiko
         static string Short(InputDevice device) => device.name + "#" + device.deviceId;
         static string Printable(char c) => char.IsControl(c) ? $"U+{(int)c:X4}" : "'" + c + "'";
 
-        // Called by InputManager for each event before its own filters, while the device still holds
-        // the state before the event.
+        /// <summary>
+        /// Logs the buttons a state event changed and those it left held ("event").
+        /// Called by InputManager for each event before its own filters, while the device still holds
+        /// the state before the event.
+        /// </summary>
         internal static void OnEvent(InputEventPtr eventPtr, InputDevice device)
         {
             if (!Enabled || device is Pointer) return;

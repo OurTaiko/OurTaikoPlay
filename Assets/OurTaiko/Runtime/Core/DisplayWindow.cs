@@ -3,19 +3,23 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // How the desktop game shows: in a window, borderless over the whole display, or (Windows only)
-    // in exclusive fullscreen, which takes the display for the game alone.
+    /// <summary>
+    /// How the desktop game shows: in a window, borderless over the whole display, or (Windows only)
+    /// in exclusive fullscreen, which takes the display for the game alone.
+    /// </summary>
     public enum WindowMode { Windowed, Fullscreen, ExclusiveFullscreen }
 
-    // Puts the desktop player's window in the mode and size of the Display settings. The window can
-    // also be dragged to any size (Player Settings' resizable window); that size lasts until the
-    // settings choose another mode or size, or the game restarts. Does nothing on phones and in the
-    // Editor, whose Game view has its own size.
+    /// <summary>
+    /// Puts the desktop player's window in the mode and size of the Display settings. The window can
+    /// also be dragged to any size (Player Settings' resizable window); that size lasts until the
+    /// settings choose another mode or size, or the game restarts. Does nothing on phones and in the
+    /// Editor, whose Game view has its own size.
+    /// </summary>
     public static class DisplayWindow
     {
         const string Tag = "Display";
 
-        // The window sizes offered, smallest first; all 16:9 like the game's 1920 × 1080 layout.
+        /// <summary>The window sizes offered, smallest first; all 16:9 like the game's 1920 × 1080 layout.</summary>
         public static readonly Vector2Int[] Sizes =
         {
             new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160),
@@ -27,8 +31,10 @@ namespace OurTaiko
         static Vector2Int appliedSize;
 #endif
 
-        // The sizes whose window fits in a work area (the display less its taskbar, or menu bar and
-        // Dock); every size when the work area is unknown, and the smallest when none fits.
+        /// <summary>
+        /// The sizes whose window fits in a work area (the display less its taskbar, or menu bar and
+        /// Dock); every size when the work area is unknown, and the smallest when none fits.
+        /// </summary>
         public static IReadOnlyList<Vector2Int> SizesFitting(Vector2Int workArea)
         {
             if (workArea.x <= 0 || workArea.y <= 0) return Sizes;
@@ -39,7 +45,7 @@ namespace OurTaiko
             return fitting;
         }
 
-        // The sizes that fit the display the window is on.
+        /// <summary>The sizes that fit the display the window is on.</summary>
         public static IReadOnlyList<Vector2Int> Available
         {
             get
@@ -49,8 +55,10 @@ namespace OurTaiko
             }
         }
 
-        // The largest of the available sizes (smallest first) that is no larger than size; the
-        // smallest when each is larger. A saved size that no longer fits (another display) shrinks.
+        /// <summary>
+        /// The largest of the available sizes (smallest first) that is no larger than size; the
+        /// smallest when each is larger. A saved size that no longer fits (another display) shrinks.
+        /// </summary>
         public static Vector2Int Fit(Vector2Int size, IReadOnlyList<Vector2Int> available)
         {
             var best = available[0];
@@ -59,12 +67,15 @@ namespace OurTaiko
             return best;
         }
 
-        // Exclusive fullscreen exists only on Windows; elsewhere it is the borderless fullscreen.
+        /// <summary>Exclusive fullscreen exists only on Windows; elsewhere it is the borderless fullscreen.</summary>
         public static WindowMode Supported(WindowMode mode, bool windows)
             => mode == WindowMode.ExclusiveFullscreen && !windows ? WindowMode.Fullscreen : mode;
 
-        // Settings are applied on every change of any row, so the window changes only when its own
-        // mode or size does; a window the player dragged keeps its size meanwhile.
+        /// <summary>
+        /// Puts the window in `mode`, a windowed one at the available size that fits `size`.
+        /// Settings are applied on every change of any row, so the window changes only when its own
+        /// mode or size does; a window the player dragged keeps its size meanwhile.
+        /// </summary>
         public static void Apply(WindowMode mode, Vector2Int size)
         {
 #if UNITY_STANDALONE && !UNITY_EDITOR

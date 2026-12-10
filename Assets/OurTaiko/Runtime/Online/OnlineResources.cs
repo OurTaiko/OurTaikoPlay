@@ -7,13 +7,17 @@ namespace OurTaiko.Online
 {
     public sealed class OnlineResource
     {
-        // Path is under the distribution root (Distribution), as version 2 of the API gives it.
-        // Format is a lyric file's extension (LyricFile.FormatExtension); null for other files.
+        /// <summary>
+        /// Path is under the distribution root (Distribution), as version 2 of the API gives it.
+        /// Format is a lyric file's extension (LyricFile.FormatExtension); null for other files.
+        /// </summary>
         public string Path, Hash, ContentType, Format;
         public long Size;
 
-        // One entry of a resource manifest: which file of at most `limit` bytes to download and
-        // how to verify it.
+        /// <summary>
+        /// One entry of a resource manifest: which file of at most `limit` bytes to download and
+        /// how to verify it.
+        /// </summary>
         public static OnlineResource From(JObject item, long limit)
         {
             var r = new OnlineResource { Path = Json.Str(item, "path"), Hash = Json.Str(item, "sha256"),
@@ -26,11 +30,19 @@ namespace OurTaiko.Online
 
     public sealed class OnlineResources
     {
-        // Movie: the optional background video (BGMOVIE), an H.264 MP4; null when there is none.
-        // Lyrics: the optional lyric file (LYRICS), with its format; null when there is none.
-        // Cover: the optional jacket picture, a WebP; null when there is none.
+        /// <summary>
+        /// The chart's files. Tja and Audio are always there, Preview only when the server has one.
+        /// Movie: the optional background video (BGMOVIE), an H.264 MP4; null when there is none.
+        /// Lyrics: the optional lyric file (LYRICS), with its format; null when there is none.
+        /// Cover: the optional jacket picture, a WebP; null when there is none.
+        /// </summary>
         public OnlineResource Tja, Audio, Preview, Movie, Lyrics, Cover;
         public const long MovieLimit = 128L * 1024 * 1024, LyricsLimit = 1024 * 1024, CoverLimit = 8L * 1024 * 1024;
+        /// <summary>
+        /// The resource manifest a server gives for `chartId` (/api/v2/charts/{id}/resources). The
+        /// TJA and the audio (Ogg or MP3) must be there and a preview must be Ogg; a movie, lyrics
+        /// or cover this game cannot use is left out.
+        /// </summary>
         public static OnlineResources Parse(JObject value, string chartId)
         {
             if (Json.Id(value, "chartId") != chartId) throw new OnlineException("RESOURCE_CHART_MISMATCH");
@@ -71,8 +83,10 @@ namespace OurTaiko.Online
 
     public sealed partial class OnlineEndpoint
     {
-        // The root this server's files come from: the one its site (or, without one, the server
-        // itself) names for this player (Distribution).
+        /// <summary>
+        /// The root this server's files come from: the one its site (or, without one, the server
+        /// itself) names for this player (Distribution).
+        /// </summary>
         public Task<FileRoot> FilesAsync(CancellationToken cancel = default)
             => Distribution.RootAsync(Config.site.Length > 0 ? Config.site : Config.baseUrl, cancel);
 

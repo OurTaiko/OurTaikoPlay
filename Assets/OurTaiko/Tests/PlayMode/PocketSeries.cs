@@ -3,11 +3,13 @@ using OurTaiko.Battle;
 
 namespace OurTaiko.Tests
 {
-    // A series of three stages and one move, with nothing to draw: only its name, its progress and
-    // its stories are used. Its stories are its own, kept as any series keeps them (StoryPack):
-    // three talks, all open from the start, that share their pictures. Its resources are the
-    // tests' (Tests/Fixtures/Editor/Resources/PocketBattle), which the Editor finds and no player
-    // carries. A test that registers it takes it out again (BattleSeriesCatalog.Unregister).
+    /// <summary>
+    /// A series of three stages and one move, with nothing to draw: only its name, its progress and
+    /// its stories are used. Its stories are its own, kept as any series keeps them (StoryPack):
+    /// three talks, all open from the start, that share their pictures. Its resources are the
+    /// tests' (Tests/Fixtures/Editor/Resources/PocketBattle), which the Editor finds and no player
+    /// carries. A test that registers it takes it out again (BattleSeriesCatalog.Unregister).
+    /// </summary>
     sealed class PocketSeries : BattleSeries
     {
         public override string Id => "pocket";

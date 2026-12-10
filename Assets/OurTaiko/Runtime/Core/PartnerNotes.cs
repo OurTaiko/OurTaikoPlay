@@ -3,15 +3,24 @@ using System.Collections.Generic;
 
 namespace OurTaiko
 {
-    // OpenTaiko's A and B (ChartNote.Partner, 手つなぎ): in two-player play, a seat's partner note is drawn
-    // holding hands with the other seat's partner notes at the same time (YataiDON Player::linked). They
-    // play and score as the big notes they are; only the look changes, so a lone seat draws plain big notes.
+    /// <summary>
+    /// OpenTaiko's A and B (ChartNote.Partner, 手つなぎ): in two-player play, a seat's partner note is drawn
+    /// holding hands with the other seat's partner notes at the same time (YataiDON Player::linked). They
+    /// play and score as the big notes they are; only the look changes, so a lone seat draws plain big notes.
+    /// </summary>
     public static class PartnerNotes
     {
-        // Both seats play one file, so the same beat has the same time to the parser's 0.001 ms; YataiDON
-        // compares rounded milliseconds. Don and ka meet alike, on any route (each is checked when drawn).
+        /// <summary>
+        /// How far apart in time two seats' partner notes may be and still hold hands.
+        /// Both seats play one file, so the same beat has the same time to the parser's 0.001 ms; YataiDON
+        /// compares rounded milliseconds. Don and ka meet alike, on any route (each is checked when drawn).
+        /// </summary>
         public const double MatchWindow = 0.001;
 
+        /// <summary>
+        /// Gives each partner note of either session the other session's partner notes at the same time
+        /// (PlaySession.SetHandPartners).
+        /// </summary>
         public static void Link(PlaySession first, PlaySession second)
         {
             if (first == null || second == null) throw new ArgumentNullException(first == null ? nameof(first) : nameof(second));

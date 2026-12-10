@@ -5,15 +5,17 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Story
 {
-    // A new stage: the old backdrop gives way to the new one behind speed lines and a headline, the
-    // stage's enemies jump in, and its name comes up on the left. stage.lua. Its sounds (the stage's
-    // ambience, a voice, the enemies' landing) are the script's cues.
+    /// <summary>
+    /// A new stage: the old backdrop gives way to the new one behind speed lines and a headline, the
+    /// stage's enemies jump in, and its name comes up on the left. stage.lua. Its sounds (the stage's
+    /// ambience, a voice, the enemies' landing) are the script's cues.
+    /// </summary>
     internal sealed class StoryStageReveal : StoryReveal
     {
         const float LoopAt = 250, LoopLength = 81, BadgeX = 108, BadgeW = 152, BadgeH = 47, NameDy = 80;
         static readonly Color HeadlineFill = new Color32(236, 247, 175, 255), HeadlineLine = new Color32(40, 90, 0, 255);
         static readonly Color BadgeBack = new Color32(20, 18, 10, 255);
-        // The speed lines pulse bigger on these frames.
+        /// <summary>The speed lines pulse bigger on these frames.</summary>
         static readonly float[] Pulses = { 39, 47, 55, 63 };
 
         readonly TextMeshProUGUI headline, halo, badgeText, name;
@@ -56,6 +58,10 @@ namespace OurTaiko.Story
             if (f >= LoopAt) ShowHint();
         }
 
+        /// <summary>
+        /// The white and green speed lines: fading in to frame 35, pulsing at Pulses to 66, fading to 155,
+        /// then zooming out, gone by 177.
+        /// </summary>
         void DrawLines(float f)
         {
             float white = 0, green = 0, s = 1;
@@ -75,6 +81,10 @@ namespace OurTaiko.Story
             Put("stage_lines_green", 0, 0, s: 2 * s, fade: green);
         }
 
+        /// <summary>
+        /// The headline over its halo, frames 23 to 165: it pops in, stays while the halo dims and
+        /// brightens, and swells as it fades.
+        /// </summary>
         void DrawHeadline(float f)
         {
             if (f < 23 || f > 165) return;
@@ -91,6 +101,10 @@ namespace OurTaiko.Story
             Show(headline, 640, 360, s, fade);
         }
 
+        /// <summary>
+        /// The stage's badge and its name on the left, from frame 222, over the script's glow, which
+        /// swells and fades each loop.
+        /// </summary>
         void DrawTitle(float f)
         {
             float fade = Clamp01((f - 222) / 15);
@@ -105,7 +119,7 @@ namespace OurTaiko.Story
             Show(name, BadgeX + 4 + WidthOf(name) / 2, titleY + NameDy, 1, fade);
         }
 
-        // The enemies jump in from below, squashed, and bob each loop.
+        /// <summary>The enemies jump in from below, squashed, and bob each loop.</summary>
         void DrawEnemies(float f)
         {
             if (f < 222) return;

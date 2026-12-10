@@ -7,11 +7,13 @@ using Layer = OurTaiko.Battle.BattleView.Layer;
 
 namespace OurTaiko.Battle
 {
-    // What a boss throws across the lane during its fight: one set of patterns in normal time and
-    // another in GOGO time, on a schedule that loops. The patterns are PyTaikoGreen's
-    // enso_intercepts.lua baked frame by frame (Documentation/bake-enso-intercepts.lua, which
-    // describes the data); the schedule is its enso_battle.lua draw_intercept, GPL-3.0. Frames are
-    // the skin's 60 a second, positions its 1280x720 pixels.
+    /// <summary>
+    /// What a boss throws across the lane during its fight: one set of patterns in normal time and
+    /// another in GOGO time, on a schedule that loops. The patterns are PyTaikoGreen's
+    /// enso_intercepts.lua baked frame by frame (Documentation/bake-enso-intercepts.lua, which
+    /// describes the data); the schedule is its enso_battle.lua draw_intercept, GPL-3.0. Frames are
+    /// the skin's 60 a second, positions its 1280x720 pixels.
+    /// </summary>
     internal sealed class BattleIntercept
     {
         const double Frame = 1000.0 / 60;
@@ -32,14 +34,15 @@ namespace OurTaiko.Battle
 
         sealed class Mode
         {
-            // Frames a pattern takes to leave when the time changes or the song ends.
+            /// <summary>Frames a pattern takes to leave when the time changes or the song ends.</summary>
             public float Fade;
-            // The frame, since the schedule began, a pattern starts on (0: none; the last event restarts it).
+            /// <summary>The frame, since the schedule began, a pattern starts on (0: none; the last event restarts it).</summary>
             public (float At, int Pattern)[] Events;
             public string[][] Sounds;
             public Pattern[] Patterns;
         }
 
+        /// <summary>A pattern on screen: when it started and, once it leaves, since when.</summary>
         sealed class Playing
         {
             public double Start;
@@ -50,7 +53,7 @@ namespace OurTaiko.Battle
             public int Cued;
         }
 
-        // Where a mode's schedule stands: frames since it began and its next event.
+        /// <summary>Where a mode's schedule stands: frames since it began and its next event.</summary>
         sealed class Clock { public double T; public int Next; }
 
         readonly Mode normal, gogoMode;
@@ -64,7 +67,7 @@ namespace OurTaiko.Battle
         double? overAt;
         bool gogo;
 
-        // The stage's interceptions; null for a stage whose boss has none.
+        /// <summary>The stage's interceptions; null for a stage whose boss has none.</summary>
         public static BattleIntercept Load(BattleSeries series, int stage, Art art, Material additive, PackAudio audio)
         {
             var data = series.Load<TextAsset>("intercept/intercept_" + stage);
@@ -98,6 +101,10 @@ namespace OurTaiko.Battle
             return mode;
         }
 
+        /// <summary>
+        /// One baked pattern: its length, its sound cues and, per frame, the pictures drawn
+        /// ([key index, x, y, sx, sy, rot, fade, ax, ay, add]).
+        /// </summary>
         static Pattern ReadPattern(JToken data, string[] keys)
         {
             var cues = (JArray)data["cues"];
@@ -121,7 +128,7 @@ namespace OurTaiko.Battle
             return pattern;
         }
 
-        // GOGO time began or ended: the patterns of the other time leave.
+        /// <summary>GOGO time began or ended: the patterns of the other time leave.</summary>
         public void SetGogo(double ms, bool on)
         {
             if (gogo == on) return;
@@ -130,7 +137,9 @@ namespace OurTaiko.Battle
                 if (a.Gogo != on && !a.Out.HasValue) a.Out = ms;
         }
 
-        // ms: the song's time. ended: the song is over, so nothing new starts and what plays leaves.
+        /// <summary>Moves the schedule of the current time on to `ms`, starts what is due and draws what plays.</summary>
+        /// <param name="ms">The song's time.</param>
+        /// <param name="ended">The song is over, so nothing new starts and what plays leaves.</param>
         public void Draw(Layer layer, double ms, bool ended)
         {
             if (double.IsNaN(start)) start = last = ms;
@@ -178,6 +187,7 @@ namespace OurTaiko.Battle
             }
         }
 
+        /// <summary>The pictures of a pattern's frame `f`, faded by `fade`.</summary>
         void Show(Layer layer, Pattern pattern, double f, float fade)
         {
             int frame = (int)Math.Floor(f);

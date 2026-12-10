@@ -3,8 +3,10 @@ using System.Linq;
 
 namespace OurTaiko.Online
 {
-    // An outbox, never a source of historical best scores. Endpoint includes server AND account.
-    // Its rows are PendingScoreUpload (the file's format, beside GameDatabase).
+    /// <summary>
+    /// An outbox, never a source of historical best scores. Endpoint includes server AND account.
+    /// Its rows are PendingScoreUpload (the file's format, beside GameDatabase).
+    /// </summary>
     public sealed class PendingScoreQueue
     {
         readonly GameDatabase database;
@@ -24,15 +26,21 @@ namespace OurTaiko.Online
             lock (sync) { using var db = database.Open(); return db.Table<PendingScoreUpload>().Count(x => x.Endpoint == endpoint && x.Rejected); }
         }
         public void Remove(string key) { lock (sync) { using var db = database.Open(); db.Delete<PendingScoreUpload>(key); } }
+        /// <summary>
+        /// Marks a row rejected: it stays in the file, counted by RejectedCount, and is no longer
+        /// in Pending.
+        /// </summary>
         public void Reject(string key)
         {
             lock (sync) { using var db = database.Open(); db.Execute("UPDATE PendingScoreUploads SET Rejected = 1 WHERE Key = ?", key); }
         }
     }
 
-    // 段位 attempts waiting for their server (POST /api/v2/game/dan-results), in the same file as
-    // the scores. Endpoint is the account's queue key (OnlineEndpoint.AccountIdOf). Its rows are
-    // PendingDanAttempt.
+    /// <summary>
+    /// 段位 attempts waiting for their server (POST /api/v2/game/dan-results), in the same file as
+    /// the scores. Endpoint is the account's queue key (OnlineEndpoint.AccountIdOf). Its rows are
+    /// PendingDanAttempt.
+    /// </summary>
     public sealed class PendingDanQueue
     {
         readonly GameDatabase database;
@@ -48,6 +56,7 @@ namespace OurTaiko.Online
             lock (sync) { using var db = database.Open(); return db.Table<PendingDanAttempt>().Where(x => x.Endpoint == endpoint && !x.Rejected).OrderBy(x => x.Created).ToArray(); }
         }
         public void Remove(string key) { lock (sync) { using var db = database.Open(); db.Delete<PendingDanAttempt>(key); } }
+        /// <summary>Marks a row rejected: it stays in the file and is no longer in Pending.</summary>
         public void Reject(string key)
         {
             lock (sync) { using var db = database.Open(); db.Execute("UPDATE PendingDanAttempts SET Rejected = 1 WHERE Key = ?", key); }

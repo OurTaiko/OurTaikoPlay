@@ -10,10 +10,12 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The login panel over Entry, against a built-in fixture server that is also the account
-    // center: a player who strikes the drum is asked who they are and is in once the panel has
-    // seated them, as a saved account, a guest, or an account signed in to in the browser or by
-    // QR code and kept on the device only if they say so.
+    /// <summary>
+    /// The login panel over Entry, against a built-in fixture server that is also the account
+    /// center: a player who strikes the drum is asked who they are and is in once the panel has
+    /// seated them, as a saved account, a guest, or an account signed in to in the browser or by
+    /// QR code and kept on the device only if they say so.
+    /// </summary>
     public sealed class LoginPanelFlowTests
     {
         OnlineFixture fixture;
@@ -53,7 +55,7 @@ namespace OurTaiko.Tests
             Assert.That(condition(), Is.True, what);
         }
 
-        // The song list loaded and Entry waiting for a player.
+        /// <summary>The song list loaded and Entry waiting for a player.</summary>
         IEnumerator OpenEntry(System.Action<EntryScene> use)
         {
             var load = online.LoadSongListAsync();
@@ -67,7 +69,7 @@ namespace OurTaiko.Tests
             use(entry);
         }
 
-        // An account saved on the device, as a sign-in kept earlier left it.
+        /// <summary>An account saved on the device, as a sign-in kept earlier left it.</summary>
         IEnumerator Save(string username, string password = "katsu")
         {
             var signIn = online.Center.LoginAsync(username, password, "Test");
@@ -75,6 +77,7 @@ namespace OurTaiko.Tests
             online.Accounts.Remember(signIn.Result);
         }
 
+        /// <summary>A seat's drum is struck on Entry, and the panel it opens has faded in.</summary>
         static IEnumerator Strike(EntryScene entry, bool second = false)
         {
             if (second) entry.Don2P(); else entry.Don();
@@ -207,10 +210,10 @@ namespace OurTaiko.Tests
             Assert.That(online.Accounts.LastOf(0), Is.EqualTo(OnlineFixture.UserId("don")));
         }
 
-        // The control of that name on the plate; null when the plate shows none.
+        /// <summary>The control of that name on the plate; null when the plate shows none.</summary>
         static Transform Control(string name) => LoginPanel.Instance.transform.Find("Stage/Content/" + name);
 
-        // A pointer's tap in the middle of a control, through whatever lies over it.
+        /// <summary>A pointer's tap in the middle of a control, through whatever lies over it.</summary>
         static void Tap(string name)
         {
             var target = Control(name);
@@ -230,7 +233,7 @@ namespace OurTaiko.Tests
             ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
         }
 
-        // A phone has no drum and no back key: whatever they do on the panel, a tap does too.
+        /// <summary>A phone has no drum and no back key: whatever they do on the panel, a tap does too.</summary>
         [UnityTest]
         public IEnumerator ATapDoesWhatTheDrumAndTheBackKeyDo()
         {

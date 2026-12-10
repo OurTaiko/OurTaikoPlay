@@ -1,7 +1,9 @@
 namespace OurTaiko
 {
-    // FDK CCounter.KeyIntervalFunc: a held key fires at once, again after 200 ms, then every 30 ms.
-    // Tick returns whether the key fires this frame; a release (or a frame it is not asked) resets it.
+    /// <summary>
+    /// FDK CCounter.KeyIntervalFunc: a held key fires at once, again after 200 ms, then every 30 ms.
+    /// Tick returns whether the key fires this frame; a release (or a frame it is not asked) resets it.
+    /// </summary>
     public sealed class KeyRepeat
     {
         public const double SecondMs = 200, LaterMs = 30;

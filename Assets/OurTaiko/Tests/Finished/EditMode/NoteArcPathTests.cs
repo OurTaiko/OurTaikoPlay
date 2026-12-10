@@ -23,7 +23,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // #JPOSSCROLL: the arc leaves the moved judge and still lands on the soul badge.
+        /// <summary>#JPOSSCROLL: the arc leaves the moved judge and still lands on the soul badge.</summary>
         [Test]
         public void AMovedJudgeShiftsTheStartButNotTheLanding()
         {

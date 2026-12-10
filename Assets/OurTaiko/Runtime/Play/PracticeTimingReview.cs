@@ -5,12 +5,17 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Practice: while the paused lane is browsed, each note of the attempt just played shows how early
-    // or late it was hit ("+12", "-8") or that it was missed ("×"). A lane overlay: the note renderer
-    // only says which notes are on screen, and everything about the review lives here.
+    /// <summary>
+    /// Practice: while the paused lane is browsed, each note of the attempt just played shows how early
+    /// or late it was hit ("+12", "-8") or that it was missed ("×"). A lane overlay: the note renderer
+    /// only says which notes are on screen, and everything about the review lives here.
+    /// </summary>
     public sealed class PracticeTimingReview : INoteLaneOverlay
     {
-        // Labels past the warm ones are made a few a frame, so an extreme HS fills in instead of hitching.
+        /// <summary>
+        /// How many labels Prepare warms, and how many a frame may make after them. Labels past the
+        /// warm ones are made a few a frame, so an extreme HS fills in instead of hitching.
+        /// </summary>
         const int WarmLabels = 32, LabelsPerFrame = 2;
         const float RowOffset = 72;
         static readonly Color MissColor = new Color32(200, 200, 200, 255);
@@ -22,7 +27,7 @@ namespace OurTaiko
             public bool Missed;
         }
 
-        // Read only while a review could show, so the settings overlay can switch it over a paused practice.
+        /// <summary>Whether the review is on. Read only while a review could show, so the settings overlay can switch it over a paused practice.</summary>
         readonly Func<bool> enabled;
         PlaySession attempt;
         Transform parking;
@@ -33,8 +38,10 @@ namespace OurTaiko
 
         public PracticeTimingReview(Func<bool> enabled) => this.enabled = enabled;
 
-        // The attempt to review; null shows nothing. Kept apart from the fresh session the paused
-        // lane browses with.
+        /// <summary>
+        /// The attempt to review; null shows nothing. Kept apart from the fresh session the paused
+        /// lane browses with.
+        /// </summary>
         public PlaySession Attempt
         {
             get => attempt;

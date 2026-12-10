@@ -10,21 +10,23 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Editor
 {
-    // The play backdrop outside play: a mode's own play scene opened as a preview scene with
-    // everything but the backdrop turned off, driven by hand (which sets, where each player's
-    // gauge is, drumroll hits) and drawn to a texture. StagePreviewWindow shows it; batch:
-    // -executeMethod OurTaiko.Editor.StagePreview.RenderBatch with STAGE_PREVIEW_DIR set writes
-    // every preset in each of its states.
+    /// <summary>
+    /// The play backdrop outside play: a mode's own play scene opened as a preview scene with
+    /// everything but the backdrop turned off, driven by hand (which sets, where each player's
+    /// gauge is, drumroll hits) and drawn to a texture. StagePreviewWindow shows it; batch:
+    /// -executeMethod OurTaiko.Editor.StagePreview.RenderBatch with STAGE_PREVIEW_DIR set writes
+    /// every preset in each of its states.
+    /// </summary>
     public sealed class StagePreview : IDisposable
     {
-        // Where the preview puts the clear line on its 0 to 1 gauge (the game's depends on the difficulty).
+        /// <summary>Where the preview puts the clear line on its 0 to 1 gauge (the game's depends on the difficulty).</summary>
         public const double ClearLine = 0.8;
 
         public StageView Stage { get; }
         public StageMode Mode { get; }
         public StageCatalog Catalog => Stage.Catalog;
         public int Players => Stage.headers.Length;
-        // Seconds the backdrop has been running since Use.
+        /// <summary>Seconds the backdrop has been running since Use.</summary>
         public double Seconds { get; private set; }
 
         readonly Scene scene;
@@ -35,6 +37,7 @@ namespace OurTaiko.Editor
         readonly StagePlayer[] players;
         RenderTexture target;
 
+/// <summary>The play scene a mode's backdrop is previewed in.</summary>
         public static string SceneName(StageMode mode) => mode switch
         {
             StageMode.Double => SceneSwitcher.DoublePlayScene,
@@ -78,6 +81,7 @@ namespace OurTaiko.Editor
             }
         }
 
+/// <summary>The backdrop's parts the scene has: headers, drumroll views, scene, dancers, stand and crowd.</summary>
         IEnumerable<Transform> Parts()
         {
             foreach (var header in Stage.headers) yield return header.transform;
@@ -88,7 +92,10 @@ namespace OurTaiko.Editor
             if (Stage.crowd != null) yield return Stage.crowd.transform;
         }
 
-        // Everything else a play scene holds is made or filled in by the play, so here it is empty.
+        /// <summary>
+        /// Turns off everything in the scene but the camera and the backdrop's parts.
+        /// Everything else a play scene holds is made or filled in by the play, so here it is empty.
+        /// </summary>
         void KeepOnlyTheBackdrop()
         {
             var kept = new HashSet<Transform> { camera.transform };
@@ -107,7 +114,7 @@ namespace OurTaiko.Editor
             }
         }
 
-        // A plain strip where the play puts its lanes, between 1P's header and what comes below it.
+        /// <summary>A plain strip where the play puts its lanes, between 1P's header and what comes below it.</summary>
         GameObject LaneStrip()
         {
             var frame = (RectTransform)Stage.headers[0].transform.parent;
@@ -133,6 +140,7 @@ namespace OurTaiko.Editor
             return strip;
         }
 
+/// <summary>The caption's text beside the headers, off until Caption is given one.</summary>
         Text CaptionText()
         {
             var label = new GameObject("PreviewCaption", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Outline)) { hideFlags = HideFlags.DontSave };
@@ -156,7 +164,7 @@ namespace OurTaiko.Editor
             return text;
         }
 
-        // Written over the picture's top left corner; null for none.
+        /// <summary>Written over the picture's top left corner; null for none.</summary>
         public string Caption
         {
             set { caption.text = value ?? ""; caption.gameObject.SetActive(!string.IsNullOrEmpty(value)); }
@@ -168,15 +176,17 @@ namespace OurTaiko.Editor
             set { if (lane != null) lane.SetActive(value); }
         }
 
-        // Another backdrop, from its start.
+        /// <summary>Another backdrop, from its start.</summary>
         public void Use(StageChoice choice)
         {
             Stage.Use(choice);
             Seconds = 0;
         }
 
-        // seconds later, with the chart at `bpm` and each player's gauge at `gauges` (0 to 1, the
-        // clear line at ClearLine) and in a streak of misses or not.
+        /// <summary>
+        /// The backdrop seconds later, with the chart at `bpm` and each player's gauge at `gauges` (0 to 1, the
+        /// clear line at ClearLine) and in a streak of misses or not.
+        /// </summary>
         public void Step(double seconds, double bpm, IReadOnlyList<double> gauges, IReadOnlyList<bool> missing)
         {
             Seconds += Math.Max(0, seconds);
@@ -202,12 +212,13 @@ namespace OurTaiko.Editor
                 if (view.player == player) view.Hit(Seconds, UnityEngine.Random.Range(0, int.MaxValue));
         }
 
-        // 1P's judgement, for a pack with hit characters.
+        /// <summary>1P's judgement, for a pack with hit characters.</summary>
         public void Judged(bool missed, double bpm)
         {
             if (Stage.Characters != null) Stage.Characters.Judged(Seconds, missed, bpm);
         }
 
+/// <summary>The backdrop as it stands, drawn at this size into the preview's own texture.</summary>
         public RenderTexture Render(int width, int height)
         {
             if (target == null || target.width != width || target.height != height)
@@ -223,6 +234,7 @@ namespace OurTaiko.Editor
             return target;
         }
 
+/// <summary>Render's picture read into a new texture, which the caller destroys.</summary>
         public Texture2D Capture(int width, int height)
         {
             var rendered = Render(width, height);
@@ -247,7 +259,7 @@ namespace OurTaiko.Editor
             if (scene.IsValid()) EditorSceneManager.ClosePreviewScene(scene);
         }
 
-        // One state of a backdrop to picture: its name, each player's gauge, and what is thrown at it.
+        /// <summary>One state of a backdrop to picture: its name, each player's gauge, and what is thrown at it.</summary>
         public readonly struct Shot
         {
             public readonly string Name;
@@ -256,6 +268,7 @@ namespace OurTaiko.Editor
             public Shot(string name, double gauge, bool missing = false, bool hits = false) { Name = name; Gauge = gauge; Missing = missing; Hits = hits; }
         }
 
+/// <summary>The states RenderAll pictures every preset in.</summary>
         public static readonly Shot[] Shots =
         {
             new Shot("normal", 0.3),
@@ -264,8 +277,10 @@ namespace OurTaiko.Editor
             new Shot("full", 1, hits: true),
         };
 
-        // The backdrop `seconds` in, having been in `shot`'s state all the while; with hits, a
-        // drumroll and good judgements over the last second.
+        /// <summary>
+        /// The backdrop `seconds` in, having been in `shot`'s state all the while; with hits, a
+        /// drumroll and good judgements over the last second.
+        /// </summary>
         public void Run(Shot shot, double seconds, double bpm = 120)
         {
             const double step = 1 / 30.0;
@@ -282,7 +297,7 @@ namespace OurTaiko.Editor
             }
         }
 
-        // The backdrop mode gives a chart naming `preset`; the parts a pack leaves open are drawn with `seed`.
+        /// <summary>The backdrop mode gives a chart naming `preset`; the parts a pack leaves open are drawn with `seed`.</summary>
         public StageChoice Choose(string preset, int seed) => Catalog.Choose(preset, Mode, new System.Random(seed));
 
         public static void RenderBatch()
@@ -292,8 +307,10 @@ namespace OurTaiko.Editor
             RenderAll(dir);
         }
 
-        // Every preset in every state, one picture each, and sheet.png with all of them small:
-        // a row a preset, a column a state. Presets a mode fixes are shown in that mode.
+        /// <summary>
+        /// Writes every preset in every state, one picture each, and sheet.png with all of them small:
+        /// a row a preset, a column a state. Presets a mode fixes are shown in that mode.
+        /// </summary>
         public static void RenderAll(string dir, int width = 1920, int height = 1080)
         {
             Directory.CreateDirectory(dir);

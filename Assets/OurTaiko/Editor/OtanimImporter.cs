@@ -6,8 +6,10 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // .otanim files (OurTaikoLogs' OurTaikoPlay/ArtSource/stage/build.sh bakes the stage's from AviUtl projects) import as an
-    // OtanimAsset: the animation's bytes and its picture as a texture.
+    /// <summary>
+    /// .otanim files (OurTaikoLogs' OurTaikoPlay/ArtSource/stage/build.sh bakes the stage's from AviUtl projects) import as an
+    /// OtanimAsset: the animation's bytes and its picture as a texture.
+    /// </summary>
     [ScriptedImporter(2, "otanim")]
     public sealed class OtanimImporter : ScriptedImporter
     {
@@ -34,12 +36,16 @@ namespace OurTaiko.Editor
             ctx.SetMainObject(asset);
         }
 
-        // The sides a format's textures must be whole multiples of: BC7 is made of 4×4 blocks and
-        // is refused for any other size (the texture is then silently left as it was); ASTC takes any.
+        /// <summary>
+        /// The sides a format's textures must be whole multiples of: BC7 is made of 4×4 blocks and
+        /// is refused for any other size (the texture is then silently left as it was); ASTC takes any.
+        /// </summary>
         public static int BlockSide(TextureFormat format) => format == TextureFormat.BC7 ? 4 : 1;
 
-        // texture itself when its sides are whole multiples of block; else a copy widened to them,
-        // the picture in its top left corner and its last column and bottom row repeated outwards.
+        /// <summary>
+        /// texture itself when its sides are whole multiples of block; else a copy widened to them,
+        /// the picture in its top left corner and its last column and bottom row repeated outwards.
+        /// </summary>
         public static Texture2D Widened(Texture2D texture, int block)
         {
             int width = (texture.width + block - 1) / block * block, height = (texture.height + block - 1) / block * block;
@@ -59,10 +65,12 @@ namespace OurTaiko.Editor
             return widened;
         }
 
-        // A file's picture as a texture in `format` (RGBA32 leaves it as it is). A format that needs
-        // whole blocks gets a texture widened to them (so what is drawn at the picture's edge is
-        // filtered as it was); share is how much of the texture the picture takes, from its top
-        // left corner. Throws when the format did not take.
+        /// <summary>
+        /// A file's picture as a texture in `format` (RGBA32 leaves it as it is). A format that needs
+        /// whole blocks gets a texture widened to them (so what is drawn at the picture's edge is
+        /// filtered as it was). Throws when the format did not take.
+        /// </summary>
+        /// <param name="share">How much of the texture the picture takes, from its top left corner.</param>
         public static Texture2D Picture(byte[] png, TextureFormat format, out Vector2 share)
         {
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "Texture" };

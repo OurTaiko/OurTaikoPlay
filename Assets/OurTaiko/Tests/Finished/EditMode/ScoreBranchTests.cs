@@ -2,10 +2,12 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // s branches: the Shinuchi score so far, from notes, drumrolls and balloons alike; as in
-    // OpenTaiko neither #SECTION nor a decision resets it. At BPM 120 a branch after three lead
-    // measures starts at 6 s and decides at 4 s. With four lead notes and four 達人 notes the
-    // base score is 125000.
+    /// <summary>
+    /// s branches: the Shinuchi score so far, from notes, drumrolls and balloons alike; as in
+    /// OpenTaiko neither #SECTION nor a decision resets it. At BPM 120 a branch after three lead
+    /// measures starts at 6 s and decides at 4 s. With four lead notes and four 達人 notes the
+    /// base score is 125000.
+    /// </summary>
     public sealed class ScoreBranchTests
     {
         static TaikoChart Parse(string body, string metadata = "") => TjaParser.Parse(

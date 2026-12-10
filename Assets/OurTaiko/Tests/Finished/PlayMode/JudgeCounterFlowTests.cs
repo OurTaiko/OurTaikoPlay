@@ -79,7 +79,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Issue #217: Settings → Judgment Counter off plays without the panel, and nothing else changes.
+        /// <summary>Issue #217: Settings → Judgment Counter off plays without the panel, and nothing else changes.</summary>
         [UnityTest]
         public IEnumerator TurnedOffThePanelIsLeftOutAndThePlayStillCounts()
         {

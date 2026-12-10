@@ -20,21 +20,23 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // マルチ演奏 (issue #38) against a room server that lives in the test: Entry's board opens the
-    // room screen; a private room is made; the host starts, picks a song in song select, takes a
-    // course of the song drawn; the round loads, waits for the room's start, is played with the
-    // other player's score beside the lane and reports its result; the room's ranking follows the
-    // player's own result screen. The server here is scripted by the test (it only answers join and
-    // leave by itself), so every screen is seen in a state the test chose.
+    /// <summary>
+    /// マルチ演奏 (issue #38) against a room server that lives in the test: Entry's board opens the
+    /// room screen; a private room is made; the host starts, picks a song in song select, takes a
+    /// course of the song drawn; the round loads, waits for the room's start, is played with the
+    /// other player's score beside the lane and reports its result; the room's ranking follows the
+    /// player's own result screen. The server here is scripted by the test (it only answers join and
+    /// leave by itself), so every screen is seen in a state the test chose.
+    /// </summary>
     public sealed class MultiRoomFlowTests
     {
-        // The room server's end of a stream.
+        /// <summary>The room server's end of a stream.</summary>
         sealed class FakeRoomServer : IMultiLink
         {
             public readonly List<ClientMessage> Received = new List<ClientMessage>();
             public string Token = "";
             public bool Disposed { get; private set; }
-            // How a join is answered: null puts the player in Room, a code refuses with it.
+            /// <summary>How a join is answered: null puts the player in Room, a code refuses with it.</summary>
             public string RefuseJoin;
             public readonly Room Room = new Room { Code = "48213", MaxMembers = 5, MinPlayers = 2, Phase = Phase.Lobby };
             public const string Me = "0123456789abcdef0123456789abcdef", Rival = "fedcba9876543210fedcba9876543210";
@@ -42,6 +44,7 @@ namespace OurTaiko.Tests
             readonly Queue<ServerMessage> inbox = new Queue<ServerMessage>();
             TaskCompletionSource<ServerMessage> waiting;
 
+            /// <summary>The messages of one kind the player has sent, oldest first: `part` picks the kind's field.</summary>
             public IEnumerable<T> Got<T>(Func<ClientMessage, T> part) where T : class => Received.Select(part).Where(p => p != null);
 
             public Task SendAsync(ClientMessage message)
@@ -66,7 +69,7 @@ namespace OurTaiko.Tests
                 return Task.CompletedTask;
             }
 
-            // The stream is refused as a session the account center no longer knows would be.
+            /// <summary>The stream is refused as a session the account center no longer knows would be.</summary>
             public bool RefuseSession;
 
             public Task<ServerMessage> ReceiveAsync(CancellationToken cancel)
@@ -80,7 +83,7 @@ namespace OurTaiko.Tests
 
             public void Dispose() => Disposed = true;
 
-            // null ends the stream.
+            /// <summary>Sends the player a message, in order; null ends the stream.</summary>
             public void Push(ServerMessage message)
             {
                 if (waiting != null) { var next = waiting; waiting = null; next.TrySetResult(message); }
@@ -89,7 +92,7 @@ namespace OurTaiko.Tests
 
             public Member Member(string id) => Room.Members.First(m => m.UserId == id);
 
-            // The room as it now is, to the player.
+            /// <summary>The room as it now is, to the player.</summary>
             public void Snapshot(int secondsLeft = 0)
             {
                 long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -148,7 +151,7 @@ namespace OurTaiko.Tests
             keyboard.MakeCurrent();
         }
 
-        // A title that waits to be shown, for the round to keep it waiting.
+        /// <summary>A title that waits to be shown, for the round to keep it waiting.</summary>
         sealed class WaitingTitle : IRewardSite
         {
             public Task<string> FetchAsync(CancellationToken cancel) => Task.FromResult(new JObject
@@ -190,8 +193,10 @@ namespace OurTaiko.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
         }
 
-        // The fixture as a site with two sources, 1P signed in (or a guest), and the room server in
-        // place of gRPC.
+        /// <summary>
+        /// The fixture as a site with two sources, 1P signed in (or a guest), and the room server in
+        /// place of gRPC.
+        /// </summary>
         IEnumerator Connect(bool signedIn = true)
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
@@ -235,7 +240,7 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.MultiRoomScene);
         }
 
-        // Song select, opened for a pick: folders are opened until an online song shows, which is focused.
+        /// <summary>Song select, opened for a pick: folders are opened until an online song shows, which is focused.</summary>
         static IEnumerator FocusOnlineSong(SongSelectScene select)
         {
             int opened = 0;
@@ -262,7 +267,7 @@ namespace OurTaiko.Tests
             Assert.Fail("No online song in song select.");
         }
 
-        // The first index below count that fits, or -1.
+        /// <summary>The first index below count that fits, or -1.</summary>
         static int First(int count, Func<int, bool> fits)
         {
             for (int i = 0; i < count; i++) if (fits(i)) return i;
@@ -744,8 +749,10 @@ namespace OurTaiko.Tests
             TestCapture.Capture("MultiMenuKicked.png");
         }
 
-        // A room needs an account, and players sign in where they join (LoginPanel): a guest who
-        // picks a room is asked there, and so is a player whose sign-in the room server refuses.
+        /// <summary>
+        /// A room needs an account, and players sign in where they join (LoginPanel): a guest who
+        /// picks a room is asked there, and so is a player whose sign-in the room server refuses.
+        /// </summary>
         [UnityTest]
         public IEnumerator AGuestIsAskedWhoTheyAreBeforeARoom()
         {
@@ -803,9 +810,11 @@ namespace OurTaiko.Tests
             finally { TestData.SkipLoginPanel(); }
         }
 
-        // A round on a touch screen, which has no Back key: the plate in the corner leaves the
-        // room, asked twice. Before that, the other player's gauge is the colour of a clear from
-        // their own course's line, not Oni's.
+        /// <summary>
+        /// A round on a touch screen, which has no Back key: the plate in the corner leaves the
+        /// room, asked twice. Before that, the other player's gauge is the colour of a clear from
+        /// their own course's line, not Oni's.
+        /// </summary>
         [UnityTest]
         public IEnumerator ARoundIsLeftByItsPlateAndEachGaugeClearsAtItsOwnCoursesLine()
         {
@@ -859,8 +868,10 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => task.IsCompleted, seconds: seconds);
         }
 
-        // The stream drops without a word (a tunnel, a sleeping phone): the session joins its room
-        // again by number, as the server keeps the player's place for a while.
+        /// <summary>
+        /// The stream drops without a word (a tunnel, a sleeping phone): the session joins its room
+        /// again by number, as the server keeps the player's place for a while.
+        /// </summary>
         [UnityTest]
         public IEnumerator ADroppedStreamJoinsTheRoomAgain()
         {
@@ -902,7 +913,7 @@ namespace OurTaiko.Tests
             finally { MultiSession.NoticeReceived -= onNotice; MultiSession.Closed -= onClosed; }
         }
 
-        // A game session the server no longer accepts is traded for once more, then the join goes on.
+        /// <summary>A game session the server no longer accepts is traded for once more, then the join goes on.</summary>
         [UnityTest]
         public IEnumerator ARefusedSessionIsTradedForOnce()
         {

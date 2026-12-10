@@ -2,10 +2,12 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Publish the frame's time before collecting input and updating scenes. Also what the log knows
-    // of the application's state: each frame's beat for StallWatch, and when the system pauses the
-    // game or takes its focus (said as it happens: the Input System's device lines for the same
-    // thing are only written once the game is back).
+    /// <summary>
+    /// Publish the frame's time before collecting input and updating scenes. Also what the log knows
+    /// of the application's state: each frame's beat for StallWatch, and when the system pauses the
+    /// game or takes its focus (said as it happens: the Input System's device lines for the same
+    /// thing are only written once the game is back).
+    /// </summary>
     [DefaultExecutionOrder(-32000)]
     sealed class GameLoop : MonoBehaviour
     {
@@ -30,7 +32,7 @@ namespace OurTaiko
             StallWatch.Doing("scene scripts");
         }
 
-        // First of the late updates: what follows is the other scripts' late update and the drawing.
+        /// <summary>First of the late updates: what follows is the other scripts' late update and the drawing.</summary>
         void LateUpdate() => StallWatch.Doing("late update and drawing");
 
         void OnApplicationPause(bool paused)

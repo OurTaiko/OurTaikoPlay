@@ -9,6 +9,10 @@ using ManagedBass;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// One ALSA hardware playback device (hw:card,pcm) as BASS lists it, under the id a setting keeps
+    /// (LinuxAudioDevices.StableId).
+    /// </summary>
     public sealed class LinuxAudioDevice
     {
         public string Id { get; }
@@ -74,17 +78,22 @@ namespace OurTaiko
 #endif
     }
 
+    /// <summary>Lists the ALSA hardware devices BassSimple can reserve, and finds a saved selection among them.</summary>
     public static class LinuxAudioDevices
     {
         public static bool IsSessionAudioServer(string processName)
             => processName == "pipewire" || processName == "pulseaudio" || processName == "jackd" || processName == "jackdbus";
 
-        // The physical sysfs device path survives ALSA card-number reordering. USB identity is
-        // port-specific: moving an interface to a different port deliberately requires reselection.
-        // Never persist BASS's enumeration index, ALSA's card number, or a display name.
+        /// <summary>
+        /// The id a selected device is saved under (AudioOptions.linuxAlsaDevice).
+        /// The physical sysfs device path survives ALSA card-number reordering. USB identity is
+        /// port-specific: moving an interface to a different port deliberately requires reselection.
+        /// Never persist BASS's enumeration index, ALSA's card number, or a display name.
+        /// </summary>
         public static string StableId(string physicalPath, int pcm, string hardwareIdentity = "")
             => "sysfs:" + physicalPath + "|hardware:" + Uri.EscapeDataString(hardwareIdentity) + "|pcm:" + pcm;
 
+        /// <summary>The device with the saved id; null when none has it, or more than one.</summary>
         public static LinuxAudioDevice Resolve(IReadOnlyList<LinuxAudioDevice> devices, string id)
         {
             LinuxAudioDevice match = null;
@@ -98,8 +107,10 @@ namespace OurTaiko
             return match;
         }
 
-        // The settings page is rebuilt on every change; it lists the devices once per opening of
-        // the overlay (Forget) instead of walking BASS and sysfs each time.
+        /// <summary>
+        /// The devices as last enumerated, for Cached. The settings page is rebuilt on every change; it lists the devices once per opening of
+        /// the overlay (Forget) instead of walking BASS and sysfs each time.
+        /// </summary>
         static IReadOnlyList<LinuxAudioDevice> cached;
         static string cachedFailure;
         public static void Forget() { cached = null; cachedFailure = null; }
@@ -110,6 +121,10 @@ namespace OurTaiko
             return cached;
         }
 
+        /// <summary>
+        /// BASS's enabled hw:card,pcm devices whose card resolves in sysfs; `failure` says why there
+        /// are none (always, off Linux).
+        /// </summary>
         public static IReadOnlyList<LinuxAudioDevice> Enumerate(out string failure)
         {
             failure = null;

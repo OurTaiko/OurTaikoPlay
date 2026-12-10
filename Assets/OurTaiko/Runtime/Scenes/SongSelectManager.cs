@@ -5,13 +5,15 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The song select's state and rules (the view model), after MajdataPlay's split of SongStorage
-    // (collections and cursor, kept across scenes) and ListManager (input and flow) from the
-    // CoverListManager/displayers that draw. It owns the wheel items, the focus, the phase, the open
-    // folder, the course cursor and the 演奏オプション menu, and every command the drum, keys and
-    // touch reach. SongSelectScene draws it: it follows the events below with its own animations,
-    // sounds and preview, and reports back only what the screen decides (CourseReady, OptionsHidden).
-    // A global singleton like OnlineManager; Load rebuilds the wheel each time song select opens.
+    /// <summary>
+    /// The song select's state and rules (the view model), after MajdataPlay's split of SongStorage
+    /// (collections and cursor, kept across scenes) and ListManager (input and flow) from the
+    /// CoverListManager/displayers that draw. It owns the wheel items, the focus, the phase, the open
+    /// folder, the course cursor and the 演奏オプション menu, and every command the drum, keys and
+    /// touch reach. SongSelectScene draws it: it follows the events below with its own animations,
+    /// sounds and preview, and reports back only what the screen decides (CourseReady, OptionsHidden).
+    /// A global singleton like OnlineManager; Load rebuilds the wheel each time song select opens.
+    /// </summary>
     public sealed partial class SongSelectManager : MonoBehaviour
     {
         public enum State { Browsing, CourseSelect, Decided }
@@ -20,68 +22,81 @@ namespace OurTaiko
         public enum Voice { StartSong, Options, StartSong2P, Options2P, SecondJoined }
         public enum FocusReason { Navigate, FolderOpened, FolderClosed }
 
-        // One board on the wheel. Folder is the folders[] index of a folder board, of the folder a
-        // もどる board closes (-1: the root もどる), of the folder a song was opened from, or of the
-        // folder a ランダム board draws from.
+        /// <summary>
+        /// One board on the wheel. Folder is the folders[] index of a folder board, of the folder a
+        /// もどる board closes (-1: the root もどる), of the folder a song was opened from, or of the
+        /// folder a ランダム board draws from.
+        /// </summary>
         public sealed class WheelItem
         {
             public ItemKind Kind;
             public SongDefinition Song;
             public SongInfo Info;
             public int Folder = -1;
-            // A song wears its folder's genre (the box.def or category it came from), else its own.
+            /// <summary>A song wears its folder's genre (the box.def or category it came from), else its own.</summary>
             public int Genre;
-            // In a room's draw: whose pick this board is.
+            /// <summary>In a room's draw: whose pick this board is.</summary>
             public RoomPick Pick;
         }
 
-        // Boards a folder open/close took off the wheel and put on it; Added start on Anchor's slot.
+        /// <summary>Boards a folder open/close took off the wheel and put on it; Added start on Anchor's slot.</summary>
         public sealed class FolderChange
         {
             public WheelItem Anchor;
             public readonly List<WheelItem> Removed = new List<WheelItem>(), Added = new List<WheelItem>();
         }
 
-        // CSongDict.tReinsertBackButtons: an open folder starts with もどる, and another comes before
-        // every seventh board after it. A folder's ランダム board follows each of them.
+        /// <summary>
+        /// CSongDict.tReinsertBackButtons: an open folder starts with もどる, and another comes before
+        /// every seventh board after it. A folder's ランダム board follows each of them.
+        /// </summary>
         const int BackEvery = 7;
         public static string BackLabel => L10n.Get("Common", "back");
         public static string RandomLabel => L10n.Get("Menu", "select.random");
-        // A ランダム board draws one of its folder's songs: a number below the count it is given.
-        // Tests put their own in its place.
+        /// <summary>
+        /// A ランダム board draws one of its folder's songs: a number below the count it is given.
+        /// Tests put their own in its place.
+        /// </summary>
         public Func<int, int> Draw = count => UnityEngine.Random.Range(0, count);
-        // The wheel is on its way to the song a ランダム board drew; its courses open when it is there.
+        /// <summary>The wheel is on its way to the song a ランダム board drew; its courses open when it is there.</summary>
         public bool IsDrawing { get; private set; }
 
         public static SongSelectManager Instance { get; private set; }
 
-        // The local songs (LocalSongLibrary) at the top of the Local folder.
+        /// <summary>The local songs (LocalSongLibrary) at the top of the Local folder.</summary>
         public SongDefinition[] Songs { get; private set; } = Array.Empty<SongDefinition>();
-        // The root lists one folder per source: Local (the local songs and box.def folders), then each
-        // server (its categories and playlists), then the offline cache of each server that is not
-        // connected (its categories, marked as cache). A source with nothing to show has no folder.
+        /// <summary>
+        /// The Local source folder's key; ServerKey below gives a server's.
+        /// The root lists one folder per source: Local (the local songs and box.def folders), then each
+        /// server (its categories and playlists), then the offline cache of each server that is not
+        /// connected (its categories, marked as cache). A source with nothing to show has no folder.
+        /// </summary>
         public const string LocalKey = "source:local";
         public static string ServerKey(string server) => "source:server/" + server;
         public static string LocalTitle => L10n.Get("Menu", "select.local");
-        // Every folder, each followed by the folders inside it (WheelItem.Folder indexes it).
+        /// <summary>Every folder, each followed by the folders inside it (WheelItem.Folder indexes it).</summary>
         public IReadOnlyList<SongFolder> Folders => folders;
         public IReadOnlyList<WheelItem> Items => items;
         public int Focused { get; private set; }
         public WheelItem FocusedItem => items.Count > 0 ? items[Focused] : null;
-        // null while a folder or もどる board is focused.
+        /// <summary>null while a folder or もどる board is focused.</summary>
         public SongDefinition FocusedSong => FocusedItem?.Song;
         public ItemKind FocusedKind => items[Focused].Kind;
         public int BoardCount => items.Count;
         public ItemKind KindAt(int index) => items[index].Kind;
         public SongDefinition SongAt(int index) => items[index].Song;
-        // The innermost open folder's key, or null.
+        /// <summary>The innermost open folder's key, or null.</summary>
         public string OpenFolder => open.Count > 0 ? folders[open[open.Count - 1]].Key : null;
-        // The innermost folder song select had open, reopened with the folders around it when it
-        // comes back from a song; Entry closes every folder again (Reset).
+        /// <summary>
+        /// The innermost folder song select had open, reopened with the folders around it when it
+        /// comes back from a song; Entry closes every folder again (Reset).
+        /// </summary>
         public string OpenFolderKey { get; private set; }
         public State Phase { get; private set; } = State.Browsing;
-        // Each seat's course cursor (2P's only once it has joined), 演奏オプション menu and decision.
-        // The menu stays set while its panel slides out (IsOptionsClosing).
+        /// <summary>
+        /// Each seat's course cursor (2P's only once it has joined), 演奏オプション menu and decision
+        /// (menus and ready below). The menu stays set while its panel slides out (IsOptionsClosing).
+        /// </summary>
         readonly DifficultyCursor[] cursors = new DifficultyCursor[2];
         readonly OptionMenu[] menus = new OptionMenu[2];
         readonly bool[] ready = new bool[2];
@@ -93,13 +108,16 @@ namespace OurTaiko
         public bool IsOptionPanelOpenFor(int seat) => menus[seat] != null;
         public bool IsOptionsClosing => menus[0] != null && menus[0].IsConfirmed;
         public bool IsReady(int seat) => ready[seat];
-        // 演奏バトル is played for progress: no オート there.
+        /// <summary>演奏バトル is played for progress: no オート there.</summary>
         public bool AutoPlay => PlayOptions.Shared.auto && !Switcher.BattlePick;
-        // 2P has joined (on Entry or here) for a play; practice is single-player.
+        /// <summary>
+        /// How many seats choose a course: two once 2P has joined (on Entry or here) for a play;
+        /// practice is single-player.
+        /// </summary>
         int Seats => Switcher.Seated.Count;
-        // The view: whether the course panel has faded in (it ignores input until then).
+        /// <summary>The view: whether the course panel has faded in (it ignores input until then).</summary>
         public Func<bool> CourseReady { get; set; }
-        // The view: whether the wheel is still sliding from the last move (a ka now skips).
+        /// <summary>The view: whether the wheel is still sliding from the last move (a ka now skips).</summary>
         public Func<bool> WheelScrolling { get; set; }
 
         public event Action<Sound> SoundRequested;
@@ -117,11 +135,11 @@ namespace OurTaiko
 
         readonly List<WheelItem> items = new List<WheelItem>();
         SongFolder[] folders = Array.Empty<SongFolder>();
-        // The folder holding each of folders[], -1 at the root.
+        /// <summary>The folder holding each of folders[], -1 at the root.</summary>
         int[] parents = Array.Empty<int>();
-        // The open folders from the outermost in, each inside the one before: one path is open at a time.
+        /// <summary>The open folders from the outermost in, each inside the one before: one path is open at a time.</summary>
         readonly List<int> open = new List<int>();
-        // CSongListNode.Openindex: where in each folder (by key) the focus was when it last closed.
+        /// <summary>CSongListNode.Openindex: where in each folder (by key) the focus was when it last closed.</summary>
         readonly Dictionary<string, int> openIndex = new Dictionary<string, int>();
         int hitSoundCount;
 
@@ -157,14 +175,16 @@ namespace OurTaiko
             if (Instance == this) Instance = null;
         }
 
-        // Entry: the next song select starts with every folder closed.
+        /// <summary>Entry: the next song select starts with every folder closed.</summary>
         public void Reset() { OpenFolderKey = null; openIndex.Clear(); ClearSearchState(); }
 
         // ---------------------------------------------------------------- loading
 
-        // Rebuilds the wheel for a new song select: local songs, the closed top-level folders, the
-        // root もどる; coming back from a song in a folder reopens that folder, and the folders
-        // around it, on the song (reopen_folder_path).
+        /// <summary>
+        /// Rebuilds the wheel for a new song select: local songs, the closed top-level folders, the
+        /// root もどる; coming back from a song in a folder reopens that folder, and the folders
+        /// around it, on the song (reopen_folder_path).
+        /// </summary>
         public void Load(int hitSounds)
         {
             hitSoundCount = hitSounds;
@@ -206,6 +226,10 @@ namespace OurTaiko
             if (SearchActive) BuildSearchWheel(selected);
         }
 
+        /// <summary>
+        /// The root's source folders in order: Local (when asked for and it has anything), each
+        /// connected server, then the offline cache of each server out of reach.
+        /// </summary>
         static IEnumerable<SongFolder> Sources(LocalSongLibrary library, Online.OnlineManager online, bool local)
         {
             // Read first: a pending cache scan rebuilds the online folders too.
@@ -227,8 +251,10 @@ namespace OurTaiko
                 };
         }
 
-        // A song wears its folder's genre (the box.def or category it came from) when the folder has
-        // one, else its own (OpenTaiko's songGenre).
+        /// <summary>
+        /// A song wears its folder's genre (the box.def or category it came from) when the folder has
+        /// one, else its own (OpenTaiko's songGenre).
+        /// </summary>
         WheelItem SongItem(SongDefinition song, int folder) => new WheelItem
         {
             Kind = ItemKind.Song, Song = song, Info = song.ReadDisplayInfo(), Folder = folder,
@@ -239,12 +265,14 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- input
 
-        // CStageSongSelect's ctキー反復用: browsing, a held arrow keeps moving the wheel (at once, after
-        // 200 ms, then every 30 ms), but is not read at all while the wheel is still sliding, so a
-        // held key steps once per slide. Choosing a course, the arrows act on the press only.
+        /// <summary>
+        /// CStageSongSelect's ctキー反復用: browsing, a held arrow keeps moving the wheel (at once, after
+        /// 200 ms, then every 30 ms), but is not read at all while the wheel is still sliding, so a
+        /// held key steps once per slide. Choosing a course, the arrows act on the press only.
+        /// </summary>
         readonly KeyRepeat repeatLeft = new KeyRepeat(), repeatRight = new KeyRepeat();
 
-        // Reads this frame's keys (the view calls it first in its Update).
+        /// <summary>Reads this frame's keys (the view calls it first in its Update).</summary>
         public void HandleInput() => HandleInput(GameTimeline.FrameTime * 1000);
 
         public void HandleInput(double nowMs)
@@ -287,8 +315,11 @@ namespace OurTaiko
             else if (p2.DonDown) Confirm(1);
         }
 
-        // SongSelect2PScreen: 2P joins with its don while 1P is choosing (not in practice). A lone
-        // 2P already holds the 2P side; 1P joins it on Entry.
+        /// <summary>
+        /// Whether 2P may join now.
+        /// SongSelect2PScreen: 2P joins with its don while 1P is choosing (not in practice). A lone
+        /// 2P already holds the 2P side; 1P joins it on Entry.
+        /// </summary>
         public bool CanJoinSecond => !Switcher.IsSeated(Side.P2) && !Switcher.PracticeMode && !Switcher.MultiPick && !Switcher.BattlePick && !Switcher.IsInputBlocked && !SearchDialogOpen && Phase != State.Decided;
 
         public void JoinSecond()
@@ -307,6 +338,10 @@ namespace OurTaiko
             SecondJoined?.Invoke();
         }
 
+        /// <summary>
+        /// Whether a command is taken now: not while input is blocked, the search dialog is open,
+        /// the song is decided, a ランダム draw is on its way or the room has the player's choice.
+        /// </summary>
         public bool AcceptsInput()
         {
             if (Switcher.IsInputBlocked || SearchDialogOpen || Phase == State.Decided || IsDrawing || RoomWaiting) return false;
@@ -314,6 +349,10 @@ namespace OurTaiko
             return Phase != State.CourseSelect || CourseReady == null || CourseReady();
         }
 
+        /// <summary>
+        /// The back key: closes what is open (an option panel, the folder, the search results),
+        /// else leaves song select (SongSelectExit); in a room it asks to leave the room instead.
+        /// </summary>
         public void Back()
         {
             if (SearchDialogOpen) return;
@@ -331,8 +370,10 @@ namespace OurTaiko
             else Switcher.SwitchScene(Switcher.SongSelectExit);
         }
 
-        // Browsing, either seat moves the wheel; choosing a course, each seat moves its own cursor or
-        // menu until it has decided.
+        /// <summary>
+        /// Browsing, either seat moves the wheel; choosing a course, each seat moves its own cursor or
+        /// menu until it has decided. Right likewise.
+        /// </summary>
         public void Left(int seat = 0)
         {
             if (!AcceptsInput() || Phase == State.CourseSelect && ready[seat]) return;
@@ -351,9 +392,11 @@ namespace OurTaiko
             else if (cursors[seat].Right()) ToggledUra(seat);
         }
 
-        // CStageSongSelect: a ka while the wheel is still scrolling skips seven boards that way
-        // (tカーソルスキップ, Skip.ogg); otherwise it moves like Left/Right. Only the ka pads skip,
-        // the menu arrows always move one board.
+        /// <summary>
+        /// CStageSongSelect: a ka while the wheel is still scrolling skips seven boards that way
+        /// (tカーソルスキップ, Skip.ogg); otherwise it moves like Left/Right. Only the ka pads skip,
+        /// the menu arrows always move one board.
+        /// </summary>
         public const int SkipBoards = 7;
 
         public void Ka(int direction, int seat = 0)
@@ -367,6 +410,11 @@ namespace OurTaiko
             else Right(seat);
         }
 
+        /// <summary>
+        /// A don: browsing, it acts on the focused board (search, ランダム, folder, もどる, or a song's
+        /// courses open); choosing a course, on the seat's open menu or on what its cursor is on.
+        /// Each seat decides on its own; the phase turns Decided once every seat has.
+        /// </summary>
         public void Confirm(int seat = 0)
         {
             if (!AcceptsInput() || Phase == State.CourseSelect && ready[seat]) return;
@@ -406,7 +454,7 @@ namespace OurTaiko
             }
         }
 
-        // The view calls this once the start voice has finished.
+        /// <summary>The view calls this once the start voice has finished.</summary>
         public void StartSong()
         {
             if (Phase != State.Decided) return;
@@ -432,7 +480,7 @@ namespace OurTaiko
             }, ScenePresetsOf(items[Focused])));
         }
 
-        // Leaving the scene keeps option changes made with the panel still open.
+        /// <summary>Leaving the scene keeps option changes made with the panel still open.</summary>
         public void Leave()
         {
             if (IsOptionPanelOpen) PlayOptions.Shared.Save();
@@ -459,7 +507,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- touch
 
-        // A tap on a board: another board moves the wheel there, the focused one confirms.
+        /// <summary>A tap on a board: another board moves the wheel there, the focused one confirms.</summary>
         public void SelectItem(WheelItem item)
         {
             if (Phase != State.Browsing || !AcceptsInput()) return;
@@ -473,7 +521,7 @@ namespace OurTaiko
             Navigate(delta);
         }
 
-        // A swipe moved the wheel `delta` boards: one ka however far it went this frame.
+        /// <summary>A swipe moved the wheel `delta` boards: one ka however far it went this frame.</summary>
         public void Scroll(int delta)
         {
             if (Phase != State.Browsing || !AcceptsInput() || delta == 0) return;
@@ -481,7 +529,7 @@ namespace OurTaiko
             Navigate(delta);
         }
 
-        // A tap on a course card or the back/option button walks the cursor by the drum's rules.
+        /// <summary>A tap on a course card or the back/option button walks the cursor by the drum's rules.</summary>
         public void SelectCourse(Difficulty difficulty)
         {
             if (!AcceptsInput() || Phase != State.CourseSelect || IsOptionPanelOpen) return;
@@ -500,9 +548,11 @@ namespace OurTaiko
             static int Order(Difficulty d) => d == Difficulty.Ura ? (int)Difficulty.Oni : (int)d;
         }
 
-        // The Oni／Ura switch button (touch): shown while the focused song has both charts and one
-        // player is choosing; with two, a shared button could not say whose column it turns, so each
-        // drum's ten right presses do it.
+        /// <summary>
+        /// The Oni／Ura switch button (touch): shown while the focused song has both charts and one
+        /// player is choosing; with two, a shared button could not say whose column it turns, so each
+        /// drum's ten right presses do it.
+        /// </summary>
         public bool HasUraSwitch => Phase != State.Browsing && Seats < 2 && items.Count > 0
             && items[Focused].Info is { } info && info.Has(Difficulty.Oni) && info.Has(Difficulty.Ura);
 
@@ -515,6 +565,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- wheel
 
+        /// <summary>Moves the focus `delta` boards, wrapping round the wheel.</summary>
         public void Navigate(int delta)
         {
             if (items.Count == 0) return;
@@ -526,13 +577,17 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- ランダム
 
-        // A folder that holds songs and no folders (an innermost one) has a ランダム board after
-        // each of its もどる boards once it is open, when there is more than one song to draw from.
+        /// <summary>
+        /// A folder that holds songs and no folders (an innermost one) has a ランダム board after
+        /// each of its もどる boards once it is open, when there is more than one song to draw from.
+        /// </summary>
         bool HasRandom(int folder) => folders[folder].Songs.Length > 1 && !parents.Contains(folder);
 
-        // The ランダム board draws one of its folder's songs: the wheel goes to that song's board
-        // and its courses open as if the player had chosen it. Nothing is taken while the wheel is
-        // on its way.
+        /// <summary>
+        /// The ランダム board draws one of its folder's songs: the wheel goes to that song's board
+        /// and its courses open as if the player had chosen it. Nothing is taken while the wheel is
+        /// on its way.
+        /// </summary>
         void DrawSong(WheelItem board)
         {
             var songs = folders[board.Folder].Songs;
@@ -564,13 +619,14 @@ namespace OurTaiko
 
         int FolderItemIndex(int folder) => items.FindIndex(item => item.Kind == ItemKind.Folder && item.Folder == folder);
 
-        // The first もどる of the innermost open folder, where its board was; -1 for any other folder.
+        /// <summary>The first もどる of the innermost open folder, where its board was; -1 for any other folder.</summary>
         int AnchorOf(int folder) => items.FindIndex(item => item.Kind == ItemKind.Back && item.Folder == folder);
 
-        // The folder a board lists in, -1 at the root.
-        // The backdrops asked for by the folders a board is in, the nearest first: its own folder,
-        // then each one that holds it. Folders that name none are not in it. A search lists songs
-        // out of their folders, so its boards have none.
+        /// <summary>
+        /// The backdrops asked for by the folders a board is in, the nearest first: its own folder,
+        /// then each one that holds it. Folders that name none are not in it. A search lists songs
+        /// out of their folders, so its boards have none.
+        /// </summary>
         public string[] ScenePresetsOf(WheelItem item)
         {
             var asked = new List<string>();
@@ -580,15 +636,17 @@ namespace OurTaiko
             return asked.ToArray();
         }
 
+        /// <summary>The folder a board lists in, -1 at the root.</summary>
         int Holder(WheelItem item) => item.Kind == ItemKind.Folder ? parents[item.Folder] : item.Folder;
 
+        /// <summary>Whether `folder` is `outer` or a folder somewhere inside it.</summary>
         bool Inside(int folder, int outer)
         {
             for (; folder >= 0; folder = parents[folder]) if (folder == outer) return true;
             return false;
         }
 
-        // Just past an open folder's boards, those of the folders open inside it included.
+        /// <summary>Just past an open folder's boards, those of the folders open inside it included.</summary>
         int BlockEnd(int anchor, int folder)
         {
             int end = anchor + 1;
@@ -596,11 +654,13 @@ namespace OurTaiko
             return end;
         }
 
-        // The wheel for the open path: each top-level folder, an open one as its block, then the root
-        // search and the root もどる (which returns to Entry) while nothing is open. An open source
-        // folder starts with its own search, which stands in for the root one, so the wheel shows a
-        // single search; search results keep the root search (their folders have none) to search
-        // again. A board that was on the wheel before keeps its item, so the view keeps its board.
+        /// <summary>
+        /// The wheel for the open path: each top-level folder, an open one as its block, then the root
+        /// search and the root もどる (which returns to Entry) while nothing is open. An open source
+        /// folder starts with its own search, which stands in for the root one, so the wheel shows a
+        /// single search; search results keep the root search (their folders have none) to search
+        /// again. A board that was on the wheel before keeps its item, so the view keeps its board.
+        /// </summary>
         void Rebuild()
         {
             var reuse = new Dictionary<(ItemKind kind, int folder, int ordinal, SongDefinition song), WheelItem>();
@@ -644,7 +704,7 @@ namespace OurTaiko
             items.AddRange(fresh);
         }
 
-        // Tells the view which boards the rebuilds since `before` took off the wheel and put on it.
+        /// <summary>Tells the view which boards the rebuilds since `before` took off the wheel and put on it.</summary>
         void Report(List<WheelItem> before, WheelItem anchor)
         {
             var change = new FolderChange { Anchor = anchor };
@@ -655,8 +715,10 @@ namespace OurTaiko
             FolderChanged?.Invoke(change);
         }
 
-        // Opening a folder first closes the open ones it is not inside (collapse_inline_now), then
-        // opens inline on the board it was left on, else its first もどる.
+        /// <summary>
+        /// Opening a folder first closes the open ones it is not inside (collapse_inline_now), then
+        /// opens inline on the board it was left on, else its first もどる.
+        /// </summary>
         public void OpenFolderAt(int index)
         {
             var previous = items[Focused];
@@ -673,8 +735,10 @@ namespace OurTaiko
             FocusChanged?.Invoke(previous, FocusReason.FolderOpened);
         }
 
-        // もどる (or Back) closes the folder the focused board lists in, with any folder open inside
-        // it, and focuses its board again; from a board at the root it closes every open folder.
+        /// <summary>
+        /// もどる (or Back) closes the folder the focused board lists in, with any folder open inside
+        /// it, and focuses its board again; from a board at the root it closes every open folder.
+        /// </summary>
         public void CloseFolder()
         {
             if (open.Count == 0) return;
@@ -696,8 +760,10 @@ namespace OurTaiko
 
         WheelItem NewBack(int folder) => new WheelItem { Kind = ItemKind.Back, Folder = folder, Genre = folders[folder].Genre };
 
-        // Closes the innermost open folder; the focus stays on the same board, or moves to the
-        // folder's board from inside it (remembered for its next opening, CSongListNode.Openindex).
+        /// <summary>
+        /// Closes the innermost open folder; the focus stays on the same board, or moves to the
+        /// folder's board from inside it (remembered for its next opening, CSongListNode.Openindex).
+        /// </summary>
         void CollapseInnermost()
         {
             int folder = open[open.Count - 1];
@@ -721,7 +787,10 @@ namespace OurTaiko
             SetPhase(State.CourseSelect);
         }
 
-        // Starts at the seat's last course; 2P starts on the column (Oni or Ura) 1P shows.
+        /// <summary>
+        /// A seat's cursor over the focused song's courses. Starts at the seat's last course; 2P
+        /// starts on the column (Oni or Ura) 1P shows.
+        /// </summary>
         DifficultyCursor NewCursor(int seat)
         {
             var courses = items[Focused].Info.Courses().Select(c => c.Difficulty).ToList();
@@ -746,11 +815,13 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- play options
 
-        // SongSelectPlayer::handle_input_selecting: don on the option button opens ModifierSelector.
-        // 2P's menu edits 2P's own options in the same panel on the right.
-        // A cursor's side: the second cursor is 2P's; the first is the leading side's (1P, or a lone 2P's).
+        /// <summary>A cursor's side: the second cursor is 2P's; the first is the leading side's (1P, or a lone 2P's).</summary>
         int SideOf(int seat) => seat == 1 ? 1 : Switcher.Lead.Index();
 
+        /// <summary>
+        /// SongSelectPlayer::handle_input_selecting: don on the option button opens ModifierSelector.
+        /// 2P's menu edits 2P's own options in the same panel on the right.
+        /// </summary>
         void OpenOptions(int seat)
         {
             menus[seat] = new OptionMenu(PlayOptions.ForSeat(SideOf(seat)), hitSoundCount, !Switcher.BattlePick);
@@ -769,7 +840,7 @@ namespace OurTaiko
             OptionsClosing?.Invoke(seat);
         }
 
-        // Player::update: the options are saved once the panel has slid out.
+        /// <summary>Player::update: the options are saved once the panel has slid out.</summary>
         public void OptionsHidden(int seat = 0)
         {
             if (menus[seat] == null) return;
@@ -777,8 +848,10 @@ namespace OurTaiko
             PlayOptions.ForSeat(SideOf(seat)).Save();
         }
 
-        // CActPlayOption: the up/down arrows walk the option rows (wrapping) of the lowest seat whose
-        // panel is open; the drum itself only ever walks forward.
+        /// <summary>
+        /// CActPlayOption: the up/down arrows walk the option rows (wrapping) of the lowest seat whose
+        /// panel is open; the drum itself only ever walks forward.
+        /// </summary>
         public void MoveOptionRow(int direction)
         {
             int seat = menus[0] != null ? 0 : menus[1] != null ? 1 : -1;
@@ -794,7 +867,7 @@ namespace OurTaiko
             OptionChanged?.Invoke(seat, direction);
         }
 
-        // A tap on an option row (direction 0) or on one of its arrows (-1/+1).
+        /// <summary>A tap on an option row (direction 0) or on one of its arrows (-1/+1).</summary>
         public void TapOptionRow(int row, int direction)
         {
             if (!AcceptsInput() || !IsOptionPanelOpen || IsOptionsClosing) return;

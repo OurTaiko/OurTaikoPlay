@@ -4,6 +4,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko.Battle
 {
+    /// <summary>
+    /// The support levels a battle offers on the course select: on confirming a course from 1 to 3
+    /// the player picks one of its three levels or, the last choice, none. The level is kept in
+    /// SceneSwitcher.BattleSupportLevel (RpgSupportChart applies it).
+    /// </summary>
     internal sealed class RpgSupportPicker
     {
         readonly BattleView.Art art;
@@ -33,6 +38,11 @@ namespace OurTaiko.Battle
             manager.BattleSupportRequested = Open;
         }
 
+        /// <summary>
+        /// The course select asks before it confirms a course (BattleSupportRequested): true when the
+        /// choice of a level opens and the confirm waits for it; false for a course without levels, and
+        /// for the confirm this picker itself makes once a level is chosen.
+        /// </summary>
         bool Open()
         {
             if (confirmed) { confirmed = false; return false; }
@@ -46,6 +56,10 @@ namespace OurTaiko.Battle
             return true;
         }
 
+        /// <summary>
+        /// Keeps the level under the cursor (0 for the last choice, else 2, 6 or 10 by the course plus
+        /// the cursor) and confirms the course.
+        /// </summary>
         void Confirm()
         {
             SceneSwitcher.EnsureInstance().BattleSupportLevel = cursor == 3 ? 0 : (course == 1 ? 2 : course == 2 ? 6 : 10) + cursor;
@@ -64,6 +78,7 @@ namespace OurTaiko.Battle
             return true;
         }
 
+        /// <summary>How far up the box has come `frame` frames after it shows: past its place, then back down to it.</summary>
         static float SlideIn(float frame)
         {
             if (frame < 5) return Mathf.Lerp(0, -124, frame / 5);

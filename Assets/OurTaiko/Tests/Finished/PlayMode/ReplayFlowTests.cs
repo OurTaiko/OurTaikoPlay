@@ -8,8 +8,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The practice scene shows a recorded play (PlayRequest.Replay): the record strikes the drum, and
-    // opening it at a later measure starts with what the play had by then.
+    /// <summary>
+    /// The practice scene shows a recorded play (PlayRequest.Replay): the record strikes the drum, and
+    /// opening it at a later measure starts with what the play had by then.
+    /// </summary>
     public sealed class ReplayFlowTests
     {
         SongDefinition song;

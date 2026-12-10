@@ -5,10 +5,12 @@ using static OurTaiko.Battle.BattleMath;
 
 namespace OurTaiko.Battle
 {
-    // The enemies on the field: each pops in where there is room, bobs, tilts when struck (the first
-    // is the one being fought), is flung away when beaten, and all run off at the song's end. Ported
-    // from PyTaikoGreen's enso_battle.lua (free_spot, pop_enemy, draw_enemy, draw_fallen), GPL-3.0.
-    // Times are milliseconds, positions its 1280x720 pixels: an enemy stands on (X, Y).
+    /// <summary>
+    /// The enemies on the field: each pops in where there is room, bobs, tilts when struck (the first
+    /// is the one being fought), is flung away when beaten, and all run off at the song's end. Ported
+    /// from PyTaikoGreen's enso_battle.lua (free_spot, pop_enemy, draw_enemy, draw_fallen), GPL-3.0.
+    /// Times are milliseconds, positions its 1280x720 pixels: an enemy stands on (X, Y).
+    /// </summary>
     internal sealed class BattleEnemies
     {
         const float X0 = 660, X1 = 1220, Y0 = 470, Y1 = 660, Near = .7f, Far = .5f;
@@ -31,7 +33,7 @@ namespace OurTaiko.Battle
 
         public int Count => alive.Count;
 
-        // names: the stage's enemy pictures, by kind.
+        /// <param name="names">The stage's enemy pictures, by kind.</param>
         public BattleEnemies(BattlePainter painter, BattleView.Art art, System.Random random, string[] names)
         {
             o = painter;
@@ -42,7 +44,7 @@ namespace OurTaiko.Battle
 
         float Random() => (float)random.NextDouble();
 
-        // The place, of six tried, furthest from the enemies standing (depth counts double).
+        /// <summary>The place, of six tried, furthest from the enemies standing (depth counts double).</summary>
         Vector2 FreeSpot()
         {
             Vector2 best = default;
@@ -57,7 +59,7 @@ namespace OurTaiko.Battle
             return best;
         }
 
-        // An enemy of `kind` joins the line; several at once pop in one after another.
+        /// <summary>An enemy of `kind` joins the line; several at once pop in one after another.</summary>
         public void Pop(double ms, int kind)
         {
             var spot = FreeSpot();
@@ -69,7 +71,7 @@ namespace OurTaiko.Battle
             });
         }
 
-        // The line the fight opens with is already standing when the field is first seen.
+        /// <summary>The line the fight opens with is already standing when the field is first seen.</summary>
         public void Open(double ms, IEnumerable<int> kinds)
         {
             foreach (int kind in kinds) Pop(ms, kind);
@@ -77,12 +79,13 @@ namespace OurTaiko.Battle
             nextPop = double.NegativeInfinity;
         }
 
+        /// <summary>The enemy being fought is struck.</summary>
         public void Hit(double ms)
         {
             if (alive.Count > 0) alive[0].Hit = ms;
         }
 
-        // The enemy being fought is beaten; where it stood, or null where none was on the field.
+        /// <summary>The enemy being fought is beaten; where it stood, or null where none was on the field.</summary>
         public Vector2? Kill(double ms)
         {
             if (alive.Count == 0) return null;
@@ -98,7 +101,8 @@ namespace OurTaiko.Battle
 
         float Middle(Enemy e) => e.Y - art.Read(e.Key, 0).Crop.height * e.S / 2;
 
-        // ended: when the song ended, from which the enemies run off; null while it plays.
+        /// <summary>The beaten flying off, then the enemies standing, the furthest first.</summary>
+        /// <param name="ended">When the song ended, from which the enemies run off; null while it plays.</param>
         public void Draw(double ms, double? ended)
         {
             for (int i = fallen.Count - 1; i >= 0; i--)

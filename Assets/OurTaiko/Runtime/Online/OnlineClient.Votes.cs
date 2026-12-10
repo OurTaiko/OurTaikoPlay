@@ -5,13 +5,17 @@ using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
-    // A player's vote on a chart, the website's own up and down vote
-    // (GET and PUT /api/v2/game/charts/{id}/vote).
+    /// <remarks>
+    /// A player's vote on a chart, the website's own up and down vote
+    /// (GET and PUT /api/v2/game/charts/{id}/vote).
+    /// </remarks>
     public sealed partial class OnlineClient
     {
-        // The seat's vote on the chart: 1, -1, or 0 for none yet. null when it cannot be told: the
-        // server is not connected or the seat not signed in there, the server has no such call, or
-        // the request failed.
+        /// <summary>
+        /// The seat's vote on the chart: 1, -1, or 0 for none yet. null when it cannot be told: the
+        /// server is not connected or the seat not signed in there, the server has no such call, or
+        /// the request failed.
+        /// </summary>
         public async Task<int?> MyVoteAsync(OnlineChart chart, int seat = 0, CancellationToken cancel = default)
         {
             var endpoint = chart != null ? ConnectedEndpoint(chart.Server) : null;
@@ -28,7 +32,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // Gives the seat's vote (1 or -1; 0 withdraws it). False when it did not reach the server.
+        /// <summary>Gives the seat's vote (1 or -1; 0 withdraws it). False when it did not reach the server.</summary>
         public async Task<bool> VoteAsync(OnlineChart chart, int value, int seat = 0, CancellationToken cancel = default)
         {
             var endpoint = chart != null ? ConnectedEndpoint(chart.Server) : null;

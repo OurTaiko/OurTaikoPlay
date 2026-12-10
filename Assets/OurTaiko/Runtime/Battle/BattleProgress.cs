@@ -6,13 +6,15 @@ using UnityEngine;
 
 namespace OurTaiko.Battle
 {
-    // The campaign's state, kept on this device: a signed-in player's under their account, a
-    // guest's under their side of the drum. A round mutates it only at song end. A signed-in
-    // player's is also kept by the site, so that another device goes on from it (BattleSaves);
-    // the game still works everything out itself.
+    /// <summary>
+    /// The campaign's state, kept on this device: a signed-in player's under their account, a
+    /// guest's under their side of the drum. A round mutates it only at song end. A signed-in
+    /// player's is also kept by the site, so that another device goes on from it (BattleSaves);
+    /// the game still works everything out itself.
+    /// </summary>
     public sealed class BattleProgress
     {
-        // The slot of whoever plays on `side`.
+        /// <summary>The slot of whoever plays on `side`.</summary>
         public static string KeyFor(Side side)
         {
             var online = Online.OnlineManager.Instance;
@@ -22,8 +24,10 @@ namespace OurTaiko.Battle
 
         public static BattleProgress For(Side side, BattleSeries series = null) => new BattleProgress(KeyFor(side), series);
 
-        // Where `player`'s progress in `series` is kept on this device: each series has its own,
-        // so one player's campaigns never share a field.
+        /// <summary>
+        /// Where `player`'s progress in `series` is kept on this device: each series has its own,
+        /// so one player's campaigns never share a field.
+        /// </summary>
         public static string Prefix(BattleSeries series, string player) => "Battle.v1." + series.Id + "." + player + ".";
 
         readonly string prefix;
@@ -34,29 +38,38 @@ namespace OurTaiko.Battle
         public int BestPower { get; private set; }
         public int BossHp { get; private set; }
         public int Stones { get; private set; }
-        // How many of the special moves are unlocked, in the series' order (the first always is).
+        /// <summary>How many of the special moves are unlocked, in the series' order (the first always is).</summary>
         public int Moves { get; private set; }
-        // The series' event (BattleEvent): the ふしぎ玉 held towards its next reward, and how many
-        // of its rewards were given.
+        /// <summary>
+        /// The series' event (BattleEvent): the ふしぎ玉 held towards its next reward, and how many
+        /// of its rewards were given.
+        /// </summary>
         public int Orbs { get; private set; }
         public int OrbRewards { get; private set; }
         public bool EventMoveGiven => Series.Event is { MoveReward: > 0 } run && OrbRewards >= run.MoveReward;
-        // Without an event there is nothing to be done, nor anything to show done.
+        /// <summary>
+        /// Whether all the event's rewards were given. Without an event there is nothing to be done,
+        /// nor anything to show done.
+        /// </summary>
         public bool OrbsDone => Series.Event != null && OrbRewards >= Series.Event.Rewards;
-        // ふしぎ玉 the next reward asks for; -1 while no white chest drops: without an event, before
-        // the stage it begins on, and once all its rewards are given.
+        /// <summary>
+        /// ふしぎ玉 the next reward asks for; -1 while no white chest drops: without an event, before
+        /// the stage it begins on, and once all its rewards are given.
+        /// </summary>
         public int OrbCost => Series.Event == null || Stage < Series.Event.FromStage || OrbsDone ? -1 : Series.Event.Goal;
         int OrbRewardCount => Series.Event?.Rewards ?? 0;
-        // The EX stage opens past the last stage once the event's reward for it was given.
+        /// <summary>The EX stage opens past the last stage once the event's reward for it was given.</summary>
         bool ExOpen => Series.HasExStage && (Series.Event is not { ExReward: > 0 } run || OrbRewards >= run.ExReward);
-        // The ふしぎ玉 each white chest of the last completed song held (not saved).
+        /// <summary>The ふしぎ玉 each white chest of the last completed song held (not saved).</summary>
         public IReadOnlyList<int> OrbsFound { get; private set; } = Array.Empty<int>();
-        // The reward the last completed song's ふしぎ玉 paid for: 1 or 2, 0 when none (not saved).
+        /// <summary>The reward the last completed song's ふしぎ玉 paid for: 1 or 2, 0 when none (not saved).</summary>
         public int OrbRewardGiven { get; private set; }
-        // まほう石 the next move asks for; -1 once all are unlocked.
+        /// <summary>まほう石 the next move asks for; -1 once all are unlocked.</summary>
         public int MoveCost => Moves >= Series.UnlockOrder.Count ? -1 : Series.MoveStones(Moves);
-        // Bit n: stage n's boss was beaten. A beaten boss of the stage the player is on (the last
-        // stage's while the EX stage is shut, the EX stage's) is fought again at full life.
+        /// <summary>
+        /// Bit n: stage n's boss was beaten. A beaten boss of the stage the player is on (the last
+        /// stage's while the EX stage is shut, the EX stage's) is fought again at full life.
+        /// </summary>
         int beaten;
         public bool Beaten(int stage) => (beaten >> stage & 1) != 0;
         public bool Replays => Beaten(Stage);
@@ -64,8 +77,11 @@ namespace OurTaiko.Battle
         public int NextExperience => Bond >= Series.MostBond ? 0 : Series.NextExperience(Bond);
         public int BossMax => Series.IsBoss(Stage) ? Series.BossLife(Stage) : 0;
 
-        // series: the one `player` plays (BattleSeriesCatalog.CurrentFor) when null. There is no
-        // progress outside a series: without one in the game this throws.
+        /// <summary>
+        /// What this device keeps for `player`, clamped to what the series has. There is no
+        /// progress outside a series: without one in the game this throws.
+        /// </summary>
+        /// <param name="series">The one `player` plays (BattleSeriesCatalog.CurrentFor) when null.</param>
         public BattleProgress(string player, BattleSeries series = null)
         {
             Series = series ?? BattleSeriesCatalog.CurrentFor(player)
@@ -87,7 +103,7 @@ namespace OurTaiko.Battle
             foreach (string id in PlayerPrefs.GetString(prefix + "seen").Split(',', StringSplitOptions.RemoveEmptyEntries)) seen.Add(id);
         }
 
-        // The stories watched from the game's own files.
+        /// <summary>The stories watched from the game's own files.</summary>
         readonly HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
         public bool HasSeen(string story) => seen.Contains(story);
 
@@ -98,8 +114,10 @@ namespace OurTaiko.Battle
             PlayerPrefs.Save();
         }
 
-        // The save as the site keeps it (OurTaikoNet internal/battle: every field but seenStories is
-        // required, and no other is taken).
+        /// <summary>
+        /// The save as the site keeps it (OurTaikoNet internal/battle: every field but seenStories is
+        /// required, and no other is taken).
+        /// </summary>
         public JObject Export() => new JObject
         {
             ["stage"] = Stage, ["bond"] = Bond, ["exp"] = Experience, ["bestPower"] = BestPower, ["bossHp"] = BossHp,
@@ -107,14 +125,17 @@ namespace OurTaiko.Battle
             ["skills"] = new JArray(Slots()),
             ["seenStories"] = new JArray(seen.Where(Sendable).OrderBy(id => id, StringComparer.Ordinal).Take(MostSeenSent)),
         };
-        // What the site takes: at most 128 ids of a-z, 0-9 and _, 64 characters at most.
+        /// <summary>What the site takes: at most 128 ids of a-z, 0-9 and _, 64 characters at most.</summary>
         const int MostSeenSent = 128;
         static bool Sendable(string id) => id.Length <= 64 && id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '_');
 
-        // Takes in what the site keeps, from another device or an earlier day: whichever of the two
-        // is further along (stage, then bond, then experience) gives the place in the campaign and
-        // what is held there; what is only ever gained is the most of both. Nothing a player earned
-        // on either device is lost. Returns whether this now differs from what the site keeps.
+        /// <summary>
+        /// Takes in what the site keeps, from another device or an earlier day: whichever of the two
+        /// is further along (stage, then bond, then experience) gives the place in the campaign and
+        /// what is held there; what is only ever gained is the most of both. Nothing a player earned
+        /// on either device is lost.
+        /// </summary>
+        /// <returns>Whether this now differs from what the site keeps.</returns>
         public bool Merge(JObject kept)
         {
             if (kept == null) return true;
@@ -143,7 +164,7 @@ namespace OurTaiko.Battle
             return !JToken.DeepEquals(Export(), Normal(kept));
         }
 
-        // The site's copy with its story ids in this game's order, to compare the two.
+        /// <summary>The site's copy with its story ids in this game's order, to compare the two.</summary>
         static JObject Normal(JObject kept)
         {
             var copy = (JObject)kept.DeepClone();
@@ -151,8 +172,10 @@ namespace OurTaiko.Battle
             return copy;
         }
 
-        // A slot's move; one that is not unlocked reads as the slot's default (the first slot holds
-        // the series' first move, the others nothing).
+        /// <summary>
+        /// A slot's move; one that is not unlocked reads as the slot's default (the first slot holds
+        /// the series' first move, the others nothing).
+        /// </summary>
         public int SkillAt(int slot)
         {
             int unset = slot == 0 ? Series.StartMove : BattleMoves.None;
@@ -175,6 +198,11 @@ namespace OurTaiko.Battle
 
         internal BattleProgress Snapshot() => (BattleProgress)MemberwiseClone();
 
+        /// <summary>
+        /// Takes in a finished round and saves: the best power, the stones and the move they pay for,
+        /// the ふしぎ玉 and their reward, experience and bond, the boss's life, and the step to the next
+        /// stage. A round of another stage than the player's changes nothing.
+        /// </summary>
         public void Complete(BattleRound round)
         {
             if (round.Stage != Stage) return;

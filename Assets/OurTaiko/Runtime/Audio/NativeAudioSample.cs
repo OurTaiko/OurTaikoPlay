@@ -10,12 +10,15 @@ using OurTaiko.Offset;
 
 namespace OurTaiko
 {
-    // Port of TeamMajdata's BassHelper, BassSimpleAudioSample and BassAudioSample.
-    // Owns the encoded file, never an AudioClip-derived PCM copy.
-    // A file may name the part that repeats when it is played looping, as music with a lead-in does:
-    // the Vorbis comments LOOPSTART and LOOPLENGTH, in samples (the convention of RPG Maker and
-    // others). Looping then plays the lead-in once and goes round [LOOPSTART, LOOPSTART + LOOPLENGTH)
-    // without a gap; a file without them goes round whole.
+    /// <summary>
+    /// One encoded audio file prepared for playback on the engine's output.
+    /// Port of TeamMajdata's BassHelper, BassSimpleAudioSample and BassAudioSample.
+    /// Owns the encoded file, never an AudioClip-derived PCM copy.
+    /// A file may name the part that repeats when it is played looping, as music with a lead-in does:
+    /// the Vorbis comments LOOPSTART and LOOPLENGTH, in samples (the convention of RPG Maker and
+    /// others). Looping then plays the lead-in once and goes round [LOOPSTART, LOOPSTART + LOOPLENGTH)
+    /// without a gap; a file without them goes round whole.
+    /// </summary>
     public sealed class NativeAudioSample : IPreparedAudio
     {
         static readonly HashSet<NativeAudioSample> samples = new();
@@ -29,31 +32,38 @@ namespace OurTaiko
         public static int LiveStreams => System.Threading.Volatile.Read(ref liveStreams);
         public int EncodedBytes { get; private set; }
         public double Length { get; private set; }
-        // What the decode measured (Unmeasured unless normalize); a caller may put a better
-        // measurement of the same song here (an online preview takes its full song's, AudioLevelStore).
+        /// <summary>
+        /// What the decode measured (Unmeasured unless normalize); a caller may put a better
+        /// measurement of the same song here (an online preview takes its full song's, AudioLevelStore).
+        /// </summary>
         public AudioLevel Level { get; set; } = AudioLevel.Unmeasured;
-        // Set from the player's setting (AudioOptions.balanceLoudness) by the bus that plays it.
+        /// <summary>Set from the player's setting (AudioOptions.balanceLoudness) by the bus that plays it.</summary>
         public bool BalanceLoudness { get; set; }
         public float Gain => Level.Gain(BalanceLoudness);
         public string Format { get; private set; }
-        // The track's onsets (OTOffset), for measuring a chart's OFFSET against it (AutoOffset);
-        // null unless the decode was asked for them, or when the track is too short to have any.
+        /// <summary>
+        /// The track's onsets (OTOffset), for measuring a chart's OFFSET against it (AutoOffset);
+        /// null unless the decode was asked for them, or when the track is too short to have any.
+        /// </summary>
         public OnsetEnvelope Onsets { get; private set; }
         GCHandle data;
         int stream, decode, resampler;
-        // A song played by BassSimple (speedChange, not mixed) goes through a mixer of its own, in the
-        // song's own format, so the track can enter it a set time after it starts: silence before the
-        // music in one stream, exact to the sample (Play's lead-in). `lead` and `from` are that
-        // silence and the track position it leads to, in seconds, while it plays.
+        /// <summary>
+        /// The song's own mixer, 0 where it has none (Leads).
+        /// A song played by BassSimple (speedChange, not mixed) goes through a mixer of its own, in the
+        /// song's own format, so the track can enter it a set time after it starts: silence before the
+        /// music in one stream, exact to the sample (Play's lead-in). `lead` and `from` are that
+        /// silence and the track position it leads to, in seconds, while it plays.
+        /// </summary>
         int output;
         double lead, from, leadSpeed = 1;
         bool Leads => output != 0;
-        // Whether Play can put silence before the track.
+        /// <summary>Whether Play can put silence before the track.</summary>
         public bool CanLeadIn => !disposed && Leads;
-        // The repeating part in bytes of `stream` (LoopEnd 0: the whole file) and the sync that turns it.
+        /// <summary>The repeating part in bytes of `stream` (LoopEnd 0: the whole file) and, in loopSyncs, the sync that turns it.</summary>
         long loopStart, loopEnd;
         readonly int[] loopSyncs = new int[2];
-        // Whether the file names the part it repeats (LOOPSTART / LOOPLENGTH).
+        /// <summary>Whether the file names the part it repeats (LOOPSTART / LOOPLENGTH).</summary>
         public bool NamesLoopPart => loopEnd > 0;
         public double LoopStart => disposed || loopEnd == 0 ? 0 : Bass.ChannelBytes2Seconds(stream, loopStart);
         public double LoopEnd => disposed || loopEnd == 0 ? Length : Bass.ChannelBytes2Seconds(stream, loopEnd);
@@ -62,7 +72,7 @@ namespace OurTaiko
         readonly bool speedChange;
         public bool Playing => !disposed && Bass.ChannelIsActive(Leads ? output : stream) == PlaybackState.Playing
             && (!mixed || !BassMix.ChannelHasFlag(stream, BassFlags.MixerChanPause));
-        // The track position heard; before the track, in its lead-in, less than where it starts.
+        /// <summary>The track position heard; before the track, in its lead-in, less than where it starts.</summary>
         public double Position
         {
             get
@@ -92,6 +102,14 @@ namespace OurTaiko
         {
             if (!success) throw new InvalidOperationException(action + ": " + Bass.LastError);
         }
+        /// <summary>
+        /// Opens the file's channels on the engine's output, under AudioEngine.DeviceLock. Throws
+        /// OperationCanceledException when the output is unavailable or has changed since `generation`.
+        /// </summary>
+        /// <param name="normalize">Measure the file's loudness and peak into Level.</param>
+        /// <param name="speedChange">Play through a tempo stream, so Play's speed applies (a song).</param>
+        /// <param name="generation">The AudioEngine.Generation the caller started under; null to take the current one.</param>
+        /// <param name="onsets">Carry the track's onsets for AutoOffset (Onsets).</param>
         public NativeAudioSample(byte[] encoded, AudioEngine engine, bool normalize = true, bool speedChange = false, int? generation = null,
             bool onsets = false)
         {
@@ -154,8 +172,10 @@ namespace OurTaiko
             if (onsetSamples >= OnsetEnvelope.FrameLength * 2)
                 Onsets = OnsetEnvelope.Build(new ReadOnlySpan<float>(onsetPcm, 0, onsetSamples));
         }
-        // Decodes the whole file once more, apart from the playing channels, as OTOffset reads it:
-        // mono at OnsetEnvelope.SampleRate, the channels mixed down and resampled by a mixer of its own.
+        /// <summary>
+        /// Decodes the whole file once more, apart from the playing channels, as OTOffset reads it:
+        /// mono at OnsetEnvelope.SampleRate, the channels mixed down and resampled by a mixer of its own.
+        /// </summary>
         static float[] DecodeForOnsets(IntPtr address, long size, out int count)
         {
             int channel = Open(address, size, BassFlags.Decode | BassFlags.Float), mixer = 0;
@@ -181,8 +201,10 @@ namespace OurTaiko
             }
             finally { Free(mixer); Free(channel); }
         }
-        // Decodes the whole file once more as float, apart from the playing channels, for its
-        // loudness and peak; the samples are clamped to full scale as the 16-bit playback decode clips them.
+        /// <summary>
+        /// Decodes the whole file once more as float, apart from the playing channels, for its
+        /// loudness and peak; the samples are clamped to full scale as the 16-bit playback decode clips them.
+        /// </summary>
         static AudioLevel Measure(IntPtr address, long size)
         {
             int channel = Open(address, size, BassFlags.Decode | BassFlags.Float);
@@ -203,7 +225,7 @@ namespace OurTaiko
             }
             finally { Free(channel); }
         }
-        // LOOPSTART / LOOPLENGTH of the file, kept only where they name a part inside it.
+        /// <summary>LOOPSTART / LOOPLENGTH of the file, kept only where they name a part inside it.</summary>
         void ReadLoop()
         {
             IntPtr tags = Bass.ChannelGetTags(decode, TagType.OGG);
@@ -226,11 +248,13 @@ namespace OurTaiko
             loopStart = start * frame;
             loopEnd = Math.Min((start + length) * frame, total);
         }
-        // Mixing reached the end of the repeating part: go on from its start, in the same block. A mixer's
-        // source is moved the same way (BASS_Mixer_ChannelSetPosition would reset it in the mixer).
+        /// <summary>
+        /// Mixing reached the end of the repeating part: go on from its start, in the same block. A mixer's
+        /// source is moved the same way (BASS_Mixer_ChannelSetPosition would reset it in the mixer).
+        /// </summary>
         [AOT.MonoPInvokeCallback(typeof(SyncProcedure))]
         static void Repeat(int sync, int channel, int data, IntPtr user) => Bass.ChannelSetPosition(channel, user.ToInt64());
-        // One delegate for every sync, kept for as long as the game runs: BASS holds its address.
+        /// <summary>One delegate for every sync, kept for as long as the game runs: BASS holds its address.</summary>
         static readonly SyncProcedure repeat = Repeat;
         // BASS's own functions, not ManagedBass's ChannelSetSync. That one keeps the callback it is
         // handed and, to drop it with the channel, sets a sync of its own on the first one
@@ -244,8 +268,9 @@ namespace OurTaiko
         const string BassLibrary = "bass";
 #endif
         [DllImport(BassLibrary)] static extern int BASS_ChannelSetSync(int handle, SyncFlags type, long parameter, SyncProcedure procedure, IntPtr user);
-        // Mixed outputs are Windows' (BassWASAPI, BassASIO).
+        /// <summary>The same for the source of a mixer. Mixed outputs are Windows' (BassWASAPI, BassASIO).</summary>
         [DllImport("bassmix")] static extern int BASS_Mixer_ChannelSetSync(int handle, SyncFlags type, long parameter, SyncProcedure procedure, IntPtr user);
+        /// <summary>A mixtime sync on the stream that sends it back to the start of the repeating part.</summary>
         int Sync(SyncFlags type, long position)
         {
             type |= SyncFlags.Mixtime;
@@ -254,8 +279,10 @@ namespace OurTaiko
             Check(sync != 0, "Set loop point");
             return sync;
         }
-        // Whole-file looping is the channel's own. A named part is turned by a sync at its end, in
-        // place of the flag; one at the file's end brings a play started past the part back into it.
+        /// <summary>
+        /// Sets whether the next play repeats. Whole-file looping is the channel's own. A named part is turned by a sync at its end, in
+        /// place of the flag; one at the file's end brings a play started past the part back into it.
+        /// </summary>
         void SetLoop(bool loop)
         {
             foreach (int sync in loopSyncs)
@@ -267,13 +294,15 @@ namespace OurTaiko
             if (loopEnd < Bass.ChannelGetLength(stream)) loopSyncs[0] = Sync(SyncFlags.Position, loopEnd);
             loopSyncs[1] = Sync(SyncFlags.End, 0);
         }
-        // On a mixed output (BassWASAPI, BassASIO): the track position `delay` seconds behind what the
-        // mixer is handed now, which is the position heard when `delay` is the output's delay, and the
-        // position sent to the device when it is 0. After MajdataPlay's BassAudioSample
-        // .TryGetHeardPosition: the mixer's own count of its source, which allows for its buffering,
-        // looked up `delay` back; where BASS cannot give that, the channel's position less the delay.
-        // Null while the track is not being mixed (stopped, ended) or on another output. The pause flag
-        // is not asked: MajdataPlay found it could stay set while the track was audible.
+        /// <summary>
+        /// On a mixed output (BassWASAPI, BassASIO): the track position `delay` seconds behind what the
+        /// mixer is handed now, which is the position heard when `delay` is the output's delay, and the
+        /// position sent to the device when it is 0. After MajdataPlay's BassAudioSample
+        /// .TryGetHeardPosition: the mixer's own count of its source, which allows for its buffering,
+        /// looked up `delay` back; where BASS cannot give that, the channel's position less the delay.
+        /// Null while the track is not being mixed (stopped, ended) or on another output. The pause flag
+        /// is not asked: MajdataPlay found it could stay set while the track was audible.
+        /// </summary>
         public double? MixedPosition(double delay)
         {
             if (disposed || !mixed || Bass.ChannelIsActive(stream) != PlaybackState.Playing) return null;
@@ -294,15 +323,18 @@ namespace OurTaiko
             return Bass.ChannelBytes2Seconds(stream, Math.Max(0, position));
         }
 
-        // What is played: the song's own mixer where it has one.
+        /// <summary>What is played: the song's own mixer where it has one.</summary>
         int Played => Leads ? output : stream;
         public float OutputVolume => disposed ? 0 : (float)Bass.ChannelGetAttribute(Played, ChannelAttribute.Volume);
         public void SetVolume(float volume)
         {
             if (!disposed) Check(Bass.ChannelSetAttribute(Played, ChannelAttribute.Volume, Math.Max(0, volume) * Gain), "Set volume");
         }
-        // `leadIn` (CanLeadIn only): seconds of silence played first, so `position` is heard that long
-        // after the play starts, to the sample. Position counts up to it through the silence.
+        /// <summary>Plays from `position` seconds at the given volume and speed, stopping what it played before.</summary>
+        /// <param name="leadIn">
+        /// CanLeadIn only: seconds of silence played first, so `position` is heard that long
+        /// after the play starts, to the sample. Position counts up to it through the silence.
+        /// </param>
         public void Play(float volume, bool loop, double position = 0, float speed = 1, double leadIn = 0)
         {
             if (disposed) throw new ObjectDisposedException(nameof(NativeAudioSample));

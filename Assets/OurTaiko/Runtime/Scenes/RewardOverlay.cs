@@ -10,26 +10,28 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // What the players were given, shown over the screen they are on (RewardInbox holds it). It
-    // waits for a screen where nothing runs against the clock (Shows): never in a play, a loading
-    // or the online room, and not while a scene changes or the settings are open. On such a screen
-    // it also waits for the screen's own show to be over (ISettledScreen: a result's scores and
-    // crown, a menu's opening) and to stay over for QuietSeconds; then it dims the screen and shows
-    // the rewards one at a time:
-    //
-    //   0.0 s  the screen dims
-    //   0.2 s  the 獲得 banner drops in, past its place and back
-    //   0.55 s a title's band slides in from the right, past its place and back (a 段位 emblem
-    //          spins up from small instead); a light runs across the band at 1.15 s
-    //   1.1 s  what gave it fades in under it
-    //   1.6 s  "don: next" (or "close" on the last), blinking
-    //
-    // Don (either side, either seat) or a tap before 1.6 s shows everything at once; after it, it
-    // goes to the next reward, or closes and marks them seen. While it is up the scene under it
-    // takes no keys (ModalLayers) and no taps (the shade).
-    //
-    // Each kind of reward is drawn by its entry in Draw; a kind it does not know is marked seen
-    // without being shown.
+    /// <summary>
+    /// What the players were given, shown over the screen they are on (RewardInbox holds it). It
+    /// waits for a screen where nothing runs against the clock (Shows): never in a play, a loading
+    /// or the online room, and not while a scene changes or the settings are open. On such a screen
+    /// it also waits for the screen's own show to be over (ISettledScreen: a result's scores and
+    /// crown, a menu's opening) and to stay over for QuietSeconds; then it dims the screen and shows
+    /// the rewards one at a time:
+    /// <code>
+    ///   0.0 s  the screen dims
+    ///   0.2 s  the 獲得 banner drops in, past its place and back
+    ///   0.55 s a title's band slides in from the right, past its place and back (a 段位 emblem
+    ///          spins up from small instead); a light runs across the band at 1.15 s
+    ///   1.1 s  what gave it fades in under it
+    ///   1.6 s  "don: next" (or "close" on the last), blinking
+    /// </code>
+    /// Don (either side, either seat) or a tap before 1.6 s shows everything at once; after it, it
+    /// goes to the next reward, or closes and marks them seen. While it is up the scene under it
+    /// takes no keys (ModalLayers) and no taps (the shade).
+    ///
+    /// Each kind of reward is drawn by its entry in Draw; a kind it does not know is marked seen
+    /// without being shown.
+    /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class RewardOverlay : MonoBehaviour
     {
@@ -37,7 +39,7 @@ namespace OurTaiko
             ShineAt = 1.15, ShineSeconds = 0.7, FromAt = 1.1, FromSeconds = 0.3, ReadyAt = 1.6, QuietSeconds = 0.5;
         const float Scale = 3, ShadeAlpha = 0.82f;
 
-        // The screens it shows on: menus and results, where nothing runs on a clock.
+        /// <summary>The screens it shows on: menus and results, where nothing runs on a clock.</summary>
         public static readonly HashSet<string> Shows = new HashSet<string>
         {
             SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.ResultScene, SceneSwitcher.DanSelectScene,
@@ -59,18 +61,18 @@ namespace OurTaiko
         public Reward Current => IsShowing ? batch[index] : null;
         public int Index => index;
         public int Count => batch.Count;
-        // The texts on screen, for tests.
+        /// <summary>The texts on screen, for tests.</summary>
         public string AllText => content == null ? "" : string.Join("\n", content.GetComponentsInChildren<TextMeshProUGUI>().Select(t => t.text));
-        // The reward on screen has finished coming in.
+        /// <summary>The reward on screen has finished coming in.</summary>
         public bool IsReady => IsShowing && Elapsed >= ReadyAt;
 
         RewardInbox inbox;
         readonly List<Reward> batch = new List<Reward>();
         int index;
         double shownAt;
-        // Since when the screen has been calm (MayShow); NaN while it is not.
+        /// <summary>Since when the screen has been calm (MayShow); NaN while it is not.</summary>
         float calmSince = float.NaN;
-        // The active scene's screens that say when they are settled, found again after a change.
+        /// <summary>The active scene's screens that say when they are settled, found again after a change.</summary>
         readonly List<ISettledScreen> screens = new List<ISettledScreen>();
         float screensFoundAt = float.NegativeInfinity;
         Canvas canvas;
@@ -82,7 +84,7 @@ namespace OurTaiko
 
         double Elapsed => Time.realtimeSinceStartupAsDouble - shownAt;
 
-        // What a piece of the drawing is placed and faded by.
+        /// <summary>What a piece of the drawing is placed and faded by.</summary>
         sealed class Piece
         {
             public RectTransform Rect;
@@ -139,7 +141,7 @@ namespace OurTaiko
             screensFoundAt = float.NegativeInfinity;
         }
 
-        // Whether the screen is calm now: one of Shows, its own show over, nothing else over it or coming.
+        /// <summary>Whether the screen is calm now: one of Shows, its own show over, nothing else over it or coming.</summary>
         bool IsCalm()
         {
             var scene = SceneManager.GetActiveScene();
@@ -157,7 +159,7 @@ namespace OurTaiko
             return screens.All(screen => screen.IsSettled);
         }
 
-        // Whether a reward may come up now: the screen has been calm for QuietSeconds.
+        /// <summary>Whether a reward may come up now: the screen has been calm for QuietSeconds.</summary>
         bool MayShow()
         {
             if (!IsCalm()) { calmSince = float.NaN; return false; }
@@ -181,6 +183,10 @@ namespace OurTaiko
 
         static bool DonDown() => InputManager.P1.DonDown || InputManager.P2.DonDown;
 
+        /// <summary>
+        /// Brings up a batch of rewards, the first one first. The kinds it cannot draw are marked
+        /// seen at once and left out.
+        /// </summary>
         void Begin(List<Reward> rewards)
         {
             batch.Clear();
@@ -195,7 +201,10 @@ namespace OurTaiko
             Show();
         }
 
-        // The ones still to come stay queued; it comes back on the next screen that allows it.
+        /// <summary>
+        /// Goes away before the last reward, marking seen only those already passed.
+        /// The ones still to come stay queued; it comes back on the next screen that allows it.
+        /// </summary>
         void Hide()
         {
             var shown = batch.Take(index).ToList();
@@ -205,7 +214,7 @@ namespace OurTaiko
             canvas.enabled = false;
         }
 
-        // Puts it away without marking anything (a test's end).
+        /// <summary>Puts it away without marking anything (a test's end).</summary>
         public void Reset()
         {
             batch.Clear();
@@ -213,11 +222,11 @@ namespace OurTaiko
             canvas.enabled = false;
         }
 
-        // The canvas it draws on, for captures.
+        /// <summary>The canvas it draws on, for captures.</summary>
         public Canvas Canvas => canvas;
         public RectTransform Stage => stage;
 
-        // Don or a tap: the reward on screen at once, or the next, or close.
+        /// <summary>Don or a tap: the reward on screen at once, or the next, or close.</summary>
         public void Don()
         {
             if (!IsShowing) return;
@@ -241,10 +250,18 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- drawing
 
+        /// <summary>
+        /// Whether Show has a drawing for the reward: a Don part with its part and id, a title with a
+        /// name, or a 段位 within PlayerInfo.DanCount.
+        /// </summary>
         static bool CanDraw(Reward reward) => reward.Kind == Reward.DonItemKind ? reward.DonPart.Length > 0 && reward.DonItemId > 0
             : reward.Kind == Reward.TitleKind ? reward.TitleName("en").Length > 0
             : reward.Kind == Reward.DanKind && reward.DanIndex >= 0 && reward.DanIndex < PlayerInfo.DanCount;
 
+        /// <summary>
+        /// Builds the drawing of the current reward, every piece hidden at its place: the banner with
+        /// its kind, the reward itself, what gave it, whose it is and how many there are, and the prompt.
+        /// </summary>
         void Show()
         {
             Clear();
@@ -286,8 +303,10 @@ namespace OurTaiko
             Animate();
         }
 
-        // The title on the player's own nameplate: the game's Nameplate prefab with their name and
-        // 段位, wearing the title with its layers (or its style's, given before titles had them).
+        /// <summary>
+        /// The title on the player's own nameplate: the game's Nameplate prefab with their name and
+        /// 段位, wearing the title with its layers (or its style's, given before titles had them).
+        /// </summary>
         void DrawTitle(Reward reward, string language)
         {
             const float width = NameplateLayout.Width * Scale, height = NameplateLayout.Height * Scale;
@@ -305,8 +324,10 @@ namespace OurTaiko
             plate.Pin(info, reward.Seat);
         }
 
-        // A part of the 3D Don: its picture on a plate (the path the site described it with),
-        // and below it the part and its name.
+        /// <summary>
+        /// A part of the 3D Don: its picture on a plate (the path the site described it with),
+        /// and below it the part and its name.
+        /// </summary>
         void DrawDonItem(Reward reward, string language)
         {
             const float side = 300;
@@ -326,8 +347,10 @@ namespace OurTaiko
 
         const int PictureLimit = 2 * 1024 * 1024;
 
-        // The picture once it has come (from the player's root, else the canonical one), if this
-        // reward is still on screen; nothing when it cannot.
+        /// <summary>
+        /// The picture once it has come (from the player's root, else the canonical one), if this
+        /// reward is still on screen; nothing when it cannot.
+        /// </summary>
         async System.Threading.Tasks.Task ShowPictureAsync(Reward reward, string path, Image target)
         {
             try
@@ -350,6 +373,10 @@ namespace OurTaiko
             catch (Exception error) { Log.Info("Rewards", "The picture of a Don part did not come: " + error.Message); }
         }
 
+        /// <summary>
+        /// A 段位: the nameplate's rank art at four times its size, or the rank's name in text for
+        /// one PlayerInfo.HasDan does not count.
+        /// </summary>
         void DrawDan(Reward reward)
         {
             const float width = 72 * 4, height = 40 * 4;
@@ -395,6 +422,7 @@ namespace OurTaiko
 
         Piece Place(Graphic graphic, float x, float y) => Place(graphic.rectTransform, x, y);
 
+        /// <summary>Centres a piece on a stage point, hidden and taking no taps, and keeps that place as its home.</summary>
         static Piece Place(RectTransform rect, float x, float y)
         {
             rect.Center(x, y);
@@ -406,15 +434,17 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- timing
 
-        // Comes past its place by `over` of the way, then settles (an ease-out with overshoot).
+        /// <summary>Comes past its place by `over` of the way, then settles (an ease-out with overshoot).</summary>
         public static double BackOut(double t, double over = 1.7)
         {
             t = Math.Min(1, Math.Max(0, t)) - 1;
             return 1 + (over + 1) * t * t * t + over * t * t;
         }
 
+        /// <summary>How far (0..1) a step that starts at `at` and lasts `seconds` has come.</summary>
         static double Phase(double elapsed, double at, double seconds) => Math.Min(1, Math.Max(0, (elapsed - at) / seconds));
 
+        /// <summary>Puts every piece where the time since the reward came up has it (the class's timetable).</summary>
         void Animate()
         {
             if (content == null) return;

@@ -4,7 +4,7 @@ namespace OurTaiko.Tests
 {
     public sealed class TimingOffsetTextTests
     {
-        // A sub-millisecond offset rounds to zero but keeps its raw sign.
+        /// <summary>A sub-millisecond offset rounds to zero but keeps its raw sign.</summary>
         [TestCase(-8.0, "-8")]
         [TestCase(-0.2, "-0")]
         [TestCase(0.0, "+0")]

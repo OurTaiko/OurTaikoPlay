@@ -5,11 +5,14 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The 段位道場 result's saved hierarchy (Nijiiro dan_result art, dan_result_draw.lua layout in
-    // 1920×1080 pixels): page 1 holds a plate per song, page 2 the totals, the exams and the stamp,
-    // and the 昇段 celebration / 祝 popup cover both.
+    /// <summary>
+    /// The 段位道場 result's saved hierarchy (Nijiiro dan_result art, dan_result_draw.lua layout in
+    /// 1920×1080 pixels): page 1 holds a plate per song, page 2 the totals, the exams and the stamp,
+    /// and the 昇段 celebration / 祝 popup cover both.
+    /// </summary>
     public sealed class DanResultView : MonoBehaviour
     {
+        /// <summary>One song's plate on page 1.</summary>
         [Serializable]
         public sealed class SongPlateView
         {
@@ -28,7 +31,7 @@ namespace OurTaiko
             public Image[] digits;
         }
 
-        // One finished song of a per-song exam (exam_sub_*), 465 px apart.
+        /// <summary>One finished song of a per-song exam (exam_sub_*), 465 px apart.</summary>
         [Serializable]
         public sealed class ExamSongView
         {
@@ -39,6 +42,10 @@ namespace OurTaiko
             public Image[] digits;
         }
 
+        /// <summary>
+        /// One exam's row on page 2: a bar over the whole course (`all`), a bar per song (`songs`), or
+        /// the soul gauge (`gauge`).
+        /// </summary>
         [Serializable]
         public sealed class ExamRowView
         {

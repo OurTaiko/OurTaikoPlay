@@ -268,8 +268,10 @@ namespace OurTaiko.Tests
             Assert.That(nav.TapPage(nav.Pages.Count), Is.EqualTo(SettingsNavigator.Result.Close));
         }
 
-        // A row's own button (Open, +, Run) works from anywhere on the page: it focuses the row and
-        // confirms it in one go, and on the focused row it is the same as confirming.
+        /// <summary>
+        /// A row's own button (Open, +, Run) works from anywhere on the page: it focuses the row and
+        /// confirms it in one go, and on the focused row it is the same as confirming.
+        /// </summary>
         [Test]
         public void ARowsOwnButtonFocusesAndConfirmsInOneTap()
         {

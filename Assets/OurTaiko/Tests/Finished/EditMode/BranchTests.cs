@@ -32,8 +32,10 @@ namespace OurTaiko.Tests
             Assert.That(chart.Bars.Single(x => x.BranchId == 0 && x.Route == BranchRoute.Expert).Display, Is.True);
         }
 
-        // OpenTaiko: each route reads its own list in order. A common balloon is played with the
-        // Normal list's number on every route and moves every route's place past it.
+        /// <summary>
+        /// OpenTaiko: each route reads its own list in order. A common balloon is played with the
+        /// Normal list's number on every route and moves every route's place past it.
+        /// </summary>
         [Test] public void EachRouteReadsItsOwnBalloonList()
         {
             var chart = Parse("7008,\n#BRANCHSTART p,50,80\n#N\n7008,\n#E\n7008,\n#M\n7008,\n#BRANCHEND\n7008,",
@@ -62,9 +64,11 @@ namespace OurTaiko.Tests
             Assert.That(TjaParser.Parse("BPM:120\nBALLOON:7\nCOURSE:Hard\nBALLOON:8\n#START\n7008,\n#END\nCOURSE:Oni\n#START\n7008,\n#END").Notes[0].BalloonHits, Is.EqualTo(7));
         }
 
-        // OpenTaiko #LEVELHOLD: in a route, choosing that route keeps it for every later branch;
-        // elsewhere, the route being played is kept from its time. Branch 2 (p,101,102) would
-        // otherwise always fall to 普通.
+        /// <summary>
+        /// OpenTaiko #LEVELHOLD: in a route, choosing that route keeps it for every later branch;
+        /// elsewhere, the route being played is kept from its time. Branch 2 (p,101,102) would
+        /// otherwise always fall to 普通.
+        /// </summary>
         [TestCase(BranchRoute.Master, BranchRoute.Master, BranchRoute.Master)]
         [TestCase(BranchRoute.Normal, BranchRoute.Master, BranchRoute.Normal)]
         public void LevelHoldInARouteKeepsItOnceChosen(BranchRoute holding, BranchRoute first, BranchRoute second)
@@ -142,8 +146,10 @@ namespace OurTaiko.Tests
             Assert.That(NoteScroll.LoadTime(note), Is.EqualTo(x == 0 && y == 0 ? 6 : 6 - 1398.0 / 651).Within(1e-9));
         }
 
-        // fumen keeps a threshold pair per route being played (TJA writes one pair into every row):
-        // the second branch sends a 達人 player to 普通 and a 玄人 player to 達人 with the same play.
+        /// <summary>
+        /// fumen keeps a threshold pair per route being played (TJA writes one pair into every row):
+        /// the second branch sends a 達人 player to 普通 and a 玄人 player to 達人 with the same play.
+        /// </summary>
         [TestCase("p,-1,0", BranchRoute.Master, BranchRoute.Normal)]
         [TestCase("p,-1,101", BranchRoute.Expert, BranchRoute.Master)]
         public void TheThresholdsOfTheRouteBeingPlayedDecide(string first, BranchRoute firstRoute, BranchRoute secondRoute)
@@ -157,7 +163,7 @@ namespace OurTaiko.Tests
             Assert.That(routes, Is.EqualTo(new[] { firstRoute, secondRoute }));
         }
 
-        // BRAINIAC MANIAC (MZ72): `p,-1,101` forces 玄人 and `p,101,102` forces 普通, whatever the play.
+        /// <summary>BRAINIAC MANIAC (MZ72): `p,-1,101` forces 玄人 and `p,101,102` forces 普通, whatever the play.</summary>
         [TestCase(true)]
         [TestCase(false)]
         public void UnreachableThresholdsForceARoute(bool auto)
@@ -221,8 +227,10 @@ namespace OurTaiko.Tests
         [TestCase("10\n#BRANCHSTART p,50,80")]
         public void MalformedBranchIsRejected(string body) => Assert.Throws<FormatException>(() => Parse(body));
 
-        // OpenTaiko keeps the open roll per route: the normal route's roll is not ended by the expert
-        // route's 8 (a stray one there, a blank) and runs to #END, with warnings for both.
+        /// <summary>
+        /// OpenTaiko keeps the open roll per route: the normal route's roll is not ended by the expert
+        /// route's 8 (a stray one there, a blank) and runs to #END, with warnings for both.
+        /// </summary>
         [Test] public void ARollStaysOnItsRouteAcrossTheOthers()
         {
             var chart = Parse("#BRANCHSTART p,50,80\n#N\n5000,\n#E\n0008,");

@@ -11,8 +11,10 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // A chart's LYRICS in the real play scenes (LyricsView): an ASS file with karaoke on the music's
-    // clock, above the lanes.
+    /// <summary>
+    /// A chart's LYRICS in the real play scenes (LyricsView): an ASS file with karaoke on the music's
+    /// clock, above the lanes.
+    /// </summary>
     public sealed class LyricsFlowTests
     {
         const string Chart = "TITLE:Lyrics\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0010,\n0010,\n0010,\n0010,\n0010,\n0010,\n0010,\n0010,\n#END";

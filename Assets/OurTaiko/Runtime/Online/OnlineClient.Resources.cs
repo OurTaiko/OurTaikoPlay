@@ -9,14 +9,24 @@ namespace OurTaiko.Online
 {
     public sealed partial class OnlineClient
     {
-        // Refreshes the chart's details (the author may have replaced its files), then makes sure
-        // the TJA and audio from the resource URLs are cached with matching size and
-        // SHA-256. Returns the playable TJA (built from the API metadata, kept in memory only) and
-        // the audio object's path. With `movie` the background movie is cached too (Chart.MoviePath),
-        // and with `lyrics` the lyric file (Chart.Lyrics); the chart still plays when either fails.
-        // `progress` runs on worker threads.
-        // A chart whose server is not connected plays from the offline cache when it was prepared
-        // before (PrepareOfflineAsync); otherwise SERVER_NOT_CONNECTED.
+        /// <summary>
+        /// Refreshes the chart's details (the author may have replaced its files), then makes sure
+        /// the TJA and audio from the resource URLs are cached with matching size and
+        /// SHA-256.
+        /// A chart whose server is not connected plays from the offline cache when it was prepared
+        /// before (PrepareOfflineAsync); otherwise SERVER_NOT_CONNECTED.
+        /// </summary>
+        /// <param name="progress">Runs on worker threads.</param>
+        /// <param name="movie">
+        /// The background movie is cached too (Chart.MoviePath); the chart still plays when that fails.
+        /// </param>
+        /// <param name="lyrics">
+        /// The lyric file is cached too (Chart.Lyrics); the chart still plays when that fails.
+        /// </param>
+        /// <returns>
+        /// The playable TJA (built from the API metadata, kept in memory only) and the audio
+        /// object's path.
+        /// </returns>
         public async Task<(string Tja, string AudioPath, OnlineChart Chart)> PrepareAsync(OnlineChart selected, CancellationToken cancel = default,
             Action<DownloadProgress> progress = null, bool movie = false, bool lyrics = false)
         {
@@ -94,8 +104,10 @@ namespace OurTaiko.Online
             finally { e.Transport.Release(); }
         }
 
-        // Records a prepared chart in the offline store with the categories the catalog lists it
-        // under (none for a chart found by search only). A failure here never stops the play.
+        /// <summary>
+        /// Records a prepared chart in the offline store with the categories the catalog lists it
+        /// under (none for a chart found by search only). A failure here never stops the play.
+        /// </summary>
         void Remember(OnlineEndpoint e, OnlineChart c, string described, OnlineResources manifest)
         {
             try
@@ -122,9 +134,11 @@ namespace OurTaiko.Online
             catch (Exception error) { Log.Warn("Online", "Could not record the cached chart: " + error.Message); }
         }
 
-        // The offline counterpart of PrepareAsync: the chart as the server last described it, its
-        // TJA and audio from the object cache, each checked against its recorded size and SHA-256 as
-        // a download would be. The server is never contacted; a damaged or missing file refuses the play.
+        /// <summary>
+        /// The offline counterpart of PrepareAsync: the chart as the server last described it, its
+        /// TJA and audio from the object cache, each checked against its recorded size and SHA-256 as
+        /// a download would be. The server is never contacted; a damaged or missing file refuses the play.
+        /// </summary>
         async Task<(string Tja, string AudioPath, OnlineChart Chart)> PrepareOfflineAsync(OnlineChart selected, CachedChart cached,
             CancellationToken cancel, Action<DownloadProgress> progress, bool movie, bool lyrics)
         {
@@ -161,7 +175,7 @@ namespace OurTaiko.Online
             return (text, audio, c);
         }
 
-        // A cached object that still matches the size and hash recorded for it; CACHE_FILE_MISSING otherwise.
+        /// <summary>A cached object that still matches the size and hash recorded for it; CACHE_FILE_MISSING otherwise.</summary>
         async Task<string> CachedObjectAsync(string hash, long size, CancellationToken cancel, FileProgress transfer, Action publish)
         {
             if (!Json.HexId(hash ?? "", 64)) throw new OnlineException("CACHE_FILE_MISSING");
@@ -174,8 +188,10 @@ namespace OurTaiko.Online
             return file;
         }
 
-        // A playlist's folder cover from the object cache, downloading it first when it is not
-        // cached with the announced size and SHA-256.
+        /// <summary>
+        /// A playlist's folder cover from the object cache, downloading it first when it is not
+        /// cached with the announced size and SHA-256.
+        /// </summary>
         public async Task<byte[]> PlaylistCoverAsync(OnlinePlaylist playlist, CancellationToken cancel = default)
         {
             var e = Endpoint(playlist.Server) ?? throw new OnlineException("SERVER_NOT_CONNECTED");
@@ -184,9 +200,11 @@ namespace OurTaiko.Online
             return await CacheWork(() => File.ReadAllBytes(file), cancel);
         }
 
-        // A chart's jacket (its cover picture, a WebP) from the object cache, downloading it first
-        // when it is not cached with the size and SHA-256 its resource manifest gives; null when
-        // the chart has none. The manifest is the server's, so there is no jacket without it.
+        /// <summary>
+        /// A chart's jacket (its cover picture, a WebP) from the object cache, downloading it first
+        /// when it is not cached with the size and SHA-256 its resource manifest gives; null when
+        /// the chart has none. The manifest is the server's, so there is no jacket without it.
+        /// </summary>
         public async Task<byte[]> SongCoverAsync(OnlineChart chart, CancellationToken cancel = default)
         {
             var e = ConnectedEndpoint(chart.Server) ?? throw new OnlineException("SERVER_NOT_CONNECTED");

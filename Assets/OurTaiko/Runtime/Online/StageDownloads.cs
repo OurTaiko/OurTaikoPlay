@@ -8,27 +8,31 @@ using UnityEngine;
 
 namespace OurTaiko.Online
 {
-    // The play backdrops the game does not carry, from the distribution root (Tools/stage-publish
-    // says how they get there):
-    //   stage/bundle/<version>/catalog.json             every set and preset (StageCatalogFile), as the
-    //                                                   bundles of that version are drawn
-    //   stage/bundle/<version>/<platform>/index.json    this platform's files: each one's name
-    //                                                   ("header/miku"), where it is, its size and SHA-256
-    //   stage/bundle/<version>/<platform>/<file>        one asset bundle a backdrop file
-    // The catalog and index are read once a launch (Refresh); the catalog is kept beside the
-    // fetched files (StageLibrary.Downloads, Resources/Stage beside the songs), so a launch that
-    // cannot reach the root still knows every preset it has the files of. A play's own files are
-    // downloaded there as the play is prepared (Resolve), as <part>/<name>.bundle, and files.json
-    // remembers which version of each is here. Nothing here ever keeps a play from starting:
-    // whatever cannot be had is passed over for what can.
+    /// <summary>
+    /// The play backdrops the game does not carry, from the distribution root (Tools/stage-publish
+    /// says how they get there):
+    /// <code>
+    ///   stage/bundle/&lt;version>/catalog.json             every set and preset (StageCatalogFile), as the
+    ///                                                   bundles of that version are drawn
+    ///   stage/bundle/&lt;version>/&lt;platform>/index.json    this platform's files: each one's name
+    ///                                                   ("header/miku"), where it is, its size and SHA-256
+    ///   stage/bundle/&lt;version>/&lt;platform>/&lt;file>        one asset bundle a backdrop file
+    /// </code>
+    /// The catalog and index are read once a launch (Refresh); the catalog is kept beside the
+    /// fetched files (StageLibrary.Downloads, Resources/Stage beside the songs), so a launch that
+    /// cannot reach the root still knows every preset it has the files of. A play's own files are
+    /// downloaded there as the play is prepared (Resolve), as &lt;part>/&lt;name>.bundle, and files.json
+    /// remembers which version of each is here. Nothing here ever keeps a play from starting:
+    /// whatever cannot be had is passed over for what can.
+    /// </summary>
     public static class StageDownloads
     {
-        // The folder under the distribution root; another one only where a test or a trial says so.
+        /// <summary>The folder under the distribution root; another one only where a test or a trial says so.</summary>
         public const string PublishedFolder = "stage";
         public static string Folder = PublishedFolder;
         public const string IndexFile = "index.json", HereFile = "files.json";
         public const int IndexVersion = 1;
-        // How many files of a play's backdrop are downloaded at once.
+        /// <summary>How many files of a play's backdrop are downloaded at once.</summary>
         public const int Parallel = 4;
 
         [Serializable]
@@ -56,27 +60,31 @@ namespace OurTaiko.Online
             Folder = PublishedFolder;
         }
 
-        // Forgets the index read and which files are here (read again from files.json).
+        /// <summary>Forgets the index read and which files are here (read again from files.json).</summary>
         public static void Forget()
         {
             lock (gate) { published = null; here = null; }
         }
 
-        // Whether the index was read this launch: without it nothing is downloaded.
+        /// <summary>Whether the index was read this launch: without it nothing is downloaded.</summary>
         public static bool HasIndex { get { lock (gate) return published != null; } }
-        // Bytes received and expected of the backdrop being downloaded now (0, 0 when none).
+        /// <summary>Bytes received and expected of the backdrop being downloaded now (0, 0 when none).</summary>
         public static long Received => Interlocked.Read(ref received);
         public static long Expected => Interlocked.Read(ref expected);
 
-        // This platform's bundles of the version this game reads.
+        /// <summary>This platform's bundles of the version this game reads.</summary>
         static string BundleFolder => Folder + "/bundle/" + StageLibrary.BundleVersion + "/" + StageLibrary.Platform + "/";
-        // The catalog that goes with this version's bundles: how their files are placed (a drumroll
-        // set's spread) changes with them. stage/catalog.json is version 1's, which games out read.
+        /// <summary>
+        /// The catalog that goes with this version's bundles: how their files are placed (a drumroll
+        /// set's spread) changes with them. stage/catalog.json is version 1's, which games out read.
+        /// </summary>
         static string CatalogPath => Folder + "/bundle/" + StageLibrary.BundleVersion + "/" + StageLibrary.CatalogFile;
 
-        // Reads the catalog and the index from the root and keeps the catalog beside the fetched
-        // files, where StageLibrary reads it. Never throws but for cancellation: when the root cannot
-        // be read, the catalog kept by an earlier launch goes on being used.
+        /// <summary>
+        /// Reads the catalog and the index from the root and keeps the catalog beside the fetched
+        /// files, where StageLibrary reads it. Never throws but for cancellation: when the root cannot
+        /// be read, the catalog kept by an earlier launch goes on being used.
+        /// </summary>
         public static async Task RefreshAsync(string site = ServerConfig.Site, CancellationToken cancel = default)
         {
             if (StageLibrary.Platform == null) return;
@@ -106,6 +114,11 @@ namespace OurTaiko.Online
             return text;
         }
 
+        /// <summary>
+        /// The entries of an index (index.json or files.json) by name. FormatException for a version
+        /// this game does not read or an entry that cannot be used.
+        /// </summary>
+        /// <param name="checkPaths">Whether each entry's file must also be a valid path under BundleFolder.</param>
         static Dictionary<string, Entry> Read(string text, bool checkPaths)
         {
             var read = JsonUtility.FromJson<Index>(text);
@@ -123,7 +136,7 @@ namespace OurTaiko.Online
             return entries;
         }
 
-        // Which version of each fetched file is here, as files.json says; empty when it cannot be read.
+        /// <summary>Which version of each fetched file is here, as files.json says; empty when it cannot be read.</summary>
         static Dictionary<string, Entry> Here()
         {
             lock (gate)
@@ -143,6 +156,7 @@ namespace OurTaiko.Online
             }
         }
 
+        /// <summary>Records in files.json that this version of a file is here; a failure is only logged.</summary>
         static void Remember(Entry entry)
         {
             lock (gate)
@@ -158,7 +172,7 @@ namespace OurTaiko.Online
             }
         }
 
-        // The set a part's files belong to: its name in the choice.
+        /// <summary>The set a part's files belong to: its name in the choice.</summary>
         static string SetOf(StageCatalog catalog, StageChoice choice, string folder) => folder switch
         {
             StageCatalog.HeaderFolder => choice.Header,
@@ -171,12 +185,14 @@ namespace OurTaiko.Online
             _ => catalog.Pack(choice.Preset)?.chibi?.Trim(),
         };
 
-        // A file a set may be without: 2P's own header, a troupe's members past the first.
+        /// <summary>A file a set may be without: 2P's own header, a troupe's members past the first.</summary>
         static bool Optional(StageCatalog catalog, string folder, string name, string set) => name != catalog.MainFile(folder, set);
 
-        // Every file of the choice is here to draw: the game's, the player's, or fetched (the ones
-        // that were not, or are of an older version, downloaded now, a few at a time). False when
-        // one the choice cannot do without cannot be had.
+        /// <summary>
+        /// Every file of the choice is here to draw: the game's, the player's, or fetched (the ones
+        /// that were not, or are of an older version, downloaded now, a few at a time). False when
+        /// one the choice cannot do without cannot be had.
+        /// </summary>
         static async Task<bool> EnsureAsync(StageCatalog catalog, StageChoice choice, int players, string site, CancellationToken cancel)
         {
             Dictionary<string, Entry> index;
@@ -252,10 +268,12 @@ namespace OurTaiko.Online
             }
         }
 
-        // The backdrop of a play asked for `presets` (the one that counts most first), with its
-        // files here to draw. A preset whose files cannot be had is passed over for the next one;
-        // when what is drawn at random cannot be had either, the play gets a backdrop out of what
-        // is already here. Throws only for cancellation.
+        /// <summary>
+        /// The backdrop of a play asked for `presets` (the one that counts most first), with its
+        /// files here to draw. A preset whose files cannot be had is passed over for the next one;
+        /// when what is drawn at random cannot be had either, the play gets a backdrop out of what
+        /// is already here. Throws only for cancellation.
+        /// </summary>
         public static async Task<StageChoice> ResolveAsync(IReadOnlyList<string> presets, StageMode mode, int players, System.Random random,
             string site = ServerConfig.Site, CancellationToken cancel = default)
         {

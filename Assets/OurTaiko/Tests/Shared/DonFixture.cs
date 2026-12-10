@@ -2,12 +2,14 @@ using System;
 
 namespace OurTaiko.Tests
 {
-    // Files for the 3D Don's tests that are not in the game (it only has the plain Don).
+    /// <summary>Files for the 3D Don's tests that are not in the game (it only has the plain Don).</summary>
     public static class DonFixture
     {
-        // A background as a downloaded file would be: one two-sided white wall wider and taller
-        // than a Don's area, at depth z of the Don's own space (+z is toward the viewer), with no skin.
-        // The camera sees 0.5 m either side of the Don's feet in depth, less what the turned wall takes: keep |z| to 0.3.
+        /// <summary>
+        /// A background as a downloaded file would be: one two-sided white wall wider and taller
+        /// than a Don's area, at depth z of the Don's own space (+z is toward the viewer), with no skin.
+        /// The camera sees 0.5 m either side of the Don's feet in depth, less what the turned wall takes: keep |z| to 0.3.
+        /// </summary>
         public static string WallBackground(string name, float z)
         {
             var positions = new[] { -0.5f, -0.3f, z, 0.5f, -0.3f, z, 0.5f, 0.9f, z, -0.5f, 0.9f, z };

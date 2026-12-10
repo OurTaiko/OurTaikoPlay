@@ -3,11 +3,13 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The settings overlay's shapes, drawn once at runtime: a filled and an outlined rounded
-    // rectangle (nine-sliced, so one sprite serves every size and corner radius) and a circle.
+    /// <summary>
+    /// The settings overlay's shapes, drawn once at runtime: a filled and an outlined rounded
+    /// rectangle (nine-sliced, so one sprite serves every size and corner radius) and a circle.
+    /// </summary>
     public static class SettingsShapes
     {
-        // Texture pixels of a corner; Image.pixelsPerUnitMultiplier scales it to the wanted radius.
+        /// <summary>Texture pixels of a corner; Image.pixelsPerUnitMultiplier scales it to the wanted radius.</summary>
         const int Radius = 64, Stroke = 14;
         static Sprite fill, outline, circle, ring;
 
@@ -16,7 +18,7 @@ namespace OurTaiko
         public static Sprite Circle => circle != null ? circle : circle = Disc(false);
         public static Sprite Ring => ring != null ? ring : ring = Disc(true);
 
-        // A sliced rounded rectangle with corners of `radius` design pixels.
+        /// <summary>A sliced rounded rectangle with corners of `radius` design pixels.</summary>
         public static Image Box(string name, Transform parent, Color color, float radius, bool outlined = false)
         {
             var image = SkinUi.Image(name, parent, null, 0, 0);
@@ -24,7 +26,7 @@ namespace OurTaiko
             return image;
         }
 
-        // Makes an image that is already there (a saved scene's) that rounded rectangle.
+        /// <summary>Makes an image that is already there (a saved scene's) that rounded rectangle.</summary>
         public static void Shape(Image image, Color color, float radius, bool outlined = false)
         {
             image.sprite = outlined ? Outline : Fill;
@@ -40,9 +42,10 @@ namespace OurTaiko
             return image;
         }
 
-        // The outline's stroke in design pixels for a box of the given radius.
+        /// <summary>The outline's stroke in design pixels for a box of the given radius.</summary>
         public static float StrokeFor(float radius) => Stroke * radius / Radius;
 
+        /// <summary>The rounded rectangle's sprite, filled or (hollow) only its outline, with nine-slice borders.</summary>
         static Sprite Rounded(bool hollow)
         {
             int size = Radius * 2 + 4;
@@ -64,6 +67,7 @@ namespace OurTaiko
                 SpriteMeshType.FullRect, new Vector4(border, border, border, border));
         }
 
+        /// <summary>The circle's sprite, filled or (hollow) a ring.</summary>
         static Sprite Disc(bool hollow)
         {
             const int size = 128;
@@ -80,7 +84,10 @@ namespace OurTaiko
             return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100);
         }
 
-        // d < 0 is inside the edge; a hollow shape keeps only the band `stroke` wide inside it.
+        /// <summary>
+        /// A pixel's alpha at distance d from the shape's edge, antialiased over one pixel.
+        /// d &lt; 0 is inside the edge; a hollow shape keeps only the band `stroke` wide inside it.
+        /// </summary>
         static byte Coverage(float d, bool hollow, int stroke = Stroke)
         {
             float a = Mathf.Clamp01(0.5f - d);

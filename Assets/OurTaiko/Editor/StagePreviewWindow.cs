@@ -9,8 +9,10 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Menu OurTaiko/Stage Preset Viewer: the play backdrop a #SCENEPRESET (or a draw) gives, running,
-    // with the states a play puts it in under the window's controls, and what each of its files holds.
+    /// <summary>
+    /// Menu OurTaiko/Stage Preset Viewer: the play backdrop a #SCENEPRESET (or a draw) gives, running,
+    /// with the states a play puts it in under the window's controls, and what each of its files holds.
+    /// </summary>
     public sealed class StagePreviewWindow : EditorWindow
     {
         const string Random = "(no preset: every part drawn)";
@@ -25,7 +27,10 @@ namespace OurTaiko.Editor
         [SerializeField] double bpm = 120;
         [SerializeField] float speed = 1;
         [SerializeField] bool paused, showLane = true;
-        // The dancers: as the gauge says, or pinned to a number on stage; and a rig frame held for all of them.
+        /// <summary>
+        /// The dancers: as the gauge says, or pinned to a number on stage (onStage, below); and a rig
+        /// frame (rigFrame) held for all of them.
+        /// </summary>
         [SerializeField] bool followGauge = true, holdFrame;
         [SerializeField] int onStage = 5, rigFrame;
         [SerializeField] Vector2 scroll;
@@ -54,7 +59,10 @@ namespace OurTaiko.Editor
             shown = null;
         }
 
-        // Another mode is another scene.
+        /// <summary>
+        /// Opens the mode's preview anew and shows the choice in it; `failure` says why when it could
+        /// not. Another mode is another scene.
+        /// </summary>
         void Rebuild()
         {
             preview?.Dispose();
@@ -76,6 +84,7 @@ namespace OurTaiko.Editor
 
         void Choose() => Use(preview.Choose(preset, seed));
 
+/// <summary>Shows a backdrop from its start and describes its files.</summary>
         void Use(StageChoice next)
         {
             choice = next;
@@ -85,6 +94,10 @@ namespace OurTaiko.Editor
             Draw(0);
         }
 
+/// <summary>
+/// Editor update: moves the backdrop on by the time passed (at most 0.1 s a call) times
+/// `speed` unless paused, with the drumrolls switched on, and rebuilds the preview across a play.
+/// </summary>
         void Advance()
         {
             double now = EditorApplication.timeSinceStartup;
@@ -229,8 +242,11 @@ namespace OurTaiko.Editor
             EditorGUILayout.SelectableLabel(contents, EditorStyles.wordWrappedMiniLabel, GUILayout.Height(EditorStyles.wordWrappedMiniLabel.CalcHeight(new GUIContent(contents), Side - 30)));
         }
 
-        // Each way in and out on its own: a number on stage in place of the gauge's, every dancer
-        // hopping in or leaving at once, and one rig frame held to step through.
+        /// <summary>
+        /// The dancers' controls, for a backdrop with a troupe.
+        /// Each way in and out on its own: a number on stage in place of the gauge's, every dancer
+        /// hopping in or leaving at once, and one rig frame held to step through.
+        /// </summary>
         void DancerControls()
         {
             var dancers = preview.Stage.dancers;
@@ -265,7 +281,7 @@ namespace OurTaiko.Editor
             if (EditorGUI.EndChangeCheck()) Draw(0);
         }
 
-        // Where the lead's rig changes from the way in to the dance and to the way out; `at` (or -1) is the frame held.
+        /// <summary>Where the lead's rig changes from the way in to the dance and to the way out; `at` (or -1) is the frame held.</summary>
         static string Segments(StageTroupe troupe, int frames, int at)
         {
             if (troupe.movie) return $"One clip of {frames} frames, all of it the dance.";
@@ -284,7 +300,7 @@ namespace OurTaiko.Editor
             Choose();
         }
 
-        // Why the preset on show is not what this mode gets, when it is not.
+        /// <summary>Why the preset on show is not what this mode gets, when it is not.</summary>
         string Note(StageCatalog catalog)
         {
             var asked = catalog.Pack(preset);
@@ -295,7 +311,9 @@ namespace OurTaiko.Editor
             return null;
         }
 
-        // none is what the part is called when it is left out.
+        /// <summary>A popup of one part's sets; a pick shows the backdrop with it, from its start.</summary>
+        /// <param name="used">Whether this mode's scene has the part; without it the popup is disabled.</param>
+        /// <param name="none">What the part is called when it is left out.</param>
         void Part(string label, ref string name, IEnumerable<string> sets, bool used, string none = null)
         {
             using (new EditorGUI.DisabledScope(!used))
@@ -326,7 +344,7 @@ namespace OurTaiko.Editor
             GUIUtility.ExitGUI();
         }
 
-        // What each of the backdrop's files holds: its clips, how long each is and whether it loops.
+        /// <summary>What each of the backdrop's files holds: its clips, how long each is and whether it loops.</summary>
         public static string Describe(StagePreview preview, StageChoice choice)
         {
             var catalog = preview.Catalog;

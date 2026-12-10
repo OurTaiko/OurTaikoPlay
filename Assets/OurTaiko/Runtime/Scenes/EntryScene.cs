@@ -7,22 +7,24 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Nijiiro single-player Entry (scenes/entry.cpp + Scripts/entry/*.lua, entry_credit_arcade):
-    // the credit screen waits for a drum face hit, 1P joins (nameplate and control guide fade in),
-    // and once the join animation would have finished the mode list opens with 演奏ゲーム selected and
-    // ゲーム設定 below it; ka moves between the boards and a face hit picks one: 演奏ゲーム goes to
-    // CourseSelect.Enso, ゲーム設定 opens the settings overlay. The arcade's 60 s timer is not shown (user
-    // decision: the simulator does not limit the player's time). 2P joins at any
-    // time with its own don (issue #5): its nameplate fades in on the right and the invite goes away;
-    // the play mode then plays both seats. A 2P don on the credit screen joins 2P alone: its plate
-    // fades in on the right, the 2P drum works the boards, every board stays open, and the player
-    // sits on the 2P side (SceneSwitcher.Seated) in the screens that follow; 1P may still join with its don,
-    // which makes two players. Each player's 3D Don jumps up beside its plate when it
-    // joins (EntryDons). Not ported: the join cloud (neither drawn nor its sound: the original's
-    // cloud.ogg is a second drum boom that made one hit sound like two), the other
-    // boards (特訓モード / きせかえ), the costume menu and the ALL.Net indicator. The screen is saved
-    // in the scene (EntryView); Awake only binds it. Not the arcade's: the game's version and the
-    // links to its GitHub project in the top corners (EntryAbout).
+    /// <summary>
+    /// Nijiiro single-player Entry (scenes/entry.cpp + Scripts/entry/*.lua, entry_credit_arcade):
+    /// the credit screen waits for a drum face hit, 1P joins (nameplate and control guide fade in),
+    /// and once the join animation would have finished the mode list opens with 演奏ゲーム selected and
+    /// ゲーム設定 below it; ka moves between the boards and a face hit picks one: 演奏ゲーム goes to
+    /// CourseSelect.Enso, ゲーム設定 opens the settings overlay. The arcade's 60 s timer is not shown (user
+    /// decision: the simulator does not limit the player's time). 2P joins at any
+    /// time with its own don (issue #5): its nameplate fades in on the right and the invite goes away;
+    /// the play mode then plays both seats. A 2P don on the credit screen joins 2P alone: its plate
+    /// fades in on the right, the 2P drum works the boards, every board stays open, and the player
+    /// sits on the 2P side (SceneSwitcher.Seated) in the screens that follow; 1P may still join with its don,
+    /// which makes two players. Each player's 3D Don jumps up beside its plate when it
+    /// joins (EntryDons). Not ported: the join cloud (neither drawn nor its sound: the original's
+    /// cloud.ogg is a second drum boom that made one hit sound like two), the other
+    /// boards (特訓モード / きせかえ), the costume menu and the ALL.Net indicator. The screen is saved
+    /// in the scene (EntryView); Awake only binds it. Not the arcade's: the game's version and the
+    /// links to its GitHub project in the top corners (EntryAbout).
+    /// </summary>
     public sealed class EntryScene : MonoBehaviour, ISettledScreen
     {
         public RectTransform stage;
@@ -52,12 +54,15 @@ namespace OurTaiko
         public bool HasLeft { get; private set; }
         public bool Joined2P => joined2PAt.HasValue;
         public bool Joined1P => joined1PAt.HasValue;
-        // 2P joined first, and 1P has not joined since.
+        /// <summary>2P joined first, and 1P has not joined since.</summary>
         public bool Lone2P => Joined2P && !Joined1P;
         public bool TwoJoined => Joined1P && Joined2P;
-        // "1P's OurTaiko sign-in has expired…" when the account center refused a remembered
-        // sign-in since the last Entry; empty otherwise.
+        /// <summary>
+        /// "1P's OurTaiko sign-in has expired…" when the account center refused a remembered
+        /// sign-in since the last Entry; empty otherwise.
+        /// </summary>
         public string AccountNotice { get; private set; } = "";
+        /// <summary>How long the notice's bar stays, its last half second fading out.</summary>
         public const double AccountNoticeMs = 8000;
 
         SceneSwitcher switcher;
@@ -72,8 +77,10 @@ namespace OurTaiko
 
         public double Now => GameTimeline.FrameTime * 1000;
 
-        // Waiting for a side, or the mode boards have opened and nothing is chosen: not while the
-        // cloud gate opens or a choice fades out.
+        /// <summary>
+        /// Waiting for a side, or the mode boards have opened and nothing is chosen: not while the
+        /// cloud gate opens or a choice fades out.
+        /// </summary>
         public bool IsSettled => Flow != null && !HasLeft
             && (Flow.State == EntryFlow.Phase.SelectSide ? Flow.CanJoin(Now) : Flow.IsModeReady(Now) && !Flow.IsSelected);
 
@@ -114,7 +121,7 @@ namespace OurTaiko
             bgm.StopAudio(); voice.StopAudio();
         }
 
-        // A seat whose sign-in expired plays as a guest; a bar at the top says so for a while.
+        /// <summary>A seat whose sign-in expired plays as a guest; a bar at the top says so for a while.</summary>
         void ShowExpiredAccounts(double now)
         {
             var online = OnlineManager.Instance;
@@ -135,10 +142,12 @@ namespace OurTaiko
             accountNoticeAt = now;
         }
 
-        // The boards (box_manager.cpp's order: 演奏ゲーム first, ゲーム設定 last), their texts and the
-        // touch areas are saved in the scene; here they only get their clips and callbacks. A board
-        // whose mode the game does not have is left out, and the others close up behind it: ストーリー
-        // without a battle series, whose content is not installed (SceneSwitcher.Offers).
+        /// <summary>
+        /// The boards (box_manager.cpp's order: 演奏ゲーム first, ゲーム設定 last), their texts and the
+        /// touch areas are saved in the scene; here they only get their clips and callbacks. A board
+        /// whose mode the game does not have is left out, and the others close up behind it: ストーリー
+        /// without a battle series, whose content is not installed (SceneSwitcher.Offers).
+        /// </summary>
         void Bind()
         {
             backdrop = new EntryBackground(view, Clip(backgroundTimeline));
@@ -169,15 +178,16 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>The full-stage tap area, under the boards so their own tap areas win.</summary>
         public Image TouchArea { get; private set; }
 
-        // A tap outside the boards: joins on the credit screen, nothing on the mode list.
+        /// <summary>A tap outside the boards: joins on the credit screen, nothing on the mode list.</summary>
         public void TapBackground()
         {
             if (Flow.State == EntryFlow.Phase.SelectSide) Don();
         }
 
-        // A tap on a board: the open (selected) one is picked, another one is moved to.
+        /// <summary>A tap on a board: the open (selected) one is picked, another one is moved to.</summary>
         public void TapBoard(int index)
         {
             if (Flow.State != EntryFlow.Phase.SelectMode) { Don(); return; }
@@ -185,7 +195,7 @@ namespace OurTaiko
             else Ka(index - Flow.SelectedMode);
         }
 
-        // Swiping the list up brings the board below to the centre, like a right ka.
+        /// <summary>Swiping the list up brings the board below to the centre, like a right ka.</summary>
         public void SwipeBoards(int delta)
         {
             if (Flow.State == EntryFlow.Phase.SelectMode) Ka(delta);
@@ -233,9 +243,11 @@ namespace OurTaiko
             Show(now);
         }
 
-        // 1P's don: 1P joins on the credit screen (or beside a lone 2P), then decides on the board.
-        // Joining first asks the player who they are (LoginPanel); they are in once it has seated
-        // them, and not at all if they turn back there.
+        /// <summary>
+        /// 1P's don: 1P joins on the credit screen (or beside a lone 2P), then decides on the board.
+        /// Joining first asks the player who they are (LoginPanel); they are in once it has seated
+        /// them, and not at all if they turn back there.
+        /// </summary>
         public void Don()
         {
             if (switcher.IsInputBlocked || HasLeft) return;
@@ -250,6 +262,10 @@ namespace OurTaiko
             Decide();
         }
 
+        /// <summary>
+        /// The login panel has seated 1P: joins on the credit screen, or beside a lone 2P, with the
+        /// entry voice. Nothing once the screen has left or a board is picked.
+        /// </summary>
         void Enter1P()
         {
             if (this == null || HasLeft || Joined1P) return;
@@ -260,14 +276,14 @@ namespace OurTaiko
             Play(voice, entryStart);
         }
 
-        // 2P's don: 2P joins (alone on the credit screen, or beside 1P); a lone 2P's picks the board.
+        /// <summary>2P's don: 2P joins (alone on the credit screen, or beside 1P); a lone 2P's picks the board.</summary>
         public void Don2P()
         {
             if (Lone2P) Decide();
             else Join2P();
         }
 
-        // The decide on the mode list, by whoever leads it (a tap, Enter, or the player's don).
+        /// <summary>The decide on the mode list, by whoever leads it (a tap, Enter, or the player's don).</summary>
         public void Decide()
         {
             if (switcher.IsInputBlocked || HasLeft || Flow.State != EntryFlow.Phase.SelectMode) return;
@@ -280,7 +296,7 @@ namespace OurTaiko
             Flow.Select(now);
         }
 
-        // 2P's don: 2P joins (entry_start_2p), once: alone on the credit screen, or beside 1P.
+        /// <summary>2P's don: 2P joins (entry_start_2p), once: alone on the credit screen, or beside 1P.</summary>
         public void Join2P()
         {
             // Once a board is picked the players are settled (段位道場 must not take a late 2P).
@@ -290,6 +306,7 @@ namespace OurTaiko
             LoginPanel.Ask(1, joined => { if (joined) Enter2P(); });
         }
 
+        /// <summary>The login panel has seated 2P: joins (the credit screen's join when 2P is first) with entry_start_2p.</summary>
         void Enter2P()
         {
             if (this == null || HasLeft || Joined2P || Flow.IsSelected) return;
@@ -299,7 +316,7 @@ namespace OurTaiko
             Play(voice, entryStart2P);
         }
 
-        // 1P's don after 2P joined alone: 1P joins too, and the two play together.
+        /// <summary>1P's don after 2P joined alone: 1P joins too, and the two play together.</summary>
         public void Join1P()
         {
             if (switcher.IsInputBlocked || HasLeft || !Lone2P || Flow.IsSelected) return;
@@ -307,8 +324,10 @@ namespace OurTaiko
             LoginPanel.Ask(0, joined => { if (joined) Enter1P(); });
         }
 
-        // A rim hit on the mode list: left ka selects the board above, right ka the one below. The
-        // ka answers even at either end of the list, as the original's does.
+        /// <summary>
+        /// A rim hit on the mode list: left ka selects the board above, right ka the one below. The
+        /// ka answers even at either end of the list, as the original's does.
+        /// </summary>
         public void Ka(int delta)
         {
             if (switcher.IsInputBlocked || HasLeft) return;
@@ -318,13 +337,17 @@ namespace OurTaiko
             Flow.MoveMode(delta, now);
         }
 
-        // 段位道場 is single-player only (box_manager.cpp leaves its board out once 2P is in), and so is
-        // 練習モード: its scene has one lane.
-        // 段位道場, 練習モード, ゴーストバトル (one player against a recording), マルチ演奏 (one
-        // player of this game in an online room) and ストーリー (one account's stories) take one player.
+        /// <summary>
+        /// Whether a board's mode takes one player only (greyed and not picked once two have joined).
+        /// 段位道場 is single-player only (box_manager.cpp leaves its board out once 2P is in), and so is
+        /// 練習モード: its scene has one lane.
+        /// 段位道場, 練習モード, ゴーストバトル (one player against a recording), マルチ演奏 (one
+        /// player of this game in an online room) and ストーリー (one account's stories) take one player.
+        /// </summary>
         public bool IsSinglePlayerOnly(int mode) => Modes[mode].Scene == SceneSwitcher.DanSelectScene || Modes[mode].Scene == SceneSwitcher.GhostSelectScene
             || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene || Modes[mode].Practice;
 
+        /// <summary>Darkens a board's plates and title to 0.45, or restores them; their alpha is kept.</summary>
         static void Grey(EntryView.BoardView board, bool grey)
         {
             float v = grey ? 0.45f : 1;
@@ -332,6 +355,7 @@ namespace OurTaiko
                 if (graphic != null) graphic.color = new Color(v, v, v, graphic.color.a);
         }
 
+        /// <summary>Plays a clip on a source: a one-shot over what it plays, or in place of it.</summary>
         static void Play(AudioSource source, AudioClip clip, bool oneShot = false)
         {
             if (source == null || clip == null) return;
@@ -341,6 +365,7 @@ namespace OurTaiko
             source.PlayAudio();
         }
 
+        /// <summary>A nameplate's fade-in over EntryFlow.NameplateFadeMs since its player joined; 0 before that.</summary>
         static float PlateAlpha(double? joinedAt, double now)
             => joinedAt.HasValue ? (float)Math.Min(1, Math.Max(0, now - joinedAt.Value) / EntryFlow.NameplateFadeMs) : 0;
 

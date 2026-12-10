@@ -161,8 +161,10 @@ namespace OurTaiko.Tests
             yield return WaitFor(engine.ApplyPendingSettingsAsync());
         }
 
-        // A scene switch under the open overlay dismisses it; the device change it left pending is
-        // applied once that switch is over, not left hanging until the next time Settings closes.
+        /// <summary>
+        /// A scene switch under the open overlay dismisses it; the device change it left pending is
+        /// applied once that switch is over, not left hanging until the next time Settings closes.
+        /// </summary>
         [UnityTest]
         public IEnumerator ASceneSwitchUnderTheOverlayAppliesPendingDeviceChanges()
         {
@@ -289,7 +291,7 @@ namespace OurTaiko.Tests
             yield return WaitFor(engine.ApplyPendingSettingsAsync());
         }
 
-        // Turning loudness balancing off or on changes a playing song's gain at once.
+        /// <summary>Turning loudness balancing off or on changes a playing song's gain at once.</summary>
         [UnityTest]
         public IEnumerator LoudnessBalancingAppliesToThePlayingSongLive()
         {

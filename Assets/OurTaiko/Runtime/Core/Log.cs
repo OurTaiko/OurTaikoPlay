@@ -9,13 +9,15 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Ordered from the most to the least verbose: a minimum level keeps itself and those after it.
+    /// <summary>Ordered from the most to the least verbose: a minimum level keeps itself and those after it.</summary>
     public enum LogLevel { Debug, Info, Warning, Error, Off }
 
-    // The game's log. Each message has a level and a tag (the subsystem: "Audio", "Online"…);
-    // messages below MinimumLevel are dropped. The rest go to Unity's console (Debug and Info as
-    // Log, Warning, Error) as "[Tag] message", and, once LogFile has started, to a log file under
-    // GamePaths.Root/Logs with a timestamp, the level and the thread. Callable from any thread.
+    /// <summary>
+    /// The game's log. Each message has a level and a tag (the subsystem: "Audio", "Online"…);
+    /// messages below MinimumLevel are dropped. The rest go to Unity's console (Debug and Info as
+    /// Log, Warning, Error) as "[Tag] message", and, once LogFile has started, to a log file under
+    /// GamePaths.Root/Logs with a timestamp, the level and the thread. Callable from any thread.
+    /// </summary>
     public static class Log
     {
         // The Editor and development builds show Debug messages until the settings say otherwise.
@@ -43,7 +45,7 @@ namespace OurTaiko
         public static void Warn(string tag, string message, UnityEngine.Object context = null) => Write(LogLevel.Warning, tag, message, context);
         public static void Error(string tag, string message, UnityEngine.Object context = null) => Write(LogLevel.Error, tag, message, context);
 
-        // Error level; the console keeps Unity's clickable stack trace, the file gets ToString().
+        /// <summary>Error level; the console keeps Unity's clickable stack trace, the file gets ToString().</summary>
         public static void Exception(string tag, Exception error, UnityEngine.Object context = null)
         {
             if (error == null || !Enabled(LogLevel.Error)) return;
@@ -67,8 +69,11 @@ namespace OurTaiko
             });
         }
 
-        // Unity's own messages (plugins, uncaught exceptions) reach the file through its callback;
-        // ours are already there, so the callback skips what this thread is forwarding.
+        /// <summary>
+        /// True while this thread is handing one of our messages to Unity's console.
+        /// Unity's own messages (plugins, uncaught exceptions) reach the file through its callback;
+        /// ours are already there, so the callback skips what this thread is forwarding.
+        /// </summary>
         [ThreadStatic] static bool forwarding;
         internal static bool IsForwarding => forwarding;
 
@@ -79,6 +84,7 @@ namespace OurTaiko
             finally { forwarding = false; }
         }
 
+        /// <summary>The level of that name, in any case; the fallback for anything else.</summary>
         public static LogLevel Parse(string name, LogLevel fallback)
             => Enum.TryParse(name, true, out LogLevel level) && Enum.IsDefined(typeof(LogLevel), level) ? level : fallback;
 
@@ -90,8 +96,10 @@ namespace OurTaiko
         }
     }
 
-    // The session's log file: Logs/ourtaiko-<start time>.log, written by a background thread so
-    // a slow disk never stalls a frame. The newest KeptFiles sessions are kept.
+    /// <summary>
+    /// The session's log file: Logs/ourtaiko-&lt;start time>.log, written by a background thread so
+    /// a slow disk never stalls a frame. The newest KeptFiles sessions are kept.
+    /// </summary>
     public static class LogFile
     {
         public const string FolderName = "Logs";
@@ -104,7 +112,7 @@ namespace OurTaiko
         public static string Path { get; private set; }
         public static bool IsRunning => queue != null;
 
-        // Starts before the first scene of a player or Play mode; EditMode tests have no file.
+        /// <summary>Starts before the first scene of a player or Play mode; EditMode tests have no file.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void StartForPlayer()
         {
@@ -112,6 +120,11 @@ namespace OurTaiko
             catch (Exception error) { UnityEngine.Debug.LogWarning("[Log] No log file: " + error.Message); }
         }
 
+        /// <summary>
+        /// Opens this session's file in the folder, leaving room for it among the kept ones, and
+        /// starts the writer thread and the capture of Unity's messages. Does nothing while a file
+        /// is running.
+        /// </summary>
         public static void Start(string folder)
         {
             lock (gate)
@@ -131,6 +144,7 @@ namespace OurTaiko
             Log.Info("Log", $"OurTaiko {GameVersion.Full} on {Application.platform} ({SystemInfo.operatingSystem}); level {Log.MinimumLevel}");
         }
 
+        /// <summary>Closes the file: no more lines are taken, and the writer gets up to 2 s to finish.</summary>
         public static void Stop()
         {
             Thread finished;
@@ -147,6 +161,7 @@ namespace OurTaiko
             finished?.Join(2000);
         }
 
+        /// <summary>Queues one line for the file; dropped when no file is running.</summary>
         internal static void Write(LogLevel level, string tag, string message)
         {
             var lines = queue;
@@ -156,6 +171,10 @@ namespace OurTaiko
             catch (InvalidOperationException) { }  // Stopped meanwhile.
         }
 
+        /// <summary>
+        /// Unity's log callback: what did not come through Log goes to the file under the tag
+        /// "Unity", an error with its stack trace.
+        /// </summary>
         static void FromUnity(string message, string stackTrace, LogType type)
         {
             if (Log.IsForwarding) return;
@@ -173,6 +192,7 @@ namespace OurTaiko
             _ => "ERROR",
         };
 
+        /// <summary>The writer thread: writes each queued line, flushing whenever the queue runs empty.</summary>
         static void Drain(BlockingCollection<string> lines, StreamWriter stream)
         {
             using (stream)
@@ -185,7 +205,7 @@ namespace OurTaiko
             }
         }
 
-        // Leaves the newest `keep` session files (names sort by start time).
+        /// <summary>Leaves the newest `keep` session files (names sort by start time).</summary>
         public static void Prune(string folder, int keep)
         {
             IEnumerable<string> old = Directory.GetFiles(folder, "ourtaiko-*.log").OrderByDescending(f => f, StringComparer.Ordinal).Skip(Math.Max(0, keep));

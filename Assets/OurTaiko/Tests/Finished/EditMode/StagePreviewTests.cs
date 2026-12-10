@@ -6,9 +6,10 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // The preset viewer's backdrop: each mode's own play scene, driven outside play.
+    /// <summary>The preset viewer's backdrop: each mode's own play scene, driven outside play.</summary>
     public sealed class StagePreviewTests
     {
+        /// <summary>The preview's colour at a point, x and y as shares of its width and of its height from the top.</summary>
         static Color Pixel(StagePreview preview, float x, float y)
         {
             var picture = preview.Capture(480, 270);
@@ -34,7 +35,7 @@ namespace OurTaiko.Tests
             Assert.That(Pixel(preview, 0.5f, 0.4f).maxColorComponent, Is.LessThan(0.05f));
         }
 
-        // The states a play puts the backdrop in, set by hand.
+        /// <summary>The states a play puts the backdrop in, set by hand.</summary>
         [Test]
         public void TheGaugeAndMissesChangeTheBackdrop()
         {
@@ -60,8 +61,10 @@ namespace OurTaiko.Tests
             Assert.That(stage.renda[0].Out, Is.GreaterThan(0), "A drumroll throws its effect across the play area.");
         }
 
-        // The viewer's dancer controls: a number on stage in place of the gauge's, even none, every
-        // dancer hopping in at once, and one rig frame held for all of them.
+        /// <summary>
+        /// The viewer's dancer controls: a number on stage in place of the gauge's, even none, every
+        /// dancer hopping in at once, and one rig frame held for all of them.
+        /// </summary>
         [Test]
         public void TheDancersCanBePinnedToShowEachWayInAndOut()
         {
@@ -95,7 +98,7 @@ namespace OurTaiko.Tests
             Assert.That(dancers.Troupe.Active, Is.EqualTo(2), "Back to what the gauge says.");
         }
 
-        // A pack for solo play brings its hit characters; another backdrop takes them away.
+        /// <summary>A pack for solo play brings its hit characters; another backdrop takes them away.</summary>
         [Test]
         public void APacksHitCharactersComeOutOnJudgements()
         {

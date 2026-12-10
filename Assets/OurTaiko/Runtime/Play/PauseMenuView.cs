@@ -10,67 +10,72 @@ using V = OurTaiko.SettingsOverlayView;
 
 namespace OurTaiko
 {
-    // A setup row's value between its two arrows.
+    /// <summary>A setup row's value between its two arrows.</summary>
     public sealed class PauseStepper
     {
         public Button previous, next;
         public TMP_Text value;
     }
 
-    // The pause menu: a drawer that slides in from the left over the HUD column and is as wide as it,
-    // so the lane, the judge circle and the soul gauge stay in view. It is drawn in code with the
-    // settings overlay's shapes, colours and focus ring. A modal menu: only its own buttons and
-    // logical keyboard inputs are active while shown.
-    //
-    // Rows from the top: in practice the setup rows (measure, speed and, for a chart with branches,
-    // the route), then the actions Resume, Restart, the mode switch and, at the bottom, Back. Practice
-    // names its Resume "Start Practice": it is what leaves the menu for the play there.
-    //
-    // Ka moves the focus and don chooses. On a setup row don starts adjusting (the ring turns amber):
-    // ka changes the value, don keeps it (the focus stays on the row), the pause key puts the old
-    // value back. Ka never changes a value that don has not opened.
-    // The arrow keys change a setup row's value directly and move the focus on the other rows.
-    // A mouse or finger tap first gives a row the focus; on the focused row a tap acts like don
-    // (an action is chosen, a setup row opens) and the arrows and routes change the value at once.
-    // An arrow held on the focused row keeps stepping, faster the longer it is held.
+    /// <summary>
+    /// The pause menu: a drawer that slides in from the left over the HUD column and is as wide as it,
+    /// so the lane, the judge circle and the soul gauge stay in view. It is drawn in code with the
+    /// settings overlay's shapes, colours and focus ring. A modal menu: only its own buttons and
+    /// logical keyboard inputs are active while shown.
+    /// </summary>
+    /// <remarks>
+    /// Rows from the top: in practice the setup rows (measure, speed and, for a chart with branches,
+    /// the route), then the actions Resume, Restart, the mode switch and, at the bottom, Back. Practice
+    /// names its Resume "Start Practice": it is what leaves the menu for the play there.
+    ///
+    /// Ka moves the focus and don chooses. On a setup row don starts adjusting (the ring turns amber):
+    /// ka changes the value, don keeps it (the focus stays on the row), the pause key puts the old
+    /// value back. Ka never changes a value that don has not opened.
+    /// The arrow keys change a setup row's value directly and move the focus on the other rows.
+    /// A mouse or finger tap first gives a row the focus; on the focused row a tap acts like don
+    /// (an action is chosen, a setup row opens) and the arrows and routes change the value at once.
+    /// An arrow held on the focused row keeps stepping, faster the longer it is held.
+    /// </remarks>
     public sealed class PauseMenuView : MonoBehaviour
     {
-        // Closing takes this long before the play goes on, so the player has time to get ready.
+        /// <summary>Closing takes this long before the play goes on, so the player has time to get ready.</summary>
         public const float FadeDuration = 0.5f;
-        // Opening, and the drawer's slide either way.
+        /// <summary>Opening, and the drawer's slide either way.</summary>
         public const float OpenDuration = 0.18f;
-        // The HUD column's width in the 1920x1080 stage.
+        /// <summary>The HUD column's width in the 1920x1080 stage.</summary>
         public const float Width = 498;
-        // The band practice leaves unshaded: the soul gauge, the lane and the practice strip under it.
+        /// <summary>The band practice leaves unshaded: the soul gauge, the lane and the practice strip under it.</summary>
         const float BandTop = 240, BandBottom = 588;
         const float HeaderHeight = 108, FooterHeight = 90, Pad = 30, RowGap = 12, SectionHeight = 34;
 
         public CanvasGroup group;
-        // The menu sounds every other menu uses: ka when the selection moves, don when an action is taken.
+        /// <summary>The menu sounds every other menu uses: ka when the selection moves, don when an action is taken.</summary>
         public AudioClip don, ka;
 
-        // The actions, in drawn order; `buttons` is all four.
+        /// <summary>The actions, in drawn order; `buttons` is all four.</summary>
         public Button resume => Built.resumeRow.Button;
         public Button restart => Built.restartRow.Button;
         public Button modeSwitch => Built.modeRow.Button;
         public Button back => Built.backRow.Button;
         public Button[] buttons => Built.actionButtons;
-        // Practice's setup rows.
+        /// <summary>Practice's setup rows: this, `speed` and `routes`.</summary>
         public PauseStepper measure => Built.measureStepper;
         public PauseStepper speed => Built.speedStepper;
         public Button[] routes => Built.routeButtons;
 
-        // The focused row among the rows shown, from the top.
+        /// <summary>The focused row among the rows shown, from the top.</summary>
         public int SelectedIndex { get; private set; }
         public bool IsClosing { get; private set; }
-        // A setup row is being changed by ka.
+        /// <summary>A setup row is being changed by ka.</summary>
         public bool Adjusting { get; private set; }
-        // Adjusting began on the focused row (its owner notes the values) / was given up (it puts them back).
+        /// <summary>Adjusting began on the focused row (its owner notes the values) / was given up (it puts them back).</summary>
         public event Action AdjustBegan, AdjustCancelled;
 
-        // The menu's sounds live on their own scene object: Hide deactivates this panel, which would cut a
-        // don still ringing (AudioBus.OnDisable stops everything), and the scene's hitAudio stays silent under pause.
-        // Made on first use: the scene may sound these before this inactive panel receives Awake.
+        /// <summary>
+        /// The menu's sounds live on their own scene object: Hide deactivates this panel, which would cut a
+        /// don still ringing (AudioBus.OnDisable stops everything), and the scene's hitAudio stays silent under pause.
+        /// Made on first use: the scene may sound these before this inactive panel receives Awake.
+        /// </summary>
         public AudioSource Sfx => sfx != null ? sfx : sfx = NewSfx();
         AudioSource sfx;
 
@@ -78,10 +83,10 @@ namespace OurTaiko
         {
             public RectTransform Root;
             public Image Box;
-            // An action row's own button; null on a setup row.
+            /// <summary>An action row's own button; null on a setup row.</summary>
             public Button Button;
             public TextMeshProUGUI Label, Detail;
-            // A setup row's change by one step.
+            /// <summary>A setup row's change by one step.</summary>
             public Action<int> Step;
             public float Height;
             public Color Rest;
@@ -90,7 +95,7 @@ namespace OurTaiko
         }
 
         bool built, practice, routeShown;
-        // Whether the mode switch leads back to a normal play (it is offered in practice).
+        /// <summary>Whether the mode switch leads back to a normal play (it is offered in practice).</summary>
         bool switchesToNormal;
         int shownRoute = -1;
         float slide, bumpAt = -10, bumpDirection;
@@ -108,7 +113,7 @@ namespace OurTaiko
         readonly List<Row> rows = new List<Row>();
         readonly List<Row> shown = new List<Row>();
         string song = "";
-        // Where Back leads, as its label says: the song select, unless the scene names another place.
+        /// <summary>Where Back leads, as its label says: the song select, unless the scene names another place.</summary>
         (string table, string key) backLabel = ("Play", "pause.backToSelect");
 
         PauseMenuView Built { get { if (!built) Build(); return this; } }
@@ -116,7 +121,7 @@ namespace OurTaiko
         static string T(string key) => L10n.Get("Play", key);
         static Color Alpha(Color color, float alpha) { color.a = alpha; return color; }
 
-        // The selection moved / an action was chosen.
+        /// <summary>The selection moved / an action was chosen.</summary>
         public void PlayMove() => Sfx.PlayAudioOneShot(ka);
         public void PlayConfirm() => Sfx.PlayAudioOneShot(don);
 
@@ -142,6 +147,7 @@ namespace OurTaiko
 
         // -- Building ---------------------------------------------------------------------------
 
+        /// <summary>Builds the drawer: the blocker, the shades, the header, every row, the footer and the focus ring.</summary>
         void Build()
         {
             built = true;
@@ -225,6 +231,7 @@ namespace OurTaiko
             return title;
         }
 
+        /// <summary>A row's box and label; Layout gives it its place.</summary>
         Row AddRow(string name, float height)
         {
             var box = SettingsShapes.Box(name, drawer, V.RowColor, 24);
@@ -239,6 +246,7 @@ namespace OurTaiko
             return row;
         }
 
+        /// <summary>A row that is one button.</summary>
         Row AddAction(string name)
         {
             var row = AddRow(name, 102);
@@ -248,7 +256,10 @@ namespace OurTaiko
             return row;
         }
 
-        // InputManager owns navigation, so uGUI must not move a selection of its own.
+        /// <summary>
+        /// A PauseMenuButton on a row's graphic; `repeats` for an arrow that keeps stepping while held.
+        /// InputManager owns navigation, so uGUI must not move a selection of its own.
+        /// </summary>
         Button MakeButton(Image target, Row row, bool repeats = false)
         {
             var button = target.gameObject.AddComponent<PauseMenuButton>();
@@ -262,6 +273,7 @@ namespace OurTaiko
 
         const float Arrow = 64, ValueWidth = 150, Inner = 6, Edge = 16;
 
+        /// <summary>A setup row's two arrows around its value, at the row's right.</summary>
         PauseStepper AddStepper(Row row)
         {
             TapToConfirm(row);
@@ -293,6 +305,7 @@ namespace OurTaiko
 
         const float RouteWidth = 88, RouteHeight = 56, RouteGap = 4;
 
+        /// <summary>The route row's three buttons in their groove; a tap steps from the shown route to the tapped one.</summary>
         void AddRoutes(Row row)
         {
             TapToConfirm(row);
@@ -319,7 +332,7 @@ namespace OurTaiko
             V.Stretch(row.Label.rectTransform, Pad, 0, Edge + width + 10, 0);
         }
 
-        // A box `width` wide whose right edge is `right` from its parent's, centred vertically.
+        /// <summary>A box `width` wide whose right edge is `right` from its parent's, centred vertically.</summary>
         static void Right(RectTransform rect, float right, float width, float height)
         {
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, 0.5f);
@@ -351,22 +364,24 @@ namespace OurTaiko
 
         // -- What the play scene sets -----------------------------------------------------------
 
-        // The song under the menu's title.
+        /// <summary>The song under the menu's title.</summary>
         public void ShowSong(string title)
         {
             song = title ?? "";
             if (built) songLabel.text = song;
         }
 
-        // Back's label where it does not lead to the song select (段位道場: the course select).
+        /// <summary>Back's label where it does not lead to the song select (段位道場: the course select).</summary>
         public void LabelBack(string table, string key)
         {
             backLabel = (table, key);
             if (built) Relabel();
         }
 
-        // The play scene offers the switch to the other single-player mode; the row stays greyed where
-        // it is not offered (段位道場, two players, a practice chart missing #E/#M).
+        /// <summary>
+        /// The play scene offers the switch to the other single-player mode; the row stays greyed where
+        /// it is not offered (段位道場, two players, a practice chart missing #E/#M).
+        /// </summary>
         public void OfferModeSwitch(bool fromPractice)
         {
             switchesToNormal = fromPractice;
@@ -374,9 +389,11 @@ namespace OurTaiko
             Relabel();
         }
 
-        // Practice: the setup rows above the actions, each changed through its callback, and Resume as
-        // "Start Practice". The menu opens on the measure. The lane band stays unshaded, as moving
-        // the measure previews it.
+        /// <summary>
+        /// Practice: the setup rows above the actions, each changed through its callback, and Resume as
+        /// "Start Practice". The menu opens on the measure. The lane band stays unshaded, as moving
+        /// the measure previews it.
+        /// </summary>
         public void UsePractice(bool route, Action<int> stepMeasure, Action<int> stepSpeed, Action<int> stepRoute)
         {
             if (!built) Build();
@@ -389,7 +406,7 @@ namespace OurTaiko
             Layout();
         }
 
-        // Practice's values: the measure and speed as written, the route 0-2, and the line under Start.
+        /// <summary>Practice's values: the measure and speed as written, the route 0-2, and the line under Start.</summary>
         public void ShowPractice(string measureText, string speedText, int route, string detail)
         {
             measureStepper.value.text = measureText;
@@ -404,7 +421,10 @@ namespace OurTaiko
             }
         }
 
-        // Set in code, not by LocalizedText components: the drawer is built at run time.
+        /// <summary>
+        /// Every label for the mode and language now. Set in code, not by LocalizedText components: the
+        /// drawer is built at run time.
+        /// </summary>
         void Relabel()
         {
             heading.text = T(practice ? "practice.title" : "pause.title");
@@ -423,7 +443,7 @@ namespace OurTaiko
             backRow.Label.text = L10n.Get(backLabel.table, backLabel.key);
         }
 
-        // Stacks the rows this play shows from under the header; Back sits above the footer.
+        /// <summary>Stacks the rows this play shows from under the header; Back sits above the footer.</summary>
         void Layout()
         {
             measureRow.Shown = speedRow.Shown = practice;
@@ -462,6 +482,7 @@ namespace OurTaiko
             shadeBelow.gameObject.SetActive(practice);
         }
 
+        /// <summary>Shows or hides a row; a shown one goes at `y`, which moves on past it.</summary>
         void Place(Row row, ref float y)
         {
             row.Root.gameObject.SetActive(row.Shown);
@@ -473,6 +494,7 @@ namespace OurTaiko
 
         // -- Showing ----------------------------------------------------------------------------
 
+        /// <summary>Opens the menu above its siblings, relabelled and laid out, the focus on its first row.</summary>
         public void Show()
         {
             if (!built) Build();
@@ -494,7 +516,7 @@ namespace OurTaiko
             opening = StartCoroutine(Animate(1, OpenDuration));
         }
 
-        // Where the menu opens: on Resume, or in practice on the measure, its first row.
+        /// <summary>Where the menu opens: on Resume, or in practice on the measure, its first row.</summary>
         public void FocusFirst()
         {
             ringPlaced = false;
@@ -502,7 +524,7 @@ namespace OurTaiko
             Select(shown.IndexOf(practice ? measureRow : resumeRow));
         }
 
-        // The drawer slides away at once; the shade takes `seconds` to lift.
+        /// <summary>Closes the menu. The drawer slides away at once; the shade takes `seconds` to lift.</summary>
         public IEnumerator Hide(float seconds = FadeDuration)
         {
             if (opening != null) { StopCoroutine(opening); opening = null; }
@@ -517,6 +539,7 @@ namespace OurTaiko
             IsClosing = false;
         }
 
+        /// <summary>Fades the group to `target` over `seconds` while the drawer slides there in OpenDuration.</summary>
         IEnumerator Animate(float target, float seconds)
         {
             float alphaFrom = group.alpha, slideFrom = slide;
@@ -533,7 +556,7 @@ namespace OurTaiko
             SetSlide(target);
         }
 
-        // 0: out of sight past the left edge; 1: in place.
+        /// <summary>The drawer's slide. 0: out of sight past the left edge; 1: in place.</summary>
         void SetSlide(float open)
         {
             slide = open;
@@ -542,6 +565,7 @@ namespace OurTaiko
 
         // -- Input ------------------------------------------------------------------------------
 
+        /// <summary>This frame's first menu press: ka and up/down move, left/right change a value, don chooses.</summary>
         public void HandleInput()
         {
             if (IsClosing || !group.interactable) return;
@@ -567,19 +591,21 @@ namespace OurTaiko
 
         Row Focused => SelectedIndex >= 0 && SelectedIndex < shown.Count ? shown[SelectedIndex] : null;
 
+        /// <summary>Ka changes the row being adjusted, or else moves the focus.</summary>
         void Ka(int direction)
         {
             if (Adjusting) Focused.Step(direction);
             else Move(direction);
         }
 
-        // The arrow keys change a setup row's value where it stands.
+        /// <summary>The arrow keys change a setup row's value where it stands.</summary>
         void Side(int direction)
         {
             if (Focused?.Step != null) Focused.Step(direction);
             else Move(direction);
         }
 
+        /// <summary>Don on the focused row: an action is chosen, a setup row starts or ends adjusting.</summary>
         void Confirm()
         {
             var row = Focused;
@@ -595,7 +621,8 @@ namespace OurTaiko
             if (Adjusting) AdjustBegan?.Invoke();
         }
 
-        // The pause key on a row being adjusted puts its old value back instead of leaving the menu.
+        /// <summary>The pause key on a row being adjusted puts its old value back instead of leaving the menu.</summary>
+        /// <returns>True when an adjustment was given up.</returns>
         public bool CancelAdjust()
         {
             if (!Adjusting || IsClosing) return false;
@@ -605,14 +632,16 @@ namespace OurTaiko
             return true;
         }
 
-        // A tap on a setup row's body: the first gives it the focus, the next opens it like don.
+        /// <summary>A tap on a setup row's body: the first gives it the focus, the next opens it like don.</summary>
         void TapToConfirm(Row row)
         {
             row.Box.gameObject.AddComponent<PointerRelay>().Clicked = () => { if (TapFocus(row)) Confirm(); };
         }
 
-        // A tap on a row gives it the focus, keeping a value being adjusted elsewhere; it says whether
-        // the row had the focus already, so the tap may act on it.
+        /// <summary>
+        /// A tap on a row gives it the focus, keeping a value being adjusted elsewhere; it says whether
+        /// the row had the focus already, so the tap may act on it.
+        /// </summary>
         bool TapFocus(Row row)
         {
             if (IsClosing || !group.interactable || !row.Enabled) return false;
@@ -625,7 +654,7 @@ namespace OurTaiko
             return false;
         }
 
-        // A tap on the focused setup row's arrow or route changes it at once.
+        /// <summary>A tap on the focused setup row's arrow or route changes it at once.</summary>
         void Tap(Row row, int direction)
         {
             if (IsClosing || !group.interactable || row.Step == null || direction == 0 || Focused != row) return;
@@ -633,7 +662,7 @@ namespace OurTaiko
             row.Step(direction);
         }
 
-        // To the next row that can be chosen; the list stops at either end, where the ring bumps.
+        /// <summary>To the next row that can be chosen; the list stops at either end, where the ring bumps.</summary>
         void Move(int direction)
         {
             int next = SelectedIndex + direction;
@@ -665,7 +694,7 @@ namespace OurTaiko
             ShowHints(focused);
         }
 
-        // The settings overlay's ring: it runs to the focused row, breathes, and bumps at a list's end.
+        /// <summary>The settings overlay's ring: it runs to the focused row, breathes, and bumps at a list's end.</summary>
         void PlaceRing(Row focused, float now, float dt)
         {
             ring.gameObject.SetActive(focused != null);
@@ -694,7 +723,7 @@ namespace OurTaiko
 
         string hintState;
 
-        // What ka, don and the pause key do on the focused row.
+        /// <summary>What ka, don and the pause key do on the focused row.</summary>
         void ShowHints(Row focused)
         {
             if (!footer.gameObject.activeSelf) return;

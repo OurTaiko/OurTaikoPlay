@@ -5,9 +5,13 @@ namespace OurTaiko.Online
 {
     public sealed partial class OnlineClient
     {
-        // Resource manifests are fetched on each selection; only verified content is cached.
-        // Never construct a URL from the catalog's bucket key or forward API credentials.
-        // Without the server, the preview excerpt cached while online plays (never the full audio).
+        /// <summary>
+        /// The path of the selected chart's preview excerpt in the object cache, downloaded first
+        /// when it is not there; PREVIEW_UNAVAILABLE when the chart has none.
+        /// Resource manifests are fetched on each selection; only verified content is cached.
+        /// Never construct a URL from the catalog's bucket key or forward API credentials.
+        /// Without the server, the preview excerpt cached while online plays (never the full audio).
+        /// </summary>
         public async Task<string> PreparePreviewAsync(OnlineChart selected, CancellationToken cancel = default)
         {
             var endpoint = ConnectedEndpoint(selected.Server);

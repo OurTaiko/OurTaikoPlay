@@ -3,12 +3,19 @@ using UnityEngine;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// A seat's soul gauge: 50 cells, red up to the clear cell and gold from it on, each newly
+    /// filled cell fading in, the クリア label, 魂 with its fire, and the rainbow of a full gauge.
+    /// With a clear threshold of the whole gauge and Dan's art it is drawn as 段位道場's.
+    /// </summary>
     public sealed class SoulGaugeView : MonoBehaviour
     {
-        // 段位道場's gauge as the cabinet's tamashii_gauge draws it (Nijiiro gauge.lua draw_cab): the
-        // other gauges' pieces, but it never steps up. A gold track, the red track up to the gauge
-        // exam's border cell, the lit cells in the red bar until the border cell is lit and then all
-        // in the gold bar's upper part, a flat rainbow, and short dividers only.
+        /// <summary>
+        /// 段位道場's gauge as the cabinet's tamashii_gauge draws it (Nijiiro gauge.lua draw_cab): the
+        /// other gauges' pieces, but it never steps up. A gold track, the red track up to the gauge
+        /// exam's border cell, the lit cells in the red bar until the border cell is lit and then all
+        /// in the gold bar's upper part, a flat rainbow, and short dividers only.
+        /// </summary>
         [Serializable]
         public sealed class Dan
         {
@@ -44,16 +51,23 @@ namespace OurTaiko
         public float clearCapY = 63, goldTopY = 60, goldBottomY = 26, redFadeY = 27, goldFadeY = 60;
 
         public const int Cells = 50, CellWidth = 21;
-        // gauge_dan/texture.json against the gauge's top at y 276: the frame from y 202, the rainbow
-        // from 242; the red track is 20.88 px a cell, so the 50 cells' track is 1044 px.
+        /// <summary>
+        /// 段位道場's layout, DanRainbow below likewise.
+        /// gauge_dan/texture.json against the gauge's top at y 276: the frame from y 202, the rainbow
+        /// from 242; the red track is 20.88 px a cell, so the 50 cells' track is 1044 px.
+        /// </summary>
         const float DanHousingY = 74, DanTrackCell = 20.88f;
         static readonly Rect DanRainbow = new Rect(720, 34, 1080, 48);
 
-        // The gauge exam's border cell in 段位道場 (its red cells): the lit cells turn yellow and 魂 lights
-        // when it is lit. Without a gauge exam the whole track is red and only a full gauge lights.
+        /// <summary>
+        /// The gauge exam's border cell in 段位道場 (its red cells): the lit cells turn yellow and 魂 lights
+        /// when it is lit. Without a gauge exam the whole track is red and only a full gauge lights.
+        /// </summary>
         public int DanBorderCell { get; set; }
-        // The rainbow clip: a 0.6 s intro (the 450 ms fade-in over the 75 ms crossfades), then a
-        // 0.6 s loop of the eight frames that repeats for as long as the gauge stays full.
+        /// <summary>
+        /// The rainbow clip: a 0.6 s intro (the 450 ms fade-in over the 75 ms crossfades), then a
+        /// 0.6 s loop of the eight frames that repeats for as long as the gauge stays full.
+        /// </summary>
         const double RainbowIntro = 0.6, RainbowLoop = 0.6;
         public bool IsClear => points >= clearPoints;
         public bool IsFull => points >= SoulGauge.MaximumPoints;
@@ -63,6 +77,8 @@ namespace OurTaiko
         Sprite bar, barFade;
         bool danMode;
 
+        /// <summary>An empty gauge for a seat, with its step and クリア label at the clear threshold's cell.</summary>
+        /// <param name="clearThreshold">The clear line as a fraction of the gauge; 1 is 段位道場's.</param>
         public void Initialize(double clearThreshold, int seat)
         {
             threshold = clearThreshold;
@@ -110,7 +126,10 @@ namespace OurTaiko
 
         public void SetValue(double next, double time) => SetPoints(next * SoulGauge.MaximumPoints, time);
 
-        // Called for every normal judgment. Long-note hits do not restart gauge cell animations.
+        /// <summary>
+        /// Shows the gauge at `next` points; a rise starts the newly filled cell's fade at `time`.
+        /// Called for every normal judgment. Long-note hits do not restart gauge cell animations.
+        /// </summary>
         public void SetPoints(double next, double time)
         {
             next = Math.Max(0, Math.Min(SoulGauge.MaximumPoints, next));
@@ -160,9 +179,11 @@ namespace OurTaiko
             ShowSoul(time, IsClear);
         }
 
-        // draw_cab: the red track to the border cell, the lit cells (the red bar, or once the border
-        // cell is lit the gold bar's upper part, as the cabinet's lamp_clear), the newly lit cell
-        // fading in as the other gauges' do, the rainbow at full, then 魂.
+        /// <summary>
+        /// 段位道場's gauge (draw_cab): the red track to the border cell, the lit cells (the red bar, or once the border
+        /// cell is lit the gold bar's upper part, as the cabinet's lamp_clear), the newly lit cell
+        /// fading in as the other gauges' do, the rainbow at full, then 魂.
+        /// </summary>
         void ShowDan(double time, int length, int solid, bool pending, double cellElapsed)
         {
             int borderCell = DanBorderCell > 0 ? Math.Min(DanBorderCell, Cells) : Cells;

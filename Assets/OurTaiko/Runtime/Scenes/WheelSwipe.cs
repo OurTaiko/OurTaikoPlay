@@ -4,10 +4,12 @@ using UnityEngine.EventSystems;
 
 namespace OurTaiko
 {
-    // The song wheel's swipe (WheelMomentum): dragging upwards pulls the wheel up, towards the next
-    // boards. Drags that start on a board bubble up here, and once one starts the event system sends
-    // the board no click. A press during a glide stops the wheel and is never a click on the board
-    // under it.
+    /// <summary>
+    /// The song wheel's swipe (WheelMomentum): dragging upwards pulls the wheel up, towards the next
+    /// boards. Drags that start on a board bubble up here, and once one starts the event system sends
+    /// the board no click. A press during a glide stops the wheel and is never a click on the board
+    /// under it.
+    /// </summary>
     public sealed class WheelSwipe : MonoBehaviour, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [Tooltip("Design pixels of drag per row.")]
@@ -48,8 +50,10 @@ namespace OurTaiko
             press = null;
         }
 
-        // Advances the glide; a press that came up without dragging (the module clears its drag
-        // target on release) lets the stopped wheel settle.
+        /// <summary>
+        /// Advances the glide; a press that came up without dragging (the module clears its drag
+        /// target on release) lets the stopped wheel settle.
+        /// </summary>
         public void Tick()
         {
             if (Momentum.Holding && (press == null || press.pointerDrag != gameObject)) { Momentum.Release(); press = null; }

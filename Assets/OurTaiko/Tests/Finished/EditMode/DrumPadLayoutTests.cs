@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // Issue #173: the touch drum's layouts. Points are in design widths from the bottom-left corner.
+    /// <summary>Issue #173: the touch drum's layouts. Points are in design widths from the bottom-left corner.</summary>
     public sealed class DrumPadLayoutTests
     {
         static InputKey Centre(float x, float y, int size = 100) => DrumPad.Zone(DrumPadLayout.Centre, size, x, y);

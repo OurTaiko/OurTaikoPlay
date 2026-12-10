@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
     {
         static TaikoChart Parse(string body, string metadata = "") => TjaParser.Parse("TITLE:Test\nBPM:120\n" + metadata + "\nCOURSE:Oni\n#START\n" + body + "\n#END");
 
-        // TjaLines: the song list and the parser agree on the block they read, and on case.
+        /// <summary>TjaLines: the song list and the parser agree on the block they read, and on case.</summary>
         [Test] public void SongInfoListsTheBlockTheParserPlays()
         {
             const string text = "TITLE:Two\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#start\n1,\n#end\nCOURSE:Edit\nLEVEL:9\n#START\n#BRANCHSTART p,50,80\n#N\n1,\n#E\n1,\n#M\n1,\n#END";
@@ -23,8 +23,10 @@ namespace OurTaiko.Tests
             Assert.Throws<FormatException>(() => SongInfo.Read(text.Replace("COURSE:Edit", "COURSE:Oni")));
         }
 
-        // OpenTaiko: a block without #END ends at the next COURSE: (or the file's end), and notes
-        // after the last comma are a measure of their own.
+        /// <summary>
+        /// OpenTaiko: a block without #END ends at the next COURSE: (or the file's end), and notes
+        /// after the last comma are a measure of their own.
+        /// </summary>
         [Test] public void MissingEndAndLastCommaAreTolerated()
         {
             const string text = "BPM:120\nCOURSE:Hard\nLEVEL:5\n#START\n1111,\n2222\nCOURSE:Oni\nLEVEL:9\n#START\n1000,\n10";
@@ -38,7 +40,7 @@ namespace OurTaiko.Tests
                 Is.EqualTo(new[] { (Difficulty.Hard, 5), (Difficulty.Oni, 9) }));
         }
 
-        // TjaNumber: a comma is a decimal point (OpenTaiko), and a trailing one is dropped.
+        /// <summary>TjaNumber: a comma is a decimal point (OpenTaiko), and a trailing one is dropped.</summary>
         [Test] public void CommasInNumbersAreDecimalPointsOrTrailing()
         {
             var chart = TjaParser.Parse("TITLE:Test\nBPM:120,5\nOFFSET:-1,25\nCOURSE:Oni\n#START\n#BPMCHANGE 240,\n#MEASURE 2/4,\n1,\n#END");
@@ -90,8 +92,10 @@ namespace OurTaiko.Tests
             var chart = TjaParser.Parse("BPM:120\nCOURSE:Easy\nLEVEL:1\n#START\n1000,\n#END\nCOURSE:3\nLEVEL:9\nBALLOON:3\n#START\n7008,\n#END", "Oni");
             Assert.That(chart.Level, Is.EqualTo(9)); Assert.That(chart.Notes[0].BalloonHits, Is.EqualTo(3));
         }
-        // OpenTaiko tolerances, each warned about: notes before the first route marker are common,
-        // and a roll still open at #END ends there.
+        /// <summary>
+        /// OpenTaiko tolerances, each warned about: notes before the first route marker are common,
+        /// and a roll still open at #END ends there.
+        /// </summary>
         [Test] public void CommonNotesInABranchAndAnUnendedRollAreToleratedWithWarnings()
         {
             var branched = Parse("#BRANCHSTART p,50,80\n1000,");

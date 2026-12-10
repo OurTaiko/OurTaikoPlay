@@ -15,20 +15,25 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The nameplate set the game does not carry: what there is asked of the site (the layouts and
-    // each picture's hash, and the presets), the files the cache lacks downloaded by hash from the
-    // distribution root into the object cache and drawn from there, the answers kept for a launch
-    // that cannot reach the site, a file that cannot be had left out and fetched next time, and
-    // answers this game cannot read refused.
+    /// <summary>
+    /// The nameplate set the game does not carry: what there is asked of the site (the layouts and
+    /// each picture's hash, and the presets), the files the cache lacks downloaded by hash from the
+    /// distribution root into the object cache and drawn from there, the answers kept for a launch
+    /// that cannot reach the site, a file that cannot be had left out and fetched next time, and
+    /// answers this game cannot read refused.
+    /// </summary>
     public sealed class NameplateDownloadsTests
     {
-        // What the fixture publishes: three items of the baked set, under the whole catalog. None is
-        // one the game carries itself, which would be drawn whether it came or not.
+        /// <summary>
+        /// The icon among what the fixture publishes (Published, below): three items of the baked set,
+        /// under the whole catalog. None is one the game carries itself, which would be drawn whether
+        /// it came or not.
+        /// </summary>
         const string Icon = "icon/lumen-title-wec";
         static readonly string[] Published = { "band/lumen-title-wood", Icon, "composition/plates" };
         OnlineFixture site;
         string cache, setJson, partsJson, corrupt;
-        // The files by their address under the root.
+        /// <summary>The files by their address under the root.</summary>
         readonly Dictionary<string, byte[]> files = new Dictionary<string, byte[]>();
         int served, changes;
         bool down;
@@ -106,6 +111,7 @@ namespace OurTaiko.Tests
             return true;
         }
 
+        /// <summary>Yields a frame at a time until the task is done; fails the test after 20 s.</summary>
         static IEnumerator Wait(Task task)
         {
             float deadline = Time.realtimeSinceStartup + 20;
@@ -171,10 +177,12 @@ namespace OurTaiko.Tests
             Assert.That(changes, Is.EqualTo(before + 1), "Plates are drawn again for the file that came.");
         }
 
-        // A title the site gives says which picture each part is. One the set does not list (a part
-        // added since it was read) is fetched by that hash when a plate first wears it, once, and the
-        // plates are drawn again; a part the set does list is drawn from the title's picture, not
-        // from the one the set has under that name.
+        /// <summary>
+        /// A title the site gives says which picture each part is. One the set does not list (a part
+        /// added since it was read) is fetched by that hash when a plate first wears it, once, and the
+        /// plates are drawn again; a part the set does list is drawn from the title's picture, not
+        /// from the one the set has under that name.
+        /// </summary>
         [UnityTest]
         public IEnumerator APartToldByItsHashIsFetchedWhenAPlateWearsIt()
         {

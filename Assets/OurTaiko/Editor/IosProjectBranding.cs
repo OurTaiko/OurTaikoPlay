@@ -11,21 +11,34 @@ using UnityEditor.iOS.Xcode;
 
 namespace OurTaiko.Editor
 {
+    /// <summary>
+    /// Gives the Xcode project Unity exports (Unity-iPhone) the game's name, and takes the name
+    /// away again for the next export into the same folder.
+    /// </summary>
     public static class IosProjectBranding
     {
         const string UnityName = IosExportScope.UnityName;
         const string AppName = PlayerBranding.ProductName;
 
-        // Unity's incremental exporter expects its original project, target and resource paths.
-        // Restore these just for export, then brand again after all other build callbacks.
-        // Dispose the scope after the build so a failed build leaves the export branded too.
+        /// <summary>
+        /// The scope one of our builds exports to root in.
+        /// Unity's incremental exporter expects its original project, target and resource paths.
+        /// Restore these just for export, then brand again after all other build callbacks.
+        /// Dispose the scope after the build so a failed build leaves the export branded too.
+        /// </summary>
         public static IosExportScope Export(string root) =>
             new IosExportScope(root, (from, to) => Rename(root, from, to), () => BuildPipeline.BuildCanBeAppended(BuildTarget.iOS, root));
 
-        // For builds started elsewhere (BuildPipeline callers other than ours), which only reach the preprocess callback.
+        /// <summary>
+        /// Puts a branded export in root back under Unity's name without a scope (IosExportScope.Prepare).
+        /// For builds started elsewhere (BuildPipeline callers other than ours), which only reach the preprocess callback.
+        /// </summary>
         public static bool PrepareForExport(string root) =>
             IosExportScope.Prepare(root, (from, to) => Rename(root, from, to), () => BuildPipeline.BuildCanBeAppended(BuildTarget.iOS, root));
 
+        /// <summary>
+        /// Sets the Info.plist declarations and brands the export, after all other build callbacks.
+        /// </summary>
         [PostProcessBuild(999)]
         public static void OnPostprocessBuild(BuildTarget target, string root)
         {
@@ -47,6 +60,12 @@ namespace OurTaiko.Editor
             Rename(root, UnityName, AppName);
         }
 
+        /// <summary>
+        /// Renames the export's Xcode project and everything named after it: the app target, the
+        /// schemes, the workspace data, and the app and test folders with the files in them. The
+        /// app's product is PlayerBranding.ProductName in either direction. Fails the build before
+        /// writing anything when a project or folder of the new name is in the way.
+        /// </summary>
         public static void Rename(string root, string from, string to)
         {
             string source = Path.Combine(root, from + ".xcodeproj");
@@ -127,6 +146,7 @@ namespace OurTaiko.Editor
             .Replace(from.Replace('-', '_') + "_Tests", to.Replace('-', '_') + "_Tests")
             .Replace(from, to);
 
+        /// <summary>Fails the build when RenameDirectory would find a folder or file of the new name in its way.</summary>
         static void ValidateDirectoryRename(string path, string from, string to)
         {
             if (!Directory.Exists(path)) return;

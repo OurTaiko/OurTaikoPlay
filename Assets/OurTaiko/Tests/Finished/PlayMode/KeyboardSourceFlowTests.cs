@@ -9,10 +9,13 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // InputManager.KeyboardSource (iOS: the GameController keyboard, issue #100): while it is active
-    // every key-down it reports is a press, however short, and Unity's Keyboard is not read.
+    /// <summary>
+    /// InputManager.KeyboardSource (iOS: the GameController keyboard, issue #100): while it is active
+    /// every key-down it reports is a press, however short, and Unity's Keyboard is not read.
+    /// </summary>
     public sealed class KeyboardSourceFlowTests
     {
+        /// <summary>A keyboard source that reports the key changes the test queued, all at time 100.</summary>
         sealed class FakeSource : IKeyboardSource
         {
             public bool Active { get; set; } = true;

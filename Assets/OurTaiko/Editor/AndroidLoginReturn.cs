@@ -6,15 +6,17 @@ using UnityEditor.Build;
 
 namespace OurTaiko.Editor
 {
-    // Registers the game's activity for the address the account center's authorization page goes
-    // to once the player has answered (AccountCenter.ReturnScheme), so that the page, open in a
-    // Custom Tab over the game (LoginBrowser.java), brings the player back by itself. The filter is
-    // added to the manifest Unity generates, on whichever activity is the game's entry, rather
-    // than kept as a copy of that manifest which every Unity version would have to be matched to.
-    // That activity has to be its task's single instance (singleTask): only then does Android
-    // bring the running game back and close the tab above it; any other launch mode starts a
-    // second game on top of the tab.
-    // Only an Editor building for Android has the hook's interface (the Android module's).
+    /// <summary>
+    /// Registers the game's activity for the address the account center's authorization page goes
+    /// to once the player has answered (AccountCenter.ReturnScheme), so that the page, open in a
+    /// Custom Tab over the game (LoginBrowser.java), brings the player back by itself. The filter is
+    /// added to the manifest Unity generates, on whichever activity is the game's entry, rather
+    /// than kept as a copy of that manifest which every Unity version would have to be matched to.
+    /// That activity has to be its task's single instance (singleTask): only then does Android
+    /// bring the running game back and close the tab above it; any other launch mode starts a
+    /// second game on top of the tab.
+    /// Only an Editor building for Android has the hook's interface (the Android module's).
+    /// </summary>
     public sealed class AndroidLoginReturn
 #if UNITY_ANDROID
         : UnityEditor.Android.IPostGenerateGradleAndroidProject
@@ -24,7 +26,8 @@ namespace OurTaiko.Editor
 
         public int callbackOrder => 0;
 
-        // path: the unityLibrary module, whose manifest declares the game's activity.
+        /// <summary>Registers the return address in the generated project's manifest.</summary>
+        /// <param name="path">The unityLibrary module, whose manifest declares the game's activity.</param>
         public void OnPostGenerateGradleAndroidProject(string path)
         {
             string file = Path.Combine(path, "src", "main", "AndroidManifest.xml");
@@ -33,6 +36,11 @@ namespace OurTaiko.Editor
             manifest.Save(file);
         }
 
+        /// <summary>
+        /// Makes the manifest's one launcher activity singleTask and gives it the return address's
+        /// intent filter, unless it already has one. Fails the build when there is not exactly one
+        /// launcher activity or it declares another launch mode.
+        /// </summary>
         public static void Register(XDocument manifest)
         {
             var entries = manifest.Descendants("activity").Where(activity => activity.Elements("intent-filter")

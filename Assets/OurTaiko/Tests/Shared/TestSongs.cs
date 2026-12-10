@@ -4,11 +4,13 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // The test charts (TEST PULSE, an original chart over a generated 160 BPM click track, the silent Input Calibration and Branch Training)
-    // live in Songs~, which Unity does not import. TestData.Use copies them to a temporary songs
-    // folder that LocalSongLibrary reads like the player's own; the number prefixes keep the file
-    // name order TEST PULSE, Calibration, Branch Training. Tests that load a play scene directly
-    // Select a song first.
+    /// <summary>
+    /// The test charts (TEST PULSE, an original chart over a generated 160 BPM click track, the silent Input Calibration and Branch Training)
+    /// live in Songs~, which Unity does not import. TestData.Use copies them to a temporary songs
+    /// folder that LocalSongLibrary reads like the player's own; the number prefixes keep the file
+    /// name order TEST PULSE, Calibration, Branch Training. Tests that load a play scene directly
+    /// Select a song first.
+    /// </summary>
     public static class TestSongs
     {
         public const string TestPulse = "1 TestPulse", Calibration = "2 Calibration", BranchTraining = "3 BranchTraining";
@@ -17,7 +19,7 @@ namespace OurTaiko.Tests
         public static string Root => Path.Combine(Application.temporaryCachePath, "playmode-songs");
         public static string ChartPath(string key) => Path.Combine(Root, key + ".tja");
 
-        // A fresh copy, so tests may edit the charts in Root.
+        /// <summary>A fresh copy, so tests may edit the charts in Root.</summary>
         public static void Install()
         {
             if (Directory.Exists(Root)) Directory.Delete(Root, true);
@@ -37,7 +39,10 @@ namespace OurTaiko.Tests
             LocalSongLibrary.EnsureInstance().Songs.FirstOrDefault(song => song.name == key)
             ?? throw new FileNotFoundException("Missing test song " + key, ChartPath(key));
 
-        // What a direct run of Play.Single used to play: TEST PULSE on its own course, not auto.
+        /// <summary>
+        /// Selects a test song for a play scene loaded directly; by default what a direct run of
+        /// Play.Single used to play: TEST PULSE on its own course, not auto.
+        /// </summary>
         public static SongDefinition Select(string key = TestPulse, string course = null, bool autoPlay = false)
         {
             var song = Load(key);

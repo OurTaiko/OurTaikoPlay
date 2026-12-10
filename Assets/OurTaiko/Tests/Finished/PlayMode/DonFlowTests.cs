@@ -11,9 +11,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The 3D Don ported from YataiDON on the lane: it stands above the lane, cheers every tenth
-    // combo, dances through GOGO TIME, holds a balloon while it is hit, and stays away with the
-    // setting off.
+    /// <summary>
+    /// The 3D Don ported from YataiDON on the lane: it stands above the lane, cheers every tenth
+    /// combo, dances through GOGO TIME, holds a balloon while it is hit, and stays away with the
+    /// setting off.
+    /// </summary>
     public sealed class DonFlowTests
     {
         const string Chart = "TITLE:Don Test\nBPM:240\nBALLOON:12\nCOURSE:Oni\nLEVEL:5\n#START\n" +
@@ -98,8 +100,7 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
         }
 
-        // A rect's area on the canvas, and the part of a Don's that its last render drew in, black
-        // line included (Chara3D.Covered: units of the area, y down from its top left).
+        /// <summary>A rect's area on the canvas.</summary>
         static Rect World(RectTransform rect)
         {
             var corners = new Vector3[4];
@@ -107,6 +108,10 @@ namespace OurTaiko.Tests
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
+        /// <summary>
+        /// The part of a Don's area on the canvas that its last render drew in, black line included
+        /// (Chara3D.Covered: units of the area, y down from its top left).
+        /// </summary>
         static Rect Drawn(DonView view)
         {
             var rect = (RectTransform)view.transform;
@@ -117,7 +122,7 @@ namespace OurTaiko.Tests
                 area.xMin + covered.xMax * sx, area.yMax - covered.yMin * sy);
         }
 
-        // A player's Don is downloaded while the login panel signs them in, before they are in.
+        /// <summary>A player's Don is downloaded while the login panel signs them in, before they are in.</summary>
         [UnityTest]
         public IEnumerator TheLoginPanelDownloadsTheJoiningPlayersDon()
         {
@@ -214,9 +219,11 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
         }
 
-        // A Don with a background on a canvas: the background's picture is made once and shown
-        // under the Don over the part of the area it covers (DonImage.Back), while the rim pass
-        // still runs over the Don's part alone; the Don's motion does not make it again.
+        /// <summary>
+        /// A Don with a background on a canvas: the background's picture is made once and shown
+        /// under the Don over the part of the area it covers (DonImage.Back), while the rim pass
+        /// still runs over the Don's part alone; the Don's motion does not make it again.
+        /// </summary>
         [UnityTest]
         public IEnumerator ABackgroundIsDrawnOnceUnderTheDon()
         {

@@ -3,10 +3,12 @@ using System.Collections.Generic;
 
 namespace OurTaiko
 {
-    // A QR code (ISO/IEC 18004 Model 2) of a short piece of bytes, such as the address a phone
-    // opens to authorize a sign-in: byte mode, error correction level M, the smallest of
-    // versions 1 to 9 that holds it (up to 180 bytes). Modules[y, x] is true where the code is dark;
-    // the quiet zone around it is the drawer's to leave (four modules).
+    /// <summary>
+    /// A QR code (ISO/IEC 18004 Model 2) of a short piece of bytes, such as the address a phone
+    /// opens to authorize a sign-in: byte mode, error correction level M, the smallest of
+    /// versions 1 to 9 that holds it (up to 180 bytes). Modules[y, x] is true where the code is dark;
+    /// the quiet zone around it is the drawer's to leave (four modules).
+    /// </summary>
     public sealed class QrCode
     {
         public const int MaximumBytes = 180;
@@ -14,7 +16,7 @@ namespace OurTaiko
         public readonly int Version, Size, Mask;
         public readonly bool[,] Modules;
 
-        // Level M's error correction codewords per block and its number of blocks, by version.
+        /// <summary>Level M's error correction codewords per block and its number of blocks, by version.</summary>
         static readonly int[] EccPerBlock = { 0, 10, 16, 26, 18, 24, 16, 18, 22, 22 };
         static readonly int[] BlockCount = { 0, 1, 1, 1, 2, 2, 4, 4, 4, 5 };
 
@@ -22,6 +24,7 @@ namespace OurTaiko
 
         public static QrCode Encode(string text) => Encode(System.Text.Encoding.UTF8.GetBytes(text ?? ""));
 
+        /// <summary>The code of these bytes; throws ArgumentException for more than version 9 holds.</summary>
         public static QrCode Encode(byte[] bytes)
         {
             if (bytes == null) throw new ArgumentNullException(nameof(bytes));
@@ -54,6 +57,10 @@ namespace OurTaiko
             DrawFormat(best);
         }
 
+        /// <summary>
+        /// A version's codewords, data and error correction together: the modules its function patterns
+        /// leave, in bytes.
+        /// </summary>
         static int RawCodewords(int version)
         {
             int modules = (16 * version + 128) * version + 64;
@@ -68,7 +75,7 @@ namespace OurTaiko
 
         public static int DataCodewords(int version) => RawCodewords(version) - EccPerBlock[version] * BlockCount[version];
 
-        // The data codewords: mode, count, the bytes, a terminator, then the two pad bytes in turn.
+        /// <summary>The data codewords: mode, count, the bytes, a terminator, then the two pad bytes in turn.</summary>
         byte[] DataOf(byte[] bytes)
         {
             var bits = new List<bool>();
@@ -89,9 +96,11 @@ namespace OurTaiko
             return data;
         }
 
-        // Splits the data into the version's blocks (the later ones a codeword longer), gives each
-        // its error correction and takes the codewords column by column: data first, then
-        // correction.
+        /// <summary>
+        /// Splits the data into the version's blocks (the later ones a codeword longer), gives each
+        /// its error correction and takes the codewords column by column: data first, then
+        /// correction.
+        /// </summary>
         byte[] Interleave(byte[] data)
         {
             int blocks = BlockCount[Version], ecc = EccPerBlock[Version], raw = RawCodewords(Version);
@@ -116,7 +125,10 @@ namespace OurTaiko
             return result;
         }
 
-        // Reed-Solomon over GF(2^8) with the polynomial x^8 + x^4 + x^3 + x^2 + 1.
+        /// <summary>
+        /// The product of two field elements. Reed-Solomon over GF(2^8) with the polynomial
+        /// x^8 + x^4 + x^3 + x^2 + 1.
+        /// </summary>
         static byte Multiply(int x, int y)
         {
             int z = 0;
@@ -128,6 +140,7 @@ namespace OurTaiko
             return (byte)z;
         }
 
+        /// <summary>The Reed-Solomon generator polynomial for `degree` correction codewords, without its leading 1.</summary>
         static byte[] Divisor(int degree)
         {
             var result = new byte[degree];
@@ -145,6 +158,7 @@ namespace OurTaiko
             return result;
         }
 
+        /// <summary>A block's error correction codewords: what its data leaves when divided by the divisor.</summary>
         static byte[] Remainder(byte[] data, byte[] divisor)
         {
             var result = new byte[divisor.Length];
@@ -158,12 +172,14 @@ namespace OurTaiko
             return result;
         }
 
+        /// <summary>A module of a function pattern: the codewords and the masks leave it alone.</summary>
         void Set(int x, int y, bool dark)
         {
             Modules[y, x] = dark;
             function[y, x] = true;
         }
 
+        /// <summary>The timing patterns, the finders, the alignment patterns and the places of the format and the version.</summary>
         void DrawFunctionPatterns()
         {
             for (int i = 0; i < Size; i++)
@@ -190,7 +206,7 @@ namespace OurTaiko
             DrawVersion();
         }
 
-        // A finder with its light border, centred at (x, y).
+        /// <summary>A finder with its light border, centred at (x, y).</summary>
         void DrawFinder(int x, int y)
         {
             for (int dy = -4; dy <= 4; dy++)
@@ -201,6 +217,7 @@ namespace OurTaiko
                 }
         }
 
+        /// <summary>The centres of the alignment patterns along either axis; none in version 1.</summary>
         int[] AlignmentPositions()
         {
             if (Version == 1) return new int[0];
@@ -212,7 +229,7 @@ namespace OurTaiko
             return result;
         }
 
-        // The format: level M (00) and the mask, with their ten check bits, written twice.
+        /// <summary>The format: level M (00) and the mask, with their ten check bits, written twice.</summary>
         void DrawFormat(int mask)
         {
             int data = mask, remainder = data;
@@ -229,7 +246,7 @@ namespace OurTaiko
             Set(8, Size - 8, true);
         }
 
-        // From version 7 the version is written beside two of the finders, with twelve check bits.
+        /// <summary>From version 7 the version is written beside two of the finders, with twelve check bits.</summary>
         void DrawVersion()
         {
             if (Version < 7) return;
@@ -245,8 +262,10 @@ namespace OurTaiko
             }
         }
 
-        // The codewords' bits go up and down the columns in pairs from the right, past whatever is
-        // a function pattern; the column of the vertical timing pattern is skipped.
+        /// <summary>
+        /// The codewords' bits go up and down the columns in pairs from the right, past whatever is
+        /// a function pattern; the column of the vertical timing pattern is skipped.
+        /// </summary>
         void DrawCodewords(byte[] codewords)
         {
             int i = 0;
@@ -266,6 +285,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Whether mask pattern 0 to 7 flips the module at (x, y).</summary>
         public static bool Masked(int mask, int x, int y) => mask switch
         {
             0 => (x + y) % 2 == 0,
@@ -286,8 +306,10 @@ namespace OurTaiko
                     if (!function[y, x] && Masked(mask, x, y)) Modules[y, x] = !Modules[y, x];
         }
 
-        // The standard's four penalties: runs of one colour, 2x2 blocks, finder look-alikes and
-        // an uneven share of dark modules. A reader takes any mask; this picks the easiest to read.
+        /// <summary>
+        /// The standard's four penalties: runs of one colour, 2x2 blocks, finder look-alikes and
+        /// an uneven share of dark modules. A reader takes any mask; this picks the easiest to read.
+        /// </summary>
         int Penalty()
         {
             int result = 0;

@@ -2,12 +2,13 @@ using System;
 
 namespace OurTaiko
 {
-    // When the early/late offset shows during play. 不可 never shows one, pressed or missed.
+    /// <summary>When the early/late offset shows during play. 不可 never shows one, pressed or missed.</summary>
     public enum TimingDisplay { GoodAndOk, Ok, Off }
 
     public static class TimingDisplays
     {
         public static readonly string[] Names = { "GOOD + OK", "OK", "Off" };
+        /// <summary>Whether a pressed note of this judgment shows its offset under the setting.</summary>
         public static bool Shows(this TimingDisplay display, Judgment judgment) => display switch
         {
             TimingDisplay.GoodAndOk => judgment == Judgment.Good || judgment == Judgment.Ok,
@@ -16,11 +17,13 @@ namespace OurTaiko
         };
     }
 
-    // Where the touch drum sits. Centre is the original's half drum at the bottom centre; Sides puts a
-    // quarter drum in each bottom corner, under the thumbs of a wide phone held in both hands.
+    /// <summary>
+    /// Where the touch drum sits. Centre is the original's half drum at the bottom centre; Sides puts a
+    /// quarter drum in each bottom corner, under the thumbs of a wide phone held in both hands.
+    /// </summary>
     public enum DrumPadLayout { Centre, Sides }
 
-    // settings.json's play section (GameSettings.play): what the play itself reads.
+    /// <summary>settings.json's play section (GameSettings.play): what the play itself reads.</summary>
     [Serializable]
     public sealed class PlaySettings
     {
@@ -35,41 +38,54 @@ namespace OurTaiko
         public DrumPadLayout drumPadLayout = DrumPadLayout.Centre;
         public DrumPadLayout DrumPadLayout => Enum.IsDefined(typeof(DrumPadLayout), drumPadLayout) ? drumPadLayout : DrumPadLayout.Centre;
         public const int DrumPadSizeDefault = 100, DrumPadSizeMin = 50, DrumPadSizeMax = 150, DrumPadSizeStep = 5;
-        // The touch drum's size in percent of the original's; it grows from the drum's centre.
+        /// <summary>The touch drum's size in percent of the original's; it grows from the drum's centre.</summary>
         public int drumPadSizePercent = DrumPadSizeDefault;
         public int DrumPadSizePercent => Math.Max(DrumPadSizeMin, Math.Min(DrumPadSizeMax, drumPadSizePercent));
-        // Note offsets and misses when browsing a paused or finished practice attempt.
+        /// <summary>Note offsets and misses when browsing a paused or finished practice attempt.</summary>
         public bool practiceTimingReview = true;
-        // Which pressed judgments show their early/late offset (ms) beside the lane while playing.
+        /// <summary>Which pressed judgments show their early/late offset (ms) beside the lane while playing.</summary>
         public TimingDisplay timingDisplay = TimingDisplay.GoodAndOk;
         public TimingDisplay TimingDisplay => Enum.IsDefined(typeof(TimingDisplay), timingDisplay) ? timingDisplay : TimingDisplay.GoodAndOk;
-        // The 良/可/不可/連打 counts and 良率 panel beside the lane's Don while playing. Practice's own
-        // larger panel is not this one and always shows.
+        /// <summary>
+        /// The 良/可/不可/連打 counts and 良率 panel beside the lane's Don while playing. Practice's own
+        /// larger panel is not this one and always shows.
+        /// </summary>
         public bool judgeCounter = true;
         public const int OffsetDefaultMs = 0, OffsetStepMs = 1;
-        // A shifts the chart relative to music; B shifts judgment only. Positive means later.
+        /// <summary>
+        /// Offsets A (audio) and B (judge) in ms: A shifts the chart relative to music; B shifts judgment
+        /// only. Positive means later.
+        /// </summary>
         public int audioOffsetMs = OffsetDefaultMs;
         public int judgeOffsetMs = OffsetDefaultMs;
-        // Measure each song's chart against its audio while it loads and move the chart by the
-        // result when it is sure (AutoOffset); Offset A applies on top.
+        /// <summary>
+        /// Measure each song's chart against its audio while it loads and move the chart by the
+        /// result when it is sure (AutoOffset); Offset A applies on top.
+        /// </summary>
         public bool autoOffset;
         public const int InputDelayDefaultMs = 0, InputDelayMaxMs = 100;
-        // How long a drum press waits before it is judged, heard and shown, like the arcade. 0 is off.
+        /// <summary>How long a drum press waits before it is judged, heard and shown, like the arcade. 0 is off.</summary>
         public int inputDelayMs = InputDelayDefaultMs;
-        // Off: every course judges with its own standard windows. On: the 良/可/不可 half widths below
-        // apply to every course in every mode (practice too), and no score is saved or uploaded.
+        /// <summary>
+        /// Off: every course judges with its own standard windows. On: the 良/可/不可 half widths below
+        /// apply to every course in every mode (practice too), and no score is saved or uploaded.
+        /// </summary>
         public bool customJudgeWindow;
         public const int JudgeWindowMinMs = 1, JudgeWindowMaxMs = 300;
-        // The standard 鬼 windows (25.025, 75.075 and 108.44 ms), rounded.
+        /// <summary>The standard 鬼 windows (25.025, 75.075 and 108.44 ms), rounded.</summary>
         public static readonly int[] StandardJudgeMs = { 25, 75, 108 };
         public int judgeGoodMs = 25, judgeOkMs = 75, judgeBadMs = 108;
         public JudgeWindows? CustomJudgeWindows => customJudgeWindow ? JudgeWindows.FromMs(judgeGoodMs, judgeOkMs, judgeBadMs) : null;
 
-        // Every field is a value, so a shallow copy is a full one.
+        /// <summary>Every field is a value, so a shallow copy is a full one.</summary>
         public PlaySettings Clone() => (PlaySettings)MemberwiseClone();
 
-        // 0 良, 1 可, 2 不可. A new value moves its neighbours along so that 良 <= 可 <= 不可 holds.
+        /// <summary>A custom window's half width in ms: 0 良, 1 可, 2 不可.</summary>
         public int JudgeMs(int window) => window == 0 ? judgeGoodMs : window == 1 ? judgeOkMs : judgeBadMs;
+        /// <summary>
+        /// Sets one (0 良, 1 可, 2 不可), kept in range. A new value moves its neighbours along so that
+        /// 良 &lt;= 可 &lt;= 不可 holds.
+        /// </summary>
         public void SetJudgeMs(int window, int ms)
         {
             ms = Math.Max(JudgeWindowMinMs, Math.Min(JudgeWindowMaxMs, ms));

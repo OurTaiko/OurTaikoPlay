@@ -8,36 +8,44 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // The stage catalog as the JSON a person reads and edits: the game's own (Resources/Stage/
-    // catalog.json) and a player's (Stage/catalog.json in the game's folder), which adds to it.
-    //
-    //   {
-    //     "version": 1,
-    //     "presets": {
-    //       "TOHO": { "header": "toho", "scene": "toho", "clear": "toho", "dancers": "toho", "footer": "-" }
-    //     },
-    //     "sets": {
-    //       "header":  { "common_0": {}, "toho": { "random": false } },
-    //       "dancers": { "toho": { "random": false, "leadFirst": true } }
-    //     }
-    //   }
-    //
-    // presets: what a chart's SCENEPRESET (or a box.def's #SCENEPRESET) names. Each part is a set's
-    //   name, "-" for none, or left out to be drawn at random; "chibi" names the characters hits
-    //   bring out, and "soloOnly": true keeps the preset to one-player plays.
-    // sets: every set of each part, by the name of its file (Stage/<part>/<name>.otanim). A set is
-    //   drawn at random for charts that name no backdrop unless "random" is false. A header may
-    //   have "syncClear": true (its clear layers stay in phase with its normal ones); a renda,
-    //   "spread": [[x, y], ...] (how far each clip is thrown from its place); dancers, "members"
-    //   (1 to 5, files <name>_0 ...), "dance" and "leave" (rig frames, 40 a beat, where the looped
-    //   dance and the way out start), "leaveEach" (a way out per dancer), "leadFirst": true (the
-    //   lead comes alone and the rest join as the gauge fills) or "movie": true (one file, the
-    //   whole troupe). Comments (// and /* */) are allowed.
+    /// <summary>
+    /// The stage catalog as the JSON a person reads and edits: the game's own (Resources/Stage/
+    /// catalog.json) and a player's (Stage/catalog.json in the game's folder), which adds to it.
+    /// </summary>
+    /// <remarks>
+    /// <code>
+    ///   {
+    ///     "version": 1,
+    ///     "presets": {
+    ///       "TOHO": { "header": "toho", "scene": "toho", "clear": "toho", "dancers": "toho", "footer": "-" }
+    ///     },
+    ///     "sets": {
+    ///       "header":  { "common_0": {}, "toho": { "random": false } },
+    ///       "dancers": { "toho": { "random": false, "leadFirst": true } }
+    ///     }
+    ///   }
+    /// </code>
+    /// <para>
+    /// presets: what a chart's SCENEPRESET (or a box.def's #SCENEPRESET) names. Each part is a set's
+    ///   name, "-" for none, or left out to be drawn at random; "chibi" names the characters hits
+    ///   bring out, and "soloOnly": true keeps the preset to one-player plays.
+    /// </para>
+    /// <para>
+    /// sets: every set of each part, by the name of its file (Stage/&lt;part>/&lt;name>.otanim). A set is
+    ///   drawn at random for charts that name no backdrop unless "random" is false. A header may
+    ///   have "syncClear": true (its clear layers stay in phase with its normal ones); a renda,
+    ///   "spread": [[x, y], ...] (how far each clip is thrown from its place); dancers, "members"
+    ///   (1 to 5, files &lt;name>_0 ...), "dance" and "leave" (rig frames, 40 a beat, where the looped
+    ///   dance and the way out start), "leaveEach" (a way out per dancer), "leadFirst": true (the
+    ///   lead comes alone and the rest join as the gauge fills) or "movie": true (one file, the
+    ///   whole troupe). Comments (// and /* */) are allowed.
+    /// </para>
+    /// </remarks>
     public static class StageCatalogFile
     {
         public const int Version = 1;
 
-        // The part folders, in the order they are written.
+        /// <summary>The part folders, in the order they are written.</summary>
         static readonly string[] Parts =
         {
             StageCatalog.HeaderFolder, StageCatalog.SceneFolder, StageCatalog.ClearFolder, StageCatalog.DancerFolder,
@@ -99,7 +107,10 @@ namespace OurTaiko
         static string Quote(string text) => JToken.FromObject(text ?? "").ToString(Newtonsoft.Json.Formatting.None);
         static string Number(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
-        // One entry a line, so a preset or a set is read, copied and changed as a line.
+        /// <summary>
+        /// The catalog as its JSON text. One entry a line, so a preset or a set is read, copied and
+        /// changed as a line.
+        /// </summary>
         public static string Write(StageCatalog catalog)
         {
             var text = new StringBuilder();
@@ -161,8 +172,10 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- reading
 
-        // A catalog read from its text. Throws FormatException, saying where, for a file that is
-        // not one; warnings are told of what was passed over (a key this game does not know).
+        /// <summary>
+        /// A catalog read from its text. Throws FormatException, saying where, for a file that is
+        /// not one; warnings are told of what was passed over (a key this game does not know).
+        /// </summary>
         public static StageCatalog Read(string json, Action<string> warn = null)
         {
             JObject root;
@@ -237,6 +250,7 @@ namespace OurTaiko
             return token.Type == JTokenType.String ? ((string)token).Trim() : throw new FormatException($"{where}.{key} must be a name in quotes");
         }
 
+        /// <summary>Warns of every key of the entry that is not among `known`.</summary>
         static void Unknown(JObject entry, string where, Action<string> warn, params string[] known)
         {
             foreach (var property in entry.Properties())
@@ -305,8 +319,10 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- merging
 
-        // Adds `over` to `catalog`: a preset or a set of a name it already has takes that one's
-        // place, as it is written in `over`; the rest are added after the ones it had.
+        /// <summary>
+        /// Adds `over` to `catalog`: a preset or a set of a name it already has takes that one's
+        /// place, as it is written in `over`; the rest are added after the ones it had.
+        /// </summary>
         public static void Merge(StageCatalog catalog, StageCatalog over)
         {
             foreach (string part in Parts)

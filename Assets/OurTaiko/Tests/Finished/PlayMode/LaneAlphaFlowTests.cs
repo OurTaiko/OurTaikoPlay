@@ -8,8 +8,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // #LANE_ALPHA in the real play scenes: the lane background, the branch route's tint and the
-    // GOGO lane fade together; nothing else on the lane does.
+    /// <summary>
+    /// #LANE_ALPHA in the real play scenes: the lane background, the branch route's tint and the
+    /// GOGO lane fade together; nothing else on the lane does.
+    /// </summary>
     public sealed class LaneAlphaFlowTests
     {
         [UnityTest] public IEnumerator NormalPlayFadesTheLaneBackground() => Exercise(false);

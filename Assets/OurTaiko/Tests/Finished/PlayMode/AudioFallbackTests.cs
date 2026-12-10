@@ -5,8 +5,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Without an output device the game keeps BASS on its "No Sound" device: no Unity audio,
-    // but playback, positions and volume groups behave as with a real device.
+    /// <summary>
+    /// Without an output device the game keeps BASS on its "No Sound" device: no Unity audio,
+    /// but playback, positions and volume groups behave as with a real device.
+    /// </summary>
     public sealed class AudioFallbackTests
     {
         GameObject root;

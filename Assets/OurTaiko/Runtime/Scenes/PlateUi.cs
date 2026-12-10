@@ -9,17 +9,19 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The drawing and the focus of the screens made of plates: マルチ演奏's room (MultiRoomScene) and
-    // ゴーストバトル's list (GhostSelectScene). A screen is drawn in code on the 1920x1080 stage, in
-    // skin pixels from the top left, from the MultiArt sprites and the one UI font; it is drawn again
-    // whenever what it shows changes (Begin, the screen's own drawing, Settle).
-    //
-    // What the player can press is a control. One control has the focus: ka moves it through the
-    // controls in the order they were drawn, the up and down keys move it to the row above or
-    // below where a screen lets them (MoveRow), don presses it, and a tap or click focuses and
-    // presses a control directly. Across a redraw the focus stays
-    // on the control it was on when the player has moved it in this context (the screen's view and
-    // state); until then it is on the control the screen prefers there.
+    /// <summary>
+    /// The drawing and the focus of the screens made of plates: マルチ演奏's room (MultiRoomScene) and
+    /// ゴーストバトル's list (GhostSelectScene). A screen is drawn in code on the 1920x1080 stage, in
+    /// skin pixels from the top left, from the MultiArt sprites and the one UI font; it is drawn again
+    /// whenever what it shows changes (Begin, the screen's own drawing, Settle).
+    ///
+    /// What the player can press is a control. One control has the focus: ka moves it through the
+    /// controls in the order they were drawn, the up and down keys move it to the row above or
+    /// below where a screen lets them (MoveRow), don presses it, and a tap or click focuses and
+    /// presses a control directly. Across a redraw the focus stays
+    /// on the control it was on when the player has moved it in this context (the screen's view and
+    /// state); until then it is on the control the screen prefers there.
+    /// </summary>
     public sealed class PlateUi
     {
         public static readonly Color Ink = new Color(0.1f, 0.08f, 0.16f);
@@ -27,7 +29,7 @@ namespace OurTaiko
             Slate = new Color(0.72f, 0.78f, 0.88f), Rose = new Color(1f, 0.52f, 0.5f), Paper = new Color(1f, 0.98f, 0.93f), Dim = new Color(0.55f, 0.55f, 0.6f),
             Gold = new Color(1f, 0.9f, 0.5f), Highlight = new Color(1f, 0.9f, 0.45f, 0.9f);
 
-        // One thing the player can press.
+        /// <summary>One thing the player can press.</summary>
         public sealed class Control
         {
             public string Key = "";
@@ -37,11 +39,11 @@ namespace OurTaiko
         }
 
         public readonly MultiArt Art;
-        // What the screen now shows; replaced by Begin.
+        /// <summary>What the screen now shows; replaced by Begin.</summary>
         public RectTransform Content { get; private set; }
         public IReadOnlyList<Control> Controls => controls;
         public Control Focused => focus >= 0 && focus < controls.Count ? controls[focus] : null;
-        // The texts on screen, for tests.
+        /// <summary>The texts on screen, for tests.</summary>
         public string AllText => Content == null ? "" : string.Join("\n", Content.GetComponentsInChildren<TextMeshProUGUI>().Select(t => t.text));
 
         readonly RectTransform stage;
@@ -51,13 +53,14 @@ namespace OurTaiko
         string focusKey = "", focusContext = "";
         bool focusMoved;
 
-        // tapped: a control was tapped or clicked (its key); the screen focuses and presses it.
+        /// <summary>A screen's drawing on its stage, from the art's sprites.</summary>
+        /// <param name="tapped">A control was tapped or clicked (its key); the screen focuses and presses it.</param>
         public PlateUi(RectTransform stage, MultiArt art, Action<string> tapped)
         {
             this.stage = stage; Art = art; this.tapped = tapped;
         }
 
-        // A new drawing: the last one goes (at the end of the frame) with its controls.
+        /// <summary>A new drawing: the last one goes (at the end of the frame) with its controls.</summary>
         public void Begin()
         {
             if (Content != null) UnityEngine.Object.Destroy(Content.gameObject);
@@ -66,7 +69,7 @@ namespace OurTaiko
             controls.Clear();
         }
 
-        // The drawing is done: the focus settles (see the class comment).
+        /// <summary>The drawing is done: the focus settles (see the class comment).</summary>
         public void Settle(string context, string preferred)
         {
             if (context != focusContext) { focusContext = context; focusMoved = false; }
@@ -76,7 +79,7 @@ namespace OurTaiko
             ShowFocus();
         }
 
-        // The focus goes to the next or the previous control, round the ends. False without controls.
+        /// <summary>The focus goes to the next or the previous control, round the ends. False without controls.</summary>
         public bool Move(int delta)
         {
             if (controls.Count == 0) return false;
@@ -87,10 +90,12 @@ namespace OurTaiko
             return true;
         }
 
-        // The focus goes to the nearest row of controls above (-1) or below (1) the focused one,
-        // and in that row to the control nearest across. False when there is no such row: the focus
-        // stays. Rows are told by where the controls are on the stage, so a grid of keys or stamps
-        // is walked as it looks.
+        /// <summary>
+        /// The focus goes to the nearest row of controls above (-1) or below (1) the focused one,
+        /// and in that row to the control nearest across. False when there is no such row: the focus
+        /// stays. Rows are told by where the controls are on the stage, so a grid of keys or stamps
+        /// is walked as it looks.
+        /// </summary>
         public bool MoveRow(int direction)
         {
             var from = Focused;
@@ -114,17 +119,17 @@ namespace OurTaiko
             return true;
         }
 
-        // Controls whose centres are this near in height are one row.
+        /// <summary>Controls whose centres are this near in height are one row.</summary>
         const float RowTolerance = 12;
 
-        // A control's centre on the stage, in skin pixels from the top left.
+        /// <summary>A control's centre on the stage, in skin pixels from the top left.</summary>
         Vector2 Place(Control control)
         {
             Vector3 local = stage.InverseTransformPoint(control.Root.position);
             return new Vector2(local.x + stage.rect.width * stage.pivot.x, stage.rect.height * (1 - stage.pivot.y) - local.y);
         }
 
-        // The focus goes to a control by its key. False when there is none.
+        /// <summary>The focus goes to a control by its key. False when there is none.</summary>
         public bool Focus(string key)
         {
             int index = controls.FindIndex(c => c.Key == key);
@@ -143,7 +148,11 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- pieces
 
-        // align: -1 left of x, 0 centred on x, 1 right of x.
+        /// <summary>
+        /// A line of text at x, y, white or (dark) in Ink with the plain UI font, squeezed into maxWidth
+        /// when one is given.
+        /// </summary>
+        /// <param name="align">-1 left of x, 0 centred on x, 1 right of x.</param>
         public TextMeshProUGUI Label(Transform parent, string text, float size, float x, float y, float maxWidth = 0, bool dark = false, int align = 0)
         {
             var label = SkinUi.Text("Label", parent, size);
@@ -156,6 +165,7 @@ namespace OurTaiko
             return label;
         }
 
+        /// <summary>A sprite, or without one a plain box, of a size and centred on x, y.</summary>
         public Image Picture(Transform parent, Sprite sprite, float width, float height, float x, float y, Color? color = null)
         {
             var image = SkinUi.Image(sprite != null ? sprite.name : "Image", parent, sprite, width, height);
@@ -164,7 +174,7 @@ namespace OurTaiko
             return image;
         }
 
-        // A plate the player can press. Its children are placed from its top left corner.
+        /// <summary>A plate the player can press. Its children are placed from its top left corner.</summary>
         public RectTransform Button(string key, Transform parent, float width, float height, float x, float y, Color color, Action press, bool enabled = true)
         {
             var root = SkinUi.Rect(key, parent, width, height);
@@ -179,6 +189,7 @@ namespace OurTaiko
             return root;
         }
 
+        /// <summary>A Button with a line of dark text on it.</summary>
         public RectTransform TextButton(string key, Transform parent, float width, float height, float x, float y, Color color, string text, float size, Action press, bool enabled = true)
         {
             var root = Button(key, parent, width, height, x, y, color, press, enabled);
@@ -186,8 +197,10 @@ namespace OurTaiko
             return root;
         }
 
-        // A player's disc: with an address, their account picture once it has come (MultiAvatars);
-        // until then, and without one, their colour and the first letter of their name.
+        /// <summary>
+        /// A player's disc: with an address, their account picture once it has come (MultiAvatars);
+        /// until then, and without one, their colour and the first letter of their name.
+        /// </summary>
         public void Avatar(Transform parent, int slot, string nickname, float size, float x, float y, string pictureUrl = null)
         {
             var picture = MultiAvatars.Get(pictureUrl);
@@ -197,8 +210,10 @@ namespace OurTaiko
             Label(parent, StringInfo.GetNextTextElement(name).ToUpperInvariant(), size * 0.5f, x, y - size * 0.03f);
         }
 
-        // A course as the skin's own icon with its stars beside it; a course the skin has no icon
-        // for keeps its name.
+        /// <summary>
+        /// A course as the skin's own icon with its stars beside it; a course the skin has no icon
+        /// for keeps its name.
+        /// </summary>
         public void CourseIcon(Transform parent, string course, int level, float height, float x, float y)
         {
             var icon = Art.CourseIcon(course);
@@ -208,7 +223,7 @@ namespace OurTaiko
             if (level > 0) Label(parent, "★" + level, height * 0.44f, x + width / 2 - 26, y - 2, 0, false, -1);
         }
 
-        // The result screen's own labels, each with its count, one after another from x.
+        /// <summary>The result screen's own labels, each with its count, one after another from x.</summary>
         public void Counts(Transform parent, float x, float y, float height, float gap, params (Sprite Label, int Count)[] counts)
         {
             foreach (var (label, count) in counts)
@@ -224,7 +239,7 @@ namespace OurTaiko
             }
         }
 
-        // A course's name and stars on its colour.
+        /// <summary>A course's name and stars on its colour.</summary>
         public void CoursePill(Transform parent, string course, int level, float width, float height, float x, float y)
         {
             Picture(parent, Art.plate, width, height, x, y, MultiArt.CourseColor(course));

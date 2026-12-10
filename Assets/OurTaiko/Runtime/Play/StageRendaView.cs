@@ -4,19 +4,21 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // What a player's drumroll throws across the play area (Nijiiro renda): every hit plays one of
-    // the set's clips once, on the wall clock, to its end, however many are out (the cabinet has no
-    // limit; at most one a frame, as the skin counts them). The files are 1920x1080 and a hit starts
-    // in their lower half; Play.Double shifts each player's layer so that band falls on the
-    // player's header and clips it to the player's half. The hit characters
-    // (UseCharacters) are a header-sized one on the header itself.
+    /// <summary>
+    /// What a player's drumroll throws across the play area (Nijiiro renda): every hit plays one of
+    /// the set's clips once, on the wall clock, to its end, however many are out (the cabinet has no
+    /// limit; at most one a frame, as the skin counts them). The files are 1920x1080 and a hit starts
+    /// in their lower half; Play.Double shifts each player's layer so that band falls on the
+    /// player's header and clips it to the player's half. The hit characters
+    /// (UseCharacters) are a header-sized one on the header itself.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class StageRendaView : MonoBehaviour
     {
         [Tooltip("Whose drumroll this follows: 0 for 1P, 1 for 2P.")]
         public int player;
 
-        // How many are out now.
+        /// <summary>How many are out now.</summary>
         public int Out { get; private set; }
 
         OtanimAsset file;
@@ -28,7 +30,7 @@ namespace OurTaiko
         int lastHitFrame = -1;
         Vector2[] spread;
 
-        // Null: hits throw nothing.
+        /// <summary>Sets the file whose clips the hits play, and takes away what is out. Null: hits throw nothing.</summary>
         public void Use(OtanimAsset set, Vector2[] hitSpread = null)
         {
             file = set;
@@ -39,6 +41,7 @@ namespace OurTaiko
             Out = 0;
         }
 
+        /// <summary>A drumroll hit: throws one of the clips, drawn at random; at most one a frame.</summary>
         public void Hit()
         {
             if (Time.frameCount == lastHitFrame) return;
@@ -46,6 +49,10 @@ namespace OurTaiko
             Hit(GameTimeline.FrameTime, Random.Range(0, int.MaxValue));
         }
 
+        /// <summary>
+        /// Uses a set of hit characters instead: its good_* clips are the ones a hit brings out and
+        /// its bad_* clips a miss (Judged).
+        /// </summary>
         public void UseCharacters(OtanimAsset set)
         {
             Use(set);
@@ -64,7 +71,7 @@ namespace OurTaiko
 
         public void Judged(bool missed, double bpm) => Judged(GameTimeline.FrameTime, missed, bpm);
 
-        // A judgement at wall-clock `now` brings out one of the characters for it.
+        /// <summary>A judgement at wall-clock `now` brings out one of the characters for it.</summary>
         public void Judged(double now, bool missed, double bpm)
         {
             var options = missed ? bad : good;
@@ -72,7 +79,8 @@ namespace OurTaiko
             Hit(now, options[Random.Range(0, options.Length)], bpm > 0 ? bpm / 120 : 1);
         }
 
-        // pick says which of the file's clips this hit plays.
+        /// <summary>Plays one of the file's clips from wall-clock `now`, over the ones already out.</summary>
+        /// <param name="pick">Says which of the file's clips this hit plays.</param>
         public void Hit(double now, int pick, double rate = 1)
         {
             if (file == null || file.File.Clips.Length == 0) return;

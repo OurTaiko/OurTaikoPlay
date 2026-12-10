@@ -5,23 +5,27 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // How a settings row shows and edits its value. Toggle flips in place; Choice (a few short
-    // options) and Number/Slider are adjusted in the row; List opens the side sheet; Keys opens a
-    // sheet of binding actions; Action runs.
+    /// <summary>
+    /// How a settings row shows and edits its value. Toggle flips in place; Choice (a few short
+    /// options) and Number/Slider are adjusted in the row; List opens the side sheet; Keys opens a
+    /// sheet of binding actions; Action runs.
+    /// </summary>
     public enum SettingKind { Toggle, Choice, List, Number, Slider, Keys, Action }
 
-    // One row of the settings overlay. Toggle, Choice, List, Number and Slider rows read and write an
-    // integer (a toggle is 0/1, a choice or list is the option's index).
+    /// <summary>
+    /// One row of the settings overlay. Toggle, Choice, List, Number and Slider rows read and write an
+    /// integer (a toggle is 0/1, a choice or list is the option's index).
+    /// </summary>
     public sealed class SettingRow
     {
         public string Id { get; }
         public SettingKind Kind { get; }
         public string Label { get; }
         public string Description { get; }
-        // The device settings are applied when the overlay closes.
+        /// <summary>The device settings are applied when the overlay closes.</summary>
         public bool AppliesOnClose { get; private set; }
         public IReadOnlyList<string> Options { get; private set; } = Array.Empty<string>();
-        // One line under each option in the list sheet; empty when the options explain themselves.
+        /// <summary>One line under each option in the list sheet; empty when the options explain themselves.</summary>
         public IReadOnlyList<string> OptionNotes { get; private set; } = Array.Empty<string>();
         public int Minimum { get; private set; } = int.MinValue;
         public int Maximum { get; private set; } = int.MaxValue;
@@ -30,9 +34,9 @@ namespace OurTaiko
         public InputKey Key { get; private set; }
         public string ActionId { get; private set; }
         public string ActionLabel { get; private set; }
-        // An action row's progress ("Working…", who is signed in); set by the overlay.
+        /// <summary>An action row's progress ("Working…", who is signed in); set by the overlay.</summary>
         public string Status { get; set; } = "";
-        // The sound group a change of this row previews (the drum and voice volumes); null for none.
+        /// <summary>The sound group a change of this row previews (the drum and voice volumes); null for none.</summary>
         public AudioGroup? Preview { get; private set; }
         Func<GameSettings, int> get;
         Action<GameSettings, int> set;
@@ -49,7 +53,7 @@ namespace OurTaiko
         public int Get(GameSettings settings) => get(settings);
         public void Set(GameSettings settings, int value) => set(settings, Clamp(value));
         public int Clamp(int value) => Math.Max(Minimum, Math.Min(Maximum, value));
-        // A step of `delta` from value; choices stop at either end like the numbers.
+        /// <summary>A step of `delta` from value; choices stop at either end like the numbers.</summary>
         public int Move(int value, int delta) => Clamp((int)Math.Max(int.MinValue, Math.Min(int.MaxValue, (long)value + (long)delta * Step)));
         public string Format(int value) => Kind switch
         {
@@ -58,7 +62,7 @@ namespace OurTaiko
             _ => format != null ? format(value) : value.ToString(),
         };
 
-        // The value as the row shows it.
+        /// <summary>The value as the row shows it.</summary>
         public string Display(GameSettings settings) => Kind switch
         {
             SettingKind.Keys => settings.general.keyboard.Get(Key).Count == 0 ? SettingsCatalog.T("value.unbound") : string.Join("  ", settings.general.keyboard.Get(Key)),
@@ -66,7 +70,7 @@ namespace OurTaiko
             _ => Format(Get(settings)),
         };
 
-        // The footer line for the focused row.
+        /// <summary>The footer line for the focused row.</summary>
         public string Hint => Kind switch
         {
             SettingKind.Number or SettingKind.Slider => SettingsCatalog.T("hint.number", Format(Default), stepText ?? Step.ToString()),
@@ -104,7 +108,7 @@ namespace OurTaiko
         public SettingRow Previews(AudioGroup group) { Preview = group; return this; }
     }
 
-    // A picture drawn under a group's rows, showing what they set.
+    /// <summary>A picture drawn under a group's rows, showing what they set.</summary>
     public enum SettingDiagram { None, JudgeWindow }
 
     public sealed class SettingGroup
@@ -115,15 +119,17 @@ namespace OurTaiko
         public SettingGroup(string title, params SettingRow[] rows) { Title = title; Rows = rows; }
     }
 
-    // A category of the rail. Its groups are rebuilt from the settings, since some rows depend on
-    // others (the output backend chooses which device rows exist).
+    /// <summary>
+    /// A category of the rail. Its groups are rebuilt from the settings, since some rows depend on
+    /// others (the output backend chooses which device rows exist).
+    /// </summary>
     public sealed class SettingPage
     {
         public string Id { get; }
-        // Read again on every use, so a page follows a change of language.
+        /// <summary>Read again on every use, so a page follows a change of language.</summary>
         public string Title => title();
         public string Subtitle => subtitle();
-        // The page shows the audio engine's output banner (the current device, pending changes).
+        /// <summary>The page shows the audio engine's output banner (the current device, pending changes).</summary>
         public bool ShowsAudioOutput { get; }
         public IReadOnlyList<SettingGroup> Groups { get; private set; } = Array.Empty<SettingGroup>();
         public IReadOnlyList<SettingRow> Rows { get; private set; } = Array.Empty<SettingRow>();
@@ -139,9 +145,11 @@ namespace OurTaiko
             Refresh(new GameSettings());
         }
 
-        // Rebuilds every row from the settings (a description can depend on another row's value);
-        // the status of a row whose id is unchanged survives. Rows are therefore found by Id, never
-        // by reference, across a refresh.
+        /// <summary>
+        /// Rebuilds every row from the settings (a description can depend on another row's value);
+        /// the status of a row whose id is unchanged survives. Rows are therefore found by Id, never
+        /// by reference, across a refresh.
+        /// </summary>
         public void Refresh(GameSettings settings)
         {
             var old = Rows.ToDictionary(r => r.Id);
@@ -151,6 +159,7 @@ namespace OurTaiko
                 if (old.TryGetValue(row.Id, out var was)) row.Status = was.Status;
         }
 
+        /// <summary>The group a row (its index in Rows) is in; -1 past the last row.</summary>
         public int GroupOf(int row)
         {
             for (int g = 0, first = 0; g < Groups.Count; first += Groups[g].Rows.Count, g++)
@@ -159,22 +168,24 @@ namespace OurTaiko
         }
     }
 
-    // The rows of the settings overlay, page by page.
+    /// <summary>The rows of the settings overlay, page by page.</summary>
     public static class SettingsCatalog
     {
         public const string RefreshSongList = "refresh-song-list", RefreshLogin = "refresh-login";
-        // Followed by the seat: sign-in-0 is 1P's.
+        /// <summary>Followed by the seat: sign-out-0 is 1P's.</summary>
         public const string SignOut = "sign-out-";
 
-        // The overlay's text: Assets/OurTaiko/Localization/Strings/Settings.csv.
+        /// <summary>The overlay's text: Assets/OurTaiko/Localization/Strings/Settings.csv.</summary>
         public const string Table = "Settings";
         internal static string T(string key) => L10n.Get(Table, key);
         internal static string T(string key, params object[] args) => L10n.Format(Table, key, args);
 
         static string Signed(int ms) => (ms > 0 ? "+" : "") + ms + " ms";
 
+        /// <summary>The id of the last page, which shows and hides the categories on the rail.</summary>
         internal const string Sidebar = "sidebar";
 
+        /// <summary>Every page for a platform: the categories, then the Sidebar page.</summary>
         public static IReadOnlyList<SettingPage> Pages(SoundPlatform platform)
         {
             var categories = Categories(platform);
@@ -273,8 +284,10 @@ namespace OurTaiko
 
         static bool IsDesktop(SoundPlatform platform) => platform != SoundPlatform.Android && platform != SoundPlatform.IOS;
 
-        // The window's mode, and its size while it is a window: the sizes that fit this display.
-        // Exclusive fullscreen is offered on Windows only (DisplayWindow).
+        /// <summary>
+        /// The window's mode, and its size while it is a window: the sizes that fit this display.
+        /// Exclusive fullscreen is offered on Windows only (DisplayWindow).
+        /// </summary>
         static IEnumerable<SettingRow> Window(SoundPlatform platform, DisplaySettings display)
         {
             bool windows = platform == SoundPlatform.Windows;
@@ -318,12 +331,15 @@ namespace OurTaiko
                 s => s.display.chara3D, (s, on) => s.display.chara3D = on);
         }
 
-        // TimingDisplays.Names in the selected language, in TimingDisplay order.
+        /// <summary>The touch drum layouts' names in the selected language, in DrumPadLayout order.</summary>
         public static string[] DrumPadLayoutNames() => new[] { T("play.drumPadLayout.centre"), T("play.drumPadLayout.sides") };
+        /// <summary>TimingDisplays.Names in the selected language, in TimingDisplay order.</summary>
         public static string[] TimingDisplayNames() => new[] { T("play.timingDisplay.goodAndOk"), L10n.Get("Common", "judge.ok"), T("value.off") };
 
-        // Offset A, Offset B and the judgment windows, which the diagram under them draws. The three
-        // window rows exist only while the custom windows are on.
+        /// <summary>
+        /// Offset A, Offset B and the judgment windows, which the diagram under them draws. The three
+        /// window rows exist only while the custom windows are on.
+        /// </summary>
         static SettingRow[] Timing(GameSettings settings)
         {
             var rows = new List<SettingRow>
@@ -352,34 +368,48 @@ namespace OurTaiko
 
         public const string JudgeCustom = "judge-custom";
         public static readonly string[] JudgeRows = { "judge-good", "judge-ok", "judge-bad" };
-        // Common's judgment names and this table's line on how each window moves the others.
+        /// <summary>
+        /// Common's judgment names; JudgeOrder below is this table's line on how each window moves
+        /// the others.
+        /// </summary>
         static readonly string[] JudgeNames = { "judge.good", "judge.ok", "judge.bad" };
         static readonly string[] JudgeOrder = { "play.judgeOrder.good", "play.judgeOrder.ok", "play.judgeOrder.bad" };
 
         static SettingRow[] Seat(int seat) => KeyboardBindings.SettingsOrder.Where(k => k.IsDrum() && k.Seat() == seat).Select(SettingRow.Keys).ToArray();
 
-        // A player signs in when they join (LoginPanel); here a seat's account is signed out, which
-        // also takes it off this device.
+        /// <summary>
+        /// A seat's rows on the accounts page: its sign-out.
+        /// A player signs in when they join (LoginPanel); here a seat's account is signed out, which
+        /// also takes it off this device.
+        /// </summary>
         static SettingRow[] Account(int seat)
         {
             string player = (seat + 1) + "P";
             return new[] { SettingRow.Action(SignOut + seat, T("accounts.signOut"), T("accounts.signOutDesc", player), T("accounts.signOut")) };
         }
 
+        /// <summary>A volume slider: 0 to 200% in steps of 5, stored as a factor (1 is 100%).</summary>
         static SettingRow Volume(string id, string label, string description, Func<SoundVolumes, float> get, Action<SoundVolumes, float> set)
             => SettingRow.Number(id, label, T("sound.volumeDesc", description), 100, 5,
                 s => Mathf.Clamp(Mathf.RoundToInt(get(s.audio.volume) * 100 / 5f) * 5, 0, 200), (s, v) => set(s.audio.volume, v / 100f),
                 v => v + "%", 0, 200, slider: true, stepText: "5%");
 
+        /// <summary>
+        /// A number row of the audio device settings, kept within min and max and applied when the
+        /// overlay closes.
+        /// </summary>
         static SettingRow Device(string id, string label, string description, int defaultValue, int min, int max, int step,
             Func<AudioOptions, int> get, Action<AudioOptions, int> set, Func<int, string> format, string unit = "")
             => SettingRow.Number(id, label, description, defaultValue, step,
                 s => Math.Clamp(get(s.audio), min, max), (s, v) => set(s.audio, Math.Clamp(v, min, max)), format, min, max,
                 stepText: (step + " " + unit).TrimEnd()).OnClose();
 
+        /// <summary>Shows a value with its unit; `zero`, when given, is shown for 0.</summary>
         static Func<int, string> Unit(string unit, string zero = null) => v => v == 0 && zero != null ? zero : (v + " " + unit).TrimEnd();
 
-        // Seconds are stored; they are edited in 0.1 ms steps.
+        /// <summary>
+        /// A device row for a length of time. Seconds are stored; they are edited in 0.1 ms steps.
+        /// </summary>
         static SettingRow Milliseconds(string id, string label, string description, int defaultValue, int min, int max,
             Func<AudioOptions, float> get, Action<AudioOptions, float> set)
             => SettingRow.Number(id, label, description, defaultValue, 1,
@@ -390,13 +420,13 @@ namespace OurTaiko
         static SettingRow DeviceToggle(string id, string label, string description, Func<AudioOptions, bool> get, Action<AudioOptions, bool> set)
             => SettingRow.Toggle(id, label, description, s => get(s.audio), (s, v) => set(s.audio, v)).OnClose();
 
-        // The banner's text for an output that is playing.
+        /// <summary>The banner's text for an output that is playing.</summary>
         public static string OutputStatus(AudioBackend backend, string exclusiveDevice, string exclusiveFailure)
             => exclusiveDevice != null ? T("audio.current", T("audio.alsaExclusive", backend, exclusiveDevice))
                 : exclusiveFailure != null ? T("audio.current", T("audio.alsaShared", backend, exclusiveFailure))
                 : T("audio.current", backend);
 
-        // BassSimple's card on Linux. A saved card that is not connected stays selected, and saved.
+        /// <summary>BassSimple's card on Linux. A saved card that is not connected stays selected, and saved.</summary>
         static SettingRow LinuxAlsaDevice(string saved)
         {
             var devices = LinuxAudioDevices.Cached(out string failure);
@@ -423,6 +453,10 @@ namespace OurTaiko
             }, (s, i) => s.audio.linuxAlsaDevice = i == 0 ? "" : i < first ? saved : devices[i - first].Id, list: true, notes: notes).OnClose();
         }
 
+        /// <summary>
+        /// The sound page's groups: the volumes, the output rows of the platform and of the backend
+        /// in use (Automatic's are those of the backend it stands for here), and the clock.
+        /// </summary>
         public static IReadOnlyList<SettingGroup> Sound(SoundPlatform platform, AudioBackend backend, string linuxAlsaDevice = "")
         {
             var backends = platform == SoundPlatform.Windows
@@ -507,8 +541,10 @@ namespace OurTaiko
         }
     }
 
-    // The touch drum preview over the settings overlay: the drum as the next play would show it,
-    // there only while the focus is on one of the rows that shape the drum.
+    /// <summary>
+    /// The touch drum preview over the settings overlay: the drum as the next play would show it,
+    /// there only while the focus is on one of the rows that shape the drum.
+    /// </summary>
     public readonly struct DrumPadPreview
     {
         public static readonly string[] Rows = { "drum-pad-layout", "drum-pad-size" };
@@ -520,7 +556,10 @@ namespace OurTaiko
         public static bool Shows(SettingsNavigator nav)
             => (nav.Zone == SettingsZone.Rows || nav.Zone == SettingsZone.Adjust) && nav.Row != null && Array.IndexOf(Rows, nav.Row.Id) >= 0;
 
-        // With the value being adjusted (not kept yet) already applied, like JudgeDiagramState.
+        /// <summary>
+        /// The drum the settings give, with the value being adjusted (not kept yet) already applied,
+        /// like JudgeDiagramState.
+        /// </summary>
         public static DrumPadPreview Previewed(SettingsNavigator nav)
         {
             var layout = nav.Settings.play.DrumPadLayout;
@@ -534,8 +573,10 @@ namespace OurTaiko
         }
     }
 
-    // What the Timing group's diagram draws: the GOOD/OK/BAD half widths around the note in real
-    // ms, shifted by Offset B, on an axis of ±Range ms. Standard shows 鬼's windows.
+    /// <summary>
+    /// What the Timing group's diagram draws: the GOOD/OK/BAD half widths around the note in real
+    /// ms, shifted by Offset B, on an axis of ±Range ms. Standard shows 鬼's windows.
+    /// </summary>
     public readonly struct JudgeDiagramState
     {
         public const double MinimumRange = 150, MaximumRange = 1000, RangeStep = 50;
@@ -552,8 +593,10 @@ namespace OurTaiko
         public static JudgeDiagramState Of(PlaySettings play) => new JudgeDiagramState(
             play.CustomJudgeWindows ?? JudgeWindows.Standard("Oni"), play.judgeOffsetMs, play.customJudgeWindow);
 
-        // The settings as the next play would use them, with the value being adjusted (not kept yet)
-        // already applied, so the picture follows the arrows before Don keeps the value.
+        /// <summary>
+        /// The settings as the next play would use them, with the value being adjusted (not kept yet)
+        /// already applied, so the picture follows the arrows before Don keeps the value.
+        /// </summary>
         public static JudgeDiagramState Previewed(SettingsNavigator nav)
         {
             var p = nav.Settings.play;
@@ -571,7 +614,7 @@ namespace OurTaiko
             return Of(play);
         }
 
-        // 0 at the axis's early end, 1 at its late end.
+        /// <summary>Where a time is along the axis: 0 at the axis's early end, 1 at its late end.</summary>
         public float X(double ms) => (float)Math.Max(0, Math.Min(1, (ms + Range) / (2 * Range)));
     }
 }

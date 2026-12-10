@@ -41,8 +41,10 @@ namespace OurTaiko.Tests
 
         void Press(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
 
-        // Reset to Default swaps X for F without changing how many keys are bound; the row's keycaps
-        // must follow the keys, not just their count.
+        /// <summary>
+        /// Reset to Default swaps X for F without changing how many keys are bound; the row's keycaps
+        /// must follow the keys, not just their count.
+        /// </summary>
         [UnityTest]
         public IEnumerator ResetToDefaultRedrawsTheKeycaps()
         {
@@ -68,7 +70,7 @@ namespace OurTaiko.Tests
             Object.Destroy(overlay.gameObject);
         }
 
-        // The keycaps a key row draws, by name, newest row objects only (destroyed ones linger until the end of the frame).
+        /// <summary>The keycaps a key row draws, by name, newest row objects only (destroyed ones linger until the end of the frame).</summary>
         static string[] Keycaps(SettingsOverlay overlay, string rowId)
         {
             var list = overlay.View.transform.Find("Panel/Page/List");

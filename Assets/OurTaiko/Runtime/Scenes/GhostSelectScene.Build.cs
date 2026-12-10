@@ -8,8 +8,10 @@ using static OurTaiko.PlateUi;
 
 namespace OurTaiko
 {
-    // ゴーストバトル's drawing: every view is laid out here on the 1920x1080 stage with PlateUi's
-    // pieces, the same plates, panels and focus ring as マルチ演奏's room, over the mode's own night.
+    /// <remarks>
+    /// ゴーストバトル's drawing: every view is laid out here on the 1920x1080 stage with PlateUi's
+    /// pieces, the same plates, panels and focus ring as マルチ演奏's room, over the mode's own night.
+    /// </remarks>
     public sealed partial class GhostSelectScene
     {
         void BuildBackdrop()
@@ -20,6 +22,10 @@ namespace OurTaiko
             ui.Label(stage, L10n.Get("Play", "ghostSelect.hint"), 28, 960, 1048);
         }
 
+        /// <summary>
+        /// Draws the shown view anew and settles the focus (PlateUi.Settle) under a key of the view,
+        /// server, category and page, with the plate that view prefers.
+        /// </summary>
         void Rebuild()
         {
             dirty = false;
@@ -36,7 +42,7 @@ namespace OurTaiko
             ui.Settle(Shown + "/" + CurrentServer?.Id + "/" + CurrentCategory?.Id + "/" + CurrentCategory?.Page, preferred);
         }
 
-        // The heading of a view, and the way back.
+        /// <summary>The heading of a view, with `right` at its right end when given.</summary>
         void Heading(string text, string right = "")
         {
             var content = ui.Content;
@@ -46,8 +52,10 @@ namespace OurTaiko
             if (right.Length > 0) ui.Label(content, right, 34, 1810, 194, 500, false, 1);
         }
 
+        /// <summary>The way back, at the bottom left of every view but the result.</summary>
         void BackButton() => ui.TextButton("back", ui.Content, 300, 92, 210, 950, Slate, L10n.Get("Common", "back"), 38, Back, !IsStarting);
 
+        /// <summary>The status, when there is one, on a panel centred at y.</summary>
         void StatusLine(float y)
         {
             if (Status.Length == 0) return;
@@ -57,6 +65,10 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- servers
 
+        /// <summary>
+        /// The servers' boards, each with its count of plays. Like the other Build* views, returns the
+        /// key of the plate the focus prefers.
+        /// </summary>
         string BuildServers()
         {
             var content = ui.Content;
@@ -129,7 +141,7 @@ namespace OurTaiko
             return preferred;
         }
 
-        // One recorded play: who, what song, which course, the score and the judgments.
+        /// <summary>One recorded play: who, what song, which course, the score and the judgments.</summary>
         void PlayRow(OnlineReplay row, float y)
         {
             var plate = ui.Button("play:" + row.ScoreId, ui.Content, 1700, 110, 960, y, Paper, () => Pick(row), !IsStarting);
@@ -162,6 +174,10 @@ namespace OurTaiko
             return "ok";
         }
 
+        /// <summary>
+        /// One side of the result at y, the player or the ghost: rank, picture and name, course, score,
+        /// counts, crown, and the ribbon of a win or a draw.
+        /// </summary>
         void ResultRow(Outcome outcome, bool player, float y, int rank)
         {
             var content = ui.Content;

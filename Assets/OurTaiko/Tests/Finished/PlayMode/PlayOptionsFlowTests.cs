@@ -105,7 +105,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // An image's top-left corner on the result's 1920 x 1080 stage, in skin pixels (y down).
+        /// <summary>An image's top-left corner on the result's 1920 x 1080 stage, in skin pixels (y down).</summary>
         static Vector2 TopLeft(UnityEngine.UI.Image image)
         {
             var stage = Object.FindAnyObjectByType<ResultScene>().stage;

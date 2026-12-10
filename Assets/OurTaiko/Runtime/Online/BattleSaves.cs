@@ -8,36 +8,45 @@ using OurTaiko.Battle;
 
 namespace OurTaiko.Online
 {
-    // A signed-in player's 演奏バトル progress on the site (OurTaikoNet internal/battle, GET and PUT
-    // /api/v2/game/battle/{series}), so that another device goes on from it; each series is kept
-    // apart, as on the device (BattleProgress.Prefix). The game works the progress out and
-    // keeps it on the device (BattleProgress); the site only keeps a copy, with the
-    // revision it was written at. Sync brings the two together: what the site keeps is merged
-    // into the device's, and the result is sent when it differs. A write made from an older
-    // revision is refused (409), and the two are merged again.
-    //
-    // It never fails a screen: a guest, an unreachable site or a refused write leave the device's
-    // progress as it is, to be sent at the next sync.
+    /// <summary>
+    /// A signed-in player's 演奏バトル progress on the site (OurTaikoNet internal/battle, GET and PUT
+    /// /api/v2/game/battle/{series}), so that another device goes on from it; each series is kept
+    /// apart, as on the device (BattleProgress.Prefix). The game works the progress out and
+    /// keeps it on the device (BattleProgress); the site only keeps a copy, with the
+    /// revision it was written at. Sync brings the two together: what the site keeps is merged
+    /// into the device's, and the result is sent when it differs. A write made from an older
+    /// revision is refused (409), and the two are merged again.
+    ///
+    /// It never fails a screen: a guest, an unreachable site or a refused write leave the device's
+    /// progress as it is, to be sent at the next sync.
+    /// </summary>
     public static class BattleSaves
     {
         const string Path = "/api/v2/game/battle/";
         const int Attempts = 3;
 
-        // A field, so a test can stand in for the site.
+        /// <summary>
+        /// Brings a side's progress in a series together with the site's (SyncAsync). A field, so
+        /// a test can stand in for the site.
+        /// </summary>
         public static Func<Side, BattleSeries, CancellationToken, Task<bool>> Sync = SyncAsync;
         public static void Reset() => Sync = SyncAsync;
 
-        // The server a seat's signed-in player keeps progress on; null for a guest or with none connected.
+        /// <summary>The server a seat's signed-in player keeps progress on; null for a guest or with none connected.</summary>
         static OnlineEndpoint EndpointOf(int seat)
         {
             var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
             return client?.Endpoints.FirstOrDefault(e => e.IsConnected && e.Seats[seat].IsAuthenticated);
         }
 
-        // Whether the side's player has an account whose progress the site can keep.
+        /// <summary>Whether the side's player has an account whose progress the site can keep.</summary>
         public static bool SignedIn(Side side) => EndpointOf(side.Index()) != null;
 
-        // Whether the device and the site now hold the same progress in `series`.
+        /// <summary>
+        /// Merges what the site keeps into the device's progress in `series` and sends the result
+        /// when it differs, reading again when another device wrote first (Attempts times at most).
+        /// </summary>
+        /// <returns>Whether the device and the site now hold the same progress in `series`.</returns>
         static async Task<bool> SyncAsync(Side side, BattleSeries series, CancellationToken cancel)
         {
             if (series == null) throw new ArgumentNullException(nameof(series));

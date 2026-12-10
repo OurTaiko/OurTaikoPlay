@@ -10,8 +10,10 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // Song select shows a translated song's original title small above it, in the face of the
-    // original's own script whatever the interface language is.
+    /// <summary>
+    /// Song select shows a translated song's original title small above it, in the face of the
+    /// original's own script whatever the interface language is.
+    /// </summary>
     public sealed class OriginTitleFlowTests
     {
         string root;

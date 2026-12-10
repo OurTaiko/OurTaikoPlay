@@ -5,17 +5,22 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // The kusudama ball (YataiDON's KusudamaCounter with Nijiiro's game/kusudama art), drawn over the whole
-    // screen once for every seat. Like the original it appears at the ball's first hit: it drops in,
-    // 連打!! rises under it, and the remaining count shows once it has settled. Each hit stretches the
-    // count and swells the ball; the breaking hit opens it (four frames), 連打!! fades and the ball
-    // fades after 666 ms. A ball whose rolls all end unbroken disappears at once. Positions are the
-    // texture.json points on the 1920x1080 stage (y down); the motion is KusudamaMotion on the song clock.
+    /// <summary>
+    /// The kusudama ball (YataiDON's KusudamaCounter with Nijiiro's game/kusudama art), drawn over the whole
+    /// screen once for every seat. Like the original it appears at the ball's first hit: it drops in,
+    /// 連打!! rises under it, and the remaining count shows once it has settled. Each hit stretches the
+    /// count and swells the ball; the breaking hit opens it (four frames), 連打!! fades and the ball
+    /// fades after 666 ms. A ball whose rolls all end unbroken disappears at once. Positions are the
+    /// texture.json points on the 1920x1080 stage (y down); the motion is KusudamaMotion on the song clock.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class KusudamaView : MonoBehaviour
     {
-        // texture.json: kusudama (-60, -1527) 2040x1872, drawn centred for its scale; renda (780, 420); counter
-        // (960, 219) 240x312 frames, kusudama_counter_margin 240 apart around x 960.
+        /// <summary>
+        /// The ball's, 連打!!'s and the counter's places, these and the constants on the next line.
+        /// texture.json: kusudama (-60, -1527) 2040x1872, drawn centred for its scale; renda (780, 420); counter
+        /// (960, 219) 240x312 frames, kusudama_counter_margin 240 apart around x 960.
+        /// </summary>
         const float BallX = -60, BallY = -1527, BallWidth = 2040, BallHeight = 1872;
         const float RendaX = 780, RendaY = 420, CounterX = 960, CounterY = 219, DigitWidth = 240, DigitHeight = 312, Margin = 240;
 
@@ -32,7 +37,7 @@ namespace OurTaiko
 
         public Kusudama Ball { get; private set; }
         public bool IsShowing => Ball != null;
-        // Shown count: the hits left, 0 once broken.
+        /// <summary>Shown count: the hits left, 0 once broken.</summary>
         public int Remaining => Ball == null ? 0 : Ball.Remaining;
 
         public void ResetDisplay()
@@ -41,8 +46,10 @@ namespace OurTaiko
             gameObject.SetActive(false);
         }
 
-        // A seat's don on `kusudama`: its first hit brings the ball in. Drawn by the next ShowTime, timed by
-        // the ball's own hit times.
+        /// <summary>
+        /// A seat's don on `kusudama`: its first hit brings the ball in. Drawn by the next ShowTime, timed by
+        /// the ball's own hit times.
+        /// </summary>
         public void RecordHit(Kusudama kusudama)
         {
             if (kusudama == Ball) return;
@@ -74,7 +81,7 @@ namespace OurTaiko
                 (float)KusudamaMotion.Stretch(counted));
         }
 
-        // Any seat still rolling on the ball; one seat ending its roll early does not take it away.
+        /// <summary>Any seat still rolling on the ball; one seat ending its roll early does not take it away.</summary>
         bool StillRolling(double time)
         {
             sessions.Clear();
@@ -83,7 +90,10 @@ namespace OurTaiko
             return false;
         }
 
-        // The digits grow `stretch` taller from their bottom edge (draw_texture y = -stretch, y2 = +stretch).
+        /// <summary>
+        /// The count's digits, centred on CounterX. The digits grow `stretch` taller from their bottom
+        /// edge (draw_texture y = -stretch, y2 = +stretch).
+        /// </summary>
         void ShowNumber(string text, float stretch)
         {
             while (digitImages.Count < text.Length) digitImages.Add(SkinUi.Image("Digit" + digitImages.Count, number, null));

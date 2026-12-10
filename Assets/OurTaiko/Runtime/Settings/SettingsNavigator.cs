@@ -5,39 +5,48 @@ using UnityEngine.InputSystem;
 
 namespace OurTaiko
 {
-    // Where the settings overlay's focus is: the category rail, the page's rows, a row being
-    // adjusted in place, the side sheet or a key being captured.
+    /// <summary>
+    /// Where the settings overlay's focus is: the category rail, the page's rows, a row being
+    /// adjusted in place, the side sheet or a key being captured.
+    /// </summary>
     public enum SettingsZone { Rail, Rows, Adjust, Sheet, Capture }
 
-    // The settings overlay's navigation, drum first. Ka (or up/down) moves within the focused list
-    // and stops at either end (Bumped) instead of wrapping; a fresh press past the first or last row
-    // returns to the rail, so the drum alone can leave a page (a held key's repeats only stop there).
-    // Don (or Enter) confirms; Back (Esc) steps out one level. On the rail don opens the page; on a row it flips a toggle, starts adjusting a
-    // choice or number (ka then changes it, don keeps it, Back restores it), opens the sheet of a
-    // list or key row, or runs an action. Left/right only change a value: they adjust
-    // a choice, number or slider row and flip a toggle (right on, left off); anywhere else they do
-    // nothing. The rail ends with Close.
+    /// <summary>
+    /// The settings overlay's navigation, drum first. Ka (or up/down) moves within the focused list
+    /// and stops at either end (Bumped) instead of wrapping; a fresh press past the first or last row
+    /// returns to the rail, so the drum alone can leave a page (a held key's repeats only stop there).
+    /// Don (or Enter) confirms; Back (Esc) steps out one level. On the rail don opens the page; on a row it flips a toggle, starts adjusting a
+    /// choice or number (ka then changes it, don keeps it, Back restores it), opens the sheet of a
+    /// list or key row, or runs an action. Left/right only change a value: they adjust
+    /// a choice, number or slider row and flip a toggle (right on, left off); anywhere else they do
+    /// nothing. The rail ends with Close.
+    /// </summary>
     public sealed class SettingsNavigator
     {
         public enum Result { None, Moved, Bumped, Entered, Returned, Changed, Action, Close }
 
+        /// <summary>The pages on the rail: AllPages without the hidden ones (the Sidebar page is never hidden).</summary>
         public IReadOnlyList<SettingPage> Pages { get; private set; }
         internal IReadOnlyList<SettingPage> AllPages { get; }
         public GameSettings Settings { get; private set; }
         public SettingsZone Zone { get; private set; } = SettingsZone.Rail;
-        // Pages.Count is the rail's Close entry.
+        /// <summary>Pages.Count is the rail's Close entry.</summary>
         public int PageIndex { get; private set; }
         public int RowIndex { get; private set; }
-        // The value shown while a row is adjusted, applied by don.
+        /// <summary>The value shown while a row is adjusted, applied by don.</summary>
         public int AdjustValue { get; private set; }
         public int SheetIndex { get; private set; }
-        // The action the overlay should run after Result.Action.
+        /// <summary>The action the overlay should run after Result.Action.</summary>
         public string PendingAction { get; private set; }
 
         public bool OnClose => PageIndex == Pages.Count;
         public SettingPage Page => OnClose ? null : Pages[PageIndex];
         public SettingRow Row => Page != null && RowIndex < Page.Rows.Count ? Page.Rows[RowIndex] : null;
 
+        /// <summary>
+        /// Starts on the rail with a copy of `settings`; every change replaces Settings with a new
+        /// copy, so the one given is never altered.
+        /// </summary>
         public SettingsNavigator(IReadOnlyList<SettingPage> pages, GameSettings settings)
         {
             Settings = settings?.Clone() ?? new GameSettings();
@@ -49,14 +58,15 @@ namespace OurTaiko
         List<SettingPage> VisiblePages() => AllPages.Where(p =>
             p.Id == SettingsCatalog.Sidebar || !Settings.general.hiddenSettingsPages.Contains(p.Id)).ToList();
 
-        // The sheet's entries: a list row's options, or a key row's binding actions.
+        /// <summary>The sheet's entries: a list row's options, or a key row's binding actions.</summary>
         public IReadOnlyList<string> SheetOptions => Row?.Kind == SettingKind.Keys
             ? new[] { SettingsCatalog.T("keys.add") }.Concat(Settings.general.keyboard.Get(Row.Key).Select(k => SettingsCatalog.T("keys.remove", k)))
                 .Concat(new[] { SettingsCatalog.T("keys.reset"), SettingsCatalog.T("keys.clear") }).ToArray()
             : Row?.Options ?? Array.Empty<string>();
         public IReadOnlyList<string> SheetNotes => Row?.Kind == SettingKind.Keys ? Array.Empty<string>() : Row?.OptionNotes ?? Array.Empty<string>();
 
-        // Ka or up/down; repeat is a held key's repeat rather than a new press.
+        /// <summary>Ka or up/down.</summary>
+        /// <param name="repeat">A held key's repeat rather than a new press.</param>
         public Result Move(int delta, bool repeat = false)
         {
             if (delta == 0) return Result.None;
@@ -80,6 +90,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>Moves an index within a list of `count`; Bumped when it is already at that end.</summary>
         static Result Step(int index, int delta, int count, Action<int> set)
         {
             int next = Math.Max(0, Math.Min(count - 1, index + delta));
@@ -88,7 +99,7 @@ namespace OurTaiko
             return Result.Moved;
         }
 
-        // Left/right arrows: a value change on the focused row and nothing else (no navigation).
+        /// <summary>Left/right arrows: a value change on the focused row and nothing else (no navigation).</summary>
         public Result Side(int delta)
         {
             if (delta == 0) return Result.None;
@@ -104,7 +115,7 @@ namespace OurTaiko
             }
         }
 
-        // Don or Enter.
+        /// <summary>Don or Enter.</summary>
         public Result Confirm()
         {
             switch (Zone)
@@ -159,6 +170,10 @@ namespace OurTaiko
             return Change(index, Result.Returned);
         }
 
+        /// <summary>
+        /// Don on a key row's sheet: the first entry starts capturing a key, one entry for each
+        /// bound key removes it, the next resets the binding to its defaults and the last clears it.
+        /// </summary>
         Result EditKeys()
         {
             var keyboard = Settings.general.keyboard;
@@ -174,7 +189,7 @@ namespace OurTaiko
             return Result.Changed;
         }
 
-        // Back (Esc): one level out without changing anything; from the rail it closes.
+        /// <summary>Back (Esc): one level out without changing anything; from the rail it closes.</summary>
         public Result Back()
         {
             switch (Zone)
@@ -186,7 +201,7 @@ namespace OurTaiko
             }
         }
 
-        // Applies a new value to the current row; an unchanged value reports `unchanged`.
+        /// <summary>Applies a new value to the current row; an unchanged value reports `unchanged`.</summary>
         Result Change(int value, Result unchanged = Result.Bumped)
         {
             var row = Row;
@@ -199,7 +214,7 @@ namespace OurTaiko
             return Result.Changed;
         }
 
-        // Rebuilds the pages after a change and keeps the focus on the same row where it still exists.
+        /// <summary>Rebuilds the pages after a change and keeps the focus on the same row where it still exists.</summary>
         public void Refresh()
         {
             string id = Row?.Id;
@@ -218,7 +233,7 @@ namespace OurTaiko
             RowIndex = index >= 0 ? index : Math.Min(RowIndex, Math.Max(0, Page.Rows.Count - 1));
         }
 
-        // A key pressed while capturing joins the current key row's binding.
+        /// <summary>A key pressed while capturing joins the current key row's binding.</summary>
         public Result CaptureKey(Key key)
         {
             if (Zone != SettingsZone.Capture || KeyboardBindings.Clean(new[] { key }).Length == 0) return Result.None;
@@ -229,7 +244,7 @@ namespace OurTaiko
             return Result.Changed;
         }
 
-        // Touch: a category tap selects it and leaves the focus on the rail; the focused one opens.
+        /// <summary>Touch: a category tap selects it and leaves the focus on the rail; the focused one opens.</summary>
         public Result TapPage(int index)
         {
             if (Zone == SettingsZone.Capture || index < 0 || index > Pages.Count) return Result.None;
@@ -241,7 +256,7 @@ namespace OurTaiko
             return Result.Moved;
         }
 
-        // Touch: a row tap focuses it; tapping the focused row confirms it.
+        /// <summary>Touch: a row tap focuses it; tapping the focused row confirms it.</summary>
         public Result TapRow(int index)
         {
             if (Zone == SettingsZone.Capture || Page == null || index < 0 || index >= Page.Rows.Count) return Result.None;
@@ -251,14 +266,14 @@ namespace OurTaiko
             return Result.Moved;
         }
 
-        // Touch: a row's own button (Open, +, Run) focuses the row and confirms it in one tap.
+        /// <summary>Touch: a row's own button (Open, +, Run) focuses the row and confirms it in one tap.</summary>
         public Result OpenRow(int index)
         {
             var tapped = TapRow(index);
             return tapped == Result.Moved ? Confirm() : tapped;
         }
 
-        // Touch: a row's own control (a switch, a stepper button, a choice, a slider) changes it at once.
+        /// <summary>Touch: a row's own control (a switch, a stepper button, a choice, a slider) changes it at once.</summary>
         public Result SetRow(int index, int value)
         {
             if (Zone == SettingsZone.Capture || Page == null || index < 0 || index >= Page.Rows.Count) return Result.None;
@@ -267,7 +282,7 @@ namespace OurTaiko
             return Change(value);
         }
 
-        // Touch: a sheet option tap chooses it.
+        /// <summary>Touch: a sheet option tap chooses it.</summary>
         public Result TapSheet(int index)
         {
             if (Zone != SettingsZone.Sheet || index < 0 || index >= SheetOptions.Count) return Result.None;

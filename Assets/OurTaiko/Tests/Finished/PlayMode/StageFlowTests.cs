@@ -8,12 +8,16 @@ using ItemKind = OurTaiko.SongSelectManager.ItemKind;
 
 namespace OurTaiko.Tests
 {
-    // The play backdrop in a real play: its bands loop from the start, and crossing the clear line
-    // brings each band's clear clip in over them, with the fifth dancer.
+    /// <summary>
+    /// The play backdrop in a real play: its bands loop from the start, and crossing the clear line
+    /// brings each band's clear clip in over them, with the fifth dancer.
+    /// </summary>
     public sealed class StageFlowTests
     {
-        // 32 notes in two measures, then nothing for a long while: an autoplayed full combo is over
-        // the clear line with the song still running.
+        /// <summary>
+        /// 32 notes in two measures, then nothing for a long while: an autoplayed full combo is over
+        /// the clear line with the song still running.
+        /// </summary>
         static string Chart(string course) =>
             $"TITLE:Stage\nBPM:240\nCOURSE:{course}\nLEVEL:1\n#START\n1111111111111111,\n1111111111111111,\n" + string.Concat(Enumerable.Repeat("0,\n", 60)) + "#END";
 
@@ -60,7 +64,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // Each header follows its own player: 1P clears here, 2P (who plays nothing) does not.
+        /// <summary>Each header follows its own player: 1P clears here, 2P (who plays nothing) does not.</summary>
         [UnityTest]
         public IEnumerator EachPlayersHeaderFollowsItsOwnGauge()
         {
@@ -91,8 +95,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // A local song in a box.def folder that names a backdrop plays on it; its own SCENEPRESET
-        // comes first.
+        /// <summary>
+        /// A local song in a box.def folder that names a backdrop plays on it; its own SCENEPRESET
+        /// comes first.
+        /// </summary>
         [UnityTest]
         public IEnumerator AFoldersScenePresetIsForTheSongsOpenedFromIt()
         {

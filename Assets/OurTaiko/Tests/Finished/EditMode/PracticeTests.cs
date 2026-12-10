@@ -26,7 +26,7 @@ namespace OurTaiko.Tests
             Assert.That(session.Skipped, Is.EqualTo(new[] { true, true, true, true, false, false, false, false }));
             Assert.That(session.Hit(false, 2), Is.EqualTo(Judgment.Good));
         }
-        // At any practice speed the windows stay the same real milliseconds: chart time runs at the rate.
+        /// <summary>At any practice speed the windows stay the same real milliseconds: chart time runs at the rate.</summary>
         [TestCase(0.5)]
         [TestCase(2.0)]
         public void JudgeWindowsKeepRealMilliseconds(double rate)
@@ -42,7 +42,7 @@ namespace OurTaiko.Tests
             Assert.That(PlaySession.PracticeAt(chart, 0, session).Rate, Is.EqualTo(rate));
             Assert.That(session.GoodWindowMs, Is.EqualTo(PlaySession.GoodWindow * 1000 * rate).Within(1e-8));
         }
-        // Custom judge windows are real milliseconds at any practice speed, and later attempts keep them.
+        /// <summary>Custom judge windows are real milliseconds at any practice speed, and later attempts keep them.</summary>
         [TestCase(1.0)]
         [TestCase(0.5)]
         [TestCase(2.0)]
@@ -60,7 +60,7 @@ namespace OurTaiko.Tests
             Assert.That(PlaySession.PracticeAt(chart, 0, session).CustomJudge, Is.True);
             Assert.That(PlaySession.PracticeAt(chart, 0).CustomJudge, Is.False);
         }
-        // The judge offset is real seconds too: 30 ms late input stays centred at any speed.
+        /// <summary>The judge offset is real seconds too: 30 ms late input stays centred at any speed.</summary>
         [TestCase(0.5)]
         [TestCase(2.0)]
         public void JudgeOffsetKeepsRealMilliseconds(double rate)
@@ -174,8 +174,10 @@ namespace OurTaiko.Tests
             var rewind = PlaySession.PracticeAt(chart, -5, sought);
             Assert.That(rewind.SelectedRoute(0), Is.Null);
         }
-        // Practice fixes every branch to the menu's route: misses that would select 普通 and a perfect
-        // run that would select 達人 both keep the chosen route.
+        /// <summary>
+        /// Practice fixes every branch to the menu's route: misses that would select 普通 and a perfect
+        /// run that would select 達人 both keep the chosen route.
+        /// </summary>
         [TestCase(BranchRoute.Normal, false)]
         [TestCase(BranchRoute.Expert, false)]
         [TestCase(BranchRoute.Expert, true)]

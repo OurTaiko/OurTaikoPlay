@@ -6,11 +6,13 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    // How an .otanim's picture becomes a texture: BC7 takes only sides that are whole multiples of
-    // four, so a picture of any other size is widened to them and drawn from the same pixels.
+    /// <summary>
+    /// How an .otanim's picture becomes a texture: BC7 takes only sides that are whole multiples of
+    /// four, so a picture of any other size is widened to them and drawn from the same pixels.
+    /// </summary>
     public sealed class OtanimImporterTests
     {
-        // Every pixel its own colour, by where it is from the picture's top left corner.
+        /// <summary>Every pixel its own colour, by where it is from the picture's top left corner.</summary>
         static Color32 At(int x, int fromTop) => new Color32((byte)(x * 20 + 10), (byte)(fromTop * 30 + 10), 128, 255);
 
         static byte[] Png(int width, int height)
@@ -59,7 +61,7 @@ namespace OurTaiko.Tests
                 "BC7 is refused for a size that is not whole blocks, and leaves the texture uncompressed without saying so.");
         }
 
-        // The file's parts say where they are in the picture; in a widened texture that is a smaller share of it.
+        /// <summary>The file's parts say where they are in the picture; in a widened texture that is a smaller share of it.</summary>
         [Test]
         public void AWidenedTexturesPartsAreStillTheSamePixels()
         {

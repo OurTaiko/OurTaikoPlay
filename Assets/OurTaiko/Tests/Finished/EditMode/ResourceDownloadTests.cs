@@ -17,17 +17,19 @@ namespace OurTaiko.Tests
         OnlineEndpoint endpoint;
         string cache;
         int manifests, tjaGets, audioGets, movieGets, lyricsGets, coverGets, mirrorGets, forbidden;
-        // What the mirror root answers instead of the file (0: the file), and whether it sends other bytes.
+        /// <summary>What the mirror root answers instead of the file (0: the file), and whether it sends other bytes.</summary>
         int MirrorStatus;
         bool corruptMirror;
-        // The chart's background movie in the manifest (null: none), with its content type.
+        /// <summary>The chart's background movie in the manifest (null: none), with its content type.</summary>
         byte[] movie;
         string movieType;
-        // The chart's lyric file in the manifest (null: none), with the format the entry names.
+        /// <summary>The chart's lyric file in the manifest (null: none), with the format the entry names.</summary>
         byte[] lyrics;
         string lyricsFormat;
-        // The chart's jacket in the manifest (null: none), with its content type and, when not
-        // null, the size the entry gives in place of the picture's own.
+        /// <summary>
+        /// The chart's jacket in the manifest (null: none), with its content type and, when not
+        /// null, the size the entry gives in place of the picture's own.
+        /// </summary>
         byte[] cover;
         string coverType;
         long? coverSize;
@@ -327,8 +329,10 @@ namespace OurTaiko.Tests
             Assert.That(movieGets, Is.Zero);
         }
     
-        // The lyric file is cached under its hash, without an extension: the manifest's format is
-        // what it is read in, online and from the offline store.
+        /// <summary>
+        /// The lyric file is cached under its hash, without an extension: the manifest's format is
+        /// what it is read in, online and from the offline store.
+        /// </summary>
         [Test]
         public void LyricsAreCachedWithTheirFormatWhenAskedFor()
         {
@@ -370,7 +374,7 @@ namespace OurTaiko.Tests
             Assert.That(lyricsGets, Is.Zero);
         }
 
-        // Without a format of its own an entry is read by its path's extension, in any case.
+        /// <summary>Without a format of its own an entry is read by its path's extension, in any case.</summary>
         [Test]
         public void LyricsWithoutAFormatAreReadByTheirPath()
         {
@@ -384,8 +388,10 @@ namespace OurTaiko.Tests
             Assert.That(OnlineResources.Parse(new JObject { ["chartId"] = OnlineFixture.IdToken(chart.Id), ["resources"] = resources }, chart.Id).Lyrics.Format, Is.EqualTo(".ass"));
         }
 
-        // A song's jacket is named by its resource manifest and kept in the object cache like its
-        // other files: asked for again, it is read from there.
+        /// <summary>
+        /// A song's jacket is named by its resource manifest and kept in the object cache like its
+        /// other files: asked for again, it is read from there.
+        /// </summary>
         [Test]
         public void AJacketIsReadThroughTheManifestAndKept()
         {
@@ -398,8 +404,10 @@ namespace OurTaiko.Tests
             Assert.That(forbidden, Is.Zero);
         }
 
-        // A chart has no jacket when its manifest names none, or one this game does not show:
-        // another format, or more bytes than a cover may have. It is played all the same.
+        /// <summary>
+        /// A chart has no jacket when its manifest names none, or one this game does not show:
+        /// another format, or more bytes than a cover may have. It is played all the same.
+        /// </summary>
         [TestCase(null)] [TestCase("image/png")] [TestCase("size")]
         public void AChartWithoutAUsableJacketHasNoneAndStillPlays(string fault)
         {
@@ -412,8 +420,10 @@ namespace OurTaiko.Tests
             Assert.That(Run(() => client.PrepareAsync(client.Charts[0])).Tja, Does.Contain("#START"));
         }
 
-        // The site names a mirror as this player's root: files come from it, and a file it fails
-        // to give (an error, or other bytes than the manifest's) once more from the canonical root.
+        /// <summary>
+        /// The site names a mirror as this player's root: files come from it, and a file it fails
+        /// to give (an error, or other bytes than the manifest's) once more from the canonical root.
+        /// </summary>
         void UseMirror() { api.FilesRoot = origin.BaseUrl + "/mirror/"; api.Mirror = true; Distribution.Forget(); }
 
         [Test]

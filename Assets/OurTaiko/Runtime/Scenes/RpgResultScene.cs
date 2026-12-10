@@ -7,34 +7,41 @@ using static OurTaiko.Battle.BattleMath;
 
 namespace OurTaiko
 {
-    // The battle's result board: the bond gauge filling through its level-ups, the battle power and
-    // the fight (enemies beaten, or the boss's life) counting up, the chests opening into まほう石, the
-    // window for a special move they unlocked, マオウ's event (the white chests opening into ふしぎ玉
-    // and the window of the reward those paid for), and the jingle and Don's line for what the song
-    // achieved. Ported from PyTaikoGreen's battle_result.lua, GPL-3.0, in its 1280x720 pixels and
-    // 60 fps frames. A boss's first-defeat prize (a costume or a title) is the site's to give, and its
-    // word comes some time after the song (BattlePrizeClaim): its window is the board's last, and
-    // opens only if the prize has come by then.
+    /// <summary>
+    /// The battle's result board: the bond gauge filling through its level-ups, the battle power and
+    /// the fight (enemies beaten, or the boss's life) counting up, the chests opening into まほう石, the
+    /// window for a special move they unlocked, マオウ's event (the white chests opening into ふしぎ玉
+    /// and the window of the reward those paid for), and the jingle and Don's line for what the song
+    /// achieved. Ported from PyTaikoGreen's battle_result.lua, GPL-3.0, in its 1280x720 pixels and
+    /// 60 fps frames. A boss's first-defeat prize (a costume or a title) is the site's to give, and its
+    /// word comes some time after the song (BattlePrizeClaim): its window is the board's last, and
+    /// opens only if the prize has come by then.
+    /// </summary>
     public sealed class RpgResultScene : MonoBehaviour
     {
         const float PanelIn = 10, StartAt = 30, LevelFrames = 30, CountFrames = 40, StepWait = 20, ChestStep = 25, PlayerWait = 600;
         const float PrizeX = 879, PrizeY = 426, PrizeEnemyDy = -64, BossRewardDy = 68, ChestY = 273;
         const float MoveFrames = 150, CompleteFrames = 240, BannerAt = 104, BossBannerX = 403, BossBannerY = 493, OrbSwap = 15;
         static readonly float[] ChestX = { 773, 851, 929 };
-        // The reward window's light shafts: x, y, width, height scale, the frame it starts, alpha, in front.
+        /// <summary>The reward window's light shafts: x, y, width, height scale, the frame it starts, alpha, in front.</summary>
         static readonly (float X, float Y, float Sx, float Sy, float At, float Alpha, bool Front)[] WindowShafts =
         {
             (-151.65f, 24, 4.801f, .832f, 21, .75f, false), (187.15f, -93.8f, .688f, .466f, 21, 1, true),
             (-241.05f, -47.6f, .828f, .446f, 26, 1, true),
         };
-        // A shaft's streaks: x, width, the frames it rises from, turns at and ends, its y and height at each.
+        /// <summary>A shaft's streaks: x, width, the frames it rises from, turns at and ends, its y and height at each.</summary>
         static readonly float[][] Streaks =
         {
             new[] { 0, .75f, 0, 57, 94, 392.3f, 25, -402.6f, 1, 1, 1 },
             new[] { 47.35f, .312f, 34, 89, 134, 210.3f, 70, -422.65f, 1, 1, 1 },
             new[] { 71.35f, .75f, 59, 95, 137, 283.3f, -145, -409.25f, .151f, .904f, .151f },
         };
+        /// <summary>A level-up's sparkles: x and y from the flash, scale, and the frame it starts.</summary>
         static readonly float[][] LevelSparkles = { new[] { -59f, -63, 1, 5 }, new[] { 52f, -43, .917f, 6 }, new[] { 22f, 65, .667f, 7 }, new[] { -76f, 3, .833f, 8 } };
+        /// <summary>
+        /// The complete banner's sparkles: the sprite, x and y from the banner, and by how many
+        /// frames its 100-frame twinkle is offset.
+        /// </summary>
         static readonly (string Key, float X, float Y, float At)[] BannerSparkles =
         {
             ("complete_sparkle", 2.35f, -41.65f, 10), ("chest_sparkle", 31, -48.65f, 25), ("chest_sparkle", -27, -49.65f, 0),
@@ -45,7 +52,7 @@ namespace OurTaiko
         [Tooltip("The UI material that adds to what is behind it, for the board's glows.")]
         public Material additive;
 
-        // A stretch of the bond gauge: one level, from and to how full, and whether it ends in a level-up.
+        /// <summary>A stretch of the bond gauge: one level, from and to how full, and whether it ends in a level-up.</summary>
         struct Segment { public int Level; public float From, To; public bool Up; }
 
         SceneSwitcher switcher;
@@ -53,8 +60,10 @@ namespace OurTaiko
         BattleView.Layer board, top;
         BattleView.Art art, selectArt;
         BattlePainter o, front;
-        // A reward window's words: what kind of reward, its name where a picture does not say it,
-        // and the rows of the tip under it.
+        /// <summary>
+        /// A reward window's words: what kind of reward, its name where a picture does not say it,
+        /// and the rows of the tip under it.
+        /// </summary>
         sealed class Words
         {
             public TextMeshProUGUI Kind, Name;
@@ -68,32 +77,37 @@ namespace OurTaiko
         }
         Words moveWords, orbWords, prizeWords;
         const float PlateX = 285, PlateY = 157;
-        // The player's nameplate on the board.
+        /// <summary>The player's nameplate on the board.</summary>
         public NameplateView Plate { get; private set; }
         CanvasGroup plateFade;
-        // The series whose board this is: its pictures, words and sounds.
+        /// <summary>The series whose board this is: its pictures, words and sounds.</summary>
         BattleSeries series;
         PackAudio audio;
         readonly HashSet<string> played = new();
         readonly List<Segment> segments = new();
         float frames, expAt, powerAt, fightAt, chestAt, moveAt = -1, moveLength, endAt;
-        // マオウ's event: when the stones' panel gives way to the ふしぎ玉's, when its chests open, and
-        // when the window of the reward they paid for comes (-1: none).
+        /// <summary>
+        /// マオウ's event: when the stones' panel gives way to the ふしぎ玉's, when its chests open, and
+        /// when the window of the reward they paid for comes (-1: none).
+        /// </summary>
         float orbSwapAt = -1, orbAt, orbPrizeAt = -1;
-        // When the window of what the boss gave on its first defeat comes (-1: none). It is the
-        // board's last part, and is only added when its time (prizeSlot) is reached with a prize
-        // there; `claim` is the prize still to be decided.
+        /// <summary>
+        /// When the window of what the boss gave on its first defeat comes (-1: none). It is the
+        /// board's last part, and is only added when its time (prizeSlot) is reached with a prize
+        /// there; `claim` is the prize still to be decided.
+        /// </summary>
         float prizeAt = -1, prizeSlot = -1;
         BattlePrizeClaim claim;
         RectTransform wordsRoot;
         const float PrizeFrames = 120;
-        // The middle of the damage box's window for the boss's picture (121x70, drawn from twice that).
+        /// <summary>The middle of the damage box's window for the boss's picture (121x70, drawn from twice that).</summary>
         const float PortraitX = 602.5f, PortraitY = 502;
+        /// <summary>The label key of the prize window's kind line, by the kind of prize.</summary>
         static readonly Dictionary<string, string> PrizeKinds = new()
         {
             [BattlePrize.Song] = "ai_reward_song", [BattlePrize.Costume] = "battle_reward_costume", [BattlePrize.Title] = "ai_reward_title",
         };
-        // Whether the board shows a prize window for this song.
+        /// <summary>Whether the board shows a prize window for this song.</summary>
         public bool HasPrize => prizeAt >= 0;
         bool started, leaving, skipped, tracked, moveComplete, best, outcomePlayed;
         int moveId;
@@ -101,9 +115,9 @@ namespace OurTaiko
 
         public bool Ready => started && frames >= endAt;
         public int Damage => summary?.Round.Damage ?? 0;
-        // The special move this song's stones unlocked (BattleMoves), -1 when none.
+        /// <summary>The special move this song's stones unlocked (BattleMoves), -1 when none.</summary>
         public int UnlockedMove => moveAt >= 0 ? moveId : -1;
-        // The event reward this song's ふしぎ玉 paid for: 1 ハッチャケファイヤー, 2 the EX stage, 0 none.
+        /// <summary>The event reward this song's ふしぎ玉 paid for: 1 ハッチャケファイヤー, 2 the EX stage, 0 none.</summary>
         public int OrbReward => orbPrizeAt >= 0 ? summary.After.OrbRewardGiven : 0;
 
         void Awake()
@@ -142,9 +156,10 @@ namespace OurTaiko
             Draw();
         }
 
+        /// <summary>How full the bond gauge is (0..1); full when there is no next level to fill towards.</summary>
         static float Fill(BattleProgress progress) => progress.NextExperience > 0 ? Mathf.Clamp01(progress.Experience / (float)progress.NextExperience) : 1;
 
-        // begin: when each part of the board plays, in frames.
+        /// <summary>begin: when each part of the board plays, in frames.</summary>
         void Begin(RectTransform words)
         {
             var round = summary.Round;
@@ -216,8 +231,10 @@ namespace OurTaiko
             line = fanfare.Line;
         }
 
-        // The prize's window opens at its time if the site's word has come; a prize that comes
-        // later is no longer the board's, and is shown as any other reward.
+        /// <summary>
+        /// The prize's window opens at its time if the site's word has come; a prize that comes
+        /// later is no longer the board's, and is shown as any other reward.
+        /// </summary>
         void DecidePrize()
         {
             if (claim == null || frames < prizeSlot) return;
@@ -233,7 +250,7 @@ namespace OurTaiko
             claim = null;
         }
 
-        // Which boss the round's stage has: the EX stage's, the last stage's or another.
+        /// <summary>Which boss the round's stage has: the EX stage's, the last stage's or another.</summary>
         BattleOutcome BossOutcome(BattleRound round)
             => round.Stage == series.ExStage ? BattleOutcome.ExBoss : round.Stage >= series.LastStage ? BattleOutcome.LastBoss : BattleOutcome.Boss;
 
@@ -255,10 +272,17 @@ namespace OurTaiko
                 || InputManager.PlayerKeyDown(InputKey.RightDon)) Confirm();
         }
 
-        // once: true the first time `at` is reached; a skip to the end passes the rest silently.
+        /// <summary>once: true the first time `at` is reached; a skip to the end passes the rest silently.</summary>
         bool Once(string key, float at) => frames >= at && played.Add(key) && !skipped;
 
-        // kind, name and tip are the labels' keys; named gives the name as it is instead.
+        /// <summary>
+        /// A reward window's words, made hidden, from the series' result/labels in the player's
+        /// language (English where a label lacks it).
+        /// </summary>
+        /// <param name="kind">The label key of the kind line; null writes EX.</param>
+        /// <param name="name">The label key of the name; null for a reward its picture names.</param>
+        /// <param name="tip">The label key of the tip, a row for each of its lines; null for none.</param>
+        /// <param name="named">Gives the name as it is instead of a label.</param>
         Words MakeWords(RectTransform parent, string kind, string name, string tip, string named = null)
         {
             var labels = JObject.Parse(series.Load<TextAsset>("result/labels").text);
@@ -286,6 +310,7 @@ namespace OurTaiko
 
         void Play(string sound) => audio.Effect(sound);
 
+        /// <summary>The board's sounds and voices, each once as the frame of its part is reached.</summary>
         void Sounds()
         {
             var round = summary.Round;
@@ -336,7 +361,7 @@ namespace OurTaiko
             }
         }
 
-        // decide: the first press skips to the end of the count-ups, the next leaves.
+        /// <summary>decide: the first press skips to the end of the count-ups, the next leaves.</summary>
         public void Confirm()
         {
             if (leaving || switcher.IsInputBlocked || !started) return;
@@ -366,17 +391,18 @@ namespace OurTaiko
             audio.Dispose();
         }
 
-        // Left before the prize's window: it is shown as any other reward.
+        /// <summary>Left before the prize's window: it is shown as any other reward.</summary>
         void LetPrizeGo()
         {
             claim?.Close();
             claim = null;
         }
 
+        /// <summary>0 to 1 over `length` frames from `at`; Blend goes from a to b by it, Bulge is 0 at both ends and 1 in the middle.</summary>
         static float Ramp(float t, float at, float length) => Mathf.Clamp01((t - at) / length);
         static float Blend(float a, float b, float u) => a + (b - a) * u;
         static float Bulge(float u) => 1 - Mathf.Abs(2 * u - 1);
-        // pop: a number lands at 1.4 times its size and settles.
+        /// <summary>pop: a number lands at 1.4 times its size and settles.</summary>
         static float Pop(float t, float at)
         {
             if (t < at) return 0;
@@ -384,7 +410,8 @@ namespace OurTaiko
             return u < 6 ? Blend(1.4f, .9f, u / 6) : u < 10 ? Blend(.9f, 1, (u - 6) / 4) : 1;
         }
 
-        // number: digits ending at `right`; returns the x left of the first.
+        /// <summary>number: digits ending at `right`.</summary>
+        /// <returns>The x left of the first.</returns>
         float Number(string key, int value, float right, float y, float step, float fade = 1, float s = 1)
         {
             value = Mathf.Max(0, value);
@@ -398,7 +425,7 @@ namespace OurTaiko
             return x;
         }
 
-        // bar: a gauge squeezed to `u` of its width from its left end.
+        /// <summary>bar: a gauge squeezed to `u` of its width from its left end.</summary>
         void Bar(string key, float left, float y, float width, float u, float fade, int frame = 0)
         {
             if (u > 0) o.Spr(key, left + width * u * .5f, y, sx: u, sy: 1, fade: fade, frame: frame);
@@ -453,6 +480,10 @@ namespace OurTaiko
             top.End();
         }
 
+        /// <summary>
+        /// The bond panel: the partner, the gauge filling through its segments and the level, and
+        /// after a level-up its flash, glow, text and sparkles.
+        /// </summary>
         void DrawBond(float fade)
         {
             o.Spr("bond_panel", 491, 288, fade: fade);
@@ -491,6 +522,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>The battle power counting up, then the bubble with how far it passed the best one.</summary>
         void DrawPower(BattleRound round, float fade)
         {
             float u = EaseOut(Ramp(frames, powerAt, CountFrames));
@@ -505,6 +537,10 @@ namespace OurTaiko
             o.Spr("best_plus", left + 2, y + 1, fade: shown);
         }
 
+        /// <summary>
+        /// The enemies beaten counting up; for a boss the damage, its life falling from where the
+        /// song found it, and then the banner: beaten, or to be fought again.
+        /// </summary>
         void DrawFight(BattleRound round, float fade)
         {
             float u = EaseOut(Ramp(frames, fightAt, CountFrames));
@@ -544,8 +580,10 @@ namespace OurTaiko
             }
         }
 
-        // draw_reward: the chests opening into stones (or the white chests into ふしぎ玉), and what is
-        // held over what the next reward asks for.
+        /// <summary>
+        /// draw_reward: the chests opening into stones (or the white chests into ふしぎ玉), and what is
+        /// held over what the next reward asks for.
+        /// </summary>
         void DrawReward(BattleRound round, float fade, bool orbs)
         {
             BattleProgress before = summary.Before, after = summary.After;
@@ -597,8 +635,10 @@ namespace OurTaiko
             else o.Spr("next_box", 849, 448 + dy, fade: fade);
         }
 
-        // draw_window: the window that announces a reward: the move by its picture or the reward by
-        // name, and the tip under it.
+        /// <summary>
+        /// draw_window: the window that announces a reward: the move by its picture or the reward by
+        /// name, and the tip under it.
+        /// </summary>
         void DrawWindow(float fade, float t, bool boss, Words words, bool complete, int move)
         {
             float grow = Ramp(t, 0, 16), settle = Ramp(t, 16, 3);

@@ -12,9 +12,11 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // A seat's Don as its player chose it on the website: GET /api/v2/users/{id}/don, its files
-    // (by their path under the distribution root) downloaded into the object cache and checked by
-    // hash, remembered for when the site cannot be reached, and the plain Don for a seat without one.
+    /// <summary>
+    /// A seat's Don as its player chose it on the website: GET /api/v2/users/{id}/don, its files
+    /// (by their path under the distribution root) downloaded into the object cache and checked by
+    /// hash, remembered for when the site cannot be reached, and the plain Don for a seat without one.
+    /// </summary>
     public sealed class DonDownloadsTests
     {
         OnlineFixture site;
@@ -86,6 +88,7 @@ namespace OurTaiko.Tests
             return true;
         }
 
+        /// <summary>Yields a frame at a time until the task is done; fails the test after 20 s.</summary>
         static IEnumerator Wait(Task task)
         {
             float deadline = Time.realtimeSinceStartup + 20;
@@ -155,8 +158,10 @@ namespace OurTaiko.Tests
             Assert.That(File.Exists(Path.Combine(cache, "objects", "00", hash)), Is.False);
         }
 
-        // A look remembered before the update (version 1 named the files by "url") is still worn
-        // offline: only the hashes are read back.
+        /// <summary>
+        /// A look remembered before the update (version 1 named the files by "url") is still worn
+        /// offline: only the hashes are read back.
+        /// </summary>
         [UnityTest]
         public IEnumerator ALookRememberedFromVersionOneIsStillWorn()
         {

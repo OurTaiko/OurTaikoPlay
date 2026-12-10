@@ -10,8 +10,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The Xcode rename is replaced by a plain directory move: the real one needs the iOS build module
-    // and an exported project, and Unity's append check needs a real export.
+    /// <summary>
+    /// The Xcode rename is replaced by a plain directory move: the real one needs the iOS build module
+    /// and an exported project, and Unity's append check needs a real export.
+    /// </summary>
     public sealed class IosExportScopeTests
     {
         const string Branded = "OurTaikoPlay.xcodeproj", Original = "Unity-iPhone.xcodeproj";
@@ -29,6 +31,7 @@ namespace OurTaiko.Tests
         [TearDown]
         public void TearDown() => Directory.Delete(root, true);
 
+        /// <summary>Stands in for the Xcode rename: notes it in `renames` and moves the project directory.</summary>
         void Rename(string from, string to)
         {
             renames.Add(from + ">" + to);

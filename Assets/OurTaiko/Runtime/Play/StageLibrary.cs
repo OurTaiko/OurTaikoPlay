@@ -6,27 +6,35 @@ using UnityEngine;
 
 namespace OurTaiko
 {
-    // Where the play backdrops' files and their catalog are, in three places laid out the same way
-    // (catalog.json and <part>/<name>.otanim), the first that has a file being the one drawn:
-    //   the player's own, in the Stage folder beside their songs;
-    //   the published ones Online.StageDownloads fetched, in Resources/Stage beside their songs
-    //     (each an asset bundle built for this platform, <part>/<name>.bundle, so its picture is
-    //     compressed as the game's own are; a player's file is decoded as it is);
-    //   the few sets the game carries, under its own Resources/Stage.
-    // The catalog is the published one once it was fetched (it lists the game's sets too), else the
-    // game's; the player's catalog.json adds its presets and sets to it, one of a name it already
-    // has taking that one's place. A file or catalog outside the game that cannot be read is said
-    // in the log and the next place's is used: nothing here keeps a play from starting.
+    /// <summary>
+    /// Where the play backdrops' files and their catalog are, in three places laid out the same way
+    /// (catalog.json and &lt;part>/&lt;name>.otanim), the first that has a file being the one drawn:
+    /// <code>
+    ///   the player's own, in the Stage folder beside their songs;
+    ///   the published ones Online.StageDownloads fetched, in Resources/Stage beside their songs
+    ///     (each an asset bundle built for this platform, &lt;part>/&lt;name>.bundle, so its picture is
+    ///     compressed as the game's own are; a player's file is decoded as it is);
+    ///   the few sets the game carries, under its own Resources/Stage.
+    /// </code>
+    /// </summary>
+    /// <remarks>
+    /// The catalog is the published one once it was fetched (it lists the game's sets too), else the
+    /// game's; the player's catalog.json adds its presets and sets to it, one of a name it already
+    /// has taking that one's place. A file or catalog outside the game that cannot be read is said
+    /// in the log and the next place's is used: nothing here keeps a play from starting.
+    /// </remarks>
     public static class StageLibrary
     {
         public const string FolderName = "Stage", CatalogFile = "catalog.json", ReadMeFile = "README.txt";
-        // Names the bundle format in the published files' addresses (Editor.StageBundles builds
-        // them). A game reads only its own version's bundles: raise it whenever bundles built from
-        // now on could not be read, or would be drawn wrong, by a game already out (another Unity
-        // version's format, a change to OtanimAsset, a part made for another place on the screen),
-        // and keep the old ones published. 2: the drumroll effects cover the play area, not the header.
+        /// <summary>
+        /// Names the bundle format in the published files' addresses (Editor.StageBundles builds
+        /// them). A game reads only its own version's bundles: raise it whenever bundles built from
+        /// now on could not be read, or would be drawn wrong, by a game already out (another Unity
+        /// version's format, a change to OtanimAsset, a part made for another place on the screen),
+        /// and keep the old ones published. 2: the drumroll effects cover the play area, not the header.
+        /// </summary>
         public const string BundleVersion = "2";
-        // The game's own catalog, a TextAsset: Resources/Stage/catalog.json.
+        /// <summary>The game's own catalog, a TextAsset: Resources/Stage/catalog.json.</summary>
         public const string BuiltInCatalog = StageCatalog.Root + "catalog";
 
         static string folder, downloads;
@@ -34,12 +42,12 @@ namespace OurTaiko
         static HashSet<string> carried;
         static DateTime catalogStamp, publishedStamp;
         static bool prepared;
-        // The files from outside the game that are loaded, by path, with the time each was written.
+        /// <summary>The files from outside the game that are loaded, by path, with the time each was written.</summary>
         static readonly Dictionary<string, (OtanimAsset asset, DateTime stamp)> loaded = new Dictionary<string, (OtanimAsset, DateTime)>();
-        // The fetched bundles that are open, by path.
+        /// <summary>The fetched bundles that are open, by path.</summary>
         static readonly Dictionary<string, (AssetBundle bundle, OtanimAsset asset, DateTime stamp)> open = new Dictionary<string, (AssetBundle, OtanimAsset, DateTime)>();
 
-        // The platform's name in the bundles' addresses; null where the game has none.
+        /// <summary>The platform's name in the bundles' addresses; null where the game has none.</summary>
         public static string Platform
         {
             get
@@ -56,12 +64,14 @@ namespace OurTaiko
             }
         }
 
-        // The Editor keeps statics between Play sessions while the textures made in one are
-        // destroyed when it stops; each starts from nothing, as a player's does.
+        /// <summary>
+        /// Forgets everything before the first scene loads. The Editor keeps statics between Play sessions while the textures made in one are
+        /// destroyed when it stops; each starts from nothing, as a player's does.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Forget();
 
-        // Drops what was read; the next use reads the folder again.
+        /// <summary>Drops what was read; the next use reads the folder again.</summary>
         public static void Forget()
         {
             foreach (var entry in loaded.Values) Release(entry.asset);
@@ -90,13 +100,13 @@ namespace OurTaiko
             Destroy(asset);
         }
 
-        // The player's folder.
+        /// <summary>The player's folder.</summary>
         public static string Folder => folder ??= Path.Combine(GamePaths.Root, FolderName);
 
-        // Where the published backdrops are fetched to: Resources/Stage beside the songs.
+        /// <summary>Where the published backdrops are fetched to: Resources/Stage beside the songs.</summary>
         public static string Downloads => downloads ??= Path.Combine(GamePaths.Root, "Resources", FolderName);
 
-        // Other folders as the player's and the fetched ones' (tests).
+        /// <summary>Uses other folders as the player's and the fetched ones' (tests).</summary>
         public static void UseFolder(string path, string fetched = null)
         {
             Forget();
@@ -108,18 +118,21 @@ namespace OurTaiko
         public static string DownloadedFile(string part, string name) => Path.Combine(Downloads, part, name + ".bundle");
         public static string DownloadedCatalog => Path.Combine(Downloads, CatalogFile);
 
-        // The file is outside the game: the player's, or a fetched one.
+        /// <summary>Whether the file is outside the game: the player's, or a fetched one.</summary>
         public static bool HasOutside(string part, string name) => File.Exists(PlayerFile(part, name)) || File.Exists(DownloadedFile(part, name));
 
-        // The game itself carries this set.
+        /// <summary>Whether the game itself carries this set.</summary>
         public static bool Carries(string part, string set)
         {
             _ = Catalog;
             return carried.Contains(part + "/" + set);
         }
 
-        // The catalog in use: the game's, with the player's added. Read again when the player's
-        // file has changed since, so an edit shows in the next play.
+        /// <summary>
+        /// The catalog in use: the published one once it has been fetched (it lists the game's sets
+        /// too), else the game's, with the player's added. Read again when the player's file or the
+        /// fetched one has changed since, so an edit shows in the next play.
+        /// </summary>
         public static StageCatalog Catalog
         {
             get
@@ -150,7 +163,7 @@ namespace OurTaiko
             }
         }
 
-        // A catalog outside the game; null, said in the log, when it cannot be read.
+        /// <summary>A catalog outside the game; null, said in the log, when it cannot be read.</summary>
         static StageCatalog Outside(string path, string whose)
         {
             try { return StageCatalogFile.Read(File.ReadAllText(path), warning => Log.Warn("Stage", $"{path}: {warning}.")); }
@@ -175,7 +188,7 @@ namespace OurTaiko
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { return default; }
         }
 
-        // Made once so players find where their backdrops go, with a note on how.
+        /// <summary>Makes the player's folder and its README.txt. Made once so players find where their backdrops go, with a note on how.</summary>
         static void Prepare()
         {
             if (prepared) return;
@@ -192,6 +205,7 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>The note Prepare leaves in the player's folder.</summary>
         public const string ReadMe =
             "Play backdrops of your own.\n\n" +
             "Files go in a folder per part, as <part>/<name>.otanim:\n" +
@@ -220,15 +234,18 @@ namespace OurTaiko
             "In a preset, a part left out is drawn at random and \"-\" leaves it empty. A set is drawn at random for\n" +
             "charts that name no preset unless it says \"random\": false.\n";
 
-        // The set's files are here: the game carries it, or its main file is the player's or was fetched.
+        /// <summary>Whether the set's files are here: the game carries it, or its main file is the player's or was fetched.</summary>
         public static bool Has(string part, string set)
         {
             var listed = Catalog;
             return carried.Contains(part + "/" + set) || HasOutside(part, listed.MainFile(part, set));
         }
 
-        // The file's asset: the player's when their folder has one that can be read, else the
-        // game's; null when neither has it (said in the log unless quiet, for a file a set may lack).
+        /// <summary>
+        /// The file's asset: the player's when their folder has one that can be read, else the
+        /// fetched bundle's, else the game's; null when none has it (said in the log unless quiet,
+        /// for a file a set may lack).
+        /// </summary>
         public static OtanimAsset Load(string part, string name, bool quiet = false)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -267,7 +284,7 @@ namespace OurTaiko
             return asset;
         }
 
-        // A player's file as the asset an imported one is: its animation, and its picture decoded.
+        /// <summary>A player's file as the asset an imported one is: its animation, and its picture decoded.</summary>
         static OtanimAsset Read(string path)
         {
             try
@@ -282,7 +299,7 @@ namespace OurTaiko
             }
         }
 
-        // Frees the files from outside the game that are not among these: a play keeps only its own.
+        /// <summary>Frees the files from outside the game that are not among these: a play keeps only its own.</summary>
         public static void Keep(IEnumerable<(string part, string name)> used)
         {
             var kept = new HashSet<string>();

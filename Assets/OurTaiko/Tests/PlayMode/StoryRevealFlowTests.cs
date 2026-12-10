@@ -7,10 +7,12 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // The game's own series' stories, played from its resources by its own players: a stage's and a
-    // boss's reveal to the point where the drum's face ends them, and the talks and explanations
-    // the rim walks through. Each is the one story due for a guest who has reached them all and
-    // watched every other.
+    /// <summary>
+    /// The game's own series' stories, played from its resources by its own players: a stage's and a
+    /// boss's reveal to the point where the drum's face ends them, and the talks and explanations
+    /// the rim walks through. Each is the one story due for a guest who has reached them all and
+    /// watched every other.
+    /// </summary>
     [RequiresEnsoBattle]
     public sealed class StoryRevealFlowTests
     {
@@ -26,7 +28,7 @@ namespace OurTaiko.Tests
             yield return null;
         }
 
-        // The story screen, playing `id`.
+        /// <summary>The story screen, playing `id`.</summary>
         IEnumerator Open(string id)
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
@@ -41,8 +43,10 @@ namespace OurTaiko.Tests
             Assert.That(screen.Player.Pack.Script.Id, Is.EqualTo(id));
         }
 
-        // A guest's progress in the series at its end (the EX stage cleared: every story is open),
-        // with every story but `id` watched.
+        /// <summary>
+        /// A guest's progress in the series at its end (the EX stage cleared: every story is open),
+        /// with every story but `id` watched.
+        /// </summary>
         static KeptProgress OnlyDue(string id)
         {
             var kept = new KeptProgress(BattleSeriesCatalog.Current, BattleProgress.KeyFor(Side.P1));
@@ -75,7 +79,7 @@ namespace OurTaiko.Tests
             Assert.That(kept.Progress.HasSeen(id), Is.True);
         }
 
-        // Stories the rim walks through (lines or pages) before the face ends them.
+        /// <summary>Stories the rim walks through (lines or pages) before the face ends them.</summary>
         static readonly string[] Walked = { "chat_1_1", "prologue" };
 
         [UnityTest]
@@ -104,7 +108,7 @@ namespace OurTaiko.Tests
             Assert.That(screen.Shown, Is.EqualTo(StoryScene.Phase.List), "The story never ends");
         }
 
-        // A touch screen without a keyboard has no rim: a tap is the one way on.
+        /// <summary>A touch screen without a keyboard has no rim: a tap is the one way on.</summary>
         static readonly string[] Tapped = { "chat_1_1" };
 
         [UnityTest]

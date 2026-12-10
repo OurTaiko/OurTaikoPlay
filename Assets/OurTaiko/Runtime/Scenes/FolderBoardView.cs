@@ -4,9 +4,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
-    // Generated/FolderBoard.prefab: a genre folder board (Nijiiro draw_folder_board) or, with its
-    // folder layers hidden, the brown もどる board (draw_back_board). SongSelectScene binds pooled
-    // instances while such a board is on screen and drives sizes, alpha and the characters.
+    /// <summary>
+    /// Generated/FolderBoard.prefab: a genre folder board (Nijiiro draw_folder_board) or, with its
+    /// folder layers hidden, the brown もどる board (draw_back_board). SongSelectScene binds pooled
+    /// instances while such a board is on screen and drives sizes, alpha and the characters.
+    /// </summary>
     [RequireComponent(typeof(RectTransform), typeof(CanvasGroup))]
     public sealed class FolderBoardView : MonoBehaviour
     {

@@ -3,19 +3,26 @@ using NUnit.Framework;
 
 namespace OurTaiko.Tests
 {
-    // p, r and s branches in one chart: every condition counts the same play and reads its own
-    // statistic. As in OpenTaiko, counts carry over decisions and #SECTION clears all but s.
+    /// <summary>
+    /// p, r and s branches in one chart: every condition counts the same play and reads its own
+    /// statistic. As in OpenTaiko, counts carry over decisions and #SECTION clears all but s.
+    /// </summary>
     public sealed class MixedBranchTests
     {
         static TaikoChart Parse(string body, string metadata = "") => TjaParser.Parse(
             "TITLE:Mixed Branch\nBPM:120\nCOURSE:Oni\n" + metadata + "\n#START\n" + body + "\n#END");
         const string Routes = "\n#N\n1000,\n#E\n2200,\n#M\n3434,\n#BRANCHEND\n";
 
-        // At BPM 120 each measure is 2 s; a branch decides at the bar line before it.
-        //   lead      0–6 s   1111 (notes at 0–1.5 s)
-        //   p,50,75   6–8 s   普通 1000 / 玄人 and 達人 a drumroll 6–7.5 s     decides at 4 s
-        //   r,3,5    12–14 s  普通 1000 / 玄人 1100 / 達人 1111                 decides at 10 s
-        //   s        18–20 s  1000 / 2000 / 3000                                decides at 16 s
+        /// <summary>
+        /// A lead and three branches in a row, the last with the condition `score`. At BPM 120 each
+        /// measure is 2 s; a branch decides at the bar line before it.
+        /// <code>
+        ///   lead      0–6 s   1111 (notes at 0–1.5 s)
+        ///   p,50,75   6–8 s   普通 1000 / 玄人 and 達人 a drumroll 6–7.5 s     decides at 4 s
+        ///   r,3,5    12–14 s  普通 1000 / 玄人 1100 / 達人 1111                 decides at 10 s
+        ///   s        18–20 s  1000 / 2000 / 3000                                decides at 16 s
+        /// </code>
+        /// </summary>
         static TaikoChart Chain(string score) => Parse(
             "1111,\n0000,\n0000,\n" +
             "#BRANCHSTART p,50,75\n#N\n1000,\n#E\n5008,\n#M\n5008,\n#BRANCHEND\n0000,\n0000,\n" +
@@ -73,7 +80,7 @@ namespace OurTaiko.Tests
             Assert.That(values, Is.EqualTo(new double[] { 100, 46, session.Score }));
         }
 
-        // The same lead play (two 良, then three drumroll hits) seen by each condition.
+        /// <summary>The same lead play (two 良, then three drumroll hits) seen by each condition.</summary>
         [TestCase("p,50,75", 100.0)]
         [TestCase("r,1,3", 3.0)]
         [TestCase("s,1,2", -1.0)]   // two base scores plus 300

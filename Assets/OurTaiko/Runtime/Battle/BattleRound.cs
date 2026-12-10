@@ -3,10 +3,15 @@ using System.Collections.Generic;
 
 namespace OurTaiko.Battle
 {
-    // Adapted from YataiDON's battle_match.h and BattleGameScreen, GPL-3.0.
+    /// <summary>
+    /// One song's fight: what each hit deals, the enemies or the boss it falls on, the specials the
+    /// hits charge and the chests those leave. Adapted from YataiDON's battle_match.h and
+    /// BattleGameScreen, GPL-3.0.
+    /// </summary>
     public sealed class BattleRound
     {
         public const int FieldSize = 10;
+        /// <summary>Seconds from a special firing to its damage landing.</summary>
         public const double SkillImpact = 1.167;
 
         readonly System.Random random;
@@ -30,17 +35,18 @@ namespace OurTaiko.Battle
         public int Damage { get; private set; }
         public int Power => Damage / 500;
         public int Chests { get; private set; }
-        // The white chests of マオウ's event, which hold ふしぎ玉.
+        /// <summary>The white chests of the series' event, which hold ふしぎ玉.</summary>
         public int OrbChests { get; private set; }
-        // Whether the special fired last left a white chest rather than none or a stone chest.
+        /// <summary>Whether the special fired last left a white chest rather than none or a stone chest.</summary>
         public bool LastChestOrbs { get; private set; }
         public const int MostChests = 3;
         public const double ChestChance = 0.25, OrbChestChance = 0.1;
         public int SkillsFired => fired;
         public double? LastSkillStarted { get; private set; }
-        // The move of the special fired last (BattleMoves), -1 before the first.
+        /// <summary>The move of the special fired last (BattleMoves), -1 before the first.</summary>
         public int LastMove { get; private set; } = -1;
         public IEnumerable<int> Field => field;
+        /// <summary>How far the special gauge is charged, 0 to 1; full while a fired special has yet to land.</summary>
         public float SkillFill
         {
             get
@@ -52,9 +58,16 @@ namespace OurTaiko.Battle
             }
         }
 
-        // slots: the player's three move slots (null: the series' first move alone); moves and
-        // eventMove: what is unlocked, for a Random slot to draw from; orbs: white chests can drop;
-        // series: BattleSeriesCatalog.Current when null; without a series in the game this throws.
+        /// <summary>
+        /// The fight of a song on `stage` at `bond`: a boss stage's against the boss with `bossHp` of
+        /// `bossMax` left (bossMax 0: a field stage, whose first enemies are drawn here).
+        /// </summary>
+        /// <param name="slots">The player's three move slots (null: the series' first move alone).</param>
+        /// <param name="moves">With eventMove, what is unlocked, for a Random slot to draw from.</param>
+        /// <param name="orbs">White chests can drop.</param>
+        /// <param name="series">
+        /// BattleSeriesCatalog.Current when null; without a series in the game this throws.
+        /// </param>
         public BattleRound(int stage, int bond, int difficulty, int bossHp, int bossMax, System.Random random = null,
             IReadOnlyList<int> slots = null, int moves = 1, bool eventMove = false, bool orbs = false, BattleSeries series = null)
         {
@@ -82,6 +95,12 @@ namespace OurTaiko.Battle
         void AddEnemy() => field.Enqueue(random.Next(enemyKinds));
         int Spread() => (int)(attack * (1 + 0.2 * random.NextDouble()));
 
+        /// <summary>
+        /// A judged note deals its damage: a roll's tick an eighth of a hit's, a 良 at times a critical
+        /// of double. A 良 or 可 also charges the special, which fires here once enough are hit and may
+        /// leave a chest.
+        /// </summary>
+        /// <returns>What it dealt; nothing for any other judgment.</returns>
         public (int Damage, bool Critical) Hit(Judgment judgment, double time)
         {
             if (judgment == Judgment.Roll)
@@ -109,6 +128,7 @@ namespace OurTaiko.Battle
             return (damage, critical);
         }
 
+        /// <summary>Lands the fired special's blow, 20 attacks, once SkillImpact has passed since it fired.</summary>
         public void Advance(double time)
         {
             if (!skillAt.HasValue || time < skillAt.Value + SkillImpact) return;
@@ -116,6 +136,10 @@ namespace OurTaiko.Battle
             Deal(attack * 20, true);
         }
 
+        /// <summary>
+        /// Takes `damage` off the boss, or off the enemy in front: a special's goes on through those
+        /// behind, a note's stops with the one it beat.
+        /// </summary>
         void Deal(int damage, bool skill)
         {
             Damage += damage;

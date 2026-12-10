@@ -5,6 +5,11 @@ using UnityEngine.UI;
 
 namespace OurTaiko
 {
+    /// <summary>
+    /// Song select's saved layout (SongSelectScene.view): the authored boards and the board
+    /// prefabs, the course panel's parts, the option boards, nameplates and overlays, and the
+    /// wheel's layout numbers.
+    /// </summary>
     public sealed class SongSelectView : MonoBehaviour
     {
         [Serializable]
@@ -42,10 +47,13 @@ namespace OurTaiko
         [Header("Wheel animation layout")]
         public Vector2 wheelCentre = new Vector2(960, 540);
         public float rowPitch = 135, expandGap = 120, rowCurve = 40;
-        // 練習モード over the stage's top centre, in the outlined white of フリープレイ below; normal play
-        // is the default and announces nothing, like the original.
+        /// <summary>
+        /// 練習モード over the stage's top centre, in the outlined white of フリープレイ below; normal play
+        /// is the default and announces nothing, like the original.
+        /// </summary>
         public TextMeshProUGUI ModeLabel { get; private set; }
 
+        /// <summary>Creates ModeLabel when practising; nothing otherwise.</summary>
         public void ShowPlayMode(bool practice)
         {
             if (!practice) return;

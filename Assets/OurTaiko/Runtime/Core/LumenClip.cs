@@ -5,9 +5,11 @@ using System.Text.RegularExpressions;
 
 namespace OurTaiko
 {
-    // Reads the exported Nijiiro Scripts/anim/*.lua tables (kept verbatim as .txt TextAssets) and
-    // samples them like anim/sampler.lua: rows are {frame, fields...}, linear between rows, clamped
-    // to the first/last row. Frames are arcade frames at the table's own fps (60 for every table).
+    /// <summary>
+    /// Reads the exported Nijiiro Scripts/anim/*.lua tables (kept verbatim as .txt TextAssets) and
+    /// samples them like anim/sampler.lua: rows are {frame, fields...}, linear between rows, clamped
+    /// to the first/last row. Frames are arcade frames at the table's own fps (60 for every table).
+    /// </summary>
     public sealed class LumenClip
     {
         public static readonly LumenClip Empty = new LumenClip();
@@ -28,6 +30,10 @@ namespace OurTaiko
         static readonly Regex Entry = new Regex("\\[\"([^\"]+)\"\\]\\s*=\\s*");
         static readonly Regex Row = new Regex(@"\{\s*([-\d.eE+]+(?:\s*,\s*[-\d.eE+]+)*)\s*\}");
 
+        /// <summary>
+        /// A clip from a table's text; an empty one for no text. FormatException for a table without
+        /// a fields list or tracks, or with unbalanced braces.
+        /// </summary>
         public static LumenClip Parse(string text)
         {
             var clip = new LumenClip();
@@ -71,7 +77,7 @@ namespace OurTaiko
 
         static double Number(string value) => double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
 
-        // The substring of the balanced {...} block starting at `open` (exclusive of the braces).
+        /// <summary>The substring of the balanced {...} block starting at `open` (exclusive of the braces).</summary>
         static string Block(string text, int open)
         {
             if (open < 0) throw new FormatException("Unbalanced animation table.");
@@ -85,10 +91,11 @@ namespace OurTaiko
         }
 
         public bool Has(string track) => tracks.ContainsKey(track);
+        /// <summary>The frame the table's labels give that name, or null.</summary>
         public double? Label(string name) => labels.TryGetValue(name, out double frame) ? frame : (double?)null;
         public double Frames(double ms) => ms * Fps / 1000.0;
 
-        // First and last frame a track has rows for (the leaf's display window).
+        /// <summary>First and last frame a track has rows for (the leaf's display window).</summary>
         public bool Window(string track, out double first, out double last)
         {
             first = last = 0;
@@ -97,6 +104,10 @@ namespace OurTaiko
             return true;
         }
 
+        /// <summary>
+        /// A track's field at a frame: linear between rows, clamped to the first and last row. Null
+        /// when the table has no such field or the track no rows.
+        /// </summary>
         public double? Get(string track, double frame, string field)
         {
             if (!fieldIndex.TryGetValue(field, out int column)) return null;
@@ -111,7 +122,7 @@ namespace OurTaiko
 
         public double Get(string track, double frame, string field, double fallback) => Get(track, frame, field) ?? fallback;
 
-        // The last row whose frame is <= f.
+        /// <summary>The last row whose frame is &lt;= f.</summary>
         static int Seek(double[][] rows, double f)
         {
             int lo = 0, hi = rows.Length - 1;

@@ -66,7 +66,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The top UI object under a stage point (1920x1080, y down), as the event system sees it.
+        /// <summary>The top UI object under a stage point (1920x1080, y down), as the event system sees it.</summary>
         static GameObject TopHit(EntryScene entry, float x, float y)
         {
             var world = entry.stage.TransformPoint(new Vector3(x, -y, 0) + (Vector3)StageTopLeftOffset(entry.stage));
@@ -76,7 +76,7 @@ namespace OurTaiko.Tests
             return results.Count > 0 ? results[0].gameObject : null;
         }
 
-        // Local position of the stage's top-left corner relative to its pivot.
+        /// <summary>Local position of the stage's top-left corner relative to its pivot.</summary>
         static Vector2 StageTopLeftOffset(RectTransform stage) => new Vector2(stage.rect.xMin, stage.rect.yMax);
 
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)

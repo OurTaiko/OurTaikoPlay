@@ -8,11 +8,13 @@ using UnityEngine;
 
 namespace OurTaiko.Editor
 {
-    // Menu OurTaiko/Nameplate Preview: a nameplate running over the plate states a player can be
-    // in, wearing a title of the set (its band, effect and icon) or the layers picked here (the
-    // set's parts and the player's Nameplate/<slot>/<name>.otanim files), with what each worn layer is,
-    // which titles it comes from, and switches to look at each layer on its own. "Wear as 1P"
-    // writes the picks into player.json.
+    /// <summary>
+    /// Menu OurTaiko/Nameplate Preview: a nameplate running over the plate states a player can be
+    /// in, wearing a title of the set (its band, effect and icon) or the layers picked here (the
+    /// set's parts and the player's Nameplate/&lt;slot>/&lt;name>.otanim files), with what each worn layer is,
+    /// which titles it comes from, and switches to look at each layer on its own. "Wear as 1P"
+    /// writes the picks into player.json.
+    /// </summary>
     public sealed class NameplatePreviewWindow : EditorWindow
     {
         const float SideWidth = 340;
@@ -27,7 +29,7 @@ namespace OurTaiko.Editor
         [SerializeField] int scale = 2;
         [SerializeField] float speed = 1;
         [SerializeField] bool paused;
-        // Left out of the picture only (NameplatePreview.Hidden, LayersOnly).
+        /// <summary>Left out of the picture only (NameplatePreview.Hidden, LayersOnly).</summary>
         [SerializeField] bool hideBand, hideEffect, hideIcon, layersOnly;
         [SerializeField] Color background = new Color(0.22f, 0.22f, 0.25f, 1);
         [SerializeField] Vector2 scroll;
@@ -61,7 +63,7 @@ namespace OurTaiko.Editor
             shown = null;
         }
 
-        // The items folder is watched, so a file saved again is drawn again at once.
+        /// <summary>The items folder is watched, so a file saved again is drawn again at once.</summary>
         void Watch()
         {
             watcher?.Dispose();
@@ -83,6 +85,10 @@ namespace OurTaiko.Editor
             }
         }
 
+/// <summary>
+/// Opens the preview anew and shows the picks in it; `failure` says why when it could not
+/// (never while the game is playing).
+/// </summary>
         void Rebuild()
         {
             menus.Clear();
@@ -125,6 +131,10 @@ namespace OurTaiko.Editor
             Draw();
         }
 
+/// <summary>
+/// Editor update: draws files that changed again, moves the plate on by the time passed (at
+/// most 0.1 s a call) times `speed` unless paused, and rebuilds the preview across a play.
+/// </summary>
         void Advance()
         {
             double now = EditorApplication.timeSinceStartup;
@@ -377,7 +387,7 @@ namespace OurTaiko.Editor
             effectOverflow = parts.EffectOverflow;
         }
 
-        // A title, its family as a submenu (toho ▸ toho_y22_3), with buttons to step through them.
+        /// <summary>A title, its family as a submenu (toho ▸ toho_y22_3), with buttons to step through them.</summary>
         string TitlePicker(GUIContent label, string value, IEnumerable<string> labels, string first)
         {
             var menu = Menu("titles:" + first + ":" + label.text, () =>
@@ -389,8 +399,10 @@ namespace OurTaiko.Editor
             return Picker(label, value, menu.ids, menu.options);
         }
 
-        // A slot's items: none, the set's by the title family they come from, and the items
-        // folder's own; one worn but gone from the folder is kept, and said.
+        /// <summary>
+        /// A slot's items: none, the set's by the title family they come from, and the items
+        /// folder's own; one worn but gone from the folder is kept, and said.
+        /// </summary>
         string ItemPicker(PlateComposition.Catalog catalog, NameplateSlot slot, string id)
         {
             var menu = Menu("items:" + slot, () =>
@@ -420,7 +432,7 @@ namespace OurTaiko.Editor
             return worn;
         }
 
-        // The pickers' lists, made again when the items folder or the catalog may have changed.
+        /// <summary>The pickers' lists, made again when the items folder or the catalog may have changed.</summary>
         readonly Dictionary<string, (List<string> ids, GUIContent[] options)> menus = new Dictionary<string, (List<string>, GUIContent[])>();
 
         (List<string> ids, GUIContent[] options) Menu(string key, Func<(List<string>, GUIContent[])> make)
@@ -429,8 +441,10 @@ namespace OurTaiko.Editor
             return menu;
         }
 
-        // One worn part: its name (unless the picker above shows it), where it is from, and for the
-        // effect whether the plate wearing it cuts it to the band (`overflow`: it does not).
+        /// <summary>
+        /// One worn part: its name (unless the picker above shows it), where it is from, and for the
+        /// effect whether the plate wearing it cuts it to the band (`overflow`: it does not).
+        /// </summary>
         static void PartLine(PlateComposition.Catalog catalog, NameplateSlot slot, string id, bool overflow, bool inPicker = false)
         {
             if (string.IsNullOrEmpty(id))
@@ -456,11 +470,13 @@ namespace OurTaiko.Editor
             EditorGUILayout.LabelField(new GUIContent(inPicker ? " " : NameplateSlots.Folder(slot)), new GUIContent(text, tip), EditorStyles.miniLabel);
         }
 
-        // A menu's pick, which arrives after the repaint that opened it: its picker takes it next time.
+        /// <summary>A menu's pick, which arrives after the repaint that opened it: its picker takes it next time.</summary>
         string pickedFor, picked;
 
-        // A dropdown showing the picked id's name, its menu grouped by the paths ("a/b" opens a
-        // submenu), with ◀ ▶ to step through the ids.
+        /// <summary>
+        /// A dropdown showing the picked id's name, its menu grouped by the paths ("a/b" opens a
+        /// submenu), with ◀ ▶ to step through the ids.
+        /// </summary>
         string Picker(GUIContent label, string value, IReadOnlyList<string> ids, GUIContent[] paths)
         {
             string key = label.text;
@@ -507,6 +523,7 @@ namespace OurTaiko.Editor
 
         static string PlayerFile => Path.Combine(GamePaths.Root, PlayerInfoController.FileName);
 
+/// <summary>Player 1's plate: the running game's during a play, else what player.json holds (a new one without the file).</summary>
         static PlayerInfo Read1P()
         {
             if (EditorApplication.isPlaying) return PlayerInfoController.EnsureInstance().Info.Clone();
@@ -572,8 +589,10 @@ namespace OurTaiko.Editor
             GUIUtility.ExitGUI();
         }
 
-        // What the plate wears: its layout and title, and for each layer the item, where it comes
-        // from, whether it is cut to the band, and its picture, parts and the clip it plays.
+        /// <summary>
+        /// What the plate wears: its layout and title, and for each layer the item, where it comes
+        /// from, whether it is cut to the band, and its picture, parts and the clip it plays.
+        /// </summary>
         public static string Describe(PlayerInfo info, int side)
         {
             var text = new StringBuilder();

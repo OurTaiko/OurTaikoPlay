@@ -5,8 +5,10 @@ using UnityEngine.InputSystem;
 
 namespace OurTaiko
 {
-    // A key going down or up on a keyboard read outside Unity's Keyboard device. Time is in the
-    // source's own seconds (KeyboardSource.Now).
+    /// <summary>
+    /// A key going down or up on a keyboard read outside Unity's Keyboard device. Time is in the
+    /// source's own seconds (KeyboardSource.Now).
+    /// </summary>
     public readonly struct KeyChange
     {
         public readonly Key Key;
@@ -15,22 +17,24 @@ namespace OurTaiko
         public KeyChange(Key key, bool down, double time) { Key = key; Down = down; Time = time; }
     }
 
-    // A keyboard InputManager reads instead of Unity's Keyboard while it is Active.
+    /// <summary>A keyboard InputManager reads instead of Unity's Keyboard while it is Active.</summary>
     public interface IKeyboardSource
     {
         bool Active { get; }
-        // Seconds on the clock the changes are stamped with.
+        /// <summary>Seconds on the clock the changes are stamped with.</summary>
         double Now { get; }
-        // Appends the changes since the last call, oldest first.
+        /// <summary>Appends the changes since the last call, oldest first.</summary>
         void Drain(List<KeyChange> into);
     }
 
-    // iOS: the hardware keyboard through the GameController framework (Plugins/iOS/OurTaikoKeyboard.mm).
-    // iOS debounces UIKit's key presses, which Unity's Keyboard reads: a key struck again soon after
-    // it was let go is dropped, so a drum on keyboard keys loses hits (issue #100). GCKeyboard sees
-    // every change. Only a player on iOS has it; elsewhere Create returns null.
-    // The plugin starts when Active is first asked (the first frame), not as the game loads, and
-    // every Active looks again at which keyboard the system has.
+    /// <summary>
+    /// iOS: the hardware keyboard through the GameController framework (Plugins/iOS/OurTaikoKeyboard.mm).
+    /// iOS debounces UIKit's key presses, which Unity's Keyboard reads: a key struck again soon after
+    /// it was let go is dropped, so a drum on keyboard keys loses hits (issue #100). GCKeyboard sees
+    /// every change. Only a player on iOS has it; elsewhere Create returns null.
+    /// The plugin starts when Active is first asked (the first frame), not as the game loads, and
+    /// every Active looks again at which keyboard the system has.
+    /// </summary>
     public sealed class GameControllerKeyboard : IKeyboardSource
     {
         const int Batch = 256;
@@ -116,7 +120,7 @@ namespace OurTaiko
 #endif
     }
 
-    // USB HID keyboard usages (page 7), which GCKeyCode uses, to the Input System's keys.
+    /// <summary>USB HID keyboard usages (page 7), which GCKeyCode uses, to the Input System's keys.</summary>
     public static class HidUsage
     {
         static readonly Dictionary<int, Key> keys = Build();

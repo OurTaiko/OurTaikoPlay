@@ -5,8 +5,10 @@ using UnityEngine;
 
 namespace OurTaiko.Tests
 {
-    // The flow tests' wait for a scene transition or a state: frames pass until the condition holds,
-    // and the test fails with the message once the real-time deadline is over.
+    /// <summary>
+    /// The flow tests' wait for a scene transition or a state: frames pass until the condition holds,
+    /// and the test fails with the message once the real-time deadline is over.
+    /// </summary>
     public static class Waits
     {
         public const float DefaultSeconds = 25;
@@ -21,7 +23,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        // The message is read when the wait times out.
+        /// <summary>The message is read when the wait times out.</summary>
         public static IEnumerator Until(Func<bool> condition, Func<string> message, float seconds = DefaultSeconds)
         {
             double deadline = Time.realtimeSinceStartupAsDouble + seconds;

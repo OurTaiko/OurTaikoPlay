@@ -2,7 +2,10 @@ using System;
 
 namespace OurTaiko
 {
-    // Each control applies half the measured bias, at most once per offset for this run.
+    /// <summary>
+    /// The offset correction a finished play suggests, from its mean hit timing.
+    /// Each control applies half the measured bias, at most once per offset for this run.
+    /// </summary>
     public sealed class TimingCalibration
     {
         public int AudioOffsetMs { get; }
@@ -25,14 +28,24 @@ namespace OurTaiko
             long value = (long)original + CorrectionMs.Value;
             return value >= int.MinValue && value <= int.MaxValue ? (int)value : (int?)null;
         }
+        /// <summary>Whether the settings' offsets are still this run's: as played, or as applied from here since.</summary>
         public bool Matches(PlaySettings current) => current.audioOffsetMs == (AudioApplied ? RecommendedAudioMs : AudioOffsetMs)
             && current.judgeOffsetMs == (JudgeApplied ? RecommendedJudgeMs : JudgeOffsetMs);
+        /// <summary>
+        /// Whether the audio offset (else the judge offset) can take the correction: there is one, it is
+        /// not applied yet and the settings have not changed since.
+        /// </summary>
         public bool CanApply(PlaySettings current, bool audio) => !(audio ? AudioApplied : JudgeApplied)
             && CorrectionMs.HasValue && CorrectionMs.Value != 0 && Matches(current)
             && (audio ? RecommendedAudioMs : RecommendedJudgeMs).HasValue;
 
-        // save gets a changed copy of current (the live settings are not touched) and keeps it; the
-        // whole settings file's overload is GameSettingsCalibration.TryApply.
+        /// <summary>
+        /// Applies the correction to the audio offset (else the judge offset); false when CanApply is.
+        /// The whole settings file's overload is GameSettingsCalibration.TryApply.
+        /// </summary>
+        /// <param name="save">
+        /// Gets a changed copy of current (the live settings are not touched) and keeps it.
+        /// </param>
         public bool TryApply(PlaySettings current, bool audio, Action<PlaySettings> save)
         {
             if (!CanApply(current, audio)) return false;

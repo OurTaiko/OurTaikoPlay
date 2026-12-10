@@ -9,8 +9,10 @@ using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
-    // Two-player play (issue #5): Play.Double drives one lane per seat, each reading its own
-    // block of the course and its own drum with its own once-per-frame input lock.
+    /// <summary>
+    /// Two-player play (issue #5): Play.Double drives one lane per seat, each reading its own
+    /// block of the course and its own drum with its own once-per-frame input lock.
+    /// </summary>
     public sealed class DoublePlayFlowTests
     {
         Keyboard keyboard;
@@ -51,7 +53,7 @@ namespace OurTaiko.Tests
         }
         void ReleaseAll() => InputSystem.QueueStateEvent(keyboard, new KeyboardState(), clock += 0.001);
 
-        // A rect's box in screen-space world coordinates.
+        /// <summary>A rect's box in screen-space world coordinates.</summary>
         static Rect Corners(Transform target)
         {
             var corners = new Vector3[4];
@@ -148,9 +150,11 @@ namespace OurTaiko.Tests
             Object.Destroy(song);
         }
 
-        // Both seats' soul gauges are one design: the seat picks the colour (red or teal art) and the
-        // clear cell (30, 35, 40 on 60, 70, 80 %) moves the step up to the gold cells, its long dividers
-        // and the クリア label. Only 段位 draws a border.
+        /// <summary>
+        /// Both seats' soul gauges are one design: the seat picks the colour (red or teal art) and the
+        /// clear cell (30, 35, 40 on 60, 70, 80 %) moves the step up to the gold cells, its long dividers
+        /// and the クリア label. Only 段位 draws a border.
+        /// </summary>
         [UnityTest]
         public IEnumerator EachSeatsGaugeTakesItsColourAndEachDifficultyItsStep()
         {
@@ -188,8 +192,10 @@ namespace OurTaiko.Tests
             }
         }
 
-        // 手つなぎ (OpenTaiko's A and B): partner notes at the same time on both lanes hold hands, 1P's
-        // arms hanging down toward 2P's lane and 2P's reaching up; a plain big don stays as it is.
+        /// <summary>
+        /// 手つなぎ (OpenTaiko's A and B): partner notes at the same time on both lanes hold hands, 1P's
+        /// arms hanging down toward 2P's lane and 2P's reaching up; a plain big don stays as it is.
+        /// </summary>
         [UnityTest]
         public IEnumerator PartnerNotesHoldHandsAcrossTheLanes()
         {
