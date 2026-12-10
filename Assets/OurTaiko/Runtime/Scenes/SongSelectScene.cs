@@ -46,6 +46,8 @@ namespace OurTaiko
         public Sprite backBoard;
         /// <summary>ランダム's board: the もどる board's shape in a rainbow (Documentation/random-board-art.swift).</summary>
         public Sprite randomBoard;
+        [Tooltip("song_count_balloon (864x144, pointer down): rests on an open board's top edge.")]
+        public Sprite boardBalloon;
 
         [Header("Course select art")]
         public Sprite[] backboards, courseBoards, courseMarks, smallCrowns, smallStars;
@@ -112,6 +114,8 @@ namespace OurTaiko
         sealed class Board
         {
             public WheelItem Item;
+            /// <summary>The line in the balloon on the open board's top edge; empty for none.</summary>
+            public string Balloon = "";
             public ItemKind Kind => Item.Kind;
             public int Folder => Item.Folder;
             public int Genre => Item.Genre;
@@ -202,6 +206,8 @@ namespace OurTaiko
         Battle.RpgSongWheel rpgWheel;
         /// <summary>The focused song's jacket, opposite the lone player; the battle select has none.</summary>
         SongJacketView jacket;
+        /// <summary>The open boards' balloons (song count, charter); the battle select has none.</summary>
+        public BoardBalloons Balloons { get; private set; }
         public SongJacketView Jacket => jacket;
         SongDefinition jacketSong;
 
@@ -241,6 +247,7 @@ namespace OurTaiko
             if (gameObject.scene.name == SceneSwitcher.RpgSelectScene && PlayfieldMask.FindViewport(gameObject.scene) is RectTransform viewport)
                 BindRpgView(viewport);
             // Over the wheel's boards, under the course panel, the option boards and the search.
+            if (rpgWheel == null) Balloons = new BoardBalloons((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1, boardBalloon);
             if (rpgWheel == null) jacket = new SongJacketView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1);
             view.ShowPlayMode(switcher.PracticeMode);
             // Slice the 90-cell Oni/Ura change sheets up front so the first flip does not hitch.

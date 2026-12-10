@@ -12,6 +12,21 @@ namespace OurTaiko.Tests
             Assert.That(new Online.OnlineChart { Title = "T", Maker = "Author" }.ToSongInfo("en").Maker, Is.EqualTo("Author"));
         }
 
+        [Test]
+        public void ChartersAreTheMakerAndEachCoursesDesignerOnce()
+        {
+            const string courses = "COURSE:Hard\n#START\n1000,\n#END\nCOURSE:Oni\n#START\n1000,\n#END\nCOURSE:Edit\n#START\n1000,\n#END";
+            Assert.That(SongInfo.Read("TITLE:Base\nMAKER:Someone\n" + courses).Charters(), Is.EqualTo("Someone"));
+            Assert.That(SongInfo.Read("TITLE:Base\nMAKER:Someone\nNOTESDESIGNER3: Other \nNOTESDESIGNER4:Someone\n" + courses).Charters(),
+                Is.EqualTo("Someone / Other"), "MAKER first, then the courses' own credits in file order, each name once.");
+            Assert.That(SongInfo.Read("TITLE:Base\nNOTESDESIGNER2:Third\nNOTESDESIGNER3:Other\n" + courses).Charters(), Is.EqualTo("Third / Other"));
+            Assert.That(SongInfo.Read("TITLE:Base\n" + courses).Charters(), Is.Empty);
+            var online = new Online.OnlineChart { Title = "T", Maker = "Author" };
+            online.Difficulties[3] = new Online.OnlineDifficulty { Course = "Oni", Maker = "Author" };
+            online.Difficulties[4] = new Online.OnlineDifficulty { Course = "Edit", Maker = "Guest" };
+            Assert.That(online.ToSongInfo("en").Charters(), Is.EqualTo("Author / Guest"), "A server chart's blocks carry their credits.");
+        }
+
         const string Chart = "TITLE:Base title\nSUBTITLE:--Base subtitle\nTITLEJA:日本語の曲名\nSUBTITLEJA:--日本語の副題\nTITLEZH:中文歌名\nTITLEZH_TW:繁體歌名\nSUBTITLEKO:--한국어\nBPM:120\nCOURSE:Oni\nLEVEL:3\n#START\n1000,\n#END";
 
         [TestCase("zh", "中文歌名", "Base subtitle")]

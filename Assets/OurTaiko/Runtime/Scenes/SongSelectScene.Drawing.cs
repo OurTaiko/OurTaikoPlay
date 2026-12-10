@@ -186,11 +186,12 @@ namespace OurTaiko
             DrawPlates(board, now);
             DrawCrown(board, (float)pb, (float)(pb > 0 ? ia : 1));
             DrawScoreRank(board, (float)pb, (float)(pb > 0 ? ia : 1));
+            Balloons?.Show(board, board.Balloon, board.Root, (board.PanelSize.y + expansion.y) / 2, board.Group.alpha * (float)ia);
         }
 
         /// <summary>
         /// draw_folder_board / draw_back_board: the genre folder grows into folder_graphic with its two
-        /// characters and song count (anim/folder_board, labels select_on 5 / select_off 30); もどる
+        /// characters, its server and the song count balloon (anim/folder_board, labels select_on 5 / select_off 30); もどる
         /// only grows and glows.
         /// </summary>
         void DrawFolderBoard(Board board, double position, double now)
@@ -240,6 +241,7 @@ namespace OurTaiko
             item.title.rectTransform.anchoredPosition = slot.TitlePosition + item.titleOpenOffset * (float)pb;
             item.count.rectTransform.anchoredPosition = slot.CountPosition + item.countOpenOffset * (float)pb;
             item.count.Alpha((float)introAlpha);
+            Balloons?.Show(board, board.Balloon, board.Root, (slot.PanelSize.y + expansion.y) / 2, board.Group.alpha * (float)introAlpha);
             // The picture may finish loading while the board is on screen.
             DrawFolderCover(item, pb > 0 && board.Folder >= 0 ? Manager.Folders[board.Folder].Cover : null, slot.PanelSize + expansion);
         }

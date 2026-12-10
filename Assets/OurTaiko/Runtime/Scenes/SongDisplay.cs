@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 
 namespace OurTaiko
@@ -36,6 +37,14 @@ namespace OurTaiko
             script = TextScripts.Classify(Text(info.Subtitles, "origin"));
             return script == TextScript.Neutral ? TextScript.Japanese : script;
         }
+
+        /// <summary>
+        /// Who charted the song: MAKER and each course's own credit (NOTESDESIGNER0–4), every name
+        /// once in that order, joined by " / "; empty when the chart names nobody.
+        /// </summary>
+        public static string Charters(this SongInfo info)
+            => string.Join(" / ", new[] { info.Maker }.Concat(info.Blocks.Select(block => block.Maker))
+                .Select(name => (name ?? "").Trim()).Where(name => name.Length > 0).Distinct());
 
         static string Text(System.Collections.Generic.Dictionary<string, string> texts, string key)
             => texts.TryGetValue(key, out string text) ? text : null;

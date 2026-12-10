@@ -84,7 +84,7 @@ namespace OurTaiko.Tests
             yield return Focus(select, 3);
             yield return new WaitForSecondsRealtime(0.8f);
             var folderView = select.wheel.GetComponentsInChildren<FolderBoardView>(false).Single(v => v.title.text == "Game");
-            Assert.That(folderView.count.text, Does.StartWith(L10n.Format("Menu", "select.folderSongs", 1, "").TrimEnd()));
+            Assert.That(select.Balloons.Texts, Is.EqualTo(new[] { L10n.Format("Menu", "select.songCount", 1) }), "The open folder's balloon counts its songs.");
             Assert.That(folderView.charaLeft.enabled, Is.True, "The open folder board shows its characters.");
             TestCapture.Capture("SongSelectFolderClosed.png");
 
@@ -111,6 +111,9 @@ namespace OurTaiko.Tests
             Assert.That(board.plates.Single(p => p.difficulty == Difficulty.Oni).branch.enabled, Is.True,
                 "The server's branching flag marks the plate before the chart is downloaded.");
             Assert.That(board.crown.sprite, Is.SameAs(select.crownClear[(int)Difficulty.Oni]));
+            Assert.That(select.Balloons.Texts, Is.EqualTo(new[] { L10n.Format("Menu", "select.charter", song.ReadDisplayInfo().Charters()) }),
+                "The open song's balloon names who charted it.");
+            Assert.That(song.ReadDisplayInfo().Charters(), Is.Not.Empty);
             TestCapture.Capture("SongSelectOnline.png");
 
             SceneSwitcher.Instance.LastDifficulty[0] = (int)Difficulty.Oni;
@@ -416,7 +419,7 @@ namespace OurTaiko.Tests
             Assert.That(drawn.x, Is.GreaterThanOrEqualTo(area.x - 0.01f));
             Assert.That(drawn.y, Is.GreaterThanOrEqualTo(area.y - 0.01f));
             Assert.That(drawn.x / drawn.y, Is.EqualTo(1.6f).Within(0.001f));
-            Assert.That(board.count.text, Does.StartWith(L10n.Format("Menu", "select.folderSongs", 1, "").TrimEnd()));
+            Assert.That(select.Balloons.Texts, Is.EqualTo(new[] { L10n.Format("Menu", "select.songCount", 1) }));
             TestCapture.Capture("SongSelectPlaylistCover.png");
             // Other folders show no picture, and a closed one hides it.
             yield return Focus(select, 5);

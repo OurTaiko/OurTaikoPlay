@@ -88,6 +88,7 @@ namespace OurTaiko
         /// <summary>Saved boards stay bound to their song; pooled ones go back for the next board on screen.</summary>
         void ReleaseView(Board board)
         {
+            Balloons?.Hide(board);
             if (board.FolderSlot != null)
             {
                 board.Root.gameObject.SetActive(false);
@@ -103,8 +104,9 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// A folder board shows its category and server; a もどる board only its label; a ランダム
-        /// board its label and, open, how many songs it draws from.
+        /// A folder board shows its category and, open, its server under it and how many songs it
+        /// holds in the balloon on its top edge; a もどる board only its label; a ランダム board its
+        /// label and, open, how many songs it draws from.
         /// </summary>
         void BindFolder(Board board, FolderSlot slot)
         {
@@ -120,7 +122,8 @@ namespace OurTaiko
             item.charaLeft.enabled = item.charaRight.enabled = false;
             item.title.text = back ? SongSelectManager.BackLabel : random ? (board.Item.Pick != null ? board.Item.Pick.Label : switcher.MultiPick ? Multi.MultiText.Get("pick.chance") : SongSelectManager.RandomLabel) : search ? Manager.SearchFolderTitle : folder.Title;
             item.title.Squeeze(860);
-            item.count.text = back ? "" : random ? (folder == null ? "" : switcher.MultiPick ? Multi.MultiText.Get("pick.chanceInfo") : L10n.Format("Menu", "select.randomSongs", folder.Songs.Length)) : search ? Manager.SearchDescription(board.Item) : L10n.Format("Menu", "select.folderSongs", folder.SongCount, folder.ServerName);
+            item.count.text = back ? "" : random ? (folder == null ? "" : switcher.MultiPick ? Multi.MultiText.Get("pick.chanceInfo") : L10n.Format("Menu", "select.randomSongs", folder.Songs.Length)) : search ? Manager.SearchDescription(board.Item) : folder.ServerName;
+            board.Balloon = board.Kind == ItemKind.Folder && folder.SongCount > 0 ? L10n.Format("Menu", "select.songCount", folder.SongCount) : "";
             if (!back && !random)
             {
                 item.panelOpen.sprite = folderBoards[board.Genre];
@@ -136,7 +139,8 @@ namespace OurTaiko
 
         /// <summary>
         /// A song board's view filled for its song: the genre's panel, the titles, whose pick it is,
-        /// and a level plate for each course it has, in its column.
+        /// a level plate for each course it has, in its column, and who charted it for the balloon
+        /// on the open board's top edge.
         /// </summary>
         void Bind(Board board, Slot slot)
         {
@@ -155,6 +159,8 @@ namespace OurTaiko
             item.originTitle.ShowOrigin(board.Info, 760);
             board.Subtitle.text = board.Info.Subtitle;
             board.Subtitle.Squeeze(860, 0.75f);
+            string charters = board.Info.Charters();
+            board.Balloon = charters.Length > 0 ? L10n.Format("Menu", "select.charter", charters) : "";
             board.Plates.Clear();
             for (int i = 0; i < item.plates.Length; i++)
             {

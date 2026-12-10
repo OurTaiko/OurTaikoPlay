@@ -170,7 +170,7 @@ namespace OurTaiko.Online
                     var block = new TjaBlock
                     {
                         Difficulty = (Difficulty)i, Course = Difficulties[i].Course, Level = Difficulties[i].Level,
-                        IsBranching = Difficulties[i].Branching,
+                        IsBranching = Difficulties[i].Branching, Maker = (Difficulties[i].Maker ?? "").Trim(),
                     };
                     info.Blocks.Add(block);
                 }

@@ -27,7 +27,7 @@ namespace OurTaiko
         public PointerRelay click;
         [Tooltip("Additional height when the focused board opens (centre 52 -> 240).")]
         public float expansionHeight = 188;
-        [Tooltip("text_kanban_title_genre rises by this much when open; the song count sits below the centre.")]
+        [Tooltip("text_kanban_title_genre rises by this much when open; the line under it (the server, a random board's song count) sits below the centre.")]
         public Vector2 titleOpenOffset = new Vector2(0, 94), countOpenOffset = new Vector2(0, -49);
         public RectTransform Root => (RectTransform)transform;
     }
