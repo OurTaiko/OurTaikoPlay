@@ -82,7 +82,6 @@ namespace OurTaiko.Tests
                 view.detailDot.Clicked(); yield return new WaitForSecondsRealtime(.2f);
                 Assert.That(view.Details, Is.True);
                 Assert.That(ScoreStore.Shared.Revision, Is.EqualTo(revision), "Page changes never resubmit scores.");
-                Assert.That(result.Sequence.ShouldAutoAdvance, Is.False);
                 Swipe(view.action, new Vector2(180, 0)); yield return null;
                 Assert.That(result.IsLeaving, Is.False, "Dragging the exit button is not a click.");
                 Click(view.action); yield return null;

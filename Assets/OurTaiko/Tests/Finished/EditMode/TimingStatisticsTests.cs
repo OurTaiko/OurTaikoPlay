@@ -102,7 +102,6 @@ namespace OurTaiko.Tests
             Assert.That(sequence.GaugeShown, Is.EqualTo(50));
             double end = sequence.RevealEndMs;
             sequence.Update(1e9);
-            Assert.That(sequence.ShouldAutoAdvance, Is.False);
             Assert.That(sequence.RevealEndMs, Is.EqualTo(end));
             Assert.That(sequence.Update(1e9 + 1), Is.Empty, "No replay of reveal cues.");
         }

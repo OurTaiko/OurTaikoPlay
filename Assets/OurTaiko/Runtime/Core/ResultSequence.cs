@@ -28,7 +28,6 @@ namespace OurTaiko
         public const double RankDurationMs = 2000;
         public const double ScoreToCrownMs = 500 * Frame, CrownToActionMs = 150 * Frame;
         public const double EnableSkipMs = 100 * Frame, WaitEffectEndMs = 500 * Frame, WaitNextSceneMs = 500 * Frame;
-        public const double AutoNextSceneMs = 3600 * Frame;
         public const int Rows = 5; // good, ok, bad, drumroll, max combo
 
         readonly PlayResult result;
@@ -54,7 +53,6 @@ namespace OurTaiko
         /// <summary>0 while the reveal runs (a drum press skips); afterwards the MoveResultAction beat.</summary>
         public double RevealEndMs => messageShown ? MessageAtMs.Value : 0;
         public bool CanAdvance => RevealEndMs > 0;
-        public bool ShouldAutoAdvance => false;
         public bool CanSkip => FadeInFinished;
 
         /// <summary>

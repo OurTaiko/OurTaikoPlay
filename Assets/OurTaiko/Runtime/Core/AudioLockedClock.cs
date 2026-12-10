@@ -25,6 +25,8 @@ namespace OurTaiko
         const double RateSlewPerSecond = 0.003;
         /// <summary>The temporary rate for a first difference, which is believed up to a quarter second.</summary>
         const double MaxCatchUpDeviation = 0.05, MaxCatchUpDifference = 0.25;
+        /// <summary>A first difference this small, in seconds, is not worth a temporary rate: the lock's own trim takes it out.</summary>
+        const double MinCatchUpDifference = 0.0002;
         /// <summary>The heard position moved this far from where it should be: a seek, or the output restarted.</summary>
         const double DiscontinuitySeconds = 1.0;
 
@@ -127,12 +129,12 @@ namespace OurTaiko
 
         /// <summary>
         /// Takes the current Difference out by a temporary rate over at least `atLeast` seconds. Not
-        /// for a difference within LockedTrimLimit, nor for one of MaxCatchUpDifference or more.
+        /// for a difference within MinCatchUpDifference, nor for one of MaxCatchUpDifference or more.
         /// </summary>
         void StartCatchUp(double atLeast)
         {
             double size = Math.Abs(Difference);
-            if (atLeast > 0 && size > LockedTrimLimit && size < MaxCatchUpDifference)
+            if (atLeast > 0 && size > MinCatchUpDifference && size < MaxCatchUpDifference)
             {
                 catchUpLeft = Math.Max(atLeast, size / MaxCatchUpDeviation);
                 Rate = 1 + Difference / catchUpLeft;

@@ -112,7 +112,7 @@ namespace OurTaiko.Tests
             Assert.That(sequence.RevealEndMs, Is.EqualTo(scoreStart + ResultSequence.ScoreToCrownMs));
             Assert.That(sequence.Skip(), Is.False);
             sequence.Update(sequence.RevealEndMs + ResultSequence.WaitEffectEndMs + ResultSequence.WaitNextSceneMs);
-            Assert.That(sequence.CanAdvance && !sequence.ShouldAutoAdvance, Is.True);
+            Assert.That(sequence.CanAdvance, Is.True);
         }
 
         [Test]

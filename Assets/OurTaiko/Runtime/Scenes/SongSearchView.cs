@@ -235,15 +235,15 @@ namespace OurTaiko
             manager.PlaySearchSound(sound);
         }
         /// <summary>
-        /// The side whose drum pressed either face this frame, or -1: the lone player's own drum, or
-        /// either player's with two.
+        /// The side whose drum pressed the key this frame (either of the two, given a second), or -1:
+        /// the lone player's own drum, or either player's with two.
         /// </summary>
-        int DrumSeat(InputKey a, InputKey b)
+        int DrumSeat(InputKey a, InputKey? b = null)
         {
             for (int seat = 0; seat < InputManager.Players.Count; seat++)
             {
                 if (SceneSwitcher.EnsureInstance().Seated.Count < 2 && seat != InputManager.Lead.Index()) continue;
-                if (InputManager.Players[seat].GetKeyDown(a) || InputManager.Players[seat].GetKeyDown(b)) return seat;
+                if (InputManager.Players[seat].GetKeyDown(a) || b.HasValue && InputManager.Players[seat].GetKeyDown(b.Value)) return seat;
             }
             return -1;
         }
@@ -283,9 +283,9 @@ namespace OurTaiko
             if (InputManager.GetKeyDown(InputKey.MenuUp)) MoveRow(-1, SongSelectManager.Sound.Ka);
             else if (InputManager.GetKeyDown(InputKey.MenuDown)) MoveRow(1, SongSelectManager.Sound.Ka);
             else if (row == 0 && InputManager.GetKeyDown(InputKey.Confirm)) BeginKeyword();
-            else if (DrumSeat(InputKey.LeftKa, InputKey.LeftKa) >= 0 || InputManager.GetKeyDown(InputKey.MenuLeft))
+            else if (DrumSeat(InputKey.LeftKa) >= 0 || InputManager.GetKeyDown(InputKey.MenuLeft))
             { if (row > 0 && row < 4) Change(row - 1, -1); else MoveRow(-1, SongSelectManager.Sound.Ka); }
-            else if (DrumSeat(InputKey.RightKa, InputKey.RightKa) >= 0 || InputManager.GetKeyDown(InputKey.MenuRight))
+            else if (DrumSeat(InputKey.RightKa) >= 0 || InputManager.GetKeyDown(InputKey.MenuRight))
             { if (row > 0 && row < 4) Change(row - 1, 1); else MoveRow(1, SongSelectManager.Sound.Ka); }
             else if (donSeat >= 0 || InputManager.GetKeyDown(InputKey.Confirm))
             {
