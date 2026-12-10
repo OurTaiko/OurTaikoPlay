@@ -16,6 +16,7 @@ namespace OurTaiko
         public DisplaySettings display = new DisplaySettings();
         public AudioOptions audio = new AudioOptions();
         public AccountSettings accounts = new AccountSettings();
+        public StatisticsSettings statistics = new StatisticsSettings();
 
         public GameSettings Clone() => FromJson(ToJson());
         public string ToJson() => JsonUtility.ToJson(this, true);
@@ -43,6 +44,8 @@ namespace OurTaiko
             settings.audio.backend = settings.audio.Backend;
             settings.audio.clock = settings.audio.Clock;
             settings.accounts ??= new AccountSettings();
+            settings.statistics ??= new StatisticsSettings();
+            settings.statistics.scoreTableCourses = settings.statistics.ScoreTableCourses;
             return settings;
         }
     }
@@ -134,6 +137,17 @@ namespace OurTaiko
     {
         public string p1Username = "", p1Password = "";
         public string p2Username = "", p2Password = "";
+    }
+
+    /// <summary>The Default Statistics page: what this device counts when it shows statistics, whoever plays.</summary>
+    [Serializable]
+    public sealed class StatisticsSettings
+    {
+        /// <summary>The courses song select's score table counts a folder's bests on.</summary>
+        public ScoreTallyCourses scoreTableCourses = ScoreTallyCourses.OniAndUra;
+        /// <summary>The choice in use: an unknown value in settings.json is Oni and Ura together.</summary>
+        public ScoreTallyCourses ScoreTableCourses
+            => Enum.IsDefined(typeof(ScoreTallyCourses), scoreTableCourses) ? scoreTableCourses : ScoreTallyCourses.OniAndUra;
     }
 
     [Serializable]

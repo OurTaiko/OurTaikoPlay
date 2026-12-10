@@ -84,6 +84,110 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
+        /// The score table counts the bests of the folder the player is in and of the folders inside
+        /// it, whatever board the focus is on, on the courses the Default Statistics page chose (Oni with Ura
+        /// unless told otherwise); at the root that is every song.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AFoldersBestsAreCountedOnTheScoreTable()
+        {
+            TestData.UseServers();
+            root = Path.Combine(Application.temporaryCachePath, "table-songs-" + Guid.NewGuid().ToString("N"));
+            Write("Played/box.def", "#TITLE:Played\n");
+            Write("Played/both.tja", "TITLE:Both\nBPM:120\nCOURSE:Oni\nLEVEL:8\n#START\n1,\n#END\nCOURSE:Edit\nLEVEL:9\n#START\n1,\n#END\nCOURSE:Easy\nLEVEL:2\n#START\n1,\n#END\n");
+            Write("Played/clear.tja", Chart("Clear"));
+            Write("Played/new.tja", Chart("New"));
+            Write("Other/box.def", "#TITLE:Other\n");
+            Write("Other/o.tja", Chart("Elsewhere"));
+            LocalSongLibrary.EnsureInstance().UseRoot(root);
+            var scores = ScoreStore.Shared;
+            var settings = SettingManager.EnsureInstance().Settings.statistics;
+            var courses = settings.scoreTableCourses;
+            ScoreStore.Shared = new ScoreStore(Path.Combine(Application.temporaryCachePath, "table-" + Guid.NewGuid() + ".sqlite3"));
+            settings.scoreTableCourses = ScoreTallyCourses.OniAndUra;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
+                yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
+                var scene = Object.FindAnyObjectByType<SongSelectScene>();
+                var manager = scene.Manager;
+                var table = scene.ScoreTable;
+                int FolderBoard(string title) => manager.Items.ToList().FindIndex(i => i.Kind == ItemKind.Folder && manager.Folders[i.Folder].Title == title);
+                SongDefinition Find(string title) => manager.Folders.SelectMany(f => f.Songs).First(song => song.ReadDisplayInfo().Title == title);
+                void Save(string song, Difficulty difficulty, int score, int ok, int bad, bool clear)
+                    => ScoreStore.Shared.Save(new PlayResult { ChartKey = Find(song).ScoreKey, Difficulty = difficulty, Score = score, Good = 1, Ok = ok, Bad = bad, IsClear = clear });
+                string[] Numbers() => Enumerable.Range(0, ScoreTableView.Numbers).Select(table.Text).ToArray();
+
+                // Both: every note good on Oni at the kiwami line, a full combo on Ura under every
+                // line, a clear on Easy. Clear: a clear on Oni. Elsewhere: in another folder.
+                Save("Both", Difficulty.Oni, 2000000, 0, 0, true);
+                Save("Both", Difficulty.Ura, 1, 1, 0, true);
+                Save("Both", Difficulty.Easy, 1, 0, 1, true);
+                Save("Clear", Difficulty.Oni, 1, 0, 1, true);
+                Save("Elsewhere", Difficulty.Oni, 2000000, 0, 0, true);
+
+                // Kiwami; gold, pink, purple Miyabi; white, bronze, silver Sui; clear, full combo, donderful.
+                var everySong = new[] { "2", "0", "0", "0", "0", "0", "0", "1", "1", "2" };
+                var inPlayed = new[] { "1", "0", "0", "0", "0", "0", "0", "1", "1", "1" };
+
+                // At the root, with no folder open: every song there is.
+                Assert.That(manager.OpenFolder, Is.Null);
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Text(9) == "2", seconds: 10);
+                Assert.That(table.Courses, Is.EqualTo(ScoreTallyCourses.OniAndUra));
+                Assert.That(Numbers(), Is.EqualTo(everySong));
+                Assert.That(table.Root.anchoredPosition, Is.EqualTo(new Vector2(ScoreTableView.Left + ScoreTableView.Width / 2, -ScoreTableView.Top - ScoreTableView.Height / 2)));
+
+                // In Local, the folders inside it count too; the board the focus is on changes nothing.
+                manager.OpenFolderAt(0);
+                manager.Navigate(FolderBoard("Played") - manager.Focused);
+                Assert.That(manager.CurrentFolder.Key, Is.EqualTo(SongSelectManager.LocalKey));
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Waits.Until(() => table.Alpha >= 1, seconds: 10);
+                Assert.That(Numbers(), Is.EqualTo(everySong));
+
+                // In Played: its own songs only.
+                manager.OpenFolderAt(manager.Focused);
+                Assert.That(manager.CurrentFolder.Title, Is.EqualTo("Played"));
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Text(9) == "1", seconds: 10);
+                Assert.That(Numbers(), Is.EqualTo(inPlayed));
+                TestCapture.Capture("SongSelectScoreTable.png");
+                var oniAndUra = table.Board;
+                manager.Navigate(1);
+                yield return new WaitForSecondsRealtime(0.5f);
+                Assert.That(table.Alpha, Is.EqualTo(1));
+                Assert.That(Numbers(), Is.EqualTo(inPlayed));
+
+                // A new best is counted: New gets its clear.
+                Save("New", Difficulty.Oni, 1, 0, 1, true);
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Text(7) == "2", seconds: 10);
+
+                // Another choice counts its own course on its own board.
+                settings.scoreTableCourses = ScoreTallyCourses.Easy;
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Courses == ScoreTallyCourses.Easy, seconds: 10);
+                Assert.That(Numbers(), Is.EqualTo(new[] { "0", "0", "0", "0", "0", "0", "0", "1", "0", "0" }));
+                Assert.That(table.Board, Is.Not.EqualTo(oniAndUra));
+                TestCapture.Capture("SongSelectScoreTableEasy.png");
+
+                // Back at the root every song counts again (on Easy: Both's clear).
+                for (int frame = 0; frame < 600 && manager.OpenFolder != null; frame++)
+                {
+                    manager.Back();
+                    yield return null;
+                }
+                Assert.That(manager.OpenFolder, Is.Null);
+                Assert.That(manager.CurrentFolder.Folders, Has.Some.Matches<SongFolder>(f => f.Key == SongSelectManager.LocalKey));
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Waits.Until(() => table.Alpha >= 1, seconds: 10);
+                Assert.That(Numbers(), Is.EqualTo(new[] { "0", "0", "0", "0", "0", "0", "0", "1", "0", "0" }));
+            }
+            finally
+            {
+                ScoreStore.Shared = scores;
+                settings.scoreTableCourses = courses;
+            }
+        }
+
+        /// <summary>
         /// ランダム: a folder that holds songs and no folders has it after each of its もどる once it is
         /// open, when there is more than one song. It draws one of them: the wheel goes to that song
         /// and its courses open.

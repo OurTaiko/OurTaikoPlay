@@ -88,6 +88,27 @@ namespace OurTaiko
         /// <summary>The innermost open folder's key, or null.</summary>
         public string OpenFolder => open.Count > 0 ? folders[open[open.Count - 1]].Key : null;
         /// <summary>
+        /// The folder the player is in: the innermost open one, or at the root one that holds every
+        /// top-level folder (the sources, or a search's results). null while there are no folders.
+        /// </summary>
+        public SongFolder CurrentFolder
+        {
+            get
+            {
+                if (open.Count > 0) return folders[open[open.Count - 1]];
+                if (rootOf != folders)
+                {
+                    rootOf = folders;
+                    var top = folders.Where((_, index) => parents[index] < 0).ToArray();
+                    root = top.Length > 0 ? new SongFolder { Folders = top } : null;
+                }
+                return root;
+            }
+        }
+        /// <summary>CurrentFolder at the root, and the folder list it was made from.</summary>
+        SongFolder root;
+        SongFolder[] rootOf;
+        /// <summary>
         /// The innermost folder song select had open, reopened with the folders around it when it
         /// comes back from a song; Entry closes every folder again (Reset).
         /// </summary>

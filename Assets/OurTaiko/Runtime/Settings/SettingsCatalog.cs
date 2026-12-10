@@ -263,6 +263,21 @@ namespace OurTaiko
                     SettingRow.Action(RefreshSongList, T("accounts.refreshSongList"), T("accounts.refreshSongListDesc"), T("accounts.refresh")),
                     SettingRow.Action(RefreshLogin, T("accounts.refreshLogin"), T("accounts.refreshLoginDesc"), T("accounts.refresh"))),
             }),
+            new SettingPage("statistics", () => T("statistics.title"), () => T("statistics.subtitle"), _ => new[]
+            {
+                new SettingGroup(T("statistics.group.scoreTable"),
+                    SettingRow.Choice("score-table-courses", T("statistics.scoreTableCourses"), T("statistics.scoreTableCoursesDesc"),
+                        ScoreTableCourseNames(), s => (int)s.statistics.ScoreTableCourses,
+                        (s, i) => s.statistics.scoreTableCourses = (ScoreTallyCourses)i, list: true)),
+            }),
+        };
+
+        /// <summary>The score table's choices, in ScoreTallyCourses order.</summary>
+        public static string[] ScoreTableCourseNames() => new[]
+        {
+            T("statistics.scoreTableCourses.oniAndUra"),
+            L10n.Get("Common", "difficulty.easy"), L10n.Get("Common", "difficulty.normal"), L10n.Get("Common", "difficulty.hard"),
+            L10n.Get("Common", "difficulty.oni"), L10n.Get("Common", "difficulty.ura"),
         };
 
         static IReadOnlyList<SettingGroup> Display(SoundPlatform platform, DisplaySettings display)

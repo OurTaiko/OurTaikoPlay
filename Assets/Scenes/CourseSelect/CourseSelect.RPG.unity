@@ -10035,6 +10035,18 @@ MonoBehaviour:
   backBoard: {fileID: 21300000, guid: 175c085a653d2483882acbc5945dce47, type: 3}
   randomBoard: {fileID: 21300000, guid: a6a99079e929473d95af3c11bd218fe6, type: 3}
   boardBalloon: {fileID: 21300000, guid: f1d8592866e5460cb7fb417770c607ce, type: 3}
+  scoreTableSheet: {fileID: 21300000, guid: 76c99e0603ab4327af1cbaf970641227, type: 3}
+  scoreTableDigits:
+  - {fileID: -1463167046, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: -1014516842, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: -459175601, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: 173213169, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: 28221787, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: 1663822416, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: -906435974, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: 25857020, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: -1444988169, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
+  - {fileID: 1542464262, guid: dff0fa506597944dcb44bd27bf1df9bf, type: 3}
   backboards:
   - {fileID: 21300000, guid: 6ef597e41a53f4826ade768be438579d, type: 3}
   - {fileID: 21300000, guid: f0175a97b1f65404a8b42769303afee5, type: 3}

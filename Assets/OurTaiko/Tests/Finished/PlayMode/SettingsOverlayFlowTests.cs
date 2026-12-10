@@ -110,7 +110,7 @@ namespace OurTaiko.Tests
             scroll.Scrolled(-1000);
             CheckFades(false, true);
 
-            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 800);
+            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 1000);
             yield return null;
             CheckFades(false, false);
             overlay.Close();

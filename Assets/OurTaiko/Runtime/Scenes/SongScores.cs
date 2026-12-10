@@ -37,9 +37,11 @@ namespace OurTaiko
         static int Clamp(long value) => (int)Math.Clamp(value, 0, int.MaxValue);
 
         /// <summary>The score rank of the best on a song's course.</summary>
-        public static ScoreRank Rank(SongDefinition song, Difficulty difficulty)
+        public static ScoreRank Rank(SongDefinition song, Difficulty difficulty) => Rank(song, difficulty, Get(song, difficulty));
+
+        /// <summary>The score rank of `record`, the best Get gave for a song's course (null: none).</summary>
+        public static ScoreRank Rank(SongDefinition song, Difficulty difficulty, ScoreStore.Record record)
         {
-            var record = Get(song, difficulty);
             // An online best's rank is the one OurTaikoNet gave it (none when it gave none).
             if (IsOnline(song)) return record?.serverRank ?? ScoreRank.None;
             int score = record?.score ?? 0;

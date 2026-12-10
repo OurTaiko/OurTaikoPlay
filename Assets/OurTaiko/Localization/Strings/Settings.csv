@@ -229,6 +229,12 @@ status.done,Done,完了,完成,Action row status when finished
 status.busy,Still busy with the previous request.,前の処理がまだ終わっていません。,上一个请求仍在进行中。,Footer message
 status.signedOut,{0}P signed out.,{0}P がログアウトしました。,{0}P 已退出登录。,Footer message; {0} seat number
 status.seatNotSignedIn,{0}P is not signed in.,{0}P はログインしていません。,{0}P 未登录。,Footer message; {0} seat number
+statistics.title,Default Statistics,本機の既定の集計,本机默认统计,Settings page: what this device counts by default when it shows statistics
+statistics.subtitle,What this device counts by default,この端末で既定として集計する内容,本机默认统计的内容,Default Statistics page subtitle
+statistics.group.scoreTable,Score Table,成績ボード,成绩统计板,Default Statistics group: the board of rank and crown counts in song select
+statistics.scoreTableCourses,Counted Difficulty,集計するむずかしさ,统计难度,Row: which courses the score table counts
+statistics.scoreTableCoursesDesc,"Which difficulty the score table in song select counts on this device. It shows how many charts of the current folder have each score rank and each crown as their best.",この端末の選曲画面の成績ボードで集計するむずかしさを選びます。開いているフォルダーの中で、各スコアランクと各王冠を取った譜面の数を表示します。,选择本机选曲界面的成绩统计板统计哪个难度。它显示当前文件夹里，最好成绩达到各个评价和各种王冠的谱面数。,Counted Difficulty description
+statistics.scoreTableCourses.oniAndUra,Extreme + Ura,おに + 裏,魔王 + 里魔王,Counted Difficulty option: Oni and Ura charts together
 sidebar.title,Settings Sidebar,設定サイドバー,侧栏,Settings category title
 sidebar.subtitle,Choose which categories appear in the sidebar.,サイドバーに表示する項目を選びます。,选择要在侧栏中显示的分类。,Settings category subtitle
 sidebar.categories,Visible categories,表示する項目,显示的分类,Group of sidebar visibility switches

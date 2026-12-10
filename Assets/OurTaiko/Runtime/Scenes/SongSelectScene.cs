@@ -48,6 +48,10 @@ namespace OurTaiko
         public Sprite randomBoard;
         [Tooltip("song_count_balloon (864x144, pointer down): rests on an open board's top edge.")]
         public Sprite boardBalloon;
+        [Tooltip("score_table (Tools/score-table/build_sheet.py): the score table's six boards on one sheet.")]
+        public Sprite scoreTableSheet;
+        [Tooltip("score_number frames 0-9: the score table's numbers.")]
+        public Sprite[] scoreTableDigits;
 
         [Header("Course select art")]
         public Sprite[] backboards, courseBoards, courseMarks, smallCrowns, smallStars;
@@ -210,6 +214,14 @@ namespace OurTaiko
         public BoardBalloons Balloons { get; private set; }
         public SongJacketView Jacket => jacket;
         SongDefinition jacketSong;
+        /// <summary>The folder's bests by rank and crown, on the player's side; the battle select has none.</summary>
+        public ScoreTableView ScoreTable { get; private set; }
+        /// <summary>The count the table shows or is waiting for, and what the score stores and the player were when it began.</summary>
+        FolderScoreTally tally;
+        int tallyLocal, tallySeat;
+        long tallyOnline;
+        /// <summary>How long a frame may spend counting a folder's bests.</summary>
+        const double TallyBudgetMs = 2;
 
         void Awake()
         {
@@ -249,6 +261,8 @@ namespace OurTaiko
             // Over the wheel's boards, under the course panel, the option boards and the search.
             if (rpgWheel == null) Balloons = new BoardBalloons((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1, boardBalloon);
             if (rpgWheel == null) jacket = new SongJacketView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1);
+            if (rpgWheel == null && scoreTableSheet != null)
+                ScoreTable = new ScoreTableView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1, scoreTableSheet, scoreTableDigits);
             view.ShowPlayMode(switcher.PracticeMode);
             // Slice the 90-cell Oni/Ura change sheets up front so the first flip does not hitch.
             UraFrames(ref uraToUraCells, uraChangeToUra);
@@ -335,6 +349,7 @@ namespace OurTaiko
         void OnDestroy()
         {
             StopPreview();
+            ScoreTable?.Dispose();
             if (switcher != null) switcher.SceneChanging -= OnSceneChanging;
             if (Manager == null) return;
             Manager.SoundRequested -= OnSound;
@@ -383,6 +398,7 @@ namespace OurTaiko
             if (optionPanel2P != null && optionPanel2P.Draw(now)) Manager.OptionsHidden(1);
             DrawSecondPlayer(now);
             DrawJacket(now);
+            DrawScoreTable(now);
             DrawOverlays(now);
             if (view.bestScore != null)
                 view.bestScore.Show(Manager.FocusedSong, Manager.FocusedKind == ItemKind.Song ? Manager.FocusedItem.Info : null,
@@ -554,6 +570,31 @@ namespace OurTaiko
             if (song != null && song != jacketSong && !SongOpened(board, now)) song = null;
             jacketSong = song;
             jacket.Show(song != null ? SongJackets.Get(song) : null, now);
+        }
+
+        /// <summary>
+        /// The score table counts the folder the player is in (SongSelectManager.CurrentFolder):
+        /// every song in it and in the folders inside it, wherever the focus is; at the root, every
+        /// song there is. It counts the leading player's bests on the courses chosen in the
+        /// settings, again whenever a score store changes, and comes up once the folder is counted.
+        /// 1P's option board takes its place.
+        /// </summary>
+        void DrawScoreTable(double now)
+        {
+            if (ScoreTable == null) return;
+            var folder = Manager.CurrentFolder;
+            var courses = SettingManager.EnsureInstance().Settings.statistics.ScoreTableCourses;
+            int local = ScoreStore.Shared.Revision, seat = InputManager.Lead.Index();
+            long online = Online.OnlineManager.Instance?.Client.Revision ?? -1;
+            if (folder == null) tally = null;
+            else if (tally == null || tally.Folder != folder || tally.Courses != courses
+                || tallyLocal != local || tallyOnline != online || tallySeat != seat)
+            {
+                tally = new FolderScoreTally(folder, courses);
+                tallyLocal = local; tallyOnline = online; tallySeat = seat;
+            }
+            bool counted = tally != null && tally.Step(TallyBudgetMs);
+            ScoreTable.Show(counted && !Manager.IsOptionPanelOpen ? tally.Tally : null, courses, now);
         }
 
         // ---------------------------------------------------------------- wheel animation

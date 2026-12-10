@@ -950,6 +950,30 @@ MonoBehaviour:
     m_Localized: Show the GOOD, OK, BAD and drumroll counts and the accuracy beside the lane while playing. Practice mode keeps its own panel.
     m_Metadata:
       m_Items: []
+  - m_Id: 10734335882682368
+    m_Localized: Default Statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070976
+    m_Localized: What this device counts by default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070977
+    m_Localized: Score Table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070978
+    m_Localized: Counted Difficulty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070979
+    m_Localized: Which difficulty the score table in song select counts on this device. It shows how many charts of the current folder have each score rank and each crown as their best.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070980
+    m_Localized: Extreme + Ura
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

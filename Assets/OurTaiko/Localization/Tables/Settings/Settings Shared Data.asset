@@ -947,6 +947,30 @@ MonoBehaviour:
     m_Key: play.judgeCounterDesc
     m_Metadata:
       m_Items: []
+  - m_Id: 10734335882682368
+    m_Key: statistics.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070976
+    m_Key: statistics.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070977
+    m_Key: statistics.group.scoreTable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070978
+    m_Key: statistics.scoreTableCourses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070979
+    m_Key: statistics.scoreTableCoursesDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10734335891070980
+    m_Key: statistics.scoreTableCourses.oniAndUra
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

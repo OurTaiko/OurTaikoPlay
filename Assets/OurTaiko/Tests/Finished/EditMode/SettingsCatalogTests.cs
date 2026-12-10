@@ -34,7 +34,7 @@ namespace OurTaiko.Tests
             var catalog = SettingsCatalog.Pages(platform);
             var settings = GameSettings.FromJson("{\"general\":{\"language\":\"en\"},\"play\":{\"audioOffsetMs\":17}}");
             var nav = new SettingsNavigator(catalog, settings);
-            var categories = new[] { "general", "controls", "play", "display", "sound", "accounts" };
+            var categories = new[] { "general", "controls", "play", "display", "sound", "accounts", "statistics" };
             Assert.That(nav.Pages.Select(p => p.Id), Is.EqualTo(categories.Append("sidebar")));
             nav.Move(categories.Length);
             nav.Confirm();
