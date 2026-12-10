@@ -171,6 +171,48 @@ namespace OurTaiko.Tests
             manager.Confirm();
             Assert.That(manager.Cursor.Selected, Is.EqualTo(Difficulty.Ura), "A Ura search must open the Ura side of the Oni card.");
         }
+        // Issue #216: 未クリア優先 puts the songs not cleared yet first, and the dialog names it.
+        [UnityTest]
+        public IEnumerator UnclearedFirstPutsTheSongsNotClearedYetFirst()
+        {
+            TestData.UseServers();
+            root = Path.Combine(Application.temporaryCachePath, "search-uncleared-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            foreach (string title in new[] { "Keyword A", "Keyword B" })
+                File.WriteAllText(Path.Combine(root, title + ".tja"), "TITLE:" + title + "\nBPM:120\nCOURSE:Oni\nLEVEL:8\n#START\n1000,\n#END\n");
+            LocalSongLibrary.EnsureInstance().UseRoot(root);
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
+            var switcher = SceneSwitcher.Instance;
+            switcher.PracticeMode = false; switcher.SetSeats(Side.P1);
+            yield return Waits.Until(() => !switcher.IsInputBlocked);
+            var scene = Object.FindAnyObjectByType<SongSelectScene>();
+            var manager = scene.Manager;
+            manager.OpenFolderAt(manager.Items.ToList().FindIndex(i => i.Kind == K.Folder && manager.Folders[i.Folder].Key == SongSelectManager.LocalKey));
+
+            string[] Found() => manager.Folders.SelectMany(f => f.Songs).Select(s => s.ReadDisplayInfo().Title).ToArray();
+            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword"), CancellationToken.None));
+            Assert.That(Found(), Is.EqualTo(new[] { "Keyword A", "Keyword B" }));
+            // A is cleared with a miss: no full combo.
+            var a = manager.Folders.SelectMany(f => f.Songs).First();
+            ScoreStore.Shared.Save(new PlayResult { ChartKey = a.ScoreKey, Difficulty = Difficulty.Oni, Score = 1000, Good = 1, Bad = 1, IsClear = true });
+            Assert.That(SongScores.Get(a, Difficulty.Oni).crown, Is.EqualTo(Crown.Clear));
+
+            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword", order: SongSearchOrder.UnCleared), CancellationToken.None));
+            Assert.That(Found(), Is.EqualTo(new[] { "Keyword B", "Keyword A" }));
+            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword", order: SongSearchOrder.UnFullCombo), CancellationToken.None));
+            Assert.That(Found(), Is.EqualTo(new[] { "Keyword A", "Keyword B" }), "Neither has a full combo: the order they came in.");
+
+            // The dialog names each order when it refills from the applied query.
+            var search = scene.view.search;
+            foreach (var (order, key) in new[] { (SongSearchOrder.UnCleared, "search.order.notClear"), (SongSearchOrder.UnPerfect, "search.order.notAp") })
+            {
+                yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword", order: order), CancellationToken.None));
+                search.Open(); yield return null;
+                Assert.That(search.values[2].text, Is.EqualTo(L10n.Get("Menu", key)));
+                search.Close(); yield return null;
+            }
+        }
+
         [UnityTest]
         public IEnumerator SwitchingPlayModesPreservesSearchFiltersResultsAndSelection()
         {

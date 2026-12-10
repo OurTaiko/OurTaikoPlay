@@ -182,11 +182,14 @@ namespace OurTaiko
             keyword.DeactivateInputField(); EventSystem.current?.SetSelectedGameObject(null);
             if (index == 0) difficulty = (difficulty + delta + 6) % 6;
             if (index == 1) level = (level + delta + 11) % 11;
-            if (index == 2) order = (order + delta + 3) % 3;
+            if (index == 2) order = (order + delta + OrderWords.Length) % OrderWords.Length;
             status.text = ""; Draw();
         }
         // The search button (a tap, Enter): the lone player's side, 1P with two players.
         public void Submit() => Submit(InputManager.Lead.Index());
+
+        // The Menu table's name of each SongSearchOrder.
+        static readonly string[] OrderWords = { "search.order.default", "search.order.notClear", "search.order.notFc", "search.order.notAp" };
 
         // `seat`: the side whose don confirmed; its account's plays order the result.
         public async void Submit(int seat)
@@ -305,7 +308,7 @@ namespace OurTaiko
             ((TMP_Text)keyword.placeholder).text = Words("search.keywordPlaceholder");
             values[0].text = difficulty == 0 ? all : L10n.Get("Common", DifficultyKeys[difficulty - 1]);
             values[1].text = level == 0 ? all : "★ " + level;
-            values[2].text = order == 0 ? Words("search.order.default") : order == 1 ? Words("search.order.notFc") : Words("search.order.notAp");
+            values[2].text = Words(OrderWords[order]);
             apply.GetComponentInChildren<TMP_Text>().text = busy ? Words("search.searching") : Words("search.search");
             close.GetComponentInChildren<TMP_Text>().text = Words("search.back");
             hardwareHint = InputManager.HardwareKeyboardConnected;

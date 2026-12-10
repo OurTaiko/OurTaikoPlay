@@ -5,7 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace OurTaiko
 {
-    public enum SongSearchOrder { Default, UnFullCombo, UnPerfect }
+    // In the dialog's order. Each but Default puts the songs still lacking something first.
+    public enum SongSearchOrder { Default, UnCleared, UnFullCombo, UnPerfect }
 
     // Immutable snapshot: edits in the dialog cannot change an in-flight request.
     public sealed class SongSearchQuery
@@ -14,11 +15,16 @@ namespace OurTaiko
         public readonly Difficulty? Difficulty;
         public readonly int Level;
         public readonly SongSearchOrder Order;
-        // The side that confirmed the search (0 1P, 1 2P): its account's plays decide the 未フルコンボ /
-        // 未ドンダフル order.
+        // The side that confirmed the search (0 1P, 1 2P): its account's plays decide the 未クリア /
+        // 未フルコンボ / 未ドンダフル order.
         public readonly int Seat;
         readonly Regex keywordPattern;
+        // The server answers every match and the game orders them again itself (SongSelectManager.SearchAsync),
+        // so an order the server does not know (未クリア: it refuses unknown ones) asks for the default.
         public string ApiOrder => Order == SongSearchOrder.UnFullCombo ? "unfc" : Order == SongSearchOrder.UnPerfect ? "unperfect" : "default";
+        // The crown the order looks for: a song with a matching course below it goes first. None: no order.
+        public Crown Wanted => Order == SongSearchOrder.UnCleared ? Crown.Clear : Order == SongSearchOrder.UnFullCombo ? Crown.FullCombo
+            : Order == SongSearchOrder.UnPerfect ? Crown.DonderfulCombo : Crown.None;
         public SongSearchQuery(string keyword = "", Difficulty? difficulty = null, int level = 0, SongSearchOrder order = SongSearchOrder.Default, int seat = 0)
         {
             Keyword = (keyword ?? "").Trim(); Difficulty = difficulty; Level = level; Order = order; Seat = seat == 1 ? 1 : 0;

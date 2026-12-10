@@ -64,6 +64,47 @@ namespace OurTaiko.Tests
             finally { client.Dispose(); Directory.Delete(cache, true); }
         }
 
+        // Issue #216. The server knows no such order, so the game asks for the default and orders itself.
+        [Test]
+        public void UnclearedFirstAsksTheServerForTheDefaultAndReadsTheClearFromThePlays()
+        {
+            Assert.That(new[] { SongSearchOrder.Default, SongSearchOrder.UnCleared, SongSearchOrder.UnFullCombo, SongSearchOrder.UnPerfect }
+                .Select(o => new SongSearchQuery(order: o)).Select(q => (q.ApiOrder, q.Wanted)), Is.EqualTo(new[]
+                { ("default", Crown.None), ("default", Crown.Clear), ("unfc", Crown.FullCombo), ("unperfect", Crown.DonderfulCombo) }));
+            using var fixture = new OnlineFixture();
+            string cache = Path.Combine(Path.GetTempPath(), "ourtaiko-search-" + Guid.NewGuid().ToString("N"));
+            using var client = new OnlineClient(cache);
+            var failed = new OnlineFixture.Chart { Title = "Failed" };
+            var cleared = new OnlineFixture.Chart { Title = "Cleared" };
+            var unplayed = new OnlineFixture.Chart { Title = "Unplayed" };
+            fixture.Charts.AddRange(new[] { failed, cleared, unplayed });
+            string course = failed.Difficulties[0].Course;
+            fixture.AddAccountScore("don", failed, course, 3000, 0);
+            // A clear with a miss, under a better-scoring failed play.
+            fixture.AddAccountScore("don", cleared, course, 1000, 1);
+            fixture.AccountScores[1]["bad"] = 1;
+            fixture.AddAccountScore("don", cleared, course, 2000, 0);
+            fixture.AccountScores[2]["bad"] = 5;
+            try
+            {
+                Task.Run(async () =>
+                {
+                    await fixture.ConnectAsync(client, client.Add(fixture.Server()), "don");
+                    var query = new SongSearchQuery(order: SongSearchOrder.UnCleared);
+                    var reply = (await client.SearchAsync(query)).Single();
+                    Assert.That(reply.Error, Is.Null, "The server must not be asked for an order it refuses.");
+                    bool Needs(OnlineFixture.Chart chart, SongSearchOrder order) =>
+                        client.SearchNeedsClear(reply.Charts.Single(c => c.Title == chart.Title), new SongSearchQuery(order: order));
+                    Assert.That(Needs(failed, SongSearchOrder.UnCleared), Is.True);
+                    Assert.That(Needs(unplayed, SongSearchOrder.UnCleared), Is.True);
+                    Assert.That(Needs(cleared, SongSearchOrder.UnCleared), Is.False, "Any clear counts, even under a better failed play.");
+                    Assert.That(Needs(cleared, SongSearchOrder.UnFullCombo), Is.True);
+                    Assert.That(Needs(cleared, SongSearchOrder.Default), Is.False);
+                }).GetAwaiter().GetResult();
+            }
+            finally { client.Dispose(); Directory.Delete(cache, true); }
+        }
+
         [Test]
         public void DifficultySearchCoversEverySideAndUsesAnyQualifyingScore()
         {

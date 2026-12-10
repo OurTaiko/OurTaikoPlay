@@ -302,6 +302,9 @@ namespace OurTaiko.Tests
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/search")
                 {
                     var q = new SongSearchQuery(request.QueryString["q"]);
+                    // OurTaikoNet's gameSearch refuses an order it does not know.
+                    if (!new[] { null, "", "default", "unfc", "unperfect" }.Contains(request.QueryString["order"]))
+                    { Reply(context, 400, new JObject { ["code"] = "QUERY_INVALID" }); return; }
                     string course = request.QueryString["course"];
                     int.TryParse(request.QueryString["level"], out int level);
                     var matches = Charts.Where(c => (q.MatchesText(c.Title) || q.MatchesText(c.Title + " JA") || q.MatchesText(c.Subtitle) || q.MatchesText(c.Maker))
