@@ -36,6 +36,10 @@ namespace OurTaiko.Online
     public sealed class OnlineChart
     {
         public string Server = "", Id = "", Title = "", Subtitle = "", Maker = "";
+        // The site's other names for the song, which a search finds it by too: its number, its Nijiiro
+        // number (0: none) and its official id ("": none). Optional: an older cached chart has none.
+        public long NumberId, NijiiroId;
+        public string OfficialId = "";
         // The audio file's hash (the download check); the chart itself is identified by its blocks.
         public string AudioHash = "", AudioName = "";
         public string Category = "", Genre = "";
@@ -77,6 +81,9 @@ namespace OurTaiko.Online
                 throw new OnlineException("API_METADATA_INVALID");
             c.Bpm = (double)v["bpm"]; c.DemoStart = (double)v["demoStart"]; c.Offset = (double)v["offset"];
             if (double.IsNaN(c.Offset) || double.IsInfinity(c.Offset)) throw new OnlineException("API_METADATA_INVALID");
+            if (Json.IsNumber(v["numberId"])) c.NumberId = (long)v["numberId"];
+            if (Json.IsNumber(v["nijiiroId"])) c.NijiiroId = (long)v["nijiiroId"];
+            if (v["officialId"]?.Type == JTokenType.String) c.OfficialId = (string)v["officialId"];
             // Optional: servers without background movies leave it out.
             if (Json.IsNumber(v["movieOffset"])) c.MovieOffset = (double)v["movieOffset"];
             if (double.IsNaN(c.MovieOffset) || double.IsInfinity(c.MovieOffset)) c.MovieOffset = 0;

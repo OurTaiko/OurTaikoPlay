@@ -757,8 +757,9 @@ namespace OurTaiko.Online
             catch (Exception error) { Log.Warn("Online", "Playlist cover unavailable: " + error.Message); }
         }
 
-        // Search can discover songs not present in any category. Register them for preview,
-        // download and score lookup without rebuilding or replacing the browsing catalog.
+        // The song of a chart that came from somewhere other than the song list (a room's pick, a
+        // replay's chart): registered for preview, download and score lookup without rebuilding or
+        // replacing the browsing catalog.
         public SongDefinition SearchSong(OnlineChart chart) => Register(chart, null);
 
         // The song of a chart (the same instance for a chart until Reset), listed by its metadata

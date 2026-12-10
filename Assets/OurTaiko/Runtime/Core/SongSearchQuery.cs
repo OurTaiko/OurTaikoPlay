@@ -1,7 +1,9 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using OurTaiko.Online;
 
 namespace OurTaiko
 {
@@ -19,9 +21,6 @@ namespace OurTaiko
         // 未フルコンボ / 未ドンダフル order.
         public readonly int Seat;
         readonly Regex keywordPattern;
-        // The server answers every match and the game orders them again itself (SongSelectManager.SearchAsync),
-        // so an order the server does not know (未クリア: it refuses unknown ones) asks for the default.
-        public string ApiOrder => Order == SongSearchOrder.UnFullCombo ? "unfc" : Order == SongSearchOrder.UnPerfect ? "unperfect" : "default";
         // The crown the order looks for: a song with a matching course below it goes first. None: no order.
         public Crown Wanted => Order == SongSearchOrder.UnCleared ? Crown.Clear : Order == SongSearchOrder.UnFullCombo ? Crown.FullCombo
             : Order == SongSearchOrder.UnPerfect ? Crown.DonderfulCombo : Crown.None;
@@ -59,15 +58,18 @@ namespace OurTaiko
                 && (line.Key.StartsWith("TITLE") || line.Key.StartsWith("SUBTITLE") || line.Key == "MAKER") && MatchesText(line.Value));
         }
 
-        // A cached online song, whose TJA is not at hand: the keyword is matched against the titles,
-        // subtitles and maker the server described it with, as the server's own search does.
-        public bool MatchesCached(SongDefinition song)
+        // A server's song, by what the server described it with (its TJA is not at hand before it is
+        // prepared). The same songs the site's own search (OurTaikoNet gameSearch) finds: titles and
+        // subtitles in every language, the makers, the official id, and a whole number as the song's
+        // number or Nijiiro number.
+        public bool MatchesOnline(OnlineChart chart)
         {
-            var chart = song.onlineChart;
             if (chart == null || !Matches(chart.ToSongInfo(null))) return false;
             if (Keyword.Length == 0) return true;
-            return MatchesText(chart.Title) || MatchesText(chart.Subtitle) || MatchesText(chart.Maker)
-                || chart.Titles.Values.Any(MatchesText) || chart.Subtitles.Values.Any(MatchesText);
+            if (long.TryParse(Keyword, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number) && number > 0
+                && (chart.NumberId == number || chart.NijiiroId == number)) return true;
+            return MatchesText(chart.Title) || MatchesText(chart.Subtitle) || MatchesText(chart.Maker) || MatchesText(chart.OfficialId)
+                || chart.Titles.Values.Any(MatchesText) || chart.Subtitles.Values.Any(MatchesText) || chart.Blocks.Any(b => MatchesText(b.Maker));
         }
     }
 }

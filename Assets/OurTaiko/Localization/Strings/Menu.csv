@@ -55,7 +55,6 @@ search.order.notClear,Not cleared first,未クリア優先,未通关优先,Searc
 search.order.notFc,Not FC first,未フルコンボ優先,未全连优先,Search sort order: songs without a Full Combo first
 search.order.notAp,Not AP first,未ドンダフル優先,未全良优先,Search sort order: songs without all GOOD first
 search.search,Search,検索,搜索,Search dialog button
-search.searching,Searching…,検索中…,搜索中…,Search dialog button / status while searching
 search.back,Back,もどる,返回,Search dialog close button
 search.keywordTooLong,Keyword is too long (200 bytes).,Keyword が長すぎます（200バイト）。,Keyword 过长（最多 200 字节）。,Search dialog error
 search.failed,Search failed: {0},検索失敗: {0},搜索失败：{0},Search dialog error; {0} = reason

@@ -30,6 +30,9 @@ namespace OurTaiko.Tests
             public string Encoding, AudioName = "song.ogg";
             public byte[] Tja = new byte[0], Audio = new byte[0];
             public string[] Categories = { "game" };
+            // The site's other names for the song (0 and null: none), as its chart JSON gives them.
+            public long NumberId, NijiiroId;
+            public string OfficialId;
             // Base course, level and #START player ("" for the single block, "P1" or "P2").
             public List<(string Course, int Level, string Player)> Difficulties =
                 new List<(string, int, string)> { ("Oni", 8, "") };
@@ -54,6 +57,7 @@ namespace OurTaiko.Tests
                 {
                     ["id"] = IdToken(Id), ["title"] = Title, ["subtitle"] = Subtitle, ["maker"] = Maker,
                     ["categoryIds"] = new JArray(Categories),
+                    ["numberId"] = NumberId, ["nijiiroId"] = NijiiroId > 0 ? new JValue(NijiiroId) : JValue.CreateNull(), ["officialId"] = OfficialId,
                     ["audioHash"] = Sha(Audio), ["audioName"] = AudioName,
                     ["titleTranslations"] = new JObject { ["ja"] = Title + " JA" }, ["subtitleTranslations"] = new JObject(),
                     ["bpm"] = Bpm, ["demoStart"] = DemoStart, ["offset"] = Offset,
@@ -299,19 +303,6 @@ namespace OurTaiko.Tests
                 var parts = path.Trim('/').Split('/');
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/catalog") { Bootstrap(context); return; }
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/sources" && SiteSources != null) { Sources(context, user); return; }
-                if (request.HttpMethod == "GET" && path == "/api/v2/game/search")
-                {
-                    var q = new SongSearchQuery(request.QueryString["q"]);
-                    // OurTaikoNet's gameSearch refuses an order it does not know.
-                    if (!new[] { null, "", "default", "unfc", "unperfect" }.Contains(request.QueryString["order"]))
-                    { Reply(context, 400, new JObject { ["code"] = "QUERY_INVALID" }); return; }
-                    string course = request.QueryString["course"];
-                    int.TryParse(request.QueryString["level"], out int level);
-                    var matches = Charts.Where(c => (q.MatchesText(c.Title) || q.MatchesText(c.Title + " JA") || q.MatchesText(c.Subtitle) || q.MatchesText(c.Maker))
-                        && c.Difficulties.Any(d => (string.IsNullOrEmpty(course) || d.Course == course) && (level == 0 || d.Level == level)))
-                        .Select(c => c.ToJson()).ToArray();
-                    Reply(context, 200, new JObject { ["items"] = new JArray(matches), ["total"] = matches.Length }); return;
-                }
                 if (request.HttpMethod == "GET" && parts.Length == 6 && parts[3] == "categories" && parts[5] == "charts")
                 {
                     var charts = Charts.Where(c => c.Categories.Contains(parts[4])).Select(c => c.ToJson());

@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using OurTaiko.Online;
@@ -37,40 +36,38 @@ namespace OurTaiko.Tests
             Assert.That(new SongSearchQuery(@"tail\").MatchesText("tail%"), Is.True, "Match the backend wildcard wrapper even for a trailing escape.");
         }
 
+        // A server's songs are searched from the song list it gave, by what the site's own search matches.
         [Test]
-        public void SearchQueriesEveryServerKeepsDuplicateIdsAcrossServersAndReportsPartialFailure()
+        public void ServerSongsAreFoundByTitlesMakersAndTheSongsNumbers()
         {
-            using var a = new OnlineFixture(); using var b = new OnlineFixture();
-            string cache = Path.Combine(Path.GetTempPath(), "ourtaiko-search-" + Guid.NewGuid().ToString("N"));
-            using var client = new OnlineClient(cache);
-            var first = new OnlineFixture.Chart { Title = "夜 & ? song" };
-            a.Charts.Add(first); b.Charts.Add(new OnlineFixture.Chart { Id = first.Id, Title = first.Title });
-            try
-            {
-                Task.Run(async () =>
-                {
-                    await client.LoadCatalogAsync(client.Add(a.Server()));
-                    await client.LoadCatalogAsync(client.Add(b.Server()));
-                    var results = await client.SearchAsync(new SongSearchQuery("夜 & ?", Difficulty.Oni, 8));
-                    Assert.That(results.Length, Is.EqualTo(2)); Assert.That(results.All(r => r.Error == null && r.Charts.Count == 1), Is.True);
-                    Assert.That(results[0].Charts[0].Server, Is.Not.EqualTo(results[1].Charts[0].Server));
-                    b.Fail["/api/v2/game/search"] = 500;
-                    results = await client.SearchAsync(new SongSearchQuery("夜"));
-                    Assert.That(results[0].Charts.Count, Is.EqualTo(1)); Assert.That(results[1].Error, Is.EqualTo("HTTP_500"));
-                    using var cancel = new CancellationTokenSource(); cancel.Cancel();
-                    Assert.CatchAsync<OperationCanceledException>(async () => await client.SearchAsync(new SongSearchQuery(), cancel.Token));
-                }).GetAwaiter().GetResult();
-            }
-            finally { client.Dispose(); Directory.Delete(cache, true); }
+            var fixture = new OnlineFixture.Chart { Title = "夜 & ? song", Subtitle = "Second line", Maker = "Alice", NumberId = 4821, NijiiroId = 77, OfficialId = "abc_night" };
+            var chart = OnlineChart.From(fixture.ToJson(), "server");
+            Assert.That((chart.NumberId, chart.NijiiroId, chart.OfficialId), Is.EqualTo((4821L, 77L, "abc_night")));
+            foreach (string word in new[] { "", "夜 & ?", "SONG ja", "second", "alice", "C_NIGHT", "4821", "77", "+77" })
+                Assert.That(new SongSearchQuery(word).MatchesOnline(chart), Is.True, word);
+            foreach (string word in new[] { "morning", "482", "78", "-77" })
+                Assert.That(new SongSearchQuery(word).MatchesOnline(chart), Is.False, word);
+            var course = fixture.Difficulties[0];
+            var difficulty = (Difficulty)SongInfo.CourseNames.IndexOf(course.Course);
+            Assert.That(new SongSearchQuery("夜", difficulty, course.Level).MatchesOnline(chart), Is.True);
+            Assert.That(new SongSearchQuery("夜", difficulty, course.Level == 10 ? 9 : course.Level + 1).MatchesOnline(chart), Is.False,
+                "Difficulty and stars must be from the same course.");
+            Assert.That(new SongSearchQuery("夜").MatchesOnline(null), Is.False);
+
+            // A chart described before the numbers were read (an older cached one) has none, and is still found by its words.
+            var json = fixture.ToJson(); json.Remove("numberId"); json.Remove("nijiiroId"); json.Remove("officialId");
+            var old = OnlineChart.From(json, "server");
+            Assert.That((old.NumberId, old.NijiiroId, old.OfficialId), Is.EqualTo((0L, 0L, "")));
+            Assert.That(new SongSearchQuery("夜").MatchesOnline(old), Is.True);
+            Assert.That(new SongSearchQuery("4821").MatchesOnline(old), Is.False);
         }
 
-        // Issue #216. The server knows no such order, so the game asks for the default and orders itself.
+        // Issue #216.
         [Test]
-        public void UnclearedFirstAsksTheServerForTheDefaultAndReadsTheClearFromThePlays()
+        public void UnclearedFirstReadsTheClearFromThePlays()
         {
             Assert.That(new[] { SongSearchOrder.Default, SongSearchOrder.UnCleared, SongSearchOrder.UnFullCombo, SongSearchOrder.UnPerfect }
-                .Select(o => new SongSearchQuery(order: o)).Select(q => (q.ApiOrder, q.Wanted)), Is.EqualTo(new[]
-                { ("default", Crown.None), ("default", Crown.Clear), ("unfc", Crown.FullCombo), ("unperfect", Crown.DonderfulCombo) }));
+                .Select(o => new SongSearchQuery(order: o).Wanted), Is.EqualTo(new[] { Crown.None, Crown.Clear, Crown.FullCombo, Crown.DonderfulCombo }));
             using var fixture = new OnlineFixture();
             string cache = Path.Combine(Path.GetTempPath(), "ourtaiko-search-" + Guid.NewGuid().ToString("N"));
             using var client = new OnlineClient(cache);
@@ -90,11 +87,8 @@ namespace OurTaiko.Tests
                 Task.Run(async () =>
                 {
                     await fixture.ConnectAsync(client, client.Add(fixture.Server()), "don");
-                    var query = new SongSearchQuery(order: SongSearchOrder.UnCleared);
-                    var reply = (await client.SearchAsync(query)).Single();
-                    Assert.That(reply.Error, Is.Null, "The server must not be asked for an order it refuses.");
                     bool Needs(OnlineFixture.Chart chart, SongSearchOrder order) =>
-                        client.SearchNeedsClear(reply.Charts.Single(c => c.Title == chart.Title), new SongSearchQuery(order: order));
+                        client.SearchNeedsClear(client.Charts.Single(c => c.Title == chart.Title), new SongSearchQuery(order: order));
                     Assert.That(Needs(failed, SongSearchOrder.UnCleared), Is.True);
                     Assert.That(Needs(unplayed, SongSearchOrder.UnCleared), Is.True);
                     Assert.That(Needs(cleared, SongSearchOrder.UnCleared), Is.False, "Any clear counts, even under a better failed play.");
@@ -106,7 +100,7 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void DifficultySearchCoversEverySideAndUsesAnyQualifyingScore()
+        public void DifficultySearchReadsThePlayedSideAndUsesAnyQualifyingScore()
         {
             using var fixture = new OnlineFixture();
             string cache = Path.Combine(Path.GetTempPath(), "ourtaiko-search-" + Guid.NewGuid().ToString("N"));
@@ -124,10 +118,8 @@ namespace OurTaiko.Tests
                 {
                     await fixture.ConnectAsync(client, client.Add(fixture.Server()), "don");
                     var query = new SongSearchQuery("", Difficulty.Oni, 8, SongSearchOrder.UnFullCombo);
-                    var reply = (await client.SearchAsync(query)).Single();
-                    Assert.That(reply.Error, Is.Null); Assert.That(reply.Charts.Count, Is.EqualTo(1));
                     // One song: single play reads the 1P Oni block; Hard has only a 2P block, which it never reads.
-                    var found = reply.Charts[0];
+                    var found = client.Charts.Single();
                     Assert.That(query.Matches(found.ToSongInfo(null)), Is.True);
                     Assert.That(found.ToSongInfo(null).Courses().Select(c => c.Difficulty), Is.EqualTo(new[] { Difficulty.Oni }));
                     Assert.That(client.SearchNeedsClear(found, query), Is.False, "Earlier FC counts even though the highest score has a miss.");

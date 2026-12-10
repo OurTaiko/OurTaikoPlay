@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using OurTaiko.Online;
 
 namespace OurTaiko
@@ -48,34 +46,30 @@ namespace OurTaiko
             SearchRequested?.Invoke();
         }
         readonly List<SongDefinition> searchSongs = new List<SongDefinition>();
-        int searchVersion;
 
-        public async Task SearchAsync(SongSearchQuery query, CancellationToken cancel)
+        // Every source is searched here, from memory and at once: the local library by its TJA headers,
+        // a server's songs by the song list it gave (the songs the site's own search covers), and those
+        // of a server out of reach by the offline cache. No server is asked, so a song put up since the
+        // song list was read is found only after the list is read again.
+        public void Search(SongSearchQuery query)
         {
-            int version = ++searchVersion;
             var online = OnlineManager.EnsureInstance();
             var library = LocalSongLibrary.EnsureInstance();
             string scope = SearchScope, server = scope != null && scope != LocalKey ? scope.Substring(ServerKey("").Length) : null;
             // Picking for a room, the local songs are not searched either.
-            var local = (scope == null || scope == LocalKey) && !Switcher.MultiPick
+            var found = (scope == null || scope == LocalKey) && !Switcher.MultiPick
                 ? library.Songs.Concat(library.Folders.SelectMany(f => f.AllSongs())).Distinct().Where(query.MatchesLocal).ToList()
                 : new List<SongDefinition>();
-            // The offline cache of unreachable servers is searched here, by the metadata it keeps.
             if (scope != LocalKey)
-                local.AddRange(online.OfflineSongs.Where(s => (server == null || s.onlineChart?.Server == server) && query.MatchesCached(s)));
-            var replies = scope == LocalKey ? Array.Empty<OnlineSearchResult>() : await online.Client.SearchAsync(query, cancel, server);
-            cancel.ThrowIfCancellationRequested();
-            if (version != searchVersion) return;
-            var found = local;
-            foreach (var reply in replies)
-                foreach (var chart in reply.Charts)
-                    if (chart.IsPlayable && query.Matches(chart.ToSongInfo(null))) found.Add(online.SearchSong(chart));
+                found.AddRange(online.Songs.Concat(online.OfflineSongs)
+                    .Where(s => (server == null || s.onlineChart?.Server == server) && query.MatchesOnline(s.onlineChart)));
             bool NeedsClear(SongDefinition song) => song.onlineChart != null ? online.Client.SearchNeedsClear(song.onlineChart, query)
                 : query.Order != SongSearchOrder.Default && song.ReadDisplayInfo().Courses().Where(query.Matches)
                     .Any(c => (SongScores.Get(song, c.Difficulty, query.Seat)?.crown ?? Crown.None) < query.Wanted);
             searchSongs.Clear();
             searchSongs.AddRange(found.Distinct().OrderByDescending(NeedsClear));
-            var errors = replies.Where(r => r.Error != null).Select(r => r.Endpoint.Config.DisplayName + ": " + r.Error).ToList();
+            // A server out of reach is named: what shows of it is only what was kept.
+            var errors = new List<string>();
             string scopeUrl = server != null ? online.Client.Endpoint(server)?.Config.baseUrl.TrimEnd('/') : null;
             foreach (var config in online.BuiltInServers)
             {
@@ -116,10 +110,9 @@ namespace OurTaiko
             OpenFolderKey = folders[home].Key;
         }
 
-        public void CancelSearch() => searchVersion++;
         void ClearSearchState()
         {
-            CancelSearch(); SearchActive = false; SearchDialogOpen = false;
+            SearchActive = false; SearchDialogOpen = false;
             SearchQuery = new SongSearchQuery(); SearchStatus = ""; searchSongs.Clear();
             SearchScope = searchScopeTitle = searchHomeKey = null;
         }

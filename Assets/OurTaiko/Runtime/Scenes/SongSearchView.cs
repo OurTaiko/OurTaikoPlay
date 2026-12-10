@@ -1,5 +1,5 @@
 using System;
-using System.Threading;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -24,9 +24,8 @@ namespace OurTaiko
         public TextMeshProUGUI title, status, summary, hint;
         public RectTransform cursor;
         SongSelectManager manager;
-        CancellationTokenSource request;
         int difficulty, level, order, row, closedFrame = -1, fieldSubmitFrame = -1, openedFrame = -1, editingFrame = -1, compositionFrame = -1;
-        bool busy, editingKeyword, outsidePressHeld, hardwareHint;
+        bool editingKeyword, outsidePressHeld, hardwareHint;
         string composition = "";
         Keyboard keyboard;
         GlassBackdrop glass;
@@ -59,7 +58,6 @@ namespace OurTaiko
             }
             keyword.onSubmit.AddListener(_ => FinishKeyword());
             keyword.onTouchScreenKeyboardStatusChanged.AddListener(OnTouchKeyboardStatusChanged);
-            keyword.onValueChanged.AddListener(_ => { if (busy) { Cancel(); status.text = ""; Draw(); } });
             keyword.shouldActivateOnSelect = false;
             keyword.enabled = false;
             Dress();
@@ -105,8 +103,7 @@ namespace OurTaiko
             image.raycastTarget = false;
             return image;
         }
-        void OnDisable() { editingKeyword = false; if (keyboard != null) keyboard.onIMECompositionChange -= OnComposition; Cancel(); if (manager != null) manager.SearchDialogOpen = false; }
-        void Cancel() { manager?.CancelSearch(); request?.Cancel(); request?.Dispose(); request = null; busy = false; }
+        void OnDisable() { editingKeyword = false; if (keyboard != null) keyboard.onIMECompositionChange -= OnComposition; if (manager != null) manager.SearchDialogOpen = false; }
         public void Open()
         {
             if (manager == null || manager.Phase != SongSelectManager.State.Browsing || SceneSwitcher.EnsureInstance().IsInputBlocked) return;
@@ -130,7 +127,7 @@ namespace OurTaiko
         {
             if (editingKeyword || Settling) return;
             if (playSound) manager.PlaySearchSound(SongSelectManager.Sound.Don);
-            Cancel(); keyword.DeactivateInputField();
+            keyword.DeactivateInputField();
             EventSystem.current?.SetSelectedGameObject(null);
             glass.Release();
             panel.SetActive(false); manager.SearchDialogOpen = false; closedFrame = Time.frameCount;
@@ -149,7 +146,7 @@ namespace OurTaiko
         void BeginKeyword()
         {
             manager.PlaySearchSound(SongSelectManager.Sound.Ka);
-            Cancel(); status.text = ""; editingKeyword = true; editingFrame = Time.frameCount;
+            status.text = ""; editingKeyword = true; editingFrame = Time.frameCount;
             keyword.enabled = true;
             keyword.Select(); keyword.ActivateInputField(); Draw();
         }
@@ -178,7 +175,7 @@ namespace OurTaiko
         {
             if (editingKeyword || Settling) return;
             manager.PlaySearchSound(SongSelectManager.Sound.Ka);
-            Cancel(); row = index + 1;
+            row = index + 1;
             keyword.DeactivateInputField(); EventSystem.current?.SetSelectedGameObject(null);
             if (index == 0) difficulty = (difficulty + delta + 6) % 6;
             if (index == 1) level = (level + delta + 11) % 11;
@@ -191,25 +188,19 @@ namespace OurTaiko
         // The Menu table's name of each SongSearchOrder.
         static readonly string[] OrderWords = { "search.order.default", "search.order.notClear", "search.order.notFc", "search.order.notAp" };
 
-        // `seat`: the side whose don confirmed; its account's plays order the result.
-        public async void Submit(int seat)
+        // `seat`: the side whose don confirmed; its account's plays order the result. The search is
+        // answered at once, from the songs in memory.
+        public void Submit(int seat)
         {
-            if (!IsOpen || busy || editingKeyword || Settling || Time.frameCount == openedFrame) return;
+            if (!IsOpen || editingKeyword || Settling || Time.frameCount == openedFrame) return;
             SongSearchQuery query;
             try { query = new SongSearchQuery(keyword.text, difficulty == 0 ? (Difficulty?)null : (Difficulty)(difficulty - 1), level, (SongSearchOrder)order, seat); }
             catch (ArgumentException) { status.text = Words("search.keywordTooLong"); return; }
             manager.PlaySearchSound(SongSelectManager.Sound.Don);
-            Cancel(); request = new CancellationTokenSource(); var current = request;
-            busy = true; Draw(); status.text = Words("search.searching");
-            try
-            {
-                await manager.SearchAsync(query, current.Token);
-                if (request != current || !IsOpen) return;
-                CloseDialog(false);
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception error) { if (request == current) status.text = L10n.Format("Menu", "search.failed", error.Message); }
-            finally { if (request == current) { busy = false; request.Dispose(); request = null; Draw(); } }
+            // The keyword is a pattern (% and _): one that takes too long to match is given up on.
+            try { manager.Search(query); }
+            catch (RegexMatchTimeoutException error) { status.text = L10n.Format("Menu", "search.failed", error.Message); return; }
+            CloseDialog(false);
         }
         void MoveRow(int delta, SongSelectManager.Sound sound)
         {
@@ -309,7 +300,7 @@ namespace OurTaiko
             values[0].text = difficulty == 0 ? all : L10n.Get("Common", DifficultyKeys[difficulty - 1]);
             values[1].text = level == 0 ? all : "★ " + level;
             values[2].text = Words(OrderWords[order]);
-            apply.GetComponentInChildren<TMP_Text>().text = busy ? Words("search.searching") : Words("search.search");
+            apply.GetComponentInChildren<TMP_Text>().text = Words("search.search");
             close.GetComponentInChildren<TMP_Text>().text = Words("search.back");
             hardwareHint = InputManager.HardwareKeyboardConnected;
             hint.text = editingKeyword && hardwareHint
@@ -327,7 +318,7 @@ namespace OurTaiko
                         : Words("search.hint.keysRows");
             cursor.gameObject.SetActive(row < 4);
             if (row < 4) cursor.anchoredPosition = new Vector2(cursor.anchoredPosition.x, labels[row == 0 ? 3 : row - 1].rectTransform.anchoredPosition.y);
-            apply.interactable = !busy && !editingKeyword;
+            apply.interactable = !editingKeyword;
             close.interactable = !editingKeyword;
             foreach (var button in previous) button.interactable = !editingKeyword;
             foreach (var button in next) button.interactable = !editingKeyword;

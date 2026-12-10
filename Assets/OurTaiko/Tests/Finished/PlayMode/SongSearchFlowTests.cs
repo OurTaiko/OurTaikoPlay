@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using NUnit.Framework;
 using OurTaiko.Online;
 using UnityEngine;
@@ -40,8 +39,7 @@ namespace OurTaiko.Tests
         {
             first = new OnlineFixture(); second = new OnlineFixture();
             first.Charts.Add(new OnlineFixture.Chart { Title = "Keyword online A" });
-            // Uncategorized songs are absent from bootstrap's categories but still searchable/playable.
-            second.Charts.Add(new OnlineFixture.Chart { Title = "Keyword online B", Categories = Array.Empty<string>() });
+            second.Charts.Add(new OnlineFixture.Chart { Title = "Keyword online B" });
             TestData.UseServers(first, second);
             yield return TestData.Connect();
             var online = OnlineManager.Instance;
@@ -106,9 +104,9 @@ namespace OurTaiko.Tests
             }
             finally { settings.Settings.general.language = language; view.Tick(); }
             view.Submit();
-            float end = Time.realtimeSinceStartup + 15;
-            while (view.IsOpen && Time.realtimeSinceStartup < end) yield return null;
-            Assert.That(view.IsOpen, Is.False); Assert.That(manager.SearchCount, Is.EqualTo(3));
+            Assert.That(view.IsOpen, Is.False, "The songs are in memory: a search is answered at once.");
+            Assert.That(manager.SearchCount, Is.EqualTo(3));
+            Assert.That(first.Requests.Concat(second.Requests).Any(r => r.Contains("/search")), Is.False, "No server is asked.");
             // One closed folder per source, Local first.
             Assert.That(manager.Items.Select(i => i.Kind), Is.EqualTo(new[]
                 { K.Folder, K.Folder, K.Folder, K.Search, K.Back }));
@@ -144,15 +142,14 @@ namespace OurTaiko.Tests
 
             // A source folder's own search covers that source alone and ends back on it.
             Assert.That(manager.Folders.Where(f => manager.Items.Any(i => i.Kind == K.Folder && manager.Folders[i.Folder] == f)).Select(f => f.Key),
-                Is.EqualTo(new[] { SongSelectManager.LocalKey, SongSelectManager.ServerKey(firstId) }),
-                "Local, then each server with a song in a category: the second has only an uncategorized one, so its categories are empty and it has no folder.");
+                Is.EqualTo(new[] { SongSelectManager.LocalKey, SongSelectManager.ServerKey(firstId), SongSelectManager.ServerKey(secondId) }));
             manager.OpenFolderAt(manager.Items.ToList().FindIndex(i => i.Kind == K.Folder && manager.Folders[i.Folder].Server == firstId));
             var scoped = manager.Items.Single(i => i.Kind == K.Search);
             Assert.That(scoped.Folder, Is.GreaterThanOrEqualTo(0), "An open source folder's search is the only one on the wheel.");
             Assert.That(manager.SearchDescription(scoped), Does.StartWith(manager.Folders[scoped.Folder].Title));
             manager.SelectItem(scoped); manager.SelectItem(scoped); yield return null;
             Assert.That(view.IsOpen, Is.True); view.Close(); yield return null;
-            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword"), CancellationToken.None));
+            manager.Search(new SongSearchQuery("Keyword"));
             Assert.That(manager.SearchCount, Is.EqualTo(1));
             Assert.That(manager.Folders.Single().Server, Is.EqualTo(firstId));
             Assert.That(manager.FocusedSong.onlineChart.Server, Is.EqualTo(firstId), "A single source opens at once.");
@@ -161,12 +158,12 @@ namespace OurTaiko.Tests
             Assert.That(manager.FocusedItem, Is.Not.SameAs(scoped));
             Assert.That(manager.FocusedKind == K.Search && manager.FocusedItem.Folder >= 0, Is.True);
             manager.CloseFolder();
-            yield return Await(manager.SearchAsync(new SongSearchQuery("nothing matches"), CancellationToken.None));
+            manager.Search(new SongSearchQuery("nothing matches"));
             Assert.That(manager.SearchCount, Is.Zero); Assert.That(manager.BoardCount, Is.EqualTo(2));
             manager.Navigate(1); manager.Confirm(); Assert.That(manager.SearchActive, Is.False);
             File.AppendAllText(Path.Combine(root, "Folder", "song.tja"), "\nCOURSE:Edit\nLEVEL:8\n#START\n1000,\n#END\n");
             LocalSongLibrary.Instance.Refresh();
-            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword", Difficulty.Ura, 8), CancellationToken.None));
+            manager.Search(new SongSearchQuery("Keyword", Difficulty.Ura, 8));
             Assert.That(manager.SearchCount, Is.EqualTo(1));
             manager.Confirm();
             Assert.That(manager.Cursor.Selected, Is.EqualTo(Difficulty.Ura), "A Ura search must open the Ura side of the Oni card.");
@@ -190,23 +187,23 @@ namespace OurTaiko.Tests
             manager.OpenFolderAt(manager.Items.ToList().FindIndex(i => i.Kind == K.Folder && manager.Folders[i.Folder].Key == SongSelectManager.LocalKey));
 
             string[] Found() => manager.Folders.SelectMany(f => f.Songs).Select(s => s.ReadDisplayInfo().Title).ToArray();
-            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword"), CancellationToken.None));
+            manager.Search(new SongSearchQuery("Keyword"));
             Assert.That(Found(), Is.EqualTo(new[] { "Keyword A", "Keyword B" }));
             // A is cleared with a miss: no full combo.
             var a = manager.Folders.SelectMany(f => f.Songs).First();
             ScoreStore.Shared.Save(new PlayResult { ChartKey = a.ScoreKey, Difficulty = Difficulty.Oni, Score = 1000, Good = 1, Bad = 1, IsClear = true });
             Assert.That(SongScores.Get(a, Difficulty.Oni).crown, Is.EqualTo(Crown.Clear));
 
-            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword", order: SongSearchOrder.UnCleared), CancellationToken.None));
+            manager.Search(new SongSearchQuery("Keyword", order: SongSearchOrder.UnCleared));
             Assert.That(Found(), Is.EqualTo(new[] { "Keyword B", "Keyword A" }));
-            yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword", order: SongSearchOrder.UnFullCombo), CancellationToken.None));
+            manager.Search(new SongSearchQuery("Keyword", order: SongSearchOrder.UnFullCombo));
             Assert.That(Found(), Is.EqualTo(new[] { "Keyword A", "Keyword B" }), "Neither has a full combo: the order they came in.");
 
             // The dialog names each order when it refills from the applied query.
             var search = scene.view.search;
             foreach (var (order, key) in new[] { (SongSearchOrder.UnCleared, "search.order.notClear"), (SongSearchOrder.UnPerfect, "search.order.notAp") })
             {
-                yield return Await(manager.SearchAsync(new SongSearchQuery("Keyword", order: order), CancellationToken.None));
+                manager.Search(new SongSearchQuery("Keyword", order: order));
                 search.Open(); yield return null;
                 Assert.That(search.values[2].text, Is.EqualTo(L10n.Get("Menu", key)));
                 search.Close(); yield return null;
@@ -237,7 +234,7 @@ namespace OurTaiko.Tests
             Assert.That(scene.view.search.IsOpen, Is.True);
             scene.view.search.Close(); yield return null;
             var query = new SongSearchQuery("Keyword", Difficulty.Oni, 8, SongSearchOrder.UnPerfect);
-            yield return Await(manager.SearchAsync(query, CancellationToken.None));
+            manager.Search(query);
             Assert.That(manager.SearchCount, Is.EqualTo(2));
             var results = manager.Folders.SelectMany(f => f.Songs).ToArray();
             var selected = results[1];
@@ -285,7 +282,7 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator EditingCancelsAnOldRequestAndKeyboardFocusDoesNotMoveTheWheel()
+        public IEnumerator ALaterSearchReplacesTheResultsAndKeyboardFocusDoesNotMoveTheWheel()
         {
             first = new OnlineFixture();
             first.Charts.Add(new OnlineFixture.Chart { Title = "Fresh song" });
@@ -297,7 +294,6 @@ namespace OurTaiko.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var keyboard = InputSystem.AddDevice<Keyboard>("SearchKeyboard"); keyboard.MakeCurrent();
-            using var pending = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
             SongSelectManager observedManager = null;
             var sounds = new List<SongSelectManager.Sound>();
             try
@@ -355,23 +351,15 @@ namespace OurTaiko.Tests
                 Assert.That(view.IsOpen, Is.True); Assert.That(view.FocusedRow, Is.Zero);
                 Assert.That(view.keyword.text, Is.EqualTo("Typed keyword")); Assert.That(manager.SearchActive, Is.False, "Enter finishes typing without searching.");
                 Assert.That(sounds, Is.Empty, "Typing drum keys and confirming text must not play menu sounds.");
-                first.CustomRequest = context =>
-                {
-                    if (context.Request.Url.AbsolutePath == "/api/v2/game/search" && context.Request.QueryString["q"] == "Old")
-                    { pending.Set(); release.Wait(5000); }
-                    return false;
-                };
                 view.keyword.text = "Old"; view.Submit();
-                float end = Time.realtimeSinceStartup + 10;
-                while (!pending.IsSet && Time.realtimeSinceStartup < end) yield return null;
-                Assert.That(pending.IsSet, Is.True);
+                Assert.That(view.IsOpen, Is.False); Assert.That(manager.SearchCount, Is.Zero);
+                yield return null;
+                view.Open(); yield return null;
+                Assert.That(view.keyword.text, Is.EqualTo("Old"), "The dialog refills from the applied query.");
                 view.keyword.text = "Fresh"; view.Submit();
-                end = Time.realtimeSinceStartup + 10;
-                while (view.IsOpen && Time.realtimeSinceStartup < end) yield return null;
-                Assert.That(view.IsOpen, Is.False); Assert.That(manager.SearchCount, Is.EqualTo(1));
-                release.Set(); yield return null; yield return null;
+                Assert.That(view.IsOpen, Is.False);
                 Assert.That(manager.SearchQuery.Keyword, Is.EqualTo("Fresh")); Assert.That(manager.SearchCount, Is.EqualTo(1));
-                Assert.That(sounds, Is.EqualTo(new[] { SongSelectManager.Sound.Don, SongSelectManager.Sound.Don }), "Each submitted search plays once; completion must not play another Don.");
+                Assert.That(sounds, Is.EqualTo(new[] { SongSelectManager.Sound.Don, SongSelectManager.Sound.Don }), "Each submitted search plays once.");
                 sounds.Clear(); view.Open(); yield return null;
                 view.next[0].onClick.Invoke();
                 Assert.That(sounds, Is.EqualTo(new[] { SongSelectManager.Sound.Ka })); sounds.Clear();
@@ -380,7 +368,7 @@ namespace OurTaiko.Tests
             }
             finally
             {
-                release.Set(); InputSystem.RemoveDevice(keyboard);
+                InputSystem.RemoveDevice(keyboard);
                 if (observedManager != null) observedManager.SoundRequested -= sounds.Add;
                 InputSystem.settings.backgroundBehavior = originalBackground;
                 InputSystem.settings.editorInputBehaviorInPlayMode = originalEditor;
@@ -543,15 +531,6 @@ namespace OurTaiko.Tests
             var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(data, hits);
             Assert.That(hits.Count, Is.GreaterThan(0)); data.pointerPressRaycast = hits[0];
             ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
-        }
-
-        static IEnumerator Await(System.Threading.Tasks.Task task)
-        {
-            float end = Time.realtimeSinceStartup + 15;
-            while (!task.IsCompleted && Time.realtimeSinceStartup < end) yield return null;
-            Assert.That(task.IsCompleted, Is.True, "Request timed out.");
-            if (task.IsFaulted) throw task.Exception;
-            Assert.That(task.IsCanceled, Is.False);
         }
     }
 }
