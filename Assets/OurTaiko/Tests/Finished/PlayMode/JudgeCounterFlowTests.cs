@@ -79,6 +79,53 @@ namespace OurTaiko.Tests
             }
         }
 
+        // Issue #217: Settings → Judgment Counter off plays without the panel, and nothing else changes.
+        [UnityTest]
+        public IEnumerator TurnedOffThePanelIsLeftOutAndThePlayStillCounts()
+        {
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Judge\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1111,\n#END");
+            var manager = SettingManager.EnsureInstance();
+            var settings = manager.Settings.Clone();
+            try
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+                yield return null;
+                settings.play.judgeCounter = false;
+                manager.Set(settings);
+                yield return TestPlay.Open(song, autoPlay: true);
+                yield return WaitForScene(SceneSwitcher.GameScene);
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                if (!play.IsPaused) play.TogglePause();
+                play.pausePanel.SetActive(false);
+                var counter = play.firstLane.judgeCounter;
+                Assert.That(counter.gameObject.activeSelf, Is.False);
+                Assert.That(play.firstLane.scoreCounter.gameObject.activeInHierarchy, Is.True, "Only the panel goes.");
+
+                var session = play.Session;
+                session.Hit(false, session.Chart.Notes[0].Time);
+                Assert.That(session.Good, Is.EqualTo(1));
+                Assert.That(counter.gameObject.activeSelf, Is.False, "A judgment does not bring it back.");
+                TestCapture.Capture("JudgeCounterOff.png");
+
+                // The next play, with the setting back on, has it again.
+                settings.play.judgeCounter = true;
+                manager.Set(settings);
+                yield return TestPlay.Open(song, autoPlay: true);
+                yield return WaitForScene(SceneSwitcher.GameScene);
+                play = Object.FindAnyObjectByType<PlayScene>();
+                Assert.That(play.firstLane.judgeCounter.gameObject.activeInHierarchy, Is.True);
+            }
+            finally
+            {
+                settings.play.judgeCounter = true;
+                manager.Set(settings);
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            }
+        }
+
         static IEnumerator WaitForScene(string scene)
         {
             float deadline = Time.realtimeSinceStartup + 20;

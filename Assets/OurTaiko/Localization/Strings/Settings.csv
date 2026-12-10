@@ -77,6 +77,8 @@ play.drumPadSizeDesc,How large the touch drum is. 100% is the original size; the
 play.timingDisplay,Timing Offset,タイミング表示,偏差显示,Row: when the early/late ms shows beside the lane
 play.timingDisplayDesc,"Which hits show how many ms early (blue) or late (red) they were, beside the lane. BAD never shows it.",どの判定で、何 ms はやい（青）かおそい（赤）かをレーンの横に表示するかを選びます。不可では表示しません。,选择哪些击打在轨道旁显示早（蓝）或晚（红）了多少毫秒。不可从不显示。,Timing Offset description
 play.timingDisplay.goodAndOk,GOOD + OK,良 + 可,良 + 可,Timing Offset option: shown for GOOD and OK
+play.judgeCounter,Judgment Counter,判定カウンター,判定统计,Row: the GOOD/OK/BAD/drumroll counts panel beside the lane
+play.judgeCounterDesc,"Show the GOOD, OK, BAD and drumroll counts and the accuracy beside the lane while playing. Practice mode keeps its own panel.",演奏中、レーンの横に良・可・不可・連打数と良率を表示します。練習モードのパネルは常に表示します。,演奏时在轨道旁显示良、可、不可、连打数和良率。练习模式自己的统计面板始终显示。,Judgment Counter description
 play.practiceReview,Practice Timing Review,練習のタイミング確認,练习偏差回顾,Row
 play.practiceReviewDesc,Show note timing offsets and missed-note marks while browsing a paused or finished practice attempt.,一時停止中や終了後の練習を見返すとき、音符ごとのタイミングと見逃しの印を表示します。,回看暂停或结束的练习时，显示每个音符的偏差和漏打标记。,Practice Timing Review description
 display.title,Display,画面,画面,Settings page

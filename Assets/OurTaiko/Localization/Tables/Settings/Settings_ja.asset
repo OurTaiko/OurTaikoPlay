@@ -942,6 +942,14 @@ MonoBehaviour:
     m_Localized: "\u6B4C\u8A5E\u30D5\u30A1\u30A4\u30EB\uFF08LYRICS\uFF1A.lrc\u3001.srt\u3001.vtt\u3001.ass\uFF09\u306E\u3042\u308B\u8B5C\u9762\u3067\u6B4C\u8A5E\u3092\u8868\u793A\u3057\u307E\u3059\u3002"
     m_Metadata:
       m_Items: []
+  - m_Id: 10684688816398336
+    m_Localized: "\u5224\u5B9A\u30AB\u30A6\u30F3\u30BF\u30FC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10684688824786944
+    m_Localized: "\u6F14\u594F\u4E2D\u3001\u30EC\u30FC\u30F3\u306E\u6A2A\u306B\u826F\u30FB\u53EF\u30FB\u4E0D\u53EF\u30FB\u9023\u6253\u6570\u3068\u826F\u7387\u3092\u8868\u793A\u3057\u307E\u3059\u3002\u7DF4\u7FD2\u30E2\u30FC\u30C9\u306E\u30D1\u30CD\u30EB\u306F\u5E38\u306B\u8868\u793A\u3057\u307E\u3059\u3002"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

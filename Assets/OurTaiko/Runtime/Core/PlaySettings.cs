@@ -43,6 +43,9 @@ namespace OurTaiko
         // Which pressed judgments show their early/late offset (ms) beside the lane while playing.
         public TimingDisplay timingDisplay = TimingDisplay.GoodAndOk;
         public TimingDisplay TimingDisplay => Enum.IsDefined(typeof(TimingDisplay), timingDisplay) ? timingDisplay : TimingDisplay.GoodAndOk;
+        // The 良/可/不可/連打 counts and 良率 panel beside the lane's Don while playing. Practice's own
+        // larger panel is not this one and always shows.
+        public bool judgeCounter = true;
         public const int OffsetDefaultMs = 0, OffsetStepMs = 1;
         // A shifts the chart relative to music; B shifts judgment only. Positive means later.
         public int audioOffsetMs = OffsetDefaultMs;

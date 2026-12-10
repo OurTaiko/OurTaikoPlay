@@ -942,6 +942,14 @@ MonoBehaviour:
     m_Localized: 'Show the lyrics of charts that name lyric files (LYRICS: .lrc, .srt, .vtt, .ass).'
     m_Metadata:
       m_Items: []
+  - m_Id: 10684688816398336
+    m_Localized: Judgment Counter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10684688824786944
+    m_Localized: Show the GOOD, OK, BAD and drumroll counts and the accuracy beside the lane while playing. Practice mode keeps its own panel.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

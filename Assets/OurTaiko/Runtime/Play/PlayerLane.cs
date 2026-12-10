@@ -119,6 +119,10 @@ namespace OurTaiko
             PrepareDon();
             scene.hitAudio.PrepareAudioEffects(Don, Ka);
             scene.hitAudio.PrepareAudioEffects(v.comboAnnounce.voices);
+            // Settings → Judgment Counter off leaves the panel out. It is only ever hidden here: a mode
+            // that hides it itself (演奏バトル) is not undone, and settings cannot change inside a play scene.
+            if (v.judgeCounter != null && !SettingManager.EnsureInstance().Settings.play.judgeCounter)
+                v.judgeCounter.gameObject.SetActive(false);
             UpdateHud();
         }
 
@@ -496,7 +500,7 @@ namespace OurTaiko
             var v = Views;
             var c = Carry;
             v.scoreCounter.Show(c.Score + Session.Score, Session.KiwamiThreshold);
-            if (v.judgeCounter != null)
+            if (v.judgeCounter != null && v.judgeCounter.gameObject.activeSelf)
             {
                 var (good, ok, bad, rolls) = ShownCounts;
                 v.judgeCounter.Show(good, ok, bad, rolls);

@@ -939,6 +939,14 @@ MonoBehaviour:
     m_Key: display.lyricsDesc
     m_Metadata:
       m_Items: []
+  - m_Id: 10684688816398336
+    m_Key: play.judgeCounter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10684688824786944
+    m_Key: play.judgeCounterDesc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
