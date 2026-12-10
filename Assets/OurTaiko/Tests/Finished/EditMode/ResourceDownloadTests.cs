@@ -16,7 +16,7 @@ namespace OurTaiko.Tests
         OnlineClient client;
         OnlineEndpoint endpoint;
         string cache;
-        int manifests, tjaGets, audioGets, movieGets, lyricsGets, mirrorGets, forbidden;
+        int manifests, tjaGets, audioGets, movieGets, lyricsGets, coverGets, mirrorGets, forbidden;
         // What the mirror root answers instead of the file (0: the file), and whether it sends other bytes.
         int MirrorStatus;
         bool corruptMirror;
@@ -26,16 +26,22 @@ namespace OurTaiko.Tests
         // The chart's lyric file in the manifest (null: none), with the format the entry names.
         byte[] lyrics;
         string lyricsFormat;
+        // The chart's jacket in the manifest (null: none), with its content type and, when not
+        // null, the size the entry gives in place of the picture's own.
+        byte[] cover;
+        string coverType;
+        long? coverSize;
         public int ResourceStatus;
         bool corrupt, mismatch, corruptMovie, corruptLyrics;
         static void Run(Func<Task> action) => Task.Run(action).GetAwaiter().GetResult();
         static T Run<T>(Func<Task<T>> action) => Task.Run(action).GetAwaiter().GetResult();
         [SetUp] public void Setup()
         {
-            manifests = tjaGets = audioGets = movieGets = lyricsGets = mirrorGets = forbidden = ResourceStatus = MirrorStatus = 0;
+            manifests = tjaGets = audioGets = movieGets = lyricsGets = coverGets = mirrorGets = forbidden = ResourceStatus = MirrorStatus = 0;
             corruptMirror = false;
             movie = null; movieType = "video/mp4";
             lyrics = null; lyricsFormat = "lrc";
+            cover = null; coverType = "image/webp"; coverSize = null;
             corrupt = mismatch = corruptMovie = corruptLyrics = false;
             api = new OnlineFixture();
             origin = new OnlineFixture();
@@ -57,6 +63,11 @@ namespace OurTaiko.Tests
                     if (lyricsFormat != null) entry["format"] = lyricsFormat;
                     resources["lyrics"] = entry;
                 }
+                if (cover != null)
+                {
+                    resources["cover"] = Resource("cover", cover, coverType);
+                    if (coverSize.HasValue) resources["cover"]["size"] = coverSize.Value;
+                }
                 return new JObject { ["chartId"] = OnlineFixture.IdToken(c.Id), ["resources"] = resources };
             };
             origin.CustomRequest = context =>
@@ -68,10 +79,10 @@ namespace OurTaiko.Tests
                 // The player's root ("/mirror/...") when the site names one, else the canonical one ("/").
                 bool mirror = path.StartsWith("/mirror/", StringComparison.Ordinal);
                 if (mirror) { mirrorGets++; path = path.Substring("/mirror".Length); }
-                bool audio = path == "/audio", video = path == "/movie", text = path == "/lyrics";
-                if (audio) audioGets++; else if (video) movieGets++; else if (text) lyricsGets++; else tjaGets++;
+                bool audio = path == "/audio", video = path == "/movie", text = path == "/lyrics", picture = path == "/cover";
+                if (audio) audioGets++; else if (video) movieGets++; else if (text) lyricsGets++; else if (picture) coverGets++; else tjaGets++;
                 context.Response.StatusCode = mirror && MirrorStatus != 0 ? MirrorStatus : ResourceStatus == 0 ? 200 : ResourceStatus;
-                byte[] bytes = audio ? chart.Audio : video ? movie : text ? lyrics : chart.Tja;
+                byte[] bytes = audio ? chart.Audio : video ? movie : text ? lyrics : picture ? cover : chart.Tja;
                 if (corrupt || (video && corruptMovie) || (text && corruptLyrics) || (mirror && corruptMirror)) bytes = bytes.Select(b => (byte)(b ^ 1)).ToArray();
                 context.Response.ContentLength64 = bytes.Length;
                 context.Response.OutputStream.Write(bytes, 0, bytes.Length);
@@ -371,6 +382,34 @@ namespace OurTaiko.Tests
             Assert.That(manifest.Lyrics.Format, Is.EqualTo(".srt"));
             resources["lyrics"]["format"] = "ASS";
             Assert.That(OnlineResources.Parse(new JObject { ["chartId"] = OnlineFixture.IdToken(chart.Id), ["resources"] = resources }, chart.Id).Lyrics.Format, Is.EqualTo(".ass"));
+        }
+
+        // A song's jacket is named by its resource manifest and kept in the object cache like its
+        // other files: asked for again, it is read from there.
+        [Test]
+        public void AJacketIsReadThroughTheManifestAndKept()
+        {
+            cover = File.ReadAllBytes("Assets/OurTaiko/Tests/Fixtures/playlist-cover.webp");
+            Run(() => client.LoadCatalogAsync(endpoint));
+            Assert.That(Run(() => client.SongCoverAsync(client.Charts[0])), Is.EqualTo(cover));
+            Assert.That(Run(() => client.SongCoverAsync(client.Charts[0])), Is.EqualTo(cover));
+            Assert.That(coverGets, Is.EqualTo(1), "the second time it is the cached copy");
+            Assert.That(tjaGets + audioGets, Is.Zero, "a jacket fetches nothing else of the chart");
+            Assert.That(forbidden, Is.Zero);
+        }
+
+        // A chart has no jacket when its manifest names none, or one this game does not show:
+        // another format, or more bytes than a cover may have. It is played all the same.
+        [TestCase(null)] [TestCase("image/png")] [TestCase("size")]
+        public void AChartWithoutAUsableJacketHasNoneAndStillPlays(string fault)
+        {
+            if (fault != null) cover = new byte[] { 1, 2, 3 };
+            if (fault == "image/png") coverType = fault;
+            if (fault == "size") coverSize = OnlineResources.CoverLimit + 1;
+            Run(() => client.LoadCatalogAsync(endpoint));
+            Assert.That(Run(() => client.SongCoverAsync(client.Charts[0])), Is.Null);
+            Assert.That(coverGets, Is.Zero);
+            Assert.That(Run(() => client.PrepareAsync(client.Charts[0])).Tja, Does.Contain("#START"));
         }
 
         // The site names a mirror as this player's root: files come from it, and a file it fails

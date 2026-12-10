@@ -14,6 +14,9 @@ namespace OurTaiko
         // The lyric files LyricFile reads when the play starts: the LYRICS files beside a local TJA,
         // or the downloaded copy of an online chart's. Empty when the chart has none.
         [System.NonSerialized] public LyricSource[] lyrics = System.Array.Empty<LyricSource>();
+        // The jacket picture (PREIMAGE) beside a local TJA; null when the chart names none or it is
+        // not there. An online chart's comes from its server (SongJackets).
+        [System.NonSerialized] public string jacketPath;
         [System.NonSerialized] public string localChartSha256;
         // Online charts and authored assets keep their existing identity. Disk charts
         // use their raw file hash; name remains the entry identity for navigation/audio.

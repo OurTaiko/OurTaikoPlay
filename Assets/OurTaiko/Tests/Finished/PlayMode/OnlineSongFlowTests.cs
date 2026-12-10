@@ -428,6 +428,97 @@ namespace OurTaiko.Tests
             Assert.That(coverRequests, Is.EqualTo(1));
         }
 
+        // A server song's jacket comes up opposite the lone player once its board has opened,
+        // stays through its course select, and gives the side up to a second player.
+        [UnityTest]
+        public IEnumerator AServerSongsJacketStandsOppositeTheLonePlayer()
+        {
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
+            // A 1600 x 1000 WebP checkerboard, the largest cover the server keeps.
+            byte[] cover = File.ReadAllBytes("Assets/OurTaiko/Tests/Fixtures/playlist-cover.webp");
+            int coverRequests = 0;
+            fixture.CustomRequest = context =>
+            {
+                if (context.Request.Url.AbsolutePath != "/files/jacket") return false;
+                System.Threading.Interlocked.Increment(ref coverRequests);
+                context.Response.ContentLength64 = cover.Length;
+                context.Response.OutputStream.Write(cover, 0, cover.Length);
+                context.Response.Close();
+                return true;
+            };
+            var manifest = fixture.Manifest;
+            fixture.Manifest = c =>
+            {
+                var value = manifest(c);
+                value["resources"]["cover"] = new JObject
+                    { ["path"] = "files/jacket", ["sha256"] = OnlineFixture.Sha(cover), ["size"] = cover.Length, ["contentType"] = "image/webp" };
+                return value;
+            };
+            SongJackets.Forget();
+            TestData.UseServers(fixture);
+            yield return TestData.Connect();
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
+            yield return new WaitForSecondsRealtime(.6f);
+
+            var select = Object.FindAnyObjectByType<SongSelectScene>();
+            // The server's folder, then its category Game: もどる is focused, the song follows it.
+            yield return Focus(select, 1);
+            select.Manager.Confirm();
+            yield return Focus(select, 3);
+            select.Manager.Confirm();
+            yield return new WaitForSecondsRealtime(0.8f);
+            Assert.That(select.Jacket.Shown, Is.Null, "Folders and もどる have no jacket.");
+            Assert.That(coverRequests, Is.Zero);
+            select.Manager.Right();
+            Assert.That(OnlineManager.Instance.IsOnline(select.Manager.FocusedSong), Is.True);
+            yield return null;
+            Assert.That(coverRequests, Is.Zero, "Nothing is asked for before the board has opened.");
+            yield return WaitUntil(() => select.Jacket.Alpha >= 1, 10);
+
+            // Decoded from WebP and scaled down to the kept size; the frame keeps its proportions.
+            var shown = select.Jacket.Shown;
+            Assert.That(shown.rect.size, Is.EqualTo(new Vector2(SongJackets.Side, 320)));
+            Assert.That(shown.texture.isReadable, Is.False);
+            var picture = select.Jacket.Root.Find("Picture").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(picture.sprite, Is.SameAs(shown));
+            Assert.That(picture.rectTransform.sizeDelta, Is.EqualTo(new Vector2(SongJacketView.Size, SongJacketView.Size * 320f / 512)));
+            // On the right, clear of the open board and above the 2P invite.
+            Assert.That(select.Jacket.Root.anchoredPosition, Is.EqualTo(new Vector2(SongJacketView.CentreX, -SongJacketView.CentreY)));
+            Assert.That(select.Jacket.Root.GetSiblingIndex(), Is.EqualTo(select.wheel.GetSiblingIndex() + 1));
+            TestCapture.Capture("SongSelectJacket.png");
+
+            // It stays while the song's courses are chosen and when the player comes back.
+            select.Manager.Confirm();
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.That(select.Manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
+            Assert.That(select.Jacket.Shown, Is.SameAs(shown));
+            Assert.That(select.Jacket.Alpha, Is.EqualTo(1));
+            TestCapture.Capture("SongSelectJacketCourse.png");
+            select.Manager.SelectCourse(Difficulty.Back);
+            yield return null; yield return null;
+            Assert.That(select.Manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
+            Assert.That(select.Jacket.Alpha, Is.EqualTo(1), "Coming back does not take it down.");
+            yield return new WaitForSecondsRealtime(0.8f);
+
+            // Another board takes it down; back on the song it is the kept picture again.
+            select.Manager.Left();
+            yield return new WaitForSecondsRealtime(0.8f);
+            Assert.That(select.Jacket.Shown, Is.Null);
+            Assert.That(select.Jacket.Root.gameObject.activeSelf, Is.False);
+            select.Manager.Right();
+            yield return WaitUntil(() => select.Jacket.Alpha >= 1, 10);
+            Assert.That(select.Jacket.Shown, Is.SameAs(shown));
+            Assert.That(coverRequests, Is.EqualTo(1));
+
+            // A second player takes that side of the screen.
+            select.Manager.JoinSecond();
+            Assert.That(SceneSwitcher.Instance.Seated.Count, Is.EqualTo(2));
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(select.Jacket.Shown, Is.Null);
+            SongJackets.Forget();
+        }
+
         // ESE lists ~3000 charts: the wheel binds pooled board views only while boards are on screen.
         [UnityTest]
         public IEnumerator LargeCatalogsShareAFewPooledBoards()

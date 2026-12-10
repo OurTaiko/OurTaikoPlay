@@ -42,6 +42,43 @@ namespace OurTaiko.Tests
         static string Chart(string title, string genre = "") =>
             $"TITLE:{title}\nGENRE:{genre}\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n";
 
+        // A local song's jacket is the PREIMAGE picture beside its chart, scaled down to the kept
+        // size and shown opposite the player; a song that names none shows none.
+        [UnityTest]
+        public IEnumerator ALocalSongsPreimageIsItsJacket()
+        {
+            TestData.UseServers();
+            root = Path.Combine(Application.temporaryCachePath, "jacket-songs-" + Guid.NewGuid().ToString("N"));
+            Write("art.tja", "TITLE:Art\nPREIMAGE:img/jacket.png\nBPM:120\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
+            Write("plain.tja", Chart("Plain"));
+            var picture = new Texture2D(1200, 600, TextureFormat.RGBA32, false);
+            picture.SetPixels32(Enumerable.Repeat(new Color32(40, 120, 230, 255), 1200 * 600).ToArray());
+            Directory.CreateDirectory(Path.Combine(root, "img"));
+            File.WriteAllBytes(Path.Combine(root, "img", "jacket.png"), picture.EncodeToPNG());
+            Object.Destroy(picture);
+            SongJackets.Forget();
+            LocalSongLibrary.EnsureInstance().UseRoot(root);
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
+            yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
+            var scene = Object.FindAnyObjectByType<SongSelectScene>();
+            var manager = scene.Manager;
+            int Board(string song) => manager.Items.ToList().FindIndex(i => i.Song != null && i.Song.name == song);
+
+            manager.OpenFolderAt(0);
+            manager.Navigate(Board("art") - manager.Focused);
+            Assert.That(manager.FocusedSong.jacketPath, Is.EqualTo(Path.Combine(root, "img/jacket.png")));
+            yield return Waits.Until(() => scene.Jacket.Alpha >= 1, seconds: 10);
+            var shown = scene.Jacket.Shown;
+            Assert.That(shown.rect.size, Is.EqualTo(new Vector2(SongJackets.Side, SongJackets.Side / 2)));
+            Assert.That(shown.texture.isReadable, Is.False);
+            TestCapture.Capture("SongSelectJacketLocal.png");
+
+            manager.Navigate(Board("plain") - manager.Focused);
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(scene.Jacket.Shown, Is.Null);
+            SongJackets.Forget();
+        }
+
         // ランダム: a folder that holds songs and no folders has it after each of its もどる once it is
         // open, when there is more than one song. It draws one of them: the wheel goes to that song
         // and its courses open.

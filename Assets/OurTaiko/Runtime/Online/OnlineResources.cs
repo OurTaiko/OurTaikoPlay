@@ -28,8 +28,9 @@ namespace OurTaiko.Online
     {
         // Movie: the optional background video (BGMOVIE), an H.264 MP4; null when there is none.
         // Lyrics: the optional lyric file (LYRICS), with its format; null when there is none.
-        public OnlineResource Tja, Audio, Preview, Movie, Lyrics;
-        public const long MovieLimit = 128L * 1024 * 1024, LyricsLimit = 1024 * 1024;
+        // Cover: the optional jacket picture, a WebP; null when there is none.
+        public OnlineResource Tja, Audio, Preview, Movie, Lyrics, Cover;
+        public const long MovieLimit = 128L * 1024 * 1024, LyricsLimit = 1024 * 1024, CoverLimit = 8L * 1024 * 1024;
         public static OnlineResources Parse(JObject value, string chartId)
         {
             if (Json.Id(value, "chartId") != chartId) throw new OnlineException("RESOURCE_CHART_MISMATCH");
@@ -55,6 +56,14 @@ namespace OurTaiko.Online
                 result.Lyrics.Format = LyricFile.FormatExtension(Json.Optional(lyrics, "format"))
                     ?? LyricFile.FormatExtension(System.IO.Path.GetExtension(result.Lyrics.Path));
                 if (result.Lyrics.Format == null) result.Lyrics = null;
+            }
+            // The jacket is only looked at: an entry this game cannot use (another format, too big,
+            // a bad path) is left out and never keeps the chart from being played.
+            if (resources["cover"] is JObject cover)
+            {
+                try { result.Cover = OnlineResource.From(cover, CoverLimit); }
+                catch (OnlineException) { result.Cover = null; }
+                if (result.Cover != null && result.Cover.ContentType != "image/webp") result.Cover = null;
             }
             return result;
         }

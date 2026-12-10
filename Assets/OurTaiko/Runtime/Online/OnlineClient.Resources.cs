@@ -183,5 +183,23 @@ namespace OurTaiko.Online
             string file = await EnsureObjectAsync(e, resource, cancel);
             return await CacheWork(() => File.ReadAllBytes(file), cancel);
         }
+
+        // A chart's jacket (its cover picture, a WebP) from the object cache, downloading it first
+        // when it is not cached with the size and SHA-256 its resource manifest gives; null when
+        // the chart has none. The manifest is the server's, so there is no jacket without it.
+        public async Task<byte[]> SongCoverAsync(OnlineChart chart, CancellationToken cancel = default)
+        {
+            var e = ConnectedEndpoint(chart.Server) ?? throw new OnlineException("SERVER_NOT_CONNECTED");
+            string file;
+            await e.Transport.WaitAsync(cancel);
+            try
+            {
+                var cover = (await e.ResourcesAsync(chart.Id, cancel)).Cover;
+                if (cover == null) return null;
+                file = await EnsureObjectAsync(e, cover, cancel);
+            }
+            finally { e.Transport.Release(); }
+            return await CacheWork(() => File.ReadAllBytes(file), cancel);
+        }
     }
 }

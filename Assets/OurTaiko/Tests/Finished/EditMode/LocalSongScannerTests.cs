@@ -69,6 +69,22 @@ namespace OurTaiko.Tests
             Assert.That(LocalSongScanner.Scan(root).Songs.Single(c => c.Info.Title == "Plain").LyricPaths, Is.Empty);
         }
 
+        // PREIMAGE names the song's jacket beside the chart; one that is not there is only logged.
+        [Test]
+        public void APreimageBesideTheChartIsTheSongsJacket()
+        {
+            Write("Song/art.tja", "TITLE:Art\nPREIMAGE:img/jacket.png\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
+            Write("Song/img/jacket.png", "");
+            Write("Song/gone.tja", "TITLE:Gone\nPREIMAGE:gone.png\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
+            Write("Song/plain.tja", Chart("Plain"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*gone\.tja: its PREIMAGE gone\.png is missing\.$"));
+            var songs = LocalSongScanner.Scan(root).Songs;
+            LogAssert.NoUnexpectedReceived();
+            Assert.That(Path.GetFullPath(songs.Single(c => c.Info.Title == "Art").JacketPath), Is.EqualTo(Path.GetFullPath(Path.Combine(root, "Song/img/jacket.png"))));
+            Assert.That(songs.Single(c => c.Info.Title == "Gone").JacketPath, Is.Null);
+            Assert.That(songs.Single(c => c.Info.Title == "Plain").JacketPath, Is.Null);
+        }
+
         [Test]
         public void RootChartsSortByPathAndPlainFoldersListInline()
         {

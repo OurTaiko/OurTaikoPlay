@@ -187,6 +187,10 @@ namespace OurTaiko
 
         Battle.BattleSelectView battleSelect;
         Battle.RpgSongWheel rpgWheel;
+        // The focused song's jacket, opposite the lone player; the battle select has none.
+        SongJacketView jacket;
+        public SongJacketView Jacket => jacket;
+        SongDefinition jacketSong;
 
         void Awake()
         {
@@ -223,6 +227,8 @@ namespace OurTaiko
             Coins = new CoinOverlayView(view.overlays, overlay);
             if (gameObject.scene.name == SceneSwitcher.RpgSelectScene && PlayfieldMask.FindViewport(gameObject.scene) is RectTransform viewport)
                 BindRpgView(viewport);
+            // Over the wheel's boards, under the course panel, the option boards and the search.
+            if (rpgWheel == null) jacket = new SongJacketView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1);
             view.ShowPlayMode(switcher.PracticeMode);
             // Slice the 90-cell Oni/Ura change sheets up front so the first flip does not hitch.
             UraFrames(ref uraToUraCells, uraChangeToUra);
@@ -351,6 +357,7 @@ namespace OurTaiko
             if (optionPanel.Draw(now)) Manager.OptionsHidden(0);
             if (optionPanel2P != null && optionPanel2P.Draw(now)) Manager.OptionsHidden(1);
             DrawSecondPlayer(now);
+            DrawJacket(now);
             DrawOverlays(now);
             if (view.bestScore != null)
                 view.bestScore.Show(Manager.FocusedSong, Manager.FocusedKind == ItemKind.Song ? Manager.FocusedItem.Info : null,
@@ -502,6 +509,20 @@ namespace OurTaiko
             don2P.Alpha = arrival2P != null || (secondLeapt && switcher.Seated.Count >= 2) ? 1 : view.nameplateGroup2P.alpha;
         }
 
+        // The focused song's jacket stands where a second player would: only while one player
+        // chooses (a room's roster and 2P's Don, plate and option board take that side). Like the
+        // preview it waits for the board to finish opening, so a wheel that is only passing by
+        // asks for nothing; once up it stays through the song's course select and back.
+        void DrawJacket(double now)
+        {
+            if (jacket == null) return;
+            var board = FocusedBoard;
+            var song = switcher.Seated.Count < 2 && !switcher.MultiPick && !switcher.BattlePick ? board.Song : null;
+            if (song != null && song != jacketSong && !SongOpened(board, now)) song = null;
+            jacketSong = song;
+            jacket.Show(song != null ? SongJackets.Get(song) : null, now);
+        }
+
         // ---------------------------------------------------------------- wheel animation
 
         void ChangeGenre(int genre)
@@ -587,10 +608,14 @@ namespace OurTaiko
         SongPreview songPreview;
         SongPreview Preview => songPreview ??= new SongPreview(this, preview, bgm);
 
+        // The focused board is a song's and has finished opening (select_on).
+        static bool SongOpened(Board board, double now)
+            => board.Song != null && board.OpenStart >= 0 && now - board.OpenStart >= board.Hold + OpenGrowMs;
+
         void UpdatePreview(double now)
         {
             var board = FocusedBoard;
-            bool open = Manager.Phase == State.Browsing && board.Song != null && board.OpenStart >= 0 && now - board.OpenStart >= board.Hold + OpenGrowMs;
+            bool open = Manager.Phase == State.Browsing && SongOpened(board, now);
             bool remote = board.Song != null && Online.OnlineManager.Instance?.IsOnline(board.Song) == true;
             if (open && !Preview.Started && (remote || board.Song.music != null || !string.IsNullOrEmpty(board.Song.audioPath)))
                 Preview.Play(board.Song, board.Info.DemoStart);
