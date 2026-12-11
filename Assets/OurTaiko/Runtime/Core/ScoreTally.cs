@@ -12,7 +12,7 @@ namespace OurTaiko
     /// <summary>
     /// How many charts have each score rank and each crown as their best: the numbers on song
     /// select's score table. A chart counts once under its best's rank and once under its crown;
-    /// one with neither adds nothing.
+    /// one with neither only adds to Total.
     /// </summary>
     public sealed class ScoreTally
     {
@@ -24,12 +24,23 @@ namespace OurTaiko
         /// <summary>The charts whose best has exactly this crown; 0 for None, which is not counted.</summary>
         public int this[Crown crown] => crown == Crown.None ? 0 : crowns[(int)crown];
 
-        /// <summary>Counts one chart's best.</summary>
-        public void Add(ScoreRank rank, Crown crown)
+        /// <summary>The charts counted, those with no crown among them.</summary>
+        public int Total { get; private set; }
+
+        /// <summary>Counts one chart by its best; a chart never played has no rank and no crown.</summary>
+        public void Add(ScoreRank rank = ScoreRank.None, Crown crown = Crown.None)
         {
             ranks[(int)rank]++;
             crowns[(int)crown]++;
+            Total++;
         }
+
+        /// <summary>The choice that counts one difficulty alone.</summary>
+        public static ScoreTallyCourses CoursesOf(Difficulty difficulty) => difficulty switch
+        {
+            Difficulty.Easy => ScoreTallyCourses.Easy, Difficulty.Normal => ScoreTallyCourses.Normal, Difficulty.Hard => ScoreTallyCourses.Hard,
+            Difficulty.Ura => ScoreTallyCourses.Ura, _ => ScoreTallyCourses.Oni,
+        };
 
         static readonly Difficulty[][] Counted =
         {

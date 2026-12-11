@@ -47,6 +47,75 @@ namespace OurTaiko.Tests
             // The table's ten numbers: Kiwami, three Miyabi, three Sui, three crowns.
             Assert.That(Enumerable.Range(0, ScoreTableView.Numbers).Select(i => ScoreTableView.Count(tally, i)),
                 Is.EqualTo(new[] { 1, 2, 0, 0, 1, 0, 0, 2, 1, 1 }));
+            // The level board's three rows are the crowns, out of every chart counted.
+            tally.Add();
+            Assert.That(tally[Crown.None], Is.Zero);
+            Assert.That(tally.Total, Is.EqualTo(6), "A chart never played is one of the charts.");
+            Assert.That(Enumerable.Range(0, ScoreTableView.LevelRows).Select(row => ScoreTableView.LevelCount(tally, row)), Is.EqualTo(new[] { 2, 1, 1 }));
+        }
+
+        /// <summary>
+        /// Asked for a level, a folder's count takes every chart of that level on the chosen
+        /// courses, played or not: the crowns' counts and how many charts there are.
+        /// </summary>
+        [Test]
+        public void ALevelCountsEveryChartOfItPlayedOrNot()
+        {
+            SongDefinition a = Song("a"), b = Song("b"), c = Song("c"), d = Song("d");
+            var written = new Dictionary<SongDefinition, (Difficulty, int)[]>
+            {
+                // Ura is written for each side: still one chart.
+                [a] = new[] { (Difficulty.Oni, 9), (Difficulty.Ura, 10), (Difficulty.Ura, 10), (Difficulty.Hard, 9) },
+                [b] = new[] { (Difficulty.Oni, 9), (Difficulty.Easy, 3) },
+                [c] = new[] { (Difficulty.Oni, 8), (Difficulty.Ura, 9) },
+                [d] = new[] { (Difficulty.Oni, 9) },
+            };
+            var bests = new Dictionary<(SongDefinition, Difficulty), (ScoreRank, Crown)>
+            {
+                [(a, Difficulty.Oni)] = (ScoreRank.Kiwami, Crown.DonderfulCombo),
+                [(a, Difficulty.Ura)] = (ScoreRank.None, Crown.Clear),
+                [(a, Difficulty.Hard)] = (ScoreRank.GoldMiyabi, Crown.FullCombo),
+                [(b, Difficulty.Oni)] = (ScoreRank.SilverSui, Crown.Clear),
+                [(c, Difficulty.Oni)] = (ScoreRank.SilverSui, Crown.Clear),
+                [(c, Difficulty.Ura)] = (ScoreRank.None, Crown.None),
+            };
+            bool Best(SongDefinition song, Difficulty difficulty, out ScoreRank rank, out Crown crown)
+            {
+                bool has = bests.TryGetValue((song, difficulty), out var best);
+                (rank, crown) = best;
+                return has;
+            }
+            var folder = new SongFolder { Songs = new[] { a, b }, Folders = new[] { new SongFolder { Songs = new[] { b, c, d } } } };
+            FolderScoreTally Count(ScoreTallyCourses courses, int level)
+            {
+                var count = new FolderScoreTally(folder, courses, Best, level, song => written[song]);
+                Assert.That(count.Level, Is.EqualTo(level));
+                while (!count.Step(0)) { }
+                return count;
+            }
+
+            // Level 9 on Oni and Ura: a's, b's and d's Oni and c's Ura. c's was played without a
+            // crown and d's never; a's Hard is not one of the courses.
+            var nine = Count(ScoreTallyCourses.OniAndUra, 9).Tally;
+            Assert.That(nine.Total, Is.EqualTo(4));
+            Assert.That(nine[Crown.Clear], Is.EqualTo(1));
+            Assert.That(nine[Crown.FullCombo], Is.Zero);
+            Assert.That(nine[Crown.DonderfulCombo], Is.EqualTo(1));
+            Assert.That(nine[ScoreRank.Kiwami], Is.EqualTo(1));
+
+            var ten = Count(ScoreTallyCourses.OniAndUra, 10).Tally;
+            Assert.That(ten.Total, Is.EqualTo(1));
+            Assert.That(ten[Crown.Clear], Is.EqualTo(1));
+
+            var hard = Count(ScoreTallyCourses.Hard, 9).Tally;
+            Assert.That(hard.Total, Is.EqualTo(1));
+            Assert.That(hard[Crown.FullCombo], Is.EqualTo(1));
+
+            Assert.That(Count(ScoreTallyCourses.Oni, 3).Tally.Total, Is.Zero, "No Oni chart is a 3.");
+
+            // The courses a search's difficulty stands for: that difficulty alone.
+            foreach (var difficulty in new[] { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard, Difficulty.Oni, Difficulty.Ura })
+                Assert.That(ScoreTally.Difficulties(ScoreTally.CoursesOf(difficulty)), Is.EqualTo(new[] { difficulty }));
         }
 
         [Test]

@@ -578,23 +578,29 @@ namespace OurTaiko
         /// song there is. It counts the leading player's bests on the courses chosen in the
         /// settings, again whenever a score store changes, and comes up once the folder is counted.
         /// 1P's option board takes its place.
+        /// While a search that asks for a level shows, it is the level board: the charts of that
+        /// level in the folder, on the difficulty the search asks for or else on the settings'
+        /// courses, by the crown each has.
         /// </summary>
         void DrawScoreTable(double now)
         {
             if (ScoreTable == null) return;
             var folder = Manager.CurrentFolder;
-            var courses = SettingManager.EnsureInstance().Settings.statistics.ScoreTableCourses;
+            var query = Manager.SearchActive ? Manager.SearchQuery : null;
+            int level = query?.Level ?? 0;
+            var courses = level > 0 && query.Difficulty.HasValue ? ScoreTally.CoursesOf(query.Difficulty.Value)
+                : SettingManager.EnsureInstance().Settings.statistics.ScoreTableCourses;
             int local = ScoreStore.Shared.Revision, seat = InputManager.Lead.Index();
             long online = Online.OnlineManager.Instance?.Client.Revision ?? -1;
             if (folder == null) tally = null;
-            else if (tally == null || tally.Folder != folder || tally.Courses != courses
+            else if (tally == null || tally.Folder != folder || tally.Courses != courses || tally.Level != level
                 || tallyLocal != local || tallyOnline != online || tallySeat != seat)
             {
-                tally = new FolderScoreTally(folder, courses);
+                tally = new FolderScoreTally(folder, courses, level: level);
                 tallyLocal = local; tallyOnline = online; tallySeat = seat;
             }
             bool counted = tally != null && tally.Step(TallyBudgetMs);
-            ScoreTable.Show(counted && !Manager.IsOptionPanelOpen ? tally.Tally : null, courses, now);
+            ScoreTable.Show(counted && !Manager.IsOptionPanelOpen ? tally.Tally : null, courses, now, level);
         }
 
         // ---------------------------------------------------------------- wheel animation

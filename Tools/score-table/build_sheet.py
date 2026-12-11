@@ -8,21 +8,29 @@ Hard, Oni, Ura, Oni + Ura), each a whole canvas with the board at (17, 211). Eac
 
   1. cropped to its ink (212x124);
   2. cleared of what is too small to enlarge well: its seven score rank icons, its three crowns
-     and the two sparkles beside the highest rank (the course mark stays);
+     and the two sparkles beside the highest rank (the course mark and the pale bar the crowns
+     stood on stay);
   3. enlarged four times with Real-ESRGAN's anime model, and resampled to three times the original,
-     which is twice the size the game draws it at;
-  4. given the game's own rank icons and crowns (Assets/OurTaiko/DefaultSkin/Graphics), scaled down to where the
-     small ones were, and two sparkles drawn anew.
+     which is twice the size the game draws it at.
 
-The sheet (1924x756, the numbers ScoreTableView.Sheet* repeat): boards 636x372 at
-(2 + 640 * column, 2 + 376 * row), three to a row. With a second folder, the boards after steps 2
-and 3 are left there to look at.
+The boards are bare: the game draws on them what it shows (ScoreTableView), from the marks under
+them. Those are the game's own rank icons and crowns (Assets/OurTaiko/DefaultSkin/Graphics) scaled
+down to the size of the small ones the boards had, a sparkle drawn anew, and a star and a slash
+drawn in the manner of the score digits.
+
+The sheet (1924x852, the numbers ScoreTableView.Sheet* repeat): boards 636x372 at
+(2 + 640 * column, 2 + 376 * row), three to a row; under them the marks in 96x96 cells at
+(2 + 100 * n, 754): the seven ranks from the highest down, the three crowns, the sparkle, the
+star, the slash. A rank or a crown has the middle of its black outline at the middle of its cell,
+so the places below (RANK_ICONS, CROWN_Y, SPARKLE_AT, in sheet pixels) are where the game puts the
+cells' middles, at half the size. With a second folder, the boards after steps 2 and 3 are left
+there to look at.
 """
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from realesrgan_ncnn_py import Realesrgan
 
 ART = Path(__file__).resolve().parents[2] / "Assets/OurTaiko/DefaultSkin/Graphics"
@@ -67,6 +75,12 @@ CROWN_Y, CROWN_CELL, CROWN_DARK = 297, 69, 90
 SPARKLE_AT = [(393, 43), (500, 102)]
 SPARKLE_REACH = 14
 
+SHEET = (1924, 852)
+MARKS_Y, MARK, MARK_PITCH = 754, 96, 100
+# The star and the slash are drawn DRAWN px across: white with a black rim, as thick as a score
+# digit's when both are drawn at the height the score table draws its numbers.
+DRAWN, RIM = 72, 5.5
+
 
 def clear_icons(board: Image.Image) -> Image.Image:
     pixels = np.asarray(board.convert("RGBA")).astype(np.float64)
@@ -108,18 +122,27 @@ def enlarge(upscaler: Realesrgan, board: Image.Image) -> Image.Image:
     return large
 
 
-def place(board: Image.Image, path: str, cell: int, dark: int, x: float, y: float) -> None:
-    """Puts an icon on the board, its cell scaled to `cell` px across, its outline's middle at (x, y)."""
-    icon = Image.open(ART / path).convert("RGBA")
-    scale = cell / icon.width
-    icon = icon.resize((round(icon.width * scale), round(icon.height * scale)), Image.LANCZOS)
-    pixels = np.asarray(icon)
+def centred(picture: Image.Image, x: float = None, y: float = None) -> Image.Image:
+    """A MARK cell with the picture's point (x, y), or else its middle, at the cell's middle."""
+    x = picture.width / 2 if x is None else x
+    y = picture.height / 2 if y is None else y
+    cell = Image.new("RGBA", (MARK, MARK), (0, 0, 0, 0))
+    cell.alpha_composite(picture, (round(MARK / 2 - x), round(MARK / 2 - y)))
+    return cell
+
+
+def icon(path: str, cell: int, dark: int) -> Image.Image:
+    """An icon's cell scaled to `cell` px across, the middle of its outline at the mark's middle."""
+    picture = Image.open(ART / path).convert("RGBA")
+    scale = cell / picture.width
+    picture = picture.resize((round(picture.width * scale), round(picture.height * scale)), Image.LANCZOS)
+    pixels = np.asarray(picture)
     # The outline: opaque and darker than `dark` in every channel.
     rows, columns = np.nonzero((pixels[..., 3] > 128) & (pixels[..., :3].max(axis=2) < dark))
-    board.alpha_composite(icon, (round(x - (columns.min() + columns.max() + 1) / 2), round(y - (rows.min() + rows.max() + 1) / 2)))
+    return centred(picture, (columns.min() + columns.max() + 1) / 2, (rows.min() + rows.max() + 1) / 2)
 
 
-def sparkle(board: Image.Image, x: float, y: float) -> None:
+def sparkle() -> Image.Image:
     """A white four-pointed star with sides bowed inwards, over a soft warm glow."""
     over = 4   # drawn larger and scaled down, for smooth edges
     size = SPARKLE_REACH * 4
@@ -135,7 +158,49 @@ def sparkle(board: Image.Image, x: float, y: float) -> None:
         points.append((centre + reach * np.cos(angle) ** 3, centre + reach * np.sin(angle) ** 3))
     ImageDraw.Draw(big).polygon(points, fill=(255, 255, 255, 255))
     glow.alpha_composite(big.resize((size, size), Image.LANCZOS))
-    board.alpha_composite(glow, (round(x - size / 2), round(y - size / 2)))
+    return centred(glow)
+
+
+def rimmed(shape: Image.Image, over: int) -> Image.Image:
+    """A white shape (an L mask of DRAWN px drawn `over` times too large) with a black rim, in a MARK cell."""
+    # Grown by RIM all round: the shape laid over itself moved that far in every direction.
+    rim = shape
+    for step in range(48):
+        angle = step * np.pi / 24
+        rim = ImageChops.lighter(rim, ImageChops.offset(shape, round(RIM * over * np.cos(angle)), round(RIM * over * np.sin(angle))))
+    cell = Image.new("RGBA", shape.size, (0, 0, 0, 0))
+    cell.paste((0, 0, 0, 255), mask=rim)
+    cell.paste((255, 255, 255, 255), mask=shape)
+    return centred(cell.resize((DRAWN, DRAWN), Image.LANCZOS))
+
+
+def star() -> Image.Image:
+    over = 4
+    size = DRAWN * over
+    shape = Image.new("L", (size, size), 0)
+    centre, outer = size / 2, (DRAWN / 2 - RIM - 3) * over
+    points = []
+    for step in range(10):
+        angle = -np.pi / 2 + step * np.pi / 5
+        reach = outer if step % 2 == 0 else outer * 0.52
+        points.append((centre + reach * np.cos(angle), centre + size * 0.03 + reach * np.sin(angle)))
+    ImageDraw.Draw(shape).polygon(points, fill=255)
+    # Blurring and cutting again rounds the points.
+    shape = shape.filter(ImageFilter.GaussianBlur(2.2 * over)).point(lambda value: 255 if value > 110 else 0)
+    return rimmed(shape, over)
+
+
+def slash() -> Image.Image:
+    over = 4
+    size = DRAWN * over
+    shape = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(shape)
+    stroke, lean, top = 9 * over, 9 * over, (RIM + 7) * over
+    ends = [(size / 2 + lean, top), (size / 2 - lean, size - top)]
+    draw.line(ends, fill=255, width=round(stroke))
+    for x, y in ends:
+        draw.ellipse([x - stroke / 2, y - stroke / 2, x + stroke / 2, y + stroke / 2], fill=255)
+    return rimmed(shape, over)
 
 
 def main() -> None:
@@ -143,23 +208,22 @@ def main() -> None:
     steps = Path(sys.argv[2]) if len(sys.argv) > 2 else None
     out = ART / "song_select/score_table/score_table.png"
     upscaler = Realesrgan(gpuid=0, model=2)
-    sheet = Image.new("RGBA", (1924, 756), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", SHEET, (0, 0, 0, 0))
     for index in range(6):
         cleared = clear_icons(Image.open(source / "Table" / f"{index}.png").convert("RGBA").crop(BOARD))
         large = enlarge(upscaler, cleared)
         board = large.resize((cleared.width * SCALE, cleared.height * SCALE), Image.LANCZOS)
-        for path, x, y in RANK_ICONS:
-            place(board, path, RANK_CELL, RANK_DARK, x, y)
-        for path, x in CROWN_ICONS:
-            place(board, path, CROWN_CELL, CROWN_DARK, x, CROWN_Y)
-        for x, y in SPARKLE_AT:
-            sparkle(board, x, y)
         if steps:
             steps.mkdir(parents=True, exist_ok=True)
             cleared.save(steps / f"cleared{index}.png")
             large.save(steps / f"enlarged{index}.png")
             board.save(steps / f"board{index}.png")
         sheet.paste(board, (2 + 640 * (index % 3), 2 + 376 * (index // 3)))
+    marks = [icon(path, RANK_CELL, RANK_DARK) for path, _, _ in RANK_ICONS]
+    marks += [icon(path, CROWN_CELL, CROWN_DARK) for path, _ in CROWN_ICONS]
+    marks += [sparkle(), star(), slash()]
+    for index, mark in enumerate(marks):
+        sheet.paste(mark, (2 + MARK_PITCH * index, MARKS_Y))
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
     print("wrote", out)

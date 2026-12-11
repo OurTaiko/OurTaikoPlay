@@ -188,6 +188,90 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
+        /// While a search that asks for a level shows, the table is the level board: the charts
+        /// of that level in the results, on the search's difficulty or else on the settings'
+        /// courses, by crown out of all of them. Clearing the search brings the table back.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ASearchForALevelShowsTheLevelBoard()
+        {
+            TestData.UseServers();
+            root = Path.Combine(Application.temporaryCachePath, "level-songs-" + Guid.NewGuid().ToString("N"));
+            Write("Played/box.def", "#TITLE:Played\n");
+            Write("Played/both.tja", "TITLE:Both\nBPM:120\nCOURSE:Oni\nLEVEL:8\n#START\n1,\n#END\nCOURSE:Edit\nLEVEL:5\n#START\n1,\n#END\nCOURSE:Easy\nLEVEL:2\n#START\n1,\n#END\n");
+            Write("Played/clear.tja", Chart("Clear"));
+            Write("Played/perfect.tja", Chart("Perfect"));
+            Write("Played/new.tja", Chart("New"));
+            LocalSongLibrary.EnsureInstance().UseRoot(root);
+            var scores = ScoreStore.Shared;
+            var settings = SettingManager.EnsureInstance().Settings.statistics;
+            var courses = settings.scoreTableCourses;
+            ScoreStore.Shared = new ScoreStore(Path.Combine(Application.temporaryCachePath, "level-" + Guid.NewGuid() + ".sqlite3"));
+            settings.scoreTableCourses = ScoreTallyCourses.OniAndUra;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
+                yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
+                var scene = Object.FindAnyObjectByType<SongSelectScene>();
+                var manager = scene.Manager;
+                var table = scene.ScoreTable;
+                SongDefinition Find(string title) => manager.Folders.SelectMany(f => f.Songs).First(song => song.ReadDisplayInfo().Title == title);
+                void Save(string song, Difficulty difficulty, int ok, int bad)
+                    => ScoreStore.Shared.Save(new PlayResult { ChartKey = Find(song).ScoreKey, Difficulty = difficulty, Score = 1, Good = 1, Ok = ok, Bad = bad, IsClear = true });
+                string[] Rows() => Enumerable.Range(0, ScoreTableView.LevelRows).Select(table.LevelText).ToArray();
+                // Level 5: the Oni of Clear (cleared), Perfect (every note good) and New (never
+                // played), and Both's Ura (a full combo). Both's Oni is an 8.
+                Save("Clear", Difficulty.Oni, 0, 1);
+                Save("Perfect", Difficulty.Oni, 0, 0);
+                Save("Both", Difficulty.Ura, 1, 0);
+                Save("Both", Difficulty.Oni, 0, 0);
+                yield return Waits.Until(() => table.Alpha >= 1, seconds: 10);
+                Assert.That(table.Level, Is.Zero);
+                var rankBoard = table.Board;
+
+                // On the search's difficulty.
+                manager.Search(new SongSearchQuery(difficulty: Difficulty.Oni, level: 5));
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Level == 5, seconds: 10);
+                Assert.That(table.Courses, Is.EqualTo(ScoreTallyCourses.Oni));
+                Assert.That(table.LevelNumber, Is.EqualTo("5"));
+                Assert.That(Rows(), Is.EqualTo(new[] { "1/3", "0/3", "1/3" }), "Clear, full combo, donderful out of the three Oni 5s.");
+                Assert.That(table.Board, Is.Not.EqualTo(rankBoard), "Oni's board, not Oni and Ura's.");
+                Assert.That(table.Root.Find("Level").gameObject.activeSelf, Is.True);
+                Assert.That(table.Root.Find("Table").gameObject.activeSelf, Is.False);
+                TestCapture.Capture("SongSelectLevelBoard.png");
+
+                // Without one, on the settings' courses: Both's Ura counts too.
+                manager.Search(new SongSearchQuery(level: 5));
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Courses == ScoreTallyCourses.OniAndUra, seconds: 10);
+                Assert.That(table.Level, Is.EqualTo(5));
+                Assert.That(Rows(), Is.EqualTo(new[] { "1/4", "1/4", "1/4" }));
+                TestCapture.Capture("SongSelectLevelBoardOniAndUra.png");
+
+                // A new best is counted.
+                Save("New", Difficulty.Oni, 0, 1);
+                yield return Waits.Until(() => table.Alpha >= 1 && table.LevelText(0) == "2/4", seconds: 10);
+
+                // A search without a level, and no search, show the table.
+                manager.Search(new SongSearchQuery(difficulty: Difficulty.Oni));
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Level == 0, seconds: 10);
+                Assert.That(table.Courses, Is.EqualTo(ScoreTallyCourses.OniAndUra));
+                Assert.That(table.Root.Find("Table").gameObject.activeSelf, Is.True);
+                Assert.That(table.Root.Find("Level").gameObject.activeSelf, Is.False);
+                manager.Search(new SongSearchQuery(level: 5));
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Level == 5, seconds: 10);
+                manager.ClearSearch();
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Level == 0, seconds: 10);
+                Assert.That(table.Board, Is.EqualTo(rankBoard));
+                Assert.That(table.Text(7), Is.EqualTo("2"), "Clear and New.");
+            }
+            finally
+            {
+                ScoreStore.Shared = scores;
+                settings.scoreTableCourses = courses;
+            }
+        }
+
+        /// <summary>
         /// ランダム: a folder that holds songs and no folders has it after each of its もどる once it is
         /// open, when there is more than one song. It draws one of them: the wheel goes to that song
         /// and its courses open.
