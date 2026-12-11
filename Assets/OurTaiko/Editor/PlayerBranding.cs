@@ -60,26 +60,36 @@ namespace OurTaiko.Editor
             PlayerSettings.SetIcons(NamedBuildTarget.Standalone,
                 PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Any).Select(_ => icon).ToArray(), IconKind.Any);
 
-            foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS))
-            {
-                var slots = PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind);
-                foreach (var slot in slots) slot.SetTexture(icon);
-                PlayerSettings.SetPlatformIcons(NamedBuildTarget.iOS, kind, slots);
-            }
+            SetPlatformIcons(NamedBuildTarget.iOS, _ => new[] { icon });
 
             // Same 20% inset and white background as OurTaikoPlayer's adaptive launcher icon.
             EnsureAdaptiveImages();
             var foreground = AssetDatabase.LoadAssetAtPath<Texture2D>(ForegroundPath);
             var background = AssetDatabase.LoadAssetAtPath<Texture2D>(BackgroundPath);
-            foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
-            {
-                var slots = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
-                foreach (var slot in slots)
-                    if (slot.minLayerCount == 2) slot.SetTextures(new[] { background, foreground });
-                    else slot.SetTexture(icon);
-                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, slots);
-            }
+            SetPlatformIcons(NamedBuildTarget.Android, slot => slot.minLayerCount == 2 ? new[] { background, foreground } : new[] { icon });
             AssetDatabase.SaveAssets();
+        }
+
+/// <summary>
+/// Gives each of the platform's icon slots its pictures. A kind whose slots already hold them is
+/// left alone: writing it again moves it to the end of the platform's list in ProjectSettings,
+/// so every build would leave the file changed.
+/// </summary>
+        static void SetPlatformIcons(NamedBuildTarget target, Func<PlatformIcon, Texture2D[]> pictures)
+        {
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(target))
+            {
+                var slots = PlayerSettings.GetPlatformIcons(target, kind);
+                bool changed = false;
+                foreach (var slot in slots)
+                {
+                    var wanted = pictures(slot);
+                    if (slot.GetTextures().Where(texture => texture != null).SequenceEqual(wanted)) continue;
+                    slot.SetTextures(wanted);
+                    changed = true;
+                }
+                if (changed) PlayerSettings.SetPlatformIcons(target, kind, slots);
+            }
         }
 
 /// <summary>
