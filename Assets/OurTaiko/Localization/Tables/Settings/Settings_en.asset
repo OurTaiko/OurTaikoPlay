@@ -990,6 +990,14 @@ MonoBehaviour:
     m_Localized: Built-in
     m_Metadata:
       m_Items: []
+  - m_Id: 11095850456440832
+    m_Localized: FPS Counter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11095850464829440
+    m_Localized: Show the frame rate in the corner of the screen.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

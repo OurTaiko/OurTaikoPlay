@@ -5094,6 +5094,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0587d9d133e6547c980923d716e5f477, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.FpsCounter
+  panel: {fileID: 980613836}
 --- !u!114 &2136523419
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5116,8 +5117,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: FPS --
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe664c22ff91d4508b1e872ca7c61bcd, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 7cfaeb9994d3d4cbbb9fd140d0c9f1f2, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 925ab9c45f49343d2a66db66f76a0a2a, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ec6761099b58a4db4bc350f957abd464, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

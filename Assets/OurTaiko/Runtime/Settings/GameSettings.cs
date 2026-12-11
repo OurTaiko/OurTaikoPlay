@@ -169,6 +169,8 @@ namespace OurTaiko
         /// targetFrameRate; mobile platforms ignore vSyncCount and always use targetFrameRate.
         /// </summary>
         public bool vSync;
+        /// <summary>The frame rate counter (FpsCounter) in the corner of Entry, song select, play and the results.</summary>
+        public bool fpsCounter = true;
         /// <summary>The 3D Don (YataiDON's Chara3D) above the lane, in song select, Entry and the results.</summary>
         public bool chara3D = true;
         /// <summary>

@@ -99,6 +99,20 @@ namespace OurTaiko
         }
 
         /// <summary>
+        /// Keeps a text in the face it uses now, whatever its content or the interface language: for a
+        /// label drawn in one face everywhere (FpsCounter). Call before the scene finishes loading or the
+        /// text is first drawn, so it is never moved to another face first.
+        /// </summary>
+        public static void Pin(TMP_Text text)
+        {
+            if (text == null || !IsUiFont(text.font)) return;
+            if (text.textPreprocessor is FaceSelector attached) { attached.Pinned = true; return; }
+            var selector = new FaceSelector(text) { Pinned = true };
+            text.textPreprocessor = selector;
+            selectors.Add(selector);
+        }
+
+        /// <summary>
         /// The same for a text whose writing system is known, such as a song's original title: where its
         /// characters are of no particular script it is drawn in neutral's face, not the interface language's.
         /// </summary>
@@ -165,6 +179,8 @@ namespace OurTaiko
             public readonly TMP_Text Text;
             /// <summary>The script Text's neutral content is in; none: the interface language's.</summary>
             public TextScript? Neutral;
+            /// <summary>Text stays in its face (UiFonts.Pin).</summary>
+            public bool Pinned;
 
             public FaceSelector(TMP_Text text) => Text = text;
 
@@ -181,6 +197,7 @@ namespace OurTaiko
             /// </summary>
             public void Select(string content)
             {
+                if (Pinned) return;
                 var current = Set.FaceOf(Text.font);
                 if (current == null) return;
                 var face = Set.Pick(content, Neutral ?? LanguageScript);

@@ -343,6 +343,8 @@ namespace OurTaiko
             if (IsDesktop(platform))
                 yield return SettingRow.Toggle("vsync", T("display.vsync"), T("display.vsyncDesc"),
                     s => s.display.vSync, (s, on) => s.display.vSync = on);
+            yield return SettingRow.Toggle("fps-counter", T("display.fpsCounter"), T("display.fpsCounterDesc"),
+                s => s.display.fpsCounter, (s, on) => s.display.fpsCounter = on);
             yield return SettingRow.Toggle("chara-3d", T("display.chara3D"), T("display.chara3DDesc"),
                 s => s.display.chara3D, (s, on) => s.display.chara3D = on);
         }

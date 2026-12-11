@@ -987,6 +987,14 @@ MonoBehaviour:
     m_Key: general.skinBuiltIn
     m_Metadata:
       m_Items: []
+  - m_Id: 11095850456440832
+    m_Key: display.fpsCounter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11095850464829440
+    m_Key: display.fpsCounterDesc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

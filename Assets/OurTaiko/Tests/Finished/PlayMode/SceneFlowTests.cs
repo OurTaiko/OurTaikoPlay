@@ -669,6 +669,70 @@ namespace OurTaiko.Tests
             Assert.That(Object.FindObjectsByType<FpsCounter>().Length, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator FpsCounterSettingHidesAndShowsItsPanel()
+        {
+            var manager = SettingManager.EnsureInstance();
+            var saved = manager.Settings.Clone();
+            try
+            {
+                var hidden = saved.Clone();
+                hidden.display.fpsCounter = false;
+                manager.UseUnsaved(hidden);
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                TestSongs.Select();
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.GameScene);
+                yield return null;
+                var fps = Object.FindAnyObjectByType<FpsCounter>(FindObjectsInactive.Include);
+                Assert.That(fps.Panel, Is.Not.Null);
+                Assert.That(fps.transform.IsChildOf(fps.Panel.transform), Is.True);
+                Assert.That(fps.Panel.activeSelf, Is.False, "Hidden from the scene's first frame.");
+
+                var shown = hidden.Clone();
+                shown.display.fpsCounter = true;
+                manager.UseUnsaved(shown);
+                Assert.That(fps.Panel.activeSelf, Is.True);
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.That(fps.FramesPerSecond, Is.GreaterThan(0));
+
+                manager.UseUnsaved(hidden);
+                Assert.That(fps.Panel.activeSelf, Is.False);
+                Assert.That(fps.isActiveAndEnabled, Is.False, "A hidden counter stops counting.");
+            }
+            finally { manager.UseUnsaved(saved); }
+        }
+
+        [UnityTest]
+        public IEnumerator FpsLabelIsResourceHanInEveryLanguage()
+        {
+            var manager = SettingManager.EnsureInstance();
+            var saved = manager.Settings.Clone();
+            try
+            {
+                var english = saved.Clone();
+                english.general.language = "en";
+                manager.UseUnsaved(english);
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                TestSongs.Select();
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.GameScene);
+                yield return new WaitForSecondsRealtime(0.6f);
+                var label = Object.FindAnyObjectByType<FpsCounter>().GetComponent<TMPro.TMP_Text>();
+                foreach (string language in new[] { "en", "ja", "zh" })
+                {
+                    var chosen = saved.Clone();
+                    chosen.general.language = language;
+                    manager.UseUnsaved(chosen);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    Assert.That(label.text, Does.StartWith("FPS ").And.Not.Contains("--"), language);
+                    Assert.That(label.font.sourceFontFile.name, Is.EqualTo("ResourceHanRoundedCN-Heavy"), language);
+                    Assert.That(UiFonts.IsOutlined(label), Is.True, language);
+                }
+            }
+            finally { manager.UseUnsaved(saved); }
+        }
+
         static IEnumerator WaitForScene(string scene)
         {
             float deadline = Time.realtimeSinceStartup + 20;

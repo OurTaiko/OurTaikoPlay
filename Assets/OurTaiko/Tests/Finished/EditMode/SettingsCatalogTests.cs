@@ -25,6 +25,7 @@ namespace OurTaiko.Tests
             Assert.That(GameSettings.FromJson("{\"play\":null}").play.singlePlayerDrumPad, Is.EqualTo(drumPad));
             Assert.That(GameSettings.FromJson("{\"play\":{}}").display.targetFrameRate, Is.EqualTo(120));
             Assert.That(GameSettings.FromJson("{\"display\":{\"targetFrameRate\":60}}").display.vSync, Is.False);
+            Assert.That(GameSettings.FromJson("{\"display\":{\"targetFrameRate\":60}}").display.fpsCounter, Is.True);
         }
 
         [TestCase(SoundPlatform.Android)]
@@ -110,14 +111,27 @@ namespace OurTaiko.Tests
 
             var display = pages.Single(page => page.Id == "display");
             display.Refresh(new GameSettings());
-            Assert.That(display.Rows.Select(row => row.Id), Is.EqualTo(new[] { "frame-rate", "chara-3d", "movie", "lane-opacity", "lyrics" }));
+            Assert.That(display.Rows.Select(row => row.Id), Is.EqualTo(new[] { "frame-rate", "fps-counter", "chara-3d", "movie", "lane-opacity", "lyrics" }));
+        }
+
+        [Test]
+        public void FpsCounterIsShownByDefaultAndCanBeHidden()
+        {
+            var nav = OnPage("display");
+            Assert.That(nav.Page.Rows.Select(row => row.Id).Take(4), Is.EqualTo(new[] { "frame-rate", "vsync", "fps-counter", "chara-3d" }));
+            nav.Move(2);
+            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "display.fpsCounter")));
+            Assert.That(nav.Settings.display.fpsCounter, Is.True);
+            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Changed));
+            Assert.That(nav.Settings.display.fpsCounter, Is.False);
+            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).display.fpsCounter, Is.False);
         }
 
         [Test]
         public void DesktopWindowIsA1080pWindowByDefaultAndCanGoFullscreen()
         {
             var nav = OnPage("display");
-            nav.Move(3);
+            nav.Move(4);
             Assert.That(nav.Row.Id, Is.EqualTo("window-mode"));
             Assert.That(nav.Row.Options, Is.EqualTo(new[] { "windowed", "fullscreen" }.Select(key => L10n.Get("Settings", "display." + key))),
                 "Exclusive fullscreen is Windows only.");
