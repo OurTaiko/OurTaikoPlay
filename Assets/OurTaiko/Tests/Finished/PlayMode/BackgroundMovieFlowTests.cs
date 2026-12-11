@@ -130,6 +130,46 @@ namespace OurTaiko.Tests
             finally { Cleanup(); }
         }
 
+        /// <summary>
+        /// The offsets move the chart against the music; the movie is timed on the music and stays
+        /// with it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ThePlayersAudioOffsetDoesNotMoveTheMovie()
+        {
+            PlayScene play = null; BackgroundMovieView movie = null;
+            yield return Play(Fixture("testsrc.mp4"), false, false, (p, m) => { play = p; movie = m; },
+                new GameSettings { play = new PlaySettings { audioOffsetMs = 300 } });
+            try
+            {
+                yield return Wait(() => play.SongTime >= 3.3);
+                Assert.That(movie.player.IsPlaying, Is.True);
+                AssertMovieInSync(play, movie);
+            }
+            finally { Cleanup(); }
+        }
+
+        /// <summary>A Sent clock reads the music a latency before it is heard; the movie is with the music heard.</summary>
+        [UnityTest]
+        public IEnumerator TheMovieIsWithTheHeardMusicOnASentClock()
+        {
+            PlayScene play = null; BackgroundMovieView movie = null;
+            var engine = AudioEngine.EnsureInstance();
+            double latency = engine.OutputLatency;
+            yield return Play(Fixture("testsrc.mp4"), false, false, (p, m) => { play = p; movie = m; },
+                new GameSettings { audio = new AudioOptions { clock = AudioClock.Sent } });
+            try
+            {
+                engine = AudioEngine.EnsureInstance();
+                latency = engine.OutputLatency;
+                engine.OutputLatency = .2;
+                yield return Wait(() => play.SongTime >= 4.5);
+                Assert.That(movie.player.IsPlaying, Is.True);
+                AssertMovieInSync(play, movie, .2);
+            }
+            finally { engine.OutputLatency = latency; Cleanup(); }
+        }
+
         static SongDefinition song;
 
         static IEnumerator Play(string moviePath, bool practice, bool twoPlayers, Action<PlayScene, BackgroundMovieView> started, GameSettings settings = null, string chart = null)
@@ -165,10 +205,10 @@ namespace OurTaiko.Tests
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
         }
 
-        static void AssertMovieInSync(PlayScene play, BackgroundMovieView movie)
+        static void AssertMovieInSync(PlayScene play, BackgroundMovieView movie, double heardLag = 0)
         {
             double liveSongTime = play.SongTime + (GameTimeline.AudioNow - GameTimeline.AudioFrameTime);
-            Assert.That(movie.player.Position, Is.EqualTo(liveSongTime - 1).Within(.06));
+            Assert.That(movie.player.Position, Is.EqualTo(liveSongTime - heardLag - 1).Within(.06));
         }
 
         static IEnumerator Wait(Func<bool> condition)

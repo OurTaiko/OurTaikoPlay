@@ -27,6 +27,11 @@ namespace OurTaiko
         public readonly double PositionLead;
         /// <summary>BassWASAPI, BassASIO: the clock is set back this far when the track starts (it starts as sent).</summary>
         public readonly double StartDelay;
+        /// <summary>
+        /// How far behind the clock the music is heard: the latency on a Sent clock, 0 on a Heard one.
+        /// What is timed on the music itself (the movie, the lyrics) is shown this much after the clock.
+        /// </summary>
+        public readonly double HeardLag;
 
         public ClockTiming(bool heard, AudioBackend backend, double latency)
         {
@@ -35,6 +40,7 @@ namespace OurTaiko
             SoundLead = heard ? latency : 0;
             PositionLead = !heard && positional ? latency : 0;
             StartDelay = heard && !positional ? latency : 0;
+            HeardLag = heard ? 0 : latency;
         }
     }
 

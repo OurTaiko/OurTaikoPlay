@@ -64,6 +64,21 @@ namespace OurTaiko.Tests
             finally { Cleanup(); }
         }
 
+        /// <summary>The offsets move the chart against the music; the lines are timed on the music and stay with it.</summary>
+        [UnityTest]
+        public IEnumerator ThePlayersAudioOffsetDoesNotMoveTheLines()
+        {
+            PlayScene play = null;
+            yield return Play(false, false, p => play = p, new GameSettings { play = new PlaySettings { audioOffsetMs = 500 } });
+            try
+            {
+                yield return Wait(() => play.SongTime >= 1.2);
+                Assert.That(play.SongTime, Is.LessThan(1.45));
+                Assert.That(play.Lyrics.Shown.Count, Is.EqualTo(1), "the line of 1 s");
+            }
+            finally { Cleanup(); }
+        }
+
         [UnityTest]
         public IEnumerator PracticeShowsTheLineOfTheMeasureItMovesTo()
         {

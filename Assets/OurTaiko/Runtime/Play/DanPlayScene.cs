@@ -85,6 +85,8 @@ namespace OurTaiko
 
         public double ChartTime => TjaTime.Truncate(SongTime - audioOffset);
         internal override double ChartTimeNow => ChartTime;
+        /// <summary>The music's position as it is heard (PlayScene.HeardTime): what the movie and the lyrics are shown by.</summary>
+        internal double HeardTime => SongTime - AudioEngine.EnsureInstance().Timing.HeardLag;
         PressTimeMap pressTimes;
         internal override double ChartTimeAt(double inputTime) => TjaTime.Truncate(pressTimes.At(inputTime));
         internal override double JudgeOffset => judgeOffset;
@@ -267,8 +269,9 @@ namespace OurTaiko
             songClock.Update(GameTimeline.AudioFrameTime, playback);
             pressTimes.Frame(GameTimeline.InputFrameTime, SongTime - audioOffset, Time.frameCount);
             StartDueMusic();
-            if (movie != null) movie.Show(SongTime - movieOffset, songClock.Rate, !IsPaused);
-            ShowLyrics(SongTime);
+            double heard = HeardTime;
+            if (movie != null) movie.Show(heard - movieOffset, songClock.Rate, !IsPaused);
+            ShowLyrics(heard);
         }
 
         /// <summary>The song's end (SongEnd), as PlayScene's.</summary>

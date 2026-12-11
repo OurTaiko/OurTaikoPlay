@@ -26,6 +26,19 @@ namespace OurTaiko.Tests
             }
         }
 
+        /// <summary>What is timed on the music itself (the movie, the lyrics) is shown with the music heard on either clock.</summary>
+        [Test] public void TheMusicIsHeardALatencyBehindASentClockOnly()
+        {
+            foreach (var backend in new[] { AudioBackend.BassSimple, AudioBackend.BassWASAPI, AudioBackend.BassASIO })
+            {
+                Assert.That(Timing(AudioClock.Heard, backend).HeardLag, Is.EqualTo(0));
+                Assert.That(Timing(AudioClock.Sent, backend).HeardLag, Is.EqualTo(L));
+            }
+            Assert.That(Timing(AudioClock.Automatic, AudioBackend.BassSimple).HeardLag, Is.EqualTo(0));
+            Assert.That(Timing(AudioClock.Automatic, AudioBackend.BassWASAPI).HeardLag, Is.EqualTo(L));
+            Assert.That(new ClockTiming(false, AudioBackend.BassWASAPI, -1).HeardLag, Is.EqualTo(0));
+        }
+
         [Test] public void TheOtherChoiceMovesTheClockByTheLatency()
         {
             Assert.That(Parts(Timing(AudioClock.Sent, AudioBackend.BassSimple)), Is.EqualTo((0.0, L, 0.0)));

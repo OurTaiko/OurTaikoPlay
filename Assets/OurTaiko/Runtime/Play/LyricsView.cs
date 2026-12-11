@@ -112,7 +112,7 @@ namespace OurTaiko
             track = null;
         }
 
-        /// <summary>The lines at a song time (SongTime: the music's position, seconds).</summary>
+        /// <summary>The lines at a song time (HeardTime: the music's position as it is heard, seconds).</summary>
         public void Show(double time)
         {
             if (track == null) return;

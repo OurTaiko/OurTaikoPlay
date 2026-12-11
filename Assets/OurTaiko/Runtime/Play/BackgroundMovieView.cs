@@ -72,7 +72,7 @@ namespace OurTaiko
         }
 
         /// <summary>Brings the movie to where the song is, as MovieSync decides: pause, seek, rate, play and whether it is seen.</summary>
-        /// <param name="target">The movie position the song is at (song time - MOVIEOFFSET).</param>
+        /// <param name="target">The movie position the song is at (the heard song time - MOVIEOFFSET).</param>
         /// <param name="rate">The song clock's playback rate.</param>
         /// <param name="running">Whether the song clock moves.</param>
         public void Show(double target, double rate, bool running)

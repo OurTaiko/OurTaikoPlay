@@ -40,7 +40,7 @@ namespace OurTaiko
         }
 
         /// <summary>What the video player must do this frame to stay on the song clock.</summary>
-        /// <param name="target">The movie position the song is at (song time - MOVIEOFFSET).</param>
+        /// <param name="target">The movie position the song is at (the heard song time - MOVIEOFFSET).</param>
         /// <param name="rate">The song's playback rate.</param>
         /// <param name="running">Whether the song clock is moving.</param>
         public static Plan Decide(double target, double rate, bool running, Player player)

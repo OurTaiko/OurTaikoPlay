@@ -72,10 +72,10 @@ namespace OurTaiko
         }
 
         /// <summary>Shows the lyric line of this moment.</summary>
-        /// <param name="songTime">The music's position (SongTime), which the files' times count on.</param>
-        protected void ShowLyrics(double songTime)
+        /// <param name="heardTime">The music's position as it is heard (HeardTime), which the files' times count on.</param>
+        protected void ShowLyrics(double heardTime)
         {
-            if (Lyrics != null) Lyrics.Show(songTime);
+            if (Lyrics != null) Lyrics.Show(heardTime);
         }
     }
 }
