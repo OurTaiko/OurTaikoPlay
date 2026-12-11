@@ -66,6 +66,16 @@ namespace OurTaiko
         /// <summary>The loop the Don goes back to: GOGO's, the cleared gauge's, or the plain one.</summary>
         DonAnim RestAnim => gogo ? DonAnim.Sabi : gaugeClear ? DonAnim.NormLoop : DonAnim.Normal;
 
+        /// <summary>
+        /// A motion the play calls for (GOGO TIME, the gauge, a miss, a combo). While the Don holds a
+        /// balloon or pumps a kusudama that motion is the roll's: the state behind the call is kept,
+        /// and the roll's end goes to the loop it then asks for (RestAnim).
+        /// </summary>
+        void React(DonAnim anim)
+        {
+            if (balloon < 0 && kusudama < 0) Chara.SetAnim(anim);
+        }
+
         /// <summary>A new play or practice attempt: the Don starts over, as at the start of a song.</summary>
         public void Reset()
         {
@@ -106,12 +116,12 @@ namespace OurTaiko
             {
                 // Player::on_miss
                 if (!gogo && lane.MissStreak <= MissStreakTint)
-                    Chara.SetAnim(lane.MissStreak == MissStreakTint ? DonAnim.Miss6 : DonAnim.Miss);
+                    React(lane.MissStreak == MissStreakTint ? DonAnim.Miss6 : DonAnim.Miss);
                 return;
             }
             // Player::on_note_correct: every tenth combo outside GOGO TIME
             int combo = lane.DisplayCombo;
-            if (!note.IsLong && combo > 0 && combo % 10 == 0 && !gogo) Chara.SetAnim(DonAnim.Combo);
+            if (!note.IsLong && combo > 0 && combo % 10 == 0 && !gogo) React(DonAnim.Combo);
         }
 
         /// <summary>A hit on a balloon: the Don takes it up and pumps, and cheers on the hit that pops it.</summary>
@@ -189,20 +199,20 @@ namespace OurTaiko
             if (gogoNow != gogo)
             {
                 gogo = gogoNow;
-                if (gogo) { Chara.SetAnim(DonAnim.Sabi); Chara.SetAnim(DonAnim.SabiStart); }
-                else if (lane.MissStreak > 0 && lane.MissStreak < MissStreakTint) Chara.SetAnim(DonAnim.Miss);
-                else if (lane.MissStreak > 0) Chara.SetAnim(DonAnim.Miss6);
-                else Chara.SetAnim(RestAnim);
+                if (gogo) { React(DonAnim.Sabi); React(DonAnim.SabiStart); }
+                else if (lane.MissStreak > 0 && lane.MissStreak < MissStreakTint) React(DonAnim.Miss);
+                else if (lane.MissStreak > 0) React(DonAnim.Miss6);
+                else React(RestAnim);
             }
 
             var shared = lane.SharedGauge;
             bool fullNow = shared?.IsFull ?? session.IsGaugeFull;
-            if (fullNow && !gaugeFull) Chara.SetAnim(DonAnim.FullGage);
+            if (fullNow && !gaugeFull) React(DonAnim.FullGage);
             gaugeFull = fullNow;
             bool streakNow = lane.MissStreak >= MissStreakTint;
             if (streakNow != tintedMissStreak || fullNow != tintedRainbow)
             {
-                if (tintedMissStreak && !streakNow) Chara.SetAnim(RestAnim);
+                if (tintedMissStreak && !streakNow) React(RestAnim);
                 tintedMissStreak = streakNow;
                 tintedRainbow = fullNow;
                 if (streakNow) Chara.SetTint(Color.black, 0.35f);
@@ -215,8 +225,8 @@ namespace OurTaiko
                 gaugeClear = clearNow;
                 if (!gogo)
                 {
-                    Chara.SetAnim(RestAnim);
-                    Chara.SetAnim(clearNow ? DonAnim.NormUp : DonAnim.NormDown);
+                    React(RestAnim);
+                    React(clearNow ? DonAnim.NormUp : DonAnim.NormDown);
                 }
             }
             UpdateBalloon(time);

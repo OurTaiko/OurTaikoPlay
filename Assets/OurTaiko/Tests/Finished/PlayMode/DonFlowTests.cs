@@ -100,6 +100,50 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
         }
 
+        /// <summary>
+        /// GOGO TIME starting and ending while a balloon is being hit does not take the Don off the
+        /// balloon: it keeps pumping (or waiting) until the balloon is over.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheDonKeepsTheBalloonThroughGogoTime()
+        {
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Don Balloon Gogo\nBPM:240\nBALLOON:500\nCOURSE:Oni\nLEVEL:5\n#START\n" +
+                "1,\n7000,\n#GOGOSTART\n0,\n#GOGOEND\n0,\n0800,\n0,\n0,\n#END");
+            try
+            {
+                yield return OpenPlay(song, new GameSettings());
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                float deadline = Time.realtimeSinceStartup + 20;
+                while (play.Session == null) { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
+                var lane = play.Lanes[0];
+                var chara = lane.DonChara.View.Chara;
+                bool held = false, over = false, gogoWhileHeld = false, gogoEndedWhileHeld = false;
+                while (!play.IsFinished && Time.realtimeSinceStartup < deadline + 15)
+                {
+                    yield return null;
+                    var anim = Chara3D.BaseOf(chara.Anim);
+                    if (anim == DonAnim.BalloonLoop) held = true;
+                    if (!held || over) continue;
+                    if (anim == DonAnim.BalloonFailure) { over = true; continue; }
+                    bool gogo = lane.Session.IsGogo(lane.RenderedTime);
+                    if (gogo) gogoWhileHeld = true;
+                    else if (gogoWhileHeld) gogoEndedWhileHeld = true;
+                    Assert.That(anim, Is.EqualTo(DonAnim.BalloonLoop).Or.EqualTo(DonAnim.BalloonNoBeat),
+                        $"The Don holds the balloon until it is over (GOGO TIME {(gogo ? "on" : "off")}).");
+                }
+                Assert.That(held, "The balloon was hit.");
+                Assert.That(gogoEndedWhileHeld, "GOGO TIME started and ended while the Don held the balloon.");
+                Assert.That(over, "A balloon that was not popped ends in a sulk.");
+            }
+            finally
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                Object.Destroy(song.chart); Object.Destroy(song);
+            }
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+        }
+
         /// <summary>A rect's area on the canvas.</summary>
         static Rect World(RectTransform rect)
         {
