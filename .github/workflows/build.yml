@@ -375,13 +375,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Separate from the iOS build, so Apple's processing time or an upload failure does not hold
-  # back the IPA on the GitHub release.
+  # Runs beside the release jobs: nothing needs it, so Apple's processing time or an upload failure
+  # does not hold back the nightly, the release or the IPA on it. continue-on-error keeps the run
+  # itself from failing with it; the job still shows as failed.
   testflight:
     name: TestFlight
     runs-on: macos-26
     timeout-minutes: 90
     needs: [ios]
+    continue-on-error: true
     env:
       # A TestFlight external group to distribute each build to; empty = internal testers only.
       TESTFLIGHT_GROUP: ${{ vars.TESTFLIGHT_GROUP }}
