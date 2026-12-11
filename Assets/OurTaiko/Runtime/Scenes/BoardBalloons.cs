@@ -14,10 +14,11 @@ namespace OurTaiko
     public sealed class BoardBalloons
     {
         /// <summary>
-        /// The picture (864x144): its pointer's tip is Tip px below its top and goes Dip px into the
-        /// board, and its body's middle, where the text sits, is BodyCentre px below its top.
+        /// The picture (864x144): its pointer's tip is Tip px below its top (the shadow under it goes
+        /// on to 133) and goes Dip px into the board, and its body's middle, where the text sits, is
+        /// BodyCentre px below its top.
         /// </summary>
-        const float Height = 144, Tip = 133, Dip = 8, BodyCentre = 78;
+        const float Height = 144, Tip = 123, Dip = 8, BodyCentre = 72;
         const float TextSize = 40;
         /// <summary>The widest the text gets before it is squeezed to fit the body.</summary>
         public const float TextWidth = 780;
@@ -48,8 +49,8 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Draws `owner`'s balloon on `board`, whose top edge is `top` px above its middle; an alpha
-        /// of 0 or an empty text takes it away.
+        /// Draws `owner`'s balloon on `board`, whose top edge (its frame's, not its picture's) is `top`
+        /// px above its middle; an alpha of 0 or an empty text takes it away.
         /// </summary>
         public void Show(object owner, string text, RectTransform board, float top, float alpha)
         {
@@ -82,6 +83,9 @@ namespace OurTaiko
             var label = SkinUi.Text("Text", root, TextSize);
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             label.rectTransform.anchoredPosition = new Vector2(0, Height / 2 - BodyCentre);
+            // Centred by its capitals: the faces' line boxes sit differently around their glyphs, and a
+            // line box's middle would put each language's text at another height in the body.
+            label.verticalAlignment = VerticalAlignmentOptions.Capline;
             return new Balloon { Root = root, Group = root.gameObject.AddComponent<CanvasGroup>(), Label = label };
         }
     }

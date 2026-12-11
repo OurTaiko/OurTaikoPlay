@@ -155,6 +155,13 @@ namespace OurTaiko
         double GapReserve(double now)
             => gapReserveFrom + (gapReserveTo - gapReserveFrom) * SkinUi.CubicOut((now - gapReserveStart) / MoveMs);
 
+        /// <summary>
+        /// How far above its middle the black frame of a board's panel begins: the panel pictures
+        /// (song and folder alike) keep PanelMargin px of shadow around the frame.
+        /// </summary>
+        static float FrameTop(Vector2 panelSize) => panelSize.y / 2 - PanelMargin;
+        const float PanelMargin = 18;
+
         void DrawBoard(Board board, bool focused, double now)
         {
             double position = board.Position + GapShift(board.Position, gaps, view.expandGap);
@@ -186,7 +193,7 @@ namespace OurTaiko
             DrawPlates(board, now);
             DrawCrown(board, (float)pb, (float)(pb > 0 ? ia : 1));
             DrawScoreRank(board, (float)pb, (float)(pb > 0 ? ia : 1));
-            Balloons?.Show(board, board.Balloon, board.Root, (board.PanelSize.y + expansion.y) / 2, board.Group.alpha * (float)ia);
+            Balloons?.Show(board, board.Balloon, board.Root, FrameTop(board.PanelSize + expansion), board.Group.alpha * (float)ia);
         }
 
         /// <summary>
@@ -241,7 +248,7 @@ namespace OurTaiko
             item.title.rectTransform.anchoredPosition = slot.TitlePosition + item.titleOpenOffset * (float)pb;
             item.count.rectTransform.anchoredPosition = slot.CountPosition + item.countOpenOffset * (float)pb;
             item.count.Alpha((float)introAlpha);
-            Balloons?.Show(board, board.Balloon, board.Root, (slot.PanelSize.y + expansion.y) / 2, board.Group.alpha * (float)introAlpha);
+            Balloons?.Show(board, board.Balloon, board.Root, FrameTop(slot.PanelSize + expansion), board.Group.alpha * (float)introAlpha);
             // The picture may finish loading while the board is on screen.
             DrawFolderCover(item, pb > 0 && board.Folder >= 0 ? Manager.Folders[board.Folder].Cover : null, slot.PanelSize + expansion);
         }
