@@ -19,7 +19,26 @@ Skins/
 - 在「设置 → 通用 → 皮肤包」里选择，**下次启动游戏时生效**。设置保存的是文件夹名（`settings.json` 的 `general.skin`）。
 - 想知道全部的键和每张图的尺寸：在 Unity 里用菜单 **OurTaiko → Skin → Export The Game's Art As A Pack…**，它把游戏自带的图片和声音按皮肤包的目录结构导出，导出的文件夹本身就是一个可用的皮肤包，改其中的文件即可。
 
-### 打包的皮肤包
+### 一个文件用在多个键上
+
+游戏里有些位置各有各的键，但一套皮肤未必想为每个都画一张（例如段位结果的九个流派横幅 `dan_result/background/genre_banner/0`–`8`）。`skin.json` 可以写明「这个键用那个文件」：
+
+```json
+{
+  "name": "我的皮肤",
+  "pictures": {
+    "dan_result/background/genre_banner/1": "dan_result/background/genre_banner/0",
+    "result/gauge/rainbow_easy": "game/gauge/rainbow_easy"
+  },
+  "sounds": { "ka": "don" }
+}
+```
+
+- 冒号左边是游戏的键，右边是皮肤包里那个文件自己的键（不带扩展名）。没写的键仍然用同名文件；写了的键不再找它自己名字的文件。
+- 被用到的文件，尺寸仍然要和每个用它的位置的原图一致。
+- 几个键用同一个文件时，这张图只解码一次；打包的皮肤包里也只存一份。
+- 键只能是皮肤包文件夹里的相对路径；带 `..`、反斜杠或盘符的条目不会被使用，日志里会写明。
+
 
 散文件的皮肤包不需要 Unity，但图片是运行时解码的 PNG：不压缩，占内存多，也不在图集里。发给玩家的成品可以在 Unity 里打包（`Editor/SkinPackBuild`），图片按导入设置压缩并保留图集：
 
@@ -31,10 +50,12 @@ Skins/
     Sounds/…                       声音原样
 ```
 
-- 菜单 **OurTaiko → Skin → Pack The Game's Skin For This Platform…**，或命令行 `-buildTarget <平台> -executeMethod OurTaiko.Editor.SkinPackBuild.PackDefaultBatch -skinOutput <文件夹>`。打包的是项目里 `Assets/OurTaiko/DefaultSkin` 这一份皮肤；各平台打到同一个输出文件夹即可合成一个多平台的包。
+- 菜单 **OurTaiko → Skin → Pack A Skin Folder For This Platform…**（选一个皮肤文件夹）或 **Pack The Game's Skin For This Platform…**（游戏自带的那份）；命令行是 `-buildTarget <平台> -executeMethod OurTaiko.Editor.SkinPackBuild.PackBatch -skinSource <皮肤文件夹> -skinOutput <输出文件夹>`，不写 `-skinSource` 就打包游戏自带的。各平台打到同一个输出文件夹即可合成一个多平台的包。
+- 项目外的皮肤不需要 `.meta`：每张图按游戏里同一个键的图片导入（同样的切法、压缩和图集），所以**尺寸必须和游戏的那张相同**，不同的会被跳过并写警告；游戏里没有的键不会被打包。
 - 一个包可以同时有 bundle 和散文件：**同一个键散文件优先**，所以改一张图不必重新打包。bundle 里没有的图片仍然用游戏自带的。
 - bundle 只能被用同一个 Unity 版本构建的游戏打开；打不开时日志里会写明，游戏照常用自带的图片。
-- bundle 里的精灵必须和游戏里同名、同尺寸，否则这一个精灵用游戏自带的并写日志。
+- bundle 里的精灵必须和游戏里同名、同尺寸，否则这一个精灵用游戏自带的并写日志。只有一个精灵的图只看尺寸，这样 `skin.json` 里映射到别的文件的键也能用。
+- 打包时 `skin.json` 原样带进皮肤包，映射在游戏里生效；被映射掉的键不需要有自己的文件。
 
 ### 游戏自带的皮肤是一个子模块
 

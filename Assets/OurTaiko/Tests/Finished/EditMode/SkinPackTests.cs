@@ -28,6 +28,8 @@ namespace OurTaiko.Tests
         /// <summary>Wider than the import's largest size, so the game draws it scaled down.</summary>
         const string Counter = "Assets/OurTaiko/DefaultSkin/Graphics/game/kusudama/counter.png";
         const string Don = "Assets/OurTaiko/DefaultSkin/Sounds/don.ogg";
+        /// <summary>The dan result's banners, one a genre: pictures of one size the game keeps apart.</summary>
+        const string Banners = "Assets/OurTaiko/DefaultSkin/Graphics/dan_result/background/genre_banner/";
 
         /// <summary>Fields as a scene's component keeps them.</summary>
         [Serializable]
@@ -367,6 +369,74 @@ namespace OurTaiko.Tests
             SkinLibrary.Use(packed);
             Skin.Begin(SkinTableBuild.Build(new UnityEngine.Object[] { bar }));
             Assert.That(Skin.Resolve(bar).texture.name, Is.EqualTo("game/judge_counter/bar"));
+        }
+
+        /// <summary>Writes the pack's manifest and reads the pack again.</summary>
+        SkinPack WithManifest(string folderOfPack, string json)
+        {
+            Directory.CreateDirectory(folderOfPack);
+            File.WriteAllText(Path.Combine(folderOfPack, SkinPack.ManifestFile), json);
+            var read = SkinPack.Read(folderOfPack);
+            SkinLibrary.Use(read);
+            return read;
+        }
+
+        [Test]
+        public void TheManifestGivesSeveralKeysOneFile()
+        {
+            const string first = "dan_result/background/genre_banner/0", second = "dan_result/background/genre_banner/1", third = "dan_result/background/genre_banner/2";
+            pack = WithManifest(pack.Folder, "{ \"name\": \"Mapped\", \"pictures\": { \"" + second + "\": \"" + first + "\", \"../outside\": \"" + first + "\", \"" + third + "\": \"/etc/passwd\" },"
+                + " \"sounds\": { \"ka\": \"don\" } }");
+            Assert.That(pack.Name, Is.EqualTo("Mapped"));
+            Assert.That(pack.PictureSource(second), Is.EqualTo(first));
+            Assert.That(pack.PictureSource(first), Is.EqualTo(first));
+            Assert.That(pack.PictureSource("../outside"), Is.EqualTo("../outside"), "No entry reaches outside the pack.");
+            Assert.That(pack.PictureSource(third), Is.EqualTo(third));
+
+            string file = Path.Combine(pack.Folder, SkinPack.GraphicsFolder, first + ".png");
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            File.Copy(Banners + "0.png", file);
+            Assert.That(pack.Picture(second), Is.EqualTo(file));
+            Assert.That(pack.Picture(third), Is.Null);
+
+            Sprite one = SpriteAt(Banners + "0.png"), two = SpriteAt(Banners + "1.png"), three = SpriteAt(Banners + "2.png");
+            var table = SkinTableBuild.Build(new UnityEngine.Object[] { one, two, three });
+            var held = Skin.Begin(table);
+            Sprite shownOne = Skin.Resolve(one), shownTwo = Skin.Resolve(two);
+            Assert.That(shownOne, Is.Not.SameAs(one));
+            Assert.That(shownTwo, Is.Not.SameAs(two));
+            Assert.That(shownTwo.texture, Is.SameAs(shownOne.texture), "One file is decoded once.");
+            Assert.That(shownTwo.name, Is.EqualTo(two.name));
+            Assert.That(shownTwo.rect, Is.EqualTo(two.rect));
+            Assert.That(Skin.Resolve(three), Is.SameAs(three), "A key no file stands for is the game's.");
+            var texture = shownOne.texture;
+            Skin.End(held);
+            Skin.Collect();
+            Assert.That(texture == null, Is.True, "The file is let go when the last key is.");
+
+            string sound = Path.Combine(pack.Folder, SkinPack.SoundsFolder, "don.wav");
+            Directory.CreateDirectory(Path.GetDirectoryName(sound));
+            File.WriteAllBytes(sound, new byte[] { 4, 5 });
+            Assert.That(pack.Sound("ka"), Is.EqualTo(sound));
+            Assert.That(pack.Sound("adlib"), Is.Null);
+        }
+
+        [Test]
+        public void APackedPackFollowsTheManifestToo()
+        {
+            var target = EditorUserBuildSettings.activeBuildTarget;
+            if (StageBundles.PlatformName(target) != StageLibrary.Platform) Assert.Ignore("The Editor is set to build for another platform than it runs on.");
+            const string first = "dan_result/background/genre_banner/0", second = "dan_result/background/genre_banner/1";
+            string output = Path.Combine(folder, "packed");
+            Assert.That(SkinPackBuild.Build(SkinTable.DefaultSkin.TrimEnd('/'), output, target, new[] { first }), Is.EqualTo(1));
+            var packed = WithManifest(output, "{ \"pictures\": { \"" + second + "\": \"" + first + "\" } }");
+
+            Sprite one = SpriteAt(Banners + "0.png"), two = SpriteAt(Banners + "1.png");
+            Skin.Begin(SkinTableBuild.Build(new UnityEngine.Object[] { one, two }));
+            Sprite shownOne = Skin.Resolve(one), shownTwo = Skin.Resolve(two);
+            Assert.That(AssetDatabase.GetAssetPath(shownOne), Is.Empty, "The bundle's sprite, not the project's.");
+            Assert.That(shownTwo, Is.SameAs(shownOne), "The bundle holds the picture once.");
+            Assert.That(shownTwo.rect.size, Is.EqualTo(two.rect.size));
         }
 
         /// <summary>The voice that calls the game's name is the game's, not a skin's.</summary>

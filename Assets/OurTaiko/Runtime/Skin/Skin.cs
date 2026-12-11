@@ -29,6 +29,8 @@ namespace OurTaiko
             public Texture2D Texture;
             /// <summary>The pack's picture as its bundle has it, when it comes from there: its sprites are the bundle's, not made here.</summary>
             public SkinPicture Packed;
+            /// <summary>The decoded file Texture is of, by its name in `decoded`; null for none, and for a bundle's.</summary>
+            public string File;
             public bool Tried;
             /// <summary>The pack's sprite for each of the game's.</summary>
             public readonly Dictionary<Sprite, Sprite> Sprites = new Dictionary<Sprite, Sprite>();
@@ -38,6 +40,17 @@ namespace OurTaiko
             public int Holds;
             /// <summary>Drawn by something no scope answers for: kept until Forget.</summary>
             public bool Pinned;
+        }
+
+        /// <summary>
+        /// One of the pack's files, decoded: shared by the keys the pack's manifest gives the same
+        /// file, and destroyed when the last of them lets go.
+        /// </summary>
+        sealed class Decoded
+        {
+            /// <summary>Null for a file that cannot be used, so it is read and said in the log once.</summary>
+            public Texture2D Texture;
+            public int Uses;
         }
 
         /// <summary>What one binder draws, held from Begin to End.</summary>
@@ -53,6 +66,8 @@ namespace OurTaiko
         static readonly HashSet<Entry> idle = new HashSet<Entry>();
         static readonly Dictionary<UnityEngine.Object, SkinTable> resourceTables = new Dictionary<UnityEngine.Object, SkinTable>();
         static readonly Dictionary<ScriptableObject, ScriptableObject> bound = new Dictionary<ScriptableObject, ScriptableObject>();
+        /// <summary>The pack's decoded files, by the file and how the game draws it (Decoding).</summary>
+        static readonly Dictionary<string, Decoded> decoded = new Dictionary<string, Decoded>();
         static Scope current;
         static bool pinning, watching;
         /// <summary>The pack's bundle of pictures, opened when the first picture is asked for.</summary>
@@ -82,6 +97,7 @@ namespace OurTaiko
         public static void Forget()
         {
             foreach (var entry in entries.Values) Unload(entry);
+            decoded.Clear();
             entries.Clear();
             bySprite.Clear();
             byTexture.Clear();
@@ -191,14 +207,17 @@ namespace OurTaiko
         static void Unload(Entry entry)
         {
             if (entry.Packed == null)
-            {
                 foreach (var sprite in entry.Sprites.Values) Destroy(sprite);
-                Destroy(entry.Texture);
+            if (entry.File != null && decoded.TryGetValue(entry.File, out var file) && --file.Uses <= 0)
+            {
+                Destroy(file.Texture);
+                decoded.Remove(entry.File);
             }
             entry.Sprites.Clear();
             entry.Refused.Clear();
             entry.Texture = null;
             entry.Packed = null;
+            entry.File = null;
             entry.Tried = false;
         }
 
@@ -235,7 +254,9 @@ namespace OurTaiko
 
         /// <summary>
         /// The bundle's sprite of the same name, when it is of the same size: the screens are laid
-        /// out for the game's sizes. Otherwise the game's own, said in the log once.
+        /// out for the game's sizes. A picture of one sprite is found by its size alone: the
+        /// manifest may give the key another file, whose sprite has that file's name. Otherwise the
+        /// game's own, said in the log once.
         /// </summary>
         static Sprite FromBundle(Entry entry, Sprite sprite)
         {
@@ -245,8 +266,9 @@ namespace OurTaiko
                 return found;
             }
             if (entry.Refused.Contains(sprite)) return sprite;
+            bool alone = entry.Packed.sprites.Length == 1 && entry.Picture.sprites != null && entry.Picture.sprites.Length == 1;
             foreach (var candidate in entry.Packed.sprites)
-                if (candidate != null && candidate.name == sprite.name && candidate.rect.size == sprite.rect.size)
+                if (candidate != null && (alone || candidate.name == sprite.name) && candidate.rect.size == sprite.rect.size)
                 {
                     Touch(entry);
                     return entry.Sprites[sprite] = candidate;
@@ -271,17 +293,30 @@ namespace OurTaiko
         {
             if (entry.Tried) return;
             entry.Tried = true;
-            string path = SkinLibrary.Active?.Picture(entry.Picture.key);
+            var pack = SkinLibrary.Active;
+            if (pack == null) return;
+            string path = pack.Picture(entry.Picture.key);
             if (path != null)
             {
-                entry.Texture = Read(entry.Picture, path);
+                entry.File = Decoding(entry.Picture, path);
+                if (!decoded.TryGetValue(entry.File, out var file)) decoded[entry.File] = file = new Decoded { Texture = Read(entry.Picture, path) };
+                file.Uses++;
+                entry.Texture = file.Texture;
                 return;
             }
+            string source = pack.PictureSource(entry.Picture.key);
             var packed = Bundle();
-            if (packed == null || !packed.Contains(entry.Picture.key)) return;
-            entry.Packed = packed.LoadAsset<SkinPicture>(entry.Picture.key);
+            if (packed == null || !packed.Contains(source)) return;
+            entry.Packed = packed.LoadAsset<SkinPicture>(source);
             if (entry.Packed != null) entry.Texture = entry.Packed.texture;
         }
+
+        /// <summary>
+        /// The name of a file as one picture decodes it: two keys share a decoded file only when the
+        /// game draws both at the same size and with the same sampling.
+        /// </summary>
+        static string Decoding(SkinTable.Picture picture, string path) =>
+            $"{path}|{picture.width}x{picture.height}|{picture.sourceWidth}x{picture.sourceHeight}|{picture.filter}|{picture.wrap}|{picture.mipmaps}";
 
         /// <summary>
         /// The pack's bundle of pictures for this platform; null without one, or, said in the log,
@@ -331,7 +366,7 @@ namespace OurTaiko
                 Destroy(texture);
                 texture = scaled;
             }
-            texture.name = picture.key;
+            texture.name = SkinLibrary.Active.PictureSource(picture.key);
             texture.filterMode = picture.filter;
             texture.wrapMode = picture.wrap;
             return texture;
