@@ -208,9 +208,11 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator PartnerNotesHoldHandsAcrossTheLanes()
         {
-            // At 120 BPM: A at 2 s, B at 2.5 s, a plain 3 at 3 s, on both seats' one block.
+            // At 120 BPM: A at 2 s, B at 2.5 s, a plain 3 at 3 s, on both seats' one block. At half
+            // speed a missed A stays on the lane about twice as long, so a slow capture (a CI runner's
+            // software renderer) does not run the clock past it before it is looked at.
             song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.chart = new TextAsset("TITLE:Hand in Hand\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0,\nA0B03000,\n#END");
+            song.chart = new TextAsset("TITLE:Hand in Hand\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n#SCROLL 0.5\n0,\nA0B03000,\n#END");
             yield return PlayBoth(song);
             var play = Object.FindAnyObjectByType<PlayScene>();
             Assert.That(play.Lanes[0].Session.HoldsHands(0) && play.Lanes[1].Session.HoldsHands(1), Is.True);
@@ -225,7 +227,12 @@ namespace OurTaiko.Tests
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                 }
             }
-            string Face(PlayerLane lane, int note) => lane.NoteRoot(note).Find("Head").GetComponent<LaneSprite>().sprite.name;
+            string Face(PlayerLane lane, int note)
+            {
+                var root = lane.NoteRoot(note);
+                Assert.That(root, Is.Not.Null, $"Note {note} is no longer on the lane at {play.SongTime:F3} s.");
+                return root.Find("Head").GetComponent<LaneSprite>().sprite.name;
+            }
             LaneSprite[] Arms(PlayerLane lane, int note) => lane.NoteRoot(note).GetComponentsInChildren<LaneSprite>().Where(s => s.name == "Arm").ToArray();
 
             yield return Until(1.6);

@@ -268,12 +268,15 @@ namespace OurTaiko.Tests
 
             // Before the first note, so no judgment moves the gauge under the pictures.
             yield return Waits.Until(() => !scene.view.betweenTitle.gameObject.activeInHierarchy, "The first song's title never left the lane.");
-            void Show(double value)
+            // `ago`: the value is shown as if set that many seconds before, so an animation it starts
+            // (the rainbow's intro) is already over without waiting on the play's clock: the song's first
+            // note is close, and once auto hits it the play sets the gauge to its own value.
+            void Show(double value, double ago = 0)
             {
                 Assert.That(scene.ChartTime, Is.LessThan(0), "Still in the song's lead.");
                 // Twice, so no cell is fading in.
-                gauge.SetValue(value, scene.ChartTime);
-                gauge.SetValue(value, scene.ChartTime);
+                gauge.SetValue(value, scene.ChartTime - ago);
+                gauge.SetValue(value, scene.ChartTime - ago);
             }
 
             Show(0.4);
@@ -296,8 +299,9 @@ namespace OurTaiko.Tests
             Assert.That(gauge.goldBottom.enabled || gauge.clearCap.enabled, Is.False);
             TestCapture.Capture("DanGaugeAboveBorder.png");
 
-            Show(1);
-            yield return new WaitForSecondsRealtime(0.7f);
+            Show(1, 0.7);
+            yield return null;
+            Assert.That(scene.ChartTime, Is.LessThan(0), "No judgment has moved the gauge since.");
             Assert.That(gauge.rainbowA.enabled, Is.True);
             Assert.That(gauge.rainbowA.rectTransform.sizeDelta, Is.EqualTo(new Vector2(1080, 48)));
             Assert.That(gauge.goldTop.rectTransform.sizeDelta.x, Is.EqualTo(1044), "The cells stop at the frame.");

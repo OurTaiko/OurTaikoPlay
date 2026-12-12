@@ -103,7 +103,7 @@ namespace OurTaiko.Tests
             yield return new WaitForSecondsRealtime(0.8f);
             TestCapture.Capture("EntryDanBoard.png");
             entry.Don();
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneSwitcher.DanSelectScene, 5);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneSwitcher.DanSelectScene, 5, "Entry's 段位道場 never loaded the course select.");
             float loaded = Time.realtimeSinceStartup;
             yield return WaitForScene(SceneSwitcher.DanSelectScene);
             // The whole intro begins on black, so the fade over it goes at once (not 0.8 s of black
@@ -115,7 +115,7 @@ namespace OurTaiko.Tests
             // After Entry the whole 段位道場 intro plays: the four kanji are stamped on the shut doors.
             Assert.That(scene.FullIntro, Is.True);
             Assert.That(scene.intro.IsPlaying, Is.True);
-            yield return WaitUntil(() => scene.intro.kanji.Count(k => k.enabled) == 4, 5);
+            yield return WaitUntil(() => scene.intro.kanji.Count(k => k.enabled) == 4, 5, () => $"The four kanji never stamped (intro playing {scene.intro.IsPlaying}, input blocked {SceneSwitcher.Instance.IsInputBlocked}, switching {SceneSwitcher.Instance.IsSwitching}).");
             TestCapture.Capture("DanSelectIntro.png");
             scene.Ka(1);
             Assert.That(scene.Flow.Selected, Is.Zero, "No input while the doors play.");
@@ -123,10 +123,10 @@ namespace OurTaiko.Tests
             Assert.That(scene.MusicStarted, Is.False, "No music while the doors are shut.");
             Assert.That(scene.bgm.IsAudioPlaying(), Is.False);
             Assert.That(scene.voice.IsAudioPlaying(), Is.False);
-            yield return WaitUntil(() => scene.intro.doorRight.rectTransform.anchoredPosition.x > 1500, 4);
+            yield return WaitUntil(() => scene.intro.doorRight.rectTransform.anchoredPosition.x > 1500, 4, "The doors never opened.");
             Assert.That(scene.MusicStarted, Is.False, "Still none with the doors open and the dojo picture up.");
-            yield return WaitUntil(() => scene.MusicStarted, 4);
-            yield return WaitUntil(() => scene.IntroDone, 4);
+            yield return WaitUntil(() => scene.MusicStarted, 4, "The music never started after the doors.");
+            yield return WaitUntil(() => scene.IntroDone, 4, "The intro never ended.");
             Assert.That(scene.intro.gameObject.activeSelf, Is.False);
             Assert.That(scene.Courses.Count, Is.EqualTo(3));
             Assert.That(scene.Courses[0].IsPlayable, Is.True, scene.Courses[0].Error);
@@ -225,7 +225,7 @@ namespace OurTaiko.Tests
             Assert.That(view.options.gameObject.activeSelf, Is.True);
             TestCapture.Capture("DanSelectOptions.png");
             for (int i = 0; i < OptionMenu.Rows.Length; i++) scene.Options.Confirm();
-            yield return WaitUntil(() => scene.Flow.State == DanSelectFlow.Phase.Confirm, 2);
+            yield return WaitUntil(() => scene.Flow.State == DanSelectFlow.Phase.Confirm, 2, () => $"The options panel never slid out (state {scene.Flow.State}).");
             Assert.That(view.options.gameObject.activeSelf, Is.False);
 
             // いいえ (a back) closes the confirmation; back again leaves for Entry.
@@ -238,6 +238,10 @@ namespace OurTaiko.Tests
         }
 
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string message = "Timed out waiting on the course select.") =>
+            Waits.Until(condition, message, seconds);
+
+        /// <summary>The message is read when the wait times out, so it can tell the state it ended in.</summary>
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, System.Func<string> message) =>
             Waits.Until(condition, message, seconds);
 
         static IEnumerator WaitForScene(string scene)
