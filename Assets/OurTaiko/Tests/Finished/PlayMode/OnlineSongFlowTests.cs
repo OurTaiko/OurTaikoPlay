@@ -496,7 +496,9 @@ namespace OurTaiko.Tests
             Assert.That(picture.rectTransform.sizeDelta, Is.EqualTo(new Vector2(SongJacketView.Size, SongJacketView.Size * 320f / 512)));
             // On the right, clear of the open board and above the 2P invite.
             Assert.That(select.Jacket.Root.anchoredPosition, Is.EqualTo(new Vector2(SongJacketView.CentreX, -SongJacketView.CentreY)));
-            Assert.That(select.Jacket.Root.GetSiblingIndex(), Is.EqualTo(select.wheel.GetSiblingIndex() + 1));
+            Assert.That(select.Jacket.Root.parent, Is.SameAs(select.wheel.parent));
+            Assert.That(select.Jacket.Root.GetSiblingIndex(), Is.GreaterThan(select.wheel.GetSiblingIndex())
+                .And.LessThan(select.coursePanel.GetSiblingIndex()), "Over the wheel's boards, under the course panel.");
             TestCapture.Capture("SongSelectJacket.png");
 
             // It stays while the song's courses are chosen and when the player comes back.

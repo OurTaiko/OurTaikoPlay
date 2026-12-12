@@ -79,13 +79,17 @@ namespace OurTaiko.Tests
                 play.Session.Advance(11, true);
                 Assert.That(longKinds, Is.EquivalentTo(new[]
                     { NoteKind.Roll, NoteKind.BigRoll, NoteKind.Balloon, NoteKind.Kusudama }));
-                Assert.That(play.Session.LongHits[1], Is.EqualTo(16));
-                Assert.That(play.Session.LongHits[3], Is.EqualTo(16));
+                // Both drumrolls last a second: one strike on the start, then AutoRollRate of them.
+                int roll = 1 + (int)PlaySession.AutoRollRate;
+                Assert.That(play.Session.LongHits[1], Is.EqualTo(roll));
+                Assert.That(play.Session.LongHits[3], Is.EqualTo(roll));
                 Assert.That(play.Session.LongHits[5], Is.EqualTo(3));
                 Assert.That(play.Session.LongHits[7], Is.EqualTo(4));
-                Assert.That(strikes, Is.EqualTo(44));
+                // Those, the balloon's 3, the kusudama's 4 and the five normal notes.
+                int all = 2 * roll + 3 + 4 + 5;
+                Assert.That(strikes, Is.EqualTo(all));
                 play.Session.Advance(11, true);
-                Assert.That(strikes, Is.EqualTo(44), "Advancing without a new hit must not strike again.");
+                Assert.That(strikes, Is.EqualTo(all), "Advancing without a new hit must not strike again.");
             }
             finally
             {

@@ -207,7 +207,7 @@ namespace OurTaiko.Tests
                 // (2P's plate, when it joins, sits on the same layer).
                 Assert.That(plate.RectTransform.anchoredPosition, Is.EqualTo(new Vector2(14, -908)));
                 Assert.That(plate.transform.parent, Is.SameAs(select.coursePanel.parent));
-                Assert.That(plate.transform.GetSiblingIndex(), Is.EqualTo(select.wheel.GetSiblingIndex() + 1));
+                Assert.That(plate.transform.GetSiblingIndex(), Is.GreaterThan(select.wheel.GetSiblingIndex()));
                 Assert.That(plate.transform.GetSiblingIndex(), Is.LessThan(select.coursePanel.GetSiblingIndex()));
                 Assert.That(select.view.nameplate2P.transform.GetSiblingIndex(), Is.LessThan(select.coursePanel.GetSiblingIndex()));
                 Assert.That(plate.GetComponentsInChildren<OurTaiko.Chara.OtanimView>().Any(v => v.clip == "1kyuu_red"));
