@@ -4,7 +4,6 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
@@ -59,10 +58,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator EveryKeyDownIsAPressAndUnitysKeyboardWaits()
         {
-            var empty = SceneManager.CreateScene("KeyboardSource");
-            SceneManager.SetActiveScene(empty);
-            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
-                if (SceneManager.GetSceneAt(i) != empty) yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneAt(i));
+            yield return TestScenes.Alone("KeyboardSource");
             yield return null;
 
             // Down, up and down again between two frames: two presses, stamped on the Input System clock.

@@ -43,10 +43,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator DrumPressesWaitOutTheDelayAndOtherKeysDoNot()
         {
-            var empty = SceneManager.CreateScene("InputDelay");
-            SceneManager.SetActiveScene(empty);
-            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
-                if (SceneManager.GetSceneAt(i) != empty) yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneAt(i));
+            yield return TestScenes.Alone("InputDelay");
             yield return null;
 
             const double delay = 0.2;

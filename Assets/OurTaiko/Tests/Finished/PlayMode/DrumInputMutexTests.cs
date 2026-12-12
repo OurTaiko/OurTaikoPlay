@@ -54,10 +54,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator PressesThisFrameKeepTheOrderTheyHappened()
         {
-            var empty = SceneManager.CreateScene("DrumInputOrder");
-            SceneManager.SetActiveScene(empty);
-            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
-                if (SceneManager.GetSceneAt(i) != empty) yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneAt(i));
+            yield return TestScenes.Alone("DrumInputOrder");
             yield return null;
 
             // Reverse of the binding order, so a sorted-by-key list would fail.

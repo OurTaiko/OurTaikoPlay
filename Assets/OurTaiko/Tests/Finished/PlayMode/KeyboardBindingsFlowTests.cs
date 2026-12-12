@@ -85,10 +85,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator EveryBoundKeyProducesTheActionAndHoldingEitherKeepsItHeld()
         {
-            var emptyScene = SceneManager.CreateScene("KeyboardRuntime");
-            SceneManager.SetActiveScene(emptyScene);
-            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
-                if (SceneManager.GetSceneAt(i) != emptyScene) yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneAt(i));
+            yield return TestScenes.Alone("KeyboardRuntime");
             var settings = new GameSettings();
             settings.general.keyboard.Set(InputKey.LeftDon, Key.A, Key.S);
             settings.general.keyboard.Set(InputKey.RightDon);

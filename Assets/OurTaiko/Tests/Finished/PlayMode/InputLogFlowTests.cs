@@ -5,7 +5,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
@@ -64,10 +63,7 @@ namespace OurTaiko.Tests
 
         IEnumerator EmptyScene()
         {
-            var empty = SceneManager.CreateScene("InputLog");
-            SceneManager.SetActiveScene(empty);
-            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
-                if (SceneManager.GetSceneAt(i) != empty) yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneAt(i));
+            yield return TestScenes.Alone("InputLog");
             yield return null;
         }
 
