@@ -257,7 +257,8 @@ namespace OurTaiko
             for (int i = 0; i < chart.Notes.Count; i++)
             {
                 var note = chart.Notes[i];
-                bool past = (note.IsLong ? note.EndTime : note.Time) < time - session.JudgeOffset - 1e-7;
+                // Where the note is in the chart: the judge offset moves the presses, not the notes.
+                bool past = (note.IsLong ? note.EndTime : note.Time) < time - 1e-7;
                 session.resolved[i] = session.skipped[i] = past;
                 // Past notes still scroll out naturally when browsing backwards/forwards.
                 session.missed[i] = past && !note.IsLong;

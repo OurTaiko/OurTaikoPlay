@@ -267,6 +267,22 @@ namespace OurTaiko.Tests
             Assert.That(PlaySession.PracticeAt(chart, 0, auto, judgeOffset: .05).JudgeOffset, Is.EqualTo(.05));
         }
 
+        /// <summary>The bar an attempt starts on is a place in the chart: the judge offset moves the presses, not which notes come before it.</summary>
+        [TestCase(0)] [TestCase(-0.03)] [TestCase(0.03)]
+        public void PracticeStartsOnTheChosenBarWhateverTheJudgeOffset(double offset)
+        {
+            // The second measure starts at 2 s; the last note before it is 15.625 ms away.
+            var chart = TjaParser.Parse("BPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n" + new string('0', 127) + "1,\n1000,\n#END");
+            Assert.That(chart.Notes[1].Time, Is.EqualTo(2).Within(1e-9));
+            Assert.That(chart.Notes[0].Time, Is.EqualTo(2 - 2 / 128.0).Within(1e-9));
+            var play = PlaySession.PracticeAt(chart, chart.Notes[1].Time, new PlaySession(chart, offset));
+            Assert.That(play.Skipped[0], Is.True, "The measure before is not played.");
+            Assert.That(play.Skipped[1], Is.False, "The bar's own note is.");
+            Assert.That(play.Hit(false, 2 + offset), Is.EqualTo(Judgment.Good));
+            play.Advance(3, false);
+            Assert.That(play.Bad, Is.Zero);
+        }
+
         [TestCase(-0.2)] [TestCase(0.2)]
         public void PracticePreservesBAndLongNotesUseTheShiftedWindow(double offset)
         {
