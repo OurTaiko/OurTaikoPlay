@@ -23,17 +23,29 @@ namespace OurTaiko.Editor
         }
 
         /// <summary>
-        /// Defines __STATIC_LINKING__ for iOS, enables each BASS plugin under
-        /// Assets/Plugins/Un4seen.Bass only for the platform and CPU its folder names, and sets
-        /// every AudioClip under Assets/OurTaiko to compressed in memory without preloading.
-        /// Runs before every player build (OnPreprocessBuild).
+        /// Adds the scripting defines the target's player needs for BASS: __STATIC_LINKING__ on iOS,
+        /// where ManagedBass's BassMix then calls the framework linked into the app ("__Internal").
+        /// Every player build passes its options through here (PlayerBuilds.Build and the Build
+        /// window's handler in PlayerBranding). The define is not a Player Settings symbol: those
+        /// are the Editor's own as well while iOS is the active target, and the Editor, which loads
+        /// libbassmix by name, then looked for the mixer's functions in its own process and every
+        /// call threw EntryPointNotFoundException.
+        /// </summary>
+        public static void AddPlayerDefines(ref BuildPlayerOptions options)
+        {
+            if (options.target != BuildTarget.iOS) return;
+            var defines = new System.Collections.Generic.List<string>(options.extraScriptingDefines ?? Array.Empty<string>());
+            if (!defines.Contains("__STATIC_LINKING__")) defines.Add("__STATIC_LINKING__");
+            options.extraScriptingDefines = defines.ToArray();
+        }
+
+        /// <summary>
+        /// Enables each BASS plugin under Assets/Plugins/Un4seen.Bass only for the platform and CPU
+        /// its folder names, and sets every AudioClip under Assets/OurTaiko to compressed in memory
+        /// without preloading. Runs before every player build (OnPreprocessBuild).
         /// </summary>
         public static void Configure()
         {
-            var targetName = UnityEditor.Build.NamedBuildTarget.iOS;
-            var symbols = PlayerSettings.GetScriptingDefineSymbols(targetName);
-            if (!System.Array.Exists(symbols.Split(';'), symbol => symbol == "__STATIC_LINKING__"))
-                PlayerSettings.SetScriptingDefineSymbols(targetName, string.IsNullOrEmpty(symbols) ? "__STATIC_LINKING__" : symbols + ";__STATIC_LINKING__");
             foreach (var path in AssetDatabase.GetAllAssetPaths())
             {
                 if (!path.StartsWith("Assets/Plugins/Un4seen.Bass/", StringComparison.Ordinal)) continue;

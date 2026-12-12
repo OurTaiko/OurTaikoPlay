@@ -201,11 +201,13 @@ namespace OurTaiko.Editor
                 using var export = target == BuildTarget.iOS ? IosProjectBranding.Export(output) : null;
                 if (export?.Appending == true) options |= BuildOptions.AcceptExternalModificationsToPlayer;
 #endif
-                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                var player = new BuildPlayerOptions
                 {
                     scenes = scenes, target = target, locationPathName = output,
                     options = options
-                });
+                };
+                AudioBuildSettings.AddPlayerDefines(ref player);
+                var report = BuildPipeline.BuildPlayer(player);
                 var summary = report.summary;
                 var result = new Result
                 {

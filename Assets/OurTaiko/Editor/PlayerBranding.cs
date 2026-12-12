@@ -30,6 +30,7 @@ namespace OurTaiko.Editor
                 if (options.target != BuildTarget.iOS) { BuildPlayerWindow.DefaultBuildMethods.BuildPlayer(options); return; }
                 using var export = IosProjectBranding.Export(options.locationPathName);
                 if (export.Appending) options.options |= BuildOptions.AcceptExternalModificationsToPlayer;
+                AudioBuildSettings.AddPlayerDefines(ref options);
                 BuildPlayerWindow.DefaultBuildMethods.BuildPlayer(options);
             });
 #endif
