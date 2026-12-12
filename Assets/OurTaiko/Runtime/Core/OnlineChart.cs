@@ -36,7 +36,7 @@ namespace OurTaiko.Online
     }
 
     /// <summary>
-    /// A published chart as /api/v2/game/categories/{id}/charts and /api/v2/charts/{id} return it.
+    /// A published chart as /api/v2/game/catalog and /api/v2/charts/{id} return it.
     /// Only fields both versions of the API share are read: charts kept from version 1 (the offline
     /// store keeps the JSON as received) and those in an online room's snapshot (which the room
     /// service still sends in version 1's shape: uploader, coverUrl, ...) read as version 2's do.
