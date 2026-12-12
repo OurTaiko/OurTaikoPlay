@@ -23,18 +23,20 @@
 
 PR 描述中必须写明本次工作所使用的 AI 模型名称（尽量写到具体型号或模型 ID，例如 `claude-opus-5-5`；多个模型都列出），供审批者参考。按 [.github/pull_request_template.md](.github/pull_request_template.md) 填写。
 
-## 3. 开 PR 或推送 `main` 之前完成回归测试
+## 3. 测试：改的时候跑相关的，推之前跑 EditMode 全量，PlayMode 全量看 CI
 
-PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（排除 `AudioDevice` 类别），而且只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过；只改文档的 PR 也不跑。它只是 PR 页面上的信号，不是合并的必要条件，构建也不等测试；PlayMode 和其他套件仍只能手动触发。所以本地测试仍是合并前的关口，PlayMode 也要在本地跑。开 PR 之前按改动范围运行并通过（命令见 CONTRIBUTING.md「开 PR 前完成回归测试」）：
+测试分三档（命令和细节见 CONTRIBUTING.md「开 PR 前完成回归测试」）：
 
-- 改了 `Runtime/` 或 `Editor/` 的代码：EditMode 测试，至少 `OurTaiko.FinishedTests` 全部通过；
-- 改了场景、预制体、画面流程、音频或输入：再加 PlayMode 测试，至少 `OurTaiko.FinishedPlayModeTests`；
-- 改了构建脚本、`Packages/`、`ProjectSettings/` 或平台相关代码：至少在本机构建一个受影响的平台；
-- 修 bug 先写能复现它的测试。
+- **每次改动后**只跑覆盖这次改动的测试类（`-testFilter "ClassA|ClassB"`），不为每次改动跑全量套件。修 bug 先写能复现它的测试。
+- **开 PR 或推 `main` 之前**按改动范围跑完并通过：
+  - 改了 `Runtime/` 或 `Editor/` 的代码：EditMode `OurTaiko.FinishedTests` 全量，一次（约 1.5 分钟）；
+  - 改了场景、预制体、画面流程、音频或输入：再加 `OurTaiko.FinishedPlayModeTests` 里覆盖这次改动的测试类。全量约 20 分钟，本机不必跑；拿不准覆盖范围、或改的是多个场景共用的部分时才跑全量；
+  - 改了构建脚本、`Packages/`、`ProjectSettings/` 或平台相关代码：至少在本机构建一个受影响的平台。
+- **推上去之后**由 `Test` 工作流跑全量：PR 上是 EditMode 的 `OurTaiko.FinishedTests`（只对本仓库的分支，fork 来的 PR 拿不到 Unity 许可），推 `main` 时是 EditMode 和 PlayMode 两个必过套件（约 25 分钟）；都排除 `AudioDevice` 类别，只改文档时不跑。它是信号，不挡合并，构建也不等它。所以推 `main` 之后要看这次 `Test` 的结论，红了就修；每次开工前先看 `main` 上最近一次 `Test`（`gh run list --workflow Test --branch main --limit 1`），红着的话先告诉用户。
 
-用户开着 Unity Editor 时 batchmode 打不开同一个项目，先确认 Editor 已关闭，或改用 Editor 内的测试运行器。每次 batchmode 之后 `git checkout -- Assets/OurTaiko/Resources/UiFonts`（batchmode 会把动态字体图集清空），再 `git status` 确认只有预期的文件变了。
+用户开着 Unity Editor 时 batchmode 打不开同一个项目：改用 Editor 内的测试通道（`~/.unity/bin/unity command --project-path . run_tests …`），或请用户关掉 Editor。batchmode 的运行要定死时限，不放在后台无限期地跑。每次 batchmode 之后 `git checkout -- Assets/OurTaiko/Resources/UiFonts`（batchmode 会把动态字体图集清空），再 `git status` 确认只有预期的文件变了。
 
-在 PR 描述的「测试」一栏写明实际运行的命令和结果；无法运行的检查如实说明，不要声称通过。
+在 PR 描述的「测试」一栏写明实际运行的命令、测试类和结果；只跑了一部分类时不要写成整个套件通过，无法运行的检查如实说明。
 
 ## 4. 触发构建的提交
 

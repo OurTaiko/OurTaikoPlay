@@ -48,12 +48,16 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 ## 3. 开 PR 前完成回归测试
 
-PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（排除 `AudioDevice` 类别），而且只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过；只改文档的 PR 也不跑。它只是 PR 页面上的信号，不是合并的必要条件，构建也不等测试；PlayMode 和其他套件仍只能手动触发。因此**本地回归测试仍是合并前的关口**，PlayMode 也要在本地跑，不能拿 PR 上的检查代替。开 PR 之前，按改动范围跑完下面的检查并全部通过；**如果你是 AI Agent，开 PR 之前必须完成必要的回归测试**，不能把测试留给审批者。
+测试分三档，越往后越慢，跑的次数也越少：
+
+1. **改的时候**：每次改动后只跑覆盖这次改动的测试类（`-testFilter "ClassA|ClassB"`，或 Editor 的 Test Runner 里选中它们），不为每次改动跑全量。
+2. **开 PR 或推 `main` 之前**：按下表跑完并全部通过。EditMode 全量只要约 1.5 分钟，跑一次；PlayMode 全量约 20 分钟，本机只跑与改动相关的类。**如果你是 AI Agent，这一步必须自己完成**，不能把测试留给审批者。
+3. **推上去之后**：`Test` 工作流自动跑全量。PR 上跑 EditMode 的 `OurTaiko.FinishedTests`（只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过）；推 `main` 时 EditMode 和 PlayMode 的两个必过套件都跑（约 25 分钟），这是 PlayMode 全量唯一固定会跑的地方。两处都排除 `AudioDevice` 类别，只改文档时不跑。它是信号，不是合并或构建的必要条件，构建不等测试；所以推 `main` 之后要回来看这次 `Test` 的结论，红了当作自己的事修掉，下一次开工前也先看 `main` 上最近一次 `Test` 是不是绿的。
 
 | 改动范围 | 必须运行 |
 |---|---|
-| `Runtime/`、`Editor/` 的 C# 代码 | EditMode 测试，至少 `OurTaiko.FinishedTests` |
-| 场景、预制体、画面流程、音频、输入 | 以上之外，PlayMode 测试，至少 `OurTaiko.FinishedPlayModeTests` |
+| `Runtime/`、`Editor/` 的 C# 代码 | EditMode 测试，`OurTaiko.FinishedTests` 全量 |
+| 场景、预制体、画面流程、音频、输入 | 以上之外，`OurTaiko.FinishedPlayModeTests` 里覆盖这次改动的测试类；拿不准覆盖范围、或改的是多个场景共用的部分（`SceneSwitcher`、载入、音频与输入的底层）时跑全量 |
 | 留在 `OurTaiko.PlayModeTests` 里的测试覆盖到的部分 | 其中相关的测试 |
 | 构建脚本、`Packages/`、`ProjectSettings/`、插件、平台相关代码 | 以上之外，至少在本机构建一个受影响的平台（菜单 **OurTaiko → Build**） |
 | 画面上可见的改动 | 以上之外，在 Editor 里实际打开相关画面确认 |
@@ -66,9 +70,9 @@ Unity -batchmode -projectPath . -runTests -testPlatform EditMode \
   -testResults TestResults/editmode.xml -logFile TestResults/editmode.log
 ```
 
-PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.FinishedPlayModeTests`（不要加 `-quit`）。分类 `AudioDevice` 的测试需要真实的音频设备，只能在本机跑。batchmode 结束后执行 `git checkout -- Assets/OurTaiko/Resources/UiFonts`，它会清空动态字体图集。也可以在 GitHub 上手动运行 `Test` 工作流，选择套件和模式；同一 PR 推了新的提交时，PR 上还在跑的那次会被取消，手动运行不受影响。
+PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.FinishedPlayModeTests`（不要加 `-quit`）。分类 `AudioDevice` 的测试需要真实的音频设备，只能在本机跑。batchmode 结束后执行 `git checkout -- Assets/OurTaiko/Resources/UiFonts`，它会清空动态字体图集。也可以在 GitHub 上手动运行 `Test` 工作流，选择套件和模式；同一 PR 或 `main` 推了新的提交时，还在跑的那次会被取消，手动运行不受影响。
 
-名牌的素材 `Tools/nameplate-samples/lumen/set` 不在仓库里。没有它时，要看名牌图的测试会被忽略（Ignored），不算通过；改到名牌时先取线上的那套（`python3 -I Tools/nameplate-samples/lumen/fetch.py Tools/nameplate-samples/lumen/set`，见该目录的 README）。PR 上的 `Test` 工作流会先取这套再跑。
+名牌的素材 `Tools/nameplate-samples/lumen/set` 不在仓库里。没有它时，要看名牌图的测试会被忽略（Ignored），不算通过；改到名牌时先取线上的那套（`python3 -I Tools/nameplate-samples/lumen/fetch.py Tools/nameplate-samples/lumen/set`，见该目录的 README）。`Test` 工作流会先取这套再跑。
 
 演奏バトル（对战模式的系列 `Packages/org.ourtaiko.series.ensobattle`）的内容是单独的仓库（[OurTaiko/OurTaikoSeries-EnsoBattle](https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle)），以 submodule 挂在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/`；`git clone --recurse-submodules` 或 `git submodule update --init --recursive` 会取它。没有取 submodule 时这个文件夹是空的，这也是受支持的状态（见该包的 `README.md`）：
 
@@ -87,7 +91,7 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 
 - 修 bug 时先写一个能复现它的测试，确认它在修复前失败、修复后通过。
 - 新增行为要有对应的测试；不要为了让测试通过而修改或删除原有测试的断言，除非那条断言描述的行为本身就是这次要改的，并在 PR 里说明。
-- 在 PR 描述的「测试」一栏写明实际运行了哪些命令和结果。某项检查因环境限制无法运行时如实写出，不要声称通过。
+- 在 PR 描述的「测试」一栏写明实际运行了哪些命令、哪些测试类和结果；只跑了一部分类时不要写成整个套件通过。某项检查因环境限制无法运行时如实写出，不要声称通过。
 
 ## 4. 触发构建的提交
 

@@ -10,8 +10,8 @@
 
 <!-- 实际运行的命令和结果；无法运行的检查如实说明 -->
 
-- [ ] EditMode：`OurTaiko.FinishedTests`
-- [ ] PlayMode：`OurTaiko.FinishedPlayModeTests`
+- [ ] EditMode：`OurTaiko.FinishedTests` 全量
+- [ ] PlayMode：`OurTaiko.FinishedPlayModeTests` 里与改动相关的测试类（写明跑了哪些；全量在合进 `main` 后由 `Test` 工作流跑）
 - [ ] 其他（相关的开发中测试、本机构建的平台、在 Editor 或真机上实际试玩等）：
 
 ## 发布影响
