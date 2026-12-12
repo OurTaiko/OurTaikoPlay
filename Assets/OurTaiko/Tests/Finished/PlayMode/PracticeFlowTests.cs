@@ -254,7 +254,7 @@ namespace OurTaiko.Tests
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(play.Practice.Progress.First));
             Assert.That(play.Session, Is.SameAs(completed), "The completed attempt stays until the next one starts.");
             Assert.That(play.Lane1.Shown.HitTimings, Is.Empty, "The browsing session must not inherit judgments.");
-            Assert.That(play.firstLane.judgeCounter.Text(0), Is.EqualTo(completed.Good.ToString()),
+            Assert.That(play.practiceView.judgments.Text(0), Is.EqualTo(completed.Good.ToString()),
                 "Song end must keep the completed attempt's counts on the HUD.");
             Assert.That(SceneSwitcher.Instance.ResultOf(0), Is.Null);
             Assert.That(play.firstLane.noteLayer.GetComponentsInChildren<TMP_Text>(true)
@@ -609,11 +609,9 @@ namespace OurTaiko.Tests
         void AssertShownStats(string score, string good, string ok, string bad, string rolls)
         {
             Assert.That(play.firstLane.scoreCounter.Text, Is.EqualTo(score));
-            var counts = play.firstLane.judgeCounter;
-            Assert.That((counts.Text(0), counts.Text(1), counts.Text(2), counts.Text(3)), Is.EqualTo((good, ok, bad, rolls)));
+            // Practice's judge counter is the one in the corner; the lane's is hidden and not updated.
             var panel = play.practiceView.judgments;
-            Assert.That((panel.Text(0), panel.Text(1), panel.Text(2), panel.Text(3)), Is.EqualTo((good, ok, bad, rolls)),
-                "The bottom-left panel follows the lane's counter.");
+            Assert.That((panel.Text(0), panel.Text(1), panel.Text(2), panel.Text(3)), Is.EqualTo((good, ok, bad, rolls)));
         }
         /// <summary>
         /// YataiDON draws its JudgeCounter in the bottom-left corner in practice, where the practice stage
