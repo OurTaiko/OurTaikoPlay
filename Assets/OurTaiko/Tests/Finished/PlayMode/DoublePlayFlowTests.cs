@@ -225,7 +225,12 @@ namespace OurTaiko.Tests
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                 }
             }
-            string Face(PlayerLane lane, int note) => lane.NoteRoot(note).Find("Head").GetComponent<LaneSprite>().sprite.name;
+            string Face(PlayerLane lane, int note)
+            {
+                var root = lane.NoteRoot(note);
+                Assert.That(root, Is.Not.Null, $"Note {note} is not on the lane at {play.SongTime:F3} s.");
+                return root.Find("Head").GetComponent<LaneSprite>().sprite.name;
+            }
             LaneSprite[] Arms(PlayerLane lane, int note) => lane.NoteRoot(note).GetComponentsInChildren<LaneSprite>().Where(s => s.name == "Arm").ToArray();
 
             yield return Until(1.6);
@@ -254,7 +259,10 @@ namespace OurTaiko.Tests
             TestCapture.Capture("DoublePlayPartnerNotes.png");
 
             // Nobody hits: once A's window passes it shuts its eyes and lets go.
-            yield return Until(2 + play.Lanes[0].Session.BadWindowMs / 1000 + 0.15);
+            double missedAt = 2 + play.Lanes[0].Session.BadWindowMs / 1000 + 0.15;
+            yield return Until(missedAt);
+            // The capture above may have run the song on past A's leaving the lane: draw this moment.
+            play.RenderNotes(missedAt);
             for (int seat = 0; seat < 2; seat++)
             {
                 var lane = play.Lanes[seat];

@@ -266,18 +266,18 @@ namespace OurTaiko.Tests
             Assert.That(gauge.ticks.color.a, Is.EqualTo(0.68f).Within(0.001f), "The other gauges' dividers.");
             Assert.That(gauge.rainbowSampler.clip, Is.SameAs(gauge.dan.rainbow), "The flat rainbow.");
 
-            // Before the first note, so no judgment moves the gauge under the pictures.
             yield return Waits.Until(() => !scene.view.betweenTitle.gameObject.activeInHierarchy, "The first song's title never left the lane.");
+            // From here on in one frame: the play does not run between a value and its picture, so
+            // however long a capture takes no judgment moves the gauge.
+            double shownAt = scene.ChartTime;
             void Show(double value)
             {
-                Assert.That(scene.ChartTime, Is.LessThan(0), "Still in the song's lead.");
                 // Twice, so no cell is fading in.
-                gauge.SetValue(value, scene.ChartTime);
-                gauge.SetValue(value, scene.ChartTime);
+                gauge.SetValue(value, shownAt);
+                gauge.SetValue(value, shownAt);
             }
 
             Show(0.4);
-            yield return null;
             Assert.That(gauge.red.sprite.name, Is.EqualTo("1p_bar"), "The other gauges' lit bar.");
             Assert.That(gauge.red.rectTransform.sizeDelta.x, Is.EqualTo(20 * SoulGaugeView.CellWidth));
             Assert.That(gauge.soul.sprite, Is.SameAs(gauge.soulDark));
@@ -285,7 +285,6 @@ namespace OurTaiko.Tests
             TestCapture.Capture("DanGaugeBelowBorder.png");
 
             Show(0.7);
-            yield return null;
             // All of it turns to the gold bar's upper part, on the red bar's rows: no step.
             Assert.That(gauge.red.enabled, Is.False);
             Assert.That(gauge.goldTop.enabled, Is.True, "Yellow once the border cell is lit.");
@@ -297,7 +296,8 @@ namespace OurTaiko.Tests
             TestCapture.Capture("DanGaugeAboveBorder.png");
 
             Show(1);
-            yield return new WaitForSecondsRealtime(0.7f);
+            // The rainbow's intro is over.
+            gauge.ShowTime(shownAt + 0.7);
             Assert.That(gauge.rainbowA.enabled, Is.True);
             Assert.That(gauge.rainbowA.rectTransform.sizeDelta, Is.EqualTo(new Vector2(1080, 48)));
             Assert.That(gauge.goldTop.rectTransform.sizeDelta.x, Is.EqualTo(1044), "The cells stop at the frame.");
