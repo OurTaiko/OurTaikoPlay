@@ -11,6 +11,9 @@ namespace OurTaiko.Tests
 {
     public sealed class DanSelectFlowTests
     {
+        /// <summary>An intro frame with the four kanji stamped (by 157) and the doors still shut (until 182).</summary>
+        const double StampedFrame = 170;
+
         static string DanFolder => Path.Combine(TestSongs.Root, DanCourseLoader.LocalFolder);
 
         [SetUp]
@@ -116,7 +119,7 @@ namespace OurTaiko.Tests
             Assert.That(scene.FullIntro, Is.True);
             Assert.That(scene.intro.IsPlaying, Is.True);
             yield return WaitUntil(() => scene.intro.kanji.Count(k => k.enabled) == 4, 5, () => $"The four kanji never stamped (intro playing {scene.intro.IsPlaying}, input blocked {SceneSwitcher.Instance.IsInputBlocked}, switching {SceneSwitcher.Instance.IsSwitching}).");
-            TestCapture.Capture("DanSelectIntro.png");
+            // No capture here: it holds the frame, and the doors would open and go unseen meanwhile.
             scene.Ka(1);
             Assert.That(scene.Flow.Selected, Is.Zero, "No input while the doors play.");
             // Issue #39: the music and the welcome voice wait for the board to show.
@@ -128,6 +131,10 @@ namespace OurTaiko.Tests
             yield return WaitUntil(() => scene.MusicStarted, 4, "The music never started after the doors.");
             yield return WaitUntil(() => scene.IntroDone, 4, "The intro never ended.");
             Assert.That(scene.intro.gameObject.activeSelf, Is.False);
+            // The stamped doors' picture, drawn again now that nothing follows them.
+            scene.intro.Show(StampedFrame);
+            TestCapture.Capture("DanSelectIntro.png");
+            scene.intro.Hide();
             Assert.That(scene.Courses.Count, Is.EqualTo(3));
             Assert.That(scene.Courses[0].IsPlayable, Is.True, scene.Courses[0].Error);
             Assert.That(scene.Courses[1].Error, Is.EqualTo(L10n.Format("Dan", "resolve.songNotFound", "Nowhere")));
