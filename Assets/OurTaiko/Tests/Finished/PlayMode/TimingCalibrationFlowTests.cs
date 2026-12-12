@@ -13,14 +13,14 @@ namespace OurTaiko.Tests
 {
     public sealed class TimingCalibrationFlowTests
     {
-        [UnityTest] public IEnumerator AudioButtonSavesRecommendationWithoutChangingJudgment() => CheckApply(true);
+        [UnityTest] public IEnumerator AudioButtonSavesRecommendationWithoutChangingJudgment() => CheckApply();
 
-        static PlayResult Run(bool auto = false, bool empty = false)
+        static PlayResult Run()
         {
-            var stats = new TimingStatistics(empty ? Array.Empty<HitTiming>() : new[] {
+            var stats = new TimingStatistics(new[] {
                 new HitTiming(0, -20.2, Judgment.Good), new HitTiming(1, -40, Judgment.Ok)
             }, 0, 25.025, 75.075, 108.442);
-            return new PlayResult { Title = "Timing Calibration", Good = 1, Ok = 1, AutoPlay = auto,
+            return new PlayResult { Title = "Timing Calibration", Good = 1, Ok = 1,
                 Timing = stats, Calibration = new TimingCalibration(stats, 12, -4) };
         }
         static IEnumerator Open(PlayResult run)
@@ -36,9 +36,10 @@ namespace OurTaiko.Tests
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                 yield return null;
             }
-            yield return new WaitForSecondsRealtime(.6f);
-            Object.FindAnyObjectByType<ResultScene>().ShowPage(true);
-            yield return new WaitForSecondsRealtime(.25f);
+            var result = Object.FindAnyObjectByType<ResultScene>();
+            yield return Waits.Until(() => result.Sequence.CanSkip, "The result did not finish fading in.");
+            result.ShowPage(true);
+            yield return Waits.Until(() => !result.view.analysis.IsTransitioning, "The details page did not finish sliding in.");
         }
         static void Click(ResultPointerControl control)
         {
@@ -53,7 +54,7 @@ namespace OurTaiko.Tests
             Assert.That(hits[0].gameObject, Is.EqualTo(control.gameObject), "The swipe surface must not cover calibration buttons.");
             control.OnPointerDown(data); control.OnPointerUp(data); control.OnPointerClick(data);
         }
-        static IEnumerator CheckApply(bool audio)
+        static IEnumerator CheckApply()
         {
             var manager = SettingManager.EnsureInstance();
             string dir = Path.Combine(Application.temporaryCachePath, "timing-calibration-" + Guid.NewGuid());
@@ -70,24 +71,24 @@ namespace OurTaiko.Tests
                 long revision = ScoreStore.Shared.Revision;
                 TestCapture.Capture("TimingCalibration.png");
                 TestCapture.Capture("TimingCalibration720.png", 1280, 720);
-                Click(audio ? view.adjustAudio : view.adjustJudge);
+                Click(view.adjustAudio);
                 yield return null;
                 Assert.That(scene.IsLeaving, Is.False);
                 var saved = GameSettings.FromJson(File.ReadAllText(manager.FilePath));
-                Assert.That(saved.play.audioOffsetMs, Is.EqualTo(audio ? -3 : 12));
-                Assert.That(saved.play.judgeOffsetMs, Is.EqualTo(audio ? -4 : -19));
-                Assert.That(view.calibrationStatus.text, Is.EqualTo(L10n.Format("Result", "calibration.saved", audio ? "A" : "B")));
-                Click(audio ? view.adjustAudio : view.adjustJudge); yield return null;
+                Assert.That(saved.play.audioOffsetMs, Is.EqualTo(-3));
+                Assert.That(saved.play.judgeOffsetMs, Is.EqualTo(-4));
+                Assert.That(view.calibrationStatus.text, Is.EqualTo(L10n.Format("Result", "calibration.saved", "A")));
+                Click(view.adjustAudio); yield return null;
                 Assert.That(manager.Settings.play.audioOffsetMs, Is.EqualTo(saved.play.audioOffsetMs));
                 Assert.That(manager.Settings.play.judgeOffsetMs, Is.EqualTo(saved.play.judgeOffsetMs));
-                Click(audio ? view.adjustJudge : view.adjustAudio); yield return null;
+                Click(view.adjustJudge); yield return null;
                 Assert.That(manager.Settings.play.audioOffsetMs, Is.EqualTo(-3));
                 Assert.That(manager.Settings.play.judgeOffsetMs, Is.EqualTo(-19));
                 saved = GameSettings.FromJson(File.ReadAllText(manager.FilePath));
                 Assert.That(saved.play.audioOffsetMs, Is.EqualTo(-3));
                 Assert.That(saved.play.judgeOffsetMs, Is.EqualTo(-19));
                 view.Bind(run); yield return null;
-                scene.ShowPage(true); yield return new WaitForSecondsRealtime(.25f);
+                scene.ShowPage(true); yield return Waits.Until(() => !view.IsTransitioning, "The details page did not finish sliding in.");
                 Assert.That(view.calibrationStatus.text, Is.EqualTo(L10n.Format("Result", "calibration.saved", "A / B")), "Rebinding the same result cannot apply twice.");
                 Click(view.adjustAudio); yield return null; Click(view.adjustJudge); yield return null;
                 Assert.That(manager.Settings.play.audioOffsetMs, Is.EqualTo(-3));

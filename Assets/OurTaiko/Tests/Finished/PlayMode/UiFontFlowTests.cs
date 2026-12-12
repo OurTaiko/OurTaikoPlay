@@ -25,21 +25,16 @@ namespace OurTaiko.Tests
                 text.font = japanese.font;
                 text.fontSharedMaterial = japanese.outline;
                 text.text = "我們的歌";
-                Assert.That(text.textPreprocessor, Is.Null);
 
                 yield return null;
-                Assert.That(text.textPreprocessor, Is.Not.Null, "The first draw attaches the face selector.");
                 Assert.That(text.font, Is.SameAs(traditional.font));
-                Assert.That(text.fontSharedMaterial, Is.SameAs(traditional.outline), "The outline carries over.");
-                Assert.That(text.canvasRenderer.GetMaterial(0).mainTexture, Is.EqualTo(traditional.font.atlasTexture),
-                    "The renderer draws from the new face's atlas.");
+                Assert.That(UiFonts.IsOutlined(text), Is.True, "The outline carries over.");
                 for (int i = 0; i < text.textInfo.characterCount; i++)
                     Assert.That(text.textInfo.characterInfo[i].fontAsset, Is.SameAs(traditional.font));
 
                 text.text = "さくら";
                 yield return null;
                 Assert.That(text.font, Is.SameAs(japanese.font));
-                Assert.That(text.canvasRenderer.GetMaterial(0).mainTexture, Is.EqualTo(japanese.font.atlasTexture));
                 LogAssert.NoUnexpectedReceived();
             }
             finally

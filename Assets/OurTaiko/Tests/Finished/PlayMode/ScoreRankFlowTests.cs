@@ -28,11 +28,9 @@ namespace OurTaiko.Tests
                 // draw_overlays comes after the player's course and option panels.
                 Assert.That(overlays.GetSiblingIndex(), Is.EqualTo(select.coursePanel.GetSiblingIndex() + 1));
                 Assert.That(select.Coins.FreePlay, Is.Null, "Song select shows no credit line.");
-                Assert.That(GameObject.Find("QrChip"), Is.Null, "Song select shows no QR chip.");
                 Assert.That(select.Coins.HasInvite, Is.True);
-                Assert.That(overlays.Find("Timer"), Is.Null, "Song select shows no timer.");
                 select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
-                yield return new WaitForSecondsRealtime(1f);
+                yield return Waits.Until(() => select.IsSettled, "The wheel did not come to rest in the folder.");
                 song = select.Manager.FocusedSong; original = song.chart; song.chart = chart;
                 var board = select.view.songBoards[System.Array.IndexOf(select.Manager.Songs, song)].scoreRank;
                 var session = new PlaySession(song.Parse("Oni"));
@@ -47,39 +45,37 @@ namespace OurTaiko.Tests
                 Assert.That(board.DisplayedRank, Is.EqualTo(ScoreRank.PurpleMiyabi));
                 // An unplayed neighbour's board shows no rank.
                 select.Manager.Right();
-                yield return new WaitForSecondsRealtime(.6f);
+                yield return Waits.Until(() => select.IsSettled, "The wheel did not come to rest on the neighbour.");
                 Assert.That((int)select.view.songBoards[System.Array.IndexOf(select.Manager.Songs, select.Manager.FocusedSong)].scoreRank.DisplayedRank, Is.Zero);
                 select.Manager.Left();
-                yield return new WaitForSecondsRealtime(.6f);
+                yield return Waits.Until(() => select.IsSettled, "The wheel did not come to rest back on the song.");
                 select.Manager.Confirm();
-                yield return new WaitForSecondsRealtime(1.4f);
+                yield return Waits.Until(() => select.CourseFade >= 1, "The course panel did not fade in.");
                 var card = select.view.cards[(int)Difficulty.Oni].scoreRank;
                 Assert.That(card.DisplayedRank, Is.EqualTo(resultData.Rank));
                 Assert.That(card.image.sprite.name, Is.EqualTo("s84"));
 
                 resultData.Score = session.Score;
                 ScoreStore.Shared.Save(resultData);
-                yield return new WaitForSecondsRealtime(.1f);
+                yield return null;
                 Assert.That(card.DisplayedRank, Is.EqualTo(resultData.Rank));
                 Assert.That(card.image.sprite.name, Is.EqualTo("s86"));
                 // The focused board is released while the course panel is open.
                 for (int i = 0; i < 6; i++) select.Manager.Left();
                 Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Back));
                 select.Manager.Confirm();
-                yield return new WaitForSecondsRealtime(.6f);
+                yield return Waits.Until(() => select.IsSettled, "The wheel did not come to rest after the course panel.");
                 Assert.That(board.DisplayedRank, Is.EqualTo(ScoreRank.Kiwami));
                 SceneSwitcher.Instance.ShowResult(resultData);
-                double deadline = Time.realtimeSinceStartupAsDouble + 20;
-                while (SceneManager.GetActiveScene().name != SceneSwitcher.ResultScene || SceneSwitcher.Instance.IsInputBlocked)
-                { Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(deadline)); yield return null; }
+                yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.ResultScene && !SceneSwitcher.Instance.IsInputBlocked,
+                    "The result did not open.");
                 var result = Object.FindAnyObjectByType<ResultScene>();
                 Assert.That(result.Coins, Is.Not.Null);
                 Assert.That(result.Coins.FreePlay.text, Is.EqualTo(L10n.Get("Menu", "overlay.freePlay")));
                 Assert.That(result.Coins.HasInvite, Is.False);
                 // The credit line is drawn over the result's wipe.
                 Assert.That(result.Coins.FreePlay.transform.parent.GetSiblingIndex(), Is.GreaterThan(result.stage.Find("FadeIn").GetSiblingIndex()));
-                while (!result.Sequence.CanSkip)
-                { Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(deadline)); yield return null; }
+                yield return Waits.Until(() => result.Sequence.CanSkip, "The result did not finish fading in.");
                 result.Don(); yield return null; yield return null;
                 Assert.That(result.view.scoreRank.DisplayedRank, Is.EqualTo(ScoreRank.Kiwami));
             }

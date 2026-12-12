@@ -9,9 +9,7 @@ namespace OurTaiko.Tests
     public sealed class HitFeedbackClockTests
     {
         [UnityTest]
-        public IEnumerator PracticeAutoStrikesAlternateAndResetOnSeek() => CheckAutoHands(true);
-
-        static IEnumerator CheckAutoHands(bool practice)
+        public IEnumerator PracticeAutoStrikesAlternateAndResetOnSeek()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Auto Hands\nBPM:120\nCOURSE:Oni\nLEVEL:1\nBALLOON:3,4\n#START\n"
@@ -23,11 +21,10 @@ namespace OurTaiko.Tests
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
                 var switcher = SceneSwitcher.Instance;
-                switcher.PracticeMode = practice;
+                switcher.PracticeMode = true;
                 yield return TestPlay.Open(song, "Oni", true);
                 float deadline = Time.realtimeSinceStartup + 30;
-                string target = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
-                while (switcher.IsInputBlocked || SceneManager.GetActiveScene().name != target)
+                while (switcher.IsInputBlocked || SceneManager.GetActiveScene().name != SceneSwitcher.PracticeScene)
                 {
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                     yield return null;
@@ -63,18 +60,15 @@ namespace OurTaiko.Tests
                 play.Session.Judged += Observe;
                 play.Session.Advance(2, true);
                 Assert.That(strikes, Is.EqualTo(1));
-                if (practice)
-                {
-                    // Seeking after an odd number of strikes must start the next attempt on the right.
-                    var previous = play.Session;
-                    play.Practice.MoveMeasure(0);
-                    yield return TestPlay.StartPracticeAttempt(play);
-                    Assert.That(play.Session, Is.Not.SameAs(previous), "Starting practice rebuilds the judgment session.");
-                    strikes = 0;
-                    play.Session.Judged += Observe;
-                    play.Session.Advance(2, true);
-                    Assert.That(strikes, Is.EqualTo(1));
-                }
+                // Seeking after an odd number of strikes must start the next attempt on the right.
+                var previous = play.Session;
+                play.Practice.MoveMeasure(0);
+                yield return TestPlay.StartPracticeAttempt(play);
+                Assert.That(play.Session, Is.Not.SameAs(previous), "Starting practice rebuilds the judgment session.");
+                strikes = 0;
+                play.Session.Judged += Observe;
+                play.Session.Advance(2, true);
+                Assert.That(strikes, Is.EqualTo(1));
                 // Several hits are caught up in one frame, spanning normal notes and all long kinds.
                 play.Session.Advance(11, true);
                 Assert.That(longKinds, Is.EquivalentTo(new[]
@@ -99,9 +93,7 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator LongHitsDoNotRestartJudgmentTextInSinglePlay() => CheckLongHitText(false);
-
-        static IEnumerator CheckLongHitText(bool practice)
+        public IEnumerator LongHitsDoNotRestartJudgmentTextInSinglePlay()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             // Each long note starts 125 ms after a normal note, while its text is still visible.
@@ -114,22 +106,15 @@ namespace OurTaiko.Tests
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
                 var switcher = SceneSwitcher.Instance;
-                switcher.PracticeMode = practice;
+                switcher.PracticeMode = false;
                 yield return TestPlay.Open(song, "Oni", true);
                 float deadline = Time.realtimeSinceStartup + 30;
-                string target = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
-                while (switcher.IsInputBlocked || SceneManager.GetActiveScene().name != target)
+                while (switcher.IsInputBlocked || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene)
                 {
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                     yield return null;
                 }
                 var play = Object.FindAnyObjectByType<PlayScene>();
-                if (practice)
-                {
-                    yield return null;
-                    play.Practice.StartAttempt();
-                    while (play.IsPaused) yield return null;
-                }
                 double lastNormal = double.NegativeInfinity;
                 int normalHits = 0;
                 var observedLongNotes = new System.Collections.Generic.HashSet<NoteKind>();
@@ -171,7 +156,7 @@ namespace OurTaiko.Tests
             var settings = SettingManager.EnsureInstance();
             settings.UseUnsaved(new GameSettings());
             var apply = AudioEngine.EnsureInstance().ApplyPendingSettingsAsync();
-            while (!apply.IsCompleted) yield return null;
+            yield return Waits.Until(() => apply.IsCompleted, "The audio settings were not applied.");
             Assert.That(apply.IsFaulted, Is.False);
             Assert.That(AudioEngine.Instance.Available, Is.True);
             try

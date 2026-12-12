@@ -11,7 +11,6 @@ namespace OurTaiko.Tests
 {
     public sealed class EndingFlowTests
     {
-        [UnityTest] public IEnumerator FullComboPlaysBeforeResult() => Check(2);
 
         [UnityTest]
         public IEnumerator NaturalAutoplayCompletionRunsEndingBeforeResult()
@@ -43,15 +42,16 @@ namespace OurTaiko.Tests
                 var rainbowFrames = new HashSet<Sprite>();
                 double songTime = play.SongTime;
                 int version = play.Session.Version;
+                // For .45 s at least, and until each has been seen to move (however few frames that takes).
                 double observeUntil = GameTimeline.FrameTime + .45;
-                while (GameTimeline.FrameTime < observeUntil)
+                yield return Waits.Until(() =>
                 {
                     dancerFrames.Add(play.stage.dancers.dancers[0].Frame);
                     fireFrames.Add(play.firstLane.soulGauge.fire.sprite);
                     rainbowFrames.Add(play.firstLane.soulGauge.rainbowA.sprite);
                     Assert.That(play.Session.Version, Is.EqualTo(version), "Presentation must not advance judgment after the result is captured.");
-                    yield return null;
-                }
+                    return GameTimeline.FrameTime >= observeUntil && dancerFrames.Count > 1 && fireFrames.Count > 1 && rainbowFrames.Count > 1;
+                }, () => $"Under the ending the dancers showed {dancerFrames.Count} frame(s), the soul fire {fireFrames.Count} and the full gauge {rainbowFrames.Count}: each must keep animating.", 2);
                 Assert.That(play.SongTime, Is.GreaterThan(songTime), "The song clock plays on under the ending.");
                 Assert.That(play.music.AudioFade(), Is.LessThan(1), "The music fades out under the ending.");
                 Assert.That(dancerFrames.Count, Is.GreaterThan(1), "Dancers must keep animating during the ending.");
@@ -69,10 +69,11 @@ namespace OurTaiko.Tests
             }
         }
 
-        static IEnumerator Check(int kind)
+        [UnityTest]
+        public IEnumerator FullComboPlaysBeforeResult()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.name = "EndingFlow" + kind;
+            song.name = "EndingFlow2";
             song.chart = new TextAsset("TITLE:Ending\nBPM:120\nCOURSE:Easy\nLEVEL:1\n#START\n"
                 + string.Concat(Enumerable.Repeat("1111,\n", 25)) + "#END");
             try
@@ -87,15 +88,13 @@ namespace OurTaiko.Tests
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
                 var session = play.Session;
+                // Every note hit, the first one late enough to be a 可: a full combo, not all 良.
                 for (int i = 0; i < session.Chart.Notes.Count; i++)
-                {
-                    if (kind == 0) continue;
-                    session.Hit(false, session.Chart.Notes[i].Time + (i == 0 ? kind == 1 ? .11 : kind == 2 ? .05 : 0 : 0));
-                }
+                    session.Hit(false, session.Chart.Notes[i].Time + (i == 0 ? .05 : 0));
                 session.Advance(session.Chart.Duration + 1, false);
                 play.SendMessage("Finish");
                 var result = play.Result;
-                Assert.That((int)result.ResultCrown, Is.EqualTo(kind));
+                Assert.That(result.ResultCrown, Is.EqualTo(Crown.FullCombo));
                 Assert.That(play.IsFinished, Is.True);
                 Assert.That(play.firstLane.ending.gameObject.activeSelf, Is.True);
                 Assert.That(play.pauseButton.interactable, Is.False);
@@ -103,7 +102,7 @@ namespace OurTaiko.Tests
                 // touch drum is off by default in the Editor).
                 Assert.That(play.drumPad.isActiveAndEnabled, Is.False);
                 Assert.That(switcher.IsSwitching, Is.False, "The curtain must wait for the ending.");
-                AssertEndingAudio(play.firstLane.ending, kind);
+                AssertFullComboAudio(play.firstLane.ending);
                 double started = GameTimeline.FrameTime;
                 var record = play.Record;
                 int inputs = record.Inputs.Count;
@@ -116,14 +115,14 @@ namespace OurTaiko.Tests
                     "Existing hit effects must expire instead of freezing over the ending.");
                 Assert.That(play.firstLane.noteArcs.ActiveCount, Is.Zero, "Existing flying notes must finish their animation.");
                 Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.GameScene));
-                TestCapture.Capture("Ending-" + kind + ".png");
-                TestCapture.Capture("Ending720-" + kind + ".png", 1280, 720);
+                TestCapture.Capture("Ending-2.png");
+                TestCapture.Capture("Ending720-2.png", 1280, 720);
                 while (GameTimeline.FrameTime - started < play.firstLane.ending.Duration - .1)
                 {
                     Assert.That(switcher.IsSwitching, Is.False);
                     yield return null;
                 }
-                TestCapture.Capture("EndingFinal-" + kind + ".png");
+                TestCapture.Capture("EndingFinal-2.png");
                 yield return WaitForScene(SceneSwitcher.ResultScene);
                 Assert.That(switcher.ResultOf(0), Is.SameAs(result));
                 Assert.That(Object.FindAnyObjectByType<ResultScene>().Result, Is.SameAs(result));
@@ -149,7 +148,7 @@ namespace OurTaiko.Tests
             yield return null;
         }
 
-        static void AssertEndingAudio(EndingView ending, int kind)
+        static void AssertFullComboAudio(EndingView ending)
         {
             Assert.That(ending.fullComboVoice, Is.Not.Null);
             Assert.That(ending.donderfulVoice, Is.Not.Null);
@@ -157,14 +156,11 @@ namespace OurTaiko.Tests
             var bus = ending.audioSource.GetComponent<AudioBus>();
             var groups = (Dictionary<AudioClip, AudioGroup>)typeof(AudioBus)
                 .GetField("effectGroups", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(bus);
-            var sound = kind == 3 ? ending.donderfulSound : kind == 2 ? ending.fullComboSound
-                : kind == 1 ? ending.clearSound : ending.failSound;
-            Assert.That(groups[sound], Is.EqualTo(AudioGroup.Effects));
-            Assert.That(bus.ActiveVoices, Is.EqualTo(kind >= 2 ? 2 : 1),
+            Assert.That(groups[ending.fullComboSound], Is.EqualTo(AudioGroup.Effects));
+            Assert.That(bus.ActiveVoices, Is.EqualTo(2),
                 "Ending sound and the matching combo voice must play together through native audio.");
-            Assert.That(groups.Count, Is.EqualTo(kind >= 2 ? 2 : 1));
-            if (kind >= 2)
-                Assert.That(groups[kind == 3 ? ending.donderfulVoice : ending.fullComboVoice], Is.EqualTo(AudioGroup.Voice));
+            Assert.That(groups.Count, Is.EqualTo(2));
+            Assert.That(groups[ending.fullComboVoice], Is.EqualTo(AudioGroup.Voice));
         }
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.IO;
-using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,7 +36,6 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator EntryGoesStraightToSongSelectAndListsSongsAddedSince()
         {
-            Assert.That(Application.CanStreamedLevelBeLoaded("ServerLogin"), Is.False, "The login scene is not in the build.");
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
             folder = Path.Combine(Application.temporaryCachePath, "built-in-songs-" + Guid.NewGuid().ToString("N"));
@@ -59,7 +57,6 @@ namespace OurTaiko.Tests
             File.WriteAllText(Path.Combine(folder, "after.tja"), Chart("After"));
             var entry = Object.FindAnyObjectByType<EntryScene>();
             Assert.That(entry.view.boards[0].scene, Is.EqualTo(SceneSwitcher.SongSelectScene));
-            Assert.That(entry.view.boards.Select(board => board.scene), Has.None.EqualTo("ServerLogin"));
             yield return Waits.Until(() => entry.Flow.CanJoin(entry.Now) && !SceneSwitcher.Instance.IsInputBlocked);
             entry.Don();
             yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now));

@@ -8,9 +8,8 @@ namespace OurTaiko.Tests
 {
     public sealed class PlayScoreRankFlowTests
     {
-        [UnityTest, Category("DrawOrder")] public IEnumerator PracticeShowsRankOnScoringAndClearsOnSeek() => Check(true);
-
-        static IEnumerator Check(bool practice)
+        [UnityTest, Category("DrawOrder")]
+        public IEnumerator PracticeShowsRankOnScoringAndClearsOnSeek()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Play Score Rank\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n"
@@ -22,9 +21,9 @@ namespace OurTaiko.Tests
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
                 yield return null;
                 var switcher = SceneSwitcher.Instance;
-                switcher.PracticeMode = practice;
+                switcher.PracticeMode = true;
                 yield return TestPlay.Open(song, "Oni", false);
-                string scene = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
+                string scene = SceneSwitcher.PracticeScene;
                 double deadline = Time.realtimeSinceStartupAsDouble + 20;
                 while (SceneManager.GetActiveScene().name != scene || switcher.IsInputBlocked)
                 { Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(deadline)); yield return null; }
@@ -59,8 +58,8 @@ namespace OurTaiko.Tests
                 Assert.That(badge.rank.image.raycastTarget, Is.False);
                 Assert.That(badge.rank.group.blocksRaycasts, Is.False);
                 Assert.That(badge.rank.animationView, Is.Null, "HUD uses its own clip, not the result ceremony.");
-                yield return new WaitForSecondsRealtime(.5f);
-                Assert.That(badge.rank.group.alpha, Is.EqualTo(1).Within(.001));
+                // For the pictures: the badge a quarter of a second in, where the samples below find it whole.
+                badge.ShowTime(GameTimeline.FrameTime + .25);
                 TestCapture.Capture("PlayScoreRank-" + scene + ".png");
                 TestCapture.Capture("PlayScoreRank720-" + scene + ".png", 1280, 720);
 
@@ -82,32 +81,16 @@ namespace OurTaiko.Tests
                 Assert.That((int)badge.rank.DisplayedRank, Is.EqualTo(6));
                 play.firstLane.scoreCounter.Show(1000020, play.Session.KiwamiThreshold);
                 Assert.That((int)badge.rank.DisplayedRank, Is.EqualTo(7));
-                if (practice)
-                {
-                    // Moving the paused lane only previews; the next attempt resets the score and rank.
-                    play.Practice.MoveMeasure(1);
-                    yield return TestPlay.StartPracticeAttempt(play);
-                    Assert.That(play.firstLane.scoreCounter.Text, Is.EqualTo("0"));
-                    Assert.That((int)badge.rank.DisplayedRank, Is.Zero);
-                    Assert.That(badge.rank.image.enabled, Is.False);
-                    play.Session.Hit(false, play.Session.Chart.Notes[4].Time);
-                    Assert.That(play.Session.Score, Is.EqualTo(47620));
-                    Assert.That(play.Session.KiwamiThreshold, Is.EqualTo(1000020));
-                    Assert.That((int)badge.rank.DisplayedRank, Is.Zero);
-                }
-                else
-                {
-                    play.Restart();
-                    deadline = Time.realtimeSinceStartupAsDouble + 20;
-                    do
-                    {
-                        Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(deadline));
-                        yield return null;
-                    } while (play != null || switcher.IsInputBlocked);
-                    var restarted = Object.FindAnyObjectByType<PlayScene>();
-                    Assert.That((int)restarted.firstLane.scoreCounter.scoreRank.rank.DisplayedRank, Is.Zero);
-                    Assert.That(restarted.firstLane.scoreCounter.scoreRank.rank.image.enabled, Is.False);
-                }
+                // Moving the paused lane only previews; the next attempt resets the score and rank.
+                play.Practice.MoveMeasure(1);
+                yield return TestPlay.StartPracticeAttempt(play);
+                Assert.That(play.firstLane.scoreCounter.Text, Is.EqualTo("0"));
+                Assert.That((int)badge.rank.DisplayedRank, Is.Zero);
+                Assert.That(badge.rank.image.enabled, Is.False);
+                play.Session.Hit(false, play.Session.Chart.Notes[4].Time);
+                Assert.That(play.Session.Score, Is.EqualTo(47620));
+                Assert.That(play.Session.KiwamiThreshold, Is.EqualTo(1000020));
+                Assert.That((int)badge.rank.DisplayedRank, Is.Zero);
             }
             finally
             {

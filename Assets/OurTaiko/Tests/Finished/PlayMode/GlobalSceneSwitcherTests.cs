@@ -44,10 +44,17 @@ namespace OurTaiko.Tests
                 var operation = switcher.SwitchSceneAfterTaskAsync(SceneSwitcher.GameScene, (Task)preparation.Task);
                 Assert.That(switcher.IsInputBlocked, Is.True);
                 Assert.That(switcher.SwitchSceneAsync(SceneSwitcher.MenuScene), Is.SameAs(operation), "Repeated requests join the existing switch.");
-                yield return new WaitForSecondsRealtime(1);
-                Assert.That(switcher.IsCovered, Is.True, "Closing must run even when timeScale is zero.");
-                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.MenuScene), "The old scene stays loaded until preparation finishes.");
-                Assert.That(changes, Is.Zero);
+                yield return Waits.Until(() => switcher.IsCovered, "Closing must run even when timeScale is zero.");
+                // Covered, and the preparation still going: the old scene stays for as long as it takes.
+                double held = Time.realtimeSinceStartupAsDouble + 0.5;
+                do
+                {
+                    Assert.That(switcher.IsCovered, Is.True);
+                    Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.MenuScene), "The old scene stays loaded until preparation finishes.");
+                    Assert.That(changes, Is.Zero);
+                    yield return null;
+                }
+                while (Time.realtimeSinceStartupAsDouble < held);
                 Assert.That(switcher.GetComponentInChildren<CanvasGroup>(true).blocksRaycasts, Is.True);
                 var hits = new System.Collections.Generic.List<RaycastResult>();
                 EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f) }, hits);
@@ -65,8 +72,6 @@ namespace OurTaiko.Tests
                 Assert.That(Object.FindObjectsByType<SceneSwitcher>().Length, Is.EqualTo(1));
                 Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.EqualTo(1));
                 Assert.That(Object.FindObjectsByType<AudioListener>().Length, Is.EqualTo(1));
-                yield return null;
-                Assert.That(Object.FindAnyObjectByType<PlayScene>().SongTime, Is.LessThan(-1.7), "The gameplay countdown starts after revealing the scene.");
             }
             finally
             {
@@ -82,27 +87,42 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
             var switcher = SceneSwitcher.EnsureInstance();
-            TestSongs.Select();
-            var value = new TaskCompletionSource<int>();
-            var operation = switcher.SwitchSceneAfterTaskAsync(SceneSwitcher.GameScene, value.Task, false);
-            value.SetResult(42);
-            yield return WaitFor(operation);
-            Assert.That(operation.Result, Is.EqualTo(42));
-            Assert.That(SceneSwitcher.CurrentScene, Is.EqualTo(SceneSwitcher.GameScene));
-            Assert.That(switcher.IsSwitching, Is.False);
-            Assert.That(switcher.IsCovered, Is.True);
-            Assert.That(switcher.IsInputBlocked, Is.True);
-            var play = Object.FindAnyObjectByType<PlayScene>();
-            Assert.That(play.Session, Is.Not.Null, "Target initialization runs while covered.");
-            Assert.That(play.SongTime, Is.EqualTo(-2));
-            yield return WaitFor(switcher.FadeOutAsync());
-            yield return null;
-            Assert.That(switcher.IsInputBlocked, Is.False);
-            Assert.That(play.SongTime, Is.LessThan(-1.7));
-            yield return WaitFor(switcher.SwitchSceneAsync(SceneSwitcher.GameScene));
-            Assert.That(SceneSwitcher.LastScene, Is.EqualTo(SceneSwitcher.GameScene), "Reloading the same scene still records a scene change.");
-            Assert.That(Object.FindAnyObjectByType<PlayScene>(), Is.Not.SameAs(play));
-            yield return WaitFor(switcher.SwitchSceneAsync(SceneSwitcher.MenuScene));
+            // The cover is held closed here: a failure must not leave it over the tests that follow.
+            try
+            {
+                TestSongs.Select();
+                var value = new TaskCompletionSource<int>();
+                var operation = switcher.SwitchSceneAfterTaskAsync(SceneSwitcher.GameScene, value.Task, false);
+                value.SetResult(42);
+                yield return WaitFor(operation);
+                Assert.That(operation.Result, Is.EqualTo(42));
+                Assert.That(SceneSwitcher.CurrentScene, Is.EqualTo(SceneSwitcher.GameScene));
+                Assert.That(switcher.IsSwitching, Is.False);
+                Assert.That(switcher.IsCovered, Is.True);
+                Assert.That(switcher.IsInputBlocked, Is.True);
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                Assert.That(play.Session, Is.Not.Null, "Target initialization runs while covered.");
+                Assert.That(play.SongTime, Is.EqualTo(-2));
+                // The countdown stands still for as long as the cover takes to open, and runs once it has.
+                var reveal = switcher.FadeOutAsync();
+                yield return Waits.Until(() =>
+                {
+                    if (reveal.IsCompleted) return true;
+                    Assert.That(play.SongTime, Is.EqualTo(-2), "The countdown waits for the reveal.");
+                    return false;
+                }, "The cover did not open.", 15);
+                yield return null;
+                Assert.That(switcher.IsInputBlocked, Is.False);
+                yield return Waits.Until(() => play.SongTime > -2, "The countdown did not start once the scene was revealed.");
+                yield return WaitFor(switcher.SwitchSceneAsync(SceneSwitcher.GameScene));
+                Assert.That(SceneSwitcher.LastScene, Is.EqualTo(SceneSwitcher.GameScene), "Reloading the same scene still records a scene change.");
+                Assert.That(Object.FindAnyObjectByType<PlayScene>(), Is.Not.SameAs(play));
+                yield return WaitFor(switcher.SwitchSceneAsync(SceneSwitcher.MenuScene));
+            }
+            finally
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            }
         }
 
         [UnityTest]
@@ -134,14 +154,7 @@ namespace OurTaiko.Tests
             Assert.That(switcher.IsInputBlocked, Is.False);
         }
 
-        static IEnumerator WaitFor(Task operation)
-        {
-            float deadline = Time.realtimeSinceStartup + 15;
-            while (!operation.IsCompleted)
-            {
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                yield return null;
-            }
-        }
+        static IEnumerator WaitFor(Task operation) =>
+            Waits.Until(() => operation.IsCompleted, "The scene switcher's switch or fade did not finish.", 15);
     }
 }

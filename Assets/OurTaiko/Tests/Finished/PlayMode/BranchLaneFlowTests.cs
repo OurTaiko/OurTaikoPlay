@@ -37,7 +37,7 @@ namespace OurTaiko.Tests
                 for (int i = 0; i < targetMeasure; i++) play.Practice.MoveMeasure(1);
                 Assert.That(play.Practice.Progress.Target, Is.EqualTo(targetMeasure).Within(1e-6));
                 play.Practice.StartAttempt();
-                while (play.IsPaused) yield return null;
+                yield return Waits.Until(() => !play.IsPaused, "Practice did not start the attempt.");
                 Assert.That(play.SongTime, Is.EqualTo(targetMeasure - 2).Within(.01));
                 var lane = play.firstLane.branchLane;
                 bool startsInBranch = targetMeasure > 2;
@@ -112,7 +112,7 @@ namespace OurTaiko.Tests
                     play.Practice.MoveMeasure(-1); Check(BranchRoute.Master);
                     play.Practice.MoveMeasure(-1); Check(BranchRoute.Normal);
                     play.Practice.StartAttempt();
-                    while (play.IsPaused) yield return null;
+                    yield return Waits.Until(() => !play.IsPaused, "Practice did not start the attempt.");
                 }
                 double[] checkpoints = { .1, 1.1, 2.1, 3.9, 4.1, 5.1 };
                 BranchRoute[] expected = { BranchRoute.Normal, BranchRoute.Master, BranchRoute.Normal,

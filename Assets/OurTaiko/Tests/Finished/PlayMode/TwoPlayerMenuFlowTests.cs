@@ -13,6 +13,8 @@ namespace OurTaiko.Tests
     public sealed class TwoPlayerMenuFlowTests
     {
         PlayOptions originalFirst, originalSecond;
+        /// <summary>Each tear-down's empty scene has a name of its own: the last one may still be loaded.</summary>
+        static int tornDown;
 
         [SetUp]
         public void SetUp()
@@ -21,11 +23,28 @@ namespace OurTaiko.Tests
             PlayOptions.Shared = new PlayOptions(); PlayOptions.Second = new PlayOptions();
         }
 
-        [TearDown]
-        public void TearDown()
+        /// <summary>
+        /// Leaves nothing running under the next test: a test may end on its way into a play, which
+        /// would go on loading and playing. A switch under way is let finish first (the song loading
+        /// scene starts another one, into the play), so that no scene arrives after the unload.
+        /// </summary>
+        [UnityTearDown]
+        public IEnumerator TearDown()
         {
             PlayOptions.Shared = originalFirst; PlayOptions.Second = originalSecond;
-            if (SceneSwitcher.Instance != null) SceneSwitcher.Instance.SetSeats(Side.P1);
+            var switcher = SceneSwitcher.Instance;
+            if (switcher != null)
+            {
+                yield return Waits.Until(() => switcher == null
+                    || !switcher.IsSwitching && SceneManager.GetActiveScene().name != SceneSwitcher.SongLoadingScene,
+                    "The scene switch the test left under way did not end.");
+                if (switcher != null)
+                {
+                    switcher.SetSeats(Side.P1);
+                    Object.Destroy(switcher.gameObject);
+                }
+            }
+            yield return TestScenes.Alone("TwoPlayerMenuTearDown" + tornDown++);
         }
 
         [UnityTest]
@@ -47,7 +66,7 @@ namespace OurTaiko.Tests
             Assert.That(entry.Lone2P, Is.True);
             Assert.That(entry.Joined2P, Is.True);
             Assert.That(entry.voice.clip, Is.SameAs(entry.entryStart2P));
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Waits.Until(() => entry.view.nameplateGroup2P.alpha >= 1, "2P's plate did not fade in on Entry.");
             Assert.That(entry.view.nameplateGroup2P.alpha, Is.EqualTo(1));
             Assert.That(entry.view.nameplate2P.Info.name, Is.EqualTo("2P"));
             Assert.That(System.Array.Exists(entry.view.nameplate2P.GetComponentsInChildren<OurTaiko.Chara.OtanimView>(), v => v.clip == "2p"));
@@ -122,12 +141,11 @@ namespace OurTaiko.Tests
             manager.JoinSecond();
             Assert.That(SceneSwitcher.Instance.Seated.Count, Is.EqualTo(2));
             Assert.That(select.voice.clip, Is.SameAs(select.secondJoined));
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Waits.Until(() => select.view.nameplateGroup2P.alpha >= 1, "2P's plate did not fade in on the song select.");
             Assert.That(select.view.nameplateGroup2P.alpha, Is.EqualTo(1));
 
             manager.OpenFolderAt(0); manager.Navigate(3);
             Assert.That(manager.FocusedSong.name, Is.EqualTo(TestSongs.TestPulse));
-            yield return new WaitForSecondsRealtime(0.6f);
             manager.Confirm(1);
             Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect), "2P's don picks the song too.");
             Assert.That(manager.CursorOf(1), Is.Not.Null);
@@ -189,14 +207,7 @@ namespace OurTaiko.Tests
             return (corners[0] + corners[2]) / 2;
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds) =>
+            Waits.Until(condition, "Timed out waiting for the screen to take the next press.", seconds);
     }
 }

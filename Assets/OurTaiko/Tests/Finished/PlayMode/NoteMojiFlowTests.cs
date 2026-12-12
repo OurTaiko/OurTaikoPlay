@@ -9,9 +9,6 @@ namespace OurTaiko.Tests
 {
     public sealed class NoteMojiFlowTests
     {
-        static readonly System.Reflection.MethodInfo Render =
-            typeof(PlayScene).GetMethod("RenderNotes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator MojiFollowsItsNoteAboveTheNoteLayer()
         {
@@ -33,12 +30,12 @@ namespace OurTaiko.Tests
 
                 // ドコドン, ドドカッ (eighths), then 連打ー … ーっ!! and a lone ドン.
                 // Only notes on the lane own pooled text views; show each one at its judge time.
-                string FrameAt(int i) { Render.Invoke(play, new object[] { notes[i].Time }); return Frame(play.MojiRoot(i).Find("Head")); }
+                string FrameAt(int i) { play.RenderNotes(notes[i].Time); return Frame(play.MojiRoot(i).Find("Head")); }
                 Assert.That(Enumerable.Range(0, notes.Count).Select(FrameAt),
                     Is.EqualTo(new[] { "Moji1", "Moji2", "Moji0", "Moji1", "Moji1", "Moji3", "Moji7", "Moji0" }));
                 // At 0.2 s the first note has not left and the roll (a measure at 1440 units, from
                 // 2 s) has entered the 16:9 lane.
-                Render.Invoke(play, new object[] { 0.2 });
+                play.RenderNotes(0.2);
                 Canvas.ForceUpdateCanvases();
                 var roll = play.MojiRoot(6);
                 Assert.That(Frame(roll.Find("Tail")), Is.EqualTo("Moji10"));
@@ -66,13 +63,13 @@ namespace OurTaiko.Tests
                 Assert.That(play.Session.Hit(false, notes[0].Time), Is.EqualTo(Judgment.Good));
                 play.Session.Advance(notes[1].Time + 0.2, false);
                 Assert.That(play.Session.Missed[1], Is.True);
-                Render.Invoke(play, new object[] { notes[1].Time + 0.2 });
+                play.RenderNotes(notes[1].Time + 0.2);
                 Assert.That(play.NoteRoot(0) == null && play.MojiRoot(0) == null, Is.True);
                 Assert.That(play.NoteRoot(1) != null && play.MojiRoot(1) != null, Is.True);
 
                 // The roll strip spans head to tail: native 8 px plus the roll length.
                 var rollNote = notes[6];
-                Render.Invoke(play, new object[] { rollNote.Time - 0.2 });
+                play.RenderNotes(rollNote.Time - 0.2);
                 Canvas.ForceUpdateCanvases();
                 roll = play.MojiRoot(6);
                 // The tail is placed on its own in whole pixels, as the renderer does.
@@ -85,7 +82,7 @@ namespace OurTaiko.Tests
 
                 // ドロン hides the text with the note.
                 notes[7].Display = false;
-                Render.Invoke(play, new object[] { notes[7].Time - 0.5 });
+                play.RenderNotes(notes[7].Time - 0.5);
                 Assert.That(play.MojiRoot(7), Is.Null);
                 play.Back();
                 float leavingDeadline = Time.realtimeSinceStartup + 20;
@@ -121,7 +118,7 @@ namespace OurTaiko.Tests
                 play.pausePanel.SetActive(false);
                 var kadon = play.Session.Chart.Notes[1];
                 Assert.That(kadon.Kind, Is.EqualTo(NoteKind.Kadon));
-                Render.Invoke(play, new object[] { kadon.Time - 0.3 });
+                play.RenderNotes(kadon.Time - 0.3);
                 Canvas.ForceUpdateCanvases();
                 Assert.That(play.NoteRoot(1).Find("Head").GetComponent<LaneSprite>().sprite.name, Is.EqualTo("Note16"));
                 Assert.That(play.MojiRoot(1).Find("Head").GetComponent<LaneSprite>().sprite.name, Is.EqualTo("Moji12"));
@@ -130,7 +127,7 @@ namespace OurTaiko.Tests
                 Assert.That(play.Session.Hit(false, 0), Is.EqualTo(Judgment.Good));
                 Assert.That(play.Session.Hit(false, kadon.Time), Is.EqualTo(Judgment.None));
                 Assert.That(play.Session.Hit(true, kadon.Time + 0.01), Is.EqualTo(Judgment.Good));
-                Render.Invoke(play, new object[] { kadon.Time + 0.02 });
+                play.RenderNotes(kadon.Time + 0.02);
                 Assert.That(play.NoteRoot(1) == null && play.MojiRoot(1) == null, Is.True);
             }
             finally

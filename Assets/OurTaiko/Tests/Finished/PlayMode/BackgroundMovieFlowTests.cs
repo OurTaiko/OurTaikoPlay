@@ -45,7 +45,8 @@ namespace OurTaiko.Tests
                 AssertMovieInSync(play, movie);
                 TestCapture.Capture("BackgroundMovie.png");
                 // Pausing the song pauses the movie where it is.
-                play.TogglePause(); yield return null; yield return null;
+                play.TogglePause();
+                yield return Wait(() => !movie.player.IsPlaying, "The movie played on under the pause.");
                 Assert.That(movie.player.IsPlaying, Is.False);
                 double paused = movie.player.Position;
                 yield return new WaitForSecondsRealtime(.3f);
@@ -82,7 +83,9 @@ namespace OurTaiko.Tests
                 // The speed is kept at 1: practice plays from just before the measure.
                 play.Practice.StartAttempt();
                 yield return Wait(() => !play.IsPaused);
-                yield return new WaitForSecondsRealtime(1.5f);
+                // As after a resume above: the clock's sync, then the rate correction's catch-up.
+                double startedAt = play.SongTime;
+                yield return Wait(() => play.SongTime >= startedAt + SongClock.SyncSeconds + MovieSync.CatchUpSeconds, "The practice attempt did not play on.");
                 Assert.That(movie.player.IsPlaying, Is.True);
                 Assert.That(movie.player.Position, Is.EqualTo(play.SongTime - 1).Within(.06));
                 TestCapture.Capture("BackgroundMoviePractice.png");
@@ -211,10 +214,7 @@ namespace OurTaiko.Tests
             Assert.That(movie.player.Position, Is.EqualTo(liveSongTime - heardLag - 1).Within(.06));
         }
 
-        static IEnumerator Wait(Func<bool> condition)
-        {
-            double end = Time.realtimeSinceStartupAsDouble + 25;
-            while (!condition()) { Assert.That(Time.realtimeSinceStartupAsDouble, Is.LessThan(end)); yield return null; }
-        }
+        static IEnumerator Wait(Func<bool> condition, string message = "Timed out waiting on the play with a background movie.") =>
+            Waits.Until(condition, message);
     }
 }

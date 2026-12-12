@@ -21,6 +21,19 @@ namespace OurTaiko.Tests
             Assert.That(results.Count, Is.GreaterThan(0));
             Assert.That(results[0].gameObject, Is.SameAs(target.gameObject), "The visible button must own the tap.");
         }
+
+        /// <summary>
+        /// Whatever a test did or failed in the middle of: no overlay left open over the next test,
+        /// the default settings, and the output they ask for.
+        /// </summary>
+        [UnityTearDown]
+        public IEnumerator RestoreDefaults()
+        {
+            if (SettingsOverlay.Instance != null) Object.Destroy(SettingsOverlay.Instance.gameObject);
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
+            yield return WaitFor(AudioEngine.EnsureInstance().ApplyPendingSettingsAsync());
+        }
+
         [UnityTest]
         public IEnumerator SoundMenuShowsVolumesAndBackendAndPreservesAdvancedSettings()
         {
@@ -104,7 +117,6 @@ namespace OurTaiko.Tests
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             }
-            yield return WaitFor(engine.ApplyPendingSettingsAsync());
         }
 
         static IEnumerator WaitFor(System.Threading.Tasks.Task task)
@@ -152,13 +164,11 @@ namespace OurTaiko.Tests
                 var go = new GameObject("Reload playback");
                 var output = go.AddComponent<AudioSource>(); output.volume = .2f;
                 output.clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
-                output.PlayAudio(); yield return new WaitForSecondsRealtime(.1f);
+                output.PlayAudio(); yield return Waits.Until(() => output.IsAudioPlaying(), "The new output did not start playing.");
                 Assert.That(output.IsAudioPlaying(), Is.True);
                 Assert.That(output.GetComponent<AudioBus>().MainOutputVolume, Is.EqualTo(.1f).Within(.001));
                 Object.Destroy(go); yield return null;
             }
-            settings.UseUnsaved(new GameSettings());
-            yield return WaitFor(engine.ApplyPendingSettingsAsync());
         }
 
         /// <summary>
@@ -192,8 +202,6 @@ namespace OurTaiko.Tests
             Assert.That(engine.Backend, Is.EqualTo(AudioBackend.BassSimple));
             Assert.That(engine.Generation, Is.EqualTo(before + 1));
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.EntryScene));
-            settings.UseUnsaved(new GameSettings());
-            yield return WaitFor(engine.ApplyPendingSettingsAsync());
         }
 
         [UnityTest]
@@ -235,8 +243,6 @@ namespace OurTaiko.Tests
                 Assert.That(engine.Backend, Is.EqualTo(AudioBackend.BassSimple));
             }
             finally { release.Set(); }
-            settings.UseUnsaved(new GameSettings());
-            yield return WaitFor(engine.ApplyPendingSettingsAsync());
         }
 
         [UnityTest]
@@ -286,9 +292,6 @@ namespace OurTaiko.Tests
             yield return null;
             Assert.That(Object.FindAnyObjectByType<EntryScene>().bgm.IsAudioPlaying(), Is.True);
             overlay.Back(); overlay.Back();
-            Object.Destroy(overlay.gameObject);
-            settings.UseUnsaved(new GameSettings());
-            yield return WaitFor(engine.ApplyPendingSettingsAsync());
         }
 
         /// <summary>Turning loudness balancing off or on changes a playing song's gain at once.</summary>
@@ -319,7 +322,7 @@ namespace OurTaiko.Tests
             }
             finally
             {
-                Object.Destroy(go); Object.Destroy(song); settings.UseUnsaved(new GameSettings());
+                Object.Destroy(go); Object.Destroy(song);
                 File.Delete(file);
             }
         }
@@ -343,7 +346,7 @@ namespace OurTaiko.Tests
                 Assert.That(source.GetComponent<AudioBus>().MainOutputVolume,Is.Zero);
                 Assert.That(source.IsAudioPlaying(),Is.True);
             }
-            finally { Object.Destroy(go); settings.UseUnsaved(new GameSettings()); }
+            finally { Object.Destroy(go); }
         }
     }
 }

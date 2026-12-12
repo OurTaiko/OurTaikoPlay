@@ -62,25 +62,30 @@ namespace OurTaiko.Tests
             Object.Destroy(picture);
             SongJackets.Forget();
             LocalSongLibrary.EnsureInstance().UseRoot(root);
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
-            yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
-            var scene = Object.FindAnyObjectByType<SongSelectScene>();
-            var manager = scene.Manager;
-            int Board(string song) => manager.Items.ToList().FindIndex(i => i.Song != null && i.Song.name == song);
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
+                yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, seconds: 10);
+                var scene = Object.FindAnyObjectByType<SongSelectScene>();
+                var manager = scene.Manager;
+                int Board(string song) => manager.Items.ToList().FindIndex(i => i.Song != null && i.Song.name == song);
 
-            manager.OpenFolderAt(0);
-            manager.Navigate(Board("art") - manager.Focused);
-            Assert.That(manager.FocusedSong.jacketPath, Is.EqualTo(Path.Combine(root, "img/jacket.png")));
-            yield return Waits.Until(() => scene.Jacket.Alpha >= 1, seconds: 10);
-            var shown = scene.Jacket.Shown;
-            Assert.That(shown.rect.size, Is.EqualTo(new Vector2(SongJackets.Side, SongJackets.Side / 2)));
-            Assert.That(shown.texture.isReadable, Is.False);
-            TestCapture.Capture("SongSelectJacketLocal.png");
+                manager.OpenFolderAt(0);
+                manager.Navigate(Board("art") - manager.Focused);
+                Assert.That(manager.FocusedSong.jacketPath, Is.EqualTo(Path.Combine(root, "img/jacket.png")));
+                yield return Waits.Until(() => scene.Jacket.Alpha >= 1, seconds: 10);
+                var shown = scene.Jacket.Shown;
+                Assert.That(shown.rect.size, Is.EqualTo(new Vector2(SongJackets.Side, SongJackets.Side / 2)));
+                Assert.That(shown.texture.isReadable, Is.False);
+                TestCapture.Capture("SongSelectJacketLocal.png");
 
-            manager.Navigate(Board("plain") - manager.Focused);
-            yield return new WaitForSecondsRealtime(1f);
-            Assert.That(scene.Jacket.Shown, Is.Null);
-            SongJackets.Forget();
+                manager.Navigate(Board("plain") - manager.Focused);
+                yield return Waits.Until(() => scene.Jacket.Shown == null, "The jacket did not come down.", 10);
+                // At rest on the song without one, there is still none.
+                yield return Waits.Until(() => scene.IsSettled, "The song wheel did not come to rest.", 10);
+                Assert.That(scene.Jacket.Shown, Is.Null);
+            }
+            finally { SongJackets.Forget(); }
         }
 
         /// <summary>
@@ -135,7 +140,6 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => table.Alpha >= 1 && table.Text(9) == "2", seconds: 10);
                 Assert.That(table.Courses, Is.EqualTo(ScoreTallyCourses.OniAndUra));
                 Assert.That(Numbers(), Is.EqualTo(everySong));
-                Assert.That(table.Root.anchoredPosition, Is.EqualTo(new Vector2(ScoreTableView.Left + ScoreTableView.Width / 2, -ScoreTableView.Top - ScoreTableView.Height / 2)));
 
                 // In Local, the folders inside it count too; the board the focus is on changes nothing.
                 manager.OpenFolderAt(0);

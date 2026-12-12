@@ -90,12 +90,12 @@ namespace OurTaiko.Tests
         public IEnumerator EachSeatsRowSaysWhoIsSignedInAndSignsThemOut()
         {
             var load = online.LoadSongListAsync();
-            yield return WaitUntil(() => load.IsCompleted);
+            yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
             var first = online.SignInAsync(0, "don", "katsu");
-            yield return WaitUntil(() => first.IsCompleted && !online.IsBusy);
+            yield return WaitUntil(() => first.IsCompleted && !online.IsBusy, "1P's sign-in never ended.");
             Assert.That(first.IsFaulted, Is.False, first.Exception?.ToString());
             var other = online.SignInAsync(1, "ka", "don");
-            yield return WaitUntil(() => other.IsCompleted && !online.IsBusy);
+            yield return WaitUntil(() => other.IsCompleted && !online.IsBusy, "2P's sign-in never ended.");
             Assert.That(other.IsFaulted, Is.False, other.Exception?.ToString());
 
             SettingsOverlay overlay = null;
@@ -130,13 +130,14 @@ namespace OurTaiko.Tests
             // The song list can be read again from here.
             Select(overlay, rows.ToList().FindIndex(row => row.ActionId == SettingsCatalog.RefreshSongList));
             overlay.Confirm();
-            yield return WaitUntil(() => nav.Row.Status == L10n.Get("Settings", "status.done"));
+            yield return WaitUntil(() => nav.Row.Status == L10n.Get("Settings", "status.done"), "The song list row never said it was done.");
             Assert.That(online.Songs.Count, Is.EqualTo(1));
 
             // Signing 1P out forgets it here and at the account center; 2P stays.
             Select(overlay, 0);
             overlay.Confirm();
-            yield return WaitUntil(() => !online.Accounts.Seats[0].IsSignedIn && rows[0].Status == L10n.Get("Settings", "status.notSignedIn"));
+            yield return WaitUntil(() => !online.Accounts.Seats[0].IsSignedIn && rows[0].Status == L10n.Get("Settings", "status.notSignedIn"),
+                "1P's row never showed the sign-out.");
             Assert.That(overlay.Status, Is.EqualTo("1P signed out."));
             Assert.That(online.Client.Best(listed, (int)Difficulty.Oni), Is.Null, "A guest has no scores.");
             Assert.That(online.Client.Playlists, Is.Empty, "A guest has no playlists of its own.");
@@ -156,23 +157,23 @@ namespace OurTaiko.Tests
         public IEnumerator EntrySaysWhenARememberedSignInHasExpired()
         {
             var load = online.LoadSongListAsync();
-            yield return WaitUntil(() => load.IsCompleted);
+            yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
             var signIn = online.SignInAsync(0, "don", "katsu");
-            yield return WaitUntil(() => signIn.IsCompleted && !online.IsBusy);
+            yield return WaitUntil(() => signIn.IsCompleted && !online.IsBusy, "The sign-in never ended.");
             Assert.That(signIn.IsFaulted, Is.False, signIn.Exception?.ToString());
             Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.True);
 
             // Unreachable: no expiry, the account stays.
             online.UseAccounts(online.Accounts, new AccountCenter("http://127.0.0.1:9"));
             var offline = online.LoginAsync();
-            yield return WaitUntil(() => offline.IsCompleted);
+            yield return WaitUntil(() => offline.IsCompleted, "The sign-in check against an unreachable account center never ended.");
             Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.True);
             Assert.That(online.TakeExpired(0), Is.False);
 
             online.UseAccounts(online.Accounts, new AccountCenter(fixture.BaseUrl));
             fixture.AccountTokens.Clear();
             var check = online.LoginAsync();
-            yield return WaitUntil(() => check.IsCompleted);
+            yield return WaitUntil(() => check.IsCompleted, "The sign-in check never ended.");
             Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.False);
             Assert.That(online.Client.Endpoints.Single().IsAuthenticated, Is.False);
 
@@ -187,11 +188,6 @@ namespace OurTaiko.Tests
             Assert.That(online.TakeExpired(0), Is.False, "Entry says it once.");
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds = 10)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition() && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.That(condition(), Is.True);
-        }
+        static IEnumerator WaitUntil(System.Func<bool> condition, string message) => Waits.Until(condition, message, 10);
     }
 }

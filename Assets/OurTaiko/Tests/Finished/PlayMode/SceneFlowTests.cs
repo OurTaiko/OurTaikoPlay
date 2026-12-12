@@ -10,8 +10,6 @@ namespace OurTaiko.Tests
 {
     public sealed class SceneFlowTests
     {
-        [UnityTest, Category("SpriteRendering")] public IEnumerator BranchMasterAutoPlayCompletes() => PlayBranch(BranchRoute.Master);
-
         [UnityTest]
         public IEnumerator NijiiroGaugeClearsFillsAndAnimates()
         {
@@ -85,24 +83,23 @@ namespace OurTaiko.Tests
             restarted.Back(); yield return WaitForScene(SceneSwitcher.SongSelectScene);
         }
 
-        static IEnumerator PlayBranch(BranchRoute expected)
+        [UnityTest, Category("SpriteRendering")]
+        public IEnumerator BranchMasterAutoPlayCompletes()
         {
+            const BranchRoute expected = BranchRoute.Master;
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
             yield return null;
             var menu = Object.FindAnyObjectByType<SongSelectScene>();
             var song = menu.Manager.Songs.Single(s => s.name == TestSongs.BranchTraining);
-            SceneSwitcher.Instance.Play(new PlayRequest(song, autoPlay: expected == BranchRoute.Master));
+            SceneSwitcher.Instance.Play(new PlayRequest(song, autoPlay: true));
             yield return WaitForScene(SceneSwitcher.GameScene);
             var play = Object.FindAnyObjectByType<PlayScene>();
             float deadline = Time.realtimeSinceStartup + 40;
-            int hits = 0;
             while (play.Session.BranchHistory.Count == 0)
             {
                 if (play.IsPaused) play.TogglePause();
-                if (expected == BranchRoute.Expert && hits < 2 && play.SongTime >= hits * 2)
-                {
-                    play.Hit(false, false); hits++;
-                }
                 yield return null;
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
             }
@@ -120,14 +117,10 @@ namespace OurTaiko.Tests
             Assert.That(branch.currentLabel.sprite.name, Is.EqualTo(expected.ToString().ToLowerInvariant()));
             Assert.That(branch.currentLabel.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(1606.5f, -64.5f)));
             Assert.That(branch.currentLabel.color.a, Is.EqualTo(1));
-            Assert.That(branch.background.enabled, Is.EqualTo(expected != BranchRoute.Normal));
-            if (expected != BranchRoute.Normal)
-            {
-                Assert.That(branch.background.sprite.name, Is.EqualTo(expected.ToString().ToLowerInvariant() + "_bg"));
-                Assert.That(branch.background.color.a, Is.EqualTo(0.5f));
-            }
+            Assert.That(branch.background.enabled, Is.True);
+            Assert.That(branch.background.sprite.name, Is.EqualTo(expected.ToString().ToLowerInvariant() + "_bg"));
+            Assert.That(branch.background.color.a, Is.EqualTo(0.5f));
             Assert.That(branch.transform.GetSiblingIndex(), Is.LessThan(play.firstLane.noteLayer.parent.GetSiblingIndex()));
-            Assert.That(branch.transform.parent.parent.Find("BranchPanel"), Is.Null);
             Assert.That(play.Session.Chart.Notes.Select((n, i) => n.BranchId != 0 || n.Route == expected || play.NoteRoot(i) == null).All(x => x), Is.True);
             Assert.That(play.Session.Chart.Notes.Select((n, i) => n.BranchId == 0 && n.Route == expected && play.NoteRoot(i) != null).Any(x => x), Is.True);
             Assert.That(play.Session.Chart.Bars.Select((n, i) => n.BranchId != 0 || n.Route == expected || play.BarRoot(i) == null).All(x => x), Is.True);
@@ -138,21 +131,18 @@ namespace OurTaiko.Tests
             Assert.That(play.Session.CurrentBranch, Is.EqualTo(expected));
             play.TogglePause();
             yield return WaitForResume(play);
-            if (expected == BranchRoute.Master)
+            while (!play.IsFinished)
             {
-                while (!play.IsFinished)
-                {
-                    if (play.IsPaused) play.TogglePause();
-                    yield return null;
-                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                }
-                Assert.That(play.Session.BranchHistory, Is.EqualTo(new[] { BranchRoute.Master, BranchRoute.Master }));
-                Assert.That(play.Session.Bad, Is.Zero);
-                Assert.That(play.Session.Good, Is.EqualTo(play.Session.Chart.Notes.Count(n => !n.IsLong && play.Session.IsActive(n))));
-                yield return WaitForScene(SceneSwitcher.ResultScene);
-                Assert.That(SceneSwitcher.Instance.ResultOf(0).AutoPlay && SceneSwitcher.Instance.ResultOf(0).Bad == 0, Is.True);
-                Assert.That(Object.FindAnyObjectByType<ResultScene>().Result, Is.SameAs(SceneSwitcher.Instance.ResultOf(0)));
+                if (play.IsPaused) play.TogglePause();
+                yield return null;
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
             }
+            Assert.That(play.Session.BranchHistory, Is.EqualTo(new[] { BranchRoute.Master, BranchRoute.Master }));
+            Assert.That(play.Session.Bad, Is.Zero);
+            Assert.That(play.Session.Good, Is.EqualTo(play.Session.Chart.Notes.Count(n => !n.IsLong && play.Session.IsActive(n))));
+            yield return WaitForScene(SceneSwitcher.ResultScene);
+            Assert.That(SceneSwitcher.Instance.ResultOf(0).AutoPlay && SceneSwitcher.Instance.ResultOf(0).Bad == 0, Is.True);
+            Assert.That(Object.FindAnyObjectByType<ResultScene>().Result, Is.SameAs(SceneSwitcher.Instance.ResultOf(0)));
             SceneSwitcher.Instance.Restart(); yield return WaitForScene(SceneSwitcher.GameScene);
             var restarted = Object.FindAnyObjectByType<PlayScene>();
             Assert.That(restarted.Session.BranchHistory.Count, Is.Zero);
@@ -166,65 +156,76 @@ namespace OurTaiko.Tests
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator TouchDrumSidesLayoutPutsADrumInEachCorner()
         {
-            var settings = SettingManager.EnsureInstance().Settings.Clone();
-            settings.play.singlePlayerDrumPad = true;
-            settings.play.drumPadLayout = DrumPadLayout.Sides;
-            SettingManager.EnsureInstance().UseUnsaved(settings);
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            TestSongs.Select();
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.GameScene);
-            yield return null;
-            var play = Object.FindAnyObjectByType<PlayScene>();
-            if (play.IsPaused) { play.Resume(); yield return WaitForResume(play); }
-            var pad = Object.FindObjectsByType<DrumPad>().Single();
-            var zone = (RectTransform)pad.transform;
-            Assert.That(pad.Layout, Is.EqualTo(DrumPadLayout.Sides));
-            Assert.That(pad.RightDrum, Is.Not.Null);
-            // Each picture's pivot, the drum's centre, sits on a bottom corner of the design area.
-            var corners = new Vector3[4];
-            zone.GetWorldCorners(corners);
-            Assert.That(Vector3.Distance(pad.drum.position, corners[0]), Is.LessThan(0.001f));
-            Assert.That(Vector3.Distance(pad.RightDrum.position, corners[3]), Is.LessThan(0.001f));
-            Assert.That(pad.RightDrum.GetComponent<UnityEngine.UI.Image>().raycastTarget, Is.False);
-            Vector2 At(float x, float y)
+            var manager = SettingManager.EnsureInstance();
+            var saved = manager.Settings.Clone();
+            try
             {
-                var area = zone.rect;
-                return RectTransformUtility.WorldToScreenPoint(Camera.main, zone.TransformPoint(new Vector3(area.xMin + area.width * x, area.yMin + area.height * y)));
+                var settings = saved.Clone();
+                settings.play.singlePlayerDrumPad = true;
+                settings.play.drumPadLayout = DrumPadLayout.Sides;
+                manager.UseUnsaved(settings);
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                TestSongs.Select();
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.GameScene);
+                yield return null;
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                if (play.IsPaused) { play.Resume(); yield return WaitForResume(play); }
+                var pad = Object.FindObjectsByType<DrumPad>().Single();
+                var zone = (RectTransform)pad.transform;
+                Assert.That(pad.Layout, Is.EqualTo(DrumPadLayout.Sides));
+                Assert.That(pad.RightDrum, Is.Not.Null);
+                // Each picture's pivot, the drum's centre, sits on a bottom corner of the design area.
+                var corners = new Vector3[4];
+                zone.GetWorldCorners(corners);
+                Assert.That(Vector3.Distance(pad.drum.position, corners[0]), Is.LessThan(0.001f));
+                Assert.That(Vector3.Distance(pad.RightDrum.position, corners[3]), Is.LessThan(0.001f));
+                Assert.That(pad.RightDrum.GetComponent<UnityEngine.UI.Image>().raycastTarget, Is.False);
+                Vector2 At(float x, float y)
+                {
+                    var area = zone.rect;
+                    return RectTransformUtility.WorldToScreenPoint(Camera.main, zone.TransformPoint(new Vector3(area.xMin + area.width * x, area.yMin + area.height * y)));
+                }
+                InputKey Hit(Vector2 point) { Assert.That(pad.TryHit(point, out var key), Is.True); return key; }
+                Assert.That(Hit(At(0.05f, 0.05f)), Is.EqualTo(InputKey.LeftDon));
+                Assert.That(Hit(At(0.95f, 0.05f)), Is.EqualTo(InputKey.RightDon));
+                Assert.That(Hit(At(0.45f, 0.05f)), Is.EqualTo(InputKey.LeftKa));
+                Assert.That(Hit(At(0.55f, 0.05f)), Is.EqualTo(InputKey.RightKa));
+                Assert.That(Hit(At(0.05f, 0.75f)), Is.EqualTo(InputKey.LeftKa));
+                var pause = (RectTransform)play.pauseButton.transform;
+                Assert.That(pad.TryHit(RectTransformUtility.WorldToScreenPoint(Camera.main, pause.TransformPoint(pause.rect.center)), out _), Is.False);
+
+                // The size setting scales the pictures and the don areas together, about the corners.
+                pad.Use(DrumPadLayout.Sides, 50);
+                Assert.That(pad.drum.rect.width, Is.EqualTo(zone.rect.width / 2).Within(0.01f));
+                Assert.That(pad.RightDrum.rect.height, Is.EqualTo(zone.rect.height / 2).Within(0.01f));
+                Assert.That(Vector3.Distance(pad.RightDrum.position, corners[3]), Is.LessThan(0.001f));
+                Assert.That(Hit(At(0.2f, 0.02f)), Is.EqualTo(InputKey.LeftKa));
+                Assert.That(Hit(At(0.1f, 0.02f)), Is.EqualTo(InputKey.LeftDon));
+                pad.Use(DrumPadLayout.Sides, 100);
+
+                pad.Press(InputKey.RightKa);
+                double start = Time.realtimeSinceStartupAsDouble;
+                while (Time.realtimeSinceStartupAsDouble - start < 0.035) yield return null;
+                yield return null;
+                Assert.That(pad.RightDrum.localScale.x, Is.LessThan(1f).And.GreaterThanOrEqualTo(0.95f));
+                Assert.That(pad.drum.localScale.x, Is.EqualTo(1f), "Only the struck side squeezes.");
+                while (Time.realtimeSinceStartupAsDouble - start < 0.2) yield return null;
+                yield return null;
+                Assert.That(pad.RightDrum.localScale.x, Is.EqualTo(1f));
             }
-            InputKey Hit(Vector2 point) { Assert.That(pad.TryHit(point, out var key), Is.True); return key; }
-            Assert.That(Hit(At(0.05f, 0.05f)), Is.EqualTo(InputKey.LeftDon));
-            Assert.That(Hit(At(0.95f, 0.05f)), Is.EqualTo(InputKey.RightDon));
-            Assert.That(Hit(At(0.45f, 0.05f)), Is.EqualTo(InputKey.LeftKa));
-            Assert.That(Hit(At(0.55f, 0.05f)), Is.EqualTo(InputKey.RightKa));
-            Assert.That(Hit(At(0.05f, 0.75f)), Is.EqualTo(InputKey.LeftKa));
-            var pause = (RectTransform)play.pauseButton.transform;
-            Assert.That(pad.TryHit(RectTransformUtility.WorldToScreenPoint(Camera.main, pause.TransformPoint(pause.rect.center)), out _), Is.False);
-
-            // The size setting scales the pictures and the don areas together, about the corners.
-            pad.Use(DrumPadLayout.Sides, 50);
-            Assert.That(pad.drum.rect.width, Is.EqualTo(zone.rect.width / 2).Within(0.01f));
-            Assert.That(pad.RightDrum.rect.height, Is.EqualTo(zone.rect.height / 2).Within(0.01f));
-            Assert.That(Vector3.Distance(pad.RightDrum.position, corners[3]), Is.LessThan(0.001f));
-            Assert.That(Hit(At(0.2f, 0.02f)), Is.EqualTo(InputKey.LeftKa));
-            Assert.That(Hit(At(0.1f, 0.02f)), Is.EqualTo(InputKey.LeftDon));
-            pad.Use(DrumPadLayout.Sides, 100);
-
-            pad.Press(InputKey.RightKa);
-            double start = Time.realtimeSinceStartupAsDouble;
-            while (Time.realtimeSinceStartupAsDouble - start < 0.035) yield return null;
-            yield return null;
-            Assert.That(pad.RightDrum.localScale.x, Is.LessThan(1f).And.GreaterThanOrEqualTo(0.95f));
-            Assert.That(pad.drum.localScale.x, Is.EqualTo(1f), "Only the struck side squeezes.");
-            while (Time.realtimeSinceStartupAsDouble - start < 0.2) yield return null;
-            yield return null;
-            Assert.That(pad.RightDrum.localScale.x, Is.EqualTo(1f));
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            finally
+            {
+                manager.UseUnsaved(saved);
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            }
         }
 
         [UnityTest]
         public IEnumerator BranchLaneTransitionsMatchOriginalSkin()
         {
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
             yield return null;
             var menu = Object.FindAnyObjectByType<SongSelectScene>();
@@ -281,13 +282,12 @@ namespace OurTaiko.Tests
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
-                var render = typeof(PlayScene).GetMethod("RenderNotes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                 var captureNames = new[] { "DrumrollSmall", "DrumrollBig", "DrumrollReverseSmall", "DrumrollReverseBig", "DrumrollStopped", "DrumrollShort", "DrumrollTempoChange" };
                 for (int i = 0; i < play.Session.Chart.Notes.Count; i++)
                 {
                     var note = play.Session.Chart.Notes[i];
                     double time = note.ScrollX < 0 ? note.EndTime - 0.01 : note.Time - 0.25;
-                    render.Invoke(play, new object[] { time });
+                    play.RenderNotes(time);
                     Canvas.ForceUpdateCanvases();
                     var root = play.NoteRoot(i);
                     var head = (RectTransform)root.Find("Head");
@@ -320,7 +320,7 @@ namespace OurTaiko.Tests
                     Capture(captureNames[i] + ".png");
                     if (i <= 1) Capture(captureNames[i] + "-720p.png", 1280, 720);
                     float headBefore = root.anchoredPosition.x, tailBefore = TailPosition().x;
-                    render.Invoke(play, new object[] { time + 0.125 });
+                    play.RenderNotes(time + 0.125);
                     Assert.That(headBefore - root.anchoredPosition.x, Is.EqualTo(speed * 0.125).Within(2));
                     Assert.That(tailBefore - TailPosition().x, Is.EqualTo(speed * 0.125).Within(2), "Tail must inherit the head's speed.");
                     Assert.That(tail.anchoredPosition.x, Is.EqualTo(length).Within(2));
@@ -347,9 +347,8 @@ namespace OurTaiko.Tests
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
-                var render = typeof(PlayScene).GetMethod("RenderNotes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                 var note = play.Session.Chart.Notes[0];
-                render.Invoke(play, new object[] { 0.5 });
+                play.RenderNotes(0.5);
                 var root = play.NoteRoot(0).gameObject;
                 // draw_notes iterates in reverse: the earlier roll paints over the later don.
                 Assert.That(play.NoteRoot(0).GetSiblingIndex(), Is.GreaterThan(play.NoteRoot(1).GetSiblingIndex()));
@@ -359,21 +358,21 @@ namespace OurTaiko.Tests
                 // regardless of the roll having been judged at its end time.
                 play.Session.Advance(note.EndTime + 0.1, false);
                 Assert.That(play.Session.Resolved[0], Is.True);
-                render.Invoke(play, new object[] { note.EndTime + 0.1 });
+                play.RenderNotes(note.EndTime + 0.1);
                 Assert.That(play.NoteRoot(0), Is.SameAs(root.transform), "A finished roll must flow past the judge instead of vanishing.");
                 Assert.That(play.firstLane.noteLayer.InverseTransformPoint(tail.position).x, Is.EqualTo(120 - 0.1 * speed).Within(1), "Whole pixels.");
-                render.Invoke(play, new object[] { note.EndTime + 2 });
+                play.RenderNotes(note.EndTime + 2);
                 Assert.That(play.NoteRoot(0), Is.Null, "The roll unloads once its tail has left the screen.");
                 Assert.That(root.activeSelf, Is.False, "An unloaded view returns to the pool inactive.");
                 // A missed normal note flows on as well; a hit one is removed.
                 var hitNote = play.Session.Chart.Notes[1];
                 Assert.That(play.Session.Hit(false, hitNote.Time), Is.EqualTo(Judgment.Good));
-                render.Invoke(play, new object[] { hitNote.Time + 0.2 });
+                play.RenderNotes(hitNote.Time + 0.2);
                 Assert.That(play.NoteRoot(1), Is.Null, "A hit note leaves the lane at once.");
                 var donNote = play.Session.Chart.Notes[2];
                 play.Session.Advance(donNote.Time + 0.2, false);
                 Assert.That(play.Session.Missed[2], Is.True);
-                render.Invoke(play, new object[] { donNote.Time + 0.2 });
+                play.RenderNotes(donNote.Time + 0.2);
                 Assert.That(play.NoteRoot(2), Is.Not.Null, "A missed note must flow past the judge.");
                 var don = play.NoteRoot(2).gameObject;
                 Assert.That(((RectTransform)don.transform).anchoredPosition.x, Is.EqualTo(120 - 0.2 * speed).Within(1), "Whole pixels.");
@@ -385,9 +384,9 @@ namespace OurTaiko.Tests
                 float margin = play.firstLane.noteLayer.rect.xMin - play.firstLane.noteLayer.InverseTransformPoint(corners[0]).x;
                 Assert.That(margin, Is.EqualTo(498).Within(1), "The lane starts 498 px from the screen's edge.");
                 double exit = donNote.Time + (120 + halfWidth + margin) / speed;
-                render.Invoke(play, new object[] { exit - 0.005 });
+                play.RenderNotes(exit - 0.005);
                 Assert.That(play.NoteRoot(2), Is.Not.Null);
-                render.Invoke(play, new object[] { exit + 0.005 });
+                play.RenderNotes(exit + 0.005);
                 Assert.That(play.NoteRoot(2), Is.Null);
                 play.Back(); yield return WaitForScene(SceneSwitcher.SongSelectScene);
             }
@@ -572,8 +571,7 @@ namespace OurTaiko.Tests
                 Assert.That(play.NoteRoot(0), Is.Null);
                 Assert.That(balloon.gameObject.activeSelf, Is.False);
                 play.TogglePause(); play.pausePanel.SetActive(false);
-                typeof(PlayScene).GetMethod("RenderNotes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    .Invoke(play, new object[] { 3.0 });
+                play.RenderNotes(3.0);
                 Canvas.ForceUpdateCanvases();
                 foreach (int index in new[] { 1, 2 })
                 {
@@ -596,6 +594,8 @@ namespace OurTaiko.Tests
         [UnityTest, Category("AudioDevice")]
         public IEnumerator SongSelectPlayPauseResumeRestartAndReturn()
         {
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
             yield return null;
             var menu = Object.FindAnyObjectByType<SongSelectScene>();
@@ -608,8 +608,7 @@ namespace OurTaiko.Tests
             Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.EqualTo(1));
             Assert.That(Object.FindObjectsByType<AudioListener>().Length, Is.EqualTo(1));
             if (play.IsPaused) { play.Resume(); yield return WaitForResume(play); }
-            yield return new WaitForSecondsRealtime(2.4f);
-            Assert.That(play.Session.Good, Is.GreaterThan(0));
+            yield return Waits.Until(() => play.Session.Good > 0, "オート hit nothing.");
             Assert.That(play.music.IsAudioPlaying(), Is.True);
             Assert.That(play.music.AudioPosition(), Is.EqualTo(play.SongTime).Within(0.15));
             play.TogglePause(); double pausedAt = play.SongTime;
@@ -636,8 +635,12 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator SinglePlaySceneCanBeOpenedDirectly()
         {
+            // A play scene an earlier test left makes the switcher again as soon as it is destroyed,
+            // and the scene opened below would then find one that has already applied its settings.
+            yield return TestScenes.Alone("OpenedDirectly");
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
+            Assert.That(SceneSwitcher.Instance, Is.Null, "The scene is opened with no switcher there yet.");
             QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = 60;
             UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 2;

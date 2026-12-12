@@ -84,13 +84,11 @@ namespace OurTaiko.Tests
             Assert.That(screen.PreviousBest?.Score, Is.EqualTo(1000000));
             Assert.That(screen.voice.clip, Is.SameAs(screen.announce), "The announce, once, as the result opens.");
 
-            // The drum waits 500 ms after each change.
-            yield return new WaitForSecondsRealtime(0.6f);
+            // The drum waits 500 ms after each change (DanResultLogicTests has the lock itself).
+            yield return UntilTheDrumIsFree(screen);
             screen.Don();
             Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Songs), "The first hit lands the plates.");
-            screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Songs), "Locked right after.");
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return UntilTheDrumIsFree(screen);
             screen.Don();
             Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Totals));
             // The best score's pill drops in as the totals start to count.
@@ -115,7 +113,7 @@ namespace OurTaiko.Tests
             // Better than the 金合格 before: 昇段, with 合格 alone (a local course names no rank).
             Assert.That(screen.Celebrates, Is.True);
             Assert.That(screen.Congratulates, Is.False);
-            yield return new WaitForSecondsRealtime(1.0f);
+            yield return UntilTheStampHasStood(screen);
             screen.Don();
             Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Celebrating));
             yield return new WaitForSecondsRealtime(1.6f);
@@ -126,10 +124,10 @@ namespace OurTaiko.Tests
             Assert.That(view.shoudanBackground.sprite.name, Is.EqualTo("bg_r"), "金合格・全良.");
             Assert.That(view.nameplate.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1));
             TestCapture.Capture("DanResultCelebration.png");
+            // A hit ends it once it has shown for 3.5 s (DanResultLogicTests has the wait itself).
+            yield return WaitUntil(() => Now - screen.Flow.CelebratedAt >= DanResultFlow.CelebrationExitMs, 6, "The celebration never came to where a hit ends it.");
             screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Celebrating), "3.5 s before a hit ends it.");
-            yield return new WaitForSecondsRealtime(2.0f);
-            screen.Don();
+            Assert.That(screen.HasLeft, Is.True, "A hit after 3.5 s ends the celebration.");
             yield return WaitForScene(SceneSwitcher.DanSelectScene);
         }
 
@@ -155,16 +153,16 @@ namespace OurTaiko.Tests
                 Assert.That(hits.FirstOrDefault().gameObject, Is.SameAs(tap.gameObject), "Top hit at " + at);
             }
 
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return UntilTheDrumIsFree(screen);
             Tap(tap);
             Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Songs), "The first tap lands the plates.");
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return UntilTheDrumIsFree(screen);
             Tap(tap);
             Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Totals));
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return UntilTheDrumIsFree(screen);
             Tap(tap);
             Assert.That(screen.Flow.Skipped, Is.True, "A tap before the stamp lands everything.");
-            yield return new WaitForSecondsRealtime(1.1f);
+            yield return UntilTheStampHasStood(screen);
             Tap(tap);
             Assert.That(screen.HasLeft, Is.True, "不合格: a tap after the stamp leaves.");
             yield return WaitForScene(SceneSwitcher.DanSelectScene);
@@ -181,15 +179,20 @@ namespace OurTaiko.Tests
             control.OnPointerDown(data); control.OnPointerUp(data); control.OnPointerClick(data);
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
+        /// <summary>The 段位 result's clock (DanResultScene's own), in milliseconds.</summary>
+        static double Now => GameTimeline.FrameTime * 1000;
+
+        /// <summary>The result takes a drum hit again: every change locks the drum for DanResultFlow.InputLockMs.</summary>
+        static IEnumerator UntilTheDrumIsFree(DanResultScene screen) =>
+            Waits.Until(() => screen.Flow != null && Now - screen.Flow.ChangedAt >= DanResultFlow.InputLockMs, "The result's drum lock never ended.");
+
+        /// <summary>The stamp has shown for DanResultFlow.WaitMs, so a hit moves on from the totals.</summary>
+        static IEnumerator UntilTheStampHasStood(DanResultScene screen) =>
+            Waits.Until(() => screen.Flow.PageTime(Now) >= screen.Flow.StampAt + DanResultFlow.WaitMs && Now - screen.Flow.ChangedAt >= DanResultFlow.InputLockMs,
+                "The stamp never stood long enough for a hit to move on.");
+
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string message = "Timed out waiting on the 段位 result.") =>
+            Waits.Until(condition, message, seconds);
 
         static IEnumerator WaitForScene(string scene)
         {

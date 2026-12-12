@@ -34,8 +34,9 @@ namespace OurTaiko.Tests
         static string Chart(string titles) => titles + "\nSUBTITLE:--Artist\nBPM:120\nCOURSE:Oni\nLEVEL:8\n#START\n1,\n#END\n";
 
         [UnityTest]
-        public IEnumerator TheOriginalIsShownAboveATranslationInItsOwnFace([Values("zh")] string language)
+        public IEnumerator TheOriginalIsShownAboveATranslationInItsOwnFace()
         {
+            const string language = "zh";
             var settings = SettingManager.EnsureInstance();
             previous = settings.Settings.Clone();
             var chosen = previous.Clone();
@@ -53,12 +54,13 @@ namespace OurTaiko.Tests
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             var manager = select.Manager;
             if (manager.OpenFolder == null) manager.OpenFolderAt(0);
-            yield return new WaitForSecondsRealtime(1.5f);
+            yield return AtRest(select);
             foreach (string title in new[] { "六兆年", "Dreams", "我们的歌" })
             {
                 var item = manager.Items.First(i => i.Song != null && i.Info.Titles["origin"].StartsWith(title));
                 manager.SelectItem(item);
-                yield return new WaitForSecondsRealtime(1.5f);
+                Assert.That(manager.Items[manager.Focused], Is.SameAs(item), "The tap did not move the wheel to the song.");
+                yield return AtRest(select);
                 string shown = item.Info.OriginTitle();
                 var board = Object.FindObjectsByType<SongBoardView>().Single(b => b.title.text == item.Info.Title);
                 Assert.That(board.originTitle.text, Is.EqualTo(shown));
@@ -71,14 +73,20 @@ namespace OurTaiko.Tests
                 }
                 if (title == "Dreams") TestCapture.Capture("OriginTitle-" + language + ".png");
             }
-            manager.SelectItem(manager.Items.First(i => i.Song != null && i.Info.Titles["origin"] == (language == "en" ? "六兆年" : "Dreams come true with a very long original title that has to be narrowed to fit")));
-            yield return new WaitForSecondsRealtime(1.5f);
+            manager.SelectItem(manager.Items.First(i => i.Song != null && i.Info.Titles["origin"] == "Dreams come true with a very long original title that has to be narrowed to fit"));
+            yield return AtRest(select);
             var info = manager.Items[manager.Focused].Info;
             if (manager.Phase == SongSelectManager.State.Browsing) manager.Confirm();
             yield return Waits.Until(() => select.CourseFade >= 1);
             Assert.That(select.view.headerOrigin.text, Is.EqualTo(info.OriginTitle()).And.Not.Empty);
             Assert.That(select.view.headerOrigin.font, Is.SameAs(UiFonts.Set.FaceFor(info.OriginScript()).font));
             TestCapture.Capture("OriginTitleCourse-" + language + ".png");
+        }
+
+        /// <summary>The wheel has come to rest (SongSelectScene.IsSettled) and takes input: its boards are drawn where they stay.</summary>
+        static IEnumerator AtRest(SongSelectScene select)
+        {
+            yield return Waits.Until(() => select.IsSettled && select.Manager.AcceptsInput(), "The song wheel did not come to rest.");
         }
     }
 }

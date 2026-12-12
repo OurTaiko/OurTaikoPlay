@@ -10,9 +10,7 @@ namespace OurTaiko.Tests
     public sealed class BalloonOverlayFlowTests
     {
         [UnityTest, Category("SpriteRendering")]
-        public IEnumerator InflatedBalloonDrawsAboveGaugeInSinglePlay() => CheckOverlay(false);
-
-        static IEnumerator CheckOverlay(bool practice)
+        public IEnumerator InflatedBalloonDrawsAboveGaugeInSinglePlay()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Balloon Overlay\nBPM:120\nCOURSE:Oni\nLEVEL:1\nBALLOON:100\n#START\n7008,\n0000,\n#END");
@@ -22,10 +20,10 @@ namespace OurTaiko.Tests
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
-                SceneSwitcher.Instance.PracticeMode = practice;
+                SceneSwitcher.Instance.PracticeMode = false;
                 yield return TestPlay.Open(song, "Oni", false);
                 float deadline = Time.realtimeSinceStartup + 25;
-                string target = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
+                string target = SceneSwitcher.GameScene;
                 while (SceneSwitcher.Instance.IsInputBlocked || SceneManager.GetActiveScene().name != target)
                 {
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));

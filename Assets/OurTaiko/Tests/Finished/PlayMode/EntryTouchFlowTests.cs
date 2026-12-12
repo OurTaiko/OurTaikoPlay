@@ -26,7 +26,7 @@ namespace OurTaiko.Tests
                 Assert.That(TopHit(entry, 960, 535 - entry.Board.Root.anchoredPosition.y), Is.SameAs(entry.TouchArea.gameObject));
                 entry.TouchArea.GetComponent<PointerRelay>().Clicked();
                 Assert.That(entry.Flow.State, Is.EqualTo(EntryFlow.Phase.SelectMode));
-                yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3);
+                yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now), "The mode boards did not come up after the join.", 3);
                 yield return new WaitForSecondsRealtime(1f);
 
                 // Each board takes the taps on its visible plate; empty space falls to the touch area.
@@ -78,15 +78,5 @@ namespace OurTaiko.Tests
 
         /// <summary>Local position of the stage's top-left corner relative to its pivot.</summary>
         static Vector2 StageTopLeftOffset(RectTransform stage) => new Vector2(stage.rect.xMin, stage.rect.yMax);
-
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
     }
 }

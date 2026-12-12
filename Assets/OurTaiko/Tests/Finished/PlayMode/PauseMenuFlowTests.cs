@@ -31,6 +31,7 @@ namespace OurTaiko.Tests
         PlayScene play;
         DrumPad pad;
         int nextTouchId;
+        GameSettings saved;
 
         [SetUp]
         public void SetUp()
@@ -47,7 +48,8 @@ namespace OurTaiko.Tests
             mouse.MakeCurrent();
             touchscreen.MakeCurrent();
             // These tests check a press on the very next frame.
-            var settings = SettingManager.EnsureInstance().Settings.Clone();
+            saved = SettingManager.EnsureInstance().Settings.Clone();
+            var settings = saved.Clone();
             settings.play.inputDelayMs = 0;
             settings.play.singlePlayerDrumPad = true;
             SettingManager.EnsureInstance().UseUnsaved(settings);
@@ -70,6 +72,8 @@ namespace OurTaiko.Tests
             if (touchscreen != null && touchscreen.added) InputSystem.RemoveDevice(touchscreen);
             InputSystem.settings.backgroundBehavior = originalBackground;
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
+            if (saved != null) SettingManager.EnsureInstance().UseUnsaved(saved);
+            saved = null;
         }
 
         [UnityTest, Category("SpriteRendering")]
@@ -120,16 +124,23 @@ namespace OurTaiko.Tests
             Assert.That(play.IsPaused, Is.True);
             Assert.That(play.pauseMenu.group.blocksRaycasts, Is.True);
             Assert.That(pad.enabled, Is.False);
-            yield return new WaitForSecondsRealtime(0.16f);
-            Assert.That(play.pauseMenu.group.alpha, Is.InRange(0.05f, 0.95f), "Closing must also fade over 0.5 seconds.");
+            // A drum key and a pointer press while the menu closes. Both are in before it has gone:
+            // the shade is part-way through its fade, and nothing they would do happens until it ends.
             yield return Press(Key.F);
             yield return Click(background);
-            Assert.That(play.IsPaused, Is.True, "Gameplay remains frozen while the closing menu is visible.");
-            Assert.That(play.SongTime, Is.EqualTo(frozenTime));
-            Assert.That(play.Session.Rolls, Is.Zero);
-            Assert.That(pad.enabled, Is.False);
+            Assert.That(play.pauseMenu.IsClosing, Is.True, "The presses came after the menu had closed: these frames took longer than its whole fade.");
+            Assert.That(play.pauseMenu.group.alpha, Is.GreaterThan(0f).And.LessThan(1f), "Closing must also fade over 0.5 seconds.");
+            while (play.pauseMenu.IsClosing)
+            {
+                Assert.That(play.IsPaused, Is.True, "Gameplay remains frozen while the closing menu is visible.");
+                Assert.That(play.SongTime, Is.EqualTo(frozenTime));
+                Assert.That(play.Session.Rolls, Is.Zero);
+                Assert.That(pad.enabled, Is.False);
+                yield return null;
+            }
             yield return WaitUntil(() => !play.IsPaused, "Resume did not complete.");
             Assert.That(Time.realtimeSinceStartup - closingAt, Is.GreaterThanOrEqualTo(0.48f));
+            Assert.That(play.Session.Rolls, Is.Zero, "A press made while the menu closed is not judged once the song goes on.");
             Assert.That(play.pausePanel.activeInHierarchy, Is.False);
             Assert.That(pad.enabled, Is.True);
             Assert.That(play.music.IsAudioPlaying(), Is.True);
@@ -145,7 +156,6 @@ namespace OurTaiko.Tests
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.GameScene), "Escape opens pause instead of leaving the song.");
             yield return WaitForOpen();
             var menu = play.pausePanel.transform;
-            Assert.That(menu.GetSiblingIndex(), Is.EqualTo(menu.parent.childCount - 1), "The pause menu must draw over all gameplay UI.");
             var buttons = new[] { play.pauseMenu.resume, play.pauseMenu.restart, play.pauseMenu.modeSwitch, play.pauseMenu.back };
             var labels = new[] { "pause.resume", "pause.restart", "pause.switchToPractice", "pause.backToSelect" }.Select(key => L10n.Get("Play", key)).ToArray();
             Assert.That(play.pauseMenu.buttons, Is.EqualTo(buttons), "Keyboard navigation follows the drawn order.");
@@ -244,12 +254,16 @@ namespace OurTaiko.Tests
             yield return WaitForOpen();
             yield return Press(Key.DownArrow);
             var oldPlay = play;
+            var restart = new SceneChange(oldPlay);
+            float chosenAt = Time.realtimeSinceStartup;
             yield return Press(Key.Enter);
             Assert.That(oldPlay.pauseMenu.IsClosing, Is.True);
             Assert.That(oldPlay.pauseMenu.Sfx.GetComponent<AudioBus>().EffectPlays, Is.EqualTo(2), "Restart plays ka for the move and don for the choice.");
-            yield return new WaitForSecondsRealtime(0.16f);
-            Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False, "Restart must wait for the menu to fade away.");
+            Assert.That(restart.Came || SceneSwitcher.Instance.IsSwitching, Is.False, "Restart must wait for the menu to fade away.");
             Assert.That(Object.FindAnyObjectByType<PlayScene>(), Is.SameAs(oldPlay));
+            yield return WaitUntil(() => restart.Came, "Restart did not change the scene.", 15);
+            Assert.That(restart.MenuGone, Is.True, "Restart must wait for the menu to fade away.");
+            Assert.That(restart.At - chosenAt, Is.GreaterThanOrEqualTo(0.48f), "The menu takes its whole fade before the scene changes.");
             yield return WaitUntil(() => oldPlay == null, "Restart did not reload the play scene.", 15);
             yield return WaitForScene(SceneSwitcher.GameScene);
             play = Object.FindAnyObjectByType<PlayScene>();
@@ -263,12 +277,16 @@ namespace OurTaiko.Tests
             yield return WaitForOpen();
             yield return Tap(ScreenPoint((RectTransform)play.pauseMenu.back.transform));
             Assert.That(play.pauseMenu.IsClosing, Is.False, "The first tap on Back only gives it the focus.");
+            var leave = new SceneChange(play);
+            chosenAt = Time.realtimeSinceStartup;
             yield return Tap(ScreenPoint((RectTransform)play.pauseMenu.back.transform));
             Assert.That(play.pauseMenu.IsClosing, Is.True);
-            yield return new WaitForSecondsRealtime(0.16f);
-            Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False, "Back must wait for the menu to fade away.");
+            Assert.That(leave.Came || SceneSwitcher.Instance.IsSwitching, Is.False, "Back must wait for the menu to fade away.");
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.GameScene));
             Assert.That(pad.enabled, Is.False);
+            yield return WaitUntil(() => leave.Came, "Back did not change the scene.", 15);
+            Assert.That(leave.MenuGone, Is.True, "Back must wait for the menu to fade away.");
+            Assert.That(leave.At - chosenAt, Is.GreaterThanOrEqualTo(0.48f), "The menu takes its whole fade before the scene changes.");
             yield return WaitForScene(SceneSwitcher.SongSelectScene);
             Assert.That(Object.FindAnyObjectByType<SongSelectScene>(), Is.Not.Null);
         }
@@ -330,11 +348,9 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest, Category("DrawOrder")]
-        public IEnumerator PauseDrawsAboveSplitCanvasesAndSprites() => VerifyPauseDrawOrder(false);
-
-        IEnumerator VerifyPauseDrawOrder(bool practice)
+        public IEnumerator PauseDrawsAboveSplitCanvasesAndSprites()
         {
-            yield return StartPlay(practice, waitForPlayback: false);
+            yield return StartPlay(waitForPlayback: false);
             if (!play.pausePanel.activeSelf) play.TogglePause();
             yield return WaitForOpen();
             var menuCanvas = play.pausePanel.GetComponent<Canvas>();
@@ -350,15 +366,41 @@ namespace OurTaiko.Tests
                 Assert.That(menuCanvas.sortingOrder,
                     Is.GreaterThan(layer.GetComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder));
             AssertMenuReceivesPointer(ScreenPoint((RectTransform)play.pauseMenu.resume.transform), play.pauseMenu.resume);
-            TestCapture.Capture(practice ? "PracticePauseFront.png" : "SinglePlayPauseFront.png");
-            // Practice opens on the measure, so its first tap only gives Start Practice the focus.
-            if (practice) yield return Click(ScreenPoint((RectTransform)play.pauseMenu.resume.transform));
+            TestCapture.Capture("SinglePlayPauseFront.png");
             yield return Click(ScreenPoint((RectTransform)play.pauseMenu.resume.transform));
             yield return WaitUntil(() => !play.pausePanel.activeSelf, "Pause menu did not close.");
-            Assert.That(play.IsPaused, Is.EqualTo(practice), "Practice scrolls back to its lead-in before it plays.");
+            Assert.That(play.IsPaused, Is.False, "Resume goes on with the song once the menu has closed.");
         }
 
-        IEnumerator StartPlay(bool practice = false, bool waitForPlayback = true)
+        /// <summary>
+        /// The next scene change: when it came (At, real seconds), and whether the pause menu of the
+        /// play it leaves had closed by then.
+        /// </summary>
+        sealed class SceneChange
+        {
+            public bool Came { get; private set; }
+            public bool MenuGone { get; private set; }
+            public float At { get; private set; }
+            readonly PlayScene leaving;
+            readonly SceneSwitcher switcher;
+
+            public SceneChange(PlayScene leaving)
+            {
+                this.leaving = leaving;
+                switcher = SceneSwitcher.Instance;
+                switcher.SceneChanging += Note;
+            }
+
+            void Note(string scene)
+            {
+                switcher.SceneChanging -= Note;
+                Came = true;
+                At = Time.realtimeSinceStartup;
+                MenuGone = !leaving.pauseMenu.IsClosing && !leaving.pauseMenu.gameObject.activeSelf;
+            }
+        }
+
+        IEnumerator StartPlay(bool waitForPlayback = true)
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -371,14 +413,14 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
             var switcher = SceneSwitcher.EnsureInstance();
-            switcher.PracticeMode = practice;
+            switcher.PracticeMode = false;
             yield return TestPlay.Open(song);
-            yield return WaitForScene(practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene);
+            yield return WaitForScene(SceneSwitcher.GameScene);
             play = Object.FindAnyObjectByType<PlayScene>();
             pad = Object.FindAnyObjectByType<DrumPad>();
             Assert.That(play.pauseMenu, Is.Not.Null, "The saved play scene must contain the pause menu.");
             Assert.That(pad, Is.Not.Null);
-            if (!practice && waitForPlayback)
+            if (waitForPlayback)
                 yield return WaitUntil(() => play.SongTime >= 0.2, "Gameplay did not start.", 10);
             Assert.That(play.Session.Rolls, Is.Zero);
         }

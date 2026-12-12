@@ -20,6 +20,8 @@ namespace OurTaiko.Tests
         InputSettings.EditorInputBehaviorInPlayMode originalEditorBehavior;
         PlayOptions originalFirst, originalSecond;
         double clock;
+        /// <summary>The test's own song, destroyed with its chart however the test ends.</summary>
+        SongDefinition song;
 
         [SetUp]
         public void SetUp()
@@ -43,7 +45,12 @@ namespace OurTaiko.Tests
             InputSystem.settings.backgroundBehavior = originalBackground;
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
             PlayOptions.Shared = originalFirst; PlayOptions.Second = originalSecond;
-            if (SceneSwitcher.Instance != null) SceneSwitcher.Instance.SetSeats(Side.P1);
+            if (SceneSwitcher.Instance != null)
+            {
+                SceneSwitcher.Instance.SetSeats(Side.P1);
+                Object.Destroy(SceneSwitcher.Instance.gameObject);
+            }
+            if (song != null) { Object.Destroy(song.chart); Object.Destroy(song); song = null; }
         }
 
         void Press(params Key[] order)
@@ -63,9 +70,12 @@ namespace OurTaiko.Tests
 
         static IEnumerator PlayBoth(SongDefinition song, bool auto1P = false)
         {
+            // A switcher an earlier test left may be in practice.
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
-            while (SceneSwitcher.Instance.IsInputBlocked) yield return null;
+            yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, "Entry never took input.");
             SceneSwitcher.Instance.SetSeats(Side.P1, Side.P2);
             yield return TestPlay.Open(song, new SeatPlay("Oni", auto1P), new SeatPlay("Oni", false));
             float deadline = Time.realtimeSinceStartup + 20;
@@ -80,7 +90,7 @@ namespace OurTaiko.Tests
         public IEnumerator EachSeatJudgesItsOwnDrumAndItsOwnBlock()
         {
             // 1P's block is one drumroll 0–4 s; 2P's block adds a don after it, so the seats read different blocks.
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Two Players\nBPM:120\nCOURSE:Oni\nLEVEL:1\n"
                 + "#START P1\n5,\n0,\n8,\n#END\n#START P2\n5,\n0,\n8,\n1,\n#END");
             yield return PlayBoth(song);
@@ -147,7 +157,6 @@ namespace OurTaiko.Tests
             Assert.That(play.Lanes[0].Record.Inputs.Count, Is.EqualTo(1));
             Assert.That(play.secondLane.judgeCounter.gameObject.activeInHierarchy, Is.True);
             ReleaseAll(); yield return null;
-            Object.Destroy(song);
         }
 
         /// <summary>
@@ -158,7 +167,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator EachSeatsGaugeTakesItsColourAndEachDifficultyItsStep()
         {
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Gauges\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0,\n0,\n#END");
             yield return PlayBoth(song);
             var play = Object.FindAnyObjectByType<PlayScene>();
@@ -200,7 +209,7 @@ namespace OurTaiko.Tests
         public IEnumerator PartnerNotesHoldHandsAcrossTheLanes()
         {
             // At 120 BPM: A at 2 s, B at 2.5 s, a plain 3 at 3 s, on both seats' one block.
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Hand in Hand\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0,\nA0B03000,\n#END");
             yield return PlayBoth(song);
             var play = Object.FindAnyObjectByType<PlayScene>();
@@ -254,14 +263,13 @@ namespace OurTaiko.Tests
                 Assert.That(Arms(lane, 0).Select(a => a.sprite.name), Is.All.EqualTo("PartnerArm2"));
             }
             TestCapture.Capture("DoublePlayPartnerNotesMissed.png");
-            Object.Destroy(song);
         }
 
         [UnityTest]
         public IEnumerator BothResultsReachTheResultScene()
         {
             // A one-measure chart at 240 BPM ends a second after its last note (no audio).
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song = ScriptableObject.CreateInstance<SongDefinition>();
             song.name = "Two Players End " + System.Guid.NewGuid();
             song.chart = new TextAsset("TITLE:Two Players End\nBPM:240\nCOURSE:Oni\nLEVEL:1\n#START\n1,\n#END");
             var scores = ScoreStore.Shared;
@@ -297,14 +305,11 @@ namespace OurTaiko.Tests
                 result.Don();
                 Assert.That(result.Boards.All(b => b.Sequence.RevealEndMs > 0), Is.True, "One don skips both boards.");
                 yield return new WaitForSecondsRealtime(0.5f);
-                // Each board draws its seat's play-lane gauge: an Oni gauge steps up at cell 40.
+                // Each board draws its seat's play-lane gauge (its step is in EachSeatsGaugeTakesItsColourAndEachDifficultyItsStep).
                 foreach (var board in result.Boards)
                 {
                     var art = board.View.unfilled.Current;
                     Assert.That(art.sprite.name, Is.EqualTo(board.Seat == 0 ? "1p_unfilled" : "2p_unfilled"));
-                    Assert.That(art.FullWidth, Is.EqualTo(1200));
-                    Assert.That(art.stretches[0].column + art.stretches[0].width, Is.EqualTo(21 * 40 - 15));
-                    Assert.That(board.View.ticks.LongFrom, Is.EqualTo(40));
                     Assert.That(board.View.unfilled.enabled && board.View.ticks.enabled, Is.True);
                 }
                 TestCapture.Capture("ResultTwoPlayers.png");
@@ -323,7 +328,6 @@ namespace OurTaiko.Tests
                 Assert.That(result.view.analysis.Details, Is.True);
             }
             finally { ScoreStore.Shared = scores; }
-            Object.Destroy(song);
         }
     }
 }

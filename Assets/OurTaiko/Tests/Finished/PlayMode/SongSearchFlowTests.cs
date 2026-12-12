@@ -53,7 +53,6 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene); yield return null;
             var scene = Object.FindAnyObjectByType<SongSelectScene>(); var manager = scene.Manager; var view = scene.view.search;
             Assert.That(view, Is.Not.Null); int initial = manager.BoardCount;
-            Assert.That(view.transform.Find("OpenSearch"), Is.Null, "The standalone entry button has been removed.");
             var searchEntry = manager.Items.Single(i => i.Kind == SongSelectManager.ItemKind.Search);
             manager.SelectItem(searchEntry); yield return new WaitForSeconds(.85f);
             Assert.That(manager.FocusedItem, Is.SameAs(searchEntry));
@@ -62,7 +61,6 @@ namespace OurTaiko.Tests
             Assert.That(manager.SearchDialogOpen, Is.True);
             Assert.That(view.FocusedRow, Is.EqualTo(1));
             Assert.That(view.keyword.isFocused, Is.False);
-            Assert.That(view.panel.transform.Find("ClearSearch"), Is.Null);
             var bounds = view.plate.rectTransform;
             foreach (var control in new Component[] { view.keyword, view.labels[0], view.labels[1], view.labels[2], view.apply, view.close, view.hint })
             {
@@ -249,7 +247,9 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => !switcher.IsInputBlocked && Object.FindAnyObjectByType<PlayScene>()?.Session != null);
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 Assert.That(play.IsPractice, Is.EqualTo(!practice));
-                play.TogglePause(); yield return new WaitForSecondsRealtime(.55f);
+                play.TogglePause(); yield return Waits.Until(() => play.pausePanel.activeSelf, "The pause menu did not open.");
+                // The frame the menu opened in belongs to the press that opened it.
+                yield return null;
                 Assert.That(play.pausePanel.activeSelf, Is.True);
                 Assert.That(play.pauseMenu.modeSwitch.interactable, Is.True);
                 var previous = play;

@@ -87,6 +87,9 @@ namespace OurTaiko.Tests
             song.chart = new TextAsset("TITLE:Input Mutex\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n5,\n0,\n8,\n#END");
             try
             {
+                // A switcher an earlier test left may be in practice or seated for two.
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
                 yield return TestPlay.Open(song);

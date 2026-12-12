@@ -55,7 +55,7 @@ namespace OurTaiko.Tests
                 Assert.That(face.image.color.a, Is.EqualTo(1).Within(0.001));
                 ring.ShowTime(now + 0.1);
                 Assert.That(ring.image.enabled, Is.True);
-                Assert.That(ring.image.sprite.name, Is.EqualTo("HitRing_outer_good_big3"));
+                Assert.That(ring.image.sprite.name, Does.Match("^HitRing_outer_good_big\\d+$"), "The big 良 ring, whichever frame of it.");
                 Assert.That(ring.image.color.a, Is.EqualTo(1).Within(0.001));
                 ring.ShowTime(now + 0.201);
                 Assert.That(ring.image.enabled, Is.False, "The ring is gone after 200 ms.");
@@ -75,7 +75,7 @@ namespace OurTaiko.Tests
                 Assert.That(face.image.sprite, Is.SameAs(face.ok));
                 ring.ShowTime(now);
                 Assert.That(ring.image.enabled, Is.True);
-                Assert.That(ring.image.sprite.name, Is.EqualTo("HitRing_outer_ok0"));
+                Assert.That(ring.image.sprite.name, Does.Match("^HitRing_outer_ok\\d+$"), "The small 可 ring, whichever frame of it.");
                 play.Back();
                 float leavingDeadline = Time.realtimeSinceStartup + 20;
                 while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.SongSelectScene)

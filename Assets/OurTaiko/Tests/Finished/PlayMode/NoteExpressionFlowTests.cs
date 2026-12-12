@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,7 +9,6 @@ namespace OurTaiko.Tests
 {
     public sealed class NoteExpressionFlowTests
     {
-        static readonly MethodInfo Render = typeof(PlayScene).GetMethod("RenderNotes", BindingFlags.Instance | BindingFlags.NonPublic);
         SongDefinition song;
         PlayScene play;
 
@@ -23,20 +21,17 @@ namespace OurTaiko.Tests
             if (song != null) { Object.Destroy(song.chart); Object.Destroy(song); }
         }
 
-        [UnityTest, Category("SpriteRendering")] public IEnumerator SinglePlayExpressions() => Check(false);
-
-        IEnumerator Load(bool practice, string body)
+        IEnumerator Load(string body)
         {
             song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Expressions\nBPM:120\nCOURSE:Oni\nLEVEL:1\nBALLOON:5,5\n#START\n" + body + "\n#END");
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
-            SceneSwitcher.Instance.PracticeMode = practice;
+            SceneSwitcher.Instance.PracticeMode = false;
             yield return TestPlay.Open(song);
-            string scene = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
             float deadline = Time.realtimeSinceStartup + 25;
             do { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
-            while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != scene);
+            while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene);
             yield return null;
             play = Object.FindAnyObjectByType<PlayScene>();
             if (!play.IsPaused) play.TogglePause();
@@ -47,7 +42,7 @@ namespace OurTaiko.Tests
         /// Draws the lane as it is at a chart time. Faces follow the session the lane draws: a paused
         /// practice draws its preview, not the attempt.
         /// </summary>
-        void Draw(double time) => Render.Invoke(play, new object[] { time });
+        void Draw(double time) => play.RenderNotes(time);
         Sprite Head(int index) => play.NoteRoot(index).Find("Head").GetComponent<LaneSprite>().sprite;
         /// <summary>
         /// Whether a note kind's first crop is the open mouth. Big notes rest open-mouthed: their first
@@ -56,9 +51,10 @@ namespace OurTaiko.Tests
         static bool RestsOpen(int kind) => kind is 3 or 4 or 6 or 16;
         Sprite Mouth(int kind, bool open) => open == RestsOpen(kind) ? play.noteSprites[kind] : play.alternateNoteSprites[kind];
 
-        IEnumerator Check(bool practice)
+        [UnityTest, Category("SpriteRendering")]
+        public IEnumerator SinglePlayExpressions()
         {
-            yield return Load(practice, new string('1', 50) + ",\n1,\n2,\n3,\n4,\n5008,\n6008,\n7008,\n9008,\n#BPMCHANGE 240\n1,");
+            yield return Load(new string('1', 50) + ",\n1,\n2,\n3,\n4,\n5008,\n6008,\n7008,\n9008,\n#BPMCHANGE 240\n1,");
             var notes = play.Lane1.Shown.Chart.Notes;
 
             Draw(2.0);
@@ -109,7 +105,7 @@ namespace OurTaiko.Tests
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator AngryFacesFromOneHundredCombo()
         {
-            yield return Load(false, new string('1', 100) + ",\n1,\n2,\n5008,\n7008,\n3,");
+            yield return Load(new string('1', 100) + ",\n1,\n2,\n5008,\n7008,\n3,");
             var notes = play.Lane1.Shown.Chart.Notes;
             for (int i = 0; i < 99; i++) Assert.That(play.Lane1.Shown.Hit(false, notes[i].Time), Is.EqualTo(Judgment.Good));
             Draw(notes[100].Time + 0.0625);

@@ -94,7 +94,7 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
             var entry = Object.FindAnyObjectByType<EntryScene>();
-            yield return new WaitForSecondsRealtime(.3f);
+            yield return Waits.Until(() => entry.Flow.CanJoin(entry.Now) && !SceneSwitcher.Instance.IsInputBlocked, "Entry did not take a player.");
             if (lone2P) entry.Join2P(); else entry.Don();
             Assert.That(entry.Lone2P, Is.EqualTo(lone2P));
             yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now), seconds: 3);

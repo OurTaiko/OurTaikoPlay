@@ -38,10 +38,10 @@ namespace OurTaiko.Tests
                 {
                     Assert.That(play.BarRoot(0).anchoredPosition.x, Is.EqualTo(120).Within(.1));
                     Assert.That(play.SongTime, Is.EqualTo(a / 1000.0).Within(1e-6), "B must not move the bar cursor or audio seek.");
-                    play.Practice.MoveMeasure(1); yield return new WaitForSecondsRealtime(.25f);
+                    play.Practice.MoveMeasure(1); yield return Scrolled(play);
                     Assert.That(play.BarRoot(1).anchoredPosition.x, Is.EqualTo(120).Within(.1));
                     Assert.That(play.SongTime, Is.EqualTo(2 + a / 1000.0).Within(1e-6));
-                    play.Practice.MoveMeasure(-1); yield return new WaitForSecondsRealtime(.25f);
+                    play.Practice.MoveMeasure(-1); yield return Scrolled(play);
                     play.Practice.StepSpeed(-1); play.Practice.StepSpeed(-1);
                     yield return TestPlay.StartPracticeAttempt(play);
                     Assert.That(play.Practice.Progress.Speed, Is.EqualTo(.8));
@@ -124,9 +124,17 @@ namespace OurTaiko.Tests
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 if (play != null) Object.Destroy(play.gameObject);
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                TestSongs.Uninstall();
+                // A fresh copy of the test songs, as the assembly's set-up leaves them: the chart was rewritten.
+                TestSongs.Install();
                 SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             }
+        }
+
+        /// <summary>The practice lane has scrolled to the measure it was moved to, and has been drawn there.</summary>
+        static IEnumerator Scrolled(PlayScene play)
+        {
+            yield return Waits.Until(() => !play.Practice.Progress.Scrolling, "The lane did not finish scrolling.");
+            yield return null;
         }
 
         static IEnumerator Wait(Func<bool> condition)

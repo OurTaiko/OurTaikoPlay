@@ -93,20 +93,36 @@ namespace OurTaiko.Tests
         public IEnumerator ALoopingPlayGoesRoundTheNamedPart()
         {
             using var sample = new NativeAudioSample(File.ReadAllBytes(Audio + "entry/bgm.ogg"), Engine(), false);
-            sample.Play(0.0001f, true, sample.LoopEnd - 0.15);
-            yield return new WaitForSecondsRealtime(0.5f);
+            // 0.15 s before the part's end; a position well before that can only be the jump back.
+            double from = sample.LoopEnd - 0.15, started = Time.realtimeSinceStartupAsDouble;
+            sample.Play(0.0001f, true, from);
+            yield return Waits.Until(() => sample.Position < from - 0.05, "The looping play never went back from the end of its part.");
             Assert.That(sample.Playing, Is.True);
-            Assert.That(sample.Position, Is.InRange(sample.LoopStart, sample.LoopStart + 0.6), "Past the end of the part: back at its start");
+            AssertBackAt(sample, sample.LoopStart, started, "Past the end of the part: back at its start");
             // Started past the part (the file holds it several times): the file's end leads back into it.
+            Assert.That(sample.Length - 0.15, Is.GreaterThan(sample.LoopEnd), "The file goes on after the part");
+            started = Time.realtimeSinceStartupAsDouble;
             sample.Play(0.0001f, true, sample.Length - 0.15);
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Waits.Until(() => sample.Position < sample.LoopEnd, "The looping play never went back from the end of the file.");
             Assert.That(sample.Playing, Is.True);
-            Assert.That(sample.Position, Is.InRange(sample.LoopStart, sample.LoopStart + 0.6));
+            AssertBackAt(sample, sample.LoopStart, started, "Past the end of the file: back at the part's start");
             // Not looping, the part's end is passed like any other place.
             sample.Play(0.0001f, false, sample.LoopEnd - 0.15);
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(sample.Position, Is.GreaterThan(sample.LoopEnd));
             sample.Stop();
+        }
+
+        /// <summary>
+        /// A play that started 0.15 s before the place it went back from, at `started` on the real
+        /// clock, went back to `to`: it is as far past `to` as the time since leaves it (within the
+        /// quarter second the fixed wait allowed), and never before it.
+        /// </summary>
+        static void AssertBackAt(NativeAudioSample sample, double to, double started, string message)
+        {
+            double position = sample.Position, elapsed = Time.realtimeSinceStartupAsDouble - started;
+            Assert.That(position, Is.GreaterThanOrEqualTo(to), message);
+            Assert.That(position, Is.EqualTo(to + elapsed - 0.15).Within(0.25), message);
         }
 
         /// <summary>
@@ -134,10 +150,11 @@ namespace OurTaiko.Tests
             using var sample = new NativeAudioSample(File.ReadAllBytes(Audio + "dan_select/bgm.ogg"), Engine(), false);
             Assert.That(sample.LoopStart, Is.Zero);
             Assert.That(sample.LoopEnd, Is.EqualTo(sample.Length));
-            sample.Play(0.0001f, true, sample.Length - 0.15);
-            yield return new WaitForSecondsRealtime(0.5f);
+            double from = sample.Length - 0.15, started = Time.realtimeSinceStartupAsDouble;
+            sample.Play(0.0001f, true, from);
+            yield return Waits.Until(() => sample.Position < from - 0.05, "The looping play never went back from the end of the file.");
             Assert.That(sample.Playing, Is.True);
-            Assert.That(sample.Position, Is.LessThan(0.6));
+            AssertBackAt(sample, 0, started, "Past the end of the file: back at its start");
             sample.Stop();
         }
     }

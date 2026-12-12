@@ -685,7 +685,12 @@ namespace OurTaiko
         internal void CloseMenuThen(Action completed, float seconds = PauseMenuView.FadeDuration) =>
             StartCoroutine(ClosePauseMenu(completed, seconds));
 
-        internal void RenderNotes(double time)
+        /// <summary>
+        /// Draws every lane's notes as they stand at the chart time, whatever the song clock says.
+        /// The frame loop draws through here; a test of what the lane shows at a given moment calls
+        /// it on a paused play.
+        /// </summary>
+        public void RenderNotes(double time)
         {
             var (preview, hideSkipped) = mode.Notes(IsPaused);
             foreach (var lane in lanes) lane.RenderNotes(time, preview, hideSkipped);

@@ -184,25 +184,27 @@ namespace OurTaiko.Tests
                 }
                 Assert.That(InputManager.DrumDelay, Is.EqualTo(0.1).Within(1e-9));
 
-                double pressed = InputState.currentTime, pressedSong = play.SongTime;
+                // This frame's time on the input clock and in the song; the press comes a little after it.
+                double frame = GameTimeline.InputFrameTime, pressedSong = play.SongTime, pressed = InputState.currentTime;
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F), pressed);
-                yield return null;
-                Assert.That(play.Session.Rolls, Is.Zero, "The hit is still waiting.");
-                Assert.That(play.DrumSounds, Is.Zero, "Its sound waits with it.");
-                Assert.That(play.firstLane.drumFlashes.Any(f => f.enabled), Is.False);
+                // However long the frames are, the hit waits until its delay has passed, and its sound and flash with it.
                 deadline = Time.realtimeSinceStartup + 5;
-                while (play.Session.Rolls == 0)
+                do
                 {
                     yield return null;
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                    if (play.Session.Rolls != 0) break;
+                    Assert.That(play.DrumSounds, Is.Zero, "Its sound waits with it.");
+                    Assert.That(play.firstLane.drumFlashes.Any(f => f.enabled), Is.False);
                 }
-                Assert.That(InputState.currentTime - pressed, Is.GreaterThanOrEqualTo(0.1));
+                while (true);
+                Assert.That(InputState.currentTime - pressed, Is.GreaterThanOrEqualTo(0.1), "The hit waited out its delay.");
                 Assert.That(play.Session.Rolls, Is.EqualTo(1));
                 Assert.That(play.DrumSounds, Is.EqualTo(1), "The judged hit sounds once, in the frame it is judged.");
                 Assert.That(play.firstLane.drumFlashes[0].enabled, Is.True);
                 Assert.That(play.Record.Inputs[0].Ms, Is.LessThanOrEqualTo((double)TjaTime.Ms(play.SongTime)),
                     "The hit is judged where the chart was once its delay had passed, not at the frame that found that out.");
-                Assert.That(play.Record.Inputs[0].Ms, Is.EqualTo((pressedSong + 0.1) * 1000).Within(8),
+                Assert.That(play.Record.Inputs[0].Ms, Is.EqualTo((pressedSong + (pressed - frame) + 0.1) * 1000).Within(8),
                     "That is the delay after the press, whatever the frame rate.");
                 Assert.That(play.SongTime - pressedSong, Is.GreaterThanOrEqualTo(0.09));
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
@@ -212,14 +214,16 @@ namespace OurTaiko.Tests
                 double both = InputState.currentTime;
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D), both);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D, Key.K), both);
-                yield return null;
-                Assert.That(play.DrumSounds, Is.EqualTo(1), "Neither sounds before it is judged.");
                 deadline = Time.realtimeSinceStartup + 5;
-                while (play.Session.Rolls == 1)
+                do
                 {
                     yield return null;
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                    if (play.Session.Rolls != 1) break;
+                    Assert.That(play.DrumSounds, Is.EqualTo(1), "Neither sounds before it is judged.");
                 }
+                while (true);
+                Assert.That(InputState.currentTime - both, Is.GreaterThanOrEqualTo(0.1));
                 yield return null;
                 Assert.That(play.Session.Rolls, Is.EqualTo(2));
                 Assert.That(play.DrumSounds, Is.EqualTo(2));

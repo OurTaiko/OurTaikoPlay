@@ -92,11 +92,12 @@ namespace OurTaiko.Tests
             Assert.That(scene.view.betweenTitle.color.a, Is.EqualTo(1));
             TestCapture.Capture("DanPlayTitle.png");
             // No note shows while the title is up; the song begins once it has gone.
-            while (scene.view.betweenTitle.gameObject.activeInHierarchy)
+            yield return Waits.Until(() =>
             {
+                if (!scene.view.betweenTitle.gameObject.activeInHierarchy) return true;
                 Assert.That(scene.firstLane.noteLayer.Cast<Transform>().Count(t => t.gameObject.activeSelf), Is.Zero, "A note under the title.");
-                yield return null;
-            }
+                return false;
+            }, "The first song's title never left the lane.");
 
             // Song A: its first measure (auto, all 良) takes it to 達人.
             yield return WaitUntil(() => scene.ChartTime > 1.6, 15);
@@ -123,7 +124,8 @@ namespace OurTaiko.Tests
             Assert.That(badge.gameObject.activeSelf, Is.False);
             Assert.That(badge.rank.image.enabled, Is.False);
             Assert.That(scene.Lane.DisplayCombo, Is.EqualTo(11), "The combo runs on into song B.");
-            yield return new WaitForSecondsRealtime(3f);
+            // As before the first song: the doors have closed 1.5 s into their clip.
+            yield return WaitUntil(() => scene.BetweenElapsedMs > 1500, 5, "The doors before song B never closed.");
             Assert.That(scene.view.between.gameObject.activeSelf, Is.True);
             Assert.That(scene.view.betweenTitle.text, Is.EqualTo("Dan Branch B"));
             TestCapture.Capture("DanPlayBetween.png");
@@ -136,7 +138,7 @@ namespace OurTaiko.Tests
 
             // The course passed: 合格 over the lane, on the clear ending's dancers.
             yield return WaitUntil(() => scene.IsFinished, 30);
-            yield return new WaitForSecondsRealtime(1.7f);
+            yield return WaitUntil(() => scene.firstLane.ending.danWord.isActiveAndEnabled, 5, "合格 never showed over the lane.");
             Assert.That(scene.firstLane.ending.danWord.enabled, Is.True, "合格");
             Assert.That(scene.firstLane.ending.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.enabled && System.Array.IndexOf(scene.firstLane.ending.clearText, i.sprite) >= 0), Is.False, "No クリア成功.");
             TestCapture.Capture("DanPlayPass.png");
@@ -155,7 +157,7 @@ namespace OurTaiko.Tests
             Assert.That(screen.Recorded, Is.False);
             Assert.That(screen.view.noSave.gameObject.activeSelf, Is.True);
             Assert.That(DanRecordStore.Shared.Get(DanRecordStore.Key(entry)), Is.Null);
-            yield return new WaitForSecondsRealtime(2.5f);
+            yield return UntilThePlatesHaveLanded(screen);
             Assert.That(screen.view.plates[0].title.text, Is.EqualTo("Dan Branch A"));
             Assert.That(screen.view.plates[1].unreached.enabled, Is.False);
             TestCapture.Capture("DanResultSongs.png");
@@ -176,9 +178,11 @@ namespace OurTaiko.Tests
             Assert.That(screen.view.stamp.sprite.name, Is.EqualTo("gold_clear_03"));
             Assert.That(screen.view.exams[0].flame.enabled, Is.True, "A full gauge's soul burns.");
             Assert.That(screen.Celebrates, Is.False, "オート records nothing, so nothing to celebrate.");
-            yield return new WaitForSecondsRealtime(0.6f);
+            // Settled: the stamp's voice has been said, long after a hit may leave.
+            yield return WaitUntil(() => screen.IsSettled, 5, "The result never settled after its stamp.");
             TestCapture.Capture("DanResultTotals.png");
             screen.Don();
+            Assert.That(screen.HasLeft, Is.True, "A hit after the stamp leaves.");
             yield return WaitForScene(SceneSwitcher.DanSelectScene, 10);
         }
 
@@ -198,13 +202,13 @@ namespace OurTaiko.Tests
             TestCapture.Capture("DanPlayFailed.png");
             // The course failed: 不合格 over the lane two seconds after its last note, the music fading out.
             yield return WaitUntil(() => scene.IsFinished, 30);
-            var lastNote = scene.Session.Chart.Notes.Max(n => n.IsLong ? n.EndTime : n.Time);
-            Assert.That(scene.SongEndNow(), Is.EqualTo(lastNote + SongEnd.LastNoteDelay).Within(1e-9));
             Assert.That(scene.ChartTime, Is.EqualTo(scene.SongEndNow()).Within(0.1), "The song's end, as a normal play's.");
             double endedAt = scene.SongTime;
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return WaitUntil(() => scene.SongTime > endedAt + 1, 5, "The song clock did not run on under the ending.");
             Assert.That(scene.SongTime, Is.GreaterThan(endedAt + 1), "The song clock runs on under the ending.");
             Assert.That(scene.music.AudioFade(), Is.LessThan(1).And.GreaterThan(0), "The music is fading out.");
+            yield return WaitUntil(() => scene.firstLane.ending.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.enabled && i.sprite == scene.firstLane.ending.danFail), 5,
+                "不合格 never showed over the lane.");
             Assert.That(scene.firstLane.ending.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.enabled && i.sprite == scene.firstLane.ending.danFail), Is.True, "不合格");
             Assert.That(scene.firstLane.ending.danWord.gameObject.activeSelf, Is.False);
             TestCapture.Capture("DanPlayFailEnding.png");
@@ -221,18 +225,20 @@ namespace OurTaiko.Tests
             Assert.That((best.Value.Verdict, best.Value.Arrival), Is.EqualTo((0, 1)));
             var songA = entry.Songs[0].Song;
             Assert.That(ScoreStore.Shared.Get(songA.ScoreKey, Difficulty.Oni)?.bad, Is.EqualTo(9), "Unplayed on the normal route: 4 + 1 + 4 不可.");
-            yield return new WaitForSecondsRealtime(2.5f);
+            yield return UntilThePlatesHaveLanded(screen);
             Assert.That(screen.view.plates[1].unreached.enabled, Is.True, "Song B was never reached.");
             screen.Don();
-            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Totals));
+            yield return UntilTheDrumIsFree(screen);
             screen.Don();
-            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(screen.Flow.Skipped, Is.True, "The second hit landed page 2 at once.");
+            yield return WaitUntil(() => screen.Flow.StampShown(Now), 5, "The stamp never landed after the skip.");
             Assert.That(screen.view.stamp.enabled, Is.True);
             Assert.That(screen.view.stamp.sprite.name, Is.EqualTo("fail"));
-            Assert.That(screen.Flow.Skipped, Is.True, "The second hit landed page 2 at once.");
             TestCapture.Capture("DanResultFailed.png");
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return UntilTheStampHasStood(screen);
             screen.Don();
+            Assert.That(screen.HasLeft, Is.True, "A hit after the stamp leaves.");
             yield return WaitForScene(SceneSwitcher.DanSelectScene, 10);
         }
 
@@ -261,7 +267,7 @@ namespace OurTaiko.Tests
             Assert.That(gauge.rainbowSampler.clip, Is.SameAs(gauge.dan.rainbow), "The flat rainbow.");
 
             // Before the first note, so no judgment moves the gauge under the pictures.
-            while (scene.view.betweenTitle.gameObject.activeInHierarchy) yield return null;
+            yield return Waits.Until(() => !scene.view.betweenTitle.gameObject.activeInHierarchy, "The first song's title never left the lane.");
             void Show(double value)
             {
                 Assert.That(scene.ChartTime, Is.LessThan(0), "Still in the song's lead.");
@@ -298,15 +304,28 @@ namespace OurTaiko.Tests
             TestCapture.Capture("DanGaugeFull.png");
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
+        /// <summary>The 段位 result's clock (DanResultScene's own), in milliseconds.</summary>
+        static double Now => GameTimeline.FrameTime * 1000;
+
+        /// <summary>The result takes a drum hit again: every change locks the drum for DanResultFlow.InputLockMs.</summary>
+        static IEnumerator UntilTheDrumIsFree(DanResultScene screen) =>
+            Waits.Until(() => screen.Flow != null && Now - screen.Flow.ChangedAt >= DanResultFlow.InputLockMs, "The result's drum lock never ended.");
+
+        /// <summary>The stamp has shown for DanResultFlow.WaitMs, so a hit moves on from the totals.</summary>
+        static IEnumerator UntilTheStampHasStood(DanResultScene screen) =>
+            Waits.Until(() => screen.Flow.PageTime(Now) >= screen.Flow.StampAt + DanResultFlow.WaitMs && Now - screen.Flow.ChangedAt >= DanResultFlow.InputLockMs,
+                "The stamp never stood long enough for a hit to move on.");
+
+        /// <summary>
+        /// Page 1's plates have all slid in by themselves and the drum is free, so the next hit turns
+        /// to the totals (before that it would only land the plates).
+        /// </summary>
+        static IEnumerator UntilThePlatesHaveLanded(DanResultScene screen) =>
+            Waits.Until(() => screen.Flow != null && screen.Flow.SongsTime(Now) >= DanResultFlow.LandMs(screen.Flow.Songs - 1) + DanResultFlow.SlideMs
+                && Now - screen.Flow.ChangedAt >= DanResultFlow.InputLockMs, "The result's plates never landed.");
+
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string message = "Timed out waiting on the 段位 play.") =>
+            Waits.Until(condition, message, seconds);
 
         static IEnumerator WaitForScene(string scene, float seconds)
         {

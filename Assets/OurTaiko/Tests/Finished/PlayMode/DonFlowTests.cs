@@ -24,6 +24,9 @@ namespace OurTaiko.Tests
         static IEnumerator OpenPlay(SongDefinition song, GameSettings settings)
         {
             SettingManager.EnsureInstance().UseUnsaved(settings);
+            // A switcher an earlier test left may be in practice or seated for two.
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
             yield return TestPlay.Open(song, "Oni", true);
@@ -47,7 +50,8 @@ namespace OurTaiko.Tests
                 Assert.That(lane.DonChara, Is.Not.Null, "The lane has a Don.");
                 var view = lane.DonChara.View;
                 Assert.That(view.Chara, Is.Not.Null);
-                Assert.That(((RectTransform)view.transform).anchoredPosition, Is.EqualTo(new Vector2(248, -29)));
+                Vector2 home = ((RectTransform)view.transform).anchoredPosition;
+                Assert.That(home, Is.EqualTo(new Vector2(248, -29)));
 
                 var counter = (RectTransform)play.firstLane.judgeCounter.transform;
                 Assert.That(Drawn(view).Overlaps(World(counter)), Is.False, "The judge counter stands beside the Don, not over it.");
@@ -77,6 +81,7 @@ namespace OurTaiko.Tests
                         if (!capturedBalloon) { capturedBalloon = true; TestCapture.Capture("DonPlayBalloon.png"); }
                     }
                 }
+                Assert.That(play.IsFinished, Is.True, "The play did not finish in time.");
                 Assert.That(seen, Does.Contain(DonAnim.Combo), "Every tenth combo cheers.");
                 Assert.That(seen.Contains(DonAnim.SabiStart) || seen.Contains(DonAnim.Sabi), "GOGO TIME dances.");
                 Assert.That(seen, Does.Contain(DonAnim.BalloonLoop), "A balloon being hit is held.");
@@ -88,7 +93,7 @@ namespace OurTaiko.Tests
                 Assert.That(balloonOrder, Is.LessThan(balloonCounterOrder), "The balloon counter stays on top.");
                 Assert.That(seen, Does.Contain(DonAnim.BalloonSuccess), "A popped balloon cheers.");
                 Assert.That(cheerSpot, Is.EqualTo(balloonSpot), "Where it held the balloon (Player::chara_at_balloon).");
-                Assert.That(((RectTransform)view.transform).anchoredPosition, Is.EqualTo(new Vector2(248, -29)), "Back above the lane.");
+                Assert.That(((RectTransform)view.transform).anchoredPosition, Is.EqualTo(home), "Back above the lane, where it stood at the start.");
                 Assert.That(donCanvas.sortingOrder, Is.LessThan(laneOrder), "And behind it again.");
                 Assert.That(view.GetComponent<UnityEngine.UI.RawImage>().texture, Is.Not.Null);
             }
@@ -132,6 +137,7 @@ namespace OurTaiko.Tests
                     Assert.That(anim, Is.EqualTo(DonAnim.BalloonLoop).Or.EqualTo(DonAnim.BalloonNoBeat),
                         $"The Don holds the balloon until it is over (GOGO TIME {(gogo ? "on" : "off")}).");
                 }
+                Assert.That(play.IsFinished, Is.True, "The play did not finish in time.");
                 Assert.That(held, "The balloon was hit.");
                 Assert.That(gogoEndedWhileHeld, "GOGO TIME started and ended while the Don held the balloon.");
                 Assert.That(over, "A balloon that was not popped ends in a sulk.");
@@ -213,14 +219,14 @@ namespace OurTaiko.Tests
                 DonDownloads.Forget(0);
                 var online = Online.OnlineManager.EnsureInstance();
                 var load = online.LoadSongListAsync();
-                while (!load.IsCompleted) yield return null;
+                yield return Waits.Until(() => load.IsCompleted, "The song list never loaded.");
                 var signIn = online.Center.LoginAsync("don", "katsu", "Test");
-                while (!signIn.IsCompleted) yield return null;
+                yield return Waits.Until(() => signIn.IsCompleted, "The account center never answered the sign-in.");
                 online.Accounts.Remember(signIn.Result);
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
                 yield return null;
                 var entry = Object.FindAnyObjectByType<EntryScene>();
-                while (!entry.Flow.CanJoin(entry.Now)) yield return null;
+                yield return Waits.Until(() => entry.Flow.CanJoin(entry.Now), "Entry never took the join.");
                 LoginPanel.Ask = LoginPanel.Open;
                 entry.Don();
                 yield return null;

@@ -43,11 +43,14 @@ namespace OurTaiko.Tests
             source.clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             source.SetAudioGroup(AudioGroup.Bgm);
             source.SeekAudio(0.2);
-            source.PlayAudioScheduled(GameTimeline.AudioNow + 0.1);
-            yield return new WaitForSecondsRealtime(0.4f);
+            double start = GameTimeline.AudioNow + 0.1;
+            source.PlayAudioScheduled(start);
+            // The position runs from the seek with the clock the start was scheduled on, however long this waits.
+            yield return Waits.Until(() => source.IsAudioPlaying() && source.AudioPosition() >= 0.35, "The silent output's position never ran on from the seek.");
             Assert.That(source.isPlaying, Is.False, "Unity's mixer must stay unused.");
             Assert.That(source.IsAudioPlaying(), Is.True);
-            Assert.That(source.AudioPosition(), Is.InRange(0.35, 0.7));
+            double position = source.AudioPosition(), expected = 0.2 + (GameTimeline.AudioNow - start);
+            Assert.That(position, Is.EqualTo(expected).Within(0.15));
 
             var s = SettingManager.EnsureInstance().Settings.Clone();
             s.audio.volume.master = .5f; s.audio.volume.bgm = .5f;

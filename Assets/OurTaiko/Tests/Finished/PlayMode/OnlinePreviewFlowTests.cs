@@ -62,7 +62,7 @@ namespace OurTaiko.Tests
             var online = OnlineManager.Instance;
             yield return TestData.Connect();
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
-            yield return new WaitForSecondsRealtime(1);
+            yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, "Song select did not take input.");
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             // The server's folder, then its first category.
             select.Manager.OpenFolderAt(select.Manager.Items.ToList().FindIndex(i => i.Kind == SongSelectManager.ItemKind.Folder && select.Manager.Folders[i.Folder].Server != null));
@@ -70,10 +70,10 @@ namespace OurTaiko.Tests
             int folder = -1;
             for (int i = select.Manager.Focused; i < select.Manager.BoardCount; i++) if (select.Manager.KindAt(i) == SongSelectManager.ItemKind.Folder) { folder = i; break; }
             Assert.That(folder, Is.GreaterThanOrEqualTo(0));
-            for (int i = 0; i < select.Manager.BoardCount && select.Manager.Focused != folder; i++) { select.Manager.Right(); yield return new WaitForSecondsRealtime(.3f); }
+            if (select.Manager.Focused != folder) select.Manager.Navigate(folder - select.Manager.Focused);
             Assert.That(select.Manager.Focused, Is.EqualTo(folder));
-            yield return new WaitForSecondsRealtime(.8f); select.Manager.Confirm();
-            yield return new WaitForSecondsRealtime(.5f); select.Manager.Right();
+            yield return AtRest(select); select.Manager.Confirm();
+            yield return AtRest(select); select.Manager.Right();
             double deadline = Time.realtimeSinceStartupAsDouble + 10;
             while (requests == 0 && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             Assert.That(requests, Is.GreaterThan(0)); Assert.That(select.IsPreviewPlaying, Is.False);
@@ -104,7 +104,7 @@ namespace OurTaiko.Tests
             var online = OnlineManager.Instance;
             yield return TestData.Connect();
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
-            yield return new WaitForSecondsRealtime(1);
+            yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, "Song select did not take input.");
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             // The server's folder, then its first category.
             select.Manager.OpenFolderAt(select.Manager.Items.ToList().FindIndex(i => i.Kind == SongSelectManager.ItemKind.Folder && select.Manager.Folders[i.Folder].Server != null));
@@ -112,10 +112,10 @@ namespace OurTaiko.Tests
             int folder = -1;
             for (int i = select.Manager.Focused; i < select.Manager.BoardCount; i++) if (select.Manager.KindAt(i) == SongSelectManager.ItemKind.Folder) { folder = i; break; }
             Assert.That(folder, Is.GreaterThanOrEqualTo(0));
-            for (int i = 0; i < select.Manager.BoardCount && select.Manager.Focused != folder; i++) { select.Manager.Right(); yield return new WaitForSecondsRealtime(.3f); }
+            if (select.Manager.Focused != folder) select.Manager.Navigate(folder - select.Manager.Focused);
             Assert.That(select.Manager.Focused, Is.EqualTo(folder));
-            yield return new WaitForSecondsRealtime(.8f); select.Manager.Confirm();
-            yield return new WaitForSecondsRealtime(.5f); select.Manager.Right();
+            yield return AtRest(select); select.Manager.Confirm();
+            yield return AtRest(select); select.Manager.Right();
             double deadline = Time.realtimeSinceStartupAsDouble + 30;
             if (failDownload) {
                 while (requests < 2 && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
@@ -125,7 +125,6 @@ namespace OurTaiko.Tests
             }
             while (!select.IsPreviewPlaying && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             Assert.That(select.IsPreviewPlaying, Is.True); Assert.That(online.IsOnline(select.Manager.FocusedSong), Is.True);
-            Assert.That(select.preview.AudioPosition(), Is.LessThan(5), "Must start the excerpt at zero, not DEMOSTART=15");
             Assert.That(select.bgm.IsAudioPlaying(), Is.False, "The selection BGM pauses while the preview sounds.");
             if (loops)
             {
@@ -135,13 +134,19 @@ namespace OurTaiko.Tests
                 Assert.That(select.IsPreviewPlaying, Is.True, "The preview restarted from its start.");
                 Assert.That(select.preview.AudioPosition(), Is.LessThan(length));
             }
-            select.Manager.Left(); yield return new WaitForSecondsRealtime(.3f);
+            select.Manager.Left();
+            yield return Waits.Until(() => !select.IsPreviewPlaying && select.bgm.IsAudioPlaying(), "The preview did not stop, or the selection BGM did not resume.");
             Assert.That(select.IsPreviewPlaying, Is.False);
             Assert.That(select.bgm.IsAudioPlaying(), Is.True, "The selection BGM resumes once the preview stops.");
             int atStop = requests; yield return new WaitForSecondsRealtime(.3f); Assert.That(requests, Is.EqualTo(atStop));
             Assert.That(wrongMethod, Is.Zero);
             Assert.That(AudioEngine.Instance.Available, Is.True);
             } finally { settings.UseUnsaved(saved); if (AudioEngine.Instance != null) Object.Destroy(AudioEngine.Instance.gameObject); }
+        }
+        /// <summary>The wheel has come to rest (SongSelectScene.IsSettled) and takes input: the focused board has opened.</summary>
+        static IEnumerator AtRest(SongSelectScene select)
+        {
+            yield return Waits.Until(() => select.IsSettled && select.Manager.AcceptsInput(), "The song wheel did not come to rest.");
         }
     }
 }

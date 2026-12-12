@@ -20,7 +20,7 @@ namespace OurTaiko.Tests
             yield return null;
         }
 
-        IEnumerator StartPlay(bool practice, bool auto)
+        IEnumerator StartPractice()
         {
             song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Drumroll Counter\nBPM:120\nCOURSE:Oni\nLEVEL:1\nBALLOON:3,3\n#START\n"
@@ -29,9 +29,9 @@ namespace OurTaiko.Tests
             yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
-            SceneSwitcher.Instance.PracticeMode = practice;
-            yield return TestPlay.Open(song, "Oni", auto);
-            yield return WaitForPlay(practice);
+            SceneSwitcher.Instance.PracticeMode = true;
+            yield return TestPlay.Open(song, "Oni", false);
+            yield return WaitForPractice();
             play = Object.FindAnyObjectByType<PlayScene>();
             Assert.That(play.firstLane.drumrollCounter, Is.Not.Null);
             Assert.That(play.firstLane.drumrollCounter.digitSprites, Is.EqualTo(play.firstLane.balloonCounter.digitSprites),
@@ -44,11 +44,10 @@ namespace OurTaiko.Tests
             Assert.That(play.firstLane.drumrollCounter.gameObject.activeSelf, Is.False);
         }
 
-        static IEnumerator WaitForPlay(bool practice)
+        static IEnumerator WaitForPractice()
         {
             float deadline = Time.realtimeSinceStartup + 25;
-            string target = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
-            while (SceneSwitcher.Instance.IsInputBlocked || SceneManager.GetActiveScene().name != target)
+            while (SceneSwitcher.Instance.IsInputBlocked || SceneManager.GetActiveScene().name != SceneSwitcher.PracticeScene)
             {
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                 yield return null;
@@ -57,11 +56,9 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator PracticeRollsCountPerNoteAndSeekClearsDisplay() => CheckManual(true);
-
-        IEnumerator CheckManual(bool practice)
+        public IEnumerator PracticeRollsCountPerNoteAndSeekClearsDisplay()
         {
-            yield return StartPlay(practice, false);
+            yield return StartPractice();
             if (!play.IsPaused) play.TogglePause();
             play.pausePanel.SetActive(false);
             var view = play.firstLane.drumrollCounter;
@@ -113,26 +110,11 @@ namespace OurTaiko.Tests
             float alpha = view.visuals.alpha;
             yield return new WaitForSecondsRealtime(.2f);
             Assert.That(view.visuals.alpha, Is.EqualTo(alpha));
-            if (practice)
-            {
-                // Moving the paused lane only previews; the next attempt clears the count.
-                play.Practice.MoveMeasure(1);
-                yield return TestPlay.StartPracticeAttempt(play);
-                Assert.That(view.IsVisible, Is.False);
-                Assert.That(view.Count, Is.Zero);
-            }
-            else
-            {
-                view.ShowTime(now + 2.7);
-                Assert.That(view.IsVisible, Is.False);
-                Assert.That(view.gameObject.activeSelf, Is.False);
-                // Restart while visible, to catch stale state carried to the new scene.
-                view.RecordHit(2, 9, now);
-                SceneSwitcher.Instance.Restart();
-                yield return WaitForPlay(false);
-                Assert.That(Object.FindAnyObjectByType<PlayScene>().firstLane.drumrollCounter.Count, Is.Zero);
-                Assert.That(Object.FindAnyObjectByType<PlayScene>().firstLane.drumrollCounter.IsVisible, Is.False);
-            }
+            // Moving the paused lane only previews; the next attempt clears the count.
+            play.Practice.MoveMeasure(1);
+            yield return TestPlay.StartPracticeAttempt(play);
+            Assert.That(view.IsVisible, Is.False);
+            Assert.That(view.Count, Is.Zero);
         }
 
         static void AssertDigits(DrumrollCounterView view, string expected)

@@ -29,7 +29,7 @@ namespace OurTaiko.Tests
             select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
             Assert.That(select.Manager.FocusedSong.name, Is.EqualTo(TestSongs.TestPulse));
             Assert.That(select.Manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
-            yield return new WaitForSecondsRealtime(1f);
+            yield return Waits.Until(() => select.IsPreviewPlaying, "The focused song's preview did not start.");
             Assert.That(select.IsPreviewPlaying, Is.True, "The focused song previews from DEMOSTART once its board is open.");
             Capture("SongSelectBrowse.png");
 
@@ -124,15 +124,8 @@ namespace OurTaiko.Tests
             Object.Destroy(switcher.gameObject);
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds = 20)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds = 20) =>
+            Waits.Until(condition, "Timed out waiting for the song select or the result.", seconds);
 
         static IEnumerator WaitForScene(string scene, float seconds = 20)
         {

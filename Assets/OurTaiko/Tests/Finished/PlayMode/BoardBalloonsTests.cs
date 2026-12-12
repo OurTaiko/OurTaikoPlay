@@ -23,7 +23,7 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
             SceneSwitcher.Instance.SwitchScene(SceneSwitcher.SongSelectScene);
-            while (SceneManager.GetActiveScene().name != SceneSwitcher.SongSelectScene) yield return null;
+            yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene, "The song select never opened.");
             yield return null;
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             var stage = (RectTransform)select.wheel.parent;

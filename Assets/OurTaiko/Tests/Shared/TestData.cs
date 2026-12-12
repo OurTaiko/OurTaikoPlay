@@ -66,8 +66,21 @@ namespace OurTaiko.Tests
             PlayerInfoController.EnsureInstance().UseUnsaved(new PlayerInfo());
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             UseServers();
+            NoGitHub();
             SkipLoginPanel();
             TestSongs.Install();
+        }
+
+        /// <summary>
+        /// Entry's star count gets no answer, as on a machine that cannot reach GitHub: every test
+        /// that loads Entry would otherwise ask the real api.github.com, and the pill would change
+        /// its width when the answer came. EntryAboutFlowTests gives its own answer and puts this
+        /// one back.
+        /// </summary>
+        public static void NoGitHub()
+        {
+            GitHubProject.Ask = () => System.Threading.Tasks.Task.FromResult<string>(null);
+            GitHubProject.Forget();
         }
 
         /// <summary>

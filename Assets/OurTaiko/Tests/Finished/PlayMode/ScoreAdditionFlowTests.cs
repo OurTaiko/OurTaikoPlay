@@ -9,9 +9,8 @@ namespace OurTaiko.Tests
 {
     public sealed class ScoreAdditionFlowTests
     {
-        [UnityTest, Category("DrawOrder")] public IEnumerator PracticeShowsIncreasesAndClearsThemOnSeek() => Check(true);
-
-        static IEnumerator Check(bool practice)
+        [UnityTest, Category("DrawOrder")]
+        public IEnumerator PracticeShowsIncreasesAndClearsThemOnSeek()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Score Addition\nBPM:120\nCOURSE:Oni\nLEVEL:1\nBALLOON:2,2\n#START\n"
@@ -21,10 +20,10 @@ namespace OurTaiko.Tests
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene); yield return null;
-                var switcher = SceneSwitcher.Instance; switcher.PracticeMode = practice;
+                var switcher = SceneSwitcher.Instance; switcher.PracticeMode = true;
                 yield return TestPlay.Open(song, "Oni", false);
                 float deadline = Time.realtimeSinceStartup + 20;
-                string scene = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
+                string scene = SceneSwitcher.PracticeScene;
                 while (SceneManager.GetActiveScene().name != scene || switcher.IsInputBlocked)
                 { Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); yield return null; }
                 yield return null;
@@ -66,20 +65,11 @@ namespace OurTaiko.Tests
                 Assert.That(visible.digits[0].color, Is.EqualTo((Color)new Color32(254, 102, 0, 255)));
                 TestCapture.Capture("ScoreAddition-" + scene + ".png");
                 TestCapture.Capture("ScoreAddition720-" + scene + ".png", 1280, 720);
-                if (practice)
-                {
-                    // Moving the paused lane only previews; the next attempt clears the additions.
-                    play.Practice.MoveMeasure(1);
-                    yield return TestPlay.StartPracticeAttempt(play);
-                    Assert.That(counter.Additions.All(a => !a.gameObject.activeSelf), Is.True, "A new practice attempt clears old additions.");
-                    Assert.That(counter.Text, Is.EqualTo("0"));
-                }
-                else
-                {
-                    yield return new WaitForSecondsRealtime(counter.additionTemplate.GetComponent<ClipSampler>().clip.length);
-                    yield return null;
-                    Assert.That(counter.Additions.All(a => !a.gameObject.activeSelf), Is.True);
-                }
+                // Moving the paused lane only previews; the next attempt clears the additions.
+                play.Practice.MoveMeasure(1);
+                yield return TestPlay.StartPracticeAttempt(play);
+                Assert.That(counter.Additions.All(a => !a.gameObject.activeSelf), Is.True, "A new practice attempt clears old additions.");
+                Assert.That(counter.Text, Is.EqualTo("0"));
                 int pooled = counter.Additions.Count;
                 counter.Show(play.Session.Score + 100);
                 Assert.That(counter.Additions.Count, Is.EqualTo(pooled), "Expired rows are reused.");

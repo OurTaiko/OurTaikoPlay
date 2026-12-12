@@ -24,10 +24,13 @@ namespace OurTaiko.Tests
         PlayOptions playerOptions;
         /// <summary>Where a test that saves the song options keeps them; never the player's options.json.</summary>
         string optionsFile;
+        /// <summary>The settings the test found, put back when it is over (StartPractice replaces them and the audio output).</summary>
+        GameSettings saved;
         [SetUp]
         public void Setup()
         {
             // Practice plays with 1P's song options; the player's own must neither change the tests nor be changed by them.
+            saved = SettingManager.EnsureInstance().Settings.Clone();
             playerOptions = PlayOptions.Shared;
             PlayOptions.Shared = new PlayOptions();
             background = InputSystem.settings.backgroundBehavior;
@@ -50,6 +53,10 @@ namespace OurTaiko.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
             PlayOptions.Shared = playerOptions;
             if (optionsFile != null && System.IO.File.Exists(optionsFile)) System.IO.File.Delete(optionsFile);
+            SettingManager.EnsureInstance().UseUnsaved(saved);
+            var restore = AudioEngine.EnsureInstance().ApplyPendingSettingsAsync();
+            yield return Waits.Until(() => restore.IsCompleted, "The audio settings were still being put back.");
+            Assert.That(restore.IsFaulted, Is.False, "The audio output was not put back: " + restore.Exception);
         }
         [UnityTest, Category("SpriteRendering")] public IEnumerator NativePlaybackAndTheDrawersActions() => ExercisePlayback(AudioBackend.BassSimple);
 
@@ -159,18 +166,19 @@ namespace OurTaiko.Tests
             yield return Press(Key.F);
             yield return Press(Key.K);
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(2));
+            Assert.That(play.Practice.Progress.Scrolling, Is.True, "Measure skip must animate, not teleport.");
             Assert.That(play.RenderedTime, Is.InRange(before, 1.99), "Measure skip must animate, not teleport.");
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Scrolled();
             Assert.That(play.BarRoot(1).anchoredPosition.x, Is.EqualTo(120).Within(0.1));
             Assert.That(play.Session.Bad, Is.Zero);
             TestCapture.Capture("PracticeMeasures-" + backend + ".png");
             TestCapture.Capture("PracticeMeasures720-" + backend + ".png", 1280, 720);
             yield return Click(menu.measure.previous);
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Scrolled();
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(0));
             Assert.That(play.BarRoot(0).anchoredPosition.x, Is.EqualTo(120).Within(0.1));
             yield return Click(menu.measure.next);
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Scrolled();
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(2));
             yield return Press(Key.DownArrow);
             yield return Press(Key.F);
@@ -218,7 +226,10 @@ namespace OurTaiko.Tests
             for (int i = 0; i < 5; i++) yield return Click(menu.speed.next);
             Assert.That(play.Practice.Progress.Speed, Is.EqualTo(1.2));
             yield return Click(menu.resume); yield return Click(menu.resume);
-            yield return new WaitForSecondsRealtime(2.5f);
+            // Playback has begun and the music has run on, as before the first measurement.
+            yield return Waits.Until(() => !play.IsPaused && play.music.IsAudioPlaying(), "Playback did not start.");
+            double heard = play.music.AudioPosition();
+            yield return Waits.Until(() => play.music.AudioPosition() >= heard + 0.3, "The music did not run on.");
             songStart = play.SongTime; audioStart = play.music.AudioPosition(); realStart = GameTimeline.AudioNow;
             yield return new WaitForSecondsRealtime(0.5f);
             elapsed = GameTimeline.AudioNow - realStart;
@@ -317,7 +328,7 @@ namespace OurTaiko.Tests
             Assert.That(switcher.Request.Seats[0].Course, Is.EqualTo("Oni"));
 
             yield return Waits.Until(() => play.SongTime >= 2.2);
-            play.TogglePause(); yield return new WaitForSecondsRealtime(.55f);
+            play.TogglePause(); yield return MenuOpen();
             Assert.That(play.pauseMenu.modeSwitch.GetComponentInChildren<TMP_Text>().text,
                 Is.EqualTo(L10n.Get("Play", "pause.switchToPractice")));
             play.pauseMenu.modeSwitch.onClick.Invoke();
@@ -347,7 +358,7 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.GameScene && !switcher.IsInputBlocked
                 && Object.FindAnyObjectByType<PlayScene>()?.SongTime < 0);
             play = Object.FindAnyObjectByType<PlayScene>();
-            play.TogglePause(); yield return new WaitForSecondsRealtime(.55f);
+            play.TogglePause(); yield return MenuOpen();
             play.Back();
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene && !switcher.IsInputBlocked);
             Assert.That(switcher.PracticeMode, Is.False);
@@ -373,8 +384,7 @@ namespace OurTaiko.Tests
             Assert.That(Inside(neiroRow, viewport), Is.False, "The drawer is taller than the stage: the last option starts out of view.");
             var list = (RectTransform)viewport.Find("List");
             yield return Wheel(viewport, -1);
-            yield return new WaitForSecondsRealtime(.2f);
-            Assert.That(list.anchoredPosition.y, Is.GreaterThan(0), "The wheel scrolls the rows, as on the settings page.");
+            yield return Waits.Until(() => list.anchoredPosition.y > 0, "The wheel scrolls the rows, as on the settings page.");
             Assert.That(menu.SelectedIndex, Is.Zero, "Scrolling moves no focus.");
 
             // Measure, speed, Start Practice, restart, the mode switch and オート come first.
@@ -417,8 +427,7 @@ namespace OurTaiko.Tests
 
             for (int i = 0; i < 4; i++) yield return Press(Key.K);
             Assert.That(menu.SelectedIndex, Is.EqualTo(speedRow + 4), "The focus walks down to the 音色.");
-            yield return new WaitForSecondsRealtime(.4f);
-            Assert.That(Inside(neiroRow, viewport), Is.True, "The list scrolls to keep the focused row in view.");
+            yield return Waits.Until(() => Inside(neiroRow, viewport), "The list scrolls to keep the focused row in view.");
             TestCapture.Capture("PracticeSongOptions.png");
 
             play.Practice.StartAttempt();
@@ -460,7 +469,7 @@ namespace OurTaiko.Tests
             Assert.That(play.Lane1.AutoPlay, Is.False);
             Assert.That(badges.Count, Is.Zero);
             play.Practice.MoveMeasure(-1); play.Practice.MoveMeasure(-1);
-            yield return new WaitForSecondsRealtime(.3f);
+            yield return Scrolled();
             var label = play.NoteRoot(0).Find("PracticeTiming").GetComponent<TMP_Text>();
             Assert.That(label.gameObject.activeInHierarchy, Is.True, "The review stays up when オート is switched after the attempt.");
             Assert.That(label.text, Is.EqualTo("+0"));
@@ -511,7 +520,7 @@ namespace OurTaiko.Tests
             // The synthetic judgments were seeded during preparation; browse to their measure.
             var browsingSession = play.Lane1.Shown;
             play.Practice.MoveMeasure(1);
-            yield return new WaitForSecondsRealtime(.3f);
+            yield return Scrolled();
             Canvas.ForceUpdateCanvases();
             Assert.That(play.Lane1.Shown, Is.SameAs(browsingSession), "Measure browsing must not rebuild chart-sized judgment state.");
             var labels = hitIndices.Select(i => play.NoteRoot(i).Find("PracticeTiming").GetComponent<TMP_Text>()).ToArray();
@@ -538,8 +547,8 @@ namespace OurTaiko.Tests
             TestCapture.Capture("PracticeTimingReview.png");
             yield return new WaitForSecondsRealtime(.6f);
             Assert.That(labels.All(t => t.gameObject.activeInHierarchy), Is.True, "Review does not fade like live hit feedback.");
-            play.Practice.MoveMeasure(1); yield return new WaitForSecondsRealtime(.25f);
-            play.Practice.MoveMeasure(-1); yield return new WaitForSecondsRealtime(.25f);
+            play.Practice.MoveMeasure(1); yield return Scrolled();
+            play.Practice.MoveMeasure(-1); yield return Scrolled();
             Assert.That(play.NoteRoot(0).Find("PracticeTiming").GetComponent<TMP_Text>().text, Is.EqualTo("+12"),
                 "Browsing measures must preserve the last attempt's review.");
             Assert.That(play.NoteRoot(0).Find("PracticeTiming").GetComponent<TMP_Text>().rectTransform.anchoredPosition.y,
@@ -663,9 +672,9 @@ namespace OurTaiko.Tests
             Assert.That(panel.transform.parent.GetChild(0), Is.SameAs(panel.transform), "Under the touch drum and the rest of the HUD.");
             Assert.That((panel.Text(0), panel.RateText, panel.ShareText(0)), Is.EqualTo(("0", "100.0", "0.0")));
 
-            play.Practice.MoveMeasure(1); yield return new WaitForSecondsRealtime(.25f);
+            play.Practice.MoveMeasure(1); yield return Scrolled();
             Assert.That(view.measureValue.text, Is.EqualTo("2 / 3"), "Paused, the band follows the cursor.");
-            play.Practice.MoveMeasure(-1); yield return new WaitForSecondsRealtime(.25f);
+            play.Practice.MoveMeasure(-1); yield return Scrolled();
             yield return Press(Key.DownArrow);
             yield return Press(Key.LeftArrow);
             Assert.That(view.tempoValue.text, Is.EqualTo("0.9×"));
@@ -756,7 +765,7 @@ namespace OurTaiko.Tests
             Assert.That(notes.Where(n => n.BranchId >= 0).All(n => play.Lane1.Shown.IsPracticePreviewActive(n) == (n.Route == BranchRoute.Expert)), Is.True);
             play.Practice.MoveMeasure(1);
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(1));
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Scrolled();
             play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             yield return Waits.Until(() => play.Session.BranchHistory.Count == 2);
@@ -781,7 +790,7 @@ namespace OurTaiko.Tests
             settings.play.practiceTimingReview = timingReview;
             SettingManager.EnsureInstance().UseUnsaved(settings);
             var apply = AudioEngine.EnsureInstance().ApplyPendingSettingsAsync();
-            while (!apply.IsCompleted) yield return null;
+            yield return Waits.Until(() => apply.IsCompleted, "The audio settings were still being applied.");
             Assert.That(apply.IsFaulted, Is.False);
             Assert.That(AudioEngine.Instance.Backend, Is.EqualTo(backend));
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
@@ -795,6 +804,12 @@ namespace OurTaiko.Tests
             play = Object.FindAnyObjectByType<PlayScene>();
             yield return Waits.Until(() => play.Practice?.Progress != null && play.IsPaused);
             yield return MenuOpen();
+        }
+        /// <summary>The paused lane has scrolled to the measure the cursor was moved to, and has been drawn there.</summary>
+        IEnumerator Scrolled()
+        {
+            yield return Waits.Until(() => !play.Practice.Progress.Scrolling, "The lane did not finish scrolling.");
+            yield return null;
         }
         /// <summary>The drawer has slid in: its buttons are where a pointer will find them.</summary>
         IEnumerator MenuOpen()
@@ -810,7 +825,9 @@ namespace OurTaiko.Tests
             Assert.That(entry.view.boards[2].scene, Is.EqualTo(SceneSwitcher.SongSelectScene));
             yield return Waits.Until(() => entry.Flow.CanJoin(entry.Now) && !SceneSwitcher.Instance.IsInputBlocked);
             entry.Don(); yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now));
-            entry.Ka(2); yield return new WaitForSecondsRealtime(0.3f); entry.Don();
+            entry.Ka(2);
+            Assert.That(entry.Flow.SelectedMode, Is.EqualTo(2), "Two ka from 演奏ゲーム is 練習モード.");
+            entry.Don();
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene && !SceneSwitcher.Instance.IsInputBlocked);
             Assert.That(SceneSwitcher.Instance.PracticeMode, Is.True);
             SceneSwitcher.Instance.Play(new PlayRequest(song, "Oni", false));

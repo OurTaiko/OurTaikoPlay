@@ -35,7 +35,6 @@ namespace OurTaiko.Tests
             var manager = select.Manager;
             var button = select.UraButton;
             manager.OpenFolderAt(0);
-            yield return new WaitForSecondsRealtime(0.6f);
             Focus(manager, TestSongs.TestPulse);
             yield return null;
             Assert.That(button.Visible, Is.False, "No button while browsing.");
@@ -55,8 +54,12 @@ namespace OurTaiko.Tests
             yield return null;
             Assert.That(button.Target, Is.EqualTo(Difficulty.Oni));
             Assert.That(Label(button), Is.EqualTo(L10n.Get("Menu", "select.uraSwitch.toOni")));
-            yield return new WaitForSecondsRealtime(1.6f);
-            if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null) TestCapture.Capture("SongSelectUraSwitchUra.png");
+            if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+            {
+                // The picture is of the column once its change has played out.
+                yield return new WaitForSecondsRealtime(1.6f);
+                TestCapture.Capture("SongSelectUraSwitchUra.png");
+            }
 
             button.Relay.Clicked();
             Assert.That((manager.Cursor.Selected, manager.Cursor.IsUra), Is.EqualTo((Difficulty.Oni, false)));
@@ -78,9 +81,7 @@ namespace OurTaiko.Tests
             // Input Calibration has no Ura chart: no button.
             manager.SelectCourse(Difficulty.Back);
             yield return Waits.Until(() => manager.Phase == SongSelectManager.State.Browsing && manager.AcceptsInput(), seconds: 5);
-            yield return new WaitForSecondsRealtime(0.6f);
             Focus(manager, TestSongs.Calibration);
-            yield return new WaitForSecondsRealtime(0.6f);
             manager.Confirm();
             yield return Waits.Until(() => manager.AcceptsInput() && select.CourseFade >= 1, seconds: 5);
             yield return null;
@@ -90,9 +91,7 @@ namespace OurTaiko.Tests
             // Two players: the button goes when 2P joins, and a stray call changes nobody's column.
             manager.SelectCourse(Difficulty.Back);
             yield return Waits.Until(() => manager.Phase == SongSelectManager.State.Browsing && manager.AcceptsInput(), seconds: 5);
-            yield return new WaitForSecondsRealtime(0.6f);
             Focus(manager, TestSongs.TestPulse);
-            yield return new WaitForSecondsRealtime(0.6f);
             manager.Confirm();
             yield return Waits.Until(() => manager.AcceptsInput() && select.CourseFade >= 1, seconds: 5);
             yield return null;

@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,9 +13,8 @@ namespace OurTaiko.Tests
     /// </summary>
     public sealed class LaneAlphaFlowTests
     {
-        [UnityTest] public IEnumerator NormalPlayFadesTheLaneBackground() => Exercise(false);
-
-        IEnumerator Exercise(bool practice)
+        [UnityTest]
+        public IEnumerator NormalPlayFadesTheLaneBackground()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             // BPM 240: 0 over 1–1.5 s, then (with GOGO) 40 % over 1.5–2 s.
@@ -27,18 +25,16 @@ namespace OurTaiko.Tests
                 SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
-                SceneSwitcher.Instance.PracticeMode = practice;
+                SceneSwitcher.Instance.PracticeMode = false;
                 yield return TestPlay.Open(song, "Oni", true);
                 float deadline = Time.realtimeSinceStartup + 20;
                 do { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
-                while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name !=
-                    (practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene));
+                while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene);
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 while (play.Session == null) { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
                 if (!play.IsPaused) play.TogglePause();
                 play.enabled = false; // Keep the clock still while exercising the actual scene rendering path.
                 play.pausePanel.SetActive(false);
-                var render = typeof(PlayScene).GetMethod("RenderNotes", BindingFlags.NonPublic | BindingFlags.Instance);
                 var lane = play.firstLane;
                 var expected = new[] { lane.transform.Find("LaneBackground").gameObject, lane.branchLane.background.gameObject, lane.gogo.lane.gameObject };
                 var times = new[] { 0.5, 1.25, 1.5, 1.75, 2.5, 1.25, 0.5 };
@@ -47,7 +43,7 @@ namespace OurTaiko.Tests
                 System.Collections.Generic.Dictionary<CanvasGroup, float> others = null;
                 for (int i = 0; i < times.Length; i++)
                 {
-                    render.Invoke(play, new object[] { times[i] });
+                    play.RenderNotes(times[i]);
                     foreach (var target in expected)
                         Assert.That(target.GetComponent<CanvasGroup>().alpha, Is.EqualTo(alphas[i]).Within(1e-5), $"{target.name} at {times[i]} s");
                     others ??= lane.GetComponentsInChildren<CanvasGroup>(true).Where(g => !expected.Contains(g.gameObject)).ToDictionary(g => g, g => g.alpha);
@@ -56,7 +52,7 @@ namespace OurTaiko.Tests
                     if (times[i] == 1.75)
                     {
                         yield return null;
-                        TestCapture.Capture(practice ? "LaneAlphaPractice.png" : "LaneAlphaPlay.png");
+                        TestCapture.Capture("LaneAlphaPlay.png");
                     }
                 }
             }

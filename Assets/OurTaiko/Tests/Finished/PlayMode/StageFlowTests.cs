@@ -77,7 +77,7 @@ namespace OurTaiko.Tests
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
-                while (SceneSwitcher.Instance.IsInputBlocked) yield return null;
+                yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, "The menu scene kept its input blocked.");
                 SceneSwitcher.Instance.SetSeats(Side.P1, Side.P2);
                 yield return TestPlay.Open(song, new SeatPlay("Oni", true), new SeatPlay("Oni", false));
                 yield return WaitForScene(SceneSwitcher.DoublePlayScene);
@@ -138,7 +138,7 @@ namespace OurTaiko.Tests
                     "The folders a song was opened from, the nearest first; Local names none.");
                 var third = boards.First(b => b.Info.ScenePreset == "no such backdrop");
                 var switcher = SceneSwitcher.Instance;
-                while (switcher.IsInputBlocked) yield return null;
+                yield return Waits.Until(() => !switcher.IsInputBlocked, "The song select kept its input blocked.");
                 switcher.Select(new PlayRequest(third.Song, new[] { new SeatPlay(null, true), new SeatPlay(null, false) }, manager.ScenePresetsOf(third)));
                 Assert.That(switcher.Request.ScenePresets(third.Info.ScenePreset), Is.EqualTo(new[] { "no such backdrop", "TOHO", "MIKU" }), "The chart's own counts most.");
                 yield return SceneManager.LoadSceneAsync(switcher.SelectedPlayScene);
@@ -160,11 +160,8 @@ namespace OurTaiko.Tests
 
         static StageBandView[] Bands(PlayScene play) => new[] { play.stage.headers[0], play.stage.scene };
 
-        static IEnumerator Until(System.Func<bool> done, float seconds)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!done()) { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
-        }
+        static IEnumerator Until(System.Func<bool> done, float seconds) =>
+            Waits.Until(done, "Timed out waiting for the backdrop.", seconds);
 
         static IEnumerator WaitForScene(string scene)
         {

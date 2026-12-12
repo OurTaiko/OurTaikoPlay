@@ -79,28 +79,32 @@ namespace OurTaiko.Tests
             song.Play(0.0001f, false, 1.0, 1, 0.5);
             Assert.That(song.Playing, Is.True);
             Assert.That(song.Position, Is.InRange(0.5, 0.56), "Half a second before the place it leads to.");
-            double last = song.Position, largestStep = 0;
-            while (GameTimeline.Realtime - start < 1.0)
+            // The position is held against the time that really passed, so a long frame is not taken for a step.
+            double last = song.Position, lastAt = start, largestStep = 0;
+            while (lastAt - start < 1.0)
             {
                 yield return null;
-                double now = song.Position;
+                double now = song.Position, at = GameTimeline.Realtime;
                 Assert.That(now, Is.GreaterThanOrEqualTo(last));
-                largestStep = System.Math.Max(largestStep, now - last);
-                last = now;
+                largestStep = System.Math.Max(largestStep, now - last - (at - lastAt));
+                last = now; lastAt = at;
             }
-            Assert.That(last, Is.InRange(1.4, 1.6), "The track came after the silence and went on.");
-            Assert.That(largestStep, Is.LessThan(0.1), "No step where the silence ends.");
+            Assert.That(last, Is.EqualTo(0.5 + (lastAt - start)).Within(0.1), "The track came after the silence and went on.");
+            Assert.That(largestStep, Is.LessThan(0.08), "No step where the silence ends.");
             // Without silence it starts where it is told, and stopping rewinds it.
+            double restarted = GameTimeline.Realtime;
             song.Play(0.0001f, false, 2.0);
             Assert.That(song.Position, Is.InRange(2.0, 2.05));
             yield return new WaitForSecondsRealtime(0.2f);
-            Assert.That(song.Position, Is.InRange(2.1, 2.35));
+            double played = GameTimeline.Realtime - restarted;
+            Assert.That(song.Position, Is.InRange(2.0 + played - 0.1, 2.0 + played + 0.15));
             song.Stop();
             Assert.That(song.Playing, Is.False);
             Assert.That(song.Position, Is.Zero);
             // It ends with the track.
             song.Play(0.0001f, false, song.Length - 0.2, 1, 0.1);
-            yield return new WaitForSecondsRealtime(0.6f);
+            // Playing goes false when the last of the track is handed over; the position gets to the end as that is heard.
+            yield return Waits.Until(() => !song.Playing && song.Position >= song.Length - 0.01, "The song did not stop at the end of its track.", 5);
             Assert.That(song.Playing, Is.False);
             Assert.That(song.Position, Is.EqualTo(song.Length).Within(0.01));
         }
@@ -146,20 +150,26 @@ namespace OurTaiko.Tests
 #if UNITY_EDITOR_OSX || UNITY_EDITOR_WIN || UNITY_EDITOR_LINUX
             Assert.That(AudioEngine.Instance.Available, Is.True, AudioEngine.Instance.Diagnostics);
 #endif
-            source.PlayAudioScheduled(GameTimeline.AudioNow + 0.3);
+            // Positions are held against the time that really passed since the scheduled start, not against how long the waits were meant to be.
+            double startAt = GameTimeline.AudioNow + 0.3;
+            source.PlayAudioScheduled(startAt);
             yield return new WaitForSecondsRealtime(0.1f);
-            Assert.That(source.AudioPosition(), Is.LessThan(0.04), "The countdown must not consume PCM.");
+            double early = source.AudioPosition();
+            Assert.That(early, Is.LessThan(0.04 + System.Math.Max(0, GameTimeline.AudioNow - startAt)), "The countdown must not consume PCM.");
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(source.IsAudioPlaying(), Is.True);
-            Assert.That(source.AudioPosition(), Is.InRange(0.15, 0.5));
+            double since = GameTimeline.AudioNow - startAt;
+            Assert.That(source.AudioPosition(), Is.InRange(since - 0.15, since + 0.2));
             if (AudioEngine.Instance.Available) Assert.That(source.isPlaying, Is.False, "Native audio must bypass Unity's mixer.");
             source.StopAudio();
             Assert.That(source.IsAudioPlaying(), Is.False);
             Assert.That(source.AudioPosition(), Is.Zero);
             source.SeekAudio(1);
-            source.PlayAudioScheduled(GameTimeline.AudioNow + 0.05);
+            startAt = GameTimeline.AudioNow + 0.05;
+            source.PlayAudioScheduled(startAt);
             yield return new WaitForSecondsRealtime(0.25f);
-            Assert.That(source.AudioPosition(), Is.InRange(1.08, 1.4));
+            since = GameTimeline.AudioNow - startAt;
+            Assert.That(source.AudioPosition(), Is.InRange(1 + since - 0.12, 1 + since + 0.2));
             source.StopAudio();
             source.PlayAudioScheduled(GameTimeline.AudioNow + 0.15);
             source.StopAudio();

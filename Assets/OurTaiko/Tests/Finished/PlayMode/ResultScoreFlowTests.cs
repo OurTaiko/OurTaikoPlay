@@ -78,7 +78,7 @@ namespace OurTaiko.Tests
                 float deadline = Time.realtimeSinceStartup + 10;
                 while (!result.Sequence.FadeInFinished) { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
                 result.Don();
-                yield return new WaitForSecondsRealtime(1f);
+                yield return Waits.Until(() => result.Boards[0].View.bar.enabled && result.Boards[1].View.bar.enabled, "The gauges did not fill.");
                 Assert.That(result.Boards[0].View.bar.enabled && result.Boards[1].View.bar.enabled, Is.True, "Both gauges have filled.");
                 foreach (var (board, clearCell, sprite) in new[] { (result.Boards[0], 30, "1p_unfilled"), (result.Boards[1], 35, "2p_unfilled") })
                 {

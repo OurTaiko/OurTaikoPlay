@@ -33,10 +33,11 @@ namespace OurTaiko.Tests
         IEnumerator Play(AudioClock clock)
         {
             saved = SettingManager.EnsureInstance().Settings.Clone();
-            var settings = saved.Clone(); settings.audio.clock = clock;
+            // BassSimple: the output on which an Automatic clock is the heard one.
+            var settings = saved.Clone(); settings.audio.clock = clock; settings.audio.backend = AudioBackend.BassSimple;
             SettingManager.EnsureInstance().UseUnsaved(settings);
-            Assert.That(AudioEngine.EnsureInstance().Backend, Is.EqualTo(AudioBackend.BassSimple));
             latency = AudioEngine.EnsureInstance().OutputLatency;
+            Assert.That(AudioEngine.EnsureInstance().Backend, Is.EqualTo(AudioBackend.BassSimple));
             song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Sound Ahead\nBPM:240\nCOURSE:Oni\nLEVEL:1\nBALLOON:3\n#START\n"
                 + "1020,\n5008,\n7008,\n3G40,\n0000,\n#END");

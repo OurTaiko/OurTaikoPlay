@@ -125,6 +125,7 @@ namespace OurTaiko.Tests
             finally
             {
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                Object.Destroy(song.chart); Object.Destroy(song);
             }
         }
 

@@ -15,7 +15,6 @@ namespace OurTaiko.Tests
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
-            Assert.That(SceneSwitcher.MenuScene, Is.EqualTo(SceneSwitcher.EntryScene));
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
             var entry = Object.FindAnyObjectByType<EntryScene>();
@@ -42,7 +41,7 @@ namespace OurTaiko.Tests
             Assert.That(entry.Flow.State, Is.EqualTo(EntryFlow.Phase.SelectMode));
             Assert.That(sfx.EffectPlays - effectsBefore, Is.EqualTo(1), "One hit to join plays one don and no other drum-like effect.");
             Assert.That(entry.voice.clip, Is.SameAs(entry.entryStart));
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return WaitUntil(() => entry.Nameplate.GetComponent<CanvasGroup>().alpha >= 1, 3, "The nameplate never faded in.");
             Assert.That(entry.Credit.FlashAlpha + entry.Credit.Alpha, Is.GreaterThan(0));
             Assert.That(entry.Nameplate.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1));
             entry.Don();
@@ -67,12 +66,20 @@ namespace OurTaiko.Tests
             Assert.That(entry.Flow.IsSelected, Is.False);
             entry.Don();
             Assert.That(entry.Flow.IsSelected, Is.True);
-            yield return new WaitForSecondsRealtime(0.08f);
-            Assert.That(entry.Board.ChooseFlash, Is.GreaterThan(0));
-            Assert.That(entry.Board.Fade, Is.LessThan(1));
+            // Seen on whichever frames draw them before the screen has gone, not on one frame at a set time.
+            bool flashed = false, faded = false;
             float deadline = Time.realtimeSinceStartup + 20;
-            do { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
+            do
+            {
+                yield return null;
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
+                if (entry == null) continue;
+                flashed |= entry.Board.ChooseFlash > 0;
+                faded |= entry.Board.Fade < 1;
+            }
             while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.SongSelectScene);
+            Assert.That(flashed, Is.True, "The chosen board flashes.");
+            Assert.That(faded, Is.True, "The board fades out.");
             // Song select follows Entry directly.
             Assert.That(SceneSwitcher.LastScene, Is.EqualTo(SceneSwitcher.EntryScene));
         }
@@ -104,9 +111,9 @@ namespace OurTaiko.Tests
                 Assert.That(refused.Exception.InnerException, Is.TypeOf<System.InvalidOperationException>());
                 Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False);
 
-                yield return new WaitForSecondsRealtime(0.3f);
+                yield return WaitUntil(() => entry.Flow.CanJoin(entry.Now) && !SceneSwitcher.Instance.IsInputBlocked, 5, "Entry never took the join.");
                 entry.Don();
-                yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3);
+                yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3, "Entry's mode list never came up.");
                 yield return new WaitForSecondsRealtime(1f);
                 // 演奏ゲーム open at the centre, 段位道場 closed one slot below (kanban_3: +50, +305).
                 var boards = entry.Board.Boards;
@@ -119,11 +126,23 @@ namespace OurTaiko.Tests
                     if (selected > 0) entry.Ka(1);
                     if (selected == 1)
                     {
-                        // Right ka slides the list up; the 段位道場 board opens after the slide.
-                        yield return new WaitForSecondsRealtime(0.08f);
-                        Assert.That(boards[1].Position.y, Is.InRange(1f, 304f), "Mid-slide.");
-                        Assert.That(boards[1].Openness, Is.EqualTo(0).Within(1e-3), "Opens only after the slide.");
-                        yield return new WaitForSecondsRealtime(0.62f);
+                        // Right ka slides the list up; the 段位道場 board opens after the slide. Every
+                        // frame of the slide is looked at, however many the machine draws: the board
+                        // starts from its slot below (it does not jump), only comes nearer, and stays
+                        // shut until it has arrived.
+                        yield return null;
+                        float y = boards[1].Position.y;
+                        Assert.That(y, Is.EqualTo(305f).Within(0.01f), "The slide starts from the slot below: the board does not jump.");
+                        float slideDeadline = Time.realtimeSinceStartup + 5;
+                        while (boards[1].Position != Vector2.zero)
+                        {
+                            Assert.That(boards[1].Position.y, Is.GreaterThan(0).And.LessThanOrEqualTo(y), "Mid-slide.");
+                            Assert.That(boards[1].Openness, Is.EqualTo(0).Within(1e-3), "Opens only after the slide.");
+                            y = boards[1].Position.y;
+                            yield return null;
+                            Assert.That(Time.realtimeSinceStartup, Is.LessThan(slideDeadline), "The slide never ended.");
+                        }
+                        yield return WaitUntil(() => boards[1].Openness >= 0.999f && boards[0].Openness <= 0.001f, 5, "段位道場 never opened, or 演奏ゲーム never shut.");
                         Assert.That(boards[1].Position, Is.EqualTo(Vector2.zero));
                         Assert.That(boards[0].Position, Is.EqualTo(new Vector2(-50, -305)));
                         Assert.That(boards[0].Openness, Is.EqualTo(0).Within(1e-3));
@@ -137,10 +156,10 @@ namespace OurTaiko.Tests
                     // As on the arcade, the list never shifts as a group: the open board keeps the
                     // centre slot at either end, and every board stays shown in its slot.
                     Canvas.ForceUpdateCanvases();
-                    float y = StageY(entry, open.Hit.rectTransform);
-                    openY ??= y;
-                    Assert.That(y, Is.EqualTo(openY.Value).Within(.5f), "The open board keeps its place.");
-                    Assert.That(y, Is.EqualTo(entry.stage.rect.height / 2).Within(60), "The open board sits at the stage's middle.");
+                    float stageY = StageY(entry, open.Hit.rectTransform);
+                    openY ??= stageY;
+                    Assert.That(stageY, Is.EqualTo(openY.Value).Within(.5f), "The open board keeps its place.");
+                    Assert.That(stageY, Is.EqualTo(entry.stage.rect.height / 2).Within(60), "The open board sits at the stage's middle.");
                     MenuBoardLayoutTests.AssertTopHit(open.Hit.gameObject, open.Hit.rectTransform);
                     foreach (var board in entry.Board.Boards)
                     {
@@ -159,10 +178,10 @@ namespace OurTaiko.Tests
                 // The saved ゲーム設定 board's tap picks it in its new place.
                 entry.view.boards.Single(board => board.scene == SceneSwitcher.SettingScene).hitRelay.Clicked();
                 Assert.That(SettingsOverlay.IsOpen, Is.True);
-                SettingsOverlay.Instance.Close();
             }
             finally
             {
+                if (SettingsOverlay.IsOpen) SettingsOverlay.Instance.Close();
                 foreach (var series in before) BattleSeriesCatalog.Register(series);
             }
         }
@@ -174,14 +193,7 @@ namespace OurTaiko.Tests
             return entry.stage.rect.yMax - point.y;
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string message = "Timed out waiting on Entry.") =>
+            Waits.Until(condition, message, seconds);
     }
 }

@@ -9,12 +9,19 @@ namespace OurTaiko.Tests
     public sealed class SettingsBoardFlowTests
     {
         static SettingManager Settings => SettingManager.EnsureInstance();
+        /// <summary>Each tear-down's empty scene has a name of its own: the last one may still be loaded.</summary>
+        static int tornDown;
 
-        [TearDown]
-        public void RestoreDefaults()
+        /// <summary>
+        /// The defaults again, and no scene left under the next test: the play the drum pad test
+        /// opens would go on playing to its result.
+        /// </summary>
+        [UnityTearDown]
+        public IEnumerator RestoreDefaults()
         {
             if (SettingsOverlay.Instance != null) Object.Destroy(SettingsOverlay.Instance.gameObject);
             Settings.UseUnsaved(new GameSettings());
+            yield return TestScenes.Alone("SettingsBoardTearDown" + tornDown++);
         }
 
         /// <summary>Display › Frame Rate (120 by default, 60 or Unlimited) and VSync (off by default) apply at once.</summary>

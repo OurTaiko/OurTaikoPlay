@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -25,7 +26,7 @@ namespace OurTaiko.Tests
                 settings.Load(path);
                 // The engine started with the player's settings file; closing would reload Entry to apply them.
                 var apply = AudioEngine.EnsureInstance().ApplyPendingSettingsAsync();
-                while (!apply.IsCompleted) yield return null;
+                yield return Waits.Until(() => apply.IsCompleted, "The audio engine did not finish applying the settings.");
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
@@ -35,8 +36,11 @@ namespace OurTaiko.Tests
                 Assert.That(L10n.Language, Is.EqualTo("en"));
                 Assert.That(nav.Page.Title, Is.EqualTo(L10n.Get("Settings", "general.title")));
                 Assert.That(nav.Page.Rows[0].Label, Is.EqualTo(L10n.Get("Settings", "general.language")));
-                overlay.Confirm(); overlay.Confirm(); overlay.Move(4);
-                Assert.That(nav.SheetOptions[nav.SheetIndex], Is.EqualTo("简体中文"), "The last language; each is named in itself.");
+                overlay.Confirm(); overlay.Confirm();
+                int chinese = nav.SheetOptions.ToList().IndexOf("简体中文");
+                Assert.That(chinese, Is.GreaterThanOrEqualTo(0), "Each language is named in itself.");
+                overlay.Move(chinese - nav.SheetIndex);
+                Assert.That(nav.SheetOptions[nav.SheetIndex], Is.EqualTo("简体中文"));
                 overlay.View.TapSheet(nav.SheetIndex);
                 Assert.That(settings.Settings.general.language, Is.EqualTo("zh"));
                 Assert.That(GameSettings.FromJson(File.ReadAllText(path)).general.language, Is.EqualTo("zh"));

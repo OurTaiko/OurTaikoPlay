@@ -20,8 +20,8 @@ namespace OurTaiko.Tests
             yield return null;
             yield return null;
             var play = Object.FindAnyObjectByType<PlayScene>();
-            // Let notes pass the judge circle and slide off the lane's left edge.
-            yield return new WaitForSecondsRealtime(3);
+            // For the picture: let notes pass the judge circle and slide off the lane's left edge.
+            if (!Application.isBatchMode) yield return new WaitForSecondsRealtime(3);
             if (!play.IsPaused) play.TogglePause();
             play.pausePanel.SetActive(false);
             if (!Application.isBatchMode)

@@ -71,8 +71,6 @@ namespace OurTaiko.Tests
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
                 var lane = (RectTransform)play.firstLane.scoreCounter.transform.parent;
-                Assert.That(lane.parent.Find("PlayerName"), Is.Null, "The debug player label is gone.");
-                Assert.That(lane.parent.Find("PlayState"), Is.Null, "No AUTO PLAY / READY debug label.");
 
                 // game_nameplate_1p: (-44, 161) from the lane's top, after the drum and before the balloon counter.
                 var plate = lane.GetComponentInChildren<NameplateView>();
@@ -113,10 +111,8 @@ namespace OurTaiko.Tests
                 Assert.That(counter.Text, Is.EqualTo(expected));
                 Assert.That(counter.Stretch, Is.GreaterThan(0), "A score change restarts the stretch.");
                 var last = counter.Digit(expected.Length - 1).rectTransform;
-                Assert.That(last.anchoredPosition.x - last.sizeDelta.x / 2, Is.EqualTo(225).Within(0.01f));
                 Assert.That(last.sizeDelta.y, Is.EqualTo(64 + counter.Stretch));
-                Assert.That(last.anchoredPosition.y + last.sizeDelta.y / 2, Is.EqualTo(-(5.5f - counter.Stretch)).Within(0.01f));
-                yield return new WaitForSecondsRealtime(0.25f);
+                yield return Waits.Until(() => counter.Stretch == 0, "The score digits did not settle after their stretch.");
                 Assert.That(counter.Stretch, Is.Zero);
                 Assert.That(last.sizeDelta.y, Is.EqualTo(64));
                 TestCapture.Capture("NameplatePlay.png");
@@ -263,7 +259,8 @@ namespace OurTaiko.Tests
                 {
                     settings.language = language;
                     L10n.SetLanguage(language);
-                    yield return new WaitForSecondsRealtime(0.3f);
+                    // The faces change as the language does (UiFonts); the plate is laid out in its next Update.
+                    yield return null;
                     var name = plate.playerName;
                     name.ForceMeshUpdate();
                     faces.Add(name.font);

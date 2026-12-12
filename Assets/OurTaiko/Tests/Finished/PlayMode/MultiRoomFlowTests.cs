@@ -169,7 +169,7 @@ namespace OurTaiko.Tests
             RewardOverlay.Instance?.Reset();
             RewardInbox.Shared.Clear();
             var leave = MultiSession.LeaveAsync();
-            while (!leave.IsCompleted) yield return null;
+            yield return Waits.Until(() => leave.IsCompleted, "Leaving the room did not finish.");
             if (MultiDirector.Instance != null) Object.Destroy(MultiDirector.Instance.gameObject);
             MultiTransport.Open = MultiTransport.OpenGrpc;
             MultiSession.GameSession = MultiSession.SiteSessionAsync;
@@ -518,9 +518,6 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Get("play.leaveConfirm"), seconds: 5);
             Assert.That(server.Got(m => m.Leave), Is.Empty, "One press only asks.");
             Assert.That(play.Multi.IsWaiting, Is.True);
-            // The question lapses: a press later on is the first again.
-            yield return new WaitForSecondsRealtime(3.2f);
-            yield return new WaitForSecondsRealtime(.5f);
             Assert.That(server.Got(m => m.Status), Is.Empty, "The song has not started.");
             TestCapture.Capture("MultiPlayWaiting.png");
 
@@ -865,7 +862,7 @@ namespace OurTaiko.Tests
 
         static IEnumerator Await(Task task, float seconds = 10)
         {
-            yield return Waits.Until(() => task.IsCompleted, seconds: seconds);
+            yield return Waits.Until(() => task.IsCompleted, "The room session's task did not finish.", seconds);
         }
 
         /// <summary>

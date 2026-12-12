@@ -58,8 +58,7 @@ namespace OurTaiko.Tests
                 float bare = Corners((RectTransform)about.Stars.transform, entry).width;
                 TestCapture.Capture("EntryAboutNoCount.png");
                 answer.SetResult("{\"stargazers_count\":1234}");
-                yield return null;
-                yield return null;
+                yield return Waits.Until(() => about.StarCount.Length > 0, "The pill never showed GitHub's count.", 5);
                 Assert.That(about.StarCount, Is.EqualTo("1.2k"));
                 var pill = Corners((RectTransform)about.Stars.transform, entry);
                 Assert.That(pill.width, Is.GreaterThan(bare));

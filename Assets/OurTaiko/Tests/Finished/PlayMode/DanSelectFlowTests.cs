@@ -95,9 +95,9 @@ namespace OurTaiko.Tests
             var modes = new[] { "enso", "dan", "practice", "ghost", "multi", "story", "settings" }.Where(m => m != "story" || Battle.BattleSeriesCatalog.Any);
             Assert.That(entry.Modes.Select(m => m.Title), Is.EqualTo(modes.Select(m => L10n.Get("Menu", "entry." + m + ".title"))));
             Assert.That(entry.Modes[1].Scene, Is.EqualTo(SceneSwitcher.DanSelectScene));
-            yield return new WaitForSecondsRealtime(0.2f);
+            yield return WaitUntil(() => entry.Flow.CanJoin(entry.Now) && !SceneSwitcher.Instance.IsInputBlocked, 5, "Entry never took the join.");
             entry.Don();
-            yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3);
+            yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3, "Entry's mode list never came up.");
             yield return new WaitForSecondsRealtime(1f);
             entry.Ka(1);
             yield return new WaitForSecondsRealtime(0.8f);
@@ -237,15 +237,8 @@ namespace OurTaiko.Tests
             yield return WaitForScene(SceneSwitcher.EntryScene);
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds)
-        {
-            float deadline = Time.realtimeSinceStartup + seconds;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string message = "Timed out waiting on the course select.") =>
+            Waits.Until(condition, message, seconds);
 
         static IEnumerator WaitForScene(string scene)
         {

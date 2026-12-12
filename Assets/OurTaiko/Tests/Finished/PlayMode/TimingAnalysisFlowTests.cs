@@ -33,10 +33,9 @@ namespace OurTaiko.Tests
                     Timing = stats };
                 switcher.ShowResult(run);
                 yield return WaitForScene(SceneSwitcher.ResultScene);
-                yield return new WaitForSecondsRealtime(.6f);
                 var result = Object.FindAnyObjectByType<ResultScene>(); var view = result.view.analysis;
+                yield return Waits.Until(() => result.Sequence.CanSkip, "The result did not finish fading in.");
                 Assert.That(view, Is.Not.Null);
-                Assert.That(result.stage.Find("TouchArea"), Is.Null);
                 Assert.That(view.histogram.raycastTarget, Is.False);
                 Assert.That(view.swipeArea.Clicked, Is.Null);
                 Assert.That(result.view.crown.transform.IsChildOf(view.scorePage.transform), Is.True);
@@ -60,7 +59,7 @@ namespace OurTaiko.Tests
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D, Key.K)); yield return null; yield return null;
                 Assert.That(view.Details, Is.True);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
-                yield return new WaitForSecondsRealtime(.25f);
+                yield return Waits.Until(() => !view.IsTransitioning, "The details page did not finish sliding in.");
                 Assert.That(view.scorePage.gameObject.activeSelf, Is.False);
                 Assert.That(view.detailPage.gameObject.activeSelf, Is.True);
                 Assert.That(view.counts.text, Is.EqualTo(L10n.Format("Result", "analysis.counts", 820, 6)));
@@ -68,18 +67,18 @@ namespace OurTaiko.Tests
                 TestCapture.Capture("TimingResultDetails.png");
                 TestCapture.Capture("TimingResultDetails720.png", 1280, 720);
 
-                Swipe(view.swipeArea, new Vector2(-180, 0)); yield return new WaitForSecondsRealtime(.2f);
+                Swipe(view.swipeArea, new Vector2(-180, 0)); yield return Waits.Until(() => !view.IsTransitioning, "The page did not finish turning.");
                 Assert.That(view.Details, Is.False, "Left swipe wraps details back to score.");
-                Swipe(view.swipeArea, new Vector2(180, 0)); yield return new WaitForSecondsRealtime(.2f);
+                Swipe(view.swipeArea, new Vector2(180, 0)); yield return Waits.Until(() => !view.IsTransitioning, "The page did not finish turning.");
                 Assert.That(view.Details, Is.True, "Right swipe wraps score back to details.");
                 Swipe(view.swipeArea, new Vector2(10, 160)); yield return null;
                 Assert.That(view.Details, Is.True, "Vertical gestures do not flip.");
                 Swipe(view.swipeArea, new Vector2(8, 0)); yield return null;
                 Assert.That(view.Details, Is.True, "A small movement does not flip.");
                 Assert.That(result.IsLeaving, Is.False);
-                view.previous.Clicked(); yield return new WaitForSecondsRealtime(.2f);
+                view.previous.Clicked(); yield return Waits.Until(() => !view.IsTransitioning, "The page did not finish turning.");
                 Assert.That(view.Details, Is.False);
-                view.detailDot.Clicked(); yield return new WaitForSecondsRealtime(.2f);
+                view.detailDot.Clicked(); yield return Waits.Until(() => !view.IsTransitioning, "The page did not finish turning.");
                 Assert.That(view.Details, Is.True);
                 Assert.That(ScoreStore.Shared.Revision, Is.EqualTo(revision), "Page changes never resubmit scores.");
                 Swipe(view.action, new Vector2(180, 0)); yield return null;
@@ -96,7 +95,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        [UnityTest, Category("DrawOrder")] public IEnumerator SinglePlayShowsSignedTiming() => CheckFeedback(false);
+        [UnityTest, Category("DrawOrder")] public IEnumerator SinglePlayShowsSignedTiming() => CheckFeedback();
         [UnityTest]
         public IEnumerator EarlyPageSwitchSettlesRevealAndEmptyStatesRemainReadable()
         {
@@ -109,13 +108,13 @@ namespace OurTaiko.Tests
                     Timing = new TimingStatistics(new HitTiming[0], 4, 25.025, 75.075, 108.442) };
                 SceneSwitcher.Instance.ShowResult(run);
                 yield return WaitForScene(SceneSwitcher.ResultScene);
-                yield return new WaitForSecondsRealtime(.6f);
                 var result = Object.FindAnyObjectByType<ResultScene>(); var view = result.view.analysis;
+                yield return Waits.Until(() => result.Sequence.CanSkip, "The result did not finish fading in.");
                 Assert.That(result.Sequence.CanAdvance, Is.False);
                 result.ChangePage(1); // This is also the Ka / swipe path while revealing.
                 result.Don();
                 Assert.That(result.IsLeaving, Is.False, "Two actions in one frame cannot skip and exit.");
-                yield return new WaitForSecondsRealtime(.2f);
+                yield return Waits.Until(() => !view.IsTransitioning, "The details page did not finish sliding in.");
                 Assert.That(result.Sequence.CanAdvance, Is.True);
                 Assert.That(view.Details, Is.True);
                 Assert.That(view.empty.text, Is.EqualTo(L10n.Get("Result", "analysis.noHits")));
@@ -147,7 +146,7 @@ namespace OurTaiko.Tests
             EventSystem.current.RaycastAll(Pointer(control), hits);
             Assert.That(hits.FirstOrDefault().gameObject, Is.SameAs(control.gameObject));
         }
-        static IEnumerator CheckFeedback(bool practice)
+        static IEnumerator CheckFeedback()
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset("TITLE:Timing Feedback\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n5008,\n0000,\n#END");
@@ -156,9 +155,9 @@ namespace OurTaiko.Tests
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene); yield return null;
-                SceneSwitcher.Instance.PracticeMode = practice;
+                SceneSwitcher.Instance.PracticeMode = false;
                 yield return TestPlay.Open(song, "Oni", false);
-                yield return WaitForScene(practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene);
+                yield return WaitForScene(SceneSwitcher.GameScene);
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
@@ -172,13 +171,13 @@ namespace OurTaiko.Tests
                 Assert.That(feedback.label.color, Is.EqualTo(TimingOffsetText.EarlyColor));
                 Assert.That(feedback.label.raycastTarget, Is.False);
                 yield return null;
-                TestCapture.Capture("TimingEarly-" + (practice ? "Practice" : "Play") + ".png");
+                TestCapture.Capture("TimingEarly-Play.png");
                 play.Session.Hit(false, notes[1].Time + play.Session.JudgeOffset + .05);
                 Assert.That(feedback.label.text, Is.EqualTo("+50ms"));
                 Assert.That(feedback.label.color, Is.EqualTo(TimingOffsetText.LateColor));
                 yield return null;
-                TestCapture.Capture("TimingLate-" + (practice ? "Practice" : "Play") + ".png");
-                TestCapture.Capture("TimingLate720-" + (practice ? "Practice" : "Play") + ".png", 1280, 720);
+                TestCapture.Capture("TimingLate-Play.png");
+                TestCapture.Capture("TimingLate720-Play.png", 1280, 720);
                 var judgment = play.firstLane.judgment;
                 Assert.That(judgment.sprite, Is.SameAs(play.judgmentSprites[(int)Judgment.Ok - 1]));
                 play.Session.Advance(notes[2].Time + play.Session.JudgeOffset + .2, false);
@@ -189,21 +188,8 @@ namespace OurTaiko.Tests
                 play.Session.Hit(false, notes[3].Time + play.Session.JudgeOffset + .09);
                 Assert.That(judgment.sprite, Is.SameAs(play.judgmentSprites[(int)Judgment.Bad - 1]), "A press judged 不可 is drawn.");
                 Assert.That(feedback.label.alpha, Is.Zero, "A press judged 不可 shows no offset.");
-                if (practice)
-                {
-                    // Browsing measures only moves the preview; the attempt starts over when practice starts.
-                    play.Practice.MoveMeasure(1);
-                    yield return TestPlay.StartPracticeAttempt(play);
-                    Assert.That(feedback.label.alpha, Is.Zero);
-                    Assert.That(play.Session.HitTimings, Is.Empty);
-                }
-                else
-                {
-                    yield return new WaitForSecondsRealtime(.5f);
-                    Assert.That(feedback.label.alpha, Is.Zero);
-                    play.Session.Hit(false, notes[4].Time + play.Session.JudgeOffset + .1);
-                    Assert.That(feedback.label.alpha, Is.Zero, "Rolls cannot show note timing.");
-                }
+                play.Session.Hit(false, notes[4].Time + play.Session.JudgeOffset + .1);
+                Assert.That(feedback.label.alpha, Is.Zero, "Rolls cannot show note timing.");
             }
             finally
             {

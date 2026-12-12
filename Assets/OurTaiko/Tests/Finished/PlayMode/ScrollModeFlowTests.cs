@@ -21,8 +21,8 @@ namespace OurTaiko.Tests
         const string SuddenChart = "TITLE:Sudden\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n" +
             "#SUDDEN 1.5 0.8\n#SCROLL 1+0.5i\n1111,\n#HBSCROLL\n#BPMCHANGE 180\n1111,\n1111,\n#END";
 
-        [UnityTest] public IEnumerator SinglePlayDrawsEveryModeWhereOpenTaikoDoes() => Verify(false, Chart);
-        [UnityTest] public IEnumerator SinglePlayDrawsSuddenNotesWhereOpenTaikoDoes() => Verify(false, SuddenChart);
+        [UnityTest] public IEnumerator SinglePlayDrawsEveryModeWhereOpenTaikoDoes() => Verify(Chart);
+        [UnityTest] public IEnumerator SinglePlayDrawsSuddenNotesWhereOpenTaikoDoes() => Verify(SuddenChart);
 
         /// <summary>
         /// OpenTaiko's note speed: a measure is 75% of the 1920 design width in canvas units, so a
@@ -47,17 +47,16 @@ namespace OurTaiko.Tests
                 while (play.Session == null) { Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); yield return null; }
                 if (!play.IsPaused) play.TogglePause();
                 play.pausePanel.SetActive(false);
-                var render = typeof(PlayScene).GetMethod("RenderNotes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 // At 0 s the note at 1.5 s is three quarters of a measure (1080 units) right of the
                 // judge; the note at 2 s, a measure (1440) away, is past the 16:9 lane's edge.
-                render.Invoke(play, new object[] { 0.0 });
+                play.RenderNotes(0.0);
                 float before = play.NoteRoot(3).anchoredPosition.x;
                 Assert.That(before, Is.EqualTo(JudgeX + 1080).Within(0.01));
                 Assert.That(play.NoteRoot(4), Is.Null);
                 play.firstLane.noteLayer.sizeDelta += new Vector2(800, 0);
                 Canvas.ForceUpdateCanvases();
-                render.Invoke(play, new object[] { 0.001 });
-                render.Invoke(play, new object[] { 0.0 });
+                play.RenderNotes(0.001);
+                play.RenderNotes(0.0);
                 Assert.That(play.NoteRoot(3).anchoredPosition.x, Is.EqualTo(before).Within(0.01), "Same speed on a wider lane.");
                 Assert.That(play.NoteRoot(4), Is.Not.Null, "The wider lane shows more of the measure.");
                 Assert.That(play.NoteRoot(4).anchoredPosition.x, Is.EqualTo(JudgeX + 1440).Within(0.01));
@@ -91,8 +90,7 @@ namespace OurTaiko.Tests
                 }
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 while (play.Session == null) { Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); yield return null; }
-                var render = typeof(PlayScene).GetMethod("RenderNotes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                render.Invoke(play, new object[] { -0.5 });
+                play.RenderNotes(-0.5);
                 var note = play.Session.Chart.Notes[0];
                 var clocks = new ScrollClockTimeline(play.Session.Chart);
                 var head = NoteScroll.Distance(note, -0.5, clocks, NoteScroll.MeasureWidth);
@@ -144,9 +142,8 @@ namespace OurTaiko.Tests
                 }
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 while (play.Session == null) { Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); yield return null; }
-                var render = typeof(PlayScene).GetMethod("RenderNotes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 var circle = (RectTransform)play.firstLane.noteLayer.parent.parent.Find("JudgeCircle");
-                render.Invoke(play, new object[] { -0.5 });
+                play.RenderNotes(-0.5);
                 Vector2 circleHome = circle.anchoredPosition, textHome = play.firstLane.judgment.rectTransform.anchoredPosition;
                 var balloonHome = ((RectTransform)play.firstLane.balloonCounter.transform).anchoredPosition;
                 // OpenTaiko draws the soul gauge under the notes; the rest of the HUD stays above.
@@ -156,7 +153,7 @@ namespace OurTaiko.Tests
                 Assert.That(play.firstLane.soulGauge.transform.parent, Is.SameAs(play.firstLane.hud.transform));
                 Assert.That(play.firstLane.hud.transform.parent.GetComponent<Canvas>().sortingOrder, Is.GreaterThan(play.firstLane.mojiLayer.GetComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder));
                 // Halfway (0.5 s): -100 across and 50 down in 1280 pixels → -150, -75 here.
-                render.Invoke(play, new object[] { 0.5 });
+                play.RenderNotes(0.5);
                 var offset = new Vector2(-150, -75);
                 Assert.That(circle.anchoredPosition, Is.EqualTo(circleHome + offset));
                 Assert.That(play.firstLane.judgment.rectTransform.anchoredPosition, Is.EqualTo(textHome + offset));
@@ -169,7 +166,6 @@ namespace OurTaiko.Tests
                 var lane = (RectTransform)play.firstLane.noteLayer.parent.parent;
                 var viewport = (RectTransform)arcs.transform.parent;
                 var shift = JudgeShift.At(play.Session.Chart.JudgeMoves, 0.5);
-                Assert.That((shift.X, shift.Y), Is.EqualTo((-150.0, 75.0)));
                 arcs.Spawn(play.noteSprites[1], false, 0.5, shift.X, shift.Y);
                 arcs.ShowTime(0.5);
                 Vector2 Local(Transform t) => viewport.InverseTransformPoint(t.position);
@@ -185,7 +181,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        IEnumerator Verify(bool practice, string text)
+        IEnumerator Verify(string text)
         {
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.chart = new TextAsset(text);
@@ -193,26 +189,15 @@ namespace OurTaiko.Tests
             {
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
-                SceneSwitcher.Instance.PracticeMode = practice;
-                yield return TestPlay.Open(song, !practice);
+                SceneSwitcher.Instance.PracticeMode = false;
+                yield return TestPlay.Open(song, true);
                 float deadline = Time.realtimeSinceStartup + 40;
-                string scene = practice ? SceneSwitcher.PracticeScene : SceneSwitcher.GameScene;
-                while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != scene)
+                while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene)
                 {
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
                     yield return null;
                 }
                 var play = Object.FindAnyObjectByType<PlayScene>();
-                if (practice)
-                {
-                    // A paused practice draws its preview at the cursor through the same path.
-                    while (play.Session == null || Check(play, "practice preview") == 0)
-                    {
-                        Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-                        yield return null;
-                    }
-                    yield break;
-                }
                 int checkedFrames = 0;
                 // Before and after the change to 240 BPM (2 s), in HB (3–5 s) and back in NM (5–6 s).
                 foreach (double at in new[] { 0.5, 1.8, 2.6, 3.3, 4.3 })

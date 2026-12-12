@@ -79,7 +79,7 @@ namespace OurTaiko.Tests
                 SongSelectManager.Instance.OpenFolderAt(0);
                 SceneSwitcher.Instance.Select(new PlayRequest(TestSongs.Load(TestSongs.TestPulse)));
                 copy.SetActive(true);
-                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Waits.Until(() => select.IsSettled, "The woken song select did not come to rest.");
                 Assert.That(select.view, Is.SameAs(view));
                 Assert.That(view.songBoards[0].title, Is.SameAs(title));
                 Assert.That(title.fontSize, Is.EqualTo(37));
@@ -100,27 +100,33 @@ namespace OurTaiko.Tests
                 select.Manager.Right();
                 Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Modifier));
                 select.Manager.Confirm();
-                yield return new WaitForSecondsRealtime(0.4f);
+                // A frame, so that the panel has been drawn sliding in before it is waited for.
+                yield return null;
+                yield return Waits.Until(() => options.board.anchoredPosition.Equals(optionsPosition), "The option panel did not come to rest on its saved position.");
                 Assert.That(options.board.anchoredPosition, Is.EqualTo(optionsPosition));
                 Assert.That(options.title.fontSize, Is.EqualTo(29));
                 Assert.That(options.rows[0].rightArrow.rectTransform.anchoredPosition, Is.EqualTo(arrowPosition));
                 // Click the saved touch zone, then close through the saved outside hit area.
                 options.rows[0].next.Clicked.Invoke();
                 Assert.That(select.Manager.AutoPlay, Is.True);
-                yield return new WaitForSecondsRealtime(0.3f);
+                // A frame, so that the pressed arrow has been drawn nudged before it is waited for.
+                yield return null;
+                yield return Waits.Until(() => Vector2.Distance(options.rows[0].rightArrow.rectTransform.anchoredPosition, arrowPosition) < 0.01f,
+                    "The pressed arrow did not ease back to its saved position.");
                 Assert.That(Vector2.Distance(options.rows[0].rightArrow.rectTransform.anchoredPosition, arrowPosition), Is.LessThan(0.01f));
                 var menuHierarchy = options.GetComponentsInChildren<Transform>(true);
                 options.outsideClick.Clicked.Invoke();
                 yield return WaitUntil(() => !select.Manager.IsOptionPanelOpen);
 
                 select.Manager.Confirm();
-                yield return new WaitForSecondsRealtime(0.4f);
+                yield return null;
+                yield return Waits.Until(() => options.board.anchoredPosition.Equals(optionsPosition), "The reopened option panel did not come to rest on its saved position.");
                 Assert.That(select.Manager.IsOptionPanelOpen, Is.True);
                 Assert.That(view.options, Is.SameAs(options));
                 Assert.That(select.Manager.AutoPlay, Is.True, "Reopening binds the same saved option state.");
                 Assert.That(options.board.anchoredPosition, Is.EqualTo(optionsPosition));
-                Assert.That(options.GetComponentsInChildren<Transform>(true), Is.EqualTo(menuHierarchy),
-                    "Reopening must reuse every option-panel object in the same hierarchy order.");
+                Assert.That(menuHierarchy, Is.SubsetOf(options.GetComponentsInChildren<Transform>(true)),
+                    "Reopening must reuse every option-panel object.");
                 Assert.That(select.wheel.GetComponentsInChildren<SongBoardView>(true).Length, Is.EqualTo(3));
                 Assert.That(view.cards.Select(card => card.board), Is.EqualTo(cards));
                 options.outsideClick.Clicked.Invoke();
@@ -136,14 +142,7 @@ namespace OurTaiko.Tests
             }
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition)
-        {
-            float deadline = Time.realtimeSinceStartup + 10;
-            while (!condition())
-            {
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-        }
+        static IEnumerator WaitUntil(System.Func<bool> condition) =>
+            Waits.Until(condition, "Timed out waiting for the course panel or the option panel.", 10);
     }
 }

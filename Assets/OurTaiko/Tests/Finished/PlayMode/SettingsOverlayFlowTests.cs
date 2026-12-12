@@ -18,6 +18,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator SidebarSwitchUpdatesTheVisibleRailAndSurvivesReopening()
         {
+            yield return TestScenes.Alone("SettingsOverlaySidebarSwitch");
             Settings.UseUnsaved(new GameSettings());
             var overlay = SettingsOverlay.Open();
             yield return null;
@@ -59,6 +60,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator DefaultSidebarShowsEntireCloseButtonBelowCategoryViewport()
         {
+            yield return TestScenes.Alone("SettingsOverlayCloseButton");
             Settings.UseUnsaved(new GameSettings());
             var overlay = SettingsOverlay.Open();
             yield return null;
@@ -86,6 +88,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator SidebarFadesShowAvailableScrollDirections()
         {
+            yield return TestScenes.Alone("SettingsOverlaySidebarFades");
             Settings.UseUnsaved(new GameSettings());
             var overlay = SettingsOverlay.Open();
             yield return null;
@@ -119,6 +122,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator RailNavigationKeepsSelectedCategoryClearOfFades()
         {
+            yield return TestScenes.Alone("SettingsOverlayRailNavigation");
             Settings.UseUnsaved(new GameSettings());
             var overlay = SettingsOverlay.Open();
             yield return null;
@@ -173,13 +177,35 @@ namespace OurTaiko.Tests
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
             var entry = Object.FindAnyObjectByType<EntryScene>();
-            yield return new WaitForSecondsRealtime(0.2f);
+            // The credit screen takes no don in its first 120 ms.
+            yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked && entry.Flow.CanJoin(entry.Now), "Entry did not open for a don.");
             entry.Don();
             yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 3);
-            yield return new WaitForSecondsRealtime(0.8f);
-            for (int i = 0; i < 6; i++) { entry.Ka(1); yield return new WaitForSecondsRealtime(0.6f); }
-            Assert.That(entry.Modes[entry.Flow.SelectedMode].Title, Is.EqualTo(L10n.Get("Menu", "entry.settings.title")));
+            // Ka walks the boards at once, as far as the ゲーム設定 one; the list stops at its last board.
+            string board = L10n.Get("Menu", "entry.settings.title");
+            for (int i = 0; i < entry.Modes.Length && entry.Modes[entry.Flow.SelectedMode].Title != board; i++) entry.Ka(1);
+            Assert.That(entry.Modes[entry.Flow.SelectedMode].Title, Is.EqualTo(board));
             use(entry);
+        }
+
+        /// <summary>On the rail: moves the focus to the page with this id.</summary>
+        static void FocusPage(SettingsOverlay overlay, string id)
+        {
+            var nav = overlay.Navigator;
+            int index = nav.Pages.ToList().FindIndex(page => page.Id == id);
+            Assert.That(index, Is.GreaterThanOrEqualTo(0), "Settings has no page " + id + ".");
+            overlay.Move(index - nav.PageIndex);
+            Assert.That(nav.Page.Id, Is.EqualTo(id));
+        }
+
+        /// <summary>On a page's rows: moves the focus to the row with this id.</summary>
+        static void Focus(SettingsOverlay overlay, string id)
+        {
+            var nav = overlay.Navigator;
+            int index = nav.Page.Rows.ToList().FindIndex(row => row.Id == id);
+            Assert.That(index, Is.GreaterThanOrEqualTo(0), "The page has no row " + id + ".");
+            overlay.Move(index - nav.RowIndex);
+            Assert.That(nav.Row.Id, Is.EqualTo(id));
         }
 
         /// <summary>
@@ -256,7 +282,7 @@ namespace OurTaiko.Tests
             Capture("SettingsOverlayRail.png");
 
             // Play: adjust Offset A with ka and keep it with don; it is saved at once.
-            overlay.Move(2);
+            FocusPage(overlay, "play");
             overlay.Confirm();
             Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows));
             Assert.That(nav.Row.Id, Is.EqualTo("audio-offset"));
@@ -267,7 +293,7 @@ namespace OurTaiko.Tests
             overlay.Confirm();
             Assert.That(Settings.Settings.play.audioOffsetMs, Is.EqualTo(-12));
 
-            overlay.Move(5);
+            Focus(overlay, "drum-pad");
             bool drumPad = Settings.Settings.play.singlePlayerDrumPad;
             overlay.Confirm();
             Assert.That(Settings.Settings.play.singlePlayerDrumPad, Is.EqualTo(!drumPad), "Don flips the drum pad.");
@@ -277,14 +303,14 @@ namespace OurTaiko.Tests
             // Leaving the rows and closing returns to Entry's mode list, which takes keys again
             // from the next frame on.
             overlay.Back();
-            overlay.Move(10);
+            overlay.Move(nav.Pages.Count - nav.PageIndex);
             Assert.That(nav.OnClose, Is.True);
             overlay.Confirm();
             Assert.That(SettingsOverlay.IsOpen, Is.False);
             Assert.That(SceneSwitcher.Instance.IsInputBlocked, Is.True, "The closing key does not reach Entry.");
             yield return null;
             Assert.That(SceneSwitcher.Instance.IsInputBlocked, Is.False);
-            yield return Settle();
+            yield return Waits.Until(() => !overlay.View.IsShown, "The closed overlay did not fade out.");
             Assert.That(overlay.View.IsShown, Is.False);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.EntryScene));
         }
@@ -295,19 +321,18 @@ namespace OurTaiko.Tests
         {
             yield return OpenEntrySettingsBoard(e => e.Don());
             var overlay = SettingsOverlay.Instance;
-            overlay.Move(2); overlay.Confirm();
+            FocusPage(overlay, "play"); overlay.Confirm();
             var nav = overlay.Navigator;
             Assert.That(nav.Page.Id, Is.EqualTo("play"));
-            void Focus(string id) => overlay.Move(nav.Page.Rows.ToList().FindIndex(r => r.Id == id) - nav.RowIndex);
             Transform Preview() => overlay.View.transform.Find("TouchDrumPreview");
             RectTransform Drum(string name) => (RectTransform)Preview().Find(name);
             StartCapture();
 
-            Focus("drum-pad");
+            Focus(overlay, "drum-pad");
             yield return Settle();
             Assert.That(Preview() == null || !Preview().gameObject.activeSelf, Is.True);
 
-            Focus("drum-pad-layout");
+            Focus(overlay, "drum-pad-layout");
             yield return Settle();
             Assert.That(Preview().gameObject.activeInHierarchy, Is.True);
             var area = (RectTransform)Preview();
@@ -330,7 +355,7 @@ namespace OurTaiko.Tests
             Assert.That(Drum("LeftDrum").localPosition.x, Is.EqualTo(-960).Within(0.01f));
             Assert.That(Drum("RightDrum").localPosition.x, Is.EqualTo(960).Within(0.01f));
 
-            Focus("drum-pad-size");
+            Focus(overlay, "drum-pad-size");
             overlay.Confirm();
             for (int i = 0; i < 10; i++) overlay.Side(1);
             yield return Settle();
@@ -339,7 +364,7 @@ namespace OurTaiko.Tests
             Capture("SettingsTouchDrumSidesLarge.png");
             overlay.Back();
 
-            Focus("timing-display");
+            Focus(overlay, "timing-display");
             yield return Settle();
             Assert.That(Preview().gameObject.activeSelf, Is.False);
             overlay.Back();
