@@ -17,6 +17,7 @@ practice.title,Practice,練習モード,练习模式,Pause menu title in Practic
 practice.section.setup,Practice Setup,練習設定,练习设定,Practice Mode: heading over the measure / speed / branch rows
 practice.measure,Measure,小節,小节,Practice Mode row: the starting measure
 practice.speed,Speed,速度,速度,Practice Mode row: the playback speed
+practice.scrollSpeed,Scroll Speed,はやさ,流速,Practice Mode song option row: how fast the notes scroll (the song select's Speed option; not the playback speed row)
 practice.branch,Branch,分岐,分支,Practice Mode row: the chart branch to practise
 practice.branch.normal,Normal,普通,普通,Branch name in the three-way choice (normal path; keep it short)
 practice.branch.expert,Expert,玄人,玄人,Branch name in the three-way choice (expert path; keep it short)

@@ -159,18 +159,21 @@ namespace OurTaiko
                 + Vector2.right * (changeDirection > 0 ? nudge : 0);
         }
 
-        string Value(OptionRow row)
+        string Value(OptionRow row) => ValueText(Menu, row, art.hitSounds);
+
+        /// <summary>A row's value as the panel writes it; practice's pause drawer writes the same.</summary>
+        public static string ValueText(OptionMenu menu, OptionRow row, HitSoundLibrary hitSounds)
         {
-            var options = Menu.Options;
+            var options = menu.Options;
             switch (row)
             {
                 case OptionRow.Speed: return (options.speed / 10.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
                 case OptionRow.Random: return L10n.Get("Menu", options.random == RandomMode.Kimagure ? "options.random.whimsical" : options.random == RandomMode.Detarame ? "options.random.messy" : "options.off");
                 case OptionRow.Neiro:
-                    int slot = Menu.NeiroSlot;
-                    return art.hitSounds != null && slot < art.hitSounds.Count ? NeiroName(slot) : L10n.Get("Menu", "options.mute");
+                    int slot = menu.NeiroSlot;
+                    return hitSounds != null && slot < hitSounds.Count ? NeiroName(hitSounds, slot) : L10n.Get("Menu", "options.mute");
                 case OptionRow.Skip: return L10n.Get("Menu", "options.off");
-                default: return L10n.Get("Menu", Menu.IsChanged(row) ? "options.on" : "options.off");
+                default: return L10n.Get("Menu", menu.IsChanged(row) ? "options.on" : "options.off");
             }
         }
 
@@ -178,10 +181,10 @@ namespace OurTaiko
         /// A set's name in the selected language (Menu options.neiro.&lt;index>, in HitSounds.asset's
         /// order), else the asset's own name.
         /// </summary>
-        string NeiroName(int slot)
+        static string NeiroName(HitSoundLibrary hitSounds, int slot)
         {
             string key = "options.neiro." + slot;
-            return L10n.Has("Menu", key) ? L10n.Get("Menu", key) : art.hitSounds.names[slot];
+            return L10n.Has("Menu", key) ? L10n.Get("Menu", key) : hitSounds.names[slot];
         }
 
         /// <summary>The badge of the row's value (a speed, a random mode, a modifier that is on); null without one.</summary>

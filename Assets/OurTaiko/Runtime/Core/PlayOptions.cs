@@ -107,6 +107,13 @@ namespace OurTaiko
             return copy;
         }
 
+        /// <summary>Takes every option of `other`; where this one is saved does not change.</summary>
+        public void CopyFrom(PlayOptions other)
+        {
+            auto = other.auto; speed = other.speed; display = other.display; inverse = other.inverse;
+            random = other.random; neiro = other.neiro;
+        }
+
         /// <summary>
         /// The badges of the options that change the play, in the cabinet's order: speed, ドロン, あべこべ,
         /// ランダム (Player::draw_modifiers, result_player.lua). Speed has one only above x1.0. Auto and the

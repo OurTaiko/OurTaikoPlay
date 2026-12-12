@@ -6,7 +6,9 @@ namespace OurTaiko
     /// <summary>
     /// 練習モード in Play.Practice (PlayScene.ChooseMode registers it when the scene has a PracticeView).
     /// The play opens paused on the pause drawer, whose setup rows are the practice menu: the measure,
-    /// the speed and, for a chart with branches, the route (PauseMenuView.UsePractice). The drawer's
+    /// the speed and, for a chart with branches, the route (PauseMenuView.UsePractice); under its
+    /// actions are the song options of the select screen (PauseMenuView.UseOptions), which remake the
+    /// chart the paused lane previews and are saved as the player's own. The drawer's
     /// first action, "Start Practice", stands where a normal play has Resume: it scrolls the lane back
     /// to a two-second lead-in and plays from there at the chosen speed; a pause or the song's end stops
     /// the attempt and reopens the drawer at that point or the first measure. Practice is
@@ -42,11 +44,24 @@ namespace OurTaiko
         /// </summary>
         double? entryPosition;
 
-        /// <summary>What the menu showed when a row began to be adjusted; giving the change up puts it back.</summary>
-        (double target, int speed, BranchRoute branch) kept;
+        /// <summary>
+        /// What the menu showed when a row began to be adjusted, the song options and the chart they
+        /// made included; giving the change up puts it back.
+        /// </summary>
+        (double target, int speed, BranchRoute branch, PlayOptions options, TaikoChart chart) kept;
         /// <summary>What the menu last wrote, so a paused frame writes its texts only when they change.</summary>
-        (int measure, int count, int speed, BranchRoute branch) written = (-1, -1, -1, BranchRoute.Normal);
+        (int measure, int count, int speed, BranchRoute branch, int options) written = (-1, -1, -1, BranchRoute.Normal, -1);
 
+        /// <summary>The song options the drawer offers, in its order (オート and 演奏スキップ are not practice's).</summary>
+        public static readonly OptionRow[] OptionRows = { OptionRow.Speed, OptionRow.Display, OptionRow.Inverse, OptionRow.Random, OptionRow.Neiro };
+        /// <summary>The song options as the select screen steps them; null where the drawer has none (a replay).</summary>
+        OptionMenu options;
+        /// <summary>Counts option changes, so the menu rewrites their values; and whether any is still unsaved.</summary>
+        int optionChanges;
+        bool optionsUnsaved;
+
+        /// <summary>Whether the menu has the song options: a replay is played with its record's.</summary>
+        private protected virtual bool ChoosesOptions => true;
         /// <summary>Whether the menu has the route row: a chart with branches.</summary>
         private protected virtual bool ChoosesRoute => scene.Session.Chart.Branches.Count > 0;
         /// <summary>
@@ -107,7 +122,13 @@ namespace OurTaiko
             Progress = new PracticeProgress();
             var menu = scene.pauseMenu;
             menu.UsePractice(ChoosesRoute, MoveMeasure, StepSpeed, StepBranch);
-            menu.AdjustBegan += () => kept = (Progress.Target, Progress.SpeedTenths, Branch);
+            // OptionMenu sends a 音色 the library lacks to 無音, so a scene without one offers none.
+            if (ChoosesOptions && scene.hitSounds != null)
+            {
+                options = new OptionMenu(scene.Lane1.Options, scene.hitSounds.Count, false);
+                menu.UseOptions(OptionRows, StepOption);
+            }
+            menu.AdjustBegan += () => kept = (Progress.Target, Progress.SpeedTenths, Branch, scene.Lane1.Options.Copy(), scene.Session.Chart);
             menu.AdjustCancelled += PutBack;
             Pause(true);
             return true;
@@ -170,6 +191,17 @@ namespace OurTaiko
             ResetAttempt(Progress.Target);
             Pause(true);
             return true;
+        }
+
+        /// <summary>The song options are the player's own: changed ones are saved as the scene goes, as the select screen saves them.</summary>
+        internal override void Release() => SaveOptions();
+
+        void SaveOptions()
+        {
+            if (!optionsUnsaved) return;
+            optionsUnsaved = false;
+            try { scene.Lane1.Options.Save(); }
+            catch (Exception error) { Log.Warn("Settings", "Could not save the song options: " + error.Message); }
         }
 
         /// <summary>Back leaves only from the menu, never while an attempt plays or the lane scrolls back.</summary>
@@ -247,12 +279,14 @@ namespace OurTaiko
             Progress.Update(GameTimeline.FrameTime);
             scene.RenderNotes(Progress.Position);
             scene.SampleStage(Progress.Position);
-            var now = (Progress.Measure, Progress.Count, Progress.SpeedTenths, Branch);
+            var now = (Progress.Measure, Progress.Count, Progress.SpeedTenths, Branch, optionChanges);
             if (now == written) return;
             written = now;
             string speed = Progress.Speed.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "×";
             scene.pauseMenu.ShowPractice((Progress.Measure + 1) + " / " + Progress.Count, speed, (int)Branch,
                 L10n.Format("Play", "practice.start.detail", Progress.Measure + 1, speed));
+            if (options != null)
+                foreach (var row in OptionRows) scene.pauseMenu.ShowOption(row, OptionPanel.ValueText(options, row, scene.hitSounds));
         }
 
         /// <summary>Paused on the menu, which has settled: its rows may change the practice, and it may start or restart.</summary>
@@ -272,12 +306,41 @@ namespace OurTaiko
         /// <summary>The route row's taps may skip one: Normal to Master.</summary>
         public void StepBranch(int direction) => Change(() => ChangeBranch(direction));
 
+        /// <summary>
+        /// A song option's row: the select screen's step (the speed and ランダム go round). The 音色
+        /// only changes the drum sounds; the others make the chart again, which the paused lane previews.
+        /// </summary>
+        public void StepOption(OptionRow row, int direction) => Change(() =>
+        {
+            if (options == null || direction == 0) return;
+            options.Select(Array.IndexOf(OptionMenu.Rows, row));
+            if (!(direction < 0 ? options.Left() : options.Right())) return;
+            optionChanges++;
+            optionsUnsaved = true;
+            if (row == OptionRow.Neiro) scene.UseHitSounds();
+            else UseChart(scene.RemakeChart(row == OptionRow.Random));
+        });
+
+        /// <summary>
+        /// The lane plays a remade chart from here: the stopped attempt goes (its review with it), and
+        /// the preview shows the new notes at the same position.
+        /// </summary>
+        void UseChart(TaikoChart chart)
+        {
+            AttemptCleared?.Invoke();
+            scene.UseChart(chart);
+            Preview(Progress.Target);
+            RefreshBars();
+            Progress.PauseAt(Progress.Target, GameTimeline.FrameTime);
+            scene.Clock.Seek(Progress.Target + AudioOffset + VisualOffset, Progress.Speed);
+        }
+
         void Change(Action change)
         {
             if (!CanAdjust) return;
-            var before = (Progress.Target, Progress.SpeedTenths, Branch);
+            var before = (Progress.Target, Progress.SpeedTenths, Branch, optionChanges);
             change();
-            if ((Progress.Target, Progress.SpeedTenths, Branch) != before) scene.pauseMenu.PlayMove();
+            if ((Progress.Target, Progress.SpeedTenths, Branch, optionChanges) != before) scene.pauseMenu.PlayMove();
             ShowPause();
         }
 
@@ -287,11 +350,26 @@ namespace OurTaiko
             if (Progress == null || !scene.IsPaused || rewinding) return;
             Progress.ChangeSpeed(kept.speed - Progress.SpeedTenths);
             Branch = kept.branch;
+            if (options != null) PutOptionsBack();
             Preview(kept.target);
             RefreshBars();
             Progress.PauseAt(kept.target, GameTimeline.FrameTime);
             scene.Clock.Seek(kept.target + AudioOffset + VisualOffset, Progress.Speed);
             ShowPause();
+        }
+
+        /// <summary>The song options the row had, and the chart they made (ランダム's flips as they fell).</summary>
+        void PutOptionsBack()
+        {
+            var lane = scene.Lane1.Options;
+            bool chartChanged = lane.speed != kept.options.speed || lane.display != kept.options.display
+                || lane.inverse != kept.options.inverse || lane.random != kept.options.random;
+            bool soundChanged = lane.neiro != kept.options.neiro;
+            if (!chartChanged && !soundChanged) return;
+            lane.CopyFrom(kept.options);
+            optionChanges++;
+            if (chartChanged) { AttemptCleared?.Invoke(); scene.UseChart(kept.chart); }
+            if (soundChanged) scene.UseHitSounds();
         }
 
         /// <summary>Starts the next attempt as the menu's Start Practice does.</summary>
@@ -300,6 +378,7 @@ namespace OurTaiko
         /// <summary>Makes the next attempt and starts the lane scrolling back to its lead-in.</summary>
         void BeginAttempt()
         {
+            SaveOptions();
             AttemptCleared?.Invoke();
             ResetAttempt(Progress.Target);
             rewinding = true;

@@ -25,8 +25,10 @@ namespace OurTaiko
     /// </summary>
     /// <remarks>
     /// Rows from the top: in practice the setup rows (measure, speed and, for a chart with branches,
-    /// the route), then the actions Resume, Restart, the mode switch and, at the bottom, Back. Practice
-    /// names its Resume "Start Practice": it is what leaves the menu for the play there.
+    /// the route), then the actions Resume, Restart, the mode switch, in practice the song options
+    /// (UseOptions) and, last, Back. Practice names its Resume "Start Practice": it is what leaves the
+    /// menu for the play there. The rows scroll between the header and the footer as the settings
+    /// overlay's page does: the focused row is kept in view, and a wheel or a drag moves the list.
     ///
     /// Ka moves the focus and don chooses. On a setup row don starts adjusting (the ring turns amber):
     /// ka changes the value, don keeps it (the focus stays on the row), the pause key puts the old
@@ -63,6 +65,9 @@ namespace OurTaiko
         public PauseStepper speed => Built.speedStepper;
         public Button[] routes => Built.routeButtons;
 
+        /// <summary>A song option's row, once UseOptions has made it; else null.</summary>
+        public PauseStepper Option(OptionRow row) => optionRows.Find(o => o.Kind == row)?.Stepper;
+
         /// <summary>The focused row among the rows shown, from the top.</summary>
         public int SelectedIndex { get; private set; }
         public bool IsClosing { get; private set; }
@@ -88,7 +93,7 @@ namespace OurTaiko
             public TextMeshProUGUI Label, Detail;
             /// <summary>A setup row's change by one step.</summary>
             public Action<int> Step;
-            public float Height;
+            public float Height, Top;
             public Color Rest;
             public bool Shown = true;
             public bool Enabled => Button == null || Button.interactable;
@@ -102,9 +107,9 @@ namespace OurTaiko
         bool ringPlaced;
         Rect ringRect;
         Coroutine opening;
-        RectTransform drawer, ring, glow, footer;
+        RectTransform drawer, viewport, list, ring, glow, footer;
         Image shadeAbove, shadeBelow, ringImage, glowImage;
-        TextMeshProUGUI heading, songLabel, setupTitle, playTitle, moveHint, donHint, backHint;
+        TextMeshProUGUI heading, songLabel, setupTitle, playTitle, optionsTitle, moveHint, donHint, backHint;
         RectTransform moveIcon, donIcon, backIcon;
         Row measureRow, speedRow, routeRow, resumeRow, restartRow, modeRow, backRow;
         PauseStepper measureStepper, speedStepper;
@@ -112,6 +117,19 @@ namespace OurTaiko
         TextMeshProUGUI[] routeLabels;
         readonly List<Row> rows = new List<Row>();
         readonly List<Row> shown = new List<Row>();
+        sealed class OptionRowView
+        {
+            public OptionRow Kind;
+            public Row Row;
+            public PauseStepper Stepper;
+        }
+        readonly List<OptionRowView> optionRows = new List<OptionRowView>();
+        /// <summary>
+        /// The list's scroll (0: its top at the viewport's), where it is heading, and how far it can go.
+        /// It follows the focus until a wheel or drag moves it, and again once the focus moves.
+        /// </summary>
+        float scroll, scrollTarget, listHeight;
+        bool following = true;
         string song = "";
         /// <summary>Where Back leads, as its label says: the song select, unless the scene names another place.</summary>
         (string table, string key) backLabel = ("Play", "pause.backToSelect");
@@ -183,6 +201,20 @@ namespace OurTaiko
             songLabel.overflowMode = TextOverflowModes.Ellipsis;
             Line("HeaderLine", drawer, HeaderHeight - 2);
 
+            // The rows scroll between the header and the footer, clipped to them.
+            viewport = V.Node("Rows", drawer);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var hit = viewport.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            viewport.gameObject.AddComponent<SettingsScroll>().Scrolled = delta =>
+            {
+                following = false;
+                scroll = scrollTarget = ClampScroll(scroll + delta);
+            };
+            list = V.Node("List", viewport);
+            list.anchorMin = new Vector2(0, 1); list.anchorMax = Vector2.one; list.pivot = new Vector2(0.5f, 1);
+            list.sizeDelta = Vector2.zero;
+
             setupTitle = Section("Setup");
             measureRow = AddRow("Measure", 96);
             measureStepper = AddStepper(measureRow);
@@ -203,12 +235,17 @@ namespace OurTaiko
             backRow.Label.color = V.Muted;
             actionButtons = new[] { resumeRow.Button, restartRow.Button, modeRow.Button, backRow.Button };
 
+            optionsTitle = Section("Options");
+
             BuildFooter();
-            glow = SettingsShapes.Box("FocusGlow", drawer, Alpha(V.Cyan, 0.25f), 30, true).rectTransform;
+            V.Stretch(viewport, 0, HeaderHeight, 0, footer.gameObject.activeSelf ? FooterHeight : 0);
+            // The ring scrolls with the rows, over them, and is clipped with them.
+            glow = SettingsShapes.Box("FocusGlow", list, Alpha(V.Cyan, 0.25f), 30, true).rectTransform;
             glowImage = glow.GetComponent<Image>();
-            ring = SettingsShapes.Box("Focus", drawer, V.Cyan, 30, true).rectTransform;
+            ring = SettingsShapes.Box("Focus", list, V.Cyan, 30, true).rectTransform;
             ringImage = ring.GetComponent<Image>();
-            foreach (var r in new[] { ring, glow }) r.anchorMin = r.anchorMax = new Vector2(0, 0.5f);
+            // Anchored at the list's pivot, so a position in the list's space is the anchored one.
+            foreach (var r in new[] { ring, glow }) r.anchorMin = r.anchorMax = new Vector2(0.5f, 1);
 
             foreach (var child in GetComponentsInChildren<Transform>(true)) child.gameObject.layer = gameObject.layer;
             Relabel();
@@ -225,7 +262,7 @@ namespace OurTaiko
 
         TextMeshProUGUI Section(string name)
         {
-            var title = V.Label("Section " + name, drawer, "", 22, V.Section, TextAlignmentOptions.MidlineLeft);
+            var title = V.Label("Section " + name, list, "", 22, V.Section, TextAlignmentOptions.MidlineLeft);
             title.fontStyle = FontStyles.UpperCase;
             title.characterSpacing = 6;
             return title;
@@ -234,7 +271,7 @@ namespace OurTaiko
         /// <summary>A row's box and label; Layout gives it its place.</summary>
         Row AddRow(string name, float height)
         {
-            var box = SettingsShapes.Box(name, drawer, V.RowColor, 24);
+            var box = SettingsShapes.Box(name, list, V.RowColor, 24);
             box.raycastTarget = true;
             var row = new Row { Root = box.rectTransform, Box = box, Height = height, Rest = V.RowColor };
             row.Label = V.Label("Label", box.transform, "", 34, V.Ink, TextAlignmentOptions.MidlineLeft);
@@ -406,6 +443,34 @@ namespace OurTaiko
             Layout();
         }
 
+        /// <summary>
+        /// Practice's song options: a setup row for each of `kinds`, in that order, in their own group
+        /// between the actions and Back. `step` changes one by a step; ShowOption writes its value.
+        /// </summary>
+        public void UseOptions(IReadOnlyList<OptionRow> kinds, Action<OptionRow, int> step)
+        {
+            if (!built) Build();
+            foreach (var kind in kinds)
+            {
+                var row = AddRow("Option " + kind, 96);
+                row.Step = direction => step(kind, direction);
+                optionRows.Add(new OptionRowView { Kind = kind, Row = row, Stepper = AddStepper(row) });
+                foreach (var child in row.Root.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = gameObject.layer;
+            }
+            // Drawn under the ring, which the list made first.
+            glow.SetAsLastSibling();
+            ring.SetAsLastSibling();
+            Relabel();
+            Layout();
+        }
+
+        /// <summary>A song option's value as written.</summary>
+        public void ShowOption(OptionRow kind, string value)
+        {
+            var stepper = Option(kind);
+            if (stepper != null) stepper.value.text = value;
+        }
+
         /// <summary>Practice's values: the measure and speed as written, the route 0-2, and the line under Start.</summary>
         public void ShowPractice(string measureText, string speedText, int route, string detail)
         {
@@ -441,9 +506,29 @@ namespace OurTaiko
             restartRow.Label.text = T("pause.restart");
             modeRow.Label.text = T(switchesToNormal ? "pause.switchToNormal" : "pause.switchToPractice");
             backRow.Label.text = L10n.Get(backLabel.table, backLabel.key);
+            optionsTitle.text = L10n.Get("Menu", "options.title");
+            foreach (var option in optionRows) option.Row.Label.text = OptionLabel(option.Kind);
         }
 
-        /// <summary>Stacks the rows this play shows from under the header; Back sits above the footer.</summary>
+        /// <summary>
+        /// The select screen's names, except the scroll speed: the drawer has the practice speed too,
+        /// so it says which speed it is.
+        /// </summary>
+        static string OptionLabel(OptionRow kind) => kind switch
+        {
+            OptionRow.Speed => T("practice.scrollSpeed"),
+            OptionRow.Auto => L10n.Get("Menu", "options.auto"),
+            OptionRow.Display => L10n.Get("Menu", "options.vanish"),
+            OptionRow.Inverse => L10n.Get("Menu", "options.inverse"),
+            OptionRow.Random => L10n.Get("Menu", "options.random"),
+            OptionRow.Neiro => L10n.Get("Menu", "options.drumSound"),
+            _ => L10n.Get("Menu", "options.skip"),
+        };
+
+        /// <summary>
+        /// Stacks the rows this play shows in the list. Back closes it, at the viewport's bottom while
+        /// everything fits and under the last row once the list scrolls.
+        /// </summary>
         void Layout()
         {
             measureRow.Shown = speedRow.Shown = practice;
@@ -461,7 +546,7 @@ namespace OurTaiko
             else V.Stretch(resumeRow.Label.rectTransform, Pad, 0, 16, 0);
 
             shown.Clear();
-            float y = HeaderHeight + 24;
+            float y = 24;
             if (practice)
             {
                 V.Top(setupTitle.rectTransform, Pad + 12, y, -Pad, SectionHeight);
@@ -473,8 +558,19 @@ namespace OurTaiko
             V.Top(playTitle.rectTransform, Pad + 12, y, -Pad, SectionHeight);
             y += SectionHeight + RowGap;
             foreach (var row in new[] { resumeRow, restartRow, modeRow }) Place(row, ref y);
-            float bottom = 1080 - FooterHeight - Pad - backRow.Height;
+            bool options = optionRows.Count > 0;
+            optionsTitle.gameObject.SetActive(options);
+            if (options)
+            {
+                y += 22;
+                V.Top(optionsTitle.rectTransform, Pad + 12, y, -Pad, SectionHeight);
+                y += SectionHeight + RowGap;
+                foreach (var option in optionRows) Place(option.Row, ref y);
+            }
+            float bottom = Mathf.Max(y + 22 - RowGap, ViewHeight - Pad - backRow.Height);
             Place(backRow, ref bottom);
+            listHeight = bottom - RowGap + Pad;
+            scroll = scrollTarget = ClampScroll(scrollTarget);
 
             // The whole stage is shaded, or all of it but the lane band.
             V.Stretch(shadeAbove.rectTransform, 0, 0, 0, practice ? 1080 - BandTop : 0);
@@ -488,8 +584,29 @@ namespace OurTaiko
             row.Root.gameObject.SetActive(row.Shown);
             if (!row.Shown) return;
             V.Top(row.Root, Pad, y, -Pad, row.Height);
+            row.Top = y;
             y += row.Height + RowGap;
             shown.Add(row);
+        }
+
+        /// <summary>The height the rows have between the header and the footer.</summary>
+        float ViewHeight => 1080 - HeaderHeight - (footer.gameObject.activeSelf ? FooterHeight : 0);
+
+        float ClampScroll(float value) => Mathf.Clamp(value, 0, Mathf.Max(0, listHeight - ViewHeight));
+
+        /// <summary>The settings page's scroll: the focused row stays in view with a margin, unless the list was moved by hand.</summary>
+        void Scroll(Row focused, float dt)
+        {
+            if (following && focused != null)
+            {
+                const float margin = 24;
+                if (focused.Top - scrollTarget < margin) scrollTarget = focused.Top - margin;
+                if (focused.Top + focused.Height - scrollTarget > ViewHeight - margin) scrollTarget = focused.Top + focused.Height - ViewHeight + margin;
+            }
+            scrollTarget = ClampScroll(scrollTarget);
+            scroll = Mathf.Lerp(scroll, scrollTarget, 1 - Mathf.Exp(-dt * 22));
+            if (Mathf.Abs(scroll - scrollTarget) < 0.5f) scroll = scrollTarget;
+            list.anchoredPosition = new Vector2(0, scroll);
         }
 
         // -- Showing ----------------------------------------------------------------------------
@@ -522,6 +639,9 @@ namespace OurTaiko
             ringPlaced = false;
             Adjusting = false;
             Select(shown.IndexOf(practice ? measureRow : resumeRow));
+            following = true;
+            scroll = scrollTarget = 0;
+            if (built) list.anchoredPosition = Vector2.zero;
         }
 
         /// <summary>Closes the menu. The drawer slides away at once; the shade takes `seconds` to lift.</summary>
@@ -677,9 +797,11 @@ namespace OurTaiko
             PlayMove();
         }
 
+        /// <summary>Focuses a row; the list follows the focus again.</summary>
         void Select(int index)
         {
             SelectedIndex = Mathf.Clamp(index, 0, Mathf.Max(0, shown.Count - 1));
+            following = true;
         }
 
         // -- Focus ring and hints ---------------------------------------------------------------
@@ -690,6 +812,7 @@ namespace OurTaiko
             var focused = Focused;
             foreach (var row in shown)
                 row.Box.color = row != focused ? row.Rest : Adjusting ? Alpha(V.Amber, 0.14f) : V.RowFocus;
+            Scroll(focused, Time.unscaledDeltaTime);
             PlaceRing(focused, Time.unscaledTime, Time.unscaledDeltaTime);
             ShowHints(focused);
         }
@@ -702,7 +825,7 @@ namespace OurTaiko
             if (focused == null) return;
             var corners = new Vector3[4];
             focused.Root.GetWorldCorners(corners);
-            Vector2 min = drawer.InverseTransformPoint(corners[0]), max = drawer.InverseTransformPoint(corners[2]);
+            Vector2 min = list.InverseTransformPoint(corners[0]), max = list.InverseTransformPoint(corners[2]);
             var goal = Rect.MinMaxRect(min.x - 6, min.y - 6, max.x + 6, max.y + 6);
             float k = ringPlaced ? 1 - Mathf.Exp(-dt * 30) : 1;
             ringPlaced = true;

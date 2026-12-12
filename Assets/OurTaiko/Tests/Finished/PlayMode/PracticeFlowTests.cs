@@ -21,9 +21,15 @@ namespace OurTaiko.Tests
         PlayScene play;
         InputSettings.BackgroundBehavior background;
         InputSettings.EditorInputBehaviorInPlayMode editorInput;
+        PlayOptions playerOptions;
+        /// <summary>Where a test that saves the song options keeps them; never the player's options.json.</summary>
+        string optionsFile;
         [SetUp]
         public void Setup()
         {
+            // Practice plays with 1P's song options; the player's own must neither change the tests nor be changed by them.
+            playerOptions = PlayOptions.Shared;
+            PlayOptions.Shared = new PlayOptions();
             background = InputSystem.settings.backgroundBehavior;
             editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -42,6 +48,8 @@ namespace OurTaiko.Tests
             if (touchscreen != null) { InputSystem.RemoveDevice(touchscreen); touchscreen = null; }
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
+            PlayOptions.Shared = playerOptions;
+            if (optionsFile != null && System.IO.File.Exists(optionsFile)) System.IO.File.Delete(optionsFile);
         }
         [UnityTest, Category("SpriteRendering")] public IEnumerator NativePlaybackAndTheDrawersActions() => ExercisePlayback(AudioBackend.BassSimple);
 
@@ -346,6 +354,84 @@ namespace OurTaiko.Tests
             Assert.That(Object.FindAnyObjectByType<SongSelectScene>().view.ModeLabel, Is.Null, "Normal play is the default and shows no mode.");
             Assert.That(ScoreStore.Shared.Get(song.name, Difficulty.Oni), Is.Null);
         }
+        [UnityTest]
+        public IEnumerator SongOptionsRemakeThePreviewedChartAndTheDrawerScrollsToThem()
+        {
+            optionsFile = System.IO.Path.Combine(Application.temporaryCachePath, "practice-options-test.json");
+            if (System.IO.File.Exists(optionsFile)) System.IO.File.Delete(optionsFile);
+            PlayOptions.Shared = PlayOptions.Load(optionsFile);
+            yield return StartPractice(AudioBackend.BassSimple, false, "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1212,\n1111,\n2222,\n#END");
+            var menu = play.pauseMenu;
+            var options = play.Lane1.Options;
+            var viewport = menu.GetComponentsInChildren<UnityEngine.UI.RectMask2D>().Single(m => m.name == "Rows").rectTransform;
+            var neiroRow = (RectTransform)menu.Option(OptionRow.Neiro).value.transform.parent;
+            Assert.That(PracticeMode.OptionRows.All(row => menu.Option(row) != null), Is.True, "Practice offers the select screen's options.");
+            Assert.That(menu.Option(OptionRow.Auto), Is.Null, "オート is not one of practice's options.");
+            Assert.That(Inside(neiroRow, viewport), Is.False, "The drawer is taller than the stage: the last option starts out of view.");
+            var list = (RectTransform)viewport.Find("List");
+            yield return Wheel(viewport, -1);
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.That(list.anchoredPosition.y, Is.GreaterThan(0), "The wheel scrolls the rows, as on the settings page.");
+            Assert.That(menu.SelectedIndex, Is.Zero, "Scrolling moves no focus.");
+
+            // Measure, speed, Start Practice, restart and the mode switch come first.
+            int speedRow = menu.modeSwitch.interactable ? 5 : 4;
+            for (int i = 0; i < speedRow; i++) yield return Press(Key.K);
+            Assert.That(menu.SelectedIndex, Is.EqualTo(speedRow));
+            var chart = play.Session.Chart;
+            double scroll = chart.Notes[0].ScrollX;
+            yield return Press(Key.F);
+            Assert.That(menu.Adjusting, Is.True);
+            yield return Press(Key.K);
+            Assert.That(options.speed, Is.EqualTo(11));
+            Assert.That(menu.Option(OptionRow.Speed).value.text, Is.EqualTo("1.1"));
+            Assert.That(play.Session.Chart, Is.Not.SameAs(chart), "A new speed makes the chart again.");
+            Assert.That(play.Session.Chart.Notes[0].ScrollX, Is.EqualTo(scroll * 1.1).Within(1e-9));
+            Assert.That(play.Lane1.Shown.Chart, Is.SameAs(play.Session.Chart), "The paused lane previews the new chart.");
+            yield return Press(Key.Escape);
+            Assert.That(options.speed, Is.EqualTo(PlayOptions.DefaultSpeed), "The pause key puts the old speed back.");
+            Assert.That(play.Session.Chart, Is.SameAs(chart), "Giving the change up returns to the chart played before.");
+            Assert.That(menu.IsClosing, Is.False);
+
+            play.Practice.StepOption(OptionRow.Inverse, 1);
+            Assert.That(options.inverse, Is.True);
+            Assert.That(play.Session.Chart.Notes.Select(n => n.Kind).Take(4),
+                Is.EqualTo(new[] { NoteKind.Ka, NoteKind.Don, NoteKind.Ka, NoteKind.Don }), "あべこべ swaps the colours.");
+            play.Practice.StepOption(OptionRow.Neiro, 1);
+            Assert.That(options.neiro, Is.EqualTo(1));
+            Assert.That(play.Lane1.Don, Is.SameAs(play.hitSounds.don[1]), "The 音色 changes the drum sounds at once.");
+            Assert.That(System.IO.File.Exists(optionsFile), Is.False, "Options are saved when the attempt starts, not on every step.");
+
+            for (int i = 0; i < 4; i++) yield return Press(Key.K);
+            Assert.That(menu.SelectedIndex, Is.EqualTo(speedRow + 4), "The focus walks down to the 音色.");
+            yield return new WaitForSecondsRealtime(.4f);
+            Assert.That(Inside(neiroRow, viewport), Is.True, "The list scrolls to keep the focused row in view.");
+            TestCapture.Capture("PracticeSongOptions.png");
+
+            play.Practice.StartAttempt();
+            yield return Waits.Until(() => !play.IsPaused);
+            Assert.That(play.Session.Chart.Notes[0].Kind, Is.EqualTo(NoteKind.Ka), "The attempt plays the remade chart.");
+            var saved = PlayOptions.Load(optionsFile);
+            Assert.That(saved.inverse && saved.neiro == 1, Is.True, "Starting the attempt saves the changed options as the player's own.");
+        }
+
+        /// <summary>Turns the mouse wheel over the middle of `over` (negative: towards the player, down the list).</summary>
+        IEnumerator Wheel(RectTransform over, float notches)
+        {
+            var screen = RectTransformUtility.WorldToScreenPoint(over.GetComponentInParent<Canvas>().rootCanvas.worldCamera, over.TransformPoint(over.rect.center));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }); yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen, scroll = new Vector2(0, notches * 120) }); yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }); yield return null;
+        }
+
+        /// <summary>Whether `row` lies wholly within `viewport` on screen.</summary>
+        static bool Inside(RectTransform row, RectTransform viewport)
+        {
+            var a = new Vector3[4]; var b = new Vector3[4];
+            row.GetWorldCorners(a); viewport.GetWorldCorners(b);
+            return a[0].y >= b[0].y - 0.01f && a[1].y <= b[1].y + 0.01f;
+        }
+
         const string Plain = "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n1111,\n1111,\n#END";
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator PausedPracticeShowsNoteTimingAboveAndBelowDenseNotes()
@@ -579,8 +665,9 @@ namespace OurTaiko.Tests
             Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "A tap on a setup row's name focuses it.");
             yield return Click(measureRow, 0.15f);
             Assert.That(menu.Adjusting, Is.True, "A tap on the focused setup row opens it, like don.");
-            yield return Click(menu.back);
-            Assert.That(menu.SelectedIndex == 5 && !menu.Adjusting, Is.True, "Tapping elsewhere keeps the value and moves the focus.");
+            // Back is under the song options, scrolled out of view; Restart is in view.
+            yield return Click(menu.restart);
+            Assert.That(menu.SelectedIndex == 3 && !menu.Adjusting, Is.True, "Tapping elsewhere keeps the value and moves the focus.");
             Assert.That(SceneSwitcher.Instance.IsSwitching || menu.IsClosing, Is.False);
             yield return Click(menu.resume); yield return Click(menu.resume);
             Assert.That(menu.IsClosing, Is.True, "A tap on the focused action chooses it.");

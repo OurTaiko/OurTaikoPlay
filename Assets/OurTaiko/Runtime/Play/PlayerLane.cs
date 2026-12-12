@@ -98,8 +98,6 @@ namespace OurTaiko
             v.combo.gameObject.SetActive(false); v.combo.ResetDisplay(); v.comboAnnounce.Hide();
             if (v.modifierBadges != null) v.modifierBadges.Show(Options, AutoPlay);
             ShowDifficulty(session.Chart.Course);
-            Don = scene.don; Ka = scene.ka;
-            if (scene.hitSounds != null) scene.hitSounds.TryGet(Options.neiro, out Don, out Ka);
             v.balloonCounter.ResetDisplay();
             v.drumrollCounter.ResetDisplay();
             v.soulGauge.Initialize(GaugeThreshold, Seat);
@@ -124,13 +122,24 @@ namespace OurTaiko
             renderer.Prepare(Session);
             MissStreak = 0;
             PrepareDon();
-            scene.hitAudio.PrepareAudioEffects(Don, Ka);
+            LoadHitSounds();
             scene.hitAudio.PrepareAudioEffects(v.comboAnnounce.voices);
             // Settings → Judgment Counter off leaves the panel out. It is only ever hidden here: a mode
             // that hides it itself (演奏バトル) is not undone, and settings cannot change inside a play scene.
             if (v.judgeCounter != null && !SettingManager.EnsureInstance().Settings.play.judgeCounter)
                 v.judgeCounter.gameObject.SetActive(false);
             UpdateHud();
+        }
+
+        /// <summary>
+        /// The drum sounds of the seat's 音色 (Options.neiro); none for 無音 or a set without clips, the
+        /// scene's own where it has no library. Practice calls it again when the option changes.
+        /// </summary>
+        public void LoadHitSounds()
+        {
+            Don = scene.don; Ka = scene.ka;
+            if (scene.hitSounds != null) scene.hitSounds.TryGet(Options.neiro, out Don, out Ka);
+            scene.hitAudio.PrepareAudioEffects(Don, Ka);
         }
 
         /// <summary>Whether this is the lower lane: the 2P lane of Play.Double sits under the 1P lane.</summary>

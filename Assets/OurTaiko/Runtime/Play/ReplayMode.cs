@@ -26,6 +26,8 @@ namespace OurTaiko
         internal override BranchRoute? ForcedBranch => null;
         /// <summary>A replay takes the routes the play took, so it has no route to choose.</summary>
         private protected override bool ChoosesRoute => false;
+        /// <summary>The record's options are the replay's; the drawer has none to change.</summary>
+        private protected override bool ChoosesOptions => false;
 
         internal override PlayOptions Options(int seat, int side) => new PlayOptions
         {

@@ -314,6 +314,44 @@ namespace OurTaiko
         }
 
         /// <summary>
+        /// Practice: 1P's block parsed again with the lane's options as they stand now. ランダム flips
+        /// the notes it flipped in the chart played so far, unless `reroll` (its own value changed).
+        /// </summary>
+        internal TaikoChart RemakeChart(bool reroll)
+        {
+            var lane = Lane1;
+            var part = request.Seats[0];
+            var chart = song.ParseBlock(part.Course, part.Side);
+            if (reroll) ChartModifiers.Apply(chart, lane.Options, new System.Random());
+            else
+            {
+                var kept = new Online.PlayRecord();
+                kept.SetOptions(lane.Options, Session.Chart);
+                ChartModifiers.Apply(chart, kept);
+            }
+            return chart;
+        }
+
+        /// <summary>
+        /// Practice: 1P's lane plays `chart` from now on (RemakeChart's, or one it played before), and
+        /// starts over on it as at the play's start.
+        /// </summary>
+        internal void UseChart(TaikoChart chart)
+        {
+            var lane = Lane1;
+            lane.Record.SetOptions(lane.Options, chart);
+            lane.Prepare(new PlaySession(chart, judgeOffset, mode.ForcedBranch, 1, judgeWindows));
+            don = lane.Don; ka = lane.Ka;
+        }
+
+        /// <summary>Practice: 1P's drum sounds follow a changed 音色.</summary>
+        internal void UseHitSounds()
+        {
+            Lane1.LoadHitSounds();
+            don = Lane1.Don; ka = Lane1.Ka;
+        }
+
+        /// <summary>
         /// A 段位 course's song: the block the resolver settled on (a server course may pin the side),
         /// never the seat's own choice; dan is always played from the 1P seat.
         /// </summary>
