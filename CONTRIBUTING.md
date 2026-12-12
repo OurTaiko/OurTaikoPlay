@@ -4,7 +4,7 @@
 
 AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，两者冲突时以更严格的一方为准。
 
-## 0. 先理解系统（AI Agent 推荐使用 AOCI）
+## 0. 先理解系统
 
 动手之前先弄清楚改动落在哪一层、谁依赖它。人类贡献者从 [README.md](README.md) 读起，再看 `Assets/OurTaiko/` 下各目录：
 
@@ -19,15 +19,6 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 | `Runtime/Skin` | 皮肤包：用玩家文件夹里的图片和声音替换游戏自带的（见 [Documentation/SkinPacks.md](Documentation/SkinPacks.md)） |
 | `Editor` | 构建（`PlayerBuilds`）与编辑器工具 |
 | `Tests` | EditMode／PlayMode 测试；`Finished/` 是开 PR 前必过的回归套件，`PlayMode/` 只放还不能必过的 PlayMode 测试 |
-
-**如果你是 AI Agent，推荐使用 AOCI。** 仓库根目录的 `aoci.txt`（及它引用的分卷）是为模型准备的仓库认知索引，覆盖每个受管文件的职责、关系、对外契约与不显然的约束。它能让你在改代码前就知道一个文件的上下游，避免只看局部就下手。用法见 [AGENTS.md](AGENTS.md) 中的「AOCI Repository Cognition」一节：
-
-- 新会话开始时用 `aoci_rules` + `aoci_overview` 建立完整认知；
-- **PR 不修改 AOCI 文件**（`aoci*.txt` 和 `.aoci/` 下受版本控制的文件），也不在 PR 里维护索引（`aoci_maintain`、`aoci_update_entry`、`aoci scope acknowledge` 等）。每次维护都会改 `.aoci/baseline.json` 的同几行，两个都维护过索引的 PR 必然冲突，而且这种冲突无法手工合并；
-- 索引因此会落后于代码，AOCI 标为 stale 的条目以源码为准；索引只由单独的 AOCI 维护 PR 补齐（仅在仓库所有者要求时开，从最新的 `main` 建分支、目标是 `main`，只含 AOCI 文件，提交写作 `chore(aoci): …`，不带 `[build]`）；
-- AOCI 的 MCP 由需要的人在自己的机器上配置（推荐用户级的全局配置：命令 `aoci mcp`，不带 `--repo`，从工作目录找到仓库）；仓库级的 `.mcp.json` 绑定本机路径，不提交到仓库。
-
-不使用 AOCI 也可以贡献，但同样要在改动前读懂相关代码。
 
 ## 1. 做最佳实践，不打补丁
 
@@ -49,7 +40,6 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 - 大型功能更改（breaking）一定要新建分支；小型更改可以开分支，也可以直接在 `main` 上提交。PR 标题按 Conventional Commits 的提交信息格式命名（例如 `feat(entry): …`、`fix(play): …`）。
 - 构建发布只由管理员（仓库所有者）决定：在推到 `main` 的最后一个提交的提交信息里写 `[build]`，推送即构建全部平台并发给玩家。贡献者和 AI Agent 不在提交信息、PR 标题里写 `[build]`。正式版的 `v*` 标签打在 `main` 上。
 - 提交信息沿用仓库的格式：`type(scope): 说明`，例如 `feat(online): …`、`fix(audio): …`。一个提交做一件事。
-- 不提交 AOCI 文件（`aoci*.txt`、`.aoci/`），AOCI 维护 PR 除外（见第 0 节）。
 - 推送 `main` 默认不触发构建，见下面「触发构建的提交」。
 - 不提交密钥、签名证书、keystore、`.mcp.json` 或真实连接参数。
 - PR 描述按模板（[.github/pull_request_template.md](.github/pull_request_template.md)）填写：改了什么、为什么、根因是什么、怎么验证的。
@@ -58,7 +48,7 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 ## 3. 开 PR 前完成回归测试
 
-PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（排除 `AudioDevice` 类别），而且只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过；只改文档或 AOCI 索引的 PR 也不跑。它只是 PR 页面上的信号，不是合并的必要条件，构建也不等测试；PlayMode 和其他套件仍只能手动触发。因此**本地回归测试仍是合并前的关口**，PlayMode 也要在本地跑，不能拿 PR 上的检查代替。开 PR 之前，按改动范围跑完下面的检查并全部通过；**如果你是 AI Agent，开 PR 之前必须完成必要的回归测试**，不能把测试留给审批者。
+PR 上只有 `Test` 工作流自动跑 EditMode 的 `OurTaiko.FinishedTests`（排除 `AudioDevice` 类别），而且只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过；只改文档的 PR 也不跑。它只是 PR 页面上的信号，不是合并的必要条件，构建也不等测试；PlayMode 和其他套件仍只能手动触发。因此**本地回归测试仍是合并前的关口**，PlayMode 也要在本地跑，不能拿 PR 上的检查代替。开 PR 之前，按改动范围跑完下面的检查并全部通过；**如果你是 AI Agent，开 PR 之前必须完成必要的回归测试**，不能把测试留给审批者。
 
 | 改动范围 | 必须运行 |
 |---|---|
