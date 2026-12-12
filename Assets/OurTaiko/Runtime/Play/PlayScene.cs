@@ -86,6 +86,8 @@ namespace OurTaiko
         /// scaled by it wherever they meet chart time.
         /// </summary>
         double audioOffset, visualOffset, judgeOffset;
+        /// <summary>The judge offset of the player's own presses; judgeOffset is 0 instead while オート strikes.</summary>
+        double pressJudgeOffset;
         /// <summary>PlaySettings.CustomJudgeWindows (null: the course's own), read once per play like the offsets.</summary>
         JudgeWindows? judgeWindows;
         int playedAudioOffsetMs;
@@ -155,7 +157,8 @@ namespace OurTaiko
             playedAudioOffsetMs = playSettings.audioOffsetMs;
             audioOffset = (song.audioOffsetMs + song.measuredOffsetMs + (double)playSettings.audioOffsetMs) / 1000.0;
             visualOffset = song.visualOffsetMs / 1000.0;
-            judgeOffset = autoPlay || !mode.KeepsJudgeOffset ? 0 : playSettings.judgeOffsetMs / 1000.0;
+            pressJudgeOffset = mode.KeepsJudgeOffset ? playSettings.judgeOffsetMs / 1000.0 : 0;
+            judgeOffset = autoPlay ? 0 : pressJudgeOffset;
             // A record or a room's round is played by the standard rules: standard windows, no オート.
             judgeWindows = mode.StandardWindows ? null : playSettings.CustomJudgeWindows;
             if (mode.StandardRules) autoPlay = false;
@@ -342,6 +345,20 @@ namespace OurTaiko
             lane.Record.SetOptions(lane.Options, chart);
             lane.Prepare(new PlaySession(chart, judgeOffset, mode.ForcedBranch, 1, judgeWindows));
             don = lane.Don; ka = lane.Ka;
+        }
+
+        /// <summary>Whether オート strikes 1P's drum.</summary>
+        internal bool AutoPlay => autoPlay;
+
+        /// <summary>
+        /// Practice: オート strikes 1P's drum, or the player does again, from the next attempt on. The judge
+        /// offset is the presses' alone, so the next attempt's session takes it from here.
+        /// </summary>
+        internal void SetAutoPlay(bool value)
+        {
+            autoPlay = value;
+            judgeOffset = value ? 0 : pressJudgeOffset;
+            Lane1.SetAutoPlay(value);
         }
 
         /// <summary>Practice: 1P's drum sounds follow a changed 音色.</summary>

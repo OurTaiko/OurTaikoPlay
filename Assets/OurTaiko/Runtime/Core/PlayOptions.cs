@@ -107,7 +107,7 @@ namespace OurTaiko
             return copy;
         }
 
-        /// <summary>Takes every option of `other`; where this one is saved does not change.</summary>
+        /// <summary>Takes every option of `other`; where this one is saved, if anywhere, does not change.</summary>
         public void CopyFrom(PlayOptions other)
         {
             auto = other.auto; speed = other.speed; display = other.display; inverse = other.inverse;

@@ -29,7 +29,10 @@ namespace OurTaiko
         /// <summary>Misses in a row; any other judged note ends the streak. The Don and the backdrop darken on it.</summary>
         public int MissStreak { get; private set; }
         public const int MissStreakDark = 6;
-        public bool AutoPlay { get; }
+        /// <summary>オート strikes this drum. Only a paused practice changes it (SetAutoPlay).</summary>
+        public bool AutoPlay { get; private set; }
+        /// <summary>Whether オート's strikes show the early/late text as the player's do (practice).</summary>
+        internal bool ShowsAutoTiming { get; set; }
         public PlayOptions Options { get; }
         /// <summary>Every judged drum press of this play, sent with an online score (scoreReplayVersion 1).</summary>
         public Online.PlayRecord Record { get; }
@@ -96,7 +99,7 @@ namespace OurTaiko
             lastCombo = DisplayCombo;
             var v = Views;
             v.combo.gameObject.SetActive(false); v.combo.ResetDisplay(); v.comboAnnounce.Hide();
-            if (v.modifierBadges != null) v.modifierBadges.Show(Options, AutoPlay);
+            ShowModifiers();
             ShowDifficulty(session.Chart.Course);
             v.balloonCounter.ResetDisplay();
             v.drumrollCounter.ResetDisplay();
@@ -140,6 +143,18 @@ namespace OurTaiko
             Don = scene.don; Ka = scene.ka;
             if (scene.hitSounds != null) scene.hitSounds.TryGet(Options.neiro, out Don, out Ka);
             scene.hitAudio.PrepareAudioEffects(Don, Ka);
+        }
+
+        /// <summary>Who strikes the drum from the next attempt on; its badge follows.</summary>
+        internal void SetAutoPlay(bool value)
+        {
+            AutoPlay = value;
+            ShowModifiers();
+        }
+
+        void ShowModifiers()
+        {
+            if (Views.modifierBadges != null) Views.modifierBadges.Show(Options, AutoPlay);
         }
 
         /// <summary>Whether this is the lower lane: the 2P lane of Play.Double sits under the 1P lane.</summary>
@@ -488,7 +503,7 @@ namespace OurTaiko
                     double? offset = Session.TimingOffsetMs(index);
                     if (v.timingFeedback != null)
                     {
-                        if (!AutoPlay && offset.HasValue && ShowsTiming(result)) v.timingFeedback.Show(offset.Value);
+                        if ((!AutoPlay || ShowsAutoTiming) && offset.HasValue && ShowsTiming(result)) v.timingFeedback.Show(offset.Value);
                         else v.timingFeedback.Clear();
                     }
                     // Long-note hits must not restart the previous normal judgment's text animation.

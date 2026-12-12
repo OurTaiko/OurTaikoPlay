@@ -363,10 +363,13 @@ namespace OurTaiko.Tests
             yield return StartPractice(AudioBackend.BassSimple, false, "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1212,\n1111,\n2222,\n#END");
             var menu = play.pauseMenu;
             var options = play.Lane1.Options;
+            var badges = play.firstLane.modifierBadges;
+            Assert.That(options, Is.Not.SameAs(PlayOptions.Shared), "Practice changes a copy of the player's options.");
+            Assert.That(badges.Count, Is.Zero);
             var viewport = menu.GetComponentsInChildren<UnityEngine.UI.RectMask2D>().Single(m => m.name == "Rows").rectTransform;
             var neiroRow = (RectTransform)menu.Option(OptionRow.Neiro).value.transform.parent;
             Assert.That(PracticeMode.OptionRows.All(row => menu.Option(row) != null), Is.True, "Practice offers the select screen's options.");
-            Assert.That(menu.Option(OptionRow.Auto), Is.Null, "オート is not one of practice's options.");
+            Assert.That(menu.Option(OptionRow.Auto), Is.Not.Null, "オート is one of them.");
             Assert.That(Inside(neiroRow, viewport), Is.False, "The drawer is taller than the stage: the last option starts out of view.");
             var list = (RectTransform)viewport.Find("List");
             yield return Wheel(viewport, -1);
@@ -374,8 +377,8 @@ namespace OurTaiko.Tests
             Assert.That(list.anchoredPosition.y, Is.GreaterThan(0), "The wheel scrolls the rows, as on the settings page.");
             Assert.That(menu.SelectedIndex, Is.Zero, "Scrolling moves no focus.");
 
-            // Measure, speed, Start Practice, restart and the mode switch come first.
-            int speedRow = menu.modeSwitch.interactable ? 5 : 4;
+            // Measure, speed, Start Practice, restart, the mode switch and オート come first.
+            int speedRow = menu.modeSwitch.interactable ? 6 : 5;
             for (int i = 0; i < speedRow; i++) yield return Press(Key.K);
             Assert.That(menu.SelectedIndex, Is.EqualTo(speedRow));
             var chart = play.Session.Chart;
@@ -388,19 +391,29 @@ namespace OurTaiko.Tests
             Assert.That(play.Session.Chart, Is.Not.SameAs(chart), "A new speed makes the chart again.");
             Assert.That(play.Session.Chart.Notes[0].ScrollX, Is.EqualTo(scroll * 1.1).Within(1e-9));
             Assert.That(play.Lane1.Shown.Chart, Is.SameAs(play.Session.Chart), "The paused lane previews the new chart.");
+            Assert.That(badges.Count, Is.EqualTo(1), "The lane's badges follow: x1.1 has one.");
             yield return Press(Key.Escape);
             Assert.That(options.speed, Is.EqualTo(PlayOptions.DefaultSpeed), "The pause key puts the old speed back.");
             Assert.That(play.Session.Chart, Is.SameAs(chart), "Giving the change up returns to the chart played before.");
             Assert.That(menu.IsClosing, Is.False);
+            Assert.That(badges.Count, Is.Zero, "The badge goes with the change.");
+
+            play.Practice.StepOption(OptionRow.Display, 1);
+            Assert.That(badges.Count, Is.EqualTo(1), "ドロン has a badge.");
+            play.Practice.StepOption(OptionRow.Random, 1);
+            Assert.That(badges.Count, Is.EqualTo(2), "ランダム has a badge.");
+            play.Practice.StepOption(OptionRow.Random, -1);
+            play.Practice.StepOption(OptionRow.Display, 1);
+            Assert.That(badges.Count, Is.Zero);
 
             play.Practice.StepOption(OptionRow.Inverse, 1);
+            Assert.That(badges.Count, Is.EqualTo(1), "あべこべ has a badge.");
             Assert.That(options.inverse, Is.True);
             Assert.That(play.Session.Chart.Notes.Select(n => n.Kind).Take(4),
                 Is.EqualTo(new[] { NoteKind.Ka, NoteKind.Don, NoteKind.Ka, NoteKind.Don }), "あべこべ swaps the colours.");
             play.Practice.StepOption(OptionRow.Neiro, 1);
             Assert.That(options.neiro, Is.EqualTo(1));
             Assert.That(play.Lane1.Don, Is.SameAs(play.hitSounds.don[1]), "The 音色 changes the drum sounds at once.");
-            Assert.That(System.IO.File.Exists(optionsFile), Is.False, "Options are saved when the attempt starts, not on every step.");
 
             for (int i = 0; i < 4; i++) yield return Press(Key.K);
             Assert.That(menu.SelectedIndex, Is.EqualTo(speedRow + 4), "The focus walks down to the 音色.");
@@ -411,8 +424,52 @@ namespace OurTaiko.Tests
             play.Practice.StartAttempt();
             yield return Waits.Until(() => !play.IsPaused);
             Assert.That(play.Session.Chart.Notes[0].Kind, Is.EqualTo(NoteKind.Ka), "The attempt plays the remade chart.");
-            var saved = PlayOptions.Load(optionsFile);
-            Assert.That(saved.inverse && saved.neiro == 1, Is.True, "Starting the attempt saves the changed options as the player's own.");
+            yield return Press(Key.Escape);
+            play.Back();
+            yield return Waits.Until(() => SceneManager.GetActiveScene().name != SceneSwitcher.PracticeScene && !SceneSwitcher.Instance.IsInputBlocked);
+            Assert.That(System.IO.File.Exists(optionsFile), Is.False, "Nothing changed in practice is saved.");
+            Assert.That(PlayOptions.Shared.inverse, Is.False, "The next play has the player's own options.");
+            Assert.That(PlayOptions.Shared.neiro, Is.Zero);
+        }
+
+        /// <summary>オート from the drawer only strikes the drum: the attempt is timed and reviewed like any other.</summary>
+        [UnityTest]
+        public IEnumerator AutoIsSwitchedInTheDrawerAndItsAttemptIsReviewed()
+        {
+            yield return StartPractice(AudioBackend.BassSimple, false);
+            var menu = play.pauseMenu;
+            var badges = play.firstLane.modifierBadges;
+            var chart = play.Session.Chart;
+            Assert.That(play.Lane1.AutoPlay, Is.False);
+            play.Practice.StepOption(OptionRow.Auto, 1);
+            Assert.That(play.Lane1.AutoPlay, Is.True);
+            Assert.That(menu.Option(OptionRow.Auto).value.text, Is.EqualTo(L10n.Get("Menu", "options.on")));
+            Assert.That(badges.Count, Is.EqualTo(1), "The オート badge shows at once.");
+            Assert.That(badges.GetComponentsInChildren<UnityEngine.UI.Image>().First(i => i.enabled).sprite, Is.SameAs(badges.auto));
+            Assert.That(play.Session.Chart, Is.SameAs(chart), "オート leaves the chart as it is.");
+            Assert.That(PlayOptions.Shared.auto, Is.False, "The player's own option is untouched.");
+
+            play.Practice.StartAttempt();
+            yield return Waits.Until(() => !play.IsPaused);
+            var attempt = play.Session;
+            yield return Waits.Until(() => attempt.Good >= 2);
+            Assert.That(play.firstLane.timingFeedback.label.text, Is.EqualTo("+0ms"), "Its strikes are timed like the player's.");
+            yield return Press(Key.Escape);
+            yield return MenuOpen();
+            play.Practice.StepOption(OptionRow.Auto, 1);
+            Assert.That(play.Lane1.AutoPlay, Is.False);
+            Assert.That(badges.Count, Is.Zero);
+            play.Practice.MoveMeasure(-1); play.Practice.MoveMeasure(-1);
+            yield return new WaitForSecondsRealtime(.3f);
+            var label = play.NoteRoot(0).Find("PracticeTiming").GetComponent<TMP_Text>();
+            Assert.That(label.gameObject.activeInHierarchy, Is.True, "The review stays up when オート is switched after the attempt.");
+            Assert.That(label.text, Is.EqualTo("+0"));
+            TestCapture.Capture("PracticeAutoReview.png");
+
+            play.Practice.StartAttempt();
+            yield return Waits.Until(() => !play.IsPaused);
+            yield return Waits.Until(() => play.Session.Bad >= 1);
+            Assert.That(play.Session.Good, Is.Zero, "The next attempt is the player's to strike.");
         }
 
         /// <summary>Turns the mouse wheel over the middle of `over` (negative: towards the player, down the list).</summary>

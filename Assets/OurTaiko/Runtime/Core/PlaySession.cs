@@ -82,7 +82,10 @@ namespace OurTaiko
         readonly double?[] timingOffsets;
         readonly List<HitTiming> hitTimings = new List<HitTiming>();
         public IReadOnlyList<HitTiming> HitTimings => hitTimings;
-        /// <summary>How late (positive) or early a note was hit, in chart milliseconds; null for one not hit.</summary>
+        /// <summary>
+        /// How late (positive) or early a note was hit, in chart milliseconds; null for one not hit. An
+        /// autoplay strike is on its note: 0. HitTimings, the result's statistics, has the player's hits only.
+        /// </summary>
         public double? TimingOffsetMs(int index) => timingOffsets[index];
         /// <summary>
         /// The windows in chart milliseconds, like TimingOffsetMs, so the histogram bands match the offsets
@@ -234,12 +237,12 @@ namespace OurTaiko
         /// <summary>
         /// Start a fresh practice attempt without replaying judgments, sounds or missed-note penalties.
         /// Preserve already chosen branches before the cursor, and recalculate future checkpoints.
-        /// The rate and the judge windows default to the previous attempt's.
+        /// The rate, the judge windows and the judge offset default to the previous attempt's.
         /// </summary>
         public static PlaySession PracticeAt(TaikoChart chart, double time, PlaySession previous = null, BranchRoute? forcedBranch = null,
-            double? rate = null, JudgeWindows? judgeWindows = null)
+            double? rate = null, JudgeWindows? judgeWindows = null, double? judgeOffset = null)
         {
-            var session = new PlaySession(chart, previous?.realJudgeOffset ?? 0, forcedBranch, rate ?? previous?.Rate ?? 1,
+            var session = new PlaySession(chart, judgeOffset ?? previous?.realJudgeOffset ?? 0, forcedBranch, rate ?? previous?.Rate ?? 1,
                 judgeWindows ?? previous?.CustomWindows) { practiceStart = time };
             while (session.nextEvent < session.timeline.Count && session.timeline[session.nextEvent].Time <= time)
             {
@@ -431,7 +434,7 @@ namespace OurTaiko
                 if (time > note.EndTime && !resolved[i]) { resolved[i] = true; Version++; }
             }
             // Autoplay leaves a mine alone (OpenTaiko CanAutoplayHitMine is off by default).
-            else if (auto && !note.IsMine) Resolve(i, Judgment.Good);
+            else if (auto && !note.IsMine) { timingOffsets[i] = 0; Resolve(i, Judgment.Good); }
             // An Ad-Lib or mine nobody hit past its 可 window just goes: never 不可, never a miss.
             else if (note.IsAdLib || note.IsMine) { if (time - note.Time > okWindow) { resolved[i] = true; Version++; } }
             else if (time - note.Time > badWindow) { missed[i] = true; Resolve(i, Judgment.Bad); }

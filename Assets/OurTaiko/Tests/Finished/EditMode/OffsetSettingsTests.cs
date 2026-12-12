@@ -253,6 +253,20 @@ namespace OurTaiko.Tests
             Assert.That(play.Good, Is.EqualTo(1));
         }
 
+        /// <summary>Practice switches オート between attempts: the offset is the presses' alone, so each attempt is given its own.</summary>
+        [Test]
+        public void APracticeAttemptCanTakeAnotherJudgeOffsetThanTheLast()
+        {
+            var chart = TjaParser.Parse("BPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1010,\n#END");
+            var auto = PlaySession.PracticeAt(chart, 0, new PlaySession(chart, -.05), judgeOffset: 0);
+            Assert.That(auto.JudgeOffset, Is.Zero);
+            auto.Advance(1, true);
+            Assert.That(auto.Good, Is.EqualTo(2));
+            Assert.That(new[] { auto.TimingOffsetMs(0), auto.TimingOffsetMs(1) }, Is.EqualTo(new double?[] { 0, 0 }), "An autoplay strike is on its note.");
+            Assert.That(auto.HitTimings, Is.Empty, "The statistics have the player's hits only.");
+            Assert.That(PlaySession.PracticeAt(chart, 0, auto, judgeOffset: .05).JudgeOffset, Is.EqualTo(.05));
+        }
+
         [TestCase(-0.2)] [TestCase(0.2)]
         public void PracticePreservesBAndLongNotesUseTheShiftedWindow(double offset)
         {
