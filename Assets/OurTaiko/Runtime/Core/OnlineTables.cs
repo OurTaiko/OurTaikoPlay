@@ -121,4 +121,15 @@ namespace OurTaiko.Online
         public double? Loudness { get; set; }
         public long Measured { get; set; }
     }
+
+    /// <summary>What the site last said of an account's own game settings (OnlineSettingsStore).</summary>
+    [UnityEngine.Scripting.Preserve, Table("AccountSettings")]
+    public sealed class CachedAccountSettings
+    {
+        /// <summary>The account center's user id.</summary>
+        [PrimaryKey] public string UserId { get; set; }
+        /// <summary>The "settings" object of GET /api/v2/game/settings as received; PlayerGameSettings.Read reads it back.</summary>
+        public string Settings { get; set; }
+        public long Fetched { get; set; }
+    }
 }

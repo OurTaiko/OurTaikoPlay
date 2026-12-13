@@ -14,8 +14,11 @@ namespace OurTaiko
     public enum OptionBadge { Speed, Doron, Abekobe, Kimagure, Detarame }
 
     /// <summary>
-    /// The local player's 演奏オプション (scores.h PlayerData modifier_* / neiro_index). Saved as JSON next to
-    /// the scores, the role scores_manager.save_player_data plays when the option panel closes.
+    /// One player's 演奏オプション (scores.h PlayerData modifier_* / neiro_index). Each seat has its own
+    /// for the song at hand (Shared, Second): every song starts from the player's defaults, which
+    /// the layers above put back when a play is left (PlayerDefaults), and what the option panel
+    /// changes lasts for that song only. Nothing here is saved: the defaults are a setting
+    /// (PlaySettings.defaultOptions) or the account's own (OnlineSettings).
     /// </summary>
     [Serializable]
     public sealed class PlayOptions
@@ -24,64 +27,71 @@ namespace OurTaiko
         /// <summary>One Nijiiro badge per speed value (mod_speed_x1_1 .. mod_speed_x4), in this order.</summary>
         public static readonly int[] SpeedBadgeValues = { 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35, 40 };
 
-        public bool auto;
+        /// <summary>
+        /// オート is only ever chosen for the song at hand: it is no part of any default and is
+        /// never written anywhere.
+        /// </summary>
+        [NonSerialized] public bool auto;
         public int speed = DefaultSpeed; // tenths: 10 = x1.0
         public bool display;             // ドロン: notes are not drawn
         public bool inverse;             // あべこべ
         public RandomMode random;        // ランダム
         public int neiro;                // hit-sound set; Mute (-1) = 無音
 
-        [NonSerialized] string path;
-        static PlayOptions shared, second;
+        static readonly PlayOptions[] seats = { new PlayOptions(), new PlayOptions() };
 
-        /// <summary>
-        /// 1P's options, from options.json. Tests replace it with an unsaved instance so they never touch
-        /// the player's options.
-        /// </summary>
+        /// <summary>1P's options for the song at hand. Tests replace them with their own (null: the plain ones).</summary>
         public static PlayOptions Shared
         {
-            get => shared ??= Load(System.IO.Path.Combine(GamePaths.Root, "options.json"));
-            set => shared = value;
+            get => seats[0];
+            set => seats[0] = value ?? new PlayOptions();
         }
-        /// <summary>2P's own options (the same panel, opened by 2P), kept apart from 1P's.</summary>
+        /// <summary>2P's own (the same panel, opened by 2P), kept apart from 1P's.</summary>
         public static PlayOptions Second
         {
-            get => second ??= Load(System.IO.Path.Combine(GamePaths.Root, "options_2p.json"));
-            set => second = value;
+            get => seats[1];
+            set => seats[1] = value ?? new PlayOptions();
         }
         /// <summary>The options of a seat (0 1P, 1 2P); a lone player's are their side's (SceneSwitcher.Lead).</summary>
         public static PlayOptions ForSeat(int seat) => seat == 1 ? Second : Shared;
 
         /// <summary>
-        /// The options saved in a file, out-of-range values put right; the defaults when it is missing or
-        /// unreadable. Save writes back to the same file.
+        /// These options with out-of-range values put right, as a file or a server may hold them;
+        /// オート is off, as in everything that is kept.
         /// </summary>
-        public static PlayOptions Load(string path)
+        public PlayOptions Normalized()
         {
-            var options = new PlayOptions();
-            try
-            {
-                if (File.Exists(path)) JsonUtility.FromJsonOverwrite(File.ReadAllText(path), options);
-            }
-            catch (Exception error) { Log.Warn("Settings", "Ignoring unreadable options file: " + error.Message); }
-            options.path = path;
+            var options = Copy();
+            options.auto = false;
             options.speed = Math.Max(MinSpeed, Math.Min(MaxSpeed, options.speed));
             if (!Enum.IsDefined(typeof(RandomMode), options.random)) options.random = RandomMode.Off;
             if (options.neiro < Mute) options.neiro = 0;
             return options;
         }
 
-        /// <summary>Writes only options that came from a file path; unsaved instances stay in memory.</summary>
-        public void Save()
+        /// <summary>
+        /// The options an options.json of the games before held (they kept each seat's last options
+        /// there), without its オート; null when there is no such file or it cannot be read.
+        /// </summary>
+        public static PlayOptions ReadLegacy(string path)
         {
-            if (string.IsNullOrEmpty(path)) return;
-            string directory = System.IO.Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-            string temporary = path + ".tmp";
-            File.WriteAllText(temporary, JsonUtility.ToJson(this, true));
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(temporary, path);
+            try
+            {
+                if (!File.Exists(path)) return null;
+                var options = new PlayOptions();
+                JsonUtility.FromJsonOverwrite(File.ReadAllText(path), options);
+                return options.Normalized();
+            }
+            catch (Exception error)
+            {
+                Log.Warn("Settings", "Ignoring unreadable options file: " + error.Message);
+                return null;
+            }
         }
+
+        /// <summary>Whether both hold the same options, オート aside.</summary>
+        public bool SameDefaults(PlayOptions other)
+            => other != null && speed == other.speed && display == other.display && inverse == other.inverse && random == other.random && neiro == other.neiro;
 
         /// <summary>modifier.cpp speed_step: 0.1 steps up to 2.0, then 3.0 and 4.0, wrapping at both ends.</summary>
         public static int StepSpeed(int value, int direction)
@@ -99,15 +109,10 @@ namespace OurTaiko
             return 30;
         }
 
-        /// <summary>What one play was played with: an unsaved copy, so later changes on the option panel leave it be.</summary>
-        public PlayOptions Copy()
-        {
-            var copy = (PlayOptions)MemberwiseClone();
-            copy.path = null;
-            return copy;
-        }
+        /// <summary>What one play was played with: a copy, so later changes on the option panel leave it be.</summary>
+        public PlayOptions Copy() => (PlayOptions)MemberwiseClone();
 
-        /// <summary>Takes every option of `other`; where this one is saved, if anywhere, does not change.</summary>
+        /// <summary>Takes every option of `other`, オート too.</summary>
         public void CopyFrom(PlayOptions other)
         {
             auto = other.auto; speed = other.speed; display = other.display; inverse = other.inverse;

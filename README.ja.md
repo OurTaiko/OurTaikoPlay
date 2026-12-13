@@ -75,7 +75,7 @@ cd OurTaikoPlay
 | iOS / iPadOS | 「ファイル」App →「この iPad／iPhone 内」→ OurTaikoPlay |
 | Android / Unity Editor | `Application.persistentDataPath` |
 
-主なデータファイル：`settings.json`（システム・音声設定）、`options.json`（演奏オプション）、`player.json`（ネームプレート情報）、`scores.sqlite3`（ローカル成績・キャッシュ索引）。
+主なデータファイル：`settings.json`（システム・音声設定、この端末の既定の演奏オプション）、`player.json`（ネームプレート情報）、`scores.sqlite3`（ローカル成績・キャッシュ索引）。
 
 ## ビルド
 

@@ -120,42 +120,76 @@ namespace OurTaiko.Tests
         [Test]
         public void AResultKeepsACopyOfItsPlaysOptions()
         {
-            string path = Path.Combine(Application.temporaryCachePath, "editmode-result-options.json");
-            if (File.Exists(path)) File.Delete(path);
-            try
-            {
-                var options = PlayOptions.Load(path);
-                options.speed = 20; options.inverse = true;
-                var result = PlayResult.From(new PlaySession(Parse("1,")), "test", false, options: options);
-                options.speed = 30; options.inverse = false;
-                Assert.That((result.Options.speed, result.Options.inverse), Is.EqualTo((20, true)), "Later changes leave the result be.");
-                result.Options.Save();
-                Assert.That(File.Exists(path), Is.False, "The copy is never saved over the player's options.");
-                Assert.That(PlayResult.From(new PlaySession(Parse("1,")), "test", false).Options.Badges(), Is.Empty);
-            }
-            finally { if (File.Exists(path)) File.Delete(path); }
+            var options = new PlayOptions { speed = 20, inverse = true };
+            var result = PlayResult.From(new PlaySession(Parse("1,")), "test", false, options: options);
+            options.speed = 30; options.inverse = false;
+            Assert.That((result.Options.speed, result.Options.inverse), Is.EqualTo((20, true)), "Later changes leave the result be.");
+            Assert.That(PlayResult.From(new PlaySession(Parse("1,")), "test", false).Options.Badges(), Is.Empty);
         }
 
         [Test]
-        public void OptionsSaveAndLoad()
+        public void AutoIsNeverWritten()
         {
-            string path = Path.Combine(Application.temporaryCachePath, "editmode-options.json");
-            if (File.Exists(path)) File.Delete(path);
+            var options = new PlayOptions { speed = 25, random = RandomMode.Detarame, neiro = PlayOptions.Mute, auto = true };
+            string json = JsonUtility.ToJson(options);
+            Assert.That(json, Does.Not.Contain("auto"));
+            var read = JsonUtility.FromJson<PlayOptions>(json);
+            Assert.That((read.speed, read.random, read.neiro, read.auto), Is.EqualTo((25, RandomMode.Detarame, -1, false)));
+            Assert.That(JsonUtility.FromJson<PlayOptions>("{\"auto\":true,\"speed\":12}").auto, Is.False, "Nor read.");
+            Assert.That(options.Copy().auto, Is.True, "The play at hand keeps it.");
+            Assert.That(options.Normalized().auto, Is.False, "A default never has it.");
+        }
+
+        [Test]
+        public void NormalizedPutsOutOfRangeValuesRight()
+        {
+            var options = new PlayOptions { speed = 99, random = (RandomMode)7, neiro = -5, display = true }.Normalized();
+            Assert.That((options.speed, options.random, options.neiro, options.display), Is.EqualTo((PlayOptions.MaxSpeed, RandomMode.Off, 0, true)));
+            Assert.That(new PlayOptions { speed = 0 }.Normalized().speed, Is.EqualTo(PlayOptions.MinSpeed));
+            Assert.That(new PlayOptions { neiro = PlayOptions.Mute }.Normalized().neiro, Is.EqualTo(PlayOptions.Mute));
+            Assert.That(new PlayOptions { speed = 20, auto = true }.SameDefaults(new PlayOptions { speed = 20 }), Is.True, "オート is no part of a default.");
+            Assert.That(new PlayOptions { speed = 20 }.SameDefaults(new PlayOptions { speed = 21 }), Is.False);
+        }
+
+        [Test]
+        public void EachSeatHasItsOwnOptionsForTheSongAtHand()
+        {
+            var first = PlayOptions.Shared; var second = PlayOptions.Second;
             try
             {
-                var options = PlayOptions.Load(path);
-                Assert.That(options.speed, Is.EqualTo(PlayOptions.DefaultSpeed));
-                options.speed = 25; options.random = RandomMode.Detarame; options.neiro = PlayOptions.Mute; options.auto = true;
-                options.Save();
-                var loaded = PlayOptions.Load(path);
-                Assert.That((loaded.speed, loaded.random, loaded.neiro, loaded.auto), Is.EqualTo((25, RandomMode.Detarame, -1, true)));
-                File.WriteAllText(path, "{\"speed\": 99, \"random\": 7}");
-                loaded = PlayOptions.Load(path);
-                Assert.That((loaded.speed, loaded.random), Is.EqualTo((PlayOptions.MaxSpeed, RandomMode.Off)));
-                new PlayOptions { speed = 5 }.Save();
-                Assert.That(PlayOptions.Load(path).speed, Is.EqualTo(PlayOptions.MaxSpeed), "Unsaved instances never write.");
+                PlayOptions.Shared = new PlayOptions { speed = 20 };
+                PlayOptions.Second = null;
+                Assert.That((PlayOptions.ForSeat(0).speed, PlayOptions.ForSeat(1).speed), Is.EqualTo((20, PlayOptions.DefaultSpeed)));
+                Assert.That(PlayOptions.Second, Is.Not.Null.And.Not.SameAs(PlayOptions.Shared));
             }
-            finally { if (File.Exists(path)) File.Delete(path); }
+            finally { PlayOptions.Shared = first; PlayOptions.Second = second; }
+        }
+
+        /// <summary>The games before kept 1P's last options in options.json, オート too.</summary>
+        [Test]
+        public void TheOptionsFileOfTheGamesBeforeIsReadWithoutItsAuto()
+        {
+            string path = Path.Combine(Application.temporaryCachePath, "editmode-options.json");
+            try
+            {
+                if (File.Exists(path)) File.Delete(path);
+                Assert.That(PlayOptions.ReadLegacy(path), Is.Null, "No file, no options.");
+                File.WriteAllText(path, "{\"auto\":true,\"speed\":25,\"display\":true,\"inverse\":false,\"random\":2,\"neiro\":-1}");
+                var read = PlayOptions.ReadLegacy(path);
+                Assert.That((read.speed, read.display, read.inverse, read.random, read.neiro, read.auto),
+                    Is.EqualTo((25, true, false, RandomMode.Detarame, -1, false)));
+                File.WriteAllText(path, "{\"speed\": 99, \"random\": 7}");
+                read = PlayOptions.ReadLegacy(path);
+                Assert.That((read.speed, read.random), Is.EqualTo((PlayOptions.MaxSpeed, RandomMode.Off)));
+                File.WriteAllText(path, "not json");
+                UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+                Assert.That(PlayOptions.ReadLegacy(path), Is.Null, "An unreadable file is no options.");
+            }
+            finally
+            {
+                UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false;
+                if (File.Exists(path)) File.Delete(path);
+            }
         }
     }
 }

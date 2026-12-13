@@ -187,6 +187,11 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>GET /game/playlists for any signed-in account.</summary>
+        /// <summary>
+        /// Each account's own game settings by user name, as GET /api/v2/game/settings answers them
+        /// under "settings" (OurTaikoNet internal/gamesettings); an account without any has none set.
+        /// </summary>
+        public readonly ConcurrentDictionary<string, JObject> GameSettings = new ConcurrentDictionary<string, JObject>();
         public JArray AccountPlaylists = new JArray();
         /// <summary>How many times a chart's TJA or audio file was fetched from the fixture.</summary>
         public int Downloads;
@@ -382,6 +387,12 @@ namespace OurTaiko.Tests
                 {
                     if (user == null) { Reply(context, 401, new JObject()); return; }
                     lock (AccountScores) Reply(context, 200, new JObject { ["scores"] = new JArray(AccountScores.Where(s => (string)s["user"] == user)) });
+                    return;
+                }
+                if (request.HttpMethod == "GET" && path == "/api/v2/game/settings")
+                {
+                    if (user == null) { Reply(context, 401, new JObject()); return; }
+                    Reply(context, 200, new JObject { ["settings"] = GameSettings.TryGetValue(user, out var own) ? own.DeepClone() : new JObject() });
                     return;
                 }
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/playlists")

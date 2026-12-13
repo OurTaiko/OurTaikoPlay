@@ -77,8 +77,22 @@ namespace OurTaiko
         public int judgeGoodMs = 25, judgeOkMs = 75, judgeBadMs = 108;
         public JudgeWindows? CustomJudgeWindows => customJudgeWindow ? JudgeWindows.FromMs(judgeGoodMs, judgeOkMs, judgeBadMs) : null;
 
-        /// <summary>Every field is a value, so a shallow copy is a full one.</summary>
-        public PlaySettings Clone() => (PlaySettings)MemberwiseClone();
+        /// <summary>
+        /// The 演奏オプション every song starts with on this device, for a guest and for an account
+        /// that has not set its own (PlayerDefaults); the option panel changes them for one song.
+        /// オート is not among them (PlayOptions.auto is never written).
+        /// </summary>
+        public PlayOptions defaultOptions = new PlayOptions();
+        /// <summary>The defaults in use: missing or out-of-range values in settings.json put right.</summary>
+        public PlayOptions DefaultOptions => (defaultOptions ?? new PlayOptions()).Normalized();
+
+        /// <summary>A full copy: every field but the default options is a value.</summary>
+        public PlaySettings Clone()
+        {
+            var copy = (PlaySettings)MemberwiseClone();
+            copy.defaultOptions = DefaultOptions;
+            return copy;
+        }
 
         /// <summary>A custom window's half width in ms: 0 良, 1 可, 2 不可.</summary>
         public int JudgeMs(int window) => window == 0 ? judgeGoodMs : window == 1 ? judgeOkMs : judgeBadMs;

@@ -261,7 +261,12 @@ namespace OurTaiko.Online
                 expired[seat] = false;
                 if (previous.IsSignedIn && previous.Token != account.Token && !Accounts.IsSaved(previous)) _ = LogoutAsync(previous.Token);
                 ShowAccount(seat);
-                if (seated) return SeatSignIn.SignedIn;
+                if (seated)
+                {
+                    // What they changed on the website since is read without keeping them waiting.
+                    _ = Client.Settings.FetchAsync(seat, endpoints.FirstOrDefault(e => e.IsConnected && e.Seats[seat].IsAuthenticated));
+                    return SeatSignIn.SignedIn;
+                }
                 var outcome = await ConnectAsync(seat, endpoints, results, cancel);
                 if (outcome == SeatSignIn.Expired) { expired[seat] = false; return outcome; }
                 // The account's own playlists are folders too.
@@ -294,6 +299,7 @@ namespace OurTaiko.Online
             Accounts.Seat(seat, null);
             SaveAccounts();
             foreach (var e in builtInEndpoints) Client.SignOut(e, seat);
+            Client.Settings.Leave(seat);
             ShowAccount(seat);
             Chara.DonDownloads.Forget(seat);
             if (this != null) RefreshSongs();
@@ -363,10 +369,13 @@ namespace OurTaiko.Online
             string who = (seat + 1) + "P";
             if (!account.IsSignedIn)
             {
+                Client.Settings.Leave(seat);
                 foreach (var e in endpoints) Client.SignOut(e, seat);
                 if (seat == 0) results.Add(Item(who, L10n.Get("Online", "summary.guest")));
                 return SeatSignIn.Guest;
             }
+            // The account's own game settings as last read, at once: they are theirs offline too.
+            Client.Settings.Seat(seat, account.UserId);
             // The sources of one site take one session: one trade, one request for the scores.
             // Every other server is signed in to by itself.
             var together = Together(endpoints).Where(e => e.SsoService.Length > 0 && e.SsoIssuer == Center.Issuer).ToArray();
@@ -436,6 +445,9 @@ namespace OurTaiko.Online
                     results.Add(Item(who + " " + name, cancel.IsCancellationRequested ? L10n.Get("Online", "summary.cancelled") : Describe(error)));
                 }
             }
+            // The account's own game settings as the site has them now, from a server the seat is signed in to.
+            if (any && !cancel.IsCancellationRequested)
+                await Client.Settings.FetchAsync(seat, endpoints.FirstOrDefault(e => e.IsConnected && e.Seats[seat].IsAuthenticated), cancel);
             // After the trades, which bring the nickname the plate shows.
             ShowAccount(seat, cancel.IsCancellationRequested ? null : await NameplateAsync(account, cancel));
             return any ? SeatSignIn.SignedIn : SeatSignIn.Failed;
@@ -468,6 +480,7 @@ namespace OurTaiko.Online
             Accounts.Seats[seat] = new OurTaikoAccount();
             SaveAccounts();
             expired[seat] = true;
+            Client.Settings.Leave(seat);
             foreach (var e in endpoints) Client.SignOut(e, seat);
             ShowAccount(seat);
             Chara.DonDownloads.Forget(seat);

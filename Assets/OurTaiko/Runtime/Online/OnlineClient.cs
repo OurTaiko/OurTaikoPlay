@@ -59,6 +59,8 @@ namespace OurTaiko.Online
         public OfflineChartStore Offline { get; }
         /// <summary>What each played song's full audio measured, for its preview to sound the same.</summary>
         public AudioLevelStore AudioLevels { get; }
+        /// <summary>The game settings of the accounts at the two seats, as the site keeps them.</summary>
+        public OnlineSettings Settings { get; }
         public OnlineClient(string cacheRoot, string databasePath = null)
         {
             CacheRoot = Path.GetFullPath(cacheRoot);
@@ -67,6 +69,7 @@ namespace OurTaiko.Online
             DanQueue = new PendingDanQueue(database);
             Offline = new OfflineChartStore(database);
             AudioLevels = new AudioLevelStore(database);
+            Settings = new OnlineSettings(new OnlineSettingsStore(database));
         }
 
         /// <summary>

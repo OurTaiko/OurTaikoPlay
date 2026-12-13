@@ -96,7 +96,7 @@ cd OurTaikoPlay
 | iOS / iPadOS | 「文件」App →「我的 iPad／iPhone」→ OurTaikoPlay |
 | Android / Unity Editor | `Application.persistentDataPath` |
 
-主要数据文件包括：`settings.json`（系统设置）、`options.json`（演奏选项）、`player.json`（玩家档案）、`scores.sqlite3`（本地成绩与缓存索引）。
+主要数据文件包括：`settings.json`（系统设置，含本机默认演奏选项）、`player.json`（玩家档案）、`scores.sqlite3`（本地成绩与缓存索引）。
 
 ## 构建发布
 

@@ -29,11 +29,13 @@ namespace OurTaiko.Tests
         };
 
         /// <summary>
-        /// The tables a new file is made with: the unversioned ones, and since version 3 the offline
-        /// store's lyric columns, last (where adding them to an older file puts them too).
+        /// The tables a new file is made with: the unversioned ones, since version 3 the offline
+        /// store's lyric columns, last (where adding them to an older file puts them too), and since
+        /// version 4 the accounts' game settings (first by name).
         /// </summary>
-        static readonly string[] Current = Unversioned.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
-            ? sql.Replace("\"Cached\" integer )", "\"Cached\" integer ,\n\"LyricsHash\" varchar ,\n\"LyricsSize\" integer ,\n\"LyricsFormat\" varchar )") : sql).ToArray();
+        static readonly string[] Current = new[] { "CREATE TABLE \"AccountSettings\" (\n\"UserId\" varchar primary key not null ,\n\"Settings\" varchar ,\n\"Fetched\" integer )" }
+            .Concat(Unversioned.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
+                ? sql.Replace("\"Cached\" integer )", "\"Cached\" integer ,\n\"LyricsHash\" varchar ,\n\"LyricsSize\" integer ,\n\"LyricsFormat\" varchar )") : sql)).ToArray();
 
         static readonly string AudioHash = new string('a', 64);
 
@@ -111,6 +113,30 @@ namespace OurTaiko.Tests
             Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
             Assert.That(db.QueryScalars<string>("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
                 Is.EqualTo(Current), "Table and column names are the format of shipped versions.");
+        }
+
+        /// <summary>Version 4: a file of version 3 keeps its rows and gains the accounts' game settings, empty.</summary>
+        [Test] public void AVersionThreeFileGetsTheAccountSettings()
+        {
+            using (var db = new SQLiteConnection(path))
+            {
+                foreach (string sql in Current.Where(sql => !sql.Contains("\"AccountSettings\""))) db.Execute(sql);
+                db.Execute("INSERT INTO BestScores (key, score, good, ok, bad, maxCombo, rolls, crown, adLibGood, adLibOk, mines) VALUES ('Local/Oni', 123456, 400, 20, 3, 410, 15, 2, 0, 0, 0)");
+                db.Execute("PRAGMA user_version = 3");
+            }
+            var database = new GameDatabase(path);
+            using (var db = database.Open())
+            {
+                Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
+                Assert.That(db.QueryScalars<string>("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
+                    Is.EqualTo(Current), "As a new file's.");
+            }
+            Assert.That(new ScoreStore(database).Get("Local", Difficulty.Oni).score, Is.EqualTo(123456), "Its rows stay.");
+            var store = new OnlineSettingsStore(database);
+            string user = new string('a', 32);
+            Assert.That(store.Get(user), Is.Null);
+            store.Save(user, "{}");
+            Assert.That(store.Get(user), Is.EqualTo("{}"));
         }
 
         /// <summary>Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.</summary>
