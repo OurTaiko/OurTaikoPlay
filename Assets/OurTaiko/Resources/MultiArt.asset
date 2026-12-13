@@ -60,6 +60,7 @@ MonoBehaviour:
   judgeBad: {fileID: 1837415816, guid: d3503a4c0138246468018e18f6dc4f83, type: 3}
   labelDrumroll: {fileID: 1523142268, guid: d3503a4c0138246468018e18f6dc4f83, type: 3}
   labelMaxCombo: {fileID: -1029620408, guid: d3503a4c0138246468018e18f6dc4f83, type: 3}
+  kaGuide: {fileID: 7400000, guid: d1aab22e01de24a5db0efcb13bcf3e09, type: 2}
   don: {fileID: 8300000, guid: 9a0f28655cff14d18b91e1f38cf50211, type: 3}
   ka: {fileID: 8300000, guid: b5d46904052a14efdbf9361bde1e09ae, type: 3}
   bgm: {fileID: 8300000, guid: 3df0afb9311fe447ba6bf1a5cfa55d40, type: 3}

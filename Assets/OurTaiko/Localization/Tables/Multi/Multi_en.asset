@@ -494,6 +494,14 @@ MonoBehaviour:
     m_Localized: "Connection lost. Reconnecting\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 10278435984236544
+    m_Localized: Picked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10285214826749952
+    m_Localized: Cancel pick
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

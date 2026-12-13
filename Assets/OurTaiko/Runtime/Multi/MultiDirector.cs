@@ -35,8 +35,19 @@ namespace OurTaiko.Multi
 
         SceneSwitcher switcher;
         RectTransform stage;
-        Image banner, toastPlate;
-        TextMeshProUGUI bannerText, toastText;
+        Image banner, toastPlate, pickedDim, pickedPlate, unpickPlate;
+        TextMeshProUGUI bannerText, toastText, pickedText, unpickText;
+        ControlGuideView unpickGuide;
+        /// <summary>When the hint came up: its loop starts there.</summary>
+        double unpickSince;
+        /// <summary>How dark song select turns once the player's pick is in.</summary>
+        public const float PickedDimAlpha = 0.35f;
+        /// <summary>Song select is dimmed and says the player's pick is in.</summary>
+        public bool PickedShown => pickedDim != null && pickedDim.gameObject.activeSelf;
+        /// <summary>Under the roster, the hint that a ka takes the pick back; a press on it does the same.</summary>
+        public bool UnpickHintShown => unpickPlate != null && unpickPlate.gameObject.activeSelf;
+        /// <summary>The frame of the ka loop the hint is on.</summary>
+        public int UnpickGuideFrame => unpickGuide.Frame;
         float toastUntil;
         AudioSource sfx;
         MultiArt art;
@@ -219,7 +230,7 @@ namespace OurTaiko.Multi
             return true;
         }
 
-        /// <summary>Song select's decision in a room: the song and the course go to the room.</summary>
+        /// <summary>The song picked in a room's song select goes to the room, with the course the player would like.</summary>
         public static bool Pick(SongDefinition song, string course)
         {
             var chart = OnlineManager.Instance != null ? OnlineManager.Instance.ChartOf(song) : null;
@@ -264,7 +275,12 @@ namespace OurTaiko.Multi
         {
             var select = SongSelectManager.Instance;
             if (select == null) return;
-            if (room.Phase == Phase.SongSelect && me.Picked && !select.RoomWaiting) select.HoldForRoom();
+            if (room.Phase == Phase.SongSelect)
+            {
+                // A pick just taken back is still in what the room last said: not one to wait on.
+                if (!me.Picked) select.RoomUnpicked();
+                else if (!select.RoomWaiting && !select.RoomUnpicking) select.HoldForRoom();
+            }
             if (room.Song == null) return;
             if (room.Phase == Phase.SongDraw && drawRound != room.Round)
             {
@@ -372,6 +388,15 @@ namespace OurTaiko.Multi
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            // Song select a little darker once the pick is in: the whole screen, behind the stage and
+            // so under everything the room shows there.
+            pickedDim = SkinUi.Image("PickedDim", transform, null);
+            var dim = pickedDim.rectTransform;
+            dim.anchorMin = Vector2.zero;
+            dim.anchorMax = Vector2.one;
+            dim.offsetMin = dim.offsetMax = Vector2.zero;
+            pickedDim.color = new Color(0, 0, 0, PickedDimAlpha);
+            pickedDim.gameObject.SetActive(false);
             stage = new GameObject("Stage", typeof(RectTransform)).GetComponent<RectTransform>();
             stage.SetParent(transform, false);
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
@@ -396,9 +421,33 @@ namespace OurTaiko.Multi
             toastPlate = SkinUi.Image("Toast", stage, art.panel, 1100, 92);
             toastText = SkinUi.Text("Text", toastPlate.transform, 38);
             Centre(toastText.rectTransform);
+            pickedPlate = SkinUi.Image("Picked", stage, art.panel, 520, 92);
+            // On the lower edge of the focused board, clear of its courses and of the next board's title.
+            pickedPlate.rectTransform.Center(960, 712);
+            pickedText = SkinUi.Text("Text", pickedPlate.transform, 44);
+            Centre(pickedText.rectTransform);
+            // Under the roster (Show places it in its column), clear of the wheel: the control guide's ka
+            // loop over what a ka does now. A press on it does the same. The guide's cells are drawn
+            // on white, so the plate is white too.
+            unpickPlate = SkinUi.Image("Unpick", stage, art.plate, MultiRosterView.RowWidth, UnpickHeight);
+            unpickPlate.raycastTarget = true;
+            unpickPlate.gameObject.AddComponent<Button>().onClick.AddListener(() => SongSelectManager.Instance?.UnpickForRoom());
+            var guide = SkinUi.Image("Guide", unpickPlate.transform, null, GuideWidth, GuideHeight);
+            guide.rectTransform.localScale = new Vector3(GuideScale, GuideScale, 1);
+            guide.rectTransform.Center(MultiRosterView.RowWidth / 2, 14 + GuideHeight * GuideScale / 2);
+            unpickGuide = new ControlGuideView(guide, art.kaGuide);
+            unpickText = SkinUi.Text("Text", unpickPlate.transform, 36);
+            unpickText.color = PlateUi.Ink;
+            unpickText.UseUiFont();
+            unpickText.rectTransform.Center(MultiRosterView.RowWidth / 2, UnpickHeight - 46);
             banner.gameObject.SetActive(false);
             toastPlate.gameObject.SetActive(false);
+            pickedPlate.gameObject.SetActive(false);
+            unpickPlate.gameObject.SetActive(false);
         }
+
+        /// <summary>The guide's cell (global/indicator/background), drawn at GuideScale over the words.</summary>
+        const float GuideWidth = 352, GuideHeight = 276, GuideScale = 0.8f, UnpickHeight = 310;
 
         static void Centre(RectTransform rect)
         {
@@ -427,6 +476,29 @@ namespace OurTaiko.Multi
             if (roster) Roster.Show(room, MultiSession.MyUserId, switcher.Lead == Side.P1, shownStamps);
             else Roster.Hide();
             HandleStamps(roster);
+            // The player's pick is in and the room has not drawn yet: the wheel stays where it was,
+            // a little darker, under the word that says so.
+            bool picked = picking && !drawing && room.Phase == Phase.SongSelect && select != null && select.RoomWaiting;
+            if (pickedDim.gameObject.activeSelf != picked)
+            {
+                pickedDim.gameObject.SetActive(picked);
+                pickedPlate.gameObject.SetActive(picked);
+            }
+            if (picked) { pickedText.text = MultiText.Get("pick.picked"); pickedText.Squeeze(480); }
+            // Until the room draws the pick can be taken back; not while something else has the keys.
+            bool unpick = picked && select.CanUnpickForRoom;
+            if (unpickPlate.gameObject.activeSelf != unpick)
+            {
+                unpickPlate.gameObject.SetActive(unpick);
+                unpickSince = clock;
+            }
+            if (unpick)
+            {
+                unpickGuide.Show((clock - unpickSince) * 1000, 1);
+                unpickText.text = MultiText.Get("pick.unpick");
+                unpickText.Squeeze(MultiRosterView.RowWidth - 40);
+                unpickPlate.rectTransform.Center(Roster.CentreX, MultiRosterView.Foot + 16 + UnpickHeight / 2);
+            }
             BannerUrgent = false;
             if (overOtherScreens)
             {

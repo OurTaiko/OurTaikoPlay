@@ -422,6 +422,8 @@ namespace OurTaiko
 
         public void Ka(int direction, int seat = 0)
         {
+            // In a room, a ka on a pick the room has not drawn from yet takes it back.
+            if (UnpickForRoom()) return;
             if (Phase == State.Browsing && !IsOptionPanelOpen && AcceptsInput() && WheelScrolling?.Invoke() == true)
             {
                 Play(Sound.Skip);
@@ -454,6 +456,8 @@ namespace OurTaiko
                 else if (focused.Kind == ItemKind.Back) CloseFolder();
                 // A room's song is one every player can download: a song of the site's sources.
                 else if (Switcher.MultiPick && !Multi.MultiDirector.CanShare(FocusedSong)) Multi.MultiDirector.Ensure().Toast(Multi.MultiText.Get("pick.notShareable"));
+                // For a room only the song is picked: its courses open once the room has drawn it.
+                else if (Switcher.MultiPick) PickForRoom();
                 else EnterCourseSelect();
                 return;
             }
@@ -480,7 +484,7 @@ namespace OurTaiko
         {
             if (Phase != State.Decided) return;
             var info = items[Focused].Info;
-            // Picking for a room: the song and the course go to the room, which plays the song drawn.
+            // In a room this is the drawn song's course: it goes to the room, which starts the play.
             if (Switcher.MultiPick)
             {
                 if (!RoomWaiting) DecideForRoom(info);

@@ -25,7 +25,7 @@ namespace OurTaiko.Multi.Proto {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
             "CiVvdXJ0YWlrby9tdWx0aXBsYXkvdjEvbXVsdGlwbGF5LnByb3RvEhVvdXJ0",
-            "YWlrby5tdWx0aXBsYXkudjEi6gUKDUNsaWVudE1lc3NhZ2USKwoEam9pbhgB",
+            "YWlrby5tdWx0aXBsYXkudjEipAYKDUNsaWVudE1lc3NhZ2USKwoEam9pbhgB",
             "IAEoCzIbLm91cnRhaWtvLm11bHRpcGxheS52MS5Kb2luSAASLQoFbGVhdmUY",
             "AiABKAsyHC5vdXJ0YWlrby5tdWx0aXBsYXkudjEuTGVhdmVIABI6Cgxsb2Nr",
             "X21lbWJlcnMYAyABKAsyIi5vdXJ0YWlrby5tdWx0aXBsYXkudjEuTG9ja01l",
@@ -41,85 +41,86 @@ namespace OurTaiko.Multi.Proto {
             "dGFpa28ubXVsdGlwbGF5LnYxLlNlbmRTdGFtcEgAEisKBHBpbmcYDCABKAsy",
             "Gy5vdXJ0YWlrby5tdWx0aXBsYXkudjEuUGluZ0gAEisKBGtpY2sYDSABKAsy",
             "Gy5vdXJ0YWlrby5tdWx0aXBsYXkudjEuS2lja0gAEjMKCHJldHVybmVkGA4g",
-            "ASgLMh8ub3VydGFpa28ubXVsdGlwbGF5LnYxLlJldHVybmVkSABCBgoEa2lu",
-            "ZCKxAQoESm9pbhI4CgtxdWlja19tYXRjaBgBIAEoCzIhLm91cnRhaWtvLm11",
-            "bHRpcGxheS52MS5RdWlja01hdGNoSAASPgoOY3JlYXRlX3ByaXZhdGUYAiAB",
-            "KAsyJC5vdXJ0YWlrby5tdWx0aXBsYXkudjEuQ3JlYXRlUHJpdmF0ZUgAEhMK",
-            "CXJvb21fY29kZRgDIAEoCUgAEhAKCHByb3RvY29sGAQgASgFQggKBnRhcmdl",
-            "dCIMCgpRdWlja01hdGNoIg8KDUNyZWF0ZVByaXZhdGUiBwoFTGVhdmUiDQoL",
-            "TG9ja01lbWJlcnMiCgoIT3BlblJvb20iFwoES2ljaxIPCgd1c2VyX2lkGAEg",
-            "ASgJIjwKCFBpY2tTb25nEg4KBnNvdXJjZRgBIAEoCRIQCghjaGFydF9pZBgC",
-            "IAEoCRIOCgZjb3Vyc2UYAyABKAkiHAoKUGlja0NvdXJzZRIOCgZjb3Vyc2UY",
-            "ASABKAkiGQoIU2V0UmVhZHkSDQoFcmVhZHkYASABKAgiIwoGTG9hZGVkEgoK",
-            "Am9rGAEgASgIEg0KBWVycm9yGAIgASgJIp4BCgxQbGF5ZXJTdGF0dXMSDQoF",
-            "c2NvcmUYASABKAUSDQoFY29tYm8YAiABKAUSEQoJbWF4X2NvbWJvGAMgASgF",
-            "EgwKBGdvb2QYBCABKAUSCgoCb2sYBSABKAUSCwoDYmFkGAYgASgFEhAKCGRy",
-            "dW1yb2xsGAcgASgFEg0KBWdhdWdlGAggASgFEhUKDW11c2ljX3RpbWVfbXMY",
-            "CSABKAUiUQoKRmluaXNoUGxheRIyCgVmaW5hbBgBIAEoCzIjLm91cnRhaWtv",
-            "Lm11bHRpcGxheS52MS5QbGF5ZXJTdGF0dXMSDwoHY2xlYXJlZBgCIAEoCCId",
-            "CglTZW5kU3RhbXASEAoIc3RhbXBfaWQYASABKAUiHgoEUGluZxIWCg5jbGll",
-            "bnRfdGltZV9tcxgBIAEoAyIKCghSZXR1cm5lZCKqAwoNU2VydmVyTWVzc2Fn",
-            "ZRIxCgd3ZWxjb21lGAEgASgLMh4ub3VydGFpa28ubXVsdGlwbGF5LnYxLldl",
-            "bGNvbWVIABIrCgRyb29tGAIgASgLMhsub3VydGFpa28ubXVsdGlwbGF5LnYx",
-            "LlJvb21IABI2CgpzdGFydF9wbGF5GAMgASgLMiAub3VydGFpa28ubXVsdGlw",
-            "bGF5LnYxLlN0YXJ0UGxheUgAEjcKCHN0YXR1c2VzGAQgASgLMiMub3VydGFp",
-            "a28ubXVsdGlwbGF5LnYxLlBsYXlTdGF0dXNlc0gAEjEKBXN0YW1wGAUgASgL",
-            "MiAub3VydGFpa28ubXVsdGlwbGF5LnYxLlN0YW1wU2VudEgAEisKBHBvbmcY",
-            "BiABKAsyGy5vdXJ0YWlrby5tdWx0aXBsYXkudjEuUG9uZ0gAEi8KBm5vdGlj",
-            "ZRgHIAEoCzIdLm91cnRhaWtvLm11bHRpcGxheS52MS5Ob3RpY2VIABIvCgZj",
-            "bG9zZWQYCCABKAsyHS5vdXJ0YWlrby5tdWx0aXBsYXkudjEuQ2xvc2VkSABC",
-            "BgoEa2luZCI+CgdXZWxjb21lEg8KB3VzZXJfaWQYASABKAkSEAoIbmlja25h",
-            "bWUYAiABKAkSEAoIcHJvdG9jb2wYAyABKAUi7gIKBFJvb20SDAoEY29kZRgB",
-            "IAEoCRIOCgZwdWJsaWMYAiABKAgSKwoFcGhhc2UYAyABKA4yHC5vdXJ0YWlr",
-            "by5tdWx0aXBsYXkudjEuUGhhc2USEwoLZGVhZGxpbmVfbXMYBCABKAMSFgoO",
-            "c2VydmVyX3RpbWVfbXMYBSABKAMSDwoHaG9zdF9pZBgGIAEoCRIuCgdtZW1i",
-            "ZXJzGAcgAygLMh0ub3VydGFpa28ubXVsdGlwbGF5LnYxLk1lbWJlchITCgtt",
-            "YXhfbWVtYmVycxgIIAEoBRINCgVyb3VuZBgJIAEoBRIpCgRzb25nGAogASgL",
-            "Mhsub3VydGFpa28ubXVsdGlwbGF5LnYxLlNvbmcSFgoOc29uZ19waWNrZWRf",
-            "YnkYCyABKAkSMQoGcmVzdWx0GAwgASgLMiEub3VydGFpa28ubXVsdGlwbGF5",
-            "LnYxLlBsYXlSZXN1bHQSEwoLbWluX3BsYXllcnMYDSABKAUigAIKBk1lbWJl",
-            "chIPCgd1c2VyX2lkGAEgASgJEhAKCG5pY2tuYW1lGAIgASgJEhIKCmF2YXRh",
-            "cl91cmwYAyABKAkSDAoEc2xvdBgEIAEoBRIRCgljb25uZWN0ZWQYBSABKAgS",
-            "DgoGcGlja2VkGAYgASgIEhUKDXBpY2tlZF9zb3VyY2UYByABKAkSFwoPcGlj",
-            "a2VkX2NoYXJ0X2lkGAggASgJEg4KBmNvdXJzZRgJIAEoCRINCgVyZWFkeRgK",
-            "IAEoCBIOCgZsb2FkZWQYCyABKAgSDwoHcGxheWluZxgMIAEoCBIQCghmaW5p",
-            "c2hlZBgNIAEoCBIMCgRhd2F5GA4gASgIIo0BCgRTb25nEg4KBnNvdXJjZRgB",
-            "IAEoCRIQCghjaGFydF9pZBgCIAEoCRINCgV0aXRsZRgDIAEoCRIQCghzdWJ0",
-            "aXRsZRgEIAEoCRIuCgdjb3Vyc2VzGAUgAygLMh0ub3VydGFpa28ubXVsdGlw",
-            "bGF5LnYxLkNvdXJzZRISCgpjaGFydF9qc29uGAYgASgMIicKBkNvdXJzZRIO",
-            "CgZjb3Vyc2UYASABKAkSDQoFbGV2ZWwYAiABKAUiGgoJU3RhcnRQbGF5Eg0K",
-            "BXJvdW5kGAEgASgFInkKDE1lbWJlclN0YXR1cxIPCgd1c2VyX2lkGAEgASgJ",
-            "EjMKBnN0YXR1cxgCIAEoCzIjLm91cnRhaWtvLm11bHRpcGxheS52MS5QbGF5",
-            "ZXJTdGF0dXMSEQoJY29ubmVjdGVkGAMgASgIEhAKCGZpbmlzaGVkGAQgASgI",
-            "IkQKDFBsYXlTdGF0dXNlcxI0CgdtZW1iZXJzGAEgAygLMiMub3VydGFpa28u",
-            "bXVsdGlwbGF5LnYxLk1lbWJlclN0YXR1cyKvAgoMUGxheWVyUmVzdWx0Eg8K",
-            "B3VzZXJfaWQYASABKAkSEAoIbmlja25hbWUYAiABKAkSDgoGY291cnNlGAMg",
-            "ASgJEg0KBWxldmVsGAQgASgFEjMKBnN0YXR1cxgFIAEoCzIjLm91cnRhaWtv",
-            "Lm11bHRpcGxheS52MS5QbGF5ZXJTdGF0dXMSDAoEcmFuaxgGIAEoBRIrCgVh",
-            "d2FyZBgHIAEoDjIcLm91cnRhaWtvLm11bHRpcGxheS52MS5Bd2FyZBIPCgdj",
-            "bGVhcmVkGAggASgIEhQKDGRpc2Nvbm5lY3RlZBgJIAEoCBISCgpmdWxsX2Nv",
-            "bWJvGAogASgIEhAKCGFsbF9nb29kGAsgASgIEgwKBHNsb3QYDCABKAUSEgoK",
-            "YXZhdGFyX3VybBgNIAEoCSKWAQoKUGxheVJlc3VsdBINCgVyb3VuZBgBIAEo",
-            "BRISCgp0ZWFtX3Njb3JlGAIgASgDEjQKB3BsYXllcnMYAyADKAsyIy5vdXJ0",
-            "YWlrby5tdWx0aXBsYXkudjEuUGxheWVyUmVzdWx0Eg4KBnNvdXJjZRgEIAEo",
-            "CRIQCghjaGFydF9pZBgFIAEoCRINCgV0aXRsZRgGIAEoCSIuCglTdGFtcFNl",
-            "bnQSDwoHdXNlcl9pZBgBIAEoCRIQCghzdGFtcF9pZBgCIAEoBSI2CgRQb25n",
-            "EhYKDmNsaWVudF90aW1lX21zGAEgASgDEhYKDnNlcnZlcl90aW1lX21zGAIg",
-            "ASgDIicKBk5vdGljZRIMCgRjb2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAki",
-            "JwoGQ2xvc2VkEgwKBGNvZGUYASABKAkSDwoHbWVzc2FnZRgCIAEoCSp7CgVQ",
-            "aGFzZRIVChFQSEFTRV9VTlNQRUNJRklFRBAAEgkKBUxPQkJZEAESDwoLU09O",
-            "R19TRUxFQ1QQAhINCglTT05HX0RSQVcQAxIKCgZDT1VSU0UQBBILCgdMT0FE",
-            "SU5HEAUSCwoHUExBWUlORxAGEgoKBlJFU1VMVBAHKkUKBUF3YXJkEhUKEUFX",
-            "QVJEX1VOU1BFQ0lGSUVEEAASDAoITk9fQVdBUkQQARIHCgNNVlAQAhIOCgpT",
-            "VVBFUl9TVEFSEAMyZgoJTXVsdGlFbnNvElkKB0Nvbm5lY3QSJC5vdXJ0YWlr",
-            "by5tdWx0aXBsYXkudjEuQ2xpZW50TWVzc2FnZRokLm91cnRhaWtvLm11bHRp",
-            "cGxheS52MS5TZXJ2ZXJNZXNzYWdlKAEwAUJIWi9vdXJ0YWlrby5kZXYvbmV0",
-            "L2ludGVybmFsL211bHRpcGxheS9tdWx0aXBsYXlwYqoCFE91clRhaWtvLk11",
-            "bHRpLlByb3RvYgZwcm90bzM="));
+            "ASgLMh8ub3VydGFpa28ubXVsdGlwbGF5LnYxLlJldHVybmVkSAASOAoLdW5w",
+            "aWNrX3NvbmcYDyABKAsyIS5vdXJ0YWlrby5tdWx0aXBsYXkudjEuVW5waWNr",
+            "U29uZ0gAQgYKBGtpbmQisQEKBEpvaW4SOAoLcXVpY2tfbWF0Y2gYASABKAsy",
+            "IS5vdXJ0YWlrby5tdWx0aXBsYXkudjEuUXVpY2tNYXRjaEgAEj4KDmNyZWF0",
+            "ZV9wcml2YXRlGAIgASgLMiQub3VydGFpa28ubXVsdGlwbGF5LnYxLkNyZWF0",
+            "ZVByaXZhdGVIABITCglyb29tX2NvZGUYAyABKAlIABIQCghwcm90b2NvbBgE",
+            "IAEoBUIICgZ0YXJnZXQiDAoKUXVpY2tNYXRjaCIPCg1DcmVhdGVQcml2YXRl",
+            "IgcKBUxlYXZlIg0KC0xvY2tNZW1iZXJzIgoKCE9wZW5Sb29tIhcKBEtpY2sS",
+            "DwoHdXNlcl9pZBgBIAEoCSI8CghQaWNrU29uZxIOCgZzb3VyY2UYASABKAkS",
+            "EAoIY2hhcnRfaWQYAiABKAkSDgoGY291cnNlGAMgASgJIgwKClVucGlja1Nv",
+            "bmciHAoKUGlja0NvdXJzZRIOCgZjb3Vyc2UYASABKAkiGQoIU2V0UmVhZHkS",
+            "DQoFcmVhZHkYASABKAgiIwoGTG9hZGVkEgoKAm9rGAEgASgIEg0KBWVycm9y",
+            "GAIgASgJIp4BCgxQbGF5ZXJTdGF0dXMSDQoFc2NvcmUYASABKAUSDQoFY29t",
+            "Ym8YAiABKAUSEQoJbWF4X2NvbWJvGAMgASgFEgwKBGdvb2QYBCABKAUSCgoC",
+            "b2sYBSABKAUSCwoDYmFkGAYgASgFEhAKCGRydW1yb2xsGAcgASgFEg0KBWdh",
+            "dWdlGAggASgFEhUKDW11c2ljX3RpbWVfbXMYCSABKAUiUQoKRmluaXNoUGxh",
+            "eRIyCgVmaW5hbBgBIAEoCzIjLm91cnRhaWtvLm11bHRpcGxheS52MS5QbGF5",
+            "ZXJTdGF0dXMSDwoHY2xlYXJlZBgCIAEoCCIdCglTZW5kU3RhbXASEAoIc3Rh",
+            "bXBfaWQYASABKAUiHgoEUGluZxIWCg5jbGllbnRfdGltZV9tcxgBIAEoAyIK",
+            "CghSZXR1cm5lZCKqAwoNU2VydmVyTWVzc2FnZRIxCgd3ZWxjb21lGAEgASgL",
+            "Mh4ub3VydGFpa28ubXVsdGlwbGF5LnYxLldlbGNvbWVIABIrCgRyb29tGAIg",
+            "ASgLMhsub3VydGFpa28ubXVsdGlwbGF5LnYxLlJvb21IABI2CgpzdGFydF9w",
+            "bGF5GAMgASgLMiAub3VydGFpa28ubXVsdGlwbGF5LnYxLlN0YXJ0UGxheUgA",
+            "EjcKCHN0YXR1c2VzGAQgASgLMiMub3VydGFpa28ubXVsdGlwbGF5LnYxLlBs",
+            "YXlTdGF0dXNlc0gAEjEKBXN0YW1wGAUgASgLMiAub3VydGFpa28ubXVsdGlw",
+            "bGF5LnYxLlN0YW1wU2VudEgAEisKBHBvbmcYBiABKAsyGy5vdXJ0YWlrby5t",
+            "dWx0aXBsYXkudjEuUG9uZ0gAEi8KBm5vdGljZRgHIAEoCzIdLm91cnRhaWtv",
+            "Lm11bHRpcGxheS52MS5Ob3RpY2VIABIvCgZjbG9zZWQYCCABKAsyHS5vdXJ0",
+            "YWlrby5tdWx0aXBsYXkudjEuQ2xvc2VkSABCBgoEa2luZCI+CgdXZWxjb21l",
+            "Eg8KB3VzZXJfaWQYASABKAkSEAoIbmlja25hbWUYAiABKAkSEAoIcHJvdG9j",
+            "b2wYAyABKAUi7gIKBFJvb20SDAoEY29kZRgBIAEoCRIOCgZwdWJsaWMYAiAB",
+            "KAgSKwoFcGhhc2UYAyABKA4yHC5vdXJ0YWlrby5tdWx0aXBsYXkudjEuUGhh",
+            "c2USEwoLZGVhZGxpbmVfbXMYBCABKAMSFgoOc2VydmVyX3RpbWVfbXMYBSAB",
+            "KAMSDwoHaG9zdF9pZBgGIAEoCRIuCgdtZW1iZXJzGAcgAygLMh0ub3VydGFp",
+            "a28ubXVsdGlwbGF5LnYxLk1lbWJlchITCgttYXhfbWVtYmVycxgIIAEoBRIN",
+            "CgVyb3VuZBgJIAEoBRIpCgRzb25nGAogASgLMhsub3VydGFpa28ubXVsdGlw",
+            "bGF5LnYxLlNvbmcSFgoOc29uZ19waWNrZWRfYnkYCyABKAkSMQoGcmVzdWx0",
+            "GAwgASgLMiEub3VydGFpa28ubXVsdGlwbGF5LnYxLlBsYXlSZXN1bHQSEwoL",
+            "bWluX3BsYXllcnMYDSABKAUigAIKBk1lbWJlchIPCgd1c2VyX2lkGAEgASgJ",
+            "EhAKCG5pY2tuYW1lGAIgASgJEhIKCmF2YXRhcl91cmwYAyABKAkSDAoEc2xv",
+            "dBgEIAEoBRIRCgljb25uZWN0ZWQYBSABKAgSDgoGcGlja2VkGAYgASgIEhUK",
+            "DXBpY2tlZF9zb3VyY2UYByABKAkSFwoPcGlja2VkX2NoYXJ0X2lkGAggASgJ",
+            "Eg4KBmNvdXJzZRgJIAEoCRINCgVyZWFkeRgKIAEoCBIOCgZsb2FkZWQYCyAB",
+            "KAgSDwoHcGxheWluZxgMIAEoCBIQCghmaW5pc2hlZBgNIAEoCBIMCgRhd2F5",
+            "GA4gASgIIo0BCgRTb25nEg4KBnNvdXJjZRgBIAEoCRIQCghjaGFydF9pZBgC",
+            "IAEoCRINCgV0aXRsZRgDIAEoCRIQCghzdWJ0aXRsZRgEIAEoCRIuCgdjb3Vy",
+            "c2VzGAUgAygLMh0ub3VydGFpa28ubXVsdGlwbGF5LnYxLkNvdXJzZRISCgpj",
+            "aGFydF9qc29uGAYgASgMIicKBkNvdXJzZRIOCgZjb3Vyc2UYASABKAkSDQoF",
+            "bGV2ZWwYAiABKAUiGgoJU3RhcnRQbGF5Eg0KBXJvdW5kGAEgASgFInkKDE1l",
+            "bWJlclN0YXR1cxIPCgd1c2VyX2lkGAEgASgJEjMKBnN0YXR1cxgCIAEoCzIj",
+            "Lm91cnRhaWtvLm11bHRpcGxheS52MS5QbGF5ZXJTdGF0dXMSEQoJY29ubmVj",
+            "dGVkGAMgASgIEhAKCGZpbmlzaGVkGAQgASgIIkQKDFBsYXlTdGF0dXNlcxI0",
+            "CgdtZW1iZXJzGAEgAygLMiMub3VydGFpa28ubXVsdGlwbGF5LnYxLk1lbWJl",
+            "clN0YXR1cyKvAgoMUGxheWVyUmVzdWx0Eg8KB3VzZXJfaWQYASABKAkSEAoI",
+            "bmlja25hbWUYAiABKAkSDgoGY291cnNlGAMgASgJEg0KBWxldmVsGAQgASgF",
+            "EjMKBnN0YXR1cxgFIAEoCzIjLm91cnRhaWtvLm11bHRpcGxheS52MS5QbGF5",
+            "ZXJTdGF0dXMSDAoEcmFuaxgGIAEoBRIrCgVhd2FyZBgHIAEoDjIcLm91cnRh",
+            "aWtvLm11bHRpcGxheS52MS5Bd2FyZBIPCgdjbGVhcmVkGAggASgIEhQKDGRp",
+            "c2Nvbm5lY3RlZBgJIAEoCBISCgpmdWxsX2NvbWJvGAogASgIEhAKCGFsbF9n",
+            "b29kGAsgASgIEgwKBHNsb3QYDCABKAUSEgoKYXZhdGFyX3VybBgNIAEoCSKW",
+            "AQoKUGxheVJlc3VsdBINCgVyb3VuZBgBIAEoBRISCgp0ZWFtX3Njb3JlGAIg",
+            "ASgDEjQKB3BsYXllcnMYAyADKAsyIy5vdXJ0YWlrby5tdWx0aXBsYXkudjEu",
+            "UGxheWVyUmVzdWx0Eg4KBnNvdXJjZRgEIAEoCRIQCghjaGFydF9pZBgFIAEo",
+            "CRINCgV0aXRsZRgGIAEoCSIuCglTdGFtcFNlbnQSDwoHdXNlcl9pZBgBIAEo",
+            "CRIQCghzdGFtcF9pZBgCIAEoBSI2CgRQb25nEhYKDmNsaWVudF90aW1lX21z",
+            "GAEgASgDEhYKDnNlcnZlcl90aW1lX21zGAIgASgDIicKBk5vdGljZRIMCgRj",
+            "b2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkiJwoGQ2xvc2VkEgwKBGNvZGUY",
+            "ASABKAkSDwoHbWVzc2FnZRgCIAEoCSp7CgVQaGFzZRIVChFQSEFTRV9VTlNQ",
+            "RUNJRklFRBAAEgkKBUxPQkJZEAESDwoLU09OR19TRUxFQ1QQAhINCglTT05H",
+            "X0RSQVcQAxIKCgZDT1VSU0UQBBILCgdMT0FESU5HEAUSCwoHUExBWUlORxAG",
+            "EgoKBlJFU1VMVBAHKkUKBUF3YXJkEhUKEUFXQVJEX1VOU1BFQ0lGSUVEEAAS",
+            "DAoITk9fQVdBUkQQARIHCgNNVlAQAhIOCgpTVVBFUl9TVEFSEAMyZgoJTXVs",
+            "dGlFbnNvElkKB0Nvbm5lY3QSJC5vdXJ0YWlrby5tdWx0aXBsYXkudjEuQ2xp",
+            "ZW50TWVzc2FnZRokLm91cnRhaWtvLm11bHRpcGxheS52MS5TZXJ2ZXJNZXNz",
+            "YWdlKAEwAUJIWi9vdXJ0YWlrby5kZXYvbmV0L2ludGVybmFsL211bHRpcGxh",
+            "eS9tdWx0aXBsYXlwYqoCFE91clRhaWtvLk11bHRpLlByb3RvYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::OurTaiko.Multi.Proto.Phase), typeof(global::OurTaiko.Multi.Proto.Award), }, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.ClientMessage), global::OurTaiko.Multi.Proto.ClientMessage.Parser, new[]{ "Join", "Leave", "LockMembers", "OpenRoom", "PickSong", "PickCourse", "SetReady", "Loaded", "Status", "Finish", "Stamp", "Ping", "Kick", "Returned" }, new[]{ "Kind" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.ClientMessage), global::OurTaiko.Multi.Proto.ClientMessage.Parser, new[]{ "Join", "Leave", "LockMembers", "OpenRoom", "PickSong", "PickCourse", "SetReady", "Loaded", "Status", "Finish", "Stamp", "Ping", "Kick", "Returned", "UnpickSong" }, new[]{ "Kind" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.Join), global::OurTaiko.Multi.Proto.Join.Parser, new[]{ "QuickMatch", "CreatePrivate", "RoomCode", "Protocol" }, new[]{ "Target" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.QuickMatch), global::OurTaiko.Multi.Proto.QuickMatch.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.CreatePrivate), global::OurTaiko.Multi.Proto.CreatePrivate.Parser, null, null, null, null, null),
@@ -128,6 +129,7 @@ namespace OurTaiko.Multi.Proto {
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.OpenRoom), global::OurTaiko.Multi.Proto.OpenRoom.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.Kick), global::OurTaiko.Multi.Proto.Kick.Parser, new[]{ "UserId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.PickSong), global::OurTaiko.Multi.Proto.PickSong.Parser, new[]{ "Source", "ChartId", "Course" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.UnpickSong), global::OurTaiko.Multi.Proto.UnpickSong.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.PickCourse), global::OurTaiko.Multi.Proto.PickCourse.Parser, new[]{ "Course" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.SetReady), global::OurTaiko.Multi.Proto.SetReady.Parser, new[]{ "Ready" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Multi.Proto.Loaded), global::OurTaiko.Multi.Proto.Loaded.Parser, new[]{ "Ok", "Error" }, null, null, null, null),
@@ -261,6 +263,9 @@ namespace OurTaiko.Multi.Proto {
           break;
         case KindOneofCase.Returned:
           Returned = other.Returned.Clone();
+          break;
+        case KindOneofCase.UnpickSong:
+          UnpickSong = other.UnpickSong.Clone();
           break;
       }
 
@@ -441,6 +446,18 @@ namespace OurTaiko.Multi.Proto {
       }
     }
 
+    /// <summary>Field number for the "unpick_song" field.</summary>
+    public const int UnpickSongFieldNumber = 15;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::OurTaiko.Multi.Proto.UnpickSong UnpickSong {
+      get { return kindCase_ == KindOneofCase.UnpickSong ? (global::OurTaiko.Multi.Proto.UnpickSong) kind_ : null; }
+      set {
+        kind_ = value;
+        kindCase_ = value == null ? KindOneofCase.None : KindOneofCase.UnpickSong;
+      }
+    }
+
     private object kind_;
     /// <summary>Enum of possible cases for the "kind" oneof.</summary>
     public enum KindOneofCase {
@@ -459,6 +476,7 @@ namespace OurTaiko.Multi.Proto {
       Ping = 12,
       Kick = 13,
       Returned = 14,
+      UnpickSong = 15,
     }
     private KindOneofCase kindCase_ = KindOneofCase.None;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -503,6 +521,7 @@ namespace OurTaiko.Multi.Proto {
       if (!object.Equals(Ping, other.Ping)) return false;
       if (!object.Equals(Kick, other.Kick)) return false;
       if (!object.Equals(Returned, other.Returned)) return false;
+      if (!object.Equals(UnpickSong, other.UnpickSong)) return false;
       if (KindCase != other.KindCase) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
@@ -525,6 +544,7 @@ namespace OurTaiko.Multi.Proto {
       if (kindCase_ == KindOneofCase.Ping) hash ^= Ping.GetHashCode();
       if (kindCase_ == KindOneofCase.Kick) hash ^= Kick.GetHashCode();
       if (kindCase_ == KindOneofCase.Returned) hash ^= Returned.GetHashCode();
+      if (kindCase_ == KindOneofCase.UnpickSong) hash ^= UnpickSong.GetHashCode();
       hash ^= (int) kindCase_;
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
@@ -600,6 +620,10 @@ namespace OurTaiko.Multi.Proto {
         output.WriteRawTag(114);
         output.WriteMessage(Returned);
       }
+      if (kindCase_ == KindOneofCase.UnpickSong) {
+        output.WriteRawTag(122);
+        output.WriteMessage(UnpickSong);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -666,6 +690,10 @@ namespace OurTaiko.Multi.Proto {
         output.WriteRawTag(114);
         output.WriteMessage(Returned);
       }
+      if (kindCase_ == KindOneofCase.UnpickSong) {
+        output.WriteRawTag(122);
+        output.WriteMessage(UnpickSong);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -717,6 +745,9 @@ namespace OurTaiko.Multi.Proto {
       }
       if (kindCase_ == KindOneofCase.Returned) {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(Returned);
+      }
+      if (kindCase_ == KindOneofCase.UnpickSong) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(UnpickSong);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -814,6 +845,12 @@ namespace OurTaiko.Multi.Proto {
             Returned = new global::OurTaiko.Multi.Proto.Returned();
           }
           Returned.MergeFrom(other.Returned);
+          break;
+        case KindOneofCase.UnpickSong:
+          if (UnpickSong == null) {
+            UnpickSong = new global::OurTaiko.Multi.Proto.UnpickSong();
+          }
+          UnpickSong.MergeFrom(other.UnpickSong);
           break;
       }
 
@@ -962,6 +999,15 @@ namespace OurTaiko.Multi.Proto {
             Returned = subBuilder;
             break;
           }
+          case 122: {
+            global::OurTaiko.Multi.Proto.UnpickSong subBuilder = new global::OurTaiko.Multi.Proto.UnpickSong();
+            if (kindCase_ == KindOneofCase.UnpickSong) {
+              subBuilder.MergeFrom(UnpickSong);
+            }
+            input.ReadMessage(subBuilder);
+            UnpickSong = subBuilder;
+            break;
+          }
         }
       }
     #endif
@@ -1105,6 +1151,15 @@ namespace OurTaiko.Multi.Proto {
             }
             input.ReadMessage(subBuilder);
             Returned = subBuilder;
+            break;
+          }
+          case 122: {
+            global::OurTaiko.Multi.Proto.UnpickSong subBuilder = new global::OurTaiko.Multi.Proto.UnpickSong();
+            if (kindCase_ == KindOneofCase.UnpickSong) {
+              subBuilder.MergeFrom(UnpickSong);
+            }
+            input.ReadMessage(subBuilder);
+            UnpickSong = subBuilder;
             break;
           }
         }
@@ -2803,6 +2858,171 @@ namespace OurTaiko.Multi.Proto {
 
   }
 
+  /// <summary>
+  /// Takes the player's pick of SONG_SELECT back: they have not picked again, and the room waits
+  /// for them as before. One that comes once the draw has begun is dropped: the picks are settled.
+  /// </summary>
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class UnpickSong : pb::IMessage<UnpickSong>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<UnpickSong> _parser = new pb::MessageParser<UnpickSong>(() => new UnpickSong());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<UnpickSong> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[9]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UnpickSong() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UnpickSong(UnpickSong other) : this() {
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UnpickSong Clone() {
+      return new UnpickSong(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as UnpickSong);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(UnpickSong other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(UnpickSong other) {
+      if (other == null) {
+        return;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+        }
+      }
+    }
+    #endif
+
+  }
+
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class PickCourse : pb::IMessage<PickCourse>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
@@ -2818,7 +3038,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[9]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[10]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -3022,7 +3242,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[10]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[11]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -3220,7 +3440,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[11]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[12]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -3461,7 +3681,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[12]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[13]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -3967,7 +4187,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[13]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[14]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -4214,7 +4434,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[14]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[15]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -4412,7 +4632,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[15]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[16]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -4614,7 +4834,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[16]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[17]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -4775,7 +4995,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[17]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[18]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -5387,7 +5607,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[18]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[19]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -5659,7 +5879,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[19]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[20]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -6324,7 +6544,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[20]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[21]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -7021,7 +7241,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[21]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[22]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -7400,7 +7620,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[22]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[23]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -7638,7 +7858,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[23]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[24]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -7836,7 +8056,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[24]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[25]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -8154,7 +8374,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[25]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[26]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -8341,7 +8561,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[26]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[27]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -9008,7 +9228,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[27]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[28]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -9383,7 +9603,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[28]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[29]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -9618,7 +9838,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[29]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[30]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -9857,7 +10077,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[30]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[31]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -10095,7 +10315,7 @@ namespace OurTaiko.Multi.Proto {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public static pbr::MessageDescriptor Descriptor {
-      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[31]; }
+      get { return global::OurTaiko.Multi.Proto.MultiplayReflection.Descriptor.MessageTypes[32]; }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]

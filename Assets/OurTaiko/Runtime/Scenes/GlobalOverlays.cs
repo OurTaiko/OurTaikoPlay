@@ -41,9 +41,12 @@ namespace OurTaiko
         /// Binds a saved guide image (Entry places it at (0,12), 352x276); its ClipSampler plays
         /// the overlay art's clip.
         /// </summary>
-        public ControlGuideView(Image image, ArcadeOverlayArt art)
+        public ControlGuideView(Image image, ArcadeOverlayArt art) : this(image, art.guideClip) { }
+
+        /// <summary>The same for another of the guide's loops (MultiArt.kaGuide: a stick on each rim in turn).</summary>
+        public ControlGuideView(Image image, AnimationClip clip)
         {
-            clip = art.guideClip;
+            this.clip = clip;
             FrameCount = Mathf.RoundToInt(clip.length * clip.frameRate);
             this.image = image;
             sampler = image.GetComponent<ClipSampler>();
