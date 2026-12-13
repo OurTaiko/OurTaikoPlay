@@ -413,6 +413,8 @@ namespace OurTaiko.Multi
         /// <param name="course">The one the player would play either way.</param>
         public static void PickSong(string source, string chartId, string course)
             => Send(new ClientMessage { PickSong = new PickSong { Source = source ?? "", ChartId = chartId ?? "", Course = course ?? "" } });
+        /// <summary>Takes the song pick back; the room keeps it once it has drawn.</summary>
+        public static void UnpickSong() => Send(new ClientMessage { UnpickSong = new UnpickSong() });
         public static void PickCourse(string course) => Send(new ClientMessage { PickCourse = new PickCourse { Course = course } });
         public static void SetReady(bool ready) => Send(new ClientMessage { SetReady = new SetReady { Ready = ready } });
         public static void Loaded(bool ok, string error = "") => Send(new ClientMessage { Loaded = new Loaded { Ok = ok, Error = error ?? "" } });

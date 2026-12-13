@@ -35,12 +35,15 @@ namespace OurTaiko.Multi
 
         SceneSwitcher switcher;
         RectTransform stage;
-        Image banner, toastPlate, pickedDim, pickedPlate;
-        TextMeshProUGUI bannerText, toastText, pickedText;
+        Image banner, toastPlate, pickedDim, pickedPlate, unpickPill, unpickIcon;
+        TextMeshProUGUI bannerText, toastText, pickedText, unpickText;
+        string unpickShown;
         /// <summary>How dark song select turns once the player's pick is in.</summary>
         public const float PickedDimAlpha = 0.35f;
         /// <summary>Song select is dimmed and says the player's pick is in.</summary>
         public bool PickedShown => pickedDim != null && pickedDim.gameObject.activeSelf;
+        /// <summary>Under that word, the hint that a ka takes the pick back; a press on it does the same.</summary>
+        public bool UnpickHintShown => unpickPill != null && unpickPill.gameObject.activeSelf;
         float toastUntil;
         AudioSource sfx;
         MultiArt art;
@@ -268,7 +271,12 @@ namespace OurTaiko.Multi
         {
             var select = SongSelectManager.Instance;
             if (select == null) return;
-            if (room.Phase == Phase.SongSelect && me.Picked && !select.RoomWaiting) select.HoldForRoom();
+            if (room.Phase == Phase.SongSelect)
+            {
+                // A pick just taken back is still in what the room last said: not one to wait on.
+                if (!me.Picked) select.RoomUnpicked();
+                else if (!select.RoomWaiting && !select.RoomUnpicking) select.HoldForRoom();
+            }
             if (room.Song == null) return;
             if (room.Phase == Phase.SongDraw && drawRound != room.Round)
             {
@@ -414,9 +422,46 @@ namespace OurTaiko.Multi
             pickedPlate.rectTransform.Center(960, 712);
             pickedText = SkinUi.Text("Text", pickedPlate.transform, 44);
             Centre(pickedText.rectTransform);
+            // Under it, as the stories' hints are: a black pill, the drum's rim and what a hit on it does.
+            unpickPill = SettingsShapes.Box("Unpick", stage, Color.black, UnpickHeight / 2);
+            unpickPill.rectTransform.anchorMin = unpickPill.rectTransform.anchorMax = new Vector2(0, 1);
+            unpickPill.rectTransform.Center(960, 800);
+            unpickPill.raycastTarget = true;
+            unpickPill.gameObject.AddComponent<Button>().onClick.AddListener(() => SongSelectManager.Instance?.UnpickForRoom());
+            unpickIcon = SkinUi.Image("Icon", unpickPill.transform, null, UnpickIcon, UnpickIcon);
+            Centre(unpickIcon.rectTransform);
+            unpickText = SkinUi.Text("Text", unpickPill.transform, 30);
+            Centre(unpickText.rectTransform);
             banner.gameObject.SetActive(false);
             toastPlate.gameObject.SetActive(false);
             pickedPlate.gameObject.SetActive(false);
+            unpickPill.gameObject.SetActive(false);
+        }
+
+        const float UnpickHeight = 54, UnpickIcon = 60;
+
+        /// <summary>
+        /// The hint's picture and words: the stories' drum (StoryPack.HintPicture) with what its rim
+        /// does; in words alone when no series is installed to give the picture; and no drum at all
+        /// where the stories show none (a touch screen), the pill being pressed instead.
+        /// </summary>
+        void LayOutUnpick()
+        {
+            var drum = Story.StoryReveal.DrumHints ? Story.StoryPack.HintPicture(Story.StoryPack.RimHint) : null;
+            string words = MultiText.Get(drum != null || !Story.StoryReveal.DrumHints ? "pick.unpick" : "pick.unpickKa");
+            string shown = (drum != null ? "+" : "-") + words;
+            if (shown == unpickShown) return;
+            unpickShown = shown;
+            const float pad = 18, gap = 10;
+            unpickIcon.sprite = drum;
+            unpickIcon.enabled = drum != null;
+            unpickText.text = words;
+            UiFonts.Attach(unpickText);
+            float wide = unpickText.preferredWidth, lead = drum != null ? UnpickIcon + gap : 0;
+            float width = pad + lead + wide + pad + 6;
+            unpickPill.rectTransform.sizeDelta = new Vector2(width, UnpickHeight);
+            unpickIcon.rectTransform.anchoredPosition = new Vector2(-width / 2 + pad + UnpickIcon / 2, 0);
+            unpickText.rectTransform.anchoredPosition = new Vector2(-width / 2 + pad + lead + wide / 2, 0);
         }
 
         static void Centre(RectTransform rect)
@@ -455,6 +500,10 @@ namespace OurTaiko.Multi
                 pickedPlate.gameObject.SetActive(picked);
             }
             if (picked) { pickedText.text = MultiText.Get("pick.picked"); pickedText.Squeeze(480); }
+            // Until the room draws the pick can be taken back; not while something else has the keys.
+            bool unpick = picked && select.CanUnpickForRoom;
+            if (unpickPill.gameObject.activeSelf != unpick) unpickPill.gameObject.SetActive(unpick);
+            if (unpick) LayOutUnpick();
             BannerUrgent = false;
             if (overOtherScreens)
             {

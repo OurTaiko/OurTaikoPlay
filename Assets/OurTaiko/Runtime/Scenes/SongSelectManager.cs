@@ -422,6 +422,8 @@ namespace OurTaiko
 
         public void Ka(int direction, int seat = 0)
         {
+            // In a room, a ka on a pick the room has not drawn from yet takes it back.
+            if (UnpickForRoom()) return;
             if (Phase == State.Browsing && !IsOptionPanelOpen && AcceptsInput() && WheelScrolling?.Invoke() == true)
             {
                 Play(Sound.Skip);

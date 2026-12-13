@@ -15,6 +15,8 @@ namespace OurTaiko
     ///    there are no play options to change for a song that may not be the one drawn. ランダム
     ///    leaves the song to the room (おまかせ). Either way the player then waits (RoomWaiting):
     ///    nothing more is taken, and the room's overlay says the pick is in (MultiDirector).
+    ///  - Until the room draws, a ka takes the pick back (UnpickForRoom): the wheel is the player's
+    ///    again, where they left it, and the next don picks anew.
     ///  - ShowRoomDraw puts every member's pick on the wheel, a board each, and rolls it by its
     ///    own sliding to the pick the room drew (the room has drawn already: the roll tells it).
     ///  - ShowRoomSong puts the drawn song alone on the wheel with its courses open (RoomCourse);
@@ -50,9 +52,38 @@ namespace OurTaiko
         double rollStart;
         SongDefinition rollReveal;
 
+        /// <summary>
+        /// The pick has been taken back and the room has not said so yet: what the room still says
+        /// of it is not a pick to wait on (MultiDirector). Not for longer than UnpickSeconds: a
+        /// room that keeps the pick is believed.
+        /// </summary>
+        public bool RoomUnpicking => unpickedAt >= 0 && Time.realtimeSinceStartupAsDouble - unpickedAt < UnpickSeconds;
+        public const double UnpickSeconds = 5;
+        double unpickedAt = -1;
+
+        /// <summary>The player's song pick is with the room and can still be taken back: the room has not drawn.</summary>
+        public bool CanUnpickForRoom
+            => Switcher.MultiPick && RoomWaiting && !RoomCourse && !RoomDraw && Phase == State.Browsing && !Switcher.IsInputBlocked
+                && MultiSession.Room != null && MultiSession.Room.Phase == Multi.Proto.Phase.SongSelect;
+
+        /// <summary>Takes the song pick back from the room; the wheel takes the player's keys again.</summary>
+        public bool UnpickForRoom()
+        {
+            if (!CanUnpickForRoom) return false;
+            MultiSession.UnpickSong();
+            RoomWaiting = false;
+            unpickedAt = Time.realtimeSinceStartupAsDouble;
+            Play(Sound.Ka);
+            return true;
+        }
+
+        /// <summary>The room says the player has no pick: nothing is on its way any more.</summary>
+        public void RoomUnpicked() => unpickedAt = -1;
+
         void ResetRoom()
         {
             RoomWaiting = RoomCourse = RoomDraw = false;
+            unpickedAt = -1;
             rollSteps = rollDone = 0;
             rollReveal = null;
         }
@@ -137,7 +168,7 @@ namespace OurTaiko
         /// </summary>
         void PickForRoom()
         {
-            if (MultiDirector.Pick(FocusedSong, MultiDirector.PreferredCourse())) { RoomWaiting = true; return; }
+            if (MultiDirector.Pick(FocusedSong, MultiDirector.PreferredCourse())) { RoomWaiting = true; unpickedAt = -1; return; }
             MultiDirector.Ensure().Toast(MultiText.Get("pick.notShareable"));
         }
 
@@ -155,6 +186,7 @@ namespace OurTaiko
         {
             MultiSession.PickSong("", "", MultiDirector.PreferredCourse());
             RoomWaiting = true;
+            unpickedAt = -1;
         }
 
         /// <summary>

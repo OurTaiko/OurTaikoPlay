@@ -434,9 +434,40 @@ namespace OurTaiko.Tests
             Assert.That(dim.color.a, Is.EqualTo(MultiDirector.PickedDimAlpha));
             Assert.That(director.transform.Find("Stage/Picked/Text").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo(MultiText.Get("pick.picked")));
             Assert.That(dim.transform.GetSiblingIndex(), Is.Zero, "The roster, the banner and the word are over the dimming.");
+            // Under it the hint that a ka takes the pick back, drawn as the stories' hints are.
+            Assert.That(director.UnpickHintShown, Is.True);
+            bool drum = OurTaiko.Story.StoryPack.HintPicture(OurTaiko.Story.StoryPack.RimHint) != null;
+            Assert.That(director.transform.Find("Stage/Unpick/Text").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo(MultiText.Get(drum ? "pick.unpick" : "pick.unpickKa")));
+            Assert.That(director.transform.Find("Stage/Unpick/Icon").GetComponent<UnityEngine.UI.Image>().enabled, Is.EqualTo(drum));
             TestCapture.Capture("MultiSongPicked.png", 1920, 1080, null, null, director.GetComponent<Canvas>());
             var me = server.Member(FakeRoomServer.Me);
             var rival = server.Member(FakeRoomServer.Rival);
+            me.Picked = true;
+            server.Snapshot(60);
+            yield return Waits.Until(() => director.Roster.Done.Count == 1, seconds: 5);
+
+            // Until the room draws, a ka takes the pick back: the room is told, the wheel is the
+            // player's again where it was, and what the room said before it heard is not waited on.
+            select.Manager.Ka(1);
+            Assert.That(server.Got(m => m.UnpickSong).Count(), Is.EqualTo(1));
+            Assert.That(select.Manager.RoomWaiting, Is.False);
+            Assert.That(select.Manager.AcceptsInput(), Is.True);
+            Assert.That(select.Manager.FocusedSong, Is.SameAs(picked), "The ka took the pick back; it did not move the wheel.");
+            yield return Waits.Until(() => !director.PickedShown && !director.UnpickHintShown, seconds: 5);
+            server.Snapshot(60);
+            yield return null;
+            yield return null;
+            Assert.That(select.Manager.RoomWaiting, Is.False, "The room had not heard yet: its word of the pick is not a pick to wait on.");
+            me.Picked = false;
+            server.Snapshot(60);
+            yield return Waits.Until(() => director.Roster.Done.Count == 0, seconds: 5);
+            Assert.That(select.Manager.RoomUnpicking, Is.False);
+            // The next don picks anew.
+            select.Manager.Confirm();
+            yield return Waits.Until(() => server.Got(m => m.PickSong).Count() == 2, seconds: 10);
+            Assert.That(server.Got(m => m.PickSong).Last().ChartId, Is.EqualTo(chart.Id));
+            Assert.That(select.Manager.RoomWaiting, Is.True);
+            yield return Waits.Until(() => director.PickedShown, seconds: 5);
             me.Picked = true;
             server.Snapshot(60);
             yield return Waits.Until(() => director.Roster.Done.Count == 1, seconds: 5);

@@ -411,7 +411,7 @@ namespace OurTaiko.Story
             float fade = Clamp01((f - phraseAt - (Last ? 9 : 45)) / 15);
             if (fade <= 0 || !DrumHints) return;
             var text = Last ? hintEnd : hintNext;
-            Put(Last ? "hint_face" : "hint_rim", 0, 0, fade: fade);
+            Put(Last ? StoryPack.FaceHint : StoryPack.RimHint, 0, 0, fade: fade);
             Show(text, 1157 - WidthOf(text) / 2, 70, 1, fade);
         }
     }

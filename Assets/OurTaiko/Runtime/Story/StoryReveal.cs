@@ -278,7 +278,7 @@ namespace OurTaiko.Story
         }
 
         /// <summary>The "hit to end" pill at the bottom, once the scene may be ended.</summary>
-        protected void ShowHint() => ShowPill(690, ("hint_face", "battle_story_end"));
+        protected void ShowHint() => ShowPill(690, (StoryPack.FaceHint, "battle_story_end"));
 
         /// <summary>
         /// Whether the scenes say which part of the drum does what. A player with no drum (a touch
