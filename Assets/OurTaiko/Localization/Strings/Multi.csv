@@ -24,6 +24,7 @@ room.stamps,Stamps,スタンプ,贴图,Button that opens the stamp list
 room.lastResult,Last Result,前回の結果,上一局结果,Button that shows the last round's ranking again
 room.leave,Leave,退出する,退出房间,Button that leaves the room
 pick.waiting,Waiting for the others…,ほかの人を待っています…,等待其他玩家…,Banner over song select once the player's choice is in
+pick.picked,Picked,選択済み,已选择,Over the dimmed song select once the player's song pick is in
 room.leaveConfirm,Press again to leave the room.,もう一度押すと退出します。,再按一次退出房间。,Asked when Back or the leave button is pressed in a room
 room.kickConfirm,Press again to remove {0} from the room.,もう一度押すと {0} さんをルームから外します。,再按一次将 {0} 移出房间。,Asked when the host presses a member's remove button; {0} = nickname
 room.openConfirm,Press again to open the room to anyone. This cannot be undone.,もう一度押すとルームを公開します（もどせません）。,再按一次公开房间，之后不能改回。,Asked when the host presses the open-room button

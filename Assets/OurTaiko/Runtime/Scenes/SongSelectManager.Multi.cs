@@ -7,12 +7,14 @@ namespace OurTaiko
 {
     /// <remarks>
     /// Song select in a マルチ演奏 room (SceneSwitcher.MultiPick). The room's round is spent here: the
-    /// players pick their songs on the wheel as they would for themselves, the room draws one (the
-    /// wheel becomes the players' picks and rolls to the one drawn), and the drawn song's courses
-    /// open here for each player to take one, with the play options beside them as always.
+    /// players pick their songs on the wheel, the room draws one (the wheel becomes the players'
+    /// picks and rolls to the one drawn), and the drawn song's courses open here for each player
+    /// to take one, with the play options beside them as always.
     ///
-    ///  - Deciding on a song sends it to the room (StartSong), ランダム leaves the song to the room
-    ///    (おまかせ); either way the player then waits (RoomWaiting): nothing more is taken.
+    ///  - A don on a song sends it to the room at once (PickForRoom): its courses do not open, so
+    ///    there are no play options to change for a song that may not be the one drawn. ランダム
+    ///    leaves the song to the room (おまかせ). Either way the player then waits (RoomWaiting):
+    ///    nothing more is taken, and the room's overlay says the pick is in (MultiDirector).
     ///  - ShowRoomDraw puts every member's pick on the wheel, a board each, and rolls it by its
     ///    own sliding to the pick the room drew (the room has drawn already: the roll tells it).
     ///  - ShowRoomSong puts the drawn song alone on the wheel with its courses open (RoomCourse);
@@ -129,20 +131,23 @@ namespace OurTaiko
         /// </summary>
         public void HoldForRoom() => RoomWaiting = true;
 
-        /// <summary>The song and course decided on go to the room.</summary>
+        /// <summary>
+        /// The focused song is the player's pick for the room's draw, with the course they last
+        /// chose as their wish for it; the course itself is taken once the song is drawn.
+        /// </summary>
+        void PickForRoom()
+        {
+            if (MultiDirector.Pick(FocusedSong, MultiDirector.PreferredCourse())) { RoomWaiting = true; return; }
+            MultiDirector.Ensure().Toast(MultiText.Get("pick.notShareable"));
+        }
+
+        /// <summary>The course decided on for the room's drawn song goes to the room.</summary>
         void DecideForRoom(SongInfo info)
         {
-            string course = info.Course(cursors[0].Selected).Course;
-            if (RoomCourse)
-            {
-                MultiSession.PickCourse(course);
-                MultiSession.SetReady(true);
-                RoomWaiting = true;
-                return;
-            }
-            if (MultiDirector.Pick(FocusedSong, course)) { RoomWaiting = true; return; }
-            MultiDirector.Ensure().Toast(MultiText.Get("pick.notShareable"));
-            ExitCourseSelect();
+            if (!RoomCourse) return;
+            MultiSession.PickCourse(info.Course(cursors[0].Selected).Course);
+            MultiSession.SetReady(true);
+            RoomWaiting = true;
         }
 
         /// <summary>ランダム in a room: any song, on the course the player last chose.</summary>

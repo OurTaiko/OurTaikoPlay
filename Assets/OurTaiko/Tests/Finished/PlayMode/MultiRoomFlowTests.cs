@@ -415,16 +415,26 @@ namespace OurTaiko.Tests
             string source = MultiSession.SourceOf(OnlineManager.Instance.ChartOf(picked).Server);
             Assert.That(source, Is.EqualTo("fanmade").Or.EqualTo("official"));
             SceneSwitcher.Instance.LastDifficulty[0] = (int)Difficulty.Oni;
+            Assert.That(director.PickedShown, Is.False);
             select.Manager.Confirm();
-            yield return Waits.Until(() => select.CourseFade >= 1, seconds: 5);
-            yield return null;
-            select.Manager.Confirm();
-            // Deciding sends the pick; the player stays here and waits, and nothing more is taken.
+            // A don on the song sends the pick at once, with the course last chosen as the wish: no
+            // courses open, so no play options either. The player stays here and waits, and nothing
+            // more is taken.
             yield return Waits.Until(() => server.Got(m => m.PickSong).Any(), seconds: 10);
             var pick = server.Got(m => m.PickSong).Single();
             Assert.That((pick.Source, pick.ChartId, pick.Course), Is.EqualTo((source, chart.Id, "Oni")));
+            Assert.That(select.Manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing), "The song's courses do not open.");
+            Assert.That(select.Manager.IsOptionPanelOpen, Is.False);
             Assert.That(select.Manager.RoomWaiting, Is.True);
             Assert.That(select.Manager.AcceptsInput(), Is.False);
+            Assert.That(select.Manager.FocusedSong, Is.SameAs(picked), "The wheel stays on the pick.");
+            // Song select turns a little darker under the word that says the pick is in.
+            yield return Waits.Until(() => director.PickedShown, seconds: 5);
+            var dim = director.transform.Find("Stage/PickedDim").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(dim.color.a, Is.EqualTo(MultiDirector.PickedDimAlpha));
+            Assert.That(director.transform.Find("Stage/Picked/Text").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo(MultiText.Get("pick.picked")));
+            Assert.That(dim.transform.GetSiblingIndex(), Is.Zero, "The roster, the banner and the word are over the dimming.");
+            TestCapture.Capture("MultiSongPicked.png", 1920, 1080, null, null, director.GetComponent<Canvas>());
             var me = server.Member(FakeRoomServer.Me);
             var rival = server.Member(FakeRoomServer.Rival);
             me.Picked = true;

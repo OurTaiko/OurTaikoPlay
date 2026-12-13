@@ -35,8 +35,12 @@ namespace OurTaiko.Multi
 
         SceneSwitcher switcher;
         RectTransform stage;
-        Image banner, toastPlate;
-        TextMeshProUGUI bannerText, toastText;
+        Image banner, toastPlate, pickedDim, pickedPlate;
+        TextMeshProUGUI bannerText, toastText, pickedText;
+        /// <summary>How dark song select turns once the player's pick is in.</summary>
+        public const float PickedDimAlpha = 0.35f;
+        /// <summary>Song select is dimmed and says the player's pick is in.</summary>
+        public bool PickedShown => pickedDim != null && pickedDim.gameObject.activeSelf;
         float toastUntil;
         AudioSource sfx;
         MultiArt art;
@@ -380,6 +384,12 @@ namespace OurTaiko.Multi
             art = MultiArt.Load();
             // Taps on the stamp plate and the stamp list.
             gameObject.AddComponent<GraphicRaycaster>();
+            // Under everything else of the room: song select a little darker once the pick is in. It
+            // reaches past the stage, which a wider or taller screen shows more than.
+            pickedDim = SkinUi.Image("PickedDim", stage, null, 8000, 8000);
+            pickedDim.rectTransform.Center(960, 540);
+            pickedDim.color = new Color(0, 0, 0, PickedDimAlpha);
+            pickedDim.gameObject.SetActive(false);
             // Under the banner and the toast.
             Roster = new MultiRosterView(stage, art);
             Stamps = new MultiStampView(stage, art);
@@ -396,8 +406,13 @@ namespace OurTaiko.Multi
             toastPlate = SkinUi.Image("Toast", stage, art.panel, 1100, 92);
             toastText = SkinUi.Text("Text", toastPlate.transform, 38);
             Centre(toastText.rectTransform);
+            pickedPlate = SkinUi.Image("Picked", stage, art.panel, 520, 92);
+            pickedPlate.rectTransform.Center(960, 880);
+            pickedText = SkinUi.Text("Text", pickedPlate.transform, 44);
+            Centre(pickedText.rectTransform);
             banner.gameObject.SetActive(false);
             toastPlate.gameObject.SetActive(false);
+            pickedPlate.gameObject.SetActive(false);
         }
 
         static void Centre(RectTransform rect)
@@ -427,6 +442,15 @@ namespace OurTaiko.Multi
             if (roster) Roster.Show(room, MultiSession.MyUserId, switcher.Lead == Side.P1, shownStamps);
             else Roster.Hide();
             HandleStamps(roster);
+            // The player's pick is in and the room has not drawn yet: the wheel stays where it was,
+            // a little darker, under the word that says so.
+            bool picked = picking && !drawing && room.Phase == Phase.SongSelect && select != null && select.RoomWaiting;
+            if (pickedDim.gameObject.activeSelf != picked)
+            {
+                pickedDim.gameObject.SetActive(picked);
+                pickedPlate.gameObject.SetActive(picked);
+            }
+            if (picked) { pickedText.text = MultiText.Get("pick.picked"); pickedText.Squeeze(480); }
             BannerUrgent = false;
             if (overOtherScreens)
             {
