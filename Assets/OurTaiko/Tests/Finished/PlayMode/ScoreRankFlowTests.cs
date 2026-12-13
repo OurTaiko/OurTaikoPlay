@@ -27,7 +27,6 @@ namespace OurTaiko.Tests
                 Assert.That(overlays, Is.Not.Null);
                 // draw_overlays comes after the player's course and option panels.
                 Assert.That(overlays.GetSiblingIndex(), Is.EqualTo(select.coursePanel.GetSiblingIndex() + 1));
-                Assert.That(select.Coins.FreePlay, Is.Null, "Song select shows no credit line.");
                 Assert.That(select.Coins.HasInvite, Is.True);
                 select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
                 yield return Waits.Until(() => select.IsSettled, "The wheel did not come to rest in the folder.");

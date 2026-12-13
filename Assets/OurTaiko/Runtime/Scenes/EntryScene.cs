@@ -162,7 +162,7 @@ namespace OurTaiko
             if (nameplateGroup != null) nameplateGroup.alpha = 0;
             nameplateGroup2P = view.nameplateGroup2P;
             if (nameplateGroup2P != null) nameplateGroup2P.alpha = 0;
-            Coins = new CoinOverlayView(overlay, view.freePlay, view.inviteBubble, view.invitePlayer, view.inviteMessage);
+            Coins = new CoinOverlayView(overlay, view.inviteBubble, view.invitePlayer, view.inviteMessage);
             // Touch: on the credit screen a tap anywhere joins (the drum's face). On the mode list taps
             // work like CourseSelect.Enso's boards: tap another board to move to it, tap the open board to
             // pick it; elsewhere a tap does nothing. Vertical swipes move through the boards. The

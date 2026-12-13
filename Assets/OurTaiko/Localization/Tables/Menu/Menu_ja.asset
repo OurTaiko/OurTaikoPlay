@@ -102,10 +102,6 @@ MonoBehaviour:
     m_Localized: "{0}\u3068{1}"
     m_Metadata:
       m_Items: []
-  - m_Id: 154132501
-    m_Localized: "\u30D5\u30EA\u30FC\u30D7\u30EC\u30A4"
-    m_Metadata:
-      m_Items: []
   - m_Id: 154132502
     m_Localized: "2\u4EBA\u30D7\u30EC\u30A4"
     m_Metadata:

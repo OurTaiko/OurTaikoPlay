@@ -74,12 +74,10 @@ namespace OurTaiko
     }
 
     /// <summary>
-    /// CoinOverlay:draw: 「フリープレイ」 centred at (960,1046) and, while only 1P is in, the 2P invite
-    /// cloud on the right seat, blinking on anim/credit_side (2 s shown, 1 s blink, 3 s period) after
-    /// a 133 ms pop-in. Each screen shows its own subset, saved in its scene: Entry both, song select
-    /// the cloud. The result screen shows neither (user decision: its credit line said nothing). The
-    /// arcade's status chips (QR, IC card, stage count, 段位道場) are not shown (user decision: they
-    /// only ever said NG here).
+    /// CoinOverlay:draw: while only 1P is in, the 2P invite cloud on the right seat, blinking on
+    /// anim/credit_side (2 s shown, 1 s blink, 3 s period) after a 133 ms pop-in, saved in Entry's and
+    /// song select's scenes. The arcade's 「フリープレイ」 credit line is not shown on any screen, nor
+    /// its status chips (QR, IC card, stage count, 段位道場) (user decisions: they said nothing here).
     /// </summary>
     public sealed class CoinOverlayView
     {
@@ -88,24 +86,22 @@ namespace OurTaiko
         readonly TextMeshProUGUI player, message;
 
         public float BubbleAlpha { get; private set; }
-        public TMP_Text FreePlay { get; }
         public bool HasInvite => bubble != null;
 
         public CoinOverlayView(SongSelectOverlayView view, ArcadeOverlayArt art)
-            : this(art, null, view.inviteBubble, view.invitePlayer, view.inviteMessage) { }
+            : this(art, view.inviteBubble, view.invitePlayer, view.inviteMessage) { }
 
-        /// <summary>Binds saved objects; a null part is a part this screen does not show.</summary>
-        public CoinOverlayView(ArcadeOverlayArt art, TMP_Text freePlay,
+        /// <summary>Binds the scene's saved invite cloud and its two lines.</summary>
+        public CoinOverlayView(ArcadeOverlayArt art,
             Image inviteBubble, TextMeshProUGUI invitePlayer, TextMeshProUGUI inviteMessage)
         {
             clip = art.creditSideTimeline != null ? LumenClip.Parse(art.creditSideTimeline.text) : LumenClip.Empty;
-            FreePlay = freePlay;
             bubble = inviteBubble;
             player = invitePlayer;
             message = inviteMessage;
         }
 
-        /// <summary>The credit line's text (size 40, white, 2 px apart), which other screens' announcements share.</summary>
+        /// <summary>The arcade credit line's text style (size 40, white, 2 px apart), which other screens' announcements use.</summary>
         public static TextMeshProUGUI Text(Transform parent, string name, string value)
         {
             var text = SkinUi.Text(name, parent, 40);

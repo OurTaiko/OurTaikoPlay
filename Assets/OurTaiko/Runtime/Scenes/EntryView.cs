@@ -57,7 +57,6 @@ namespace OurTaiko
         [Tooltip("nameplate_entry_right: 2P's plate, shown once 2P joins with its don.")]
         public NameplateView nameplate2P;
         public CanvasGroup nameplateGroup2P;
-        public TextMeshProUGUI freePlay;
         public Image inviteBubble;
         public TextMeshProUGUI invitePlayer, inviteMessage;
 
