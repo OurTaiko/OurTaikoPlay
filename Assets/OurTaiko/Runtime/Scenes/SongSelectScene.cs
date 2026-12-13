@@ -57,6 +57,8 @@ namespace OurTaiko
         public Sprite[] backboards, courseBoards, courseMarks, smallCrowns, smallStars;
         public Sprite courseFrame, playerBalloon, backButton, optionButton, buttonGlow, levelBar, levelDot, courseBranch, autoIcon;
         public Texture2D uraChangeToUra, uraChangeToOni;
+        [Tooltip("global/course_guide: the guide at the panel's foot. Not set in the 演奏バトル select, which draws its own.")]
+        public CourseGuideArt courseGuide;
 
         [Header("Play options")]
         public OptionPanelArt optionArt;
@@ -79,6 +81,7 @@ namespace OurTaiko
         const double MoveMs = 120, OpenHoldMs = 250, OpenGrowMs = 233, CloseMs = 13 / 0.06, FolderCloseMs = 8 / 0.06;
         const double CourseExitMoveMs = 500, CourseEnterMoveMs = 800, BoardFadeMs = 166;
         const double CourseFadeDelayMs = 400, CourseFadeMs = 483, GenreFadeMs = 200, BackgroundLoopMs = 15000;
+        const double GuideFadeDelayMs = 33, GuideFadeMs = 33;
         const double UraChangeMs = 1500, UraSwapMs = 450;
         const int UraCells = 90;
         /// <summary>Course card names, in Difficulty order from Easy.</summary>
@@ -91,6 +94,12 @@ namespace OurTaiko
 
         public SongSelectManager Manager { get; private set; }
         public CoinOverlayView Coins { get; private set; }
+        /// <summary>The top-left control guide's select loop (song_select.lua: GuidePanel.Loop.ALL); null in the 演奏バトル select, which draws its own screen.</summary>
+        public ControlGuideView Guide { get; private set; }
+        /// <summary>The guide at the foot of the course panel: ka selects, don decides. Null in the 演奏バトル select.</summary>
+        public CourseGuideView CourseGuide { get; private set; }
+        /// <summary>The guide shows while browsing and goes with the header as the courses come up (panel_fade, animations 3 and 4).</summary>
+        float GuideFade => Manager.Phase == State.Browsing ? 1 : (float)(1 - Clamp01((Now - courseEnteredAt - GuideFadeDelayMs) / GuideFadeMs));
         /// <summary>How far the course panel has faded in (0..1): CourseFadeMs long, CourseFadeDelayMs after it was entered.</summary>
         public double CourseFade => Manager.Phase == State.Browsing ? 0 : Clamp01((Now - courseEnteredAt - CourseFadeDelayMs) / CourseFadeMs);
         public bool IsPreviewPlaying => preview != null && preview.IsAudioPlaying();
@@ -258,6 +267,14 @@ namespace OurTaiko
             Coins = new CoinOverlayView(view.overlays, overlay);
             if (gameObject.scene.name == SceneSwitcher.RpgSelectScene && PlayfieldMask.FindViewport(gameObject.scene) is RectTransform viewport)
                 BindRpgView(viewport);
+            if (rpgWheel == null && overlay.selectClip != null)
+            {
+                // The skin's place for it, (0,12), as on Entry.
+                var guide = SkinUi.Image("ControlGuide", view.overlays.transform, null, 352, 276);
+                guide.rectTransform.TopLeft(0, 12);
+                Guide = new ControlGuideView(guide, overlay.selectClip);
+            }
+            if (rpgWheel == null) CourseGuide = new CourseGuideView(view.overlays.transform, courseGuide);
             // Over the wheel's boards, under the course panel, the option boards and the search.
             if (rpgWheel == null) Balloons = new BoardBalloons((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1, boardBalloon);
             if (rpgWheel == null) jacket = new SongJacketView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1);

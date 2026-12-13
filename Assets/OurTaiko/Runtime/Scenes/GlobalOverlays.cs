@@ -16,6 +16,8 @@ namespace OurTaiko
         [Header("Control guide")]
         [Tooltip("ControlGuide.anim: global/indicator/background cells 210-324 (both sticks + 決定, the decide loop) at 30 fps.")]
         public AnimationClip guideClip;
+        [Tooltip("ControlGuideKa.anim: cells 0-209 (a stick on the left rim, then on the right: the select loop) at 30 fps. Song select shows it.")]
+        public AnimationClip selectClip;
 
         [Header("2P invite")]
         public Sprite inviteBubble;
@@ -24,7 +26,8 @@ namespace OurTaiko
 
     /// <summary>
     /// Indicator:draw — the top-left control guide, a baked loop at 30 fps (every 2nd arcade frame).
-    /// Entry and single-board screens use the decide loop: both sticks and the 決定 pill. The frames
+    /// Entry and single-board screens use the decide loop: both sticks and the 決定 pill; song select
+    /// uses the select loop, a stick on each rim in turn (ArcadeOverlayArt.selectClip). The frames
     /// live in one sprite-swap clip; callers own the clock (Entry restarts it when 1P joins).
     /// </summary>
     public sealed class ControlGuideView

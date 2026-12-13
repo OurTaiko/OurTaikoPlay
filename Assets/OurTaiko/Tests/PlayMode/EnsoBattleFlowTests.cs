@@ -35,6 +35,8 @@ namespace OurTaiko.Tests
                 var selectViewport = PlayfieldMask.FindViewport(select.gameObject.scene);
                 Assert.That(selectViewport.Find("RPG Song Wheel"), Is.Not.Null);
                 Assert.That(select.wheel.GetComponent<CanvasGroup>().alpha, Is.Zero);
+                Assert.That(select.Guide, Is.Null, "The battle select draws its own guide.");
+                Assert.That(select.CourseGuide, Is.Null);
                 yield return new WaitForSecondsRealtime(.5f);
                 if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                     TestCapture.Capture("RpgCourseSelect.png");

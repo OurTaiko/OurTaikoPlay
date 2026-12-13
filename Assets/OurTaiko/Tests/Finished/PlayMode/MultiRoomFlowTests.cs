@@ -386,6 +386,8 @@ namespace OurTaiko.Tests
             Assert.That(director.Roster.CentreX, Is.GreaterThan(960), "1P's plate is on the left, so the members stand on the right.");
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             Assert.That(select.Manager.CanJoinSecond, Is.False, "A room has one player of this game.");
+            Assert.That(select.Guide.Image.color.a, Is.Zero, "The room's members and hints are over this screen, not its control guide.");
+            Assert.That(select.CourseGuide.Alpha, Is.Zero);
             Assert.That(select.Manager.Folders.Select(f => f.Key), Has.No.Member(SongSelectManager.LocalKey), "Local songs cannot be a room's: their folder is not offered.");
             // Stamps are sent from here too: the plate under the members opens the list, which takes
             // the keys while it is up; a member's stamp shows beside their row.
@@ -525,6 +527,7 @@ namespace OurTaiko.Tests
             Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Oni), "The cursor starts on the course the player asked for.");
             Assert.That(director.Roster.Done, Is.EqualTo(new[] { FakeRoomServer.Rival }), "In this phase the members are marked as they take a course.");
             yield return null;
+            Assert.That(select.CourseGuide.Alpha, Is.EqualTo(1), "The drawn song's courses are chosen here as on any song select: the panel's guide shows.");
             TestCapture.Capture("MultiCourse.png", 1920, 1080, null, null, director.GetComponent<Canvas>());
             select.Manager.Left();
             Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Normal));
