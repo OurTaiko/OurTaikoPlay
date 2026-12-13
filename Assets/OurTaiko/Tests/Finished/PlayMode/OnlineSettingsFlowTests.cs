@@ -178,5 +178,49 @@ namespace OurTaiko.Tests
                 Object.Destroy(song.chart); Object.Destroy(song);
             }
         }
+
+        /// <summary>What the option panel changed for a song that was left unplayed does not come along to the next one picked.</summary>
+        [UnityTest]
+        public IEnumerator PickingASongStartsFromTheDefaults()
+        {
+            var device = new GameSettings();
+            device.play.defaultOptions = new PlayOptions { speed = 15 };
+            SettingManager.EnsureInstance().UseUnsaved(device);
+            try
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+                yield return null;
+                var switcher = SceneSwitcher.Instance;
+                switcher.SwitchScene(SceneSwitcher.SongSelectScene);
+                yield return Waits.Until(() => !switcher.IsInputBlocked && SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene, "Never reached song select.", 20);
+                var manager = Object.FindAnyObjectByType<SongSelectScene>().Manager;
+                manager.OpenFolderAt(0); manager.Navigate(3);
+                manager.Confirm();
+                Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
+                Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 0, false)));
+
+                // The panel's changes hold while the song's courses are open.
+                PlayOptions.Shared.speed = 30; PlayOptions.Shared.inverse = true; PlayOptions.Shared.auto = true;
+                PlayOptions.Second.speed = 20;
+                manager.Right();
+                Assert.That(Of(PlayOptions.Shared), Is.EqualTo((30, false, true, RandomMode.Off, 0, true)));
+
+                // Back to the wheel and on to another song: it starts from the defaults.
+                while (manager.Cursor.Selected != Difficulty.Back) manager.Left();
+                manager.Confirm();
+                Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
+                manager.Navigate(1);
+                manager.Confirm();
+                Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
+                Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 0, false)));
+                Assert.That(PlayOptions.Second.speed, Is.EqualTo(15));
+            }
+            finally
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            }
+        }
     }
 }

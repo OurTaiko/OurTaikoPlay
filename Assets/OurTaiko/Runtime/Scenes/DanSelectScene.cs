@@ -321,6 +321,8 @@ namespace OurTaiko
             {
                 if (courses.Count > 0 && courses[Flow.Selected].IsGaiden) { Play(sfx, don, true); OpenCodeEntry(); return; }
                 if (!Flow.Open(now)) { Play(sfx, cancel, true); return; }
+                // As for a song: a course starts from the player's default options.
+                PlayerDefaults.ResetOptions();
                 Play(sfx, don, true);
                 Play(sfx, confirmBox, true);
                 Play(voice, confirmVoice);

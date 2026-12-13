@@ -795,6 +795,9 @@ namespace OurTaiko
 
         void EnterCourseSelect()
         {
+            // Every song starts from the players' defaults: what the option panel changed for a song
+            // that was left unplayed does not come along to this one.
+            PlayerDefaults.ResetOptions();
             Array.Clear(ready, 0, ready.Length);
             cursors[0] = NewCursor(0);
             cursors[1] = Switcher.Seated.Count == 2 ? NewCursor(1) : null;
