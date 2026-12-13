@@ -84,7 +84,15 @@ namespace OurTaiko.Tests
             yield return WaitUntil(() => select.CourseFade >= 1);
             Assert.That(select.Manager.Cursor.IsUra, Is.True, "The column keeps the Ura side when re-entering.");
             Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Back));
-            for (int i = 0; i < 5; i++) select.Manager.Right();
+            Assert.That(select.Manager.AutoPlay, Is.False, "A song picked again starts from the default options.");
+            select.Manager.Right();
+            Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Modifier));
+            select.Manager.Confirm();
+            select.Manager.Right();
+            for (int i = 0; i < OptionMenu.Rows.Length; i++) select.Manager.Confirm();
+            yield return WaitUntil(() => !select.Manager.IsOptionPanelOpen);
+            Assert.That(select.Manager.AutoPlay, Is.True);
+            for (int i = 0; i < 4; i++) select.Manager.Right();
             Assert.That(select.Manager.Cursor.Selected, Is.EqualTo(Difficulty.Ura));
             // Play the Oni course, not Edit: flip back to Oni.
             for (int i = 0; i < 10; i++) select.Manager.Right();
