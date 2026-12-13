@@ -79,6 +79,7 @@ namespace OurTaiko
         const double MoveMs = 120, OpenHoldMs = 250, OpenGrowMs = 233, CloseMs = 13 / 0.06, FolderCloseMs = 8 / 0.06;
         const double CourseExitMoveMs = 500, CourseEnterMoveMs = 800, BoardFadeMs = 166;
         const double CourseFadeDelayMs = 400, CourseFadeMs = 483, GenreFadeMs = 200, BackgroundLoopMs = 15000;
+        const double GuideFadeDelayMs = 33, GuideFadeMs = 33;
         const double UraChangeMs = 1500, UraSwapMs = 450;
         const int UraCells = 90;
         /// <summary>Course card names, in Difficulty order from Easy.</summary>
@@ -91,8 +92,10 @@ namespace OurTaiko
 
         public SongSelectManager Manager { get; private set; }
         public CoinOverlayView Coins { get; private set; }
-        /// <summary>The top-left control guide's select loop (song_select.cpp: Indicator SELECT); null in the 演奏バトル select, which has its own.</summary>
+        /// <summary>The top-left control guide's select loop (song_select.lua: GuidePanel.Loop.ALL); null in the 演奏バトル select, which draws its own screen.</summary>
         public ControlGuideView Guide { get; private set; }
+        /// <summary>The guide shows while browsing and goes with the header as the courses come up (panel_fade, animations 3 and 4).</summary>
+        float GuideFade => Manager.Phase == State.Browsing ? 1 : (float)(1 - Clamp01((Now - courseEnteredAt - GuideFadeDelayMs) / GuideFadeMs));
         /// <summary>How far the course panel has faded in (0..1): CourseFadeMs long, CourseFadeDelayMs after it was entered.</summary>
         public double CourseFade => Manager.Phase == State.Browsing ? 0 : Clamp01((Now - courseEnteredAt - CourseFadeDelayMs) / CourseFadeMs);
         public bool IsPreviewPlaying => preview != null && preview.IsAudioPlaying();
@@ -262,8 +265,8 @@ namespace OurTaiko
                 BindRpgView(viewport);
             if (rpgWheel == null && overlay.selectClip != null)
             {
-                // Indicator:draw at the skin's place for it, (0,12), as on Entry.
-                var guide = SkinUi.Image("ControlGuide", view.overlays, null, 352, 276);
+                // The skin's place for it, (0,12), as on Entry.
+                var guide = SkinUi.Image("ControlGuide", view.overlays.transform, null, 352, 276);
                 guide.rectTransform.TopLeft(0, 12);
                 Guide = new ControlGuideView(guide, overlay.selectClip);
             }
