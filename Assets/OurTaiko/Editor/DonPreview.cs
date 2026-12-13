@@ -164,8 +164,7 @@ namespace OurTaiko.Editor
             float ppu = screen * (options.Screen > 0 ? options.Supersample : 1);
             int w = Mathf.CeilToInt(width * ppu), h = Mathf.CeilToInt(height * ppu);
             int sw = Mathf.CeilToInt(width * screen), sh = Mathf.CeilToInt(height * screen);
-            var target = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32)
-                { antiAliasing = DonView.SupportedMsaa(w, h, options.Msaa), filterMode = FilterMode.Bilinear };
+            var target = new RenderTexture(DonView.TargetDescriptor(w, h, options.Msaa)) { filterMode = FilterMode.Bilinear };
             var shown = new RenderTexture(sw, sh, 0, RenderTextureFormat.ARGB32);
             var cmd = new CommandBuffer { name = "Don preview" };
             var composite = new Material(Resources.Load<Shader>(DonLibrary.Root + "DonComposite"));

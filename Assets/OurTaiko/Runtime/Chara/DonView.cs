@@ -25,11 +25,27 @@ namespace OurTaiko.Chara
         /// </summary>
         public const int Msaa = 4;
 
-        /// <summary>The target's MSAA, as much of `wanted` as this device renders into a texture.</summary>
-        public static int SupportedMsaa(int width, int height, int wanted)
+        /// <summary>
+        /// A target for Chara3D.Render and RenderBackground: as much of `msaa` as this device renders
+        /// into a texture, its samples and its depth memoryless where the graphics API can (Metal,
+        /// Vulkan on phones). Those are most of a target's memory and are needed only while it is
+        /// drawn: every render begins by clearing all of it, loading nothing, and ends with the
+        /// samples resolved into the picture, which is all that is read afterwards. So nothing
+        /// may draw onto a finished target without clearing it, read its depth or read it back to
+        /// the CPU (Unity refuses that of a memoryless texture; blit it into a plain one first).
+        /// Elsewhere the samples and the depth are kept, and the picture is the same.
+        /// </summary>
+        public static RenderTextureDescriptor TargetDescriptor(int width, int height, int msaa = Msaa)
         {
-            var desc = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24) { msaaSamples = wanted };
-            return Mathf.Max(1, Mathf.Min(wanted, SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc)));
+            var desc = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24)
+            {
+                msaaSamples = msaa,
+                // As a RenderTexture made without a descriptor is: a descriptor is not by itself.
+                sRGB = QualitySettings.activeColorSpace == ColorSpace.Linear,
+            };
+            desc.msaaSamples = Mathf.Max(1, Mathf.Min(msaa, SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc)));
+            if (SystemInfo.supportsMemorylessTextures) desc.memoryless = RenderTextureMemoryless.MSAA | RenderTextureMemoryless.Depth;
+            return desc;
         }
 
         /// <summary>
@@ -303,10 +319,9 @@ namespace OurTaiko.Chara
             if (target == null || target.width != w || target.height != h)
             {
                 Free(ref target);
-                target = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32)
+                target = new RenderTexture(TargetDescriptor(w, h))
                 {
-                    name = "Don", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp,
-                    antiAliasing = SupportedMsaa(w, h, Msaa), hideFlags = HideFlags.DontSave,
+                    name = "Don", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
                 };
                 target.Create();
                 image.texture = target;
