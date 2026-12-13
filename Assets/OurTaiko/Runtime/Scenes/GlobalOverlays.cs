@@ -76,13 +76,13 @@ namespace OurTaiko
     /// <summary>
     /// CoinOverlay:draw: 「フリープレイ」 centred at (960,1046) and, while only 1P is in, the 2P invite
     /// cloud on the right seat, blinking on anim/credit_side (2 s shown, 1 s blink, 3 s period) after
-    /// a 133 ms pop-in. Each screen shows its own subset (coin_overlay.lua): Entry both, song select
-    /// the cloud, result the credit line only. The arcade's status chips (QR, IC card, stage count,
-    /// 段位道場) are not shown (user decision: they only ever said NG here).
+    /// a 133 ms pop-in. Each screen shows its own subset, saved in its scene: Entry both, song select
+    /// the cloud. The result screen shows neither (user decision: its credit line said nothing). The
+    /// arcade's status chips (QR, IC card, stage count, 段位道場) are not shown (user decision: they
+    /// only ever said NG here).
     /// </summary>
     public sealed class CoinOverlayView
     {
-        const float BubbleWidth = 416, SeatX = 1700, PlayerY = 749, MessageY = 802;
         readonly LumenClip clip;
         readonly Image bubble;
         readonly TextMeshProUGUI player, message;
@@ -90,30 +90,6 @@ namespace OurTaiko
         public float BubbleAlpha { get; private set; }
         public TMP_Text FreePlay { get; }
         public bool HasInvite => bubble != null;
-
-        /// <summary>Builds the overlay under parent; freePlay and invite pick the parts this screen shows.</summary>
-        public CoinOverlayView(Transform parent, ArcadeOverlayArt art,
-            bool freePlay = true, bool invite = true)
-        {
-            clip = art.creditSideTimeline != null ? LumenClip.Parse(art.creditSideTimeline.text) : LumenClip.Empty;
-            var root = SkinUi.Rect("CoinOverlay", parent);
-            if (freePlay)
-            {
-                // credit: size 40, white
-                FreePlay = Text(root, "FreePlay", L10n.Get("Menu", "overlay.freePlay"));
-                FreePlay.rectTransform.Center(960, 1046);
-            }
-            if (!invite) return;
-            bubble = SkinUi.Image("InviteBubble", root, art.inviteBubble);
-            bubble.rectTransform.TopLeft(1492, 638);
-            player = Text(root, "InvitePlayer", L10n.Get("Menu", "overlay.invitePlayer"));
-            player.rectTransform.Center(SeatX, PlayerY);
-            player.Squeeze(BubbleWidth);
-            message = Text(root, "InviteMessage", L10n.Get("Menu", "overlay.inviteMessage"));
-            message.rectTransform.Center(SeatX, MessageY);
-            message.Squeeze(BubbleWidth);
-            ShowInvite(false, 0);
-        }
 
         public CoinOverlayView(SongSelectOverlayView view, ArcadeOverlayArt art)
             : this(art, null, view.inviteBubble, view.invitePlayer, view.inviteMessage) { }

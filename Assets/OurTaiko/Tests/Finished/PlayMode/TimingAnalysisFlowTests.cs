@@ -62,6 +62,10 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => !view.IsTransitioning, "The details page did not finish sliding in.");
                 Assert.That(view.scorePage.gameObject.activeSelf, Is.False);
                 Assert.That(view.detailPage.gameObject.activeSelf, Is.True);
+                Assert.That(view.pageHighlight.rectTransform.anchoredPosition.x, Is.EqualTo(view.tabLabels[1].rectTransform.anchoredPosition.x).Within(0.01),
+                    "The marker rests under the details tab.");
+                Assert.That(view.tabLabels[1].color, Is.EqualTo(Color.white));
+                Assert.That(view.tabLabels[0].text, Is.EqualTo(L10n.Get("Result", "page.score")));
                 Assert.That(view.counts.text, Is.EqualTo(L10n.Format("Result", "analysis.counts", 820, 6)));
                 Assert.That(view.histogram.AxisMaximum, Is.GreaterThanOrEqualTo(stats.Bins.Max()));
                 TestCapture.Capture("TimingResultDetails.png");
@@ -78,7 +82,7 @@ namespace OurTaiko.Tests
                 Assert.That(result.IsLeaving, Is.False);
                 view.previous.Clicked(); yield return Waits.Until(() => !view.IsTransitioning, "The page did not finish turning.");
                 Assert.That(view.Details, Is.False);
-                view.detailDot.Clicked(); yield return Waits.Until(() => !view.IsTransitioning, "The page did not finish turning.");
+                view.detailTab.Clicked(); yield return Waits.Until(() => !view.IsTransitioning, "The page did not finish turning.");
                 Assert.That(view.Details, Is.True);
                 Assert.That(ScoreStore.Shared.Revision, Is.EqualTo(revision), "Page changes never resubmit scores.");
                 Swipe(view.action, new Vector2(180, 0)); yield return null;
@@ -123,7 +127,7 @@ namespace OurTaiko.Tests
                 Assert.That(view.counts.text, Is.EqualTo(L10n.Format("Result", "analysis.counts", 0, 4)));
                 AssertTopRaycast(view.action);
                 AssertTopRaycast(view.swipeArea);
-                AssertTopRaycast(view.scoreDot);
+                AssertTopRaycast(view.scoreTab);
                 AssertTopRaycast(view.next);
                 TestCapture.Capture("TimingEmpty720.png", 1280, 720);
                 view.Bind(new PlayResult { AutoPlay = true });

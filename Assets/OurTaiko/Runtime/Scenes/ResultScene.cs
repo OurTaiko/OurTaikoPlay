@@ -17,7 +17,6 @@ namespace OurTaiko
     {
         public RectTransform stage;
         public ResultView view;
-        public ArcadeOverlayArt overlay;
 
         [Header("Board")]
         public Sprite[] difficulties;
@@ -82,7 +81,6 @@ namespace OurTaiko
         public ResultSequence Sequence => boards[0].Sequence;
         public IReadOnlyList<ResultBoard> Boards => boards;
         public bool IsLeaving { get; private set; }
-        public CoinOverlayView Coins { get; private set; }
         /// <summary>"How was this chart?", asked when the player leaves (ResultScene.Rating.cs).</summary>
         public ChartRatingPrompt Rating { get; private set; }
 
@@ -123,8 +121,6 @@ namespace OurTaiko
                 if (result2P != null) BindAnalysis(view.secondAnalysis, result2P, 1);
                 else view.secondAnalysis.detailPage.gameObject.SetActive(false);
             }
-            // 2P's page controls take the bottom right, where the credit line sits.
-            if (result2P != null && view.freePlay != null) view.freePlay.gameObject.SetActive(false);
             switcher.SceneChanging += OnSceneChanging;
         }
 
@@ -408,7 +404,7 @@ namespace OurTaiko
 
         // ---------------------------------------------------------------- binding
 
-        /// <summary>The shared screen: backdrop, song title, credit line and the analysis pages (1P's).</summary>
+        /// <summary>The shared screen: backdrop, song title and the analysis pages (1P's).</summary>
         void Bind()
         {
             background = new ResultBackground(view.background, bgClip, Clip(fujiTimeline));
@@ -416,8 +412,6 @@ namespace OurTaiko
             view.songTitle.text = Result.Title;
             view.songTitle.Squeeze(view.songTitle.rectTransform.sizeDelta.x);
 
-            // ResultScreen::draw_overlay: coin_overlay's credit line (result shows no chip or invite), over the wipe.
-            if (overlay != null) Coins = new CoinOverlayView(overlay, view.freePlay, null, null, null);
             if (view.analysis != null) BindAnalysis(view.analysis, Result, 0);
         }
 
@@ -428,8 +422,8 @@ namespace OurTaiko
             analysis.action.Clicked = Don;
             analysis.previous.Clicked = () => ChangePage(seat, -1);
             analysis.next.Clicked = () => ChangePage(seat, 1);
-            analysis.scoreDot.Clicked = () => ShowPage(seat, false, -1);
-            analysis.detailDot.Clicked = () => ShowPage(seat, true, 1);
+            analysis.scoreTab.Clicked = () => ShowPage(seat, false, -1);
+            analysis.detailTab.Clicked = () => ShowPage(seat, true, 1);
             analysis.swipeArea.Swiped = direction => ChangePage(seat, direction);
             if (analysis.adjustAudio != null)
             {
