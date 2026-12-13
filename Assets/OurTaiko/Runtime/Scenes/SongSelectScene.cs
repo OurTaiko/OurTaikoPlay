@@ -91,6 +91,8 @@ namespace OurTaiko
 
         public SongSelectManager Manager { get; private set; }
         public CoinOverlayView Coins { get; private set; }
+        /// <summary>The top-left control guide's select loop (song_select.cpp: Indicator SELECT); null in the 演奏バトル select, which has its own.</summary>
+        public ControlGuideView Guide { get; private set; }
         /// <summary>How far the course panel has faded in (0..1): CourseFadeMs long, CourseFadeDelayMs after it was entered.</summary>
         public double CourseFade => Manager.Phase == State.Browsing ? 0 : Clamp01((Now - courseEnteredAt - CourseFadeDelayMs) / CourseFadeMs);
         public bool IsPreviewPlaying => preview != null && preview.IsAudioPlaying();
@@ -258,6 +260,13 @@ namespace OurTaiko
             Coins = new CoinOverlayView(view.overlays, overlay);
             if (gameObject.scene.name == SceneSwitcher.RpgSelectScene && PlayfieldMask.FindViewport(gameObject.scene) is RectTransform viewport)
                 BindRpgView(viewport);
+            if (rpgWheel == null && overlay.selectClip != null)
+            {
+                // Indicator:draw at the skin's place for it, (0,12), as on Entry.
+                var guide = SkinUi.Image("ControlGuide", view.overlays, null, 352, 276);
+                guide.rectTransform.TopLeft(0, 12);
+                Guide = new ControlGuideView(guide, overlay.selectClip);
+            }
             // Over the wheel's boards, under the course panel, the option boards and the search.
             if (rpgWheel == null) Balloons = new BoardBalloons((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1, boardBalloon);
             if (rpgWheel == null) jacket = new SongJacketView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1);
