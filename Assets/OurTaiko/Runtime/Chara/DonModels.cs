@@ -288,7 +288,7 @@ namespace OurTaiko.Chara
             var glb = Glb.Parse(glbBytes);
             var motions = new DonMotions();
             var skins = glb.Array("skins");
-            var anims = glb.Array("animations");
+            var anims = glb.Animations;
             if (skins.Count == 0 || anims.Count == 0) return motions;
             var nodes = glb.Array("nodes");
             var jointNodes = new List<int>();
@@ -330,29 +330,27 @@ namespace OurTaiko.Chara
             motions.keys = new Sampler[anims.Count][,];
             for (int a = 0; a < anims.Count; a++)
             {
-                var anim = (JObject)anims[a];
-                var samplers = (JArray)anim["samplers"];
+                var anim = anims[a];
                 var channels = new Sampler[joints, 3];
                 float duration = 0;
-                foreach (JObject ch in (JArray)anim["channels"])
+                foreach (var ch in anim.Channels)
                 {
-                    var target = (JObject)ch["target"];
-                    if (target["node"] == null || !jointOfNode.TryGetValue((int)target["node"], out int k)) continue;
-                    int path = (string)target["path"] switch { "translation" => 0, "rotation" => 1, "scale" => 2, _ => -1 };
+                    if (!jointOfNode.TryGetValue(ch.Node, out int k)) continue;
+                    int path = ch.Path switch { "translation" => 0, "rotation" => 1, "scale" => 2, _ => -1 };
                     if (path < 0) continue;
-                    var s = (JObject)samplers[(int)ch["sampler"]];
+                    var s = anim.Samplers[ch.Sampler];
                     var sampler = new Sampler
                     {
-                        Times = glb.Floats((int)s["input"]),
-                        Values = glb.Floats((int)s["output"]),
+                        Times = glb.Floats(s.Input),
+                        Values = glb.Floats(s.Output),
                         Width = path == 1 ? 4 : 3,
-                        Step = (string)s["interpolation"] == "STEP",
-                        Cubic = (string)s["interpolation"] == "CUBICSPLINE",
+                        Step = s.Interpolation == "STEP",
+                        Cubic = s.Interpolation == "CUBICSPLINE",
                     };
                     channels[k, path] = sampler;
                     if (sampler.Times.Length > 0) duration = Math.Max(duration, sampler.Times[^1]);
                 }
-                motions.Names[a] = (string)anim["name"] ?? "";
+                motions.Names[a] = anim.Name;
                 motions.FrameCounts[a] = (int)(duration * FrameRate) + 1;
                 motions.keys[a] = channels;
             }

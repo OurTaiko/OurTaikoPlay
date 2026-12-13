@@ -226,7 +226,11 @@ namespace OurTaiko.Online
         /// <param name="path">The site's own ("/api/v2/game/sources").</param>
         /// <param name="body">A POST with this JSON instead of a GET.</param>
         public async Task<string> SiteRequestAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "")
-            => new UTF8Encoding(false).GetString(await SendAsync(Config.site + path, path, body ?? "", "", DefaultLimit, cancel, null, bearer ?? "", 60));
+            => new UTF8Encoding(false).GetString(await SiteRequestBytesAsync(path, cancel, bearer, body));
+
+        /// <summary>SiteRequestAsync's answer as its bytes (UTF-8), for one read as it goes by (CatalogAnswer).</summary>
+        public Task<byte[]> SiteRequestBytesAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "")
+            => SendAsync(Config.site + path, path, body ?? "", "", DefaultLimit, cancel, null, bearer ?? "", 60);
 
         /// <summary>A request to the site with a seat's session, renewed like AuthorizedAsync's.</summary>
         public async Task<string> AuthorizedSiteAsync(string path, int seat, CancellationToken cancel = default, string body = "")

@@ -22,9 +22,19 @@ namespace OurTaiko.Chara
 
         /// <summary>
         /// The parsed file, read on first use and kept; its texture coordinates are already scaled
-        /// by pictureShare.
+        /// by pictureShare. The bytes are let go then: a long animation's are megabytes nothing reads
+        /// again. The editor keeps them, to read the file anew after a domain reload.
         /// </summary>
-        public Otanim File => file ??= Read();
+        public Otanim File
+        {
+            get
+            {
+                if (file != null) return file;
+                file = Read();
+                if (!Application.isEditor) bytes = null;
+                return file;
+            }
+        }
 
         /// <summary>
         /// A file from outside the game (a player's, or one fetched as it is), its picture decoded
@@ -45,7 +55,7 @@ namespace OurTaiko.Chara
             var asset = CreateInstance<OtanimAsset>();
             asset.name = name;
             asset.hideFlags = HideFlags.DontSave;
-            asset.bytes = Otanim.WithoutTexture(bytes);
+            if (Application.isEditor) asset.bytes = Otanim.WithoutTexture(bytes);
             asset.texture = texture;
             asset.file = read;
             return asset;

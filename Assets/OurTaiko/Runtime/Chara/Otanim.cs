@@ -35,7 +35,7 @@ namespace OurTaiko.Chara
         {
             public int Part;
             public Color32 Color;
-            public int Offset; // into Clip.Positions, 2 floats per vertex
+            public int Offset; // into Clip.Points, 2 numbers per vertex; draws of the same shape share them
         }
 
         public sealed class Frame
@@ -51,7 +51,15 @@ namespace OurTaiko.Chara
             /// <summary>The frame a loop goes back to: the frames before it are an intro played once.</summary>
             public int LoopStart;
             public Frame[] Frames;
-            public float[] Positions; // every frame's vertices, x, y in units (y up)
+            /// <summary>
+            /// The vertices the draws point into, x, y (y up), as the file has them: 16-bit steps of
+            /// Unit. Each shape is there once, however many frames draw it. At gives them in units.
+            /// </summary>
+            public short[] Points;
+            public float Unit;
+
+            /// <summary>Points[index] in view units.</summary>
+            public float At(int index) => (float)(Points[index] * Unit);
 
             /// <summary>
             /// The clip's length in seconds. A loop's frames cover [0, n/fps) the first time, then wrap
@@ -77,29 +85,124 @@ namespace OurTaiko.Chara
             return null;
         }
 
-        sealed class Reader
+        /// <summary>
+        /// Reads little-endian numbers out of a run of bytes, or out of a deflated one as it is
+        /// inflated: a long clip is many times its file's size and is never whole in memory.
+        /// </summary>
+        sealed class Reader : IDisposable
         {
+            // Holds the longest thing read in one go, a string of 65535 bytes.
+            const int BufferSize = 1 << 16;
             readonly byte[] b;
-            int p;
-            public Reader(byte[] bytes) { b = bytes; }
-            public bool AtEnd => p >= b.Length;
-            void Need(int n) { if (p + n > b.Length) throw new InvalidDataException("the otanim file ends early"); }
+            readonly Stream inflated;
+            int p, end;
+
+            public Reader(byte[] bytes) : this(bytes, 0, bytes.Length) { }
+            Reader(byte[] bytes, int start, int length) { b = bytes; p = start; end = start + length; }
+            Reader(Stream from) { b = new byte[BufferSize]; inflated = from; }
+
+            public bool AtEnd => p >= end;
+
+            void Need(int n)
+            {
+                if (n >= 0 && n <= end - p) return;
+                if (inflated != null && n >= 0 && n <= b.Length)
+                {
+                    Buffer.BlockCopy(b, p, b, 0, end - p);
+                    end -= p;
+                    p = 0;
+                    while (end < n)
+                    {
+                        int read = inflated.Read(b, end, b.Length - end);
+                        if (read <= 0) break;
+                        end += read;
+                    }
+                    if (n <= end) return;
+                }
+                throw new InvalidDataException("the otanim file ends early");
+            }
+
             public byte U8() { Need(1); return b[p++]; }
             public ushort U16() { Need(2); var v = (ushort)(b[p] | b[p + 1] << 8); p += 2; return v; }
             public short I16() => (short)U16();
             public uint U32() { Need(4); var v = (uint)(b[p] | b[p + 1] << 8 | b[p + 2] << 16 | b[p + 3] << 24); p += 4; return v; }
             public float F32() => BitConverter.Int32BitsToSingle((int)U32());
             public byte[] Bytes(int n) { Need(n); var v = new byte[n]; Buffer.BlockCopy(b, p, v, 0, n); p += n; return v; }
+            /// <summary>A copy of the bytes that are left.</summary>
+            public byte[] Rest() => Bytes(end - p);
             public string Str() => Encoding.UTF8.GetString(Bytes(U16()));
+
+            /// <summary>The next n bytes as a reader of their own, not copied; this one goes on after them.</summary>
+            public Reader Slice(int n) { Need(n); var slice = new Reader(b, p, n); p += n; return slice; }
+
+            /// <summary>What is left of these bytes, inflated.</summary>
+            public Reader Inflated() => new Reader(new DeflateStream(new MemoryStream(b, p, end - p, false), CompressionMode.Decompress));
+
+            public void Dispose() => inflated?.Dispose();
         }
 
-        static byte[] Inflate(byte[] data)
+        /// <summary>
+        /// Collects a clip's shapes (a draw's vertices), each kept once: an animation that goes back
+        /// and forth or moves in whole steps draws the same ones over and over.
+        /// </summary>
+        sealed class Shapes
         {
-            using var input = new MemoryStream(data);
-            using var z = new DeflateStream(input, CompressionMode.Decompress);
-            using var output = new MemoryStream();
-            z.CopyTo(output);
-            return output.ToArray();
+            short[] points = new short[256];
+            int count;
+            // Open addressing, at most half full: where a shape starts plus one (0 is free), and its hash.
+            int[] slots = new int[64], hashes = new int[64];
+            int used;
+
+            public short this[int index] => points[index];
+
+            /// <summary>Where the first n numbers of `shape` are, put there if they were not.</summary>
+            public int Add(short[] shape, int n)
+            {
+                uint mixed = 2166136261;
+                for (int i = 0; i < n; i++) mixed = unchecked((mixed ^ (ushort)shape[i]) * 16777619);
+                int hash = unchecked((int)(mixed ^ mixed >> 15));
+                int slot = hash & slots.Length - 1;
+                for (; slots[slot] != 0; slot = slot + 1 & slots.Length - 1)
+                    if (hashes[slot] == hash && Is(slots[slot] - 1, shape, n)) return slots[slot] - 1;
+
+                int start = count;
+                if (points.Length - count < n) Array.Resize(ref points, Math.Max(points.Length * 2, count + n));
+                Array.Copy(shape, 0, points, start, n);
+                count += n;
+                slots[slot] = start + 1;
+                hashes[slot] = hash;
+                if (++used * 2 > slots.Length) Grow();
+                return start;
+            }
+
+            bool Is(int start, short[] shape, int n)
+            {
+                if (n > count - start) return false;
+                for (int i = 0; i < n; i++) if (points[start + i] != shape[i]) return false;
+                return true;
+            }
+
+            void Grow()
+            {
+                int[] oldSlots = slots, oldHashes = hashes;
+                slots = new int[oldSlots.Length * 2];
+                hashes = new int[slots.Length];
+                for (int i = 0; i < oldSlots.Length; i++)
+                {
+                    if (oldSlots[i] == 0) continue;
+                    int slot = oldHashes[i] & slots.Length - 1;
+                    while (slots[slot] != 0) slot = slot + 1 & slots.Length - 1;
+                    slots[slot] = oldSlots[i];
+                    hashes[slot] = oldHashes[i];
+                }
+            }
+
+            public short[] ToArray()
+            {
+                var all = new short[count];
+                Array.Copy(points, all, count);
+                return all;
+            }
         }
 
         /// <summary>
@@ -125,7 +228,7 @@ namespace OurTaiko.Chara
         }
 
         /// <summary>
-        /// Reads a whole file: INFO, TEXR, PART and every CLIP, the clips' positions in view units.
+        /// Reads a whole file: INFO, TEXR, PART and every CLIP.
         /// Unknown chunks are skipped. InvalidDataException when it is not an otanim of this Version,
         /// lacks a chunk or contradicts itself.
         /// </summary>
@@ -142,12 +245,12 @@ namespace OurTaiko.Chara
             while (!head.AtEnd)
             {
                 string tag = Encoding.ASCII.GetString(head.Bytes(4));
-                byte[] payload = head.Bytes((int)head.U32());
+                var payload = head.Slice((int)head.U32());
                 switch (tag)
                 {
                     case "INFO":
                     {
-                        var r = new Reader(payload);
+                        var r = payload;
                         float x0 = r.F32(), y0 = r.F32(), x1 = r.F32(), y1 = r.F32();
                         file.View = Rect.MinMaxRect(x0, y0, x1, y1);
                         file.Unit = r.F32();
@@ -157,12 +260,12 @@ namespace OurTaiko.Chara
                         break;
                     }
                     case "TEXR":
-                        file.Texture = payload;
+                        file.Texture = payload.Rest();
                         break;
                     case "PART":
                     {
                         if (partCount < 0) throw new InvalidDataException("PART before INFO");
-                        var r = new Reader(Inflate(payload));
+                        using var r = payload.Inflated();
                         file.Parts = new Part[partCount];
                         for (int i = 0; i < partCount; i++)
                         {
@@ -182,7 +285,7 @@ namespace OurTaiko.Chara
                     }
                     case "CLIP":
                         if (file.Parts == null) throw new InvalidDataException("CLIP before PART");
-                        clips.Add(ReadClip(new Reader(Inflate(payload)), file));
+                        using (var r = payload.Inflated()) clips.Add(ReadClip(r, file));
                         break;
                     // Unknown chunks are skipped: later versions may add some.
                 }
@@ -196,11 +299,11 @@ namespace OurTaiko.Chara
 
         /// <summary>
         /// One CLIP chunk (inflated): every frame's draws, their 16-bit positions taken back out of
-        /// the changes against the frame before where a draw is stored as one, and scaled by Unit.
+        /// the changes against the frame before where a draw is stored as one.
         /// </summary>
         static Clip ReadClip(Reader r, Otanim file)
         {
-            var clip = new Clip { Name = r.Str(), Fps = r.F32() };
+            var clip = new Clip { Name = r.Str(), Fps = r.F32(), Unit = file.Unit };
             clip.Loop = (r.U8() & 1) != 0;
             uint frameCount = r.U32();
             uint loopStart = r.U32();
@@ -208,12 +311,17 @@ namespace OurTaiko.Chara
             if (loopStart >= frameCount || (!clip.Loop && loopStart != 0)) throw new InvalidDataException("clip " + clip.Name + " loops back to a frame it does not have");
             clip.LoopStart = (int)loopStart;
             clip.Frames = new Frame[frameCount];
-            var positions = new List<float>();
-            var previous = new Dictionary<int, short[]>();
+            var shapes = new Shapes();
+            int most = 0;
+            foreach (var part in file.Parts) most = Math.Max(most, part.UVs.Length * 2);
+            var shape = new short[most];
+            // Where each part's shape is in the frame before and in this one; -1 where it is not drawn.
+            int[] previous = new int[file.Parts.Length], now = new int[file.Parts.Length];
+            Array.Fill(previous, -1);
             for (int f = 0; f < frameCount; f++)
             {
                 var draws = new Draw[r.U16()];
-                var now = new Dictionary<int, short[]>();
+                Array.Fill(now, -1);
                 for (int d = 0; d < draws.Length; d++)
                 {
                     int part = r.U16();
@@ -221,23 +329,21 @@ namespace OurTaiko.Chara
                     bool delta = (r.U8() & 1) != 0;
                     var color = new Color32(r.U8(), r.U8(), r.U8(), r.U8());
                     int n = file.Parts[part].UVs.Length * 2;
-                    short[] before = null;
-                    if (delta && !previous.TryGetValue(part, out before))
+                    int before = previous[part];
+                    if (delta && before < 0)
                         throw new InvalidDataException("clip " + clip.Name + " frame " + f + " is a change of a part the frame before does not draw");
-                    var q = new short[n];
-                    draws[d] = new Draw { Part = part, Color = color, Offset = positions.Count };
                     for (int i = 0; i < n; i++)
                     {
-                        q[i] = r.I16();
-                        if (delta) q[i] = unchecked((short)(q[i] + before[i]));
-                        positions.Add(q[i] * file.Unit);
+                        shape[i] = r.I16();
+                        if (delta) shape[i] = unchecked((short)(shape[i] + shapes[before + i]));
                     }
-                    now[part] = q;
+                    now[part] = shapes.Add(shape, n);
+                    draws[d] = new Draw { Part = part, Color = color, Offset = now[part] };
                 }
-                previous = now;
+                (previous, now) = (now, previous);
                 clip.Frames[f] = new Frame { Draws = draws };
             }
-            clip.Positions = positions.ToArray();
+            clip.Points = shapes.ToArray();
             return clip;
         }
 
@@ -330,7 +436,7 @@ namespace OurTaiko.Chara
         }
 
         static Vector2 Position(Clip clip, Draw draw, int vertex) =>
-            new Vector2(clip.Positions[draw.Offset + 2 * vertex], clip.Positions[draw.Offset + 2 * vertex + 1]);
+            new Vector2(clip.At(draw.Offset + 2 * vertex), clip.At(draw.Offset + 2 * vertex + 1));
 
         /// <summary>
         /// Writes the clip at t seconds as triangles into a mesh fitting `box` (layout units, y up),
@@ -364,11 +470,11 @@ namespace OurTaiko.Chara
                 float uShift = part.Blend == Blend.Additive ? 2f : 0f;
                 for (int i = 0; i < part.UVs.Length; i++)
                 {
-                    float x = clip.Positions[draw.Offset + 2 * i], y = clip.Positions[draw.Offset + 2 * i + 1];
+                    float x = clip.At(draw.Offset + 2 * i), y = clip.At(draw.Offset + 2 * i + 1);
                     if (nextOffset >= 0)
                     {
-                        x += (clip.Positions[nextOffset + 2 * i] - x) * t;
-                        y += (clip.Positions[nextOffset + 2 * i + 1] - y) * t;
+                        x += (clip.At(nextOffset + 2 * i) - x) * t;
+                        y += (clip.At(nextOffset + 2 * i + 1) - y) * t;
                     }
                     x = ox + x * scale;
                     if (mirror) x = 2 * cx - x;

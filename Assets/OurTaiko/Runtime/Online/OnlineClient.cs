@@ -252,11 +252,11 @@ namespace OurTaiko.Online
             try
             {
                 foreach (var e in site) { await e.Transport.WaitAsync(cancel); held.Add(e); }
-                JToken answer;
+                CatalogAnswer answer;
                 try
                 {
                     foreach (var e in site) SetStatus(e.Config.DisplayName + ": loading catalog");
-                    answer = Json.Parse(await site[0].SiteRequestAsync("/api/v2/game/sources?parts=catalog,dans", cancel));
+                    answer = CatalogAnswer.Parse(await site[0].SiteRequestBytesAsync("/api/v2/game/sources?parts=catalog,dans", cancel), cancel);
                 }
                 catch (Exception error)
                 {
@@ -268,8 +268,9 @@ namespace OurTaiko.Online
                     var e = site[i];
                     try
                     {
-                        var source = SourceOf(answer, e);
-                        bool dans = ApplyCatalog(e, source["catalog"] as JObject ?? throw new OnlineException("API_SOURCES_INVALID"), cancel);
+                        var source = SourceOf(answer.Root, e);
+                        var catalog = source["catalog"] as JObject ?? throw new OnlineException("API_SOURCES_INVALID");
+                        bool dans = ApplyCatalog(e, catalog, answer.ChartsOf(catalog), cancel);
                         // As when loaded alone: courses that cannot be read keep the ones loaded before.
                         try
                         {
@@ -380,7 +381,7 @@ namespace OurTaiko.Online
                 if (seat == 0)
                 {
                     if (playlists == null) personalPlaylists.Remove(e.Id);
-                    else personalPlaylists[e.Id] = playlists;
+                    else personalPlaylists[e.Id] = playlists.DeepClone(); // not the answer it came in (ApplyDans)
                     ReadPersonalPlaylists(e);
                 }
             }
@@ -441,8 +442,8 @@ namespace OurTaiko.Online
             try
             {
                 SetStatus(e.Config.DisplayName + ": loading catalog");
-                var snapshot = Json.Parse(await e.RequestAsync("/api/v2/game/catalog", cancel: cancel));
-                if (ApplyCatalog(e, snapshot, cancel)) await LoadDansAsync(e, cancel);
+                var answer = CatalogAnswer.Parse(await e.RequestBytesAsync("/api/v2/game/catalog", cancel: cancel), cancel);
+                if (ApplyCatalog(e, answer.Root, answer.ChartsOf(answer.Root), cancel)) await LoadDansAsync(e, cancel);
                 else lock (sync) danLists.Remove(e.Id);
             }
             catch (Exception error)
@@ -455,13 +456,15 @@ namespace OurTaiko.Online
         /// <summary>
         /// Takes a catalog (the answer of GET /game/catalog) as the endpoint's song list.
         /// </summary>
+        /// <param name="snapshot">The catalog without its charts.</param>
+        /// <param name="chartList">Its charts as they were read (CatalogAnswer); null when it has none.</param>
         /// <returns>True when the server has 段位 courses to load as well.</returns>
-        bool ApplyCatalog(OnlineEndpoint e, JObject snapshot, CancellationToken cancel)
+        bool ApplyCatalog(OnlineEndpoint e, JObject snapshot, CatalogAnswer.Charts chartList, CancellationToken cancel)
         {
             {
                 if (!SupportsProtocol(snapshot)) throw new OnlineException("SERVER_PROTOCOL_UNSUPPORTED");
                 if (!(snapshot["categories"] is JArray categoryList)
-                    || !(snapshot["charts"] is JArray chartList) || Json.Number(snapshot, "chartCount") != chartList.Count)
+                    || chartList == null || Json.Number(snapshot, "chartCount") != chartList.Count)
                     throw new OnlineException("API_BOOTSTRAP_INVALID");
                 var folders = new List<OnlineCategory>();
                 var byCategory = new Dictionary<string, OnlineCategory>();
@@ -479,23 +482,24 @@ namespace OurTaiko.Online
                     actualCounts.Add(id, 0);
                 }
                 var byId = new Dictionary<string, OnlineChart>();
-                foreach (var value in chartList)
+                foreach (var (chart, memberships) in chartList.Read)
                 {
                     cancel.ThrowIfCancellationRequested();
-                    var chart = OnlineChart.From(value, e.Id);
+                    chart.Server = e.Id;
                     if (byId.ContainsKey(chart.Id)) throw new OnlineException("API_BOOTSTRAP_INVALID");
                     byId.Add(chart.Id, chart);
-                    if (!(value["categoryIds"] is JArray memberships))
-                        throw new OnlineException("API_CATEGORY_INVALID");
+                    if (memberships == null) throw new OnlineException("API_CATEGORY_INVALID");
                     var seenCategories = new HashSet<string>();
-                    foreach (var membership in memberships)
+                    foreach (string membership in memberships)
                     {
-                        if (membership.Type != JTokenType.String || !byCategory.TryGetValue((string)membership, out var folder)
-                            || !seenCategories.Add((string)membership)) throw new OnlineException("API_CATEGORY_INVALID");
+                        if (membership == null || !byCategory.TryGetValue(membership, out var folder)
+                            || !seenCategories.Add(membership)) throw new OnlineException("API_CATEGORY_INVALID");
                         actualCounts[folder.Id]++;
                         if (chart.IsPlayable) folder.ChartIds.Add(chart.Id);
                     }
                 }
+                // The chart the reading stopped at, after the ones before it were found good.
+                if (chartList.Error != null) throw chartList.Error;
                 var list = new List<OnlineChart>();
                 var seen = new HashSet<string>();
                 foreach (var folder in folders)
@@ -546,7 +550,10 @@ namespace OurTaiko.Online
         void ApplyDans(OnlineEndpoint e, JToken reply)
         {
             if (!(reply?["dans"] is JArray dans)) throw new OnlineException("API_DANS_INVALID");
-            lock (sync) danLists[e.Id] = dans;
+            // A copy of its own: a node of the answer holds the whole answer through its parent, and
+            // with the catalog (/game/sources) that is every song the server lists.
+            var own = (JArray)dans.DeepClone();
+            lock (sync) danLists[e.Id] = own;
             Interlocked.Increment(ref revision);
         }
 
