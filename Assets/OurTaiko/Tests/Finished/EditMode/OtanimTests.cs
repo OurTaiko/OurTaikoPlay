@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using OurTaiko.Chara;
 using UnityEngine;
@@ -32,10 +33,34 @@ namespace OurTaiko.Tests
             Assert.That(idle.Loop, Is.True);
             Assert.That(idle.Frames.Length, Is.EqualTo(3));
             // Frames after the first are stored as changes; they read back whole.
-            Assert.That(idle.Positions[idle.Frames[2].Draws[0].Offset], Is.EqualTo(100f));
-            Assert.That(idle.Positions[idle.Frames[2].Draws[0].Offset + 5], Is.EqualTo(100f));
+            Assert.That(idle.At(idle.Frames[2].Draws[0].Offset), Is.EqualTo(100f));
+            Assert.That(idle.At(idle.Frames[2].Draws[0].Offset + 5), Is.EqualTo(100f));
             Assert.That(idle.Duration, Is.EqualTo(0.3f).Within(1e-6));
             Assert.That(file.Find("gogo").Duration, Is.EqualTo(0.25f).Within(1e-6));
+        }
+
+        /// <summary>The longest stage animations draw a few hundred thousand shapes over and over.</summary>
+        [Test]
+        public void AShapeDrawnAgainIsKeptOnce()
+        {
+            var clip = Otanim.Parse(OtanimFixture.Build(OtanimFixture.Make("idle", true, 10, 0, 50, 0, 50, 50))).Find("idle");
+            int[] at = clip.Frames.Select(frame => frame.Draws[0].Offset).ToArray();
+            Assert.That(at, Is.EqualTo(new[] { at[0], at[1], at[0], at[1], at[1] }));
+            Assert.That(at[1], Is.Not.EqualTo(at[0]));
+            Assert.That(clip.Points.Length, Is.EqualTo(16), "two squares of four corners");
+            Assert.That(clip.Frames.Select(frame => clip.At(frame.Draws[0].Offset)), Is.EqualTo(new[] { 0f, 50f, 0f, 50f, 50f }));
+        }
+
+        /// <summary>A clip is read as it is inflated, a piece at a time, and its shapes outgrow what they were first given.</summary>
+        [Test]
+        public void ALongClipReadsBackWhole()
+        {
+            // 1500 places, each drawn eight times: 300 KB inflated.
+            float[] lefts = Enumerable.Range(0, 12000).Select(i => i % 1500 - 700f).ToArray();
+            var clip = Otanim.Parse(OtanimFixture.Build(OtanimFixture.Make("idle", true, 60, lefts))).Find("idle");
+            Assert.That(clip.Frames.Select(frame => clip.At(frame.Draws[0].Offset)), Is.EqualTo(lefts));
+            Assert.That(clip.Frames.Select(frame => clip.At(frame.Draws[0].Offset + 4)), Is.EqualTo(lefts.Select(left => left + 100)));
+            Assert.That(clip.Points.Length, Is.EqualTo(1500 * 8));
         }
 
         /// <summary>

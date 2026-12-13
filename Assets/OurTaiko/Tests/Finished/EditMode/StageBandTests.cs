@@ -38,7 +38,7 @@ namespace OurTaiko.Tests
                             if (first.Part != last.Part) continue;
                             float moved = 0;
                             for (int i = 0; i < 2 * file.Parts[last.Part].UVs.Length; i++)
-                                moved = Mathf.Max(moved, Mathf.Abs(clip.Positions[first.Offset + i] - clip.Positions[last.Offset + i]));
+                                moved = Mathf.Max(moved, Mathf.Abs(clip.At(first.Offset + i) - clip.At(last.Offset + i)));
                             Assert.That(moved, Is.LessThan(100), $"{path} {clip.Name}: part {last.Part} jumps {moved} where the loop comes round.");
                         }
                 }

@@ -269,7 +269,7 @@ namespace OurTaiko.Tests
             float left = float.MaxValue, bottom = float.MaxValue, right = float.MinValue, top = float.MinValue;
             for (int i = 0; i < count; i++)
             {
-                float x = clip.Positions[draw.Offset + 2 * i], y = clip.Positions[draw.Offset + 2 * i + 1];
+                float x = clip.At(draw.Offset + 2 * i), y = clip.At(draw.Offset + 2 * i + 1);
                 left = Mathf.Min(left, x); right = Mathf.Max(right, x);
                 bottom = Mathf.Min(bottom, y); top = Mathf.Max(top, y);
             }
