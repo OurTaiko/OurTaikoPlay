@@ -426,6 +426,74 @@ namespace OurTaiko.Tests
             }
         }
 
+        /// <summary>What Render or RenderBackground draws into a target made from `desc`, read through a plain copy.</summary>
+        static Color32[] Picture(Chara3D chara, bool background, RenderTextureDescriptor desc)
+        {
+            var target = new RenderTexture(desc);
+            var plain = new RenderTexture(desc.width, desc.height, 0, RenderTextureFormat.ARGB32);
+            var read = new Texture2D(desc.width, desc.height, TextureFormat.RGBA32, false);
+            var cmd = new UnityEngine.Rendering.CommandBuffer();
+            var active = RenderTexture.active;
+            try
+            {
+                // Twice: the second time there is a picture, samples and depth to begin from.
+                for (int i = 0; i < 2; i++)
+                {
+                    cmd.Clear();
+                    float size = Chara3D.Scale720 * DonView.LayoutScale;
+                    if (background) chara.RenderBackground(cmd, target, 640, 640, 320, 512, size, 2.5f);
+                    else chara.Render(cmd, target, 640, 640, 320, 512, size, 2.5f);
+                    Graphics.ExecuteCommandBuffer(cmd);
+                }
+                Graphics.Blit(target, plain);
+                RenderTexture.active = plain;
+                read.ReadPixels(new Rect(0, 0, desc.width, desc.height), 0, 0);
+                return read.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = active;
+                cmd.Release();
+                foreach (var texture in new[] { target, plain }) { texture.Release(); UnityEngine.Object.DestroyImmediate(texture); }
+                UnityEngine.Object.DestroyImmediate(read);
+            }
+        }
+
+        /// <summary>
+        /// The samples and the depth of a Don's target are not kept where the device can do without
+        /// (they are most of its memory), and the Don and its background come out the same.
+        /// </summary>
+        [Test]
+        public void ATargetWithoutKeptSamplesShowsTheSameDon()
+        {
+            var desc = DonView.TargetDescriptor(640, 640);
+            Assert.That(desc.memoryless, Is.EqualTo(SystemInfo.supportsMemorylessTextures
+                ? RenderTextureMemoryless.MSAA | RenderTextureMemoryless.Depth : RenderTextureMemoryless.None));
+            var kept = new RenderTexture(640, 640, 24, RenderTextureFormat.ARGB32) { antiAliasing = desc.msaaSamples };
+            var plain = kept.descriptor;
+            UnityEngine.Object.DestroyImmediate(kept);
+            Assert.That((desc.graphicsFormat, desc.depthStencilFormat), Is.EqualTo((plain.graphicsFormat, plain.depthStencilFormat)));
+            Assert.That(plain.memoryless, Is.EqualTo(RenderTextureMemoryless.None));
+
+            DonLibrary.UseFile("background", 9004, DonFixture.WallBackground("background9004", 0f));
+            var walled = DonLook.Default(); walled.background = 9004;
+            foreach (bool mirror in new[] { false, true })
+            foreach (var (look, background) in new[] { (DonLook.Default(), false), (walled, false), (walled, true) })
+            {
+                var chara = new Chara3D(look, mirror);
+                try
+                {
+                    chara.SetAnim(DonAnim.Sabi);
+                    chara.SetAnimProgress(0.3f);
+                    var expected = Picture(chara, background, plain);
+                    Assert.That(expected.Count(p => p.a > 0), Is.GreaterThan(1000), "nothing drawn");
+                    Assert.That(Picture(chara, background, desc).SequenceEqual(expected), Is.True,
+                        $"mirror {mirror}, background {look.background}, the background's own picture {background}");
+                }
+                finally { chara.Dispose(); }
+            }
+        }
+
         /// <summary>
         /// A look's background is a still model in the Don's space that is not drawn with the Don:
         /// it is a picture of its own under the Don's (RenderBackground, which DonView keeps), and

@@ -95,7 +95,10 @@ namespace OurTaiko.Tests
                 Assert.That(cheerSpot, Is.EqualTo(balloonSpot), "Where it held the balloon (Player::chara_at_balloon).");
                 Assert.That(((RectTransform)view.transform).anchoredPosition, Is.EqualTo(home), "Back above the lane, where it stood at the start.");
                 Assert.That(donCanvas.sortingOrder, Is.LessThan(laneOrder), "And behind it again.");
-                Assert.That(view.GetComponent<UnityEngine.UI.RawImage>().texture, Is.Not.Null);
+                var target = view.GetComponent<UnityEngine.UI.RawImage>().texture as RenderTexture;
+                Assert.That(target, Is.Not.Null);
+                Assert.That(target.memorylessMode, Is.EqualTo(DonView.TargetDescriptor(target.width, target.height).memoryless),
+                    "Its samples and depth are kept only where the device cannot do without.");
             }
             finally
             {

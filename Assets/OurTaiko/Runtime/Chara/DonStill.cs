@@ -34,7 +34,9 @@ namespace OurTaiko.Chara
                 name = "Don still", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
             };
             still.Create();
-            var descriptor = new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24) { msaaSamples = DonView.SupportedMsaa(w, h, DonView.Msaa) };
+            var descriptor = DonView.TargetDescriptor(w, h);
+            // A still has always been drawn in linear bytes; sRGB ones shade it up to 9 levels differently.
+            descriptor.sRGB = false;
             var target = RenderTexture.GetTemporary(descriptor);
             var chara = new Chara3D(look, mirror);
             var cmd = new CommandBuffer { name = "Don still" };
