@@ -271,8 +271,8 @@ namespace OurTaiko.Story
                 dots[i].color = i + 1 == page ? current.Dot : DotOff;
                 dots[i].rectTransform.Center(640 + DotStep * (i + 1 - (dots.Count + 1) / 2f), DotY);
             }
-            if (page == pages.Count) ShowPill(PillY, (StoryPack.RimHint, "battle_story_page"), (StoryPack.FaceHint, "battle_story_end"));
-            else ShowPill(PillY, (StoryPack.RimHint, "battle_story_page"));
+            if (page == pages.Count) ShowPill(PillY, ("hint_rim", "battle_story_page"), ("hint_face", "battle_story_end"));
+            else ShowPill(PillY, ("hint_rim", "battle_story_page"));
             float beat = f % 60;
             float slide = beat >= 30 ? -30 - 10 * (beat - 30) / 29 : -29.65f * beat / 29, shown = beat >= 30 ? .965f * (1 - (beat - 30) / 29) : 1;
             if (page > 1) Put("page_arrow", ArrowX + slide, ArrowY, at: true, fade: shown);

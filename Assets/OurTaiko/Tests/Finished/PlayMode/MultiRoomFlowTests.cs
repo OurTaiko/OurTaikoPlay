@@ -434,11 +434,12 @@ namespace OurTaiko.Tests
             Assert.That(dim.color.a, Is.EqualTo(MultiDirector.PickedDimAlpha));
             Assert.That(director.transform.Find("Stage/Picked/Text").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo(MultiText.Get("pick.picked")));
             Assert.That(dim.transform.GetSiblingIndex(), Is.Zero, "The roster, the banner and the word are over the dimming.");
-            // Under it the hint that a ka takes the pick back, drawn as the stories' hints are.
+            // Under it the control guide's ka loop plays beside what a ka does now.
             Assert.That(director.UnpickHintShown, Is.True);
-            bool drum = OurTaiko.Story.StoryPack.HintPicture(OurTaiko.Story.StoryPack.RimHint) != null;
-            Assert.That(director.transform.Find("Stage/Unpick/Text").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo(MultiText.Get(drum ? "pick.unpick" : "pick.unpickKa")));
-            Assert.That(director.transform.Find("Stage/Unpick/Icon").GetComponent<UnityEngine.UI.Image>().enabled, Is.EqualTo(drum));
+            Assert.That(director.transform.Find("Stage/Unpick/Text").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo(MultiText.Get("pick.unpick")));
+            Assert.That(director.transform.Find("Stage/Unpick/Guide").GetComponent<UnityEngine.UI.Image>().sprite, Is.Not.Null);
+            int guideFrame = director.UnpickGuideFrame;
+            yield return Waits.Until(() => director.UnpickGuideFrame != guideFrame, seconds: 5);
             TestCapture.Capture("MultiSongPicked.png", 1920, 1080, null, null, director.GetComponent<Canvas>());
             var me = server.Member(FakeRoomServer.Me);
             var rival = server.Member(FakeRoomServer.Rival);

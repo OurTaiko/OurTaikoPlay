@@ -31,6 +31,10 @@ namespace OurTaiko.Multi
         public Sprite judgeGood;
         public Sprite judgeOk, judgeBad, labelDrumroll, labelMaxCombo;
 
+        [Header("Guide")]
+        [Tooltip("ControlGuideKa.anim: global/indicator/background cells 0-209 (a stick on the left rim, then on the right) at 30 fps.")]
+        public AnimationClip kaGuide;
+
         [Header("Sounds")]
         public AudioClip don;
         public AudioClip ka, bgm;

@@ -15,20 +15,6 @@ namespace OurTaiko.Story
     public sealed class StoryPack
     {
         public const string Scripts = "story/scripts", Art = "story/art", Sounds = "story/sound";
-        /// <summary>The drum pictures of the stories' hints: a hit on the rim (ka), a hit on the face (don).</summary>
-        public const string RimHint = "hint_rim", FaceHint = "hint_face";
-
-        /// <summary>
-        /// A hint's drum picture for a screen that is no story (a room's song select): the first
-        /// installed series that has it gives it. Null when none does, as when no series' content is
-        /// installed; the screen then says it in words alone.
-        /// </summary>
-        public static Sprite HintPicture(string name)
-        {
-            foreach (var series in BattleSeriesCatalog.All)
-                if (series.Load<Sprite>(Art + "/" + name) is Sprite sprite) return sprite;
-            return null;
-        }
 
         public readonly StoryScript Script;
         readonly Dictionary<string, Sprite> pictures = new();
