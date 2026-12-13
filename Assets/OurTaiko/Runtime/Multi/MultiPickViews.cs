@@ -18,7 +18,10 @@ namespace OurTaiko.Multi
         /// A row's size, the rows' pitch and the first row's height on the stage: under the director's
         /// banner, five rows clear of the Don and its plate at the foot of the screen.
         /// </summary>
-        const float RowWidth = 340, RowHeight = 78, Pitch = 86, Top = 160;
+        public const float RowWidth = 340;
+        const float RowHeight = 78, Pitch = 86, Top = 160, StampsY = Top + 5 * Pitch + 6, StampsHeight = 72;
+        /// <summary>The lower edge of the column: of the plate that opens the stamp list, under the rows.</summary>
+        public const float Foot = StampsY + StampsHeight / 2;
 
         readonly PlateUi ui;
         string shown = "";
@@ -88,7 +91,7 @@ namespace OurTaiko.Multi
             }
             Done = done;
             Stamped = members.Where(m => stamps.ContainsKey(m.UserId)).Select(m => m.UserId).ToList();
-            ui.TextButton("stamps", ui.Content, RowWidth, 72, CentreX, Top + 5 * Pitch + 6, PlateUi.Violet, MultiText.Get("stamp.hint"), 30, () => StampsPressed?.Invoke());
+            ui.TextButton("stamps", ui.Content, RowWidth, StampsHeight, CentreX, StampsY, PlateUi.Violet, MultiText.Get("stamp.hint"), 30, () => StampsPressed?.Invoke());
         }
     }
 

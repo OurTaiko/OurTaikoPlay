@@ -498,6 +498,10 @@ MonoBehaviour:
     m_Localized: "\u9078\u629E\u6E08\u307F"
     m_Metadata:
       m_Items: []
+  - m_Id: 10285214826749952
+    m_Localized: "\u3048\u3089\u3073\u306A\u304A\u3059"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -44,7 +44,7 @@ namespace OurTaiko.Multi
         public const float PickedDimAlpha = 0.35f;
         /// <summary>Song select is dimmed and says the player's pick is in.</summary>
         public bool PickedShown => pickedDim != null && pickedDim.gameObject.activeSelf;
-        /// <summary>Under that word, the hint that a ka takes the pick back; a press on it does the same.</summary>
+        /// <summary>Under the roster, the hint that a ka takes the pick back; a press on it does the same.</summary>
         public bool UnpickHintShown => unpickPlate != null && unpickPlate.gameObject.activeSelf;
         /// <summary>The frame of the ka loop the hint is on.</summary>
         public int UnpickGuideFrame => unpickGuide.Frame;
@@ -426,27 +426,28 @@ namespace OurTaiko.Multi
             pickedPlate.rectTransform.Center(960, 712);
             pickedText = SkinUi.Text("Text", pickedPlate.transform, 44);
             Centre(pickedText.rectTransform);
-            // Under it: the control guide's ka loop and what a ka does now. A press on it does the same.
-            unpickPlate = SkinUi.Image("Unpick", stage, art.panel, UnpickWidth, GuideHeight * GuideScale + 24);
-            unpickPlate.rectTransform.Center(960, 850);
+            // Under the roster (Show places it in its column), clear of the wheel: the control guide's ka
+            // loop over what a ka does now. A press on it does the same. The guide's cells are drawn
+            // on white, so the plate is white too.
+            unpickPlate = SkinUi.Image("Unpick", stage, art.plate, MultiRosterView.RowWidth, UnpickHeight);
             unpickPlate.raycastTarget = true;
             unpickPlate.gameObject.AddComponent<Button>().onClick.AddListener(() => SongSelectManager.Instance?.UnpickForRoom());
             var guide = SkinUi.Image("Guide", unpickPlate.transform, null, GuideWidth, GuideHeight);
-            Centre(guide.rectTransform);
             guide.rectTransform.localScale = new Vector3(GuideScale, GuideScale, 1);
-            guide.rectTransform.anchoredPosition = new Vector2(-UnpickWidth / 2 + 16 + GuideWidth * GuideScale / 2, 0);
+            guide.rectTransform.Center(MultiRosterView.RowWidth / 2, 14 + GuideHeight * GuideScale / 2);
             unpickGuide = new ControlGuideView(guide, art.kaGuide);
             unpickText = SkinUi.Text("Text", unpickPlate.transform, 36);
-            Centre(unpickText.rectTransform);
-            unpickText.rectTransform.anchoredPosition = new Vector2((16 + GuideWidth * GuideScale) / 2, 0);
+            unpickText.color = PlateUi.Ink;
+            unpickText.UseUiFont();
+            unpickText.rectTransform.Center(MultiRosterView.RowWidth / 2, UnpickHeight - 46);
             banner.gameObject.SetActive(false);
             toastPlate.gameObject.SetActive(false);
             pickedPlate.gameObject.SetActive(false);
             unpickPlate.gameObject.SetActive(false);
         }
 
-        /// <summary>The guide's cell (global/indicator/background), drawn at GuideScale beside the words.</summary>
-        const float GuideWidth = 352, GuideHeight = 276, GuideScale = 0.5f, UnpickWidth = 520;
+        /// <summary>The guide's cell (global/indicator/background), drawn at GuideScale over the words.</summary>
+        const float GuideWidth = 352, GuideHeight = 276, GuideScale = 0.8f, UnpickHeight = 310;
 
         static void Centre(RectTransform rect)
         {
@@ -495,7 +496,8 @@ namespace OurTaiko.Multi
             {
                 unpickGuide.Show((clock - unpickSince) * 1000, 1);
                 unpickText.text = MultiText.Get("pick.unpick");
-                unpickText.Squeeze(UnpickWidth - 48 - GuideWidth * GuideScale);
+                unpickText.Squeeze(MultiRosterView.RowWidth - 40);
+                unpickPlate.rectTransform.Center(Roster.CentreX, MultiRosterView.Foot + 16 + UnpickHeight / 2);
             }
             BannerUrgent = false;
             if (overOtherScreens)
