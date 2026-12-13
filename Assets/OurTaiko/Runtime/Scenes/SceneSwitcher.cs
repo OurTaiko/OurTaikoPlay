@@ -195,6 +195,7 @@ namespace OurTaiko
                 throw new InvalidOperationException("SceneSwitcher requires its transition CanvasGroup and loading text.");
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            PlayerDefaults.NewRun();
             InputManager.Lead = Lead;
             SceneManager.activeSceneChanged -= OnUnitySceneChanged;
             SceneManager.activeSceneChanged += OnUnitySceneChanged;

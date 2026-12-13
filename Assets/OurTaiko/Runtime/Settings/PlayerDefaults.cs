@@ -71,6 +71,13 @@ namespace OurTaiko
         /// <summary>A song was played since the options were last put back.</summary>
         static bool played;
 
+        /// <summary>
+        /// A new SceneSwitcher is a new run of the game: no song of it has been played. Without this
+        /// a play under a switcher that is gone (one test's, before the next) would put the options
+        /// back at the next run's first menu.
+        /// </summary>
+        internal static void NewRun() => played = false;
+
         /// <summary>Scenes between a play and the menu it returns to: the song's options still hold there (a result offers another go).</summary>
         static bool IsBetween(string scene) => scene == SceneSwitcher.SongLoadingScene || scene == SceneSwitcher.ResultScene
             || scene == SceneSwitcher.DanResultScene || scene == SceneSwitcher.RpgResultScene;
