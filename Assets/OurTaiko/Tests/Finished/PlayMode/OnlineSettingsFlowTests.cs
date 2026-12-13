@@ -195,8 +195,10 @@ namespace OurTaiko.Tests
                 var switcher = SceneSwitcher.Instance;
                 switcher.SwitchScene(SceneSwitcher.SongSelectScene);
                 yield return Waits.Until(() => !switcher.IsInputBlocked && SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene, "Never reached song select.", 20);
-                var manager = Object.FindAnyObjectByType<SongSelectScene>().Manager;
+                var select = Object.FindAnyObjectByType<SongSelectScene>();
+                var manager = select.Manager;
                 manager.OpenFolderAt(0); manager.Navigate(3);
+                string first = manager.FocusedSong.name;
                 manager.Confirm();
                 Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 0, false)));
@@ -204,14 +206,17 @@ namespace OurTaiko.Tests
                 // The panel's changes hold while the song's courses are open.
                 PlayOptions.Shared.speed = 30; PlayOptions.Shared.inverse = true; PlayOptions.Shared.auto = true;
                 PlayOptions.Second.speed = 20;
+                yield return WaitUntil(() => select.CourseFade >= 1, "The courses never came up.");
                 manager.Right();
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((30, false, true, RandomMode.Off, 0, true)));
 
                 // Back to the wheel and on to another song: it starts from the defaults.
-                while (manager.Cursor.Selected != Difficulty.Back) manager.Left();
+                for (int guard = 0; guard < 10 && manager.Cursor.Selected != Difficulty.Back; guard++) manager.Left();
+                Assert.That(manager.Cursor.Selected, Is.EqualTo(Difficulty.Back));
                 manager.Confirm();
                 Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
                 manager.Navigate(1);
+                Assert.That(manager.FocusedSong.name, Is.Not.EqualTo(first));
                 manager.Confirm();
                 Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 0, false)));

@@ -240,6 +240,14 @@ namespace OurTaiko.Tests
             Assert.That(scene.Flow.State, Is.EqualTo(DanSelectFlow.Phase.Browsing));
             yield return null;
             Assert.That(view.confirm.gameObject.activeSelf, Is.False);
+
+            // What the panel changed for a course left unplayed is gone when one is picked again.
+            PlayOptions.Shared.speed = 30; PlayOptions.Shared.auto = true;
+            scene.Don();
+            Assert.That(scene.Flow.State, Is.EqualTo(DanSelectFlow.Phase.Confirm));
+            Assert.That((PlayOptions.Shared.speed, PlayOptions.Shared.auto), Is.EqualTo((PlayOptions.DefaultSpeed, false)));
+            scene.Back();
+            Assert.That(scene.Flow.State, Is.EqualTo(DanSelectFlow.Phase.Browsing));
             scene.Back();
             yield return WaitForScene(SceneSwitcher.EntryScene);
         }

@@ -9,8 +9,9 @@ namespace OurTaiko
     /// device's defaults.
     ///
     /// The 演奏オプション are put back to these defaults for every song: when a song or a 段位 course
-    /// is picked (SongSelectManager, DanSelectScene), when the game is back at a menu after a play, and when the defaults themselves change (another player sits down,
-    /// the site answers, the setting is changed). What the option panel changes in between lasts
+    /// is picked (SongSelectManager, DanSelectScene), when the game is back at a menu after a play,
+    /// and when the defaults themselves change (another player sits down, the site answers, the
+    /// setting is changed). What the option panel changes in between lasts
     /// for the song it is changed for, a retry of it included, and オート starts off every time.
     /// </summary>
     public static class PlayerDefaults
