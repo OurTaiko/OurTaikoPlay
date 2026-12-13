@@ -38,6 +38,7 @@ namespace OurTaiko
             settings.play.timingDisplay = settings.play.TimingDisplay;
             settings.play.drumPadLayout = settings.play.DrumPadLayout;
             settings.play.drumPadSizePercent = settings.play.DrumPadSizePercent;
+            settings.play.defaultOptions = settings.play.DefaultOptions;
             settings.display ??= new DisplaySettings();
             settings.audio ??= new AudioOptions();
             settings.audio.volume ??= new SoundVolumes();
@@ -47,6 +48,16 @@ namespace OurTaiko
             settings.statistics ??= new StatisticsSettings();
             settings.statistics.scoreTableCourses = settings.statistics.ScoreTableCourses;
             return settings;
+        }
+
+        /// <summary>
+        /// Whether a settings.json text has the play section's default options: a file written
+        /// before they were a setting does not (SettingManager takes them from options.json then).
+        /// </summary>
+        public static bool HasDefaultOptions(string json)
+        {
+            try { return Newtonsoft.Json.Linq.JObject.Parse(json)["play"]?["defaultOptions"] is Newtonsoft.Json.Linq.JObject; }
+            catch (Newtonsoft.Json.JsonException) { return false; }
         }
     }
 

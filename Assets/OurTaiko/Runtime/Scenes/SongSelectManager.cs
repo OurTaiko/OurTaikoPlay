@@ -501,13 +501,6 @@ namespace OurTaiko
             }, ScenePresetsOf(items[Focused])));
         }
 
-        /// <summary>Leaving the scene keeps option changes made with the panel still open.</summary>
-        public void Leave()
-        {
-            if (IsOptionPanelOpen) PlayOptions.Shared.Save();
-            if (menus[1] != null) PlayOptions.Second.Save();
-        }
-
         void Play(Sound sound) => SoundRequested?.Invoke(sound);
 
         void ToggledUra(int seat = 0)
@@ -802,6 +795,9 @@ namespace OurTaiko
 
         void EnterCourseSelect()
         {
+            // Every song starts from the players' defaults: what the option panel changed for a song
+            // that was left unplayed does not come along to this one.
+            PlayerDefaults.ResetOptions();
             Array.Clear(ready, 0, ready.Length);
             cursors[0] = NewCursor(0);
             cursors[1] = Switcher.Seated.Count == 2 ? NewCursor(1) : null;
@@ -861,13 +857,11 @@ namespace OurTaiko
             OptionsClosing?.Invoke(seat);
         }
 
-        /// <summary>Player::update: the options are saved once the panel has slid out.</summary>
-        public void OptionsHidden(int seat = 0)
-        {
-            if (menus[seat] == null) return;
-            menus[seat] = null;
-            PlayOptions.ForSeat(SideOf(seat)).Save();
-        }
+        /// <summary>
+        /// Player::update: the panel has slid out. The options it changed are the seat's for the song
+        /// that is played next; nothing saves them (PlayerDefaults).
+        /// </summary>
+        public void OptionsHidden(int seat = 0) => menus[seat] = null;
 
         /// <summary>
         /// CActPlayOption: the up/down arrows walk the option rows (wrapping) of the lowest seat whose

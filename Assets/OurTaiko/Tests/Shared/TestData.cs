@@ -9,7 +9,7 @@ using UnityEngine;
 namespace OurTaiko.Tests
 {
     /// <summary>
-    /// Keeps PlayMode tests away from the player's real scores.sqlite3, options.json, player.json, settings.json,
+    /// Keeps PlayMode tests away from the player's real scores.sqlite3, player.json, settings.json,
     /// accounts, online cache and songs folder; tests start with no online server and the test songs
     /// (TestSongs) as the only local songs.
     /// Each test assembly calls this from its own [SetUpFixture].

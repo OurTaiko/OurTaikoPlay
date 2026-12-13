@@ -321,6 +321,8 @@ namespace OurTaiko
             {
                 if (courses.Count > 0 && courses[Flow.Selected].IsGaiden) { Play(sfx, don, true); OpenCodeEntry(); return; }
                 if (!Flow.Open(now)) { Play(sfx, cancel, true); return; }
+                // As for a song: a course starts from the player's default options.
+                PlayerDefaults.ResetOptions();
                 Play(sfx, don, true);
                 Play(sfx, confirmBox, true);
                 Play(voice, confirmVoice);
@@ -425,13 +427,12 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// はい: starts the course with the seat's play options saved. When the play scene cannot be
+        /// はい: starts the course with the seat's play options as the panel left them. When the play scene cannot be
         /// entered the screen goes back to browsing on the same course.
         /// </summary>
         void Begin(DanCourseEntry entry)
         {
             switcher.SelectedDan = entry;
-            PlayOptions.ForSeat(switcher.Lead.Index()).Save();
             if (!Application.CanStreamedLevelBeLoaded(SceneSwitcher.DanPlayScene))
             {
                 Log.Warn("Dan", "DanPlayScene is not in the build.");
@@ -549,7 +550,7 @@ namespace OurTaiko
         void Show(double now)
         {
             PollLookup();
-            if (optionPanel.Draw(now)) { Options = null; PlayOptions.ForSeat(switcher.Lead.Index()).Save(); Flow.OptionsClosed(); }
+            if (optionPanel.Draw(now)) { Options = null; Flow.OptionsClosed(); }
             view.empty.gameObject.SetActive(courses.Count == 0);
             view.board.gameObject.SetActive(courses.Count > 0);
             ShowRibbon(now);

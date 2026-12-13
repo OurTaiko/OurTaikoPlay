@@ -250,6 +250,7 @@ namespace OurTaiko
                         TimingDisplayNames(), s => (int)s.play.TimingDisplay, (s, i) => s.play.timingDisplay = (TimingDisplay)i),
                     SettingRow.Toggle("judge-counter", T("play.judgeCounter"), T("play.judgeCounterDesc"),
                         s => s.play.judgeCounter, (s, on) => s.play.judgeCounter = on)),
+                new SettingGroup(T("play.group.defaultOptions"), DefaultOptions()),
                 new SettingGroup(T("play.group.practice"),
                     SettingRow.Toggle("practice-timing-review", T("play.practiceReview"), T("play.practiceReviewDesc"),
                         s => s.play.practiceTimingReview, (s, on) => s.play.practiceTimingReview = on)),
@@ -347,6 +348,49 @@ namespace OurTaiko
                 s => s.display.fpsCounter, (s, on) => s.display.fpsCounter = on);
             yield return SettingRow.Toggle("chara-3d", T("display.chara3D"), T("display.chara3DDesc"),
                 s => s.display.chara3D, (s, on) => s.display.chara3D = on);
+        }
+
+        /// <summary>The speeds the 演奏オプション panel steps through (PlayOptions.StepSpeed), slowest first.</summary>
+        public static readonly int[] DefaultSpeeds = Enumerable.Range(PlayOptions.MinSpeed, 20).Append(30).Append(40).ToArray();
+
+        /// <summary>
+        /// The 演奏オプション every song starts with on this device (PlaySettings.defaultOptions), named
+        /// as on the option panel. オート is not among them: it is never kept.
+        /// </summary>
+        static SettingRow[] DefaultOptions()
+        {
+            string speed = Menu("options.speed"), vanish = Menu("options.vanish"), inverse = Menu("options.inverse"),
+                random = Menu("options.random"), sound = Menu("options.drumSound");
+            var sounds = HitSoundNames();
+            return new[]
+            {
+                SettingRow.Choice("default-speed", speed, T("play.defaultOptionDesc", speed),
+                    DefaultSpeeds.Select(v => (v / 10.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).ToArray(),
+                    s => Array.FindLastIndex(DefaultSpeeds, v => v <= s.play.DefaultOptions.speed),
+                    (s, i) => s.play.defaultOptions.speed = DefaultSpeeds[i], list: true),
+                SettingRow.Toggle("default-vanish", vanish, T("play.defaultOptionDesc", vanish),
+                    s => s.play.DefaultOptions.display, (s, on) => s.play.defaultOptions.display = on),
+                SettingRow.Toggle("default-inverse", inverse, T("play.defaultOptionDesc", inverse),
+                    s => s.play.DefaultOptions.inverse, (s, on) => s.play.defaultOptions.inverse = on),
+                SettingRow.Choice("default-random", random, T("play.defaultOptionDesc", random),
+                    new[] { T("value.off"), Menu("options.random.whimsical"), Menu("options.random.messy") },
+                    s => (int)s.play.DefaultOptions.random, (s, i) => s.play.defaultOptions.random = (RandomMode)i),
+                // The last choice is 無音; a set this game has no name for shows as the first.
+                SettingRow.Choice("default-drum-sound", sound, T("play.defaultOptionDesc", sound), sounds,
+                    s => s.play.DefaultOptions.neiro == PlayOptions.Mute ? sounds.Length - 1 : Math.Min(s.play.DefaultOptions.neiro, sounds.Length - 2),
+                    (s, i) => s.play.defaultOptions.neiro = i == sounds.Length - 1 ? PlayOptions.Mute : i, list: true),
+            };
+        }
+
+        static string Menu(string key) => L10n.Get("Menu", key);
+
+        /// <summary>The 音色 sets the Menu table names (options.neiro.0 onwards), then 無音.</summary>
+        static string[] HitSoundNames()
+        {
+            var names = new List<string>();
+            while (L10n.Has("Menu", "options.neiro." + names.Count)) names.Add(Menu("options.neiro." + names.Count));
+            names.Add(Menu("options.mute"));
+            return names.ToArray();
         }
 
         /// <summary>The touch drum layouts' names in the selected language, in DrumPadLayout order.</summary>

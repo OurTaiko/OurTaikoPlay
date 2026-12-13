@@ -22,8 +22,6 @@ namespace OurTaiko.Tests
         InputSettings.BackgroundBehavior background;
         InputSettings.EditorInputBehaviorInPlayMode editorInput;
         PlayOptions playerOptions;
-        /// <summary>Where a test that saves the song options keeps them; never the player's options.json.</summary>
-        string optionsFile;
         /// <summary>The settings the test found, put back when it is over (StartPractice replaces them and the audio output).</summary>
         GameSettings saved;
         [SetUp]
@@ -52,7 +50,6 @@ namespace OurTaiko.Tests
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
             PlayOptions.Shared = playerOptions;
-            if (optionsFile != null && System.IO.File.Exists(optionsFile)) System.IO.File.Delete(optionsFile);
             SettingManager.EnsureInstance().UseUnsaved(saved);
             var restore = AudioEngine.EnsureInstance().ApplyPendingSettingsAsync();
             yield return Waits.Until(() => restore.IsCompleted, "The audio settings were still being put back.");
@@ -368,9 +365,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator SongOptionsRemakeThePreviewedChartAndTheDrawerScrollsToThem()
         {
-            optionsFile = System.IO.Path.Combine(Application.temporaryCachePath, "practice-options-test.json");
-            if (System.IO.File.Exists(optionsFile)) System.IO.File.Delete(optionsFile);
-            PlayOptions.Shared = PlayOptions.Load(optionsFile);
+            PlayOptions.Shared = new PlayOptions();
             yield return StartPractice(AudioBackend.BassSimple, false, "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1212,\n1111,\n2222,\n#END");
             var menu = play.pauseMenu;
             var options = play.Lane1.Options;
@@ -436,7 +431,6 @@ namespace OurTaiko.Tests
             yield return Press(Key.Escape);
             play.Back();
             yield return Waits.Until(() => SceneManager.GetActiveScene().name != SceneSwitcher.PracticeScene && !SceneSwitcher.Instance.IsInputBlocked);
-            Assert.That(System.IO.File.Exists(optionsFile), Is.False, "Nothing changed in practice is saved.");
             Assert.That(PlayOptions.Shared.inverse, Is.False, "The next play has the player's own options.");
             Assert.That(PlayOptions.Shared.neiro, Is.Zero);
         }

@@ -205,5 +205,55 @@ namespace OurTaiko.Tests
             flow.Select(ready);
             Assert.That(flow.MoveMode(-1, ready), Is.False, "No moves after the decide.");
         }
+
+        /// <summary>The device's default 演奏オプション are a setting: kept in settings.json, never with オート.</summary>
+        [Test]
+        public void DefaultSongOptionsAreASetting()
+        {
+            Assert.That(GameSettings.FromJson("{}").play.DefaultOptions.SameDefaults(new PlayOptions()), Is.True);
+            Assert.That(GameSettings.FromJson("{\"play\":{\"defaultOptions\":null}}").play.defaultOptions, Is.Not.Null);
+            Assert.That(GameSettings.HasDefaultOptions("{\"play\":{\"audioOffsetMs\":3}}"), Is.False);
+            Assert.That(GameSettings.HasDefaultOptions(""), Is.False);
+            var read = GameSettings.FromJson("{\"play\":{\"defaultOptions\":{\"auto\":true,\"speed\":99,\"inverse\":true,\"random\":1,\"neiro\":-1}}}");
+            Assert.That((read.play.defaultOptions.speed, read.play.defaultOptions.inverse, read.play.defaultOptions.random, read.play.defaultOptions.neiro, read.play.defaultOptions.auto),
+                Is.EqualTo((PlayOptions.MaxSpeed, true, RandomMode.Kimagure, PlayOptions.Mute, false)), "Out-of-range values are put right; オート is never read.");
+            string json = read.ToJson();
+            Assert.That(GameSettings.HasDefaultOptions(json), Is.True);
+            Assert.That(json, Does.Not.Contain("auto\""));
+            var copy = read.Clone();
+            copy.play.defaultOptions.speed = 12;
+            Assert.That(read.play.defaultOptions.speed, Is.EqualTo(PlayOptions.MaxSpeed), "A copy has its own.");
+        }
+
+        [Test]
+        public void PlayPageSetsTheDefaultSongOptions()
+        {
+            var nav = OnPage("play");
+            var rows = nav.Page.Rows.ToList();
+            int first = rows.FindIndex(row => row.Id == "default-speed");
+            Assert.That(rows.Skip(first).Take(5).Select(row => row.Id),
+                Is.EqualTo(new[] { "default-speed", "default-vanish", "default-inverse", "default-random", "default-drum-sound" }));
+            Assert.That(nav.Page.Groups[nav.Page.GroupOf(first)].Title, Is.EqualTo(L10n.Get("Settings", "play.group.defaultOptions")));
+            Assert.That(rows.Select(row => row.Label), Has.None.EqualTo(L10n.Get("Menu", "options.auto")), "オート is never a default.");
+            var settings = nav.Settings;
+            var speed = rows[first];
+            Assert.That(speed.Options.Count, Is.EqualTo(22), "0.1 to 2.0, then 3.0 and 4.0, as on the option panel.");
+            Assert.That(speed.Display(settings), Is.EqualTo("1.0"));
+            speed.Set(settings, speed.Options.Count - 1);
+            Assert.That(settings.play.defaultOptions.speed, Is.EqualTo(40));
+            Assert.That(speed.Display(settings), Is.EqualTo("4.0"));
+            rows[first + 1].Set(settings, 1); rows[first + 2].Set(settings, 1);
+            Assert.That((settings.play.defaultOptions.display, settings.play.defaultOptions.inverse), Is.EqualTo((true, true)));
+            rows[first + 3].Set(settings, 2);
+            Assert.That(settings.play.defaultOptions.random, Is.EqualTo(RandomMode.Detarame));
+            var sound = rows[first + 4];
+            Assert.That(sound.Options[0], Is.EqualTo(L10n.Get("Menu", "options.neiro.0")));
+            Assert.That(sound.Options[sound.Options.Count - 1], Is.EqualTo(L10n.Get("Menu", "options.mute")));
+            sound.Set(settings, sound.Options.Count - 1);
+            Assert.That(settings.play.defaultOptions.neiro, Is.EqualTo(PlayOptions.Mute));
+            Assert.That(sound.Get(settings), Is.EqualTo(sound.Options.Count - 1));
+            sound.Set(settings, 3);
+            Assert.That(settings.play.defaultOptions.neiro, Is.EqualTo(3));
+        }
     }
 }

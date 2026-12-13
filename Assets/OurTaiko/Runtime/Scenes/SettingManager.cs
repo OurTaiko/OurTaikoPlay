@@ -62,11 +62,33 @@ namespace OurTaiko
             var settings = new GameSettings();
             try
             {
-                if (File.Exists(path)) settings = GameSettings.FromJson(File.ReadAllText(path));
-                else Write(settings);
+                string json = File.Exists(path) ? File.ReadAllText(path) : null;
+                if (json != null) settings = GameSettings.FromJson(json);
+                // A file from before the default options were a setting (or none at all): the options the
+                // games before kept for 1P become this device's default, once.
+                bool adopted = (json == null || !GameSettings.HasDefaultOptions(json)) && AdoptLegacyOptions(settings, path);
+                if (json == null || adopted) Write(settings);
             }
             catch (Exception error) { Log.Warn("Settings", "Ignoring unreadable settings: " + error.Message); }
             Apply(settings);
+        }
+
+        /// <summary>The file beside settings.json in which the games before kept 1P's last 演奏オプション.</summary>
+        public const string LegacyOptionsFileName = "options.json";
+
+        /// <summary>
+        /// Takes the options of the options.json beside the settings file as the device's default
+        /// options; the file itself stays where it is. 2P's (options_2p.json) are not taken: a device
+        /// has one default.
+        /// </summary>
+        /// <returns>Whether there was such a file to take them from.</returns>
+        static bool AdoptLegacyOptions(GameSettings settings, string settingsPath)
+        {
+            var legacy = PlayOptions.ReadLegacy(Path.Combine(Path.GetDirectoryName(settingsPath) ?? "", LegacyOptionsFileName));
+            if (legacy == null) return false;
+            settings.play.defaultOptions = legacy;
+            Log.Info("Settings", "The options of " + LegacyOptionsFileName + " are now this device's default options");
+            return true;
         }
 
         /// <summary>Makes a copy of `settings` the current ones: written to the file, then applied.</summary>
@@ -91,11 +113,12 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Makes the settings current: the log level, input log, keyboard bindings and language
-        /// follow them, then Changed is raised.
+        /// Makes the settings current: the log level, input log, keyboard bindings, language and the
+        /// seats' default options follow them, then Changed is raised.
         /// </summary>
         void Apply(GameSettings settings)
         {
+            var previous = Settings;
             Settings = settings;
             if (Log.MinimumLevel != settings.general.LogLevel)
             {
@@ -109,6 +132,7 @@ namespace OurTaiko
             }
             Settings.general.keyboard.Apply();
             L10n.SetLanguage(settings.general.Language);
+            PlayerDefaults.DeviceChanged(previous, settings);
             Changed?.Invoke(Settings);
         }
 

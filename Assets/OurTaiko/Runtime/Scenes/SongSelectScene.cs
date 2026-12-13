@@ -375,7 +375,6 @@ namespace OurTaiko
         {
             StopPreview();
             bgm.StopAudio(); preview.StopAudio();
-            Manager.Leave();
         }
 
         void Update()
@@ -588,9 +587,10 @@ namespace OurTaiko
             var folder = Manager.CurrentFolder;
             var query = Manager.SearchActive ? Manager.SearchQuery : null;
             int level = query?.Level ?? 0;
-            var courses = level > 0 && query.Difficulty.HasValue ? ScoreTally.CoursesOf(query.Difficulty.Value)
-                : SettingManager.EnsureInstance().Settings.statistics.ScoreTableCourses;
             int local = ScoreStore.Shared.Revision, seat = InputManager.Lead.Index();
+            // The board is the leading player's: their own courses, where their account has set them.
+            var courses = level > 0 && query.Difficulty.HasValue ? ScoreTally.CoursesOf(query.Difficulty.Value)
+                : PlayerDefaults.ScoreTableCourses(seat);
             long online = Online.OnlineManager.Instance?.Client.Revision ?? -1;
             if (folder == null) tally = null;
             else if (tally == null || tally.Folder != folder || tally.Courses != courses || tally.Level != level

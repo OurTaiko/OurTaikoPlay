@@ -967,7 +967,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070979
-    m_Localized: Which difficulty the score table in song select counts on this device. It shows how many charts of the current folder have each score rank and each crown as their best.
+    m_Localized: Which difficulty the score table in song select counts on this device. A signed-in player's own setting on the website takes its place. It shows how many charts of the current folder have each score rank and each crown as their best.
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070980
@@ -996,6 +996,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 11095850464829440
     m_Localized: Show the frame rate in the corner of the screen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11511222225592320
+    m_Localized: Default Song Options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11511222233980928
+    m_Localized: The {0} every song starts with on this device. A signed-in player's own setting on the website takes its place, and the Song Options panel changes it for one song only.
     m_Metadata:
       m_Items: []
   references:

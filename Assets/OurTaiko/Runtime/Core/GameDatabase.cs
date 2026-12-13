@@ -7,8 +7,8 @@ namespace OurTaiko
 {
     /// <summary>
     /// The player's scores.sqlite3: one SQLite file with the local best scores and 段位 attempts and,
-    /// for OurTaiko.Online, the pending uploads, the charts cached for offline play and the measured
-    /// audio levels. This owns the file's path, how a connection is opened and the schema with every
+    /// for OurTaiko.Online, the pending uploads, the charts cached for offline play, the measured
+    /// audio levels and the accounts' game settings as last read. This owns the file's path, how a connection is opened and the schema with every
     /// table's row model (ScoreStore.Record, DanRecordStore.Attempt and, in OnlineTables.cs, Online's);
     /// each store keeps its queries in its own layer. Table and column names are the format of
     /// shipped versions and never change.
@@ -24,7 +24,7 @@ namespace OurTaiko
     public sealed class GameDatabase
     {
         public const string FileName = "scores.sqlite3";
-        public const int Version = 3;
+        public const int Version = 4;
         public static string DefaultPath => Path.Combine(GamePaths.Root, FileName);
 
         public string FilePath { get; }
@@ -43,7 +43,7 @@ namespace OurTaiko
         /// Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
         /// appends one for every table it touches, Online's included, since their rows are declared here.
         /// </summary>
-        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics };
+        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics, AddAccountSettings };
 
         /// <summary>
         /// 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
@@ -74,6 +74,12 @@ namespace OurTaiko
         /// offline until they are prepared online again.
         /// </summary>
         static void AddLyrics(SQLiteConnection db) => db.CreateTable<CachedChart>();
+
+        /// <summary>
+        /// 3 → 4: a table of what the site last said of each account's own game settings
+        /// (CachedAccountSettings), so that a player's settings are theirs offline too.
+        /// </summary>
+        static void AddAccountSettings(SQLiteConnection db) => db.CreateTable<CachedAccountSettings>();
 
         public static int VersionOf(SQLiteConnection db) => db.ExecuteScalar<int>("PRAGMA user_version");
 

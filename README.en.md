@@ -75,7 +75,7 @@ cd OurTaikoPlay
 | iOS / iPadOS | Files app → On My iPad / iPhone → OurTaikoPlay |
 | Android / Unity Editor | `Application.persistentDataPath` |
 
-Core data files: `settings.json` (system & audio settings), `options.json` (gameplay modifiers), `player.json` (profile & nameplate), `scores.sqlite3` (local records & cached chart index).
+Core data files: `settings.json` (system & audio settings, and this device's default gameplay modifiers), `player.json` (profile & nameplate), `scores.sqlite3` (local records & cached chart index).
 
 ## Building
 
