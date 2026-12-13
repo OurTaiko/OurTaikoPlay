@@ -53,11 +53,13 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator ACoursePlaysItsSongsInTurnAndEachStartsOnTheNormalRoute()
         {
-            PlayOptions.ForSeat(0).auto = true;
             var entry = Course("[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[10]},{\"type\":\"bad\",\"range\":\"less\",\"value\":[5]},"
                 + "{\"type\":\"good\",\"range\":\"more\",\"value\":[[3],[3]]}]");
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
             yield return null;
+            // On the menu, as a player turns it on: coming to a menu after a play (an earlier test's)
+            // puts the options back to the defaults (PlayerDefaults).
+            PlayOptions.ForSeat(0).auto = true;
             SceneSwitcher.EnsureInstance().PlayDan(entry);
             // The course's loading cover: black, then the night sky with its plaque and name.
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongLoadingScene, 10);
@@ -245,11 +247,12 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator TheGaugeIsRedUpToTheGaugeExamsBorderAndNeverStepsUp()
         {
-            PlayOptions.ForSeat(0).auto = true;
             // 60 % is 30 cells: the red track ends there and the gold one goes on to the end.
             var entry = Course("[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[60]}]");
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
             yield return null;
+            // On the menu: coming to it after a play puts the options back (PlayerDefaults).
+            PlayOptions.ForSeat(0).auto = true;
             SceneSwitcher.EnsureInstance().PlayDan(entry);
             yield return WaitForScene(SceneSwitcher.DanPlayScene, 40);
             var scene = Object.FindAnyObjectByType<DanPlayScene>();
