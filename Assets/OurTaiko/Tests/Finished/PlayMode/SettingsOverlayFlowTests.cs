@@ -235,6 +235,7 @@ namespace OurTaiko.Tests
 
         static void Capture(string name)
         {
+            if (!TestCapture.Enabled) return;
             var scene = TestCapture.SceneCanvas();
             var camera = Camera.main;
             var previous = (scene.renderMode, scene.worldCamera, scene.planeDistance, camera.targetTexture);

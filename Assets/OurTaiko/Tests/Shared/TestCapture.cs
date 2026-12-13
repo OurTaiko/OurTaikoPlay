@@ -12,6 +12,13 @@ namespace OurTaiko.Tests
     /// </summary>
     public static class TestCapture
     {
+        /// <summary>
+        /// False in a run started with -noTestCaptures (the Test workflow, which keeps no pictures):
+        /// a capture is then only rendered when something looks at it (a verify, or Pixels), and
+        /// nothing is written. Software rendering makes each picture cost about a second there.
+        /// </summary>
+        public static readonly bool Enabled = !System.Environment.GetCommandLineArgs().Contains("-noTestCaptures");
+
         public static Canvas SceneCanvas() => Object.FindObjectsByType<Canvas>()
             .Single(canvas => canvas.isRootCanvas && canvas.gameObject.scene == SceneManager.GetActiveScene()
                 && !canvas.TryGetComponent<PlayfieldMask>(out _));
@@ -36,13 +43,23 @@ namespace OurTaiko.Tests
 
         /// <summary>
         /// Renders `canvas` (null: the scene's) through the main camera at the given size into
-        /// TestResults/&lt;name>; `verify` sees the camera once it has rendered.
+        /// TestResults/&lt;name>; `verify` sees the camera once it has rendered. Does nothing when
+        /// captures are off and there is no verify.
         /// </summary>
         /// <param name="over">
         /// Canvases drawn on top of it, in that order (a layer over the scene, such as RewardOverlay's).
         /// </param>
         public static void Capture(string name, int width = 1920, int height = 1080, System.Action<Camera> verify = null, Canvas canvas = null,
             params Canvas[] over)
+        {
+            if (Enabled || verify != null) Render(name, width, height, verify, canvas, over, false);
+        }
+
+        /// <summary>Captures like Capture, always, and returns the picture's pixels.</summary>
+        public static Color32[] Pixels(string name, int width = 1920, int height = 1080, Canvas canvas = null) =>
+            Render(name, width, height, null, canvas, System.Array.Empty<Canvas>(), true);
+
+        static Color32[] Render(string name, int width, int height, System.Action<Camera> verify, Canvas canvas, Canvas[] over, bool pixels)
         {
             canvas ??= SceneCanvas();
             var camera = Camera.main;
@@ -69,7 +86,8 @@ namespace OurTaiko.Tests
                 verify?.Invoke(camera);
                 RenderTexture.active = target;
                 texture.ReadPixels(new Rect(0, 0, width, height), 0, 0); texture.Apply();
-                Directory.CreateDirectory("TestResults"); File.WriteAllBytes("TestResults/" + name, texture.EncodeToPNG());
+                if (Enabled) { Directory.CreateDirectory("TestResults"); File.WriteAllBytes("TestResults/" + name, texture.EncodeToPNG()); }
+                return pixels ? texture.GetPixels32() : null;
             }
             finally
             {
