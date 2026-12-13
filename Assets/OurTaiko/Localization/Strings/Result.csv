@@ -4,7 +4,6 @@ result.message.near,So close!,おしかったドン,好可惜咚,Result speech l
 result.message.success,Nice rhythm!,ノリノリだドン,节奏很棒咚,Result speech line on a clear
 result.message.perfect,Great job!,よくできたドン！,做得好咚！,Result speech line with a full Soul Gauge
 result.newBest,New Best Score!,ベストスコア更新！,最高分更新！,Result board caption on a new high score
-result.freePlay,Free Play,フリープレイ,自由游玩,Credit line at the bottom of the result screen
 page.score,Result,成績発表,成绩,Result screen page name: score page
 page.details,Judge Details,判定詳細,判定详情,Result screen page name and heading: timing analysis page
 page.backToSelect,Back to Song Select,曲えらびにもどる,返回选曲,Result screen action button when the results are done

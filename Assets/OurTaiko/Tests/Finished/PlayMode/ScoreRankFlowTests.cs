@@ -27,7 +27,6 @@ namespace OurTaiko.Tests
                 Assert.That(overlays, Is.Not.Null);
                 // draw_overlays comes after the player's course and option panels.
                 Assert.That(overlays.GetSiblingIndex(), Is.EqualTo(select.coursePanel.GetSiblingIndex() + 1));
-                Assert.That(select.Coins.FreePlay, Is.Null, "Song select shows no credit line.");
                 Assert.That(select.Coins.HasInvite, Is.True);
                 select.Manager.OpenFolderAt(0); select.Manager.Navigate(3);
                 yield return Waits.Until(() => select.IsSettled, "The wheel did not come to rest in the folder.");
@@ -70,11 +69,8 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.ResultScene && !SceneSwitcher.Instance.IsInputBlocked,
                     "The result did not open.");
                 var result = Object.FindAnyObjectByType<ResultScene>();
-                Assert.That(result.Coins, Is.Not.Null);
-                Assert.That(result.Coins.FreePlay.text, Is.EqualTo(L10n.Get("Menu", "overlay.freePlay")));
-                Assert.That(result.Coins.HasInvite, Is.False);
-                // The credit line is drawn over the result's wipe.
-                Assert.That(result.Coins.FreePlay.transform.parent.GetSiblingIndex(), Is.GreaterThan(result.stage.Find("FadeIn").GetSiblingIndex()));
+                // The result screen has no credit line (user decision: "Free Play" said nothing there).
+                Assert.That(result.stage.Find("CoinOverlay"), Is.Null);
                 yield return Waits.Until(() => result.Sequence.CanSkip, "The result did not finish fading in.");
                 result.Don(); yield return null; yield return null;
                 Assert.That(result.view.scoreRank.DisplayedRank, Is.EqualTo(ScoreRank.Kiwami));

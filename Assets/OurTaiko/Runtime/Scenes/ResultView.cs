@@ -40,8 +40,7 @@ namespace OurTaiko
         [Tooltip("2P's score / timing-detail pages and their navigation, on the right half.")]
         public ResultAnalysisView secondAnalysis;
 
-        [Header("Overlays")]
-        public TextMeshProUGUI freePlay;
+        [Header("Pages")]
         public ResultAnalysisView analysis;
     }
 }

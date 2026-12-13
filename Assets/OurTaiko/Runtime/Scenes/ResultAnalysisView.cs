@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace OurTaiko
 {
@@ -14,15 +15,20 @@ namespace OurTaiko
     {
         public CanvasGroup scorePage, detailPage;
         public TimingHistogramGraphic histogram;
-        public TextMeshProUGUI mean, deviation, absolute, counts, sides, empty, pageName, actionLabel, meanLegend;
+        public TextMeshProUGUI mean, deviation, absolute, counts, sides, empty, actionLabel, meanLegend;
         public TextMeshProUGUI[] yLabels;
-        public UnityEngine.UI.Image[] dots;
-        public ResultPointerControl previous, next, scoreDot, detailDot, action, swipeArea;
+        public ResultPointerControl previous, next, scoreTab, detailTab, action, swipeArea;
+        [Header("Page switch")]
+        [Tooltip("The pages' names on the switch: the score's, then the details'.")]
+        public TextMeshProUGUI[] tabLabels;
+        [Tooltip("The switch's rounded pill (shadow, dark rim, cream face) and the orange marker under the shown page's name.")]
+        public Image pagerShadow, pagerRim, pagerFill, pageHighlight;
         public CanvasGroup offsetControls;
         public ResultPointerControl adjustAudio, adjustJudge;
         public TextMeshProUGUI audioRecommendation, judgeRecommendation, calibrationStatus;
         [Tooltip("Where the pages rest: 960 for 1P's, 1916 for 2P's on the right half.")]
         public float pageX = 960;
+        static readonly Color Ink = new Color32(44, 37, 31, 255), Marked = Color.white;
         PlayResult boundResult;
         string calibrationError;
         /// <summary>Whether the details page is the one shown.</summary>
@@ -55,6 +61,7 @@ namespace OurTaiko
                 : L10n.Get("Result", "analysis.meanLegend");
             for (int i = 0; i < yLabels.Length; i++) yLabels[i].text = (histogram.AxisMaximum * i / 4).ToString();
             Details = false; changedAt = double.NegativeInfinity;
+            DrawTabs();
             DrawPages();
         }
         /// <summary>
@@ -113,9 +120,33 @@ namespace OurTaiko
         {
             if (Details == details) return;
             Details = details; direction = moveDirection < 0 ? -1 : 1; changedAt = GameTimeline.FrameTime;
+            DrawTabs();
             DrawPages();
         }
         public void SetReady(bool complete) => actionLabel.text = L10n.Get("Result", complete ? "page.backToSelect" : "page.skip");
+        void Awake()
+        {
+            // The pill's sprites are drawn at runtime (SettingsShapes), so the scene saves only the boxes.
+            float radius = pagerRim.rectTransform.sizeDelta.y / 2;
+            SettingsShapes.Shape(pagerShadow, pagerShadow.color, radius);
+            SettingsShapes.Shape(pagerRim, pagerRim.color, radius);
+            SettingsShapes.Shape(pagerFill, pagerFill.color, pagerFill.rectTransform.sizeDelta.y / 2);
+            SettingsShapes.Shape(pageHighlight, pageHighlight.color, pageHighlight.rectTransform.sizeDelta.y / 2);
+            tabLabels[0].text = L10n.Get("Result", "page.score");
+            tabLabels[1].text = L10n.Get("Result", "page.details");
+            DrawTabs();
+        }
+        /// <summary>The shown page's name in white on the marker, the other's in ink on the pill.</summary>
+        void DrawTabs()
+        {
+            for (int i = 0; i < tabLabels.Length; i++)
+            {
+                var label = tabLabels[i];
+                label.color = i == (Details ? 1 : 0) ? Marked : Ink;
+                label.UseUiFont();
+                label.Squeeze(pageHighlight.rectTransform.sizeDelta.x - 16);
+            }
+        }
         void Update() => DrawPages();
         void DrawPages()
         {
@@ -137,9 +168,10 @@ namespace OurTaiko
                 ((RectTransform)offsetControls.transform).anchoredPosition = ((RectTransform)detailPage.transform).anchoredPosition;
                 DrawCalibration();
             }
-            pageName.text = L10n.Get("Result", Details ? "page.details" : "page.score");
-            for (int i = 0; i < dots.Length; i++) dots[i].color = i == (Details ? 1 : 0)
-                ? new Color32(238, 82, 39, 255) : new Color32(180, 172, 152, 255);
+            // The marker slides under the shown page's name along with the pages.
+            float from = tabLabels[Details ? 0 : 1].rectTransform.anchoredPosition.x, to = tabLabels[Details ? 1 : 0].rectTransform.anchoredPosition.x;
+            var marker = pageHighlight.rectTransform;
+            marker.anchoredPosition = new Vector2(Mathf.Lerp(from, to, t), marker.anchoredPosition.y);
         }
     }
 }

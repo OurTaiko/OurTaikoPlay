@@ -40,10 +40,6 @@ MonoBehaviour:
     m_Localized: New Best Score!
     m_Metadata:
       m_Items: []
-  - m_Id: 128966662
-    m_Localized: Free Play
-    m_Metadata:
-      m_Items: []
   - m_Id: 128966663
     m_Localized: Result
     m_Metadata:

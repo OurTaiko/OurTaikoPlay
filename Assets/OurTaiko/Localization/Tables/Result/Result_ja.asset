@@ -38,10 +38,6 @@ MonoBehaviour:
     m_Localized: "\u30D9\u30B9\u30C8\u30B9\u30B3\u30A2\u66F4\u65B0\uFF01"
     m_Metadata:
       m_Items: []
-  - m_Id: 128966662
-    m_Localized: "\u30D5\u30EA\u30FC\u30D7\u30EC\u30A4"
-    m_Metadata:
-      m_Items: []
   - m_Id: 128966663
     m_Localized: "\u6210\u7E3E\u767A\u8868"
     m_Metadata:

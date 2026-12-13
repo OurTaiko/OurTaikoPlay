@@ -102,10 +102,6 @@ MonoBehaviour:
     m_Localized: '{0} and {1}'
     m_Metadata:
       m_Items: []
-  - m_Id: 154132501
-    m_Localized: Free Play
-    m_Metadata:
-      m_Items: []
   - m_Id: 154132502
     m_Localized: 2 Players
     m_Metadata:

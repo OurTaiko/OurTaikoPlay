@@ -35,10 +35,6 @@ MonoBehaviour:
     m_Key: result.newBest
     m_Metadata:
       m_Items: []
-  - m_Id: 128966662
-    m_Key: result.freePlay
-    m_Metadata:
-      m_Items: []
   - m_Id: 128966663
     m_Key: page.score
     m_Metadata:

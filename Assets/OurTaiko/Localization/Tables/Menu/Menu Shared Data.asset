@@ -99,10 +99,6 @@ MonoBehaviour:
     m_Key: entry.seatsAnd
     m_Metadata:
       m_Items: []
-  - m_Id: 154132501
-    m_Key: overlay.freePlay
-    m_Metadata:
-      m_Items: []
   - m_Id: 154132502
     m_Key: overlay.invitePlayer
     m_Metadata:
