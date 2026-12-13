@@ -9285,6 +9285,35 @@ MonoBehaviour:
   autoIcon: {fileID: 21300000, guid: d22a23b12e5184281a0298d40be15cf6, type: 3}
   uraChangeToUra: {fileID: 2800000, guid: c76c9d8552eeb4fc5900bb79667f0832, type: 3}
   uraChangeToOni: {fileID: 2800000, guid: 10fc94709a23942579838dfc7ad3b6e3, type: 3}
+  courseGuide:
+    panel: {fileID: 21300000, guid: 7f267f857e5d4229aad6a450764d3eb9, type: 3}
+    pill: {fileID: 21300000, guid: f3511bea02b04cab90c41f6815ea8e98, type: 3}
+    drum: {fileID: 21300000, guid: 543d6dd86e994e90ba5faa96a0f6249d, type: 3}
+    rimSoft: {fileID: 21300000, guid: 2fe53c1b06ea48879b3cd8d363497ccc, type: 3}
+    rimSharp: {fileID: 21300000, guid: e9ce3c29477f4e99a519f4ebfa81b3e6, type: 3}
+    flash: {fileID: 21300000, guid: a272b8b6e1f14c158ae940fad36546fc, type: 3}
+    glow: {fileID: 21300000, guid: 5f029adfc0b3457d920b0b0cc9849665, type: 3}
+    up:
+      outline: {fileID: 21300000, guid: 1246e321b53c4893bb753fe658c1f323, type: 3}
+      fill: {fileID: 21300000, guid: 47888c7862e3461f8d6b74133542d121, type: 3}
+    lift:
+      outline: {fileID: 21300000, guid: 7911d8fd265146fa8e3b36b2c6cf7518, type: 3}
+      fill: {fileID: 21300000, guid: 370daff470214afa819f1cdae6814275, type: 3}
+    drop:
+      outline: {fileID: 21300000, guid: 41ebee37cce54129a5faa83a732fded2, type: 3}
+      fill: {fileID: 21300000, guid: 5b675fb9c41045948192ba717466e535, type: 3}
+    raised:
+      outline: {fileID: 21300000, guid: 368194b692574928b61ecaedaf194750, type: 3}
+      fill: {fileID: 21300000, guid: 154f4d254ba74d89a6173ffe57c96e5d, type: 3}
+    tapA:
+      outline: {fileID: 21300000, guid: 72040e9f3bd64e4684b09b4e04e7f34f, type: 3}
+      fill: {fileID: 21300000, guid: b1064f197a76476da201dd3c733f3bf2, type: 3}
+    tapB:
+      outline: {fileID: 21300000, guid: 649dbf806f1c43cca0400b38417a6646, type: 3}
+      fill: {fileID: 21300000, guid: e21a6b5ca65544b7ae1c91e5ce1795a8, type: 3}
+    hold:
+      outline: {fileID: 21300000, guid: d71a521383664c0c8ccb00a8535055a1, type: 3}
+      fill: {fileID: 21300000, guid: 40a745aef830472889e464ab83bd42ee, type: 3}
   optionArt:
     board: {fileID: 21300000, guid: 8c064205516ad4e56b3b437b56b8bf0c, type: 3}
     player: {fileID: 21300000, guid: 5065cdf5a5372451ea2441061999bb2a, type: 3}

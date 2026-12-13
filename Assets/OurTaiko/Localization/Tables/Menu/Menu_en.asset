@@ -590,6 +590,14 @@ MonoBehaviour:
     m_Localized: 'Chart: {0}'
     m_Metadata:
       m_Items: []
+  - m_Id: 11801492905254912
+    m_Localized: Select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11801492913643520
+    m_Localized: Decide
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

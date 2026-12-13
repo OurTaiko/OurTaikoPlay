@@ -232,6 +232,8 @@ namespace OurTaiko
             Coins.ShowInvite(!switcher.IsSeated(Side.P2) && !switcher.PracticeMode && !switcher.MultiPick && !switcher.BattlePick, now);
             // The guide loops on the scene's clock. A room draws its own members and hints over this screen.
             Guide?.Show(now, switcher.MultiPick ? 0 : GuideFade);
+            // The course panel's own comes up as that one goes, in a room too: its drawn song's courses are chosen here.
+            CourseGuide?.Show(now, 1 - GuideFade);
         }
 
         void AddClick(Image image, Difficulty difficulty)
