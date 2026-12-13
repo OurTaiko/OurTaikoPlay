@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Text;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -9,16 +12,83 @@ namespace OurTaiko.Chara
     /// The parts of glTF 2.0 binary (.glb) the Don models use: the JSON chunk, the BIN chunk, and
     /// accessors read out as floats or ints. Everything stays in glTF's own space (right-handed,
     /// +Y up, UV origin at the top left); Chara3D draws in that space, as YataiDON does.
+    /// The JSON's long arrays (accessors, bufferViews, animations: animations.glb has some half a
+    /// million values in them) are read an item at a time into what is used of them (JsonItems),
+    /// not kept as JSON.
     /// </summary>
     public sealed class Glb
     {
+        /// <summary>One "animations" item: its name, and what each channel moves from which sampler.</summary>
+        public sealed class Animation
+        {
+            /// <summary>"" when the file gives none.</summary>
+            public string Name = "";
+            /// <summary>Node: -1 when the target names none. Sampler: an index into Samplers (-1: none given).</summary>
+            public (int Node, string Path, int Sampler)[] Channels = System.Array.Empty<(int, string, int)>();
+            /// <summary>Input and Output are accessors (-1: none given).</summary>
+            public (int Input, int Output, string Interpolation)[] Samplers = System.Array.Empty<(int, int, string)>();
+        }
+
+        /// <summary>The JSON chunk without "accessors", "bufferViews" and "animations".</summary>
         public readonly JObject Json;
+        /// <summary>The "animations", in the file's order; none when it has none.</summary>
+        public IReadOnlyList<Animation> Animations => animations;
+        readonly List<Animation> animations = new List<Animation>();
+        /// <summary>An accessor; View -1 when it names no buffer view.</summary>
+        readonly List<(int View, int Offset, int ComponentType, int Count, string Type, bool Normalized)> accessors
+            = new List<(int, int, int, int, string, bool)>();
+        /// <summary>A buffer view; Stride 0 when it gives none (the elements are packed).</summary>
+        readonly List<(int Offset, int Length, int Stride)> views = new List<(int, int, int)>();
         readonly byte[] data;
         readonly int binStart;
 
-        Glb(JObject json, byte[] data, int binStart)
+        Glb(byte[] data, int jsonLength, int binStart)
         {
-            Json = json; this.data = data; this.binStart = binStart;
+            this.data = data; this.binStart = binStart;
+            using var reader = new JsonTextReader(new StreamReader(new MemoryStream(data, 20, jsonLength, false), new UTF8Encoding(false), false));
+            Json = JsonItems.Read(reader, Apart) as JObject ?? throw new FormatException("glb: the JSON chunk is not an object");
+        }
+
+        /// <summary>
+        /// What takes the items of a top-level array that is not kept as JSON. Nothing is refused
+        /// here: a value an item lacks fails when the accessor or channel is read, as a file's other
+        /// faults do.
+        /// </summary>
+        Action<JToken> Apart(string path)
+        {
+            switch (path)
+            {
+                case "accessors":
+                    return a => accessors.Add(((int?)a["bufferView"] ?? -1, (int?)a["byteOffset"] ?? 0, (int?)a["componentType"] ?? 0,
+                        (int?)a["count"] ?? 0, (string)a["type"], (bool?)a["normalized"] ?? false));
+                case "bufferViews":
+                    return v => views.Add(((int?)v["byteOffset"] ?? 0, (int?)v["byteLength"] ?? 0, (int?)v["byteStride"] ?? 0));
+                case "animations":
+                    return a => animations.Add(ReadAnimation(a));
+                default:
+                    return null;
+            }
+        }
+
+        static Animation ReadAnimation(JToken a)
+        {
+            var channels = a["channels"] as JArray ?? new JArray();
+            var samplers = a["samplers"] as JArray ?? new JArray();
+            var animation = new Animation
+            {
+                Name = (string)a["name"] ?? "",
+                Channels = new (int, string, int)[channels.Count],
+                Samplers = new (int, int, string)[samplers.Count],
+            };
+            for (int i = 0; i < channels.Count; i++)
+            {
+                var target = channels[i]["target"];
+                // Interned: the channels of a file with many motions have three paths between them.
+                animation.Channels[i] = ((int?)target["node"] ?? -1, string.Intern((string)target["path"] ?? ""), (int?)channels[i]["sampler"] ?? -1);
+            }
+            for (int i = 0; i < samplers.Count; i++)
+                animation.Samplers[i] = ((int?)samplers[i]["input"] ?? -1, (int?)samplers[i]["output"] ?? -1, string.Intern((string)samplers[i]["interpolation"] ?? ""));
+            return animation;
         }
 
         /// <summary>
@@ -31,14 +101,14 @@ namespace OurTaiko.Chara
             if (BitConverter.ToUInt32(data, 0) != 0x46546C67u) throw new FormatException("glb: bad magic");
             int jsonLength = BitConverter.ToInt32(data, 12);
             if (BitConverter.ToUInt32(data, 16) != 0x4E4F534Au || 20 + jsonLength > data.Length) throw new FormatException("glb: no JSON chunk");
-            var json = JObject.Parse(Encoding.UTF8.GetString(data, 20, jsonLength));
+            if (jsonLength < 0) throw new FormatException("glb: no JSON chunk");
             int bin = -1;
             int next = 20 + jsonLength;
             if (next + 8 <= data.Length && BitConverter.ToUInt32(data, next + 4) == 0x004E4942u) bin = next + 8;
-            return new Glb(json, data, bin);
+            return new Glb(data, jsonLength, bin);
         }
 
-        /// <summary>A top-level array of the JSON ("accessors", "bufferViews", "images"…), empty when absent.</summary>
+        /// <summary>A top-level array of Json ("nodes", "skins", "images"…), empty when absent.</summary>
         public JArray Array(string name) => Json[name] as JArray ?? new JArray();
 
         static int Components(string type) => type switch
@@ -57,17 +127,16 @@ namespace OurTaiko.Chara
         (int start, int stride, int count, int width, int componentType, bool normalized) Layout(int accessor)
         {
             if (binStart < 0) throw new FormatException("glb: no BIN chunk");
-            var a = (JObject)Array("accessors")[accessor];
-            int componentType = (int)a["componentType"];
-            int width = Components((string)a["type"]);
-            int count = (int)a["count"];
-            var view = (JObject)Array("bufferViews")[(int)a["bufferView"]];
-            int start = binStart + ((int?)view["byteOffset"] ?? 0) + ((int?)a["byteOffset"] ?? 0);
-            int stride = (int?)view["byteStride"] ?? width * ComponentSize(componentType);
-            return (start, stride, count, width, componentType, (bool?)a["normalized"] ?? false);
+            var a = accessors[accessor];
+            if (a.View < 0) throw new FormatException("glb: accessor without a buffer view");
+            int width = Components(a.Type);
+            var view = views[a.View];
+            int start = binStart + view.Offset + a.Offset;
+            int stride = view.Stride > 0 ? view.Stride : width * ComponentSize(a.ComponentType);
+            return (start, stride, a.Count, width, a.ComponentType, a.Normalized);
         }
 
-        public int Count(int accessor) => (int)((JObject)Array("accessors")[accessor])["count"];
+        public int Count(int accessor) => accessors[accessor].Count;
 
         /// <summary>Every component as a float; normalized integers come out in [0, 1] (or [-1, 1]).</summary>
         public float[] Floats(int accessor)
@@ -121,11 +190,9 @@ namespace OurTaiko.Chara
         {
             var img = (JObject)Array("images")[image];
             if (img["bufferView"] == null || binStart < 0) return null;
-            var view = (JObject)Array("bufferViews")[(int)img["bufferView"]];
-            int start = binStart + ((int?)view["byteOffset"] ?? 0);
-            int length = (int)view["byteLength"];
-            var bytes = new byte[length];
-            Buffer.BlockCopy(data, start, bytes, 0, length);
+            var view = views[(int)img["bufferView"]];
+            var bytes = new byte[view.Length];
+            Buffer.BlockCopy(data, binStart + view.Offset, bytes, 0, view.Length);
             return bytes;
         }
 
