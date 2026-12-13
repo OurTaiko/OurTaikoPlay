@@ -430,7 +430,7 @@ namespace OurTaiko.Tests
             Assert.That(select.Manager.FocusedSong, Is.SameAs(picked), "The wheel stays on the pick.");
             // Song select turns a little darker under the word that says the pick is in.
             yield return Waits.Until(() => director.PickedShown, seconds: 5);
-            var dim = director.transform.Find("Stage/PickedDim").GetComponent<UnityEngine.UI.Image>();
+            var dim = director.transform.Find("PickedDim").GetComponent<UnityEngine.UI.Image>();
             Assert.That(dim.color.a, Is.EqualTo(MultiDirector.PickedDimAlpha));
             Assert.That(director.transform.Find("Stage/Picked/Text").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo(MultiText.Get("pick.picked")));
             Assert.That(dim.transform.GetSiblingIndex(), Is.Zero, "The roster, the banner and the word are over the dimming.");

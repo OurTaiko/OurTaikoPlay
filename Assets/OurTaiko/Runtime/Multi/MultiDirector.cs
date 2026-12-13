@@ -223,7 +223,7 @@ namespace OurTaiko.Multi
             return true;
         }
 
-        /// <summary>Song select's decision in a room: the song and the course go to the room.</summary>
+        /// <summary>The song picked in a room's song select goes to the room, with the course the player would like.</summary>
         public static bool Pick(SongDefinition song, string course)
         {
             var chart = OnlineManager.Instance != null ? OnlineManager.Instance.ChartOf(song) : null;
@@ -376,6 +376,15 @@ namespace OurTaiko.Multi
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            // Song select a little darker once the pick is in: the whole screen, behind the stage and
+            // so under everything the room shows there.
+            pickedDim = SkinUi.Image("PickedDim", transform, null);
+            var dim = pickedDim.rectTransform;
+            dim.anchorMin = Vector2.zero;
+            dim.anchorMax = Vector2.one;
+            dim.offsetMin = dim.offsetMax = Vector2.zero;
+            pickedDim.color = new Color(0, 0, 0, PickedDimAlpha);
+            pickedDim.gameObject.SetActive(false);
             stage = new GameObject("Stage", typeof(RectTransform)).GetComponent<RectTransform>();
             stage.SetParent(transform, false);
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
@@ -384,12 +393,6 @@ namespace OurTaiko.Multi
             art = MultiArt.Load();
             // Taps on the stamp plate and the stamp list.
             gameObject.AddComponent<GraphicRaycaster>();
-            // Under everything else of the room: song select a little darker once the pick is in. It
-            // reaches past the stage, which a wider or taller screen shows more than.
-            pickedDim = SkinUi.Image("PickedDim", stage, null, 8000, 8000);
-            pickedDim.rectTransform.Center(960, 540);
-            pickedDim.color = new Color(0, 0, 0, PickedDimAlpha);
-            pickedDim.gameObject.SetActive(false);
             // Under the banner and the toast.
             Roster = new MultiRosterView(stage, art);
             Stamps = new MultiStampView(stage, art);
@@ -407,7 +410,8 @@ namespace OurTaiko.Multi
             toastText = SkinUi.Text("Text", toastPlate.transform, 38);
             Centre(toastText.rectTransform);
             pickedPlate = SkinUi.Image("Picked", stage, art.panel, 520, 92);
-            pickedPlate.rectTransform.Center(960, 880);
+            // On the lower edge of the focused board, clear of its courses and of the next board's title.
+            pickedPlate.rectTransform.Center(960, 712);
             pickedText = SkinUi.Text("Text", pickedPlate.transform, 44);
             Centre(pickedText.rectTransform);
             banner.gameObject.SetActive(false);
