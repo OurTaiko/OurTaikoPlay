@@ -350,7 +350,6 @@ namespace OurTaiko
                 s => s.display.chara3D, (s, on) => s.display.chara3D = on);
         }
 
-        /// <summary>The touch drum layouts' names in the selected language, in DrumPadLayout order.</summary>
         /// <summary>The speeds the 演奏オプション panel steps through (PlayOptions.StepSpeed), slowest first.</summary>
         public static readonly int[] DefaultSpeeds = Enumerable.Range(PlayOptions.MinSpeed, 20).Append(30).Append(40).ToArray();
 
@@ -394,6 +393,7 @@ namespace OurTaiko
             return names.ToArray();
         }
 
+        /// <summary>The touch drum layouts' names in the selected language, in DrumPadLayout order.</summary>
         public static string[] DrumPadLayoutNames() => new[] { T("play.drumPadLayout.centre"), T("play.drumPadLayout.sides") };
         /// <summary>TimingDisplays.Names in the selected language, in TimingDisplay order.</summary>
         public static string[] TimingDisplayNames() => new[] { T("play.timingDisplay.goodAndOk"), L10n.Get("Common", "judge.ok"), T("value.off") };

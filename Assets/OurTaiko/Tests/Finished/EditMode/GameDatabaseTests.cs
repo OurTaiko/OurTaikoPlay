@@ -60,7 +60,9 @@ namespace OurTaiko.Tests
 
             var database = new GameDatabase(path);
             using (var db = database.Open()) Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
-            Assert.That(Contents(path, "CachedCharts"), Is.EqualTo(before), "The schema and every row stay as they were.");
+            Assert.That(Contents(path, "CachedCharts", "AccountSettings"), Is.EqualTo(before), "The schema and every row stay as they were.");
+            Assert.That(Columns(path, "AccountSettings"), Is.Not.Empty.And.EqualTo(Columns(NewFile(), "AccountSettings")), "The accounts' game settings are a table of their own.");
+            using (var db = database.Open()) Assert.That(db.ExecuteScalar<int>("SELECT count(*) FROM AccountSettings"), Is.Zero);
             Assert.That(Columns(path, "CachedCharts"), Is.EqualTo(Columns(NewFile(), "CachedCharts")), "The offline store gains the lyric columns.");
             Assert.That(new ScoreStore(database).Get("Local", Difficulty.Oni).score, Is.EqualTo(123456));
             Assert.That(new DanRecordStore(database).Get("course")?.Score, Is.EqualTo(900000));
@@ -174,14 +176,15 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
-        /// Every table's and index's SQL, then every table's rows; without the table `skip` (a table a
-        /// step changes).
+        /// Every table's and index's SQL, then every table's rows; without the tables of `skip` (those a
+        /// step changes or adds).
         /// </summary>
-        static string Contents(string path, string skip = null)
+        static string Contents(string path, params string[] skip)
         {
             using var db = new SQLiteConnection(path);
-            var lines = new List<string>(db.QueryScalars<string>("SELECT type || ' ' || name || ' ' || coalesce(sql, '') FROM sqlite_master WHERE tbl_name IS NOT ? ORDER BY name", skip));
-            foreach (string table in db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE type = 'table' AND name IS NOT ? ORDER BY name", skip))
+            string skipped = string.Join(", ", skip.Select(table => "'" + table + "'"));
+            var lines = new List<string>(db.QueryScalars<string>("SELECT type || ' ' || name || ' ' || coalesce(sql, '') FROM sqlite_master WHERE tbl_name NOT IN (" + skipped + ") ORDER BY name"));
+            foreach (string table in db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN (" + skipped + ") ORDER BY name"))
             {
                 string columns = string.Join(" || ',' || ", db.GetTableInfo(table).Select(c => "quote(\"" + c.Name + "\")"));
                 lines.AddRange(db.QueryScalars<string>("SELECT '" + table + ": ' || " + columns + " FROM \"" + table + "\" ORDER BY rowid"));
