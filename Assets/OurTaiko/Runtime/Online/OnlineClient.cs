@@ -380,7 +380,7 @@ namespace OurTaiko.Online
                 if (seat == 0)
                 {
                     if (playlists == null) personalPlaylists.Remove(e.Id);
-                    else personalPlaylists[e.Id] = playlists;
+                    else personalPlaylists[e.Id] = playlists.DeepClone(); // not the answer it came in (ApplyDans)
                     ReadPersonalPlaylists(e);
                 }
             }
@@ -546,7 +546,10 @@ namespace OurTaiko.Online
         void ApplyDans(OnlineEndpoint e, JToken reply)
         {
             if (!(reply?["dans"] is JArray dans)) throw new OnlineException("API_DANS_INVALID");
-            lock (sync) danLists[e.Id] = dans;
+            // A copy of its own: a node of the answer holds the whole answer through its parent, and
+            // with the catalog (/game/sources) that is every song the server lists.
+            var own = (JArray)dans.DeepClone();
+            lock (sync) danLists[e.Id] = own;
             Interlocked.Increment(ref revision);
         }
 

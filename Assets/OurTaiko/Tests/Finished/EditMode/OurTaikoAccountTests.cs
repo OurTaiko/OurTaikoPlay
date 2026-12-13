@@ -597,6 +597,8 @@ namespace OurTaiko.Tests
             var listed = client.Dans.Single();
             Assert.That(listed.Server, Is.EqualTo(fixture.BaseUrl));
             Assert.That((string)listed.Dans[0]["id"], Is.EqualTo("7"));
+            // Kept apart from the answer: a node of it would hold the whole catalog in memory.
+            Assert.That(listed.Dans.Parent, Is.Null);
             var entries = DanCourseLoader.LoadServer(listed.Server, listed.Dans, new DanCourseResolver(Array.Empty<SongDefinition>(), (server, id) => null));
             Assert.That(entries.Single().Course.Id, Is.EqualTo("7"));
             Assert.That(entries.Single().Course.DanIndex, Is.EqualTo(20));
