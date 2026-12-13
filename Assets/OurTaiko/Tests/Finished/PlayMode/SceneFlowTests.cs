@@ -529,10 +529,15 @@ namespace OurTaiko.Tests
                 Assert.That(play.RenderedTime, Is.LessThan(0));
                 play.Hit(false, false);
                 Assert.That(play.Session.LongHits[0], Is.Zero, "The visual offset must not start balloon hits early.");
+                // Paused while the capture renders: on CI a capture takes about a second, and the song
+                // clock running on through it could carry the play past the balloon's 1.5 s window.
+                play.TogglePause(); play.pausePanel.SetActive(false);
                 Capture("BalloonApproaching.png");
                 double distance = NoteScroll.Distance(play.Session.Chart.Notes[0], play.RenderedTime, new ScrollClockTimeline(play.Session.Chart), NoteScroll.MeasureWidth).X;
                 Assert.That(FacePosition().x, Is.EqualTo(judge.x + distance).Within(0.01));
                 Assert.That(FacePosition().y, Is.EqualTo(judge.y).Within(0.01));
+                play.TogglePause();
+                yield return WaitForResume(play);
                 while (play.RenderedTime < 0.15)
                 {
                     if (play.IsPaused) play.TogglePause();
