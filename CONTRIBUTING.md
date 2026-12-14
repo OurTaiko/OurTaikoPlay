@@ -6,7 +6,7 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 
 ## 0. 先理解系统
 
-动手之前先弄清楚改动落在哪一层、谁依赖它。人类贡献者从 [README.md](README.md) 读起，再看 `Assets/OurTaiko/` 下各目录：
+动手之前先弄清楚改动落在哪一层、谁依赖它。人类贡献者先从 [README.md](README.md) 了解游戏本身，再看 `Assets/OurTaiko/` 下各目录：
 
 | 目录 | 职责 |
 |---|---|
@@ -19,6 +19,44 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 | `Runtime/Skin` | 皮肤包：用玩家文件夹里的图片和声音替换游戏自带的（见 [Documentation/SkinPacks.md](Documentation/SkinPacks.md)） |
 | `Editor` | 构建（`PlayerBuilds`）与编辑器工具 |
 | `Tests` | EditMode／PlayMode 测试；`Finished/` 是开 PR 前必过的回归套件，`PlayMode/` 只放还不能必过的 PlayMode 测试 |
+
+### 从源码运行与构建
+
+#### 环境要求
+
+- **Unity 6000.6.8f1** 或更高 6000.6 系列
+- Unity Hub 与 Git（含 Git LFS）
+
+#### 获取代码
+
+```sh
+git clone --recurse-submodules https://github.com/OurTaiko/OurTaikoPlay.git
+cd OurTaikoPlay
+```
+
+*如果已克隆仓库，请补齐子模块：`git submodule update --init --recursive`。不取子模块也能运行，只是没有对战模式（见第 3 节）。*
+
+#### 启动项目
+
+1. 在 Unity Hub 中添加并打开项目，等待资源导入与包解析完成。
+2. 打开 `Assets/Scenes/Entry.unity`，点击 **Play**。
+3. 敲咚或点击画面加入，选择「演奏ゲーム」即可开始游玩。
+
+在 Editor 里运行时，数据目录（`Songs/`、`settings.json` 等）在 `Application.persistentDataPath`。
+
+#### 本机构建
+
+在 Unity 菜单中选择 **OurTaiko → Build** 进行打包（`Assets/OurTaiko/Editor/PlayerBuilds.cs`）。
+
+| 平台 | 输出产物 | 架构 |
+| --- | --- | --- |
+| Windows | `Builds/Windows/OurTaikoPlay.exe` | x64 |
+| macOS | `Builds/macOS/OurTaikoPlay.app` | Universal (Intel + Apple Silicon) |
+| Linux | `Builds/Linux/OurTaikoPlay.x86_64` | x64 |
+| Android | `Builds/Android/OurTaikoPlay.apk` | ARM64 |
+| iOS / iPadOS | `Builds/iOS/OurTaikoPlay.xcodeproj` | ARM64 |
+
+*注：iOS 构建需在 macOS 上使用 Xcode。面向玩家的发布包由 CI 构建，见第 4 节。*
 
 ## 1. 做最佳实践，不打补丁
 
