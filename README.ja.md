@@ -11,7 +11,11 @@ OurTaikoPlay は [OurTaiko](https://net.ourtaiko.org) コミュニティのゲ�
 
 ## ダウンロードとインストール
 
-[Releases ページ](https://github.com/OurTaiko/OurTaikoPlay/releases)からお使いのプラットフォームのファイルをダウンロードしてください。
+各プラットフォームのインストール方法と iPhone／iPad 向け TestFlight の入口は [OurTaikoPlay ダウンロードページ](https://www.ourtaiko.org/play/#download) にまとまっています。
+
+**Windows と macOS では [RhythmHub ランチャー](https://rhythmhub.sparkbarry.com/) がおすすめです。** ゲームを自動で更新し（正式版と nightly の 2 チャンネル）、更新時は変わったファイルだけをダウンロードします。
+
+[Releases ページ](https://github.com/OurTaiko/OurTaikoPlay/releases)からパッケージを直接ダウンロードすることもできます。
 
 - **正式版**：[最新の正式版](https://github.com/OurTaiko/OurTaikoPlay/releases/latest)。ほとんどのプレイヤーにおすすめです。
 - **Nightly 版**：[nightly](https://github.com/OurTaiko/OurTaikoPlay/releases/tag/nightly)。最新の変更が入っていて更新が早い反面、不安定なことがあります。
@@ -22,11 +26,9 @@ OurTaikoPlay は [OurTaiko](https://net.ourtaiko.org) コミュニティのゲ�
 | macOS（Intel・Apple シリコン） | `OurTaikoPlay-<バージョン>-macOS-universal.zip` | 展開した `OurTaikoPlay.app` を開く。初回起動がブロックされたら[よくある質問](#よくある質問)へ |
 | Linux（x64） | `OurTaikoPlay-<バージョン>-Linux-x64.tar.gz` | 書き込みできるフォルダーに展開し、中の `OurTaikoPlay` を実行 |
 | Android（ARM64） | `OurTaikoPlay-<バージョン>-Android-arm64.apk` | 端末でダウンロードしてインストール。ブラウザーやファイルマネージャーからのアプリのインストールを許可してください |
-| iPhone／iPad | — | TestFlight でベータ版をインストール |
+| iPhone／iPad | — | TestFlight でインストール。入口は[ダウンロードページ](https://www.ourtaiko.org/play/#download) |
 
-Windows と macOS では **RhythmHub ランチャー**でもインストール・自動更新できます（正式版と nightly の 2 チャンネル）。更新時は変わったファイルだけをダウンロードします。
-
-アップデートは新しいゲームファイルで古いものを上書きするだけです。曲・成績・設定は[データフォルダー](#データフォルダーの場所)にあり、Windows・Linux・macOS ではゲームファイルと同じ場所にあります。**ゲームフォルダーを上書き・削除する前に `Songs/`、`Skins/` とセーブファイルをバックアップしてください。**
+手動でインストールした場合、アップデートは新しいゲームファイルで古いものを上書きするだけです。曲・成績・設定は[データフォルダー](#データフォルダーの場所)にあり、Windows・Linux・macOS ではゲームファイルと同じ場所にあります。**ゲームフォルダーを上書き・削除する前に `Songs/`、`Skins/` とセーブファイルをバックアップしてください。**
 
 ## あそびかた
 

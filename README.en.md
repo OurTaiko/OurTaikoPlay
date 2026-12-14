@@ -11,7 +11,11 @@ OurTaikoPlay is the game client of the [OurTaiko](https://net.ourtaiko.org) comm
 
 ## Download and Install
 
-Download the file for your platform from the [Releases page](https://github.com/OurTaiko/OurTaikoPlay/releases):
+Every way to install, and the TestFlight link for iPhone / iPad, is on the [OurTaikoPlay download page](https://www.ourtaiko.org/play/#download).
+
+**On Windows and macOS, the [RhythmHub launcher](https://rhythmhub.sparkbarry.com/) is recommended**: it keeps the game up to date (release and nightly channels) and only downloads the files that changed.
+
+You can also download the packages directly from the [Releases page](https://github.com/OurTaiko/OurTaikoPlay/releases):
 
 - **Release**: the [latest release](https://github.com/OurTaiko/OurTaikoPlay/releases/latest), recommended for most players.
 - **Nightly**: the [nightly build](https://github.com/OurTaiko/OurTaikoPlay/releases/tag/nightly) has the newest changes; it updates often and may be unstable.
@@ -22,11 +26,9 @@ Download the file for your platform from the [Releases page](https://github.com/
 | macOS (Intel and Apple silicon) | `OurTaikoPlay-<version>-macOS-universal.zip` | Extract `OurTaikoPlay.app` and open it; if macOS blocks the first launch, see the [FAQ](#faq) |
 | Linux (x64) | `OurTaikoPlay-<version>-Linux-x64.tar.gz` | Extract to a writable folder and run `OurTaikoPlay` inside it |
 | Android (ARM64) | `OurTaikoPlay-<version>-Android-arm64.apk` | Download and install it on the device; allow installing apps from your browser or file manager |
-| iPhone / iPad | — | Install the beta through TestFlight |
+| iPhone / iPad | — | Install through TestFlight; the link is on the [download page](https://www.ourtaiko.org/play/#download) |
 
-On Windows and macOS you can also install and update the game with the **RhythmHub launcher** (release and nightly channels); updates only download the files that changed.
-
-To upgrade, replace the old game files with the new ones. Songs, scores and settings live in the [data folder](#where-is-the-data-folder); on Windows, Linux and macOS it sits next to the game files, so **back up `Songs/`, `Skins/` and your save files before replacing or deleting the game folder**.
+When installing by hand, upgrade by replacing the old game files with the new ones. Songs, scores and settings live in the [data folder](#where-is-the-data-folder); on Windows, Linux and macOS it sits next to the game files, so **back up `Songs/`, `Skins/` and your save files before replacing or deleting the game folder**.
 
 ## Getting Started
 

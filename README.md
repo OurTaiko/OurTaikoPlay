@@ -11,7 +11,11 @@ OurTaikoPlay 是 [OurTaiko](https://net.ourtaiko.org) 社区的游戏端。它�
 
 ## 下载与安装
 
-到 [Releases 页面](https://github.com/OurTaiko/OurTaikoPlay/releases) 下载对应平台的文件：
+各平台的安装方式和 iPhone／iPad 的 TestFlight 入口都在 [OurTaikoPlay 下载页](https://www.ourtaiko.org/play/#download)。
+
+**Windows 与 macOS 推荐使用 [RhythmHub 启动器](https://rhythmhub.sparkbarry.com/)** 安装：它会自动更新游戏（正式版与 nightly 两个频道），更新时只下载变化的文件。
+
+也可以到 [Releases 页面](https://github.com/OurTaiko/OurTaikoPlay/releases) 直接下载安装包：
 
 - **正式版**：[最新正式版](https://github.com/OurTaiko/OurTaikoPlay/releases/latest)，推荐大多数玩家使用。
 - **Nightly 测试版**：[nightly](https://github.com/OurTaiko/OurTaikoPlay/releases/tag/nightly)，包含最新改动，更新快，也可能不稳定。
@@ -22,11 +26,9 @@ OurTaikoPlay 是 [OurTaiko](https://net.ourtaiko.org) 社区的游戏端。它�
 | macOS（Intel 与 Apple 芯片） | `OurTaikoPlay-<版本>-macOS-universal.zip` | 解压得到 `OurTaikoPlay.app`，双击打开；首次打开被系统拦下时见[常见问题](#常见问题) |
 | Linux（x64） | `OurTaikoPlay-<版本>-Linux-x64.tar.gz` | 解压到一个可写的文件夹，运行其中的 `OurTaikoPlay` |
 | Android（ARM64） | `OurTaikoPlay-<版本>-Android-arm64.apk` | 在手机上下载并安装，需要允许安装来自浏览器或文件管理器的应用 |
-| iPhone／iPad | — | 通过 TestFlight 安装测试版 |
+| iPhone／iPad | — | 通过 TestFlight 安装，入口见[下载页](https://www.ourtaiko.org/play/#download) |
 
-Windows 与 macOS 也可以通过 **RhythmHub 启动器** 安装和自动更新（正式版与 nightly 两个频道），更新时只下载变化的文件。
-
-升级时用新版本覆盖旧的游戏文件即可。歌曲、成绩和设置都在[数据文件夹](#数据文件夹在哪里)里；Windows、Linux、macOS 的数据文件夹就在游戏文件旁边，**覆盖或删除游戏文件夹之前先把 `Songs/`、`Skins/` 和存档文件备份出来**。
+手动安装时，升级用新版本覆盖旧的游戏文件即可。歌曲、成绩和设置都在[数据文件夹](#数据文件夹在哪里)里；Windows、Linux、macOS 的数据文件夹就在游戏文件旁边，**覆盖或删除游戏文件夹之前先把 `Songs/`、`Skins/` 和存档文件备份出来**。
 
 ## 开始游玩
 
