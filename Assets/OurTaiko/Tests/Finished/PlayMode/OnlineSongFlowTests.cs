@@ -278,6 +278,21 @@ namespace OurTaiko.Tests
                     for (int j = 0; j < presented.pages.Length; j++) presented.pages[j].group.alpha = i == j ? 1 : 0;
                     TestCapture.Capture("PresentedPage" + (i + 1) + ".png");
                 }
+                // The license page in every language: each sentence on the line it is written on.
+                var license = presented.pages[2].group;
+                var body = license.GetComponentsInChildren<TMPro.TMP_Text>(true).Single(text => text.name == "LicenseBody");
+                string shownLanguage = L10n.Language;
+                try
+                {
+                    foreach (string language in new[] { "en", "ja", "zh" })
+                    {
+                        L10n.SetLanguage(language);
+                        body.ForceMeshUpdate();
+                        Assert.That(body.textInfo.lineCount, Is.EqualTo(body.text.Split('\n').Length), language + ": a sentence wrapped.");
+                        TestCapture.Capture("PresentedLicense_" + language + ".png");
+                    }
+                }
+                finally { L10n.SetLanguage(shownLanguage); }
                 Assert.That(presented.announce.name, Is.EqualTo("ourtaiko"));
                 yield return WaitUntil(() => presented.voice.clip != null, 5);
                 Assert.That(presented.voice.clip, Is.SameAs(presented.announce));

@@ -61,8 +61,8 @@ namespace OurTaiko
         /// <summary>An inactive avatar (RawImage) with the name (TMP_Text) under it, copied once per contributor.</summary>
         public RectTransform personTemplate;
         /// <summary>From one person's middle to the next one's, across and down.</summary>
-        public Vector2 personStep = new Vector2(300, 320);
-        [Min(1)] public int perRow = 6;
+        public Vector2 personStep = new Vector2(360, 300);
+        [Min(1)] public int perRow = 5;
         [Min(0)] public float fadeSeconds = 1.2f;
         public AudioSource voice;
         public AudioClip announce;
@@ -103,17 +103,20 @@ namespace OurTaiko
         /// </summary>
         public static Texture2D RoundAvatar(string base64)
         {
-            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            if (string.IsNullOrEmpty(base64) || !texture.LoadImage(Convert.FromBase64String(base64), false))
+            if (string.IsNullOrEmpty(base64)) return null;
+            // LoadImage picks the format itself, one without alpha for a JPEG: the round picture is a texture of its own.
+            var decoded = new Texture2D(2, 2);
+            try
             {
-                Object.DestroyImmediate(texture);
-                return null;
+                if (!decoded.LoadImage(Convert.FromBase64String(base64), false)) return null;
+                var pixels = decoded.GetPixels32();
+                ClearOutsideCircle(pixels, decoded.width, decoded.height);
+                var round = new Texture2D(decoded.width, decoded.height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                round.SetPixels32(pixels);
+                round.Apply(false, true);
+                return round;
             }
-            var pixels = texture.GetPixels32();
-            ClearOutsideCircle(pixels, texture.width, texture.height);
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            return texture;
+            finally { Object.DestroyImmediate(decoded); }
         }
 
         /// <summary>

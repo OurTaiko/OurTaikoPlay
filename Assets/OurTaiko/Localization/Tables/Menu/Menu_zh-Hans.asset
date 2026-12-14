@@ -594,6 +594,14 @@ MonoBehaviour:
     m_Localized: "\u51B3\u5B9A"
     m_Metadata:
       m_Items: []
+  - m_Id: 11879191921287168
+    m_Localized: "\u5F00\u6E90\u534F\u8BAE"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11879191933870080
+    m_Localized: "\u672C\u9879\u76EE\u4EE5 GNU GPL v3 \u534F\u8BAE\u5F00\u6E90\u3002\n\u6B22\u8FCE\u4EFB\u4F55\u6709\u60F3\u6CD5\u7684\u540C\u597D\u53C2\u4E0E\u5F00\u53D1\u3001\u8D21\u732E\u529B\u91CF\uFF0C\n\u4E00\u8D77\u5EFA\u9020 OurTaiko Community\uFF01\n\ngithub.com/OurTaiko"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

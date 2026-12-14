@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace OurTaiko.Tests
 {
@@ -37,8 +38,28 @@ namespace OurTaiko.Tests
                 {
                     Assert.That(avatar, Is.Not.Null, person.login);
                     Assert.That(avatar.isReadable, Is.False, "The pixels are uploaded and dropped from memory.");
+                    Assert.That(GraphicsFormatUtility.HasAlphaChannel(avatar.graphicsFormat), Is.True, person.login + ": without alpha the avatar is square.");
                 }
                 finally { Object.DestroyImmediate(avatar); }
+            }
+        }
+
+        /// <summary>GitHub serves some avatars as JPEG, which has no alpha of its own.</summary>
+        [Test]
+        public void AJpegAvatarIsRoundToo()
+        {
+            var square = new Texture2D(8, 8, TextureFormat.RGB24, false);
+            Texture2D avatar = null;
+            try
+            {
+                avatar = PresentedScene.RoundAvatar(System.Convert.ToBase64String(square.EncodeToJPG()));
+                Assert.That(avatar.width, Is.EqualTo(8));
+                Assert.That(GraphicsFormatUtility.HasAlphaChannel(avatar.graphicsFormat), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(square);
+                Object.DestroyImmediate(avatar);
             }
         }
 
