@@ -409,7 +409,7 @@ namespace OurTaiko.Chara
         /// <summary>
         /// An animated puchichara (.otanim): its view fitted into the same 150 px square, without
         /// the bob (it moves by itself), mirrored with the Don, playing the clip the Don's motion
-        /// asks for (PuchiAnimGraphic.ClipsFor) on the Don's clock.
+        /// asks for (PuchiAnimGraphic.ClipsFor) on the Don's tempo (Chara3D.PuchiAnimMs).
         /// </summary>
         void DrawPuchiAnim(Texture2D texture)
         {
@@ -438,7 +438,7 @@ namespace OurTaiko.Chara
             puchiAnim.Mirrored = Chara.Mirrored;
             puchiAnim.color = new Color(1, 1, 1, alpha);
             puchiAnim.SetTint(Chara.TintColor, Chara.TintAmount);
-            puchiAnim.Advance(Chara.Anim, Chara.PuchiMs);
+            puchiAnim.Advance(Chara.Anim, Chara.PuchiAnimMs);
             puchiAnim.enabled = true;
         }
     }

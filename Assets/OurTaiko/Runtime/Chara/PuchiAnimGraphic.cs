@@ -99,7 +99,7 @@ namespace OurTaiko.Chara
         }
 
         /// <summary>
-        /// Moves the animation to `ms` (the Don's clock) playing what `donAnim` asks for, over and
+        /// Moves the animation to `ms` (the Don's tempo clock, Chara3D.PuchiAnimMs) playing what `donAnim` asks for, over and
         /// over (a one-shot starts again when it ends; a loop plays its intro once, then its loop).
         /// Asked for another clip, it changes at once only from the resting one ("idle", or what
         /// stands in for it); any other first plays to the end of its pass, so a reaction is never

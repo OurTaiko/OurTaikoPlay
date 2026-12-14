@@ -149,7 +149,20 @@ namespace OurTaiko.Chara
         public Texture2D PuchiTexture { get; private set; }
         /// <summary>The puchichara's animation when it is an .otanim (PuchiTexture is then its texture).</summary>
         public Otanim PuchiAnim { get; private set; }
+        /// <summary>The clock the two-frame puchichara is drawn at (YataiDON draw_puchi: 850 ms a frame, whatever the tempo).</summary>
         public double PuchiMs { get; private set; }
+        /// <summary>
+        /// The tempo an .otanim puchichara's frame rates are for: at it, a clip plays as authored.
+        /// The Don's own resting tempo (Bpm's default), so menus show it as made.
+        /// </summary>
+        public const float PuchiAnimBpm = 100;
+        /// <summary>
+        /// The clock an .otanim puchichara plays on: it follows the Don's tempo, running Bpm /
+        /// PuchiAnimBpm as fast as PuchiMs, so it keeps pace with the Don on slow and fast charts.
+        /// It never runs backwards, and a change of tempo changes its pace from then on.
+        /// </summary>
+        public double PuchiAnimMs { get; private set; }
+        double puchiAnimAt = double.NaN;
         public int PaintIndex { get; private set; }
         /// <summary>The sheet the face plates show: the plain one, or the makeup's.</summary>
         public Texture2D FaceSheet => faceSheet;
@@ -560,6 +573,8 @@ namespace OurTaiko.Chara
         public void Update(double currentMs)
         {
             PuchiMs = currentMs;
+            if (currentMs > puchiAnimAt) PuchiAnimMs += (currentMs - puchiAnimAt) * Math.Max(0f, Bpm) / PuchiAnimBpm;
+            puchiAnimAt = currentMs;
             if (frozen || holding || animIndex < 0 || animIndex >= motions.Count || Bpm <= 0) return;
             int kf = motions.FrameCounts[animIndex];
             if (kf <= 0) return;

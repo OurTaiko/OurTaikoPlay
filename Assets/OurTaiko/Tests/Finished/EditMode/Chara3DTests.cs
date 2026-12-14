@@ -64,6 +64,29 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void AnimatedPuchiKeepsPaceWithTheDonsTempo()
+        {
+            var chara = new Chara3D(DonLook.Default());
+            try
+            {
+                chara.Bpm = Chara3D.PuchiAnimBpm;
+                chara.Update(1000);
+                chara.Update(2000);
+                Assert.That(chara.PuchiAnimMs, Is.EqualTo(1000).Within(1e-6), "at its tempo, as authored");
+                chara.Bpm = Chara3D.PuchiAnimBpm * 2;
+                chara.Update(2500);
+                Assert.That(chara.PuchiAnimMs, Is.EqualTo(2000).Within(1e-6), "twice the tempo, twice as fast");
+                chara.Bpm = Chara3D.PuchiAnimBpm / 2;
+                chara.Update(1500);
+                Assert.That(chara.PuchiAnimMs, Is.EqualTo(2000).Within(1e-6), "never backwards");
+                chara.Update(2500);
+                Assert.That(chara.PuchiAnimMs, Is.EqualTo(2500).Within(1e-6), "half the tempo, half as fast, from where it was");
+                Assert.That(chara.PuchiMs, Is.EqualTo(2500), "the two-frame picture keeps the plain clock");
+            }
+            finally { chara.Dispose(); }
+        }
+
+        [Test]
         public void MirroredDonUsesTheMirrorMotions()
         {
             var chara = new Chara3D(DonLook.Default(1), mirror: true);

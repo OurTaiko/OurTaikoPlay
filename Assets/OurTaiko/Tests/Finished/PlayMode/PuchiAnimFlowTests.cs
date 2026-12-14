@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
 {
     /// <summary>
     /// An animated (.otanim) puchichara beside the Don on a canvas: it is drawn instead of the
-    /// two-frame picture, moves on the Don's clock, is mirrored beside the 2P Don, and switches to
+    /// two-frame picture, moves at the Don's tempo, is mirrored beside the 2P Don, and switches to
     /// its GOGO clip while the Don dances. OTANIM_PUCHI may name a real .otanim to draw instead of
     /// the test square (TestResults/PuchiAnim*.png).
     /// </summary>
@@ -63,10 +63,11 @@ namespace OurTaiko.Tests
 
                 TestCapture.Capture("PuchiAnim1.png", canvas: canvas);
                 var meshBefore = Corners(puchi1);
+                p1.Chara.Bpm = Chara3D.PuchiAnimBpm * 2;
                 clock += 250;
                 yield return null;
                 yield return null;
-                Assert.That(puchi1.ClipSeconds, Is.EqualTo(0.25).Within(1e-6), "it runs on the Don's clock");
+                Assert.That(puchi1.ClipSeconds, Is.EqualTo(0.5).Within(1e-6), "it keeps pace with the Don: twice the tempo, twice as fast");
                 Assert.That(Corners(puchi1), Is.Not.EqualTo(meshBefore), "it moved");
                 TestCapture.Capture("PuchiAnim2.png", canvas: canvas);
 
