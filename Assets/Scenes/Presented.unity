@@ -179,11 +179,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.PresentedScene
   pages:
   - group: {fileID: 765003708}
-    seconds: 3.5
+    seconds: 3
   - group: {fileID: 2100000002}
-    seconds: 3.5
+    seconds: 3
   - group: {fileID: 2100000102}
-    seconds: 3.5
+    seconds: 3
   progress: {fileID: 1961056017}
   contributors: {fileID: 4900000, guid: ed76db63df3b4789a0a07f6883ed17ae, type: 3}
   people: {fileID: 2100000021}
