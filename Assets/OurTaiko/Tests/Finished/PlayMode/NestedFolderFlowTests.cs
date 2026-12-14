@@ -117,6 +117,9 @@ namespace OurTaiko.Tests
                 var scene = Object.FindAnyObjectByType<SongSelectScene>();
                 var manager = scene.Manager;
                 var table = scene.ScoreTable;
+                // Drawn over the course panel, whose course mark lies under the board.
+                Assert.That(table.Root.parent, Is.SameAs(scene.coursePanel.parent));
+                Assert.That(table.Root.GetSiblingIndex(), Is.GreaterThan(scene.coursePanel.GetSiblingIndex()));
                 int FolderBoard(string title) => manager.Items.ToList().FindIndex(i => i.Kind == ItemKind.Folder && manager.Folders[i.Folder].Title == title);
                 SongDefinition Find(string title) => manager.Folders.SelectMany(f => f.Songs).First(song => song.ReadDisplayInfo().Title == title);
                 void Save(string song, Difficulty difficulty, int score, int ok, int bad, bool clear)
