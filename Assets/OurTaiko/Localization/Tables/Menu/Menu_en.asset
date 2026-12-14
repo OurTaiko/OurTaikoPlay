@@ -594,6 +594,21 @@ MonoBehaviour:
     m_Localized: Decide
     m_Metadata:
       m_Items: []
+  - m_Id: 11879191921287168
+    m_Localized: Open Source
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11879191933870080
+    m_Localized: 'OurTaiko is open source under the GNU General Public License v3.
+
+      Anyone with an idea is welcome to join in and contribute.
+
+      Let''s build the OurTaiko Community together!
+
+
+      github.com/OurTaiko'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

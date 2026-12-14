@@ -30,6 +30,8 @@ entry.about.star,Like it? Give us a Star!,気に入ったら Star をお願い�
 overlay.invitePlayer,2 Players,2人プレイ,双人游玩,"2P invite bubble, first line"
 overlay.inviteMessage,Hit the drum to start!,太鼓をたたいてスタート!,敲击太鼓开始！,"2P invite bubble, second line"
 presented.contributors,Contributors,コントリビューター,贡献者,Startup credits card heading above the contributor names
+presented.license.title,Open Source,オープンソース,开源协议,Startup card heading above the license and the invitation to contribute
+presented.license.body,"OurTaiko is open source under the GNU General Public License v3.\nAnyone with an idea is welcome to join in and contribute.\nLet's build the OurTaiko Community together!\n\ngithub.com/OurTaiko","OurTaiko は GNU GPL v3 ライセンスのオープンソースプロジェクトです。\nアイデアのある方なら、どなたでも開発への参加・貢献を歓迎します。\nいっしょに OurTaiko Community をつくりましょう！\n\ngithub.com/OurTaiko","本项目以 GNU GPL v3 协议开源。\n欢迎任何有想法的同好参与开发、贡献力量，\n一起建造 OurTaiko Community！\n\ngithub.com/OurTaiko",Startup card under the license heading: the license and an invitation to contribute
 select.local,Local,ローカル,本地谱面,Song select folder of the local songs
 select.searchTitle,Search / Sort,検索・並べ替え,搜索／排序,Song select search board title
 select.searchDescription,Keyword · Difficulty · Stars · FC / AP,Keyword・むずかしさ・★・FC / AP,Keyword · 难度 · 星级 · 全连 / 全良,Song select search board subline

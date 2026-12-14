@@ -242,7 +242,8 @@ namespace OurTaiko.Tests
         /// nobody is signed in: a player picks an account when they join. The password an older
         /// version left in the settings signs in once at the account center and is erased, and its
         /// account is saved on the device for that. Song select then lists the songs without asking
-        /// again. The card calls the name, "OurTaiko", once.
+        /// again. The card calls the name, "OurTaiko", once. Its three pages (the card, the contributors
+        /// with their avatars, the license) are all drawn in Han Rounded.
         /// </summary>
         [UnityTest]
         public IEnumerator PresentedLoadsTheBuiltInSongListAndSavesAnOldPasswordsAccount()
@@ -261,10 +262,37 @@ namespace OurTaiko.Tests
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.PresentedScene);
                 yield return null;
                 var presented = Object.FindAnyObjectByType<PresentedScene>();
-                presented.cardSeconds = 1;
-                presented.creditsSeconds = 1;
+                for (int i = 0; i < presented.pages.Length; i++) presented.pages[i].seconds = 1;
                 yield return null;
                 TestCapture.Capture("Presented.png");
+                Assert.That(presented.pages.Length, Is.EqualTo(3), "The card, the contributors, the license.");
+                var texts = presented.gameObject.scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<TMPro.TMP_Text>(true)).ToList();
+                Assert.That(texts.Select(text => text.font.sourceFontFile.name), Has.All.EqualTo("ResourceHanRoundedCN-Heavy"), "Every text is in Han Rounded, whatever its script.");
+                var people = PresentedScene.ReadContributors(presented.contributors.text);
+                var shown = presented.people.Cast<Transform>().Where(person => person.gameObject.activeSelf).ToList();
+                Assert.That(shown.Select(person => person.GetComponentInChildren<TMPro.TMP_Text>().text), Is.EqualTo(people.Select(p => p.name)));
+                Assert.That(shown.Select(person => person.GetComponentInChildren<UnityEngine.UI.RawImage>().texture), Has.All.Not.Null, "Every contributor shows their avatar.");
+                // Each page alone, drawn in the frame it is set in (Update sets the fades again next frame).
+                for (int i = 0; i < presented.pages.Length; i++)
+                {
+                    for (int j = 0; j < presented.pages.Length; j++) presented.pages[j].group.alpha = i == j ? 1 : 0;
+                    TestCapture.Capture("PresentedPage" + (i + 1) + ".png");
+                }
+                // The license page in every language: each sentence on the line it is written on.
+                var license = presented.pages[2].group;
+                var body = license.GetComponentsInChildren<TMPro.TMP_Text>(true).Single(text => text.name == "LicenseBody");
+                string shownLanguage = L10n.Language;
+                try
+                {
+                    foreach (string language in new[] { "en", "ja", "zh" })
+                    {
+                        L10n.SetLanguage(language);
+                        body.ForceMeshUpdate();
+                        Assert.That(body.textInfo.lineCount, Is.EqualTo(body.text.Split('\n').Length), language + ": a sentence wrapped.");
+                        TestCapture.Capture("PresentedLicense_" + language + ".png");
+                    }
+                }
+                finally { L10n.SetLanguage(shownLanguage); }
                 Assert.That(presented.announce.name, Is.EqualTo("ourtaiko"));
                 yield return WaitUntil(() => presented.voice.clip != null, 5);
                 Assert.That(presented.voice.clip, Is.SameAs(presented.announce));

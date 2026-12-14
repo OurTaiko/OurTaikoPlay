@@ -58,6 +58,8 @@ cd OurTaikoPlay
 
 *注：iOS 构建需在 macOS 上使用 Xcode。面向玩家的发布包由 CI 构建，见第 4 节。*
 
+开场的贡献者页列出 GitHub 上 OurTaikoPlay、OurTaikoNET、OuRustTaiko 的贡献者的 GitHub 昵称和头像（`Assets/OurTaiko/Branding/Contributors.json`）。CI 每次构建前运行 `python3 -I Tools/fetch_contributors.py` 重新抓取并打包进游戏，游戏运行时不联网；抓不到时用仓库里已提交的快照。本机构建直接用快照，想刷新就先运行这条命令再提交这个文件（设 `GITHUB_TOKEN` 可避开接口的每小时 60 次限额）。机器人账号自动排除，其他要排除的账号写在 `Tools/contributors.config.json`。
+
 ## 1. 做最佳实践，不打补丁
 
 修改代码时，目标是把问题在**正确的位置、以正确的方式**解决，而不是让症状消失。审批者会按下面几条判断一个改动是「最佳实践」还是「补丁」：

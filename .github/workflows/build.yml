@@ -105,6 +105,12 @@ jobs:
           lfs: false
           fetch-depth: 0
       - uses: ./.github/actions/lfs-pull
+      # The Presented scene thanks the GitHub contributors, avatars included (Tools/fetch_contributors.py).
+      # The player never goes online for them; when GitHub cannot be reached the committed snapshot ships.
+      - name: Fetch contributors
+        run: python3 -I Tools/fetch_contributors.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - uses: actions/cache@v4
         with:
@@ -258,6 +264,12 @@ jobs:
           lfs: false
           fetch-depth: 0
       - uses: ./.github/actions/lfs-pull
+      # The Presented scene thanks the GitHub contributors, avatars included (Tools/fetch_contributors.py).
+      # The player never goes online for them; when GitHub cannot be reached the committed snapshot ships.
+      - name: Fetch contributors
+        run: python3 -I Tools/fetch_contributors.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Check signing configuration
         env:

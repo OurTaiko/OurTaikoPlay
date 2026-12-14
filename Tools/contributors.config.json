@@ -1,0 +1,4 @@
+{
+  "repositories": ["OurTaiko/OurTaikoPlay", "OurTaiko/OurTaikoNET", "OurTaiko/OuRustTaiko"],
+  "exclude": ["claude"]
+}
