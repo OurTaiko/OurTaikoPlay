@@ -278,8 +278,10 @@ namespace OurTaiko
             // Over the wheel's boards, under the course panel, the option boards and the search.
             if (rpgWheel == null) Balloons = new BoardBalloons((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1, boardBalloon);
             if (rpgWheel == null) jacket = new SongJacketView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1);
+            // Over the course panel too: its course mark (CourseMark) is a large see-through picture
+            // on the player's side, and the table stays up, whole, while a course is chosen.
             if (rpgWheel == null && scoreTableSheet != null)
-                ScoreTable = new ScoreTableView((RectTransform)wheel.parent, wheel.GetSiblingIndex() + 1, scoreTableSheet, scoreTableDigits);
+                ScoreTable = new ScoreTableView((RectTransform)wheel.parent, coursePanel.GetSiblingIndex() + 1, scoreTableSheet, scoreTableDigits);
             view.ShowPlayMode(switcher.PracticeMode);
             // Slice the 90-cell Oni/Ura change sheets up front so the first flip does not hitch.
             UraFrames(ref uraToUraCells, uraChangeToUra);
