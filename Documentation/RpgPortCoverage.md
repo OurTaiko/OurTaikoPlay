@@ -195,11 +195,11 @@ BGM 由一段前奏和一段反复的循环段组成（原版是 `NAME_start.ogg
 - **列表**：`StoryService.Catalog(系列)` 读系列的全部脚本，只取 id（文件名）和各语言的标题（`StoryScript.TitleOf` 读到 `title` 就停）；`StoryService.List(进度)` 按系列的 `StoryUnlocked` 留下已到达的、按 `StoryOrder` 排好，没看过的就是待播的。看没看过来自进度（`BattleProgress.HasSeen`），看完一个就记进进度（`MarkSeen`），离开画面时随存档同步给站点。登录玩家进画面时先同步存档（`BattleSaves.Sync`），所以别的设备上看过的不会再播；同步失败也照样按本机进度列出。
 - **播放**：`StoryPack.Open(系列, id)` 读脚本，并把脚本点到的图片（Sprite）和声音一次读进来再开始播；`Unload` 时放掉这些资源（`Resources.UnloadAsset`），下一个剧情用到同一张图时再读。剧情坏了（脚本读不了）时不算看过，列表上方提示「剧情数据无法读取」。
 - **图片导入**：`StoryPictureImport`（`BattleSceneAssets.cs`）把任何 `Resources/…/story/art/` 下的图导入成 Sprite（单张、无 mip map、不压缩、最大 4096），与原先剧情文件夹里的设置相同；不认系列的名字。`BattleTextureImport` 跳过这些图。剧情脚本原先的 `borders`（九宫格边距）没有剧情用过，图共用之后也无从按剧情指定，已去掉。
-- **另一个系列**照同样的结构把剧情放在自己的资源根目录下即可，引擎不认任何系列。测试里的 `PocketSeries` 就带着三个对话剧情（`Tests/Fixtures/Editor/Resources/PocketBattle/story/`，放在 `Editor` 下所以只在 Editor 里有）。
+- **另一个系列**照同样的结构把剧情放在自己的资源根目录下即可，引擎不认任何系列。EditMode 测试里的 `LittleSeries` 就带着三个对话剧情（`Tests/Fixtures/Editor/Resources/PocketBattle/story/`，放在 `Editor` 下所以只在 Editor 里有）。
 - **站点**：游戏不再调用 `/api/v1/game/story`（列表、下载包、标记已看），剧情的去留只看进度存档。
 
 ## 验证
 
-Unity Editor PlayMode 选择以下测试组：EnsoBattleFlowTests、HitFaceFlowTests、NoteArcFlowTests。截图保存在 `TestResults/RpgCourseSelect.png`、`RpgSongBrowse.png`、`RpgDifficultySelect.png`、`RpgSupportLevels.png`、`RpgSpecialMoves.png`。最终回归 5/5 通过，结果见 `TestResults/Rpg-Visual-PlayMode.xml`。另有断言保证普通难度面板在 RPG 场景持续隐藏。它们验证核心流程和指定图层关系，不能替代所有语言、目录、Boss 和技能的覆盖验收。
+对战与剧情的 PlayMode 流程测试（EnsoBattle*FlowTests、Story*FlowTests）从未进入必过套件，2026-12-13 已删除，等对战模式稳定后按 `Finished/` 的标准重写；当时的验证为 Unity Editor PlayMode 选择以下测试组：EnsoBattleFlowTests、HitFaceFlowTests、NoteArcFlowTests。截图保存在 `TestResults/RpgCourseSelect.png`、`RpgSongBrowse.png`、`RpgDifficultySelect.png`、`RpgSupportLevels.png`、`RpgSpecialMoves.png`。最终回归 5/5 通过，结果见 `TestResults/Rpg-Visual-PlayMode.xml`。另有断言保证普通难度面板在 RPG 场景持续隐藏。它们验证核心流程和指定图层关系，不能替代所有语言、目录、Boss 和技能的覆盖验收。
 
 后续优先顺序： 完成剩余选曲差异及多状态视觉验收 → 服务端成长（进度、ふしぎ玉和奖励搬到 OurTaikoNet） → 全部剧情、Boss 验收。

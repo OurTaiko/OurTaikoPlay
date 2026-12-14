@@ -84,7 +84,7 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest, Category("SpriteRendering")]
-        public IEnumerator BranchMasterAutoPlayCompletes()
+        public IEnumerator BranchMasterIsShownAndARestartClearsIt()
         {
             const BranchRoute expected = BranchRoute.Master;
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
@@ -129,21 +129,9 @@ namespace OurTaiko.Tests
             yield return new WaitForSecondsRealtime(0.15f);
             Assert.That(play.SongTime, Is.EqualTo(pausedAt).Within(0.001));
             Assert.That(play.Session.CurrentBranch, Is.EqualTo(expected));
-            play.TogglePause();
-            yield return WaitForResume(play);
-            while (!play.IsFinished)
-            {
-                if (play.IsPaused) play.TogglePause();
-                yield return null;
-                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline));
-            }
-            Assert.That(play.Session.BranchHistory, Is.EqualTo(new[] { BranchRoute.Master, BranchRoute.Master }));
-            Assert.That(play.Session.Bad, Is.Zero);
-            Assert.That(play.Session.Good, Is.EqualTo(play.Session.Chart.Notes.Count(n => !n.IsLong && play.Session.IsActive(n))));
-            yield return WaitForScene(SceneSwitcher.ResultScene);
-            Assert.That(SceneSwitcher.Instance.ResultOf(0).AutoPlay && SceneSwitcher.Instance.ResultOf(0).Bad == 0, Is.True);
-            Assert.That(Object.FindAnyObjectByType<ResultScene>().Result, Is.SameAs(SceneSwitcher.Instance.ResultOf(0)));
-            SceneSwitcher.Instance.Restart(); yield return WaitForScene(SceneSwitcher.GameScene);
+            // Playing on to the result is EndingFlowTests' part, and the later route decisions are
+            // BranchTests'; here a restart on the branch must bring back the normal lane.
+            play.Restart(); yield return WaitForRestart(play);
             var restarted = Object.FindAnyObjectByType<PlayScene>();
             Assert.That(restarted.Session.BranchHistory.Count, Is.Zero);
             Assert.That(restarted.Session.Score, Is.Zero);

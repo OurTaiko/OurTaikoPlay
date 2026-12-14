@@ -123,6 +123,7 @@ namespace OurTaiko.Tests
         /// <summary>Renders the scene canvases and the global curtain canvas through the scene camera.</summary>
         static void Capture(string name)
         {
+            if (!TestCapture.Enabled) return;
             var camera = Camera.main;
             var canvases = Object.FindObjectsByType<Canvas>()
                 .Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToArray();

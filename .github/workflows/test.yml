@@ -83,6 +83,8 @@ jobs:
           esac
 
       # AudioDevice tests measure real playback, which the container cannot provide; run them locally.
+      # -noTestCaptures: the run keeps no pictures (TestResults/ is not uploaded) and each costs about
+      # a second of software rendering, so TestCapture renders only the ones a test checks.
       - name: Prepare Unity with Linux media libraries and clocked audio
         run: |
           version=$(awk '/^m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)
@@ -93,7 +95,7 @@ jobs:
           cliVersion: v0.1.76
           customImage: ourtaiko-unity-test:local
           testMode: ${{ matrix.mode }}
-          customParameters: ${{ steps.assemblies.outputs.filter }} -testCategory !AudioDevice
+          customParameters: ${{ steps.assemblies.outputs.filter }} -testCategory !AudioDevice -noTestCaptures
           artifactsPath: test-results
 
       - uses: actions/upload-artifact@v4

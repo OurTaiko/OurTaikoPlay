@@ -12,7 +12,7 @@
 
 - 系列只在内容装好、而且版本对得上时才注册（见下「内容的清单与版本」）。没有内容时启动日志里只有一行 Info：`[Battle] Battle series enso_battle is not installed: …`，不报错。
 - 游戏里于是没有任何系列，也就没有对战模式：Entry 上没有「ストーリー」的牌子，其余的牌子按原来的顺序接上（ゲーム設定 仍在最后），`Story.Room`、`CourseSelect.RPG`、`Play.RPG`、`Result.RPG` 都进不去（`SceneSwitcher.Offers`）。其余的游戏照常构建、运行。
-- 需要这些内容的测试报告为忽略（Ignored），原因是 `The 演奏バトル content is not installed (its submodule was not fetched)`；只用测试自己的系列（`PocketSeries`、`LittleSeries`）的测试照常运行。见 `CONTRIBUTING.md`。
+- 需要这些内容的测试报告为忽略（Ignored），原因是 `The 演奏バトル content is not installed (its submodule was not fetched)`；只用测试自己的系列（`LittleSeries`）的测试照常运行。见 `CONTRIBUTING.md`。
 
 ## 内容的清单与版本
 

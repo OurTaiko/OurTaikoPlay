@@ -311,11 +311,7 @@ namespace OurTaiko.Tests
                 Assert.That(layer.width, Is.LessThan(image.texture.width), "The background is kept at screen size, not supersampled.");
                 Assert.That(view.Chara.BackgroundDirty, Is.False);
 
-                TestCapture.Capture("DonBackground.png", canvas: canvas);
-                var shot = new Texture2D(2, 2);
-                shot.LoadImage(System.IO.File.ReadAllBytes("TestResults/DonBackground.png"));
-                var pixels = shot.GetPixels32();
-                Object.Destroy(shot);
+                var pixels = TestCapture.Pixels("DonBackground.png", canvas: canvas);
                 Assert.That(pixels.Count(p => p.r > 240 && p.g > 240 && p.b > 240), Is.GreaterThan(20000), "The white wall is not on the canvas.");
                 Assert.That(pixels.Count(p => p.r > 200 && p.g < 110 && p.b < 90), Is.GreaterThan(2000), "The Don is not on its wall.");
 
