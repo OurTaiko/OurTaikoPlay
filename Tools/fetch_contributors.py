@@ -7,10 +7,11 @@ The Build workflow runs it before every player build; the file in the repository
 snapshot and is what a build uses when GitHub cannot be reached (an offline or rate-limited build
 keeps it and only warns). Run it locally to refresh the snapshot, then commit the file.
 
+Each person is shown by their GitHub profile name (their login when they have none) and avatar.
+
 Config:
   repositories  "owner/name" whose contributors count, merged; ordered by commits across them
   exclude       logins to leave out, besides bots (type Bot, or a login ending in [bot])
-  names         login -> name to show; otherwise the GitHub profile's name, otherwise the login
 
 Set GITHUB_TOKEN (or GH_TOKEN) to lift the API's 60 requests an hour.
 Run from the repository root:  python3 -I Tools/fetch_contributors.py [--strict]
@@ -69,10 +70,9 @@ def contributors(config):
             if len(batch) < 100:
                 break
             page += 1
-    names = config.get("names", {})
     people = []
     for login in sorted(commits, key=lambda login: (-commits[login], login.lower())):
-        name = names.get(login) or api(f"/users/{urllib.parse.quote(login)}").get("name") or login
+        name = api(f"/users/{urllib.parse.quote(login)}").get("name") or login
         avatar = avatars[login]
         avatar += ("&" if "?" in avatar else "?") + f"s={AVATAR_PIXELS}"
         people.append({"login": login, "name": name.strip(), "avatar": base64.b64encode(request(avatar)).decode("ascii")})
