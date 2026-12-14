@@ -152,10 +152,10 @@ namespace OurTaiko.Chara
         /// <summary>The clock the two-frame puchichara is drawn at (YataiDON draw_puchi: 850 ms a frame, whatever the tempo).</summary>
         public double PuchiMs { get; private set; }
         /// <summary>
-        /// The tempo an .otanim puchichara's frame rates are for: at it, a clip plays as authored
-        /// (the website's preview Don and the dancers' fallback tempo).
+        /// The tempo an .otanim puchichara's frame rates are for: at it, a clip plays as authored.
+        /// The Don's own resting tempo (Bpm's default), so menus show it as made.
         /// </summary>
-        public const float PuchiAnimBpm = 120;
+        public const float PuchiAnimBpm = 100;
         /// <summary>
         /// The clock an .otanim puchichara plays on: it follows the Don's tempo, running Bpm /
         /// PuchiAnimBpm as fast as PuchiMs, so it keeps pace with the Don on slow and fast charts.
