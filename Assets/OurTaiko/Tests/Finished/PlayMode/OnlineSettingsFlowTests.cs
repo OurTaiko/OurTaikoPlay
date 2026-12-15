@@ -18,7 +18,7 @@ namespace OurTaiko.Tests
     /// </summary>
     public sealed class OnlineSettingsFlowTests
     {
-        const string Own = "{\"scoreTableCourses\":\"hard\",\"playOptions\":{\"speed\":20,\"doron\":false,\"abekobe\":true,\"random\":\"kimagure\",\"neiro\":-1},"
+        const string Own = "{\"scoreTableCourses\":\"hard\",\"scoreTableScope\":\"all\",\"playOptions\":{\"speed\":20,\"doron\":false,\"abekobe\":true,\"random\":\"kimagure\",\"neiro\":-1},"
             + "\"timingDisplay\":\"off\",\"judgeCounter\":false}";
 
         string directory;
@@ -130,6 +130,7 @@ namespace OurTaiko.Tests
                 yield return null;
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)), "A guest starts from the device's default.");
                 Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Easy));
+                Assert.That(PlayerDefaults.ScoreTableScope(0), Is.EqualTo(ScoreTallyScope.Folder));
                 Assert.That(PersonalBanner(), Is.Null, "Guests are told nothing of accounts.");
 
                 var load = online.LoadSongListAsync();
@@ -140,6 +141,8 @@ namespace OurTaiko.Tests
                 Assert.That(fixture.Requests, Has.Some.EqualTo("GET " + OnlineSettings.Route));
                 Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Hard), "1P's own.");
                 Assert.That(PlayerDefaults.ScoreTableCourses(1), Is.EqualTo(ScoreTallyCourses.Easy), "2P is a guest: the device's.");
+                Assert.That(PlayerDefaults.ScoreTableScope(0), Is.EqualTo(ScoreTallyScope.All), "1P's own: every song is counted.");
+                Assert.That(PlayerDefaults.ScoreTableScope(1), Is.EqualTo(ScoreTallyScope.Folder), "2P is a guest: the device's.");
                 Assert.That((PlayerDefaults.TimingDisplayOf(0), PlayerDefaults.JudgeCounterOf(0)), Is.EqualTo((TimingDisplay.Off, false)), "1P's own play screen.");
                 Assert.That((PlayerDefaults.TimingDisplayOf(1), PlayerDefaults.JudgeCounterOf(1)), Is.EqualTo((TimingDisplay.GoodAndOk, true)), "2P's is the device's.");
                 Assert.That(PlayerDefaults.PracticeTimingReviewOf(0), Is.True, "Not set on the account: the device's.");
@@ -184,6 +187,7 @@ namespace OurTaiko.Tests
                 yield return WaitUntil(() => fetch.IsCompleted, "The site never answered.");
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)));
                 Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Ura));
+                Assert.That(PlayerDefaults.ScoreTableScope(0), Is.EqualTo(ScoreTallyScope.Folder));
                 Assert.That((PlayerDefaults.TimingDisplayOf(0), PlayerDefaults.JudgeCounterOf(0)), Is.EqualTo((TimingDisplay.GoodAndOk, true)));
 
                 // Signed out, the seat is a guest's.

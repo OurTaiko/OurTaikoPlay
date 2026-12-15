@@ -967,7 +967,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070979
-    m_Localized: Which difficulty the score table in song select counts on this device. A signed-in player's own setting on the website takes its place. It shows how many charts of the current folder have each score rank and each crown as their best.
+    m_Localized: Which difficulty the score table in song select counts on this device. A signed-in player's own setting on the website takes its place. It shows how many of the counted songs' charts have each score rank and each crown as their best.
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070980
@@ -1008,6 +1008,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 12260876265447424
     m_Localized: 'Signed in: {0}. A signed-in player plays with the settings of their account; change those under Game settings at {1}. The settings on this page are for guests, and for whatever an account leaves unset.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12507361896816640
+    m_Localized: Counted Songs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12507361901010944
+    m_Localized: Whether the score table in song select on this device counts the folder you are in, with the folders inside it, or every song whatever folder is open. A signed-in player's own setting on the website takes its place.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12507361905205248
+    m_Localized: Current Folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12507361909399552
+    m_Localized: All Songs
     m_Metadata:
       m_Items: []
   references:

@@ -608,21 +608,24 @@ namespace OurTaiko
         /// <summary>
         /// The score table counts the folder the player is in (SongSelectManager.CurrentFolder):
         /// every song in it and in the folders inside it, wherever the focus is; at the root, every
-        /// song there is. It counts the leading player's bests on the courses chosen in the
-        /// settings, again whenever a score store changes, and comes up once the folder is counted.
-        /// 1P's option board takes its place.
+        /// song there is. A player whose settings say so (ScoreTallyScope.All) has every song
+        /// counted whatever folder is open (SongSelectManager.RootFolder), so the board stays as
+        /// it is while they go in and out of folders. It counts the leading player's bests on the
+        /// courses chosen in the settings, again whenever a score store changes, and comes up once
+        /// the folder is counted. 1P's option board takes its place.
         /// While a search that asks for a level shows, it is the level board: the charts of that
-        /// level in the folder, on the difficulty the search asks for or else on the settings'
-        /// courses, by the crown each has.
+        /// level in the folder counted (of a search, its results), on the difficulty the search
+        /// asks for or else on the settings' courses, by the crown each has.
         /// </summary>
         void DrawScoreTable(double now)
         {
             if (ScoreTable == null) return;
-            var folder = Manager.CurrentFolder;
             var query = Manager.SearchActive ? Manager.SearchQuery : null;
             int level = query?.Level ?? 0;
             int local = ScoreStore.Shared.Revision, seat = InputManager.Lead.Index();
-            // The board is the leading player's: their own courses, where their account has set them.
+            // The board is the leading player's: what it counts and on which courses are their
+            // own, where their account has set them.
+            var folder = PlayerDefaults.ScoreTableScope(seat) == ScoreTallyScope.All ? Manager.RootFolder : Manager.CurrentFolder;
             var courses = level > 0 && query.Difficulty.HasValue ? ScoreTally.CoursesOf(query.Difficulty.Value)
                 : PlayerDefaults.ScoreTableCourses(seat);
             long online = Online.OnlineManager.Instance?.Client.Revision ?? -1;

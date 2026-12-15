@@ -276,7 +276,10 @@ namespace OurTaiko
                 new SettingGroup(T("personal.group.scoreTable"),
                     SettingRow.Choice("score-table-courses", T("personal.scoreTableCourses"), T("personal.scoreTableCoursesDesc"),
                         ScoreTableCourseNames(), s => (int)s.statistics.ScoreTableCourses,
-                        (s, i) => s.statistics.scoreTableCourses = (ScoreTallyCourses)i, list: true)),
+                        (s, i) => s.statistics.scoreTableCourses = (ScoreTallyCourses)i, list: true),
+                    SettingRow.Choice("score-table-scope", T("personal.scoreTableScope"), T("personal.scoreTableScopeDesc"),
+                        ScoreTableScopeNames(), s => (int)s.statistics.ScoreTableScope,
+                        (s, i) => s.statistics.scoreTableScope = (ScoreTallyScope)i)),
                 // What shows beside the lane: each lane follows the player at its seat (PlayerDefaults).
                 new SettingGroup(T("play.group.hitFeedback"),
                     SettingRow.Choice("timing-display", T("play.timingDisplay"), T("play.timingDisplayDesc"),
@@ -309,6 +312,9 @@ namespace OurTaiko
             L10n.Get("Common", "difficulty.easy"), L10n.Get("Common", "difficulty.normal"), L10n.Get("Common", "difficulty.hard"),
             L10n.Get("Common", "difficulty.oni"), L10n.Get("Common", "difficulty.ura"),
         };
+
+        /// <summary>What the score table counts, in ScoreTallyScope order.</summary>
+        public static string[] ScoreTableScopeNames() => new[] { T("personal.scoreTableScope.folder"), T("personal.scoreTableScope.all") };
 
         static IReadOnlyList<SettingGroup> Display(SoundPlatform platform, DisplaySettings display)
         {

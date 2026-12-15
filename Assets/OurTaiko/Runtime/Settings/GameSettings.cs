@@ -50,6 +50,7 @@ namespace OurTaiko
             settings.accounts ??= new AccountSettings();
             settings.statistics ??= new StatisticsSettings();
             settings.statistics.scoreTableCourses = settings.statistics.ScoreTableCourses;
+            settings.statistics.scoreTableScope = settings.statistics.ScoreTableScope;
             return settings;
         }
 
@@ -170,6 +171,11 @@ namespace OurTaiko
         /// <summary>The choice in use: an unknown value in settings.json is Oni and Ura together.</summary>
         public ScoreTallyCourses ScoreTableCourses
             => Enum.IsDefined(typeof(ScoreTallyCourses), scoreTableCourses) ? scoreTableCourses : ScoreTallyCourses.OniAndUra;
+        /// <summary>What song select's score table counts: the folder the player is in, or every song.</summary>
+        public ScoreTallyScope scoreTableScope = ScoreTallyScope.Folder;
+        /// <summary>The choice in use: an unknown value in settings.json is the folder the player is in.</summary>
+        public ScoreTallyScope ScoreTableScope
+            => Enum.IsDefined(typeof(ScoreTallyScope), scoreTableScope) ? scoreTableScope : ScoreTallyScope.Folder;
     }
 
     [Serializable]
