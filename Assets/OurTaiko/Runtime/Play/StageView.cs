@@ -62,7 +62,7 @@ namespace OurTaiko
         {
             Choice = choice;
             var catalog = Catalog;
-            StageLibrary.Keep(catalog.Files(choice, headers.Length));
+            StageLibrary.Keep(catalog.Files(choice, headers.Length), this);
             var header = Load(StageCatalog.HeaderFolder, Choice.Header);
             bool alignClear = System.Array.Find(catalog.headers, set => set.name == Choice.Header)?.syncClear ?? false;
             for (int i = 0; i < headers.Length; i++)
@@ -90,6 +90,9 @@ namespace OurTaiko
         }
 
         static OtanimAsset Load(string folder, string name) => StageLibrary.Load(folder, name);
+
+        /// <summary>The play is over: its files from outside the game go with it (StageLibrary.Release).</summary>
+        void OnDestroy() => StageLibrary.Release(this);
 
         /// <summary>The troupe's files, in the order its dancers come: one for a movie troupe.</summary>
         static List<OtanimAsset> Members(StageTroupe troupe)

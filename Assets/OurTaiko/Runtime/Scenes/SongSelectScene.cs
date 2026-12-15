@@ -136,6 +136,20 @@ namespace OurTaiko
             public int Genre => Item.Genre;
             public SongDefinition Song => Item.Song;
             public SongInfo Info => Item.Info;
+            /// <summary>
+            /// Info.Courses(), made once per info: the crown and the rank are drawn from it every
+            /// frame for each board on screen, and making the list is not free.
+            /// </summary>
+            public List<TjaBlock> Courses
+            {
+                get
+                {
+                    if (courses == null || !ReferenceEquals(coursesOf, Info)) { courses = Info != null ? Info.Courses() : new List<TjaBlock>(); coursesOf = Info; }
+                    return courses;
+                }
+            }
+            List<TjaBlock> courses;
+            SongInfo coursesOf;
             public FolderSlot FolderSlot;
             public Slot Slot;
             public SongBoardView View;

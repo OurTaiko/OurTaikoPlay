@@ -134,7 +134,14 @@ namespace OurTaiko.Online
             lock (sync) return charts.TryGetValue(server, out var list) ? list.Find(c => c.Id == id) : null;
         }
 
-        public OnlineEndpoint Endpoint(string id) { lock (sync) return endpoints.Find(e => e.Id == id); }
+        public OnlineEndpoint Endpoint(string id) { lock (sync) return EndpointLocked(id); }
+
+        /// <summary>The endpoint `id`, under the lock; no delegate is made, as song select asks every frame (Best).</summary>
+        OnlineEndpoint EndpointLocked(string id)
+        {
+            foreach (var e in endpoints) if (e.Id == id) return e;
+            return null;
+        }
 
         /// <summary>
         /// The endpoint of a server whose catalog is loaded now; null otherwise. A server that is
@@ -666,7 +673,7 @@ namespace OurTaiko.Online
             if (block == null) return null;
             lock (sync)
             {
-                var e = endpoints.Find(x => x.Id == chart.Server);
+                var e = EndpointLocked(chart.Server);
                 return e != null && HasAccount(e, seat) && e.Seats[seat].Best.TryGetValue(OnlineEndpoint.ScoreKey(chart.Id, block.Name), out var best) ? best : null;
             }
         }

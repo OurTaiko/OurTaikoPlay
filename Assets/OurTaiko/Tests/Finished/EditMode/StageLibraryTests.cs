@@ -140,6 +140,30 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void AnEndedPlayFreesItsFilesButNotTheNextPlays()
+        {
+            Put("header/common_0.otanim", "header/dojo.otanim");
+            object first = new object(), next = new object();
+            var used = new[] { (StageCatalog.HeaderFolder, "common_0") };
+            StageLibrary.Keep(used, first);
+            var theirs = StageLibrary.Load(StageCatalog.HeaderFolder, "common_0");
+            Assert.That(StageLibrary.LoadedOutsideFiles, Is.EqualTo(1));
+
+            // A restart: the new play keeps the same file before the old one is gone.
+            StageLibrary.Keep(used, next);
+            StageLibrary.Release(first);
+            StageLibrary.Release(null);
+            Assert.That((StageLibrary.LoadedOutsideFiles, theirs != null), Is.EqualTo((1, true)), "Still the next play's.");
+            Assert.That(StageLibrary.Load(StageCatalog.HeaderFolder, "common_0"), Is.SameAs(theirs), "Not read again.");
+
+            // Its own end frees it; the play after reads it again.
+            StageLibrary.Release(next);
+            Assert.That((StageLibrary.LoadedOutsideFiles, theirs == null), Is.EqualTo((0, true)));
+            var again = StageLibrary.Load(StageCatalog.HeaderFolder, "common_0");
+            Assert.That((again != null, StageLibrary.LoadedOutsideFiles), Is.EqualTo((true, 1)));
+        }
+
+        [Test]
         public void APlayersCatalogAddsToTheGamesAndReplacesWhatItNames()
         {
             int presets = StageLibrary.Catalog.packs.Length, headers = StageLibrary.Catalog.headers.Length;

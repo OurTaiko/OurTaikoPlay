@@ -10,7 +10,9 @@ namespace OurTaiko
     {
         /// <summary>Whether the song's scores are a server's: its name is an online score key, or the online manager has it.</summary>
         public static bool IsOnline(SongDefinition song) => song != null &&
-            (ScoreStore.IsOnlineKey(song.name) || (Online.OnlineManager.Instance != null && Online.OnlineManager.Instance.IsOnline(song)));
+            // The catalog first: song select asks for every board on screen each frame, and reading
+            // a ScriptableObject's name makes a new string every time.
+            ((Online.OnlineManager.Instance != null && Online.OnlineManager.Instance.IsOnline(song)) || ScoreStore.IsOnlineKey(song.name));
 
         /// <summary>
         /// The best record on a song's course, null when there is none.
