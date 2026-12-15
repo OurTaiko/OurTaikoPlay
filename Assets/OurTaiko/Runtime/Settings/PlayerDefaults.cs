@@ -6,7 +6,8 @@ namespace OurTaiko
     /// <summary>
     /// What each seat's player starts from: their account's own setting where they have set one on
     /// the website (OnlineSettings), else this device's default (settings.json). A guest has the
-    /// device's defaults.
+    /// device's defaults. The play screen's own settings (the timing display, the judgment counter,
+    /// practice's timing review) are read the same way, each for the lane of its seat.
     ///
     /// The 演奏オプション are put back to these defaults for every song: when a song or a 段位 course
     /// is picked (SongSelectManager, DanSelectScene), when the game is back at a menu after a play,
@@ -37,6 +38,15 @@ namespace OurTaiko
 
         /// <summary>The courses song select's score table counts on for a seat's player.</summary>
         public static ScoreTallyCourses ScoreTableCourses(int seat) => Own(seat)?.ScoreTableCourses ?? Device.statistics.ScoreTableCourses;
+
+        /// <summary>Which pressed judgments show their offset beside a seat's lane.</summary>
+        public static TimingDisplay TimingDisplayOf(int seat) => Own(seat)?.TimingDisplay ?? Device.play.TimingDisplay;
+
+        /// <summary>Whether the judgment counter shows beside a seat's lane.</summary>
+        public static bool JudgeCounterOf(int seat) => Own(seat)?.JudgeCounter ?? Device.play.judgeCounter;
+
+        /// <summary>Whether a seat's paused or finished practice attempt shows its timing.</summary>
+        public static bool PracticeTimingReviewOf(int seat) => Own(seat)?.PracticeTimingReview ?? Device.play.practiceTimingReview;
 
         /// <summary>The 演奏オプション a seat's player starts every song with: a copy, オート off.</summary>
         public static PlayOptions PlayOptionsOf(int seat) => (Own(seat)?.PlayOptions ?? Device.play.DefaultOptions).Normalized();

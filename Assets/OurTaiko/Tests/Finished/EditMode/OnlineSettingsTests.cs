@@ -69,6 +69,24 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void ReadsThePlayScreensSettings()
+        {
+            string[] displays = { "good_ok", "ok", "off" };
+            for (int i = 0; i < displays.Length; i++)
+                Assert.That(PlayerGameSettings.Read(new JObject { ["timingDisplay"] = displays[i] }).TimingDisplay, Is.EqualTo((TimingDisplay)i));
+            var read = PlayerGameSettings.Read(JToken.Parse("{\"judgeCounter\":false,\"practiceTimingReview\":true}"));
+            Assert.That((read.TimingDisplay, read.JudgeCounter, read.PracticeTimingReview), Is.EqualTo(((TimingDisplay?)null, (bool?)false, (bool?)true)));
+            var none = PlayerGameSettings.Read(JToken.Parse(Full));
+            Assert.That((none.TimingDisplay, none.JudgeCounter, none.PracticeTimingReview), Is.EqualTo(((TimingDisplay?)null, (bool?)null, (bool?)null)),
+                "Not set: each follows the device.");
+            // A value this game does not know follows the device, and leaves the others be.
+            var odd = PlayerGameSettings.Read(JToken.Parse("{\"timingDisplay\":\"bad\",\"judgeCounter\":\"false\",\"practiceTimingReview\":0,\"scoreTableCourses\":\"oni\"}"));
+            Assert.That((odd.TimingDisplay, odd.JudgeCounter, odd.PracticeTimingReview), Is.EqualTo(((TimingDisplay?)null, (bool?)null, (bool?)null)));
+            Assert.That(odd.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Oni));
+            Assert.That(PlayerGameSettings.Read(JToken.Parse("{\"timingDisplay\":1}")).TimingDisplay, Is.Null);
+        }
+
+        [Test]
         public void TheStoreKeepsEachAccountsSettings()
         {
             string root = Path.Combine(Path.GetTempPath(), "ourtaiko-settings-" + Guid.NewGuid().ToString("N"));
