@@ -111,7 +111,7 @@ namespace OurTaiko
         {
             // The last attempt's offsets and misses over the paused lane. オート only strikes the drum:
             // its attempts are reviewed, and its strikes timed, like the player's.
-            var review = new PracticeTimingReview(() => SettingManager.EnsureInstance().Settings.play.practiceTimingReview);
+            var review = new PracticeTimingReview(() => PlayerDefaults.PracticeTimingReviewOf(scene.Lane1.Seat));
             scene.Lane1.AddOverlay(review);
             scene.Lane1.ShowsAutoTiming = true;
             AttemptStopped += attempt => review.Attempt = attempt;

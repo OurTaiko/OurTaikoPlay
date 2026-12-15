@@ -127,10 +127,12 @@ namespace OurTaiko
             PrepareDon();
             LoadHitSounds();
             scene.hitAudio.PrepareAudioEffects(v.comboAnnounce.voices);
-            // Settings → Judgment Counter off leaves the panel out. It is only ever hidden here: a mode
-            // that hides it itself (演奏バトル) is not undone, and settings cannot change inside a play scene.
-            if (v.judgeCounter != null && !SettingManager.EnsureInstance().Settings.play.judgeCounter)
+            // The seat's player's Judgment Counter off (their account's, else the device's) leaves the
+            // panel out. It is only ever hidden here: a mode that hides it itself (演奏バトル) is not
+            // undone, and settings cannot change inside a play scene. The timing display is read with it.
+            if (v.judgeCounter != null && !PlayerDefaults.JudgeCounterOf(Seat))
                 v.judgeCounter.gameObject.SetActive(false);
+            timingDisplay = PlayerDefaults.TimingDisplayOf(Seat);
             UpdateHud();
         }
 
@@ -438,7 +440,9 @@ namespace OurTaiko
             var result = Session.Hit(isKa, time);
             if (InputLog.Enabled) InputLog.Judge(Seat, isKa, right, time, result.ToString());
         }
-        static bool ShowsTiming(Judgment result) => SettingManager.EnsureInstance().Settings.play.TimingDisplay.Shows(result);
+        /// <summary>The seat's player's timing display, read when the lane is prepared.</summary>
+        TimingDisplay timingDisplay = TimingDisplay.GoodAndOk;
+        bool ShowsTiming(Judgment result) => timingDisplay.Shows(result);
 
         void Feedback(bool isKa, bool right)
         {

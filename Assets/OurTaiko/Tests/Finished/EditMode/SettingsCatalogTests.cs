@@ -268,7 +268,8 @@ namespace OurTaiko.Tests
             var personal = pages.Single(page => page.Banner == SettingBanner.Accounts);
             Assert.That(personal.Id, Is.EqualTo(SettingsCatalog.Personal));
             Assert.That(personal.Rows.Select(row => row.Id), Is.EqualTo(new[]
-                { "default-speed", "default-vanish", "default-inverse", "default-random", "default-drum-sound", "score-table-courses" }));
+                { "default-speed", "default-vanish", "default-inverse", "default-random", "default-drum-sound", "score-table-courses",
+                  "timing-display", "judge-counter", "practice-timing-review" }));
 
             Assert.That(SettingsCatalog.AccountNotice(null, ""), Is.Null, "Guests play with the page's settings: nothing to say.");
             Assert.That(SettingsCatalog.AccountNotice("Don", null), Is.EqualTo(L10n.Format("Settings", "personal.account", "1P Don", "net.ourtaiko.org")));

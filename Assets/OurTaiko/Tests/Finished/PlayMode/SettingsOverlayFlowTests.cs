@@ -345,7 +345,7 @@ namespace OurTaiko.Tests
             Capture("SettingsTouchDrumSidesLarge.png");
             overlay.Back();
 
-            Focus(overlay, "timing-display");
+            Focus(overlay, "input-delay");
             yield return Settle();
             Assert.That(Preview().gameObject.activeSelf, Is.False);
             overlay.Back();

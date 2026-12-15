@@ -18,7 +18,8 @@ namespace OurTaiko.Tests
     /// </summary>
     public sealed class OnlineSettingsFlowTests
     {
-        const string Own = "{\"scoreTableCourses\":\"hard\",\"playOptions\":{\"speed\":20,\"doron\":false,\"abekobe\":true,\"random\":\"kimagure\",\"neiro\":-1}}";
+        const string Own = "{\"scoreTableCourses\":\"hard\",\"playOptions\":{\"speed\":20,\"doron\":false,\"abekobe\":true,\"random\":\"kimagure\",\"neiro\":-1},"
+            + "\"timingDisplay\":\"off\",\"judgeCounter\":false}";
 
         string directory;
         OnlineFixture fixture;
@@ -139,6 +140,9 @@ namespace OurTaiko.Tests
                 Assert.That(fixture.Requests, Has.Some.EqualTo("GET " + OnlineSettings.Route));
                 Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Hard), "1P's own.");
                 Assert.That(PlayerDefaults.ScoreTableCourses(1), Is.EqualTo(ScoreTallyCourses.Easy), "2P is a guest: the device's.");
+                Assert.That((PlayerDefaults.TimingDisplayOf(0), PlayerDefaults.JudgeCounterOf(0)), Is.EqualTo((TimingDisplay.Off, false)), "1P's own play screen.");
+                Assert.That((PlayerDefaults.TimingDisplayOf(1), PlayerDefaults.JudgeCounterOf(1)), Is.EqualTo((TimingDisplay.GoodAndOk, true)), "2P's is the device's.");
+                Assert.That(PlayerDefaults.PracticeTimingReviewOf(0), Is.True, "Not set on the account: the device's.");
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((20, false, true, RandomMode.Kimagure, PlayOptions.Mute, false)));
                 Assert.That(Of(PlayOptions.Second), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)));
                 // The Personal page tells the signed-in player where their own settings are changed.
@@ -151,6 +155,7 @@ namespace OurTaiko.Tests
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 Assert.That(play.Session.Chart.Notes[0].ScrollX, Is.EqualTo(3));
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((30, false, true, RandomMode.Off, PlayOptions.Mute, true)), "They hold while the song is played.");
+                Assert.That(play.firstLane.judgeCounter.gameObject.activeSelf, Is.False, "1P's account hides the judgment counter.");
 
                 // The site answers otherwise in the middle of a song: the song keeps its options.
                 fixture.GameSettings["don"] = JObject.Parse(Own.Replace("\"speed\":20", "\"speed\":35"));
@@ -179,6 +184,7 @@ namespace OurTaiko.Tests
                 yield return WaitUntil(() => fetch.IsCompleted, "The site never answered.");
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)));
                 Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Ura));
+                Assert.That((PlayerDefaults.TimingDisplayOf(0), PlayerDefaults.JudgeCounterOf(0)), Is.EqualTo((TimingDisplay.GoodAndOk, true)));
 
                 // Signed out, the seat is a guest's.
                 var signOut = online.SignOutAsync(0);

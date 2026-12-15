@@ -16,9 +16,16 @@ namespace OurTaiko.Online
         public ScoreTallyCourses? ScoreTableCourses;
         /// <summary>The 演奏オプション each song starts with (never オート); null follows the device.</summary>
         public PlayOptions PlayOptions;
+        /// <summary>Which pressed judgments show their offset beside the player's lane; null follows the device.</summary>
+        public TimingDisplay? TimingDisplay;
+        /// <summary>Whether the judgment counter shows beside the player's lane; null follows the device.</summary>
+        public bool? JudgeCounter;
+        /// <summary>Whether a paused or finished practice attempt shows its timing; null follows the device.</summary>
+        public bool? PracticeTimingReview;
 
         static readonly string[] Courses = { "oni_ura", "easy", "normal", "hard", "oni", "ura" };
         static readonly string[] Randoms = { "none", "kimagure", "detarame" };
+        static readonly string[] TimingDisplays = { "good_ok", "ok", "off" };
 
         /// <summary>
         /// The "settings" object of the site's answer. A setting that is absent, or whose value this
@@ -35,8 +42,19 @@ namespace OurTaiko.Online
                 if (courses >= 0) read.ScoreTableCourses = (ScoreTallyCourses)courses;
             }
             read.PlayOptions = ReadOptions(o["playOptions"]);
+            if (o["timingDisplay"]?.Type == JTokenType.String)
+            {
+                int display = Array.IndexOf(TimingDisplays, (string)o["timingDisplay"]);
+                // TimingDisplays is in TimingDisplay's order.
+                if (display >= 0) read.TimingDisplay = (TimingDisplay)display;
+            }
+            read.JudgeCounter = Switch(o["judgeCounter"]);
+            read.PracticeTimingReview = Switch(o["practiceTimingReview"]);
             return read;
         }
+
+        /// <summary>A setting that is on or off: true or false, anything else follows the device.</summary>
+        static bool? Switch(JToken value) => value?.Type == JTokenType.Boolean ? (bool)value : (bool?)null;
 
         /// <summary>The options when every one of them is there with a value this game knows, else null.</summary>
         static PlayOptions ReadOptions(JToken value)

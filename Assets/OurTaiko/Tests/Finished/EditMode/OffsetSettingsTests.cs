@@ -74,7 +74,7 @@ namespace OurTaiko.Tests
             Assert.That(GameSettings.FromJson("{}").play.practiceTimingReview, Is.True);
             Assert.That(GameSettings.FromJson("{\"play\":{\"audioOffsetMs\":3}}").play.practiceTimingReview, Is.True,
                 "Existing settings files without this field keep the feature enabled.");
-            var nav = OnPage("play");
+            var nav = OnPage(SettingsCatalog.Personal);
             var group = nav.Page.Groups.Single(g => g.Title == L10n.Get("Settings", "play.group.practice"));
             Assert.That(group.Rows.Single().Id, Is.EqualTo("practice-timing-review"));
             nav.Move(nav.Page.Rows.ToList().FindIndex(r => r.Id == "practice-timing-review"));
@@ -94,7 +94,7 @@ namespace OurTaiko.Tests
             Assert.That(new GameSettings().play.judgeCounter, Is.True);
             Assert.That(GameSettings.FromJson("{\"play\":{\"audioOffsetMs\":3}}").play.judgeCounter, Is.True,
                 "Settings files without this field keep showing the panel as before.");
-            var nav = OnPage("play");
+            var nav = OnPage(SettingsCatalog.Personal);
             nav.Move(nav.Page.Rows.ToList().FindIndex(r => r.Id == "judge-counter"));
             Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Toggle));
             Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "play.judgeCounter")));
@@ -115,10 +115,11 @@ namespace OurTaiko.Tests
                 "Settings files without this field keep showing the offset as before.");
             Assert.That(GameSettings.FromJson("{\"play\":{\"timingDisplay\":9}}").play.timingDisplay, Is.EqualTo(TimingDisplay.GoodAndOk),
                 "An unknown value falls back to the default.");
-            var nav = OnPage("play");
+            var nav = OnPage(SettingsCatalog.Personal);
             var group = nav.Page.Groups.Single(g => g.Title == L10n.Get("Settings", "play.group.hitFeedback"));
             Assert.That(group.Rows.Select(r => r.Id), Is.EqualTo(new[] { "timing-display", "judge-counter" }));
-            Assert.That(nav.Page.Rows.ToList().FindIndex(r => r.Id == "drum-pad"), Is.EqualTo(5), "The rows before it keep their places.");
+            Assert.That(OnPage("play").Page.Rows.Select(r => r.Id).Intersect(new[] { "timing-display", "judge-counter", "practice-timing-review" }), Is.Empty,
+                "An account carries them: they are on the Personal page, not the Play page.");
             nav.Move(nav.Page.Rows.ToList().FindIndex(r => r.Id == "timing-display"));
             Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Choice));
             var names = new[] { L10n.Get("Settings", "play.timingDisplay.goodAndOk"), L10n.Get("Common", "judge.ok"), L10n.Get("Settings", "value.off") };
