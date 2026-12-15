@@ -1,5 +1,8 @@
 # OurTaikoPlay
 
+> [!NOTE]
+> 我在 TJADB 的 discord 看到有人说本项目是模仿虹版的盗版软件，我想请问还有不模仿不盗版的太鼓模拟器吗？这一句话能把太鼓模拟器全部骂一遍了，开源的 OpenTaiko, YataiDON, TaikoUnity，闭源的 TaikoNauts, TNDE 全都能用你这句话骂。你要不想玩盗版就去机厅，就别在手机电脑上下来下去，机厅里面不是那么多正版吗？
+
 **开源、跨平台的太鼓节奏游戏：玩自己的谱面，也玩社区的谱面。**
 
 [![Release](https://img.shields.io/github/v/release/OurTaiko/OurTaikoPlay?label=%E6%AD%A3%E5%BC%8F%E7%89%88)](https://github.com/OurTaiko/OurTaikoPlay/releases/latest)

@@ -1,5 +1,8 @@
 # OurTaikoPlay
 
+> [!NOTE]
+> I saw someone on the TJADB Discord claim that this project is just a "mimic bootleg" of the official *Taiko no Tatsujin* series. By that logic, are there *any* *Taiko* simulators out there that aren't considered "bootleg" or "mimic" software? That single statement effectively disparages every *Taiko* simulator in existence—open-source projects like OpenTaiko, YataiDON, and TaikoUnity, as well as closed-source ones like TaikoNauts and TNDE, all fall under that same umbrella of criticism. If you’re so opposed to "bootleg", why not just go to an arcade? Why bother downloading and installing things on your phone or PC at all? After all, aren't there plenty of official, licensed machines at the arcade?
+
 **An open-source, cross-platform Taiko rhythm game: play your own charts and the community's.**
 
 [![Release](https://img.shields.io/github/v/release/OurTaiko/OurTaikoPlay?label=release)](https://github.com/OurTaiko/OurTaikoPlay/releases/latest)
