@@ -157,27 +157,43 @@ namespace OurTaiko
         void Refresh()
         {
             if (Navigator == null) return;
+            bool pending = false;
+            string banner = Navigator.Page?.Banner switch
+            {
+                SettingBanner.AudioOutput => OutputBanner(out pending),
+                SettingBanner.Accounts => SettingsCatalog.AccountNotice(SeatName(0), SeatName(1)),
+                _ => null,
+            };
+            View.Show(Navigator, status, banner, pending);
+        }
+
+        /// <summary>The Sound page's banner: the output in use, and whether a change of it waits for the overlay to close.</summary>
+        static string OutputBanner(out bool pending)
+        {
             var engine = AudioEngine.Instance;
-            string sound = engine == null ? null
-                : !engine.Available ? T("audio.none", engine.Failure)
+            pending = engine != null && engine.HasPendingDeviceChanges;
+            if (engine == null) return null;
+            string sound = !engine.Available ? T("audio.none", engine.Failure)
                 : engine.Silent ? T("audio.silent", engine.Failure)
                 : SettingsCatalog.OutputStatus(engine.Backend, engine.ExclusiveDevice, engine.ExclusiveFailure);
-            bool pending = engine != null && engine.HasPendingDeviceChanges;
-            if (pending) sound += "   ·   " + T("audio.pending");
-            View.Show(Navigator, status, sound, pending);
+            return pending ? sound + "   ·   " + T("audio.pending") : sound;
+        }
+
+        /// <summary>What the account signed in at a seat is called; null for a guest's seat.</summary>
+        static string SeatName(int seat)
+        {
+            var account = OnlineManager.EnsureInstance().Accounts.Seats[seat];
+            return !account.IsSignedIn ? null : account.Nickname.Length > 0 ? account.Nickname : account.Username;
         }
 
         /// <summary>The sign-out rows show who is signed in; the header shows both seats.</summary>
         void ShowAccounts()
         {
-            var accounts = OnlineManager.EnsureInstance().Accounts;
-            string Name(int seat) => accounts.Seats[seat].IsSignedIn
-                ? (accounts.Seats[seat].Nickname.Length > 0 ? accounts.Seats[seat].Nickname : accounts.Seats[seat].Username) : null;
-            View.ShowSeats(Name(0), Name(1));
+            View.ShowSeats(SeatName(0), SeatName(1));
             foreach (var row in Navigator.AllPages.SelectMany(p => p.Rows))
                 if (row.ActionId != null && row.ActionId.StartsWith(SettingsCatalog.SignOut) && row.Id != runningId)
                 {
-                    string name = Name(row.ActionId[SettingsCatalog.SignOut.Length] - '0');
+                    string name = SeatName(row.ActionId[SettingsCatalog.SignOut.Length] - '0');
                     row.Status = name != null ? T("status.signedIn", name) : T("status.notSignedIn");
                 }
         }
@@ -373,7 +389,7 @@ namespace OurTaiko
                 if (this == null || Navigator != null) return;
                 Show();
                 var pages = Navigator.Pages.ToList();
-                int soundPage = pages.FindIndex(p => p.ShowsAudioOutput);
+                int soundPage = pages.FindIndex(p => p.Banner == SettingBanner.AudioOutput);
                 Navigator.Move(soundPage >= 0 ? soundPage : pages.FindIndex(p => p.Id == SettingsCatalog.Sidebar));
                 Navigator.Confirm();
                 status = error.Message;

@@ -197,7 +197,7 @@ namespace OurTaiko.Tests
         public void VolumeRowsNamePreviewGroupsAndTheSoundPageShowsTheOutput()
         {
             var pages = SettingsCatalog.Pages(SoundPlatform.Desktop);
-            Assert.That(pages.Where(p => p.ShowsAudioOutput).Select(p => p.Title), Is.EqualTo(new[] { L10n.Get("Settings", "sound.title") }));
+            Assert.That(pages.Where(p => p.Banner == SettingBanner.AudioOutput).Select(p => p.Title), Is.EqualTo(new[] { L10n.Get("Settings", "sound.title") }));
             var rows = Rows(SoundPlatform.Desktop);
             Assert.That(rows.Single(r => r.Label == L10n.Get("Settings", "sound.drum")).Preview, Is.EqualTo(AudioGroup.Drum));
             Assert.That(rows.Single(r => r.Label == L10n.Get("Settings", "sound.voice")).Preview, Is.EqualTo(AudioGroup.Voice));

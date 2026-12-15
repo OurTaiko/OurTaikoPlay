@@ -68,6 +68,8 @@ namespace OurTaiko
         static Color Alpha(Color color, float alpha) { color.a = alpha; return color; }
 
         public bool IsShown => group != null && group.alpha > 0.001f;
+        /// <summary>What the shown page's banner says; null while the page shows none.</summary>
+        public string BannerText => banner != null && bannerBox.gameObject.activeSelf ? banner.text : null;
 
         /// <summary>The play scenes' touch drum picture, for the preview; set before Build.</summary>
         public Sprite TouchDrum { get; set; }
@@ -380,21 +382,21 @@ namespace OurTaiko
 
         /// <summary>Draws the navigator's state.</summary>
         /// <param name="status">Replaces the footer hint.</param>
-        /// <param name="sound">The Sound page's banner (null hides it).</param>
-        /// <param name="soundPending">Marks the banner as waiting for the overlay to close.</param>
-        public void Show(SettingsNavigator nav, string status, string sound, bool soundPending)
+        /// <param name="notice">The text of the page's banner (SettingPage.Banner); null hides it.</param>
+        /// <param name="noticePending">Marks the banner as waiting for the overlay to close.</param>
+        public void Show(SettingsNavigator nav, string status, string notice, bool noticePending)
         {
             ShowRail(nav);
             if (nav.Page != shownPage || Signature(nav) != rowsSignature) BuildRows(nav);
             breadcrumb.text = nav.Page != null ? "›  " + nav.Page.Title : "";
             if (banner != null)
             {
-                bannerBox.gameObject.SetActive(sound != null && nav.Page?.ShowsAudioOutput == true);
-                banner.text = sound ?? "";
+                bannerBox.gameObject.SetActive(notice != null);
+                banner.text = notice ?? "";
                 float height = Mathf.Max(84, banner.GetPreferredValues(banner.text, Mathf.Max(1, list.rect.width - 60), 0).y + 36);
                 Top(bannerBox.rectTransform, 0, 168, 0, height);
-                bannerBox.color = soundPending ? Alpha(Amber, 0.12f) : new Color(1, 1, 1, 0.05f);
-                Recolor(banner, soundPending ? Amber : Ink);
+                bannerBox.color = noticePending ? Alpha(Amber, 0.12f) : new Color(1, 1, 1, 0.05f);
+                Recolor(banner, noticePending ? Amber : Ink);
             }
             for (int i = 0; i < rows.Count; i++) rows[i].Show(nav, i, this);
             shownNav = nav;
@@ -514,9 +516,9 @@ namespace OurTaiko
             Top(pageTitle.rectTransform, 0, 36, 0, 66);
             pageSubtitle = Label("Subtitle", list, nav.Page.Subtitle, 27, Muted, TextAlignmentOptions.TopLeft);
             Top(pageSubtitle.rectTransform, 0, 102, 0, 40);
-            if (nav.Page.ShowsAudioOutput)
+            if (nav.Page.Banner != SettingBanner.None)
             {
-                bannerBox = SettingsShapes.Box("Output", list, new Color(1, 1, 1, 0.05f), 24);
+                bannerBox = SettingsShapes.Box("Banner", list, new Color(1, 1, 1, 0.05f), 24);
                 Top(bannerBox.rectTransform, 0, 168, 0, 84);
                 banner = Label("Text", bannerBox.transform, "", 28, Ink, TextAlignmentOptions.MidlineLeft);
                 banner.textWrappingMode = TextWrappingModes.Normal;
