@@ -3,164 +3,94 @@
 > [!NOTE]
 > TJADBのDiscordで、このプロジェクトを公式の『太鼓の達人』シリーズの単なる「海賊版」模倣品だと主張している人を見かけました。その理屈でいくと、世の中に存在する『太鼓の達人』シミュレーターの中で、「模倣品」や「海賊版」と見なされないものは果たして一つでもあるのでしょうか？その発言は、OpenTaiko、YataiDON、TaikoUnityといったオープンソースのプロジェクトから、TaikoNautsやTNDEのようなクローズドソースのものまで、現存するすべての『太鼓の達人』シミュレーターをまとめて貶めることになります。もしそれほどまでに「海賊版」を問題視するのであれば、いっそゲームセンターへ行けばよいのではないでしょうか？わざわざスマホやPCに何かをダウンロードしてインストールする必要など、どこにあるのでしょうか？そもそも、ゲームセンターには公式のライセンスを受けた筐体がたくさんあるはずですよね？
 
-**オープンソースのクロスプラットフォーム太鼓リズムゲーム。自分の譜面も、コミュニティの譜面もあそべます。**
-
 [![Release](https://img.shields.io/github/v/release/OurTaiko/OurTaikoPlay?label=release)](https://github.com/OurTaiko/OurTaikoPlay/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
-OurTaikoPlay は [OurTaiko](https://net.ourtaiko.org) コミュニティのゲームクライアントです。アーケードのニジイロ筐体の見た目と手ごたえを再現し、パソコン内の `.tja` 譜面を読み込めるほか、OurTaiko のオンライン曲庫を内蔵しています。コミュニティが投稿した譜面をそのまま遊べ、成績は自動で同期され、ルームを開いて友だちといっしょに演奏することもできます。Windows、macOS、Linux、Android、iPhone／iPad に対応し、表示言語は簡体字中国語・英語・日本語です。
+OurTaikoPlay は [OurTaiko](https://net.ourtaiko.org) コミュニティの太鼓ゲームクライアントで、Windows、macOS、Linux、Android、iPhone／iPad に対応しています。手元の `.tja` 譜面と、コミュニティがオンライン曲庫に投稿した譜面をあそべます。ログインすると成績がサイトに同期され、オンラインでいっしょに演奏できます。
 
-## ダウンロードとインストール
+## ダウンロード
 
-各プラットフォームのインストール方法と iPhone／iPad 向け TestFlight の入口は [OurTaikoPlay ダウンロードページ](https://www.ourtaiko.org/play/#download) にまとまっています。
+- Windows と macOS は [RhythmHub ランチャー](https://rhythmhub.sparkbarry.com/) でのインストールがおすすめです。ゲームを自動で更新します。
+- パッケージは Releases にあります：[最新の正式版](https://github.com/OurTaiko/OurTaikoPlay/releases/latest)、または最新の変更が入っていて不安定なこともある [nightly](https://github.com/OurTaiko/OurTaikoPlay/releases/tag/nightly)。
+- iPhone／iPad は TestFlight でインストールします。入口は[ダウンロードページ](https://www.ourtaiko.org/play/#download)にあります。
 
-**Windows と macOS では [RhythmHub ランチャー](https://rhythmhub.sparkbarry.com/) がおすすめです。** ゲームを自動で更新し（正式版と nightly の 2 チャンネル）、更新時は変わったファイルだけをダウンロードします。
-
-[Releases ページ](https://github.com/OurTaiko/OurTaikoPlay/releases)からパッケージを直接ダウンロードすることもできます。
-
-- **正式版**：[最新の正式版](https://github.com/OurTaiko/OurTaikoPlay/releases/latest)。ほとんどのプレイヤーにおすすめです。
-- **Nightly 版**：[nightly](https://github.com/OurTaiko/OurTaikoPlay/releases/tag/nightly)。最新の変更が入っていて更新が早い反面、不安定なことがあります。
-
-| プラットフォーム | ファイル | インストール方法 |
+| プラットフォーム | ファイル | インストール |
 | --- | --- | --- |
-| Windows（x64） | `OurTaikoPlay-<バージョン>-Windows-x64.zip` | 書き込みできるフォルダーに展開し（`Program Files` は避けるのがおすすめ）、`OurTaikoPlay.exe` を実行 |
-| macOS（Intel・Apple シリコン） | `OurTaikoPlay-<バージョン>-macOS-universal.zip` | 展開した `OurTaikoPlay.app` を開く。初回起動がブロックされたら[よくある質問](#よくある質問)へ |
-| Linux（x64） | `OurTaikoPlay-<バージョン>-Linux-x64.tar.gz` | 書き込みできるフォルダーに展開し、中の `OurTaikoPlay` を実行 |
-| Android（ARM64） | `OurTaikoPlay-<バージョン>-Android-arm64.apk` | 端末でダウンロードしてインストール。ブラウザーやファイルマネージャーからのアプリのインストールを許可してください |
-| iPhone／iPad | — | TestFlight でインストール。入口は[ダウンロードページ](https://www.ourtaiko.org/play/#download) |
+| Windows（x64） | `OurTaikoPlay-<バージョン>-Windows-x64.zip` | 書き込みできるフォルダーに展開し（`Program Files` は避ける）、`OurTaikoPlay.exe` を実行 |
+| macOS | `OurTaikoPlay-<バージョン>-macOS-universal.zip` | 展開した `OurTaikoPlay.app` を開く。ブロックされたら[よくある質問](#よくある質問)へ |
+| Linux（x64） | `OurTaikoPlay-<バージョン>-Linux-x64.tar.gz` | 書き込みできるフォルダーに展開し、`OurTaikoPlay` を実行 |
+| Android（ARM64） | `OurTaikoPlay-<バージョン>-Android-arm64.apk` | ダウンロードしてインストール |
 
-手動でインストールした場合、アップデートは新しいゲームファイルで古いものを上書きするだけです。曲・成績・設定は[データフォルダー](#データフォルダーの場所)にあり、Windows・Linux・macOS ではゲームファイルと同じ場所にあります。**ゲームフォルダーを上書き・削除する前に `Songs/`、`Skins/` とセーブファイルをバックアップしてください。**
+アップデートは新しいゲームファイルで上書きするだけです。Windows・Linux・macOS では曲・成績・設定がゲームファイルと同じ場所にあるので、ゲームフォルダーを上書き・削除する前に `Songs/`、`Skins/` とセーブファイルをバックアップしてください。
 
-## あそびかた
-
-1. ゲームを起動し、ドンをたたく（または画面をタップする）とエントリーします。OurTaiko アカウントでログインするか、ゲストであそぶを選びます。
-2. モードのボードはカッで左右に動かし、ドンで決定します。「演奏ゲーム」を選ぶと選曲へ進みます。
-3. 曲と難易度を選んで演奏します。
-
-### ゲームモード
+## モード
 
 | モード | 内容 |
 | --- | --- |
-| 演奏ゲーム | 好きな曲を選んであそべます。選曲中に 2 人目が太鼓をたたくと参加でき、同じ画面で 2 人プレイ（くす玉は共有） |
-| 段位道場 | 課題曲（最大 3 曲）を続けて演奏し、すべての課題を達成すると段位認定。外伝コースもあります |
-| 練習モード | 開始小節・速度・分岐を選んで、くり返し練習できます |
+| 演奏ゲーム | 好きな曲をあそべます。選曲中に 2 人目が太鼓をたたくと参加できます |
+| 段位道場 | 課題曲（最大 3 曲）を続けて演奏し、課題を達成すると段位認定 |
+| 練習モード | 開始小節・速度・分岐を選んで練習できます |
 | ゴーストバトル | ほかのプレイヤーの演奏記録と同じ譜面で対決します |
-| マルチ演奏 | オンラインのルームで最大 5 人が同じ曲を演奏。下の[マルチ演奏](#マルチ演奏)を参照 |
-| ストーリー | あそぶほど進む物語を見られます |
-| ゲーム設定 | 言語、音声、オフセット、キー設定、スキンパック、アカウントなど |
+| マルチ演奏 | 最大 5 人で同じ曲を演奏。アカウントが必要です |
+| ストーリー | あそぶほど進む物語 |
 
-### 主な機能
-
-- **アーケードと同じ流れ**：Entry → 選曲 → 演奏 → リザルト。基本音符、連打、風船、くす玉、BPM／スクロール変化、譜面分岐（普通／玄人／達人）に対応。
-- **ニジイロ風の演出**：楽曲ボード、難易度カード、ネームプレート、魂ゲージ、踊り子、王冠、7 種類の ScoreRank アイコン、リザルト演出。
-- **3D どんちゃん**：リズムや演奏の状態に合わせて動きと表情が変わります。設定で着せ替え（セット衣装、または頭＋体）やなかまの選択ができます。
-- **低遅延の音声**：BASS によるネイティブ音声。Windows では WASAPI・ASIO 出力も選べます。
-- **いろいろな操作**：キーボード、太鼓コントローラー、マウス、スマートフォン・タブレットの画面タッチ太鼓。
-- **スコア**：真打スコアと極スコアライン。オンラインの成績はサーバーが同じルールで再計算します。詳しいルールは [Documentation/Scoring.md](Documentation/Scoring.md)（中国語）を参照。
+スコアのルールは [Documentation/Scoring.md](Documentation/Scoring.md)（中国語）を参照してください。
 
 ## 操作方法
 
 | 場面 | 操作 | 初期キー |
 | --- | --- | --- |
-| 演奏 | 左／右 ドン（面） | `F` / `J` |
-| 演奏 | 左／右 カッ（フチ） | `D` / `K` |
+| 演奏 | 左／右 ドン | `F` / `J` |
+| 演奏 | 左／右 カッ | `D` / `K` |
 | 選曲・メニュー | 左右移動 | `D` / `K` または `←` / `→` |
 | 選曲・メニュー | 決定 | `F` / `J` または `Enter` |
-| メニュー | 1つ前に戻る | `Esc` |
+| メニュー | 戻る | `Esc` |
 | 演奏 | 一時停止／再開 | `Space` または `Esc` |
 | 演奏 | やり直し | `F1` |
-| Windows | 全画面／ウィンドウ切り替え | `Alt` + `Enter` |
-| Android | `Esc` と同じ | システムの戻るボタンまたはジェスチャー |
+| Windows | 全画面切り替え | `Alt` + `Enter` |
 
-- キーは「ゲーム設定 → キー設定」で変更できます。1P・2P・メニューにそれぞれ設定があります。
-- マウス操作および画面上のタッチ太鼓に対応しています。
-- 大音符は片側を叩くだけで通常判定されます。
-- おにと裏おにの両方がある楽曲は、おにの難易度カードで右方向を10回連続入力すると切り替わります。
+キーは「ゲーム設定 → キー設定」で変更でき、1P・2P・メニューにそれぞれ設定があります。太鼓コントローラー、マウス、画面のタッチ太鼓にも対応しています。おにと裏おにの両方がある曲は、おにの難易度カードで右を 10 回続けて入力すると切り替わります。
 
-## アカウントとオンライン機能
+## アカウントとマルチ演奏
 
-OurTaiko アカウントでログインすると、オンライン曲庫の成績が [net.ourtaiko.org](https://net.ourtaiko.org) に同期され、マルチ演奏もあそべます。ログインしなくても、ゲストとしてローカル曲・オンライン曲をあそべます。
+ログインしなくても、ゲストとしてローカル曲とオンライン曲をあそべます。OurTaiko アカウントでログインすると、オンライン曲の成績が [net.ourtaiko.org](https://net.ourtaiko.org) に同期され、マルチ演奏もあそべます。ログインは太鼓をたたいて参加するときに行い、このデバイスのブラウザーかスマートフォンの QR コード読み取りで確認します。
 
-### ログイン
+マルチ演奏では、公開ルームに入る、プライベートルームを作って 5 けたのルーム番号を友だちに伝える、ルーム番号で参加する、のいずれかを選びます。全員がオンライン曲庫から 1 曲ずつ選び、抽選で演奏する曲が決まります。
 
-太鼓をたたいて参加するとき（Entry のクレジット画面、または選曲中に 2P が参加するとき）にログインパネルが開きます。
-
-- 左には台座の輪があります。このデバイスのアカウントが最後に使った順に並び、いちばん最近のものが正面で、それぞれの台座には前回ログインしたときの姿のどんちゃんが立っています。正面のひとつ左が「ほかのアカウントでログイン」、もうひとつ左が「ゲストであそぶ」、右へ行くほど古いアカウントになり、最後はゲストにつながります。カッで輪を回し、ドンで決定します。
-- 「ほかのアカウントでログイン」でドンをたたくと右側に移り、このデバイスのブラウザー、またはスマートフォンで QR コードを読み取ってログインできます。どちらかの端をカッで越えると輪に戻ります。
-- ブラウザーやスマートフォンでは、ゲームに表示されたコード、端末名、アカウントを確認してから許可し、ゲームに戻ってください。iPhone、iPad、Android では、ページはゲームの上に開き、許可すると自動で閉じます。Windows では、許可のあとブラウザーが OurTaikoPlay を開くかたずねるので、開くとゲームに戻ります。
-- 新しくログインしたアカウントは、このデバイスに保存するかを先にたずねます。保存すると次回はそのままえらべ、保存しなければ今回だけ使われます。
-- アカウントをえらんで参加すると、台座のどんちゃんが自分の側へ跳んでいきます。1P と 2P はそれぞれえらび、同じアカウントで両方の席にはすわれません。
-- 設定のアカウント画面では席ごとにログアウトでき、そのアカウントはこのデバイスからも削除されます。
-
-### マルチ演奏
-
-Entry で「マルチ演奏」を選びます。OurTaiko アカウントが必要です。
-
-- **フリールーム**：待っているルームに入るか、だれでも入れるルームを開きます。
-- **プライベートルーム**：ルームを作り、5 けたのルーム番号を友だちに伝えます。
-- **ルーム番号で参加**：友だちのルーム番号で参加します。
-
-ルームでは全員が 1 曲ずつ選び（「おまかせ」も可）、抽選でその回に演奏する曲が決まります。ルームで選べるのはオンライン曲庫の曲だけです。
-
-### 創作譜面とコミュニティ
-
-[net.ourtaiko.org](https://net.ourtaiko.org) は OurTaiko の譜面コミュニティです。
-
-- コミュニティの譜面、プレイヤーページや成績を見られます。
-- 自作の譜面を[投稿](https://net.ourtaiko.org/upload)できます。公開するとゲームのオンライン曲庫に並びます。
-- Web 版の[譜面エディター](https://net.ourtaiko.org/edit)で譜面を作れます。
-- [段位コース](https://net.ourtaiko.org/dans)を見たり作ったりできます。
+[net.ourtaiko.org](https://net.ourtaiko.org) では[譜面の投稿](https://net.ourtaiko.org/upload)、Web 版の[譜面エディター](https://net.ourtaiko.org/edit)での譜面作り、[段位コース](https://net.ourtaiko.org/dans)の閲覧と作成ができます。
 
 ## 楽曲とデータ
 
-- **オンライン曲庫**：選曲画面のオンライン曲は、あそぶときに自動でダウンロードされます。一度あそんだ曲と音源は `cache/` に保存され、サーバーにつながらないときも演奏できます。
-- **ローカル楽曲**：データフォルダー内の `Songs/` に `.tja` 譜面と音源を置きます（初回起動時に自動作成）。`box.def` によるフォルダー分類に対応しています。
-- **スキンパック**：`Skins/` 内のフォルダーに画像と音を置くと、ゲーム本来のものの代わりに使われます。「ゲーム設定」で選び、次回の起動時に反映されます。作り方は [Documentation/SkinPacks.md](Documentation/SkinPacks.md)（中国語）を参照。
+- **オンライン曲**：選ぶと自動でダウンロードされ、`cache/` に保存されます。一度あそんだ曲はサーバーにつながらないときも演奏できます。
+- **ローカル楽曲**：`.tja` 譜面と音源を `Songs/`（初回起動時に作成）に置きます。`box.def` によるフォルダー分類に対応しています。
+- **スキンパック**：`Skins/` の下のフォルダーに置き、「ゲーム設定」で選ぶと次回の起動から反映されます。[Documentation/SkinPacks.md](Documentation/SkinPacks.md)（中国語）を参照。
 
-### データフォルダーの場所
-
-| プラットフォーム | 場所 |
+| プラットフォーム | データフォルダー |
 | --- | --- |
 | Windows / Linux | ゲームの実行ファイルと同じフォルダー（書き込みできないときはシステムのアプリデータフォルダー） |
 | macOS | `OurTaikoPlay.app` の中（右クリック →「パッケージの内容を表示」） |
 | iPhone／iPad | 「ファイル」App →「この iPhone／iPad 内」→ OurTaikoPlay |
-| Android | アプリ専用のデータフォルダー（`Android/data/` の下のこのゲームのフォルダー） |
+| Android | `Android/data/` の下のこのゲームのフォルダー |
 
-主なファイル：`settings.json`（システム設定、この端末の既定の演奏オプション）、`player.json`（プレイヤー情報）、`scores.sqlite3`（ローカル成績・キャッシュ索引）。
+`settings.json` はシステム設定、`player.json` はプレイヤー情報、`scores.sqlite3` はローカル成績とキャッシュ索引です。
 
 ## よくある質問
 
-**いつも早すぎる・遅すぎる判定になる**
-演奏後の「判定詳細」ページに平均のずれとオフセットの提案が表示され、ボタンひとつで調整できます。「ゲーム設定」で「オフセット A（音）」と「オフセット B（判定）」を直接変更することもできます。A は曲に対して譜面をずらし、B は判定のタイミングをずらします。
+**いつも早すぎる・遅すぎる判定になる**：演奏後の判定詳細ページにオフセットの提案が表示され、ボタンひとつで調整できます。「ゲーム設定」の「オフセット A（音）」と「オフセット B（判定）」で直接変えることもできます。A は曲に対して譜面をずらし、B は判定のタイミングをずらします。
 
-**macOS で「開けません」「開発元を検証できません」と表示される**
-Finder で `OurTaikoPlay.app` を右クリックして「開く」を選ぶか、「システム設定 → プライバシーとセキュリティ」で「このまま開く」を選んでください。
+**macOS で「開けません」と表示される**：Finder で `OurTaikoPlay.app` を右クリックして「開く」を選ぶか、「システム設定 → プライバシーとセキュリティ」で「このまま開く」を選んでください。
 
-**サーバーにつながらなくてもあそべる？**
-あそべます。ローカル曲はいつでも、オンライン曲も一度あそんでキャッシュされていれば演奏できます。
+## フィードバック
 
-**裏おにに切り替えるには？**
-おにの難易度カードで右方向を 10 回連続で入力します。
-
-## フィードバックとサポート
-
-- 不具合を見つけたら：[Issues](https://github.com/OurTaiko/OurTaikoPlay/issues/new/choose) で「問題報告 / Bug report」フォームから報告してください。**1 つの issue には 1 つの問題だけ**を書き、譜面に関する場合は曲名と難易度、できれば `.tja` を添えてください。
-- 機能の要望：同じ [Issues](https://github.com/OurTaiko/OurTaikoPlay/issues/new/choose) ページで機能要望のフォームを選んでください。
-- 先に既存の issue を検索し、同じ問題がすでに報告されていればそちらに情報を追加してください。
+[Issues](https://github.com/OurTaiko/OurTaikoPlay/issues/new/choose) のフォームから報告してください。先に既存の issue を検索し、1 つの issue には 1 つの問題だけを書きます。譜面に関する場合は曲名と難易度、できれば `.tja` を添えてください。
 
 ## 謝辞
 
-- **[Sigaer](https://github.com/Sigaer)** — [DDFont.ttf](https://github.com/OurTaiko/OurTaikoPlay/blob/aee145dac58debe0d016e58ecdb745723ed75ae2/Assets/OurTaiko/Art/DDFont.ttf) フォントの提供。
-- **[TeamMajdata / MajdataPlay](https://github.com/TeamMajdata/MajdataPlay)** — 音声設計の着想および [ManagedBass フォーク](https://github.com/TeamMajdata/ManagedBass) のメンテナンス。
-- **[YataiDON](https://github.com/Yonokid/YataiDON)** & **[OpenTaiko](https://github.com/0auBSQ/OpenTaiko)** — ゲームプレイや譜面処理の設計参考。3D どんちゃんは YataiDON からの移植です。
-- BASS、[unity-sqlite-net](https://github.com/gilzoide/unity-sqlite-net)、[Material Symbols](Documentation/ThirdParty/MaterialSymbols/README.md)、ならびにコミュニティのアセット制作者の皆様（詳細は [NOTICE](NOTICE) および [素材一覧](Documentation/ImportedAssets.json) を参照）。
+- [TeamMajdata / MajdataPlay](https://github.com/TeamMajdata/MajdataPlay)：ゲームアーキテクチャ設計の参考、[ManagedBass フォーク](https://github.com/TeamMajdata/ManagedBass)のメンテナンス。
+- [YataiDON](https://github.com/Yonokid/YataiDON)、[OpenTaiko](https://github.com/0auBSQ/OpenTaiko)：視覚効果と譜面解析の参考。3D どんちゃんは YataiDON からの移植です。
 
-## ライセンス
+## ライセンスと開発
 
-本プロジェクトのコードは [GNU GPL v3](LICENSE) に基づいて公開されています。外部ライブラリ、フォント、スキン、画像、楽曲、効果音の権利は各著作者に帰属します（詳細は [NOTICE](NOTICE) を参照）。
-
-## 開発に参加する
-
-ソースからの起動、ビルド、コードの貢献については [CONTRIBUTING.md](CONTRIBUTING.md)（中国語）を参照してください。
+コードは [GNU GPL v3](LICENSE) で公開しています。外部ライブラリ、フォント、画像、音声はそれぞれのライセンスに従います（[NOTICE](NOTICE) を参照）。ソースからの起動、ビルド、コードの貢献は [CONTRIBUTING.md](CONTRIBUTING.md)（中国語）を参照してください。
