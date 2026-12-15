@@ -50,6 +50,17 @@ namespace OurTaiko.Tests
 
         static (int, bool, bool, RandomMode, int, bool) Of(PlayOptions o) => (o.speed, o.display, o.inverse, o.random, o.neiro, o.auto);
 
+        /// <summary>What the settings overlay's Personal page shows in its banner (null: none), the overlay opened and closed for it.</summary>
+        static string PersonalBanner()
+        {
+            var overlay = SettingsOverlay.Open();
+            overlay.Move(overlay.Navigator.Pages.ToList().FindIndex(page => page.Id == SettingsCatalog.Personal) - overlay.Navigator.PageIndex);
+            Assert.That(overlay.Navigator.Page.Id, Is.EqualTo(SettingsCatalog.Personal));
+            string banner = overlay.View.BannerText;
+            overlay.Close();
+            return banner;
+        }
+
         static IEnumerator WaitUntil(System.Func<bool> condition, string message) => Waits.Until(condition, message, 10);
 
         static IEnumerator WaitForScene(string scene)
@@ -118,6 +129,7 @@ namespace OurTaiko.Tests
                 yield return null;
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)), "A guest starts from the device's default.");
                 Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Easy));
+                Assert.That(PersonalBanner(), Is.Null, "Guests are told nothing of accounts.");
 
                 var load = online.LoadSongListAsync();
                 yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
@@ -129,6 +141,8 @@ namespace OurTaiko.Tests
                 Assert.That(PlayerDefaults.ScoreTableCourses(1), Is.EqualTo(ScoreTallyCourses.Easy), "2P is a guest: the device's.");
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((20, false, true, RandomMode.Kimagure, PlayOptions.Mute, false)));
                 Assert.That(Of(PlayOptions.Second), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)));
+                // The Personal page tells the signed-in player where their own settings are changed.
+                Assert.That(PersonalBanner(), Does.Contain("1P ").And.Contain("net.ourtaiko.org").And.Not.Contain("2P"));
 
                 // The option panel's changes, オート among them, are this song's.
                 PlayOptions.Shared.speed = 30; PlayOptions.Shared.random = RandomMode.Off; PlayOptions.Shared.auto = true;

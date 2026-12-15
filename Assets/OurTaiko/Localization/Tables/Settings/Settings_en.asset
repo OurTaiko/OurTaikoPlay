@@ -951,11 +951,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 10734335882682368
-    m_Localized: Default Statistics
+    m_Localized: Personal
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070976
-    m_Localized: What this device counts by default
+    m_Localized: This device's defaults for the settings an account can carry
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070977
@@ -1004,6 +1004,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 11511222233980928
     m_Localized: The {0} every song starts with on this device. A signed-in player's own setting on the website takes its place, and the Song Options panel changes it for one song only.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12260876265447424
+    m_Localized: 'Signed in: {0}. A signed-in player plays with the settings of their account; change those under Game settings at {1}. The settings on this page are for guests, and for whatever an account leaves unset.'
     m_Metadata:
       m_Items: []
   references:
