@@ -31,6 +31,13 @@ namespace OurTaiko.Tests
             string[] courses = { "oni_ura", "easy", "normal", "hard", "oni", "ura" };
             for (int i = 0; i < courses.Length; i++)
                 Assert.That(PlayerGameSettings.Read(new JObject { ["scoreTableCourses"] = courses[i] }).ScoreTableCourses, Is.EqualTo((ScoreTallyCourses)i));
+            Assert.That(read.ScoreTableScope, Is.Null, "Not set on the site: the device's.");
+            string[] scopes = { "folder", "all" };
+            for (int i = 0; i < scopes.Length; i++)
+                Assert.That(PlayerGameSettings.Read(new JObject { ["scoreTableScope"] = scopes[i] }).ScoreTableScope, Is.EqualTo((ScoreTallyScope)i));
+            var both = PlayerGameSettings.Read(JToken.Parse("{\"scoreTableCourses\":\"easy\",\"scoreTableScope\":\"all\"}"));
+            Assert.That(both.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Easy));
+            Assert.That(both.ScoreTableScope, Is.EqualTo(ScoreTallyScope.All));
             Assert.That(Options("{\"playOptions\":{\"speed\":10,\"doron\":false,\"abekobe\":true,\"random\":\"none\",\"neiro\":0}}"),
                 Is.EqualTo((10, false, true, RandomMode.Off, 0)));
             Assert.That(Options("{\"playOptions\":{\"speed\":40,\"doron\":false,\"abekobe\":false,\"random\":\"detarame\",\"neiro\":20}}"),
@@ -50,6 +57,13 @@ namespace OurTaiko.Tests
             Assert.That(partly.ScoreTableCourses, Is.Null);
             Assert.That(partly.PlayOptions.speed, Is.EqualTo(20));
             Assert.That(PlayerGameSettings.Read(JToken.Parse("{\"scoreTableCourses\":3}")).ScoreTableCourses, Is.Null);
+            Assert.That(none.ScoreTableScope, Is.Null);
+            foreach (string scope in new[] { "\"genre\"", "\"All\"", "\"\"", "1", "true", "null", "[\"all\"]" })
+            {
+                var odd = PlayerGameSettings.Read(JToken.Parse("{\"scoreTableCourses\":\"hard\",\"scoreTableScope\":" + scope + "}"));
+                Assert.That(odd.ScoreTableScope, Is.Null, scope);
+                Assert.That(odd.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Hard), scope);
+            }
             foreach (string options in new[]
             {
                 "{\"speed\":20,\"doron\":true,\"abekobe\":false,\"random\":\"kimagure\"}",

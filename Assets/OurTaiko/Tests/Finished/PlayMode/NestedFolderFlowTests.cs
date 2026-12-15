@@ -108,8 +108,10 @@ namespace OurTaiko.Tests
             var scores = ScoreStore.Shared;
             var settings = SettingManager.EnsureInstance().Settings.statistics;
             var courses = settings.scoreTableCourses;
+            var scope = settings.scoreTableScope;
             ScoreStore.Shared = new ScoreStore(Path.Combine(Application.temporaryCachePath, "table-" + Guid.NewGuid() + ".sqlite3"));
             settings.scoreTableCourses = ScoreTallyCourses.OniAndUra;
+            settings.scoreTableScope = ScoreTallyScope.Folder;
             try
             {
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
@@ -168,6 +170,16 @@ namespace OurTaiko.Tests
                 Save("New", Difficulty.Oni, 1, 0, 1, true);
                 yield return Waits.Until(() => table.Alpha >= 1 && table.Text(7) == "2", seconds: 10);
 
+                // Set to count every song, the board is the root's whatever folder is open, here
+                // still Played; set back, it is the folder's again.
+                settings.scoreTableScope = ScoreTallyScope.All;
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Text(9) == "2", seconds: 10);
+                Assert.That(manager.CurrentFolder.Title, Is.EqualTo("Played"));
+                Assert.That(Numbers(), Is.EqualTo(new[] { "2", "0", "0", "0", "0", "0", "0", "2", "1", "2" }));
+                settings.scoreTableScope = ScoreTallyScope.Folder;
+                yield return Waits.Until(() => table.Alpha >= 1 && table.Text(9) == "1", seconds: 10);
+                Assert.That(Numbers(), Is.EqualTo(new[] { "1", "0", "0", "0", "0", "0", "0", "2", "1", "1" }));
+
                 // Another choice counts its own course on its own board.
                 settings.scoreTableCourses = ScoreTallyCourses.Easy;
                 yield return Waits.Until(() => table.Alpha >= 1 && table.Courses == ScoreTallyCourses.Easy, seconds: 10);
@@ -191,6 +203,7 @@ namespace OurTaiko.Tests
             {
                 ScoreStore.Shared = scores;
                 settings.scoreTableCourses = courses;
+                settings.scoreTableScope = scope;
             }
         }
 

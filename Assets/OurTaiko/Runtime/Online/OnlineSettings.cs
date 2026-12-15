@@ -14,6 +14,8 @@ namespace OurTaiko.Online
     {
         /// <summary>The courses song select's score table counts on; null follows the device.</summary>
         public ScoreTallyCourses? ScoreTableCourses;
+        /// <summary>What song select's score table counts, the folder the player is in or every song; null follows the device.</summary>
+        public ScoreTallyScope? ScoreTableScope;
         /// <summary>The 演奏オプション each song starts with (never オート); null follows the device.</summary>
         public PlayOptions PlayOptions;
         /// <summary>Which pressed judgments show their offset beside the player's lane; null follows the device.</summary>
@@ -24,6 +26,7 @@ namespace OurTaiko.Online
         public bool? PracticeTimingReview;
 
         static readonly string[] Courses = { "oni_ura", "easy", "normal", "hard", "oni", "ura" };
+        static readonly string[] Scopes = { "folder", "all" };
         static readonly string[] Randoms = { "none", "kimagure", "detarame" };
         static readonly string[] TimingDisplays = { "good_ok", "ok", "off" };
 
@@ -40,6 +43,12 @@ namespace OurTaiko.Online
                 int courses = Array.IndexOf(Courses, (string)o["scoreTableCourses"]);
                 // Courses is in ScoreTallyCourses' order.
                 if (courses >= 0) read.ScoreTableCourses = (ScoreTallyCourses)courses;
+            }
+            if (o["scoreTableScope"]?.Type == JTokenType.String)
+            {
+                int scope = Array.IndexOf(Scopes, (string)o["scoreTableScope"]);
+                // Scopes is in ScoreTallyScope's order.
+                if (scope >= 0) read.ScoreTableScope = (ScoreTallyScope)scope;
             }
             read.PlayOptions = ReadOptions(o["playOptions"]);
             if (o["timingDisplay"]?.Type == JTokenType.String)

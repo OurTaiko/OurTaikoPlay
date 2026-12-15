@@ -91,11 +91,15 @@ namespace OurTaiko
         /// The folder the player is in: the innermost open one, or at the root one that holds every
         /// top-level folder (the sources, or a search's results). null while there are no folders.
         /// </summary>
-        public SongFolder CurrentFolder
+        public SongFolder CurrentFolder => open.Count > 0 ? folders[open[open.Count - 1]] : RootFolder;
+        /// <summary>
+        /// The folder that holds every top-level folder (the sources, or a search's results): every
+        /// song there is, whatever folder is open. null while there are no folders.
+        /// </summary>
+        public SongFolder RootFolder
         {
             get
             {
-                if (open.Count > 0) return folders[open[open.Count - 1]];
                 if (rootOf != folders)
                 {
                     rootOf = folders;
@@ -105,7 +109,7 @@ namespace OurTaiko
                 return root;
             }
         }
-        /// <summary>CurrentFolder at the root, and the folder list it was made from.</summary>
+        /// <summary>RootFolder, and the folder list it was made from.</summary>
         SongFolder root;
         SongFolder[] rootOf;
         /// <summary>

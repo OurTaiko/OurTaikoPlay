@@ -1007,6 +1007,22 @@ MonoBehaviour:
     m_Key: personal.account
     m_Metadata:
       m_Items: []
+  - m_Id: 12507361896816640
+    m_Key: personal.scoreTableScope
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12507361901010944
+    m_Key: personal.scoreTableScopeDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12507361905205248
+    m_Key: personal.scoreTableScope.folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12507361909399552
+    m_Key: personal.scoreTableScope.all
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

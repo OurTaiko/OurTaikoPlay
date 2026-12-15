@@ -133,6 +133,11 @@ namespace OurTaiko.Tests
             Assert.That(GameSettings.FromJson("{}").statistics.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.OniAndUra));
             Assert.That(GameSettings.FromJson("{\"statistics\":{\"scoreTableCourses\":99}}").statistics.scoreTableCourses, Is.EqualTo(ScoreTallyCourses.OniAndUra));
             Assert.That(GameSettings.FromJson("{\"statistics\":{\"scoreTableCourses\":3}}").statistics.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Hard));
+
+            Assert.That(new GameSettings().statistics.ScoreTableScope, Is.EqualTo(ScoreTallyScope.Folder));
+            Assert.That(GameSettings.FromJson("{}").statistics.ScoreTableScope, Is.EqualTo(ScoreTallyScope.Folder));
+            Assert.That(GameSettings.FromJson("{\"statistics\":{\"scoreTableScope\":99}}").statistics.scoreTableScope, Is.EqualTo(ScoreTallyScope.Folder));
+            Assert.That(GameSettings.FromJson("{\"statistics\":{\"scoreTableScope\":1}}").statistics.ScoreTableScope, Is.EqualTo(ScoreTallyScope.All));
         }
 
         [Test]
@@ -204,6 +209,29 @@ namespace OurTaiko.Tests
             Assert.That(nav.SetRow(courses, (int)ScoreTallyCourses.Hard), Is.EqualTo(SettingsNavigator.Result.Changed));
             Assert.That(nav.Settings.statistics.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Hard));
             Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).statistics.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Hard));
+        }
+
+        [Test]
+        public void ThePersonalPageChoosesWhetherTheFolderOrEverySongIsCounted()
+        {
+            var nav = new SettingsNavigator(SettingsCatalog.Pages(SoundPlatform.Desktop), new GameSettings());
+            nav.Move(nav.Pages.ToList().FindIndex(p => p.Id == SettingsCatalog.Personal));
+            nav.Confirm();
+            int scope = nav.Page.Rows.ToList().FindIndex(r => r.Id == "score-table-scope");
+            Assert.That(scope, Is.EqualTo(nav.Page.Rows.ToList().FindIndex(r => r.Id == "score-table-courses") + 1), "Right under the counted difficulty.");
+            Assert.That(nav.Page.Groups[nav.Page.GroupOf(scope)].Title, Is.EqualTo(L10n.Get("Settings", "personal.group.scoreTable")));
+            nav.Move(scope);
+            Assert.That(nav.Row.Label, Is.EqualTo(L10n.Get("Settings", "personal.scoreTableScope")));
+            Assert.That(nav.Row.Options, Is.EqualTo(SettingsCatalog.ScoreTableScopeNames()));
+            Assert.That(nav.Row.Options.Count, Is.EqualTo(System.Enum.GetValues(typeof(ScoreTallyScope)).Length));
+            Assert.That(nav.Row.Options[(int)ScoreTallyScope.Folder], Is.EqualTo(L10n.Get("Settings", "personal.scoreTableScope.folder")));
+            Assert.That(nav.Row.Options[(int)ScoreTallyScope.All], Is.EqualTo(L10n.Get("Settings", "personal.scoreTableScope.all")));
+            Assert.That(nav.Row.Options, Is.Unique);
+
+            Assert.That(nav.SetRow(scope, (int)ScoreTallyScope.All), Is.EqualTo(SettingsNavigator.Result.Changed));
+            Assert.That(nav.Settings.statistics.ScoreTableScope, Is.EqualTo(ScoreTallyScope.All));
+            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).statistics.ScoreTableScope, Is.EqualTo(ScoreTallyScope.All));
+            Assert.That(nav.Settings.statistics.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.OniAndUra), "The counted difficulty is its own setting.");
         }
     }
 }

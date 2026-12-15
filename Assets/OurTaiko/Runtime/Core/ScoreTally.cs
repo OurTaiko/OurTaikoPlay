@@ -10,6 +10,12 @@ namespace OurTaiko
     public enum ScoreTallyCourses { OniAndUra, Easy, Normal, Hard, Oni, Ura }
 
     /// <summary>
+    /// What song select's score table counts: the folder the player is in with the folders inside
+    /// it, the default, or every song whatever folder is open.
+    /// </summary>
+    public enum ScoreTallyScope { Folder, All }
+
+    /// <summary>
     /// How many charts have each score rank and each crown as their best: the numbers on song
     /// select's score table. A chart counts once under its best's rank and once under its crown;
     /// one with neither only adds to Total.

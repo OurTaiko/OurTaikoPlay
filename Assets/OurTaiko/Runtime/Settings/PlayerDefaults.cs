@@ -39,6 +39,9 @@ namespace OurTaiko
         /// <summary>The courses song select's score table counts on for a seat's player.</summary>
         public static ScoreTallyCourses ScoreTableCourses(int seat) => Own(seat)?.ScoreTableCourses ?? Device.statistics.ScoreTableCourses;
 
+        /// <summary>What song select's score table counts for a seat's player: the folder they are in, or every song.</summary>
+        public static ScoreTallyScope ScoreTableScope(int seat) => Own(seat)?.ScoreTableScope ?? Device.statistics.ScoreTableScope;
+
         /// <summary>Which pressed judgments show their offset beside a seat's lane.</summary>
         public static TimingDisplay TimingDisplayOf(int seat) => Own(seat)?.TimingDisplay ?? Device.play.TimingDisplay;
 
