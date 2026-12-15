@@ -185,20 +185,23 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void TheStatisticsPageChoosesTheCountedCourses()
+        public void ThePersonalPageChoosesTheCountedCourses()
         {
             var pages = SettingsCatalog.Pages(SoundPlatform.Desktop);
             var nav = new SettingsNavigator(pages, new GameSettings());
-            nav.Move(nav.Pages.ToList().FindIndex(p => p.Id == "statistics"));
+            nav.Move(nav.Pages.ToList().FindIndex(p => p.Id == SettingsCatalog.Personal));
             nav.Confirm();
-            Assert.That(nav.Page.Title, Is.EqualTo(L10n.Get("Settings", "statistics.title")));
+            Assert.That(nav.Page.Title, Is.EqualTo(L10n.Get("Settings", "personal.title")));
+            int courses = nav.Page.Rows.ToList().FindIndex(r => r.Id == "score-table-courses");
+            Assert.That(nav.Page.Groups[nav.Page.GroupOf(courses)].Title, Is.EqualTo(L10n.Get("Settings", "personal.group.scoreTable")));
+            nav.Move(courses);
             Assert.That(nav.Row.Id, Is.EqualTo("score-table-courses"));
             Assert.That(nav.Row.Options, Is.EqualTo(SettingsCatalog.ScoreTableCourseNames()));
             Assert.That(nav.Row.Options.Count, Is.EqualTo(System.Enum.GetValues(typeof(ScoreTallyCourses)).Length));
-            Assert.That(nav.Row.Options[0], Is.EqualTo(L10n.Get("Settings", "statistics.scoreTableCourses.oniAndUra")));
+            Assert.That(nav.Row.Options[0], Is.EqualTo(L10n.Get("Settings", "personal.scoreTableCourses.oniAndUra")));
             Assert.That(nav.Row.Options[(int)ScoreTallyCourses.Ura], Is.EqualTo(L10n.Get("Common", "difficulty.ura")));
 
-            Assert.That(nav.SetRow(0, (int)ScoreTallyCourses.Hard), Is.EqualTo(SettingsNavigator.Result.Changed));
+            Assert.That(nav.SetRow(courses, (int)ScoreTallyCourses.Hard), Is.EqualTo(SettingsNavigator.Result.Changed));
             Assert.That(nav.Settings.statistics.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Hard));
             Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).statistics.ScoreTableCourses, Is.EqualTo(ScoreTallyCourses.Hard));
         }

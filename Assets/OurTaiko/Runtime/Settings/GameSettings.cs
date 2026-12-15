@@ -32,6 +32,9 @@ namespace OurTaiko
             settings.general ??= new GeneralSettings();
             settings.general.songLibraryPaths ??= Array.Empty<string>();
             settings.general.hiddenSettingsPages ??= new List<string>();
+            // The Personal page under the id it had before: hidden then, it stays hidden.
+            for (int i = 0; i < settings.general.hiddenSettingsPages.Count; i++)
+                if (settings.general.hiddenSettingsPages[i] == SettingsCatalog.FormerPersonal) settings.general.hiddenSettingsPages[i] = SettingsCatalog.Personal;
             settings.general.keyboard ??= new KeyboardBindings();
             settings.general.keyboard.Normalize();
             settings.play ??= new PlaySettings();
@@ -155,7 +158,10 @@ namespace OurTaiko
         public string p2Username = "", p2Password = "";
     }
 
-    /// <summary>The Default Statistics page: what this device counts when it shows statistics, whoever plays.</summary>
+    /// <summary>
+    /// What this device counts when it shows statistics, for a player whose account does not say
+    /// (the Personal page's score table group).
+    /// </summary>
     [Serializable]
     public sealed class StatisticsSettings
     {

@@ -948,27 +948,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 10734335882682368
-    m_Key: statistics.title
+    m_Key: personal.title
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070976
-    m_Key: statistics.subtitle
+    m_Key: personal.subtitle
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070977
-    m_Key: statistics.group.scoreTable
+    m_Key: personal.group.scoreTable
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070978
-    m_Key: statistics.scoreTableCourses
+    m_Key: personal.scoreTableCourses
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070979
-    m_Key: statistics.scoreTableCoursesDesc
+    m_Key: personal.scoreTableCoursesDesc
     m_Metadata:
       m_Items: []
   - m_Id: 10734335891070980
-    m_Key: statistics.scoreTableCourses.oniAndUra
+    m_Key: personal.scoreTableCourses.oniAndUra
     m_Metadata:
       m_Items: []
   - m_Id: 10744245903155200
@@ -996,11 +996,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 11511222225592320
-    m_Key: play.group.defaultOptions
+    m_Key: personal.group.defaultOptions
     m_Metadata:
       m_Items: []
   - m_Id: 11511222233980928
-    m_Key: play.defaultOptionDesc
+    m_Key: personal.defaultOptionDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12260876265447424
+    m_Key: personal.account
     m_Metadata:
       m_Items: []
   m_Metadata:

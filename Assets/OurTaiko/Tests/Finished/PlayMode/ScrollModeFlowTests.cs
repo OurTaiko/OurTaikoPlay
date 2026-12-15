@@ -21,8 +21,12 @@ namespace OurTaiko.Tests
         const string SuddenChart = "TITLE:Sudden\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n" +
             "#SUDDEN 1.5 0.8\n#SCROLL 1+0.5i\n1111,\n#HBSCROLL\n#BPMCHANGE 180\n1111,\n1111,\n#END";
 
-        [UnityTest] public IEnumerator SinglePlayDrawsEveryModeWhereOpenTaikoDoes() => Verify(Chart);
-        [UnityTest] public IEnumerator SinglePlayDrawsSuddenNotesWhereOpenTaikoDoes() => Verify(SuddenChart);
+        [UnityTest]
+        public IEnumerator SinglePlayDrawsEveryModeAndSuddenNotesWhereOpenTaikoDoes()
+        {
+            yield return Verify(Chart);
+            yield return Verify(SuddenChart);
+        }
 
         /// <summary>
         /// OpenTaiko's note speed: a measure is 75% of the 1920 design width in canvas units, so a

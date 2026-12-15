@@ -35,7 +35,7 @@ namespace OurTaiko.Tests
             var catalog = SettingsCatalog.Pages(platform);
             var settings = GameSettings.FromJson("{\"general\":{\"language\":\"en\"},\"play\":{\"audioOffsetMs\":17}}");
             var nav = new SettingsNavigator(catalog, settings);
-            var categories = new[] { "general", "controls", "play", "display", "sound", "accounts", "statistics" };
+            var categories = new[] { "general", "controls", "play", "display", "sound", "accounts", "personal" };
             Assert.That(nav.Pages.Select(p => p.Id), Is.EqualTo(categories.Append("sidebar")));
             nav.Move(categories.Length);
             nav.Confirm();
@@ -226,14 +226,15 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void PlayPageSetsTheDefaultSongOptions()
+        public void PersonalPageSetsTheDefaultSongOptions()
         {
-            var nav = OnPage("play");
+            Assert.That(OnPage("play").Page.Rows.Select(row => row.Id), Has.None.StartsWith("default-"), "They are no longer on the Play page.");
+            var nav = OnPage(SettingsCatalog.Personal);
             var rows = nav.Page.Rows.ToList();
             int first = rows.FindIndex(row => row.Id == "default-speed");
             Assert.That(rows.Skip(first).Take(5).Select(row => row.Id),
                 Is.EqualTo(new[] { "default-speed", "default-vanish", "default-inverse", "default-random", "default-drum-sound" }));
-            Assert.That(nav.Page.Groups[nav.Page.GroupOf(first)].Title, Is.EqualTo(L10n.Get("Settings", "play.group.defaultOptions")));
+            Assert.That(nav.Page.Groups[nav.Page.GroupOf(first)].Title, Is.EqualTo(L10n.Get("Settings", "personal.group.defaultOptions")));
             Assert.That(rows.Select(row => row.Label), Has.None.EqualTo(L10n.Get("Menu", "options.auto")), "オート is never a default.");
             var settings = nav.Settings;
             var speed = rows[first];
@@ -254,6 +255,36 @@ namespace OurTaiko.Tests
             Assert.That(sound.Get(settings), Is.EqualTo(sound.Options.Count - 1));
             sound.Set(settings, 3);
             Assert.That(settings.play.defaultOptions.neiro, Is.EqualTo(3));
+        }
+
+        /// <summary>
+        /// The Personal page has every setting an account carries (Online.PlayerGameSettings) and no
+        /// other, and it alone tells signed-in players where their account's are changed.
+        /// </summary>
+        [Test]
+        public void PersonalPageHasTheSettingsAnAccountCarriesAndSaysWhereTheyAreChanged()
+        {
+            var pages = SettingsCatalog.Pages(SoundPlatform.Desktop);
+            var personal = pages.Single(page => page.Banner == SettingBanner.Accounts);
+            Assert.That(personal.Id, Is.EqualTo(SettingsCatalog.Personal));
+            Assert.That(personal.Rows.Select(row => row.Id), Is.EqualTo(new[]
+                { "default-speed", "default-vanish", "default-inverse", "default-random", "default-drum-sound", "score-table-courses",
+                  "timing-display", "judge-counter", "practice-timing-review" }));
+
+            Assert.That(SettingsCatalog.AccountNotice(null, ""), Is.Null, "Guests play with the page's settings: nothing to say.");
+            Assert.That(SettingsCatalog.AccountNotice("Don", null), Is.EqualTo(L10n.Format("Settings", "personal.account", "1P Don", "net.ourtaiko.org")));
+            Assert.That(SettingsCatalog.AccountNotice(null, "Katsu"), Does.Contain("2P Katsu").And.Not.Contain("1P"));
+            Assert.That(SettingsCatalog.AccountNotice("Don", "Katsu"), Does.Contain("1P Don · 2P Katsu").And.Contain("net.ourtaiko.org"));
+        }
+
+        /// <summary>The Personal page was "statistics": hidden under that id, it is still hidden.</summary>
+        [Test]
+        public void APersonalPageHiddenUnderItsFormerIdStaysHidden()
+        {
+            var settings = GameSettings.FromJson("{\"general\":{\"hiddenSettingsPages\":[\"sound\",\"statistics\"]}}");
+            Assert.That(settings.general.hiddenSettingsPages, Is.EqualTo(new[] { "sound", SettingsCatalog.Personal }));
+            var nav = new SettingsNavigator(SettingsCatalog.Pages(SoundPlatform.Desktop), settings);
+            Assert.That(nav.Pages.Select(page => page.Id), Has.None.EqualTo(SettingsCatalog.Personal));
         }
     }
 }
