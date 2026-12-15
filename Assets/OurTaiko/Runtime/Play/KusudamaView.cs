@@ -26,6 +26,22 @@ namespace OurTaiko
 
         [Tooltip("game/kusudama/kusudama frames 0 (whole) to 4 (open).")]
         public Sprite[] ballFrames;
+        public const string BallFolder = "game/kusudama/kusudama/";
+        [HideInInspector] public SkinBinder ballBinder;
+
+        // Run while preparing a song, never on its first hit. Both seats share these frames.
+        internal void PrepareFrames(PlaySession session)
+        {
+            if (ballBinder == null || ballFrames[0] != null) return;
+            for (int i = 0; i < session.Chart.Notes.Count; i++)
+            {
+                if (session.KusudamaOf(i) == null) continue;
+                for (int frame = 0; frame < ballFrames.Length; frame++)
+                    ballFrames[frame] = ballBinder.LoadSprite(BallFolder + frame);
+                return;
+            }
+        }
+
         [Tooltip("game/kusudama/counter frames 0-9.")]
         public Sprite[] digits;
         public Image ball, renda;

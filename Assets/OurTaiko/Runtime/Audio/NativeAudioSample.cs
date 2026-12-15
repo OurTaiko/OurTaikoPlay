@@ -126,7 +126,11 @@ namespace OurTaiko
                 data = GCHandle.Alloc(encoded, GCHandleType.Pinned);
                 try
                 {
-                    decode = Open(data.AddrOfPinnedObject(), encoded.LongLength, BassFlags.Decode | BassFlags.Prescan | BassFlags.AsyncFile);
+                    // Only a mixer or tempo stream needs a decode-only source. Direct playback
+                    // can read the format and loop tags from the playback stream itself.
+                    var flags = BassFlags.Prescan | BassFlags.AsyncFile;
+                    if (mixed || speedChange) flags |= BassFlags.Decode;
+                    decode = Open(data.AddrOfPinnedObject(), encoded.LongLength, flags);
                     Format = Bass.ChannelGetInfo(decode).ChannelType.ToString();
                     if (normalize) Level = Measure(data.AddrOfPinnedObject(), encoded.LongLength);
                     if (onsets) onsetPcm = DecodeForOnsets(data.AddrOfPinnedObject(), encoded.LongLength, out onsetSamples);
@@ -145,7 +149,7 @@ namespace OurTaiko
                             Check(Bass.ChannelSetAttribute(output, ChannelAttribute.Buffer, 0), "Disable stream buffering");
                         }
                     }
-                    else stream = mixed ? decode : Open(data.AddrOfPinnedObject(), encoded.LongLength, BassFlags.Prescan | BassFlags.AsyncFile);
+                    else stream = decode;
                     // Decode-only channels have no playback buffer; BASS may return BASS_ERROR_ILLTYPE.
                     if (mixed || Leads) Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0);
                     else Check(Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0), "Disable stream buffering");

@@ -35,6 +35,8 @@ namespace OurTaiko
 
         [Header("Wheel art")]
         public Sprite[] genreBackgrounds, boards;
+        public const string GenreFolder = "song_select/box/background/";
+        [HideInInspector] public SkinBinder genreBinder;
         public Sprite cursorGlow, branch;
         public Sprite[] plates, levels, stars, crownClear, crownFullCombo, crownDonderful;
 
@@ -354,7 +356,6 @@ namespace OurTaiko
             bgm.SetAudioGroup(AudioGroup.Bgm);
             voice.SetAudioGroup(AudioGroup.Voice);
             sfx.PrepareAudioEffects(don, ka, uraSwitch, skip);
-            if (optionArt.hitSounds != null) { sfx.PrepareAudioEffects(optionArt.hitSounds.don); sfx.PrepareAudioEffects(optionArt.hitSounds.ka); }
             voice.PrepareAudioTracks(voiceEnter, voiceStartSong, optionArt.voice, voiceStartSong2P, voiceOptions2P, secondJoined);
             bgm.loop = true;
             UpdateBgmMute();
@@ -405,7 +406,7 @@ namespace OurTaiko
             if (Manager.Phase == State.Decided && !voice.IsAudioPlaying() && !switcher.IsSwitching) Manager.StartSong();
             StepSwipe(now);
             UpdatePreview(now);
-            DrawBackground(now);
+            if (rpgWheel == null) DrawBackground(now);
             var items = Manager.Items;
             for (int i = 0; i < items.Count; i++) AdvanceBoard(BoardOf(items[i]), i == Manager.Focused, now);
             LayOutGaps(now);
@@ -542,7 +543,7 @@ namespace OurTaiko
         void OnOptionChanged(int seat, int direction)
         {
             PanelOf(seat)?.Changed(direction, Now);
-            // step_neiro previews the new set's don; 無音 plays nothing.
+            // OneShot prepares and caches only the dons actually previewed. 無音 plays nothing.
             var menu = Manager.OptionMenuOf(seat);
             if (menu.Current == OptionRow.Neiro && optionArt.hitSounds != null
                 && optionArt.hitSounds.TryGet(menu.Options.neiro, out var neiro, out _))

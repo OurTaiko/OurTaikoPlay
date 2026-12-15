@@ -80,6 +80,7 @@ Skins/
 接入点：
 
 - **场景**：`SkinBinder` 存在场景文件里（**OurTaiko → Skin → Add Binders To Scenes**；少了的话 `SkinPackTests.EverySceneThatDrawsTheGamesArtHasABinder` 会指出是哪个场景，构建也会失败）。场景文件里不存表：构建玩家版本时由 `Editor/SkinTableBuild` 写进去，Editor 里在它醒来时现算，所以表不会落后于场景。
+- **按需加载的图片**：构建时，选曲分类背景和大气球各帧分别生成独立的 `Resources/DeferredSkin/<键>` 表。场景副本会清空对应的精灵数组元素和预览图，源场景保留引用。选曲首次访问分类时加载背景并缓存到离开选曲，演奏在准备含大气球的谱面时一次加载全部气球帧。两组图都由场景的 `SkinBinder` 管理皮肤替换，文件名须与数组下标对应，不能合进同一张图集。
 - **`Resources` 下的预制体和美术集**：用 `Skin.Load<T>` 代替 `Resources.Load<T>`，预制体用 `Skin.Instantiate` 生成，美术集用 `Skin.Bound` 取得一份替换过的副本（不改资产本身）。场景里引用的预制体同样用 `Skin.Instantiate` 生成。
 - **动画片段**：片段的精灵关键帧写的是游戏自带的精灵，`ClipSampler` 每次采样后通过 `Image.overrideSprite` 显示皮肤包的那一个。
 - **声音**：所有声音都经 `AudioAssetCatalog.Read(clip)` 交给 BASS，它先看皮肤包里有没有同键的文件。

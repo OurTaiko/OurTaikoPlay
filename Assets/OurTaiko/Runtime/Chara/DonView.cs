@@ -309,6 +309,12 @@ namespace OurTaiko.Chara
         public void Draw()
         {
             if (Chara == null) return;
+            // Keep the motion clock running, but a hidden seat needs no render target.
+            if (alpha <= 0)
+            {
+                image.enabled = false;
+                return;
+            }
             var rect = Rect.rect;
             if (rect.width <= 0 || rect.height <= 0) return;
             float ppu = PixelsPerUnit() * Supersample;
@@ -356,7 +362,7 @@ namespace OurTaiko.Chara
             composite.SetFloat("_Thickness", thickness);
             composite.SetColor("_TintColor", Chara.TintColor);
             composite.SetFloat("_TintAmount", Chara.TintAmount);
-            image.enabled = alpha > 0;
+            image.enabled = true;
             DrawPuchi();
         }
 

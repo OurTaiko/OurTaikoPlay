@@ -77,6 +77,22 @@ namespace OurTaiko.Tests
 
         static Sprite SpriteAt(string path) => AssetDatabase.LoadAssetAtPath<Sprite>(path) ?? throw new InvalidOperationException(path);
 
+        [TestCase(SongSelectScene.GenreFolder, 10)]
+        [TestCase(KusudamaView.BallFolder, 5)]
+        public void DeferredPicturesCanBeLoadedIndependently(string directory, int count)
+        {
+            for (int index = 0; index < count; index++)
+            {
+                string key = directory + index;
+                var sprite = SpriteAt(SkinTable.ArtRoot + key + SkinPack.PictureExtension);
+                var table = SkinTableBuild.Build(new UnityEngine.Object[] { sprite });
+                Assert.That(table.pictures.Length, Is.EqualTo(1), key);
+                Assert.That(table.pictures[0].key, Is.EqualTo(key));
+                Assert.That(table.pictures[0].sprites, Is.EqualTo(new[] { sprite }));
+                Assert.That(table.pictures[0].texture, Is.Not.Null, "Packing these together defeats lazy loading.");
+            }
+        }
+
         static Vector2Int SourceSize(string path)
         {
             ((TextureImporter)AssetImporter.GetAtPath(path)).GetSourceTextureWidthAndHeight(out int width, out int height);

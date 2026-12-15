@@ -9,6 +9,14 @@ namespace OurTaiko.Tests
 {
     public sealed class ComboFlowTests
     {
+        [TestCase(49, 0)]
+        [TestCase(50, 1)]
+        [TestCase(99, 1)]
+        [TestCase(100, 2)]
+        [TestCase(1019, 11)]
+        public void OnlyReachableComboVoicesArePrepared(int maximum, int count)
+            => Assert.That(ComboAnnounceView.VoiceCount(maximum), Is.EqualTo(count));
+
         [UnityTest, Category("SpriteRendering")]
         public IEnumerator ComboShowsFromTenWithWhiteSilverAndGoldDigitsAndAnnouncesFiftyAndEachHundred()
         {

@@ -40,6 +40,19 @@ namespace OurTaiko
             Bound?.Invoke(this);
         }
 
+        // A player build replaces large optional sprites with individual Resources tables.
+        // The scene binder owns any replacements for the same lifetime as the rest of its art.
+        public const string DeferredFolder = "DeferredSkin/";
+        internal Sprite LoadSprite(string key)
+        {
+            var asset = Resources.Load<SkinTableAsset>(DeferredFolder + key);
+            if (asset == null) throw new InvalidOperationException("Missing skin resource: " + key);
+            var sprite = asset.table.pictures[0].sprites[0];
+            if (scope == null) return sprite;
+            Skin.Extend(scope, asset.table, true);
+            return Skin.Resolve(sprite);
+        }
+
         void OnDestroy()
         {
             Skin.End(scope);

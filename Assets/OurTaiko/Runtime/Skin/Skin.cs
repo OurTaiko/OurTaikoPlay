@@ -40,6 +40,7 @@ namespace OurTaiko
             public int Holds;
             /// <summary>Drawn by something no scope answers for: kept until Forget.</summary>
             public bool Pinned;
+            public bool Deferred;
         }
 
         /// <summary>
@@ -156,15 +157,21 @@ namespace OurTaiko
         {
             Watch();
             var scope = new Scope();
-            if (table == null || table.IsEmpty) return scope;
+            Extend(scope, table, false);
+            return scope;
+        }
+
+        internal static void Extend(Scope scope, SkinTable table, bool deferred)
+        {
+            if (table == null || table.IsEmpty) return;
             Register(table);
             foreach (var picture in table.pictures)
                 if (!string.IsNullOrEmpty(picture.key) && entries.TryGetValue(picture.key, out var entry))
                 {
+                    entry.Deferred = deferred;
                     Hold(scope, entry);
                     Ensure(entry);
                 }
-            return scope;
         }
 
         /// <summary>Ends a binder's hold. What nothing else holds is destroyed once the next scene is in (Collect).</summary>
@@ -172,7 +179,19 @@ namespace OurTaiko
         {
             if (scope == null) return;
             foreach (Entry entry in scope.Held)
-                if (--entry.Holds <= 0 && !entry.Pinned) idle.Add(entry);
+            {
+                if (--entry.Holds > 0 || entry.Pinned) continue;
+                if (entry.Deferred)
+                {
+                    // These tables are loaded again on demand. Keeping their originals in the
+                    // static lookup maps would retain every visited strip across scene changes.
+                    entries.Remove(entry.Picture.key);
+                    if (entry.Picture.texture != null) byTexture.Remove(entry.Picture.texture);
+                    foreach (var sprite in entry.Picture.sprites) bySprite.Remove(sprite);
+                    Unload(entry);
+                }
+                else idle.Add(entry);
+            }
             scope.Held.Clear();
         }
 

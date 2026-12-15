@@ -122,11 +122,15 @@ namespace OurTaiko
                 }, v.balloonCounter);
                 foreach (var overlay in overlays) renderer.AddOverlay(overlay);
             }
+            if (scene.kusudama != null) scene.kusudama.PrepareFrames(session);
             renderer.Prepare(Session);
             MissStreak = 0;
             PrepareDon();
             LoadHitSounds();
-            scene.hitAudio.PrepareAudioEffects(v.comboAnnounce.voices);
+            // Count all routes as a safe upper bound. Dan carries a streak across songs.
+            int voiceCount = ComboAnnounceView.VoiceCount(ComboCarry + session.Chart.Notes.Count);
+            if (v.comboAnnounce.voices != null && voiceCount > 0)
+                scene.hitAudio.PrepareAudioEffects(v.comboAnnounce.voices.Take(voiceCount).ToArray());
             // Settings → Judgment Counter off leaves the panel out. It is only ever hidden here: a mode
             // that hides it itself (演奏バトル) is not undone, and settings cannot change inside a play scene.
             if (v.judgeCounter != null && !SettingManager.EnsureInstance().Settings.play.judgeCounter)

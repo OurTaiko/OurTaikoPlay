@@ -24,6 +24,8 @@ namespace OurTaiko.Tests
             source.clip = clip;
             source.PrepareAudio();
             source.PrepareAudioEffects(clip);
+            if (AudioEngine.Instance.Available && AudioEngine.Instance.Backend == AudioBackend.BassSimple)
+                Assert.That(AudioBus.LiveNativeStreams - streamsBefore, Is.EqualTo(2), "One playback stream per main sound and effect.");
             Assert.That(clip.loadState, Is.EqualTo(AudioDataLoadState.Unloaded), "Native decode must not load Unity PCM.");
             yield return null;
         }

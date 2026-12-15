@@ -40,10 +40,54 @@ namespace OurTaiko.Editor
             if (!BuildPipeline.isBuildingPlayer) return;
             var roots = scene.GetRootGameObjects();
             var binder = roots.Select(root => root.GetComponent<SkinBinder>()).FirstOrDefault(found => found != null && found.wholeScene);
+            // Strip preview references before collecting dependencies, or the scene table
+            // itself would pull every texture back into memory.
+            foreach (var root in roots)
+            {
+                foreach (var select in root.GetComponentsInChildren<SongSelectScene>(true))
+                {
+                    Defer(select.genreBackgrounds, SongSelectScene.GenreFolder);
+                    foreach (var tile in select.backgroundTiles) tile.sprite = null;
+                    select.genreBinder = binder;
+                }
+                foreach (var view in root.GetComponentsInChildren<KusudamaView>(true))
+                {
+                    Defer(view.ballFrames, KusudamaView.BallFolder);
+                    view.ball.sprite = null;
+                    view.ballBinder = binder;
+                }
+            }
             var table = Build(roots);
             if (binder != null) binder.table = table;
             else if (!table.IsEmpty)
                 throw new BuildFailedException($"{scene.path} draws the game's art and has no SkinBinder: run OurTaiko/Skin/Add Binders To Scenes.");
+        }
+
+        const string DeferredRoot = Root + "/Resources/" + SkinBinder.DeferredFolder;
+
+        static void Defer(Sprite[] sprites, string folder)
+        {
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<SkinTableAsset>(DeferredRoot + folder + i + ".asset");
+                if (asset == null || asset.table.pictures[0].sprites[0] != sprites[i])
+                    throw new BuildFailedException($"Expected a single sprite at {folder}{i}.");
+                sprites[i] = null;
+            }
+        }
+
+        static void GenerateSprites(string folder)
+        {
+            Directory.CreateDirectory(DeferredRoot + folder);
+            foreach (string path in Directory.GetFiles(SkinTable.ArtRoot + folder, "*.png"))
+            {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                var asset = ScriptableObject.CreateInstance<SkinTableAsset>();
+                asset.table = Build(new UnityEngine.Object[] { sprite });
+                if (asset.table.pictures.Length != 1 || asset.table.pictures[0].sprites.Length != 1 || asset.table.pictures[0].texture == null)
+                    throw new BuildFailedException($"Expected a single sprite outside an atlas at {path}.");
+                AssetDatabase.CreateAsset(asset, DeferredRoot + folder + Path.GetFileNameWithoutExtension(path) + ".asset");
+            }
         }
 
         /// <summary>The scenes of the build that draw the game's art and have no binder for a whole scene.</summary>
@@ -84,6 +128,8 @@ namespace OurTaiko.Editor
         public static void Generate()
         {
             Cleanup();
+            GenerateSprites(SongSelectScene.GenreFolder);
+            GenerateSprites(KusudamaView.BallFolder);
             foreach (string path in ResourceAssets())
             {
                 var table = Build(new[] { AssetDatabase.LoadMainAssetAtPath(path) });

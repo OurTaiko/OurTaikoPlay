@@ -300,6 +300,10 @@ namespace OurTaiko.Tests
                 var view = DonView.Create(root.transform, "Don1P", 960, 800);
                 view.Clock = () => now;
                 view.Show(look).SetAnim(DonAnim.Sabi);
+                view.Alpha = 0;
+                yield return null;
+                Assert.That(view.GetComponent<UnityEngine.UI.RawImage>().texture, Is.Null, "A hidden seat needs no target.");
+                view.Alpha = 1;
                 yield return null;
                 yield return null;
 

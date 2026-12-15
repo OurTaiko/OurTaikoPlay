@@ -24,15 +24,25 @@ namespace OurTaiko
         public static int BackgroundFrame(int genre, int strips) =>
             genre < strips ? Math.Max(0, genre) : genre == 10 && strips > 1 ? 1 : strips - 1;
 
+        Sprite GenreStrip(int genre)
+        {
+            int index = BackgroundFrame(genre, genreBackgrounds.Length);
+            if (genreBackgrounds[index] == null)
+                genreBackgrounds[index] = genreBinder.LoadSprite(GenreFolder + index);
+            return genreBackgrounds[index];
+        }
+
         void DrawBackground(double now)
         {
             // navigator background: 2880-px genre strip, 1920 px per 15 s; the new genre fades in over 200 ms.
             float move = (float)(now % BackgroundLoopMs / BackgroundLoopMs * 1920);
             float change = (float)Clamp01((now - genreChangedAt) / GenreFadeMs);
+            var previous = GenreStrip(previousGenre);
+            var current = GenreStrip(currentGenre);
             for (int i = 0; i < 2; i++)
             {
-                backgroundTiles[i].sprite = genreBackgrounds[BackgroundFrame(previousGenre, genreBackgrounds.Length)];
-                backgroundTiles[i + 2].sprite = genreBackgrounds[BackgroundFrame(currentGenre, genreBackgrounds.Length)];
+                backgroundTiles[i].sprite = previous;
+                backgroundTiles[i + 2].sprite = current;
                 backgroundTiles[i + 2].Alpha(change);
                 backgroundTiles[i].rectTransform.anchoredPosition = backgroundPositions[i] + Vector2.left * move;
                 backgroundTiles[i + 2].rectTransform.anchoredPosition = backgroundPositions[i + 2] + Vector2.left * move;

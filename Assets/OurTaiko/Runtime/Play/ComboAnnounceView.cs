@@ -29,6 +29,9 @@ namespace OurTaiko
         readonly List<Image> images = new List<Image>();
         double startedAt;
 
+        /// <summary>Number of voice slots through the largest possible combo, including the one at 50.</summary>
+        public static int VoiceCount(int maximum) => maximum < 50 ? 0 : 1 + maximum / 100;
+
         public int Combo { get; private set; }
         public bool IsShowing => gameObject.activeSelf;
 
