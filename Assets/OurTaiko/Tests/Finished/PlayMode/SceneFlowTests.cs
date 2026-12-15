@@ -666,7 +666,7 @@ namespace OurTaiko.Tests
         }
 
         [UnityTest]
-        public IEnumerator FpsCounterSettingHidesAndShowsItsPanel()
+        public IEnumerator FpsCounterFollowsItsSettingInResourceHanInEveryLanguage()
         {
             var manager = SettingManager.EnsureInstance();
             var saved = manager.Settings.Clone();
@@ -692,32 +692,11 @@ namespace OurTaiko.Tests
                 yield return new WaitForSecondsRealtime(0.6f);
                 Assert.That(fps.FramesPerSecond, Is.GreaterThan(0));
 
-                manager.UseUnsaved(hidden);
-                Assert.That(fps.Panel.activeSelf, Is.False);
-                Assert.That(fps.isActiveAndEnabled, Is.False, "A hidden counter stops counting.");
-            }
-            finally { manager.UseUnsaved(saved); }
-        }
-
-        [UnityTest]
-        public IEnumerator FpsLabelIsResourceHanInEveryLanguage()
-        {
-            var manager = SettingManager.EnsureInstance();
-            var saved = manager.Settings.Clone();
-            try
-            {
-                var english = saved.Clone();
-                english.general.language = "en";
-                manager.UseUnsaved(english);
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                yield return null;
-                TestSongs.Select();
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.GameScene);
-                yield return new WaitForSecondsRealtime(0.6f);
-                var label = Object.FindAnyObjectByType<FpsCounter>().GetComponent<TMPro.TMP_Text>();
+                // Its label is in ResourceHan, outlined, whatever the interface language.
+                var label = fps.GetComponent<TMPro.TMP_Text>();
                 foreach (string language in new[] { "en", "ja", "zh" })
                 {
-                    var chosen = saved.Clone();
+                    var chosen = shown.Clone();
                     chosen.general.language = language;
                     manager.UseUnsaved(chosen);
                     yield return new WaitForSecondsRealtime(0.6f);
@@ -725,6 +704,10 @@ namespace OurTaiko.Tests
                     Assert.That(label.font.sourceFontFile.name, Is.EqualTo("ResourceHanRoundedCN-Heavy"), language);
                     Assert.That(UiFonts.IsOutlined(label), Is.True, language);
                 }
+
+                manager.UseUnsaved(hidden);
+                Assert.That(fps.Panel.activeSelf, Is.False);
+                Assert.That(fps.isActiveAndEnabled, Is.False, "A hidden counter stops counting.");
             }
             finally { manager.UseUnsaved(saved); }
         }

@@ -15,13 +15,82 @@ namespace OurTaiko.Tests
     {
         static SettingManager Settings => SettingManager.EnsureInstance();
 
+        /// <summary>
+        /// The sidebar: its close button is whole below the categories, its fades show which way it
+        /// scrolls and keep clear of the selected category, and its rail follows the pages shown.
+        /// </summary>
         [UnityTest]
-        public IEnumerator SidebarSwitchUpdatesTheVisibleRailAndSurvivesReopening()
+        public IEnumerator TheSidebarKeepsItsCloseButtonFadesAndRailInStep()
         {
-            yield return TestScenes.Alone("SettingsOverlaySidebarSwitch");
+            yield return TestScenes.Alone("SettingsOverlaySidebar");
             Settings.UseUnsaved(new GameSettings());
             var overlay = SettingsOverlay.Open();
             yield return null;
+
+            // The close button, whole and below the categories.
+            Canvas.ForceUpdateCanvases();
+
+            var close = (RectTransform)overlay.View.GetComponentsInChildren<PointerRelay>()
+                .Single(button => button.GetComponentInChildren<TMPro.TMP_Text>()?.text == L10n.Get("Common", "close")
+                    && button.name == "Close").transform;
+            var rail = (RectTransform)overlay.View.transform.Find("Panel/Rail");
+            var viewport = (RectTransform)rail.Find("Rail Viewport");
+            Assert.That(close.parent, Is.EqualTo(rail));
+            var corners = new Vector3[4];
+            close.GetWorldCorners(corners);
+            foreach (var corner in corners)
+            {
+                Assert.That(rail.rect.Contains(rail.InverseTransformPoint(corner)), Is.True);
+                Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, corner);
+                Assert.That(Screen.safeArea.Contains(screen), Is.True);
+            }
+            float viewportBottom = viewport.TransformPoint(viewport.rect.min).y;
+            Assert.That(corners[1].y, Is.LessThan(viewportBottom));
+
+            // The fades show where there is more to scroll to.
+            var top = viewport.Find("Top Fade").GetComponent<RailScrollFade>();
+            var bottom = viewport.Find("Bottom Fade").GetComponent<RailScrollFade>();
+            var scroll = viewport.GetComponent<SettingsScroll>();
+            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 663);
+            scroll.Scrolled(0);
+            Assert.That(top.raycastTarget || bottom.raycastTarget, Is.False);
+            void CheckFades(bool above, bool below)
+            {
+                Assert.That(top.isActiveAndEnabled, Is.EqualTo(above));
+                Assert.That(bottom.isActiveAndEnabled, Is.EqualTo(below));
+            }
+
+            CheckFades(false, true);
+            scroll.Scrolled(48);
+            CheckFades(true, true);
+            scroll.Scrolled(1000);
+            CheckFades(true, false);
+            scroll.Scrolled(-1000);
+            CheckFades(false, true);
+
+            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 1000);
+            yield return null;
+            CheckFades(false, false);
+
+            // Moving through the categories keeps the selected one clear of the fades.
+            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 663);
+            void CheckSelection()
+            {
+                var row = (RectTransform)viewport.Find("Entries/Category" + overlay.Navigator.PageIndex);
+                var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, row);
+                foreach (var fade in viewport.GetComponentsInChildren<RailScrollFade>())
+                {
+                    if (!fade.enabled) continue;
+                    var strip = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, fade.transform);
+                    if (fade.AtTop) Assert.That(bounds.max.y, Is.LessThanOrEqualTo(strip.min.y + 0.01f));
+                    else Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(strip.max.y - 0.01f));
+                }
+            }
+
+            for (int i = 1; i < overlay.Navigator.Pages.Count; i++) { overlay.Move(1); CheckSelection(); }
+            for (int i = overlay.Navigator.Pages.Count - 1; i > 0; i--) { overlay.Move(-1); CheckSelection(); }
+
+            // The rail lists the pages shown, also after a page is hidden and the overlay reopened.
             void CheckRail()
             {
                 var entries = overlay.View.GetComponentsInChildren<PointerRelay>()
@@ -54,95 +123,6 @@ namespace OurTaiko.Tests
             overlay.View.SetRow(controls, 1);
             Assert.That(overlay.Navigator.Pages.Select(p => p.Id), Does.Contain("controls"));
             CheckRail();
-            overlay.Close();
-        }
-
-        [UnityTest]
-        public IEnumerator DefaultSidebarShowsEntireCloseButtonBelowCategoryViewport()
-        {
-            yield return TestScenes.Alone("SettingsOverlayCloseButton");
-            Settings.UseUnsaved(new GameSettings());
-            var overlay = SettingsOverlay.Open();
-            yield return null;
-            Canvas.ForceUpdateCanvases();
-
-            var close = (RectTransform)overlay.View.GetComponentsInChildren<PointerRelay>()
-                .Single(button => button.GetComponentInChildren<TMPro.TMP_Text>()?.text == L10n.Get("Common", "close")
-                    && button.name == "Close").transform;
-            var rail = (RectTransform)overlay.View.transform.Find("Panel/Rail");
-            var viewport = (RectTransform)rail.Find("Rail Viewport");
-            Assert.That(close.parent, Is.EqualTo(rail));
-            var corners = new Vector3[4];
-            close.GetWorldCorners(corners);
-            foreach (var corner in corners)
-            {
-                Assert.That(rail.rect.Contains(rail.InverseTransformPoint(corner)), Is.True);
-                Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, corner);
-                Assert.That(Screen.safeArea.Contains(screen), Is.True);
-            }
-            float viewportBottom = viewport.TransformPoint(viewport.rect.min).y;
-            Assert.That(corners[1].y, Is.LessThan(viewportBottom));
-            overlay.Close();
-        }
-
-        [UnityTest]
-        public IEnumerator SidebarFadesShowAvailableScrollDirections()
-        {
-            yield return TestScenes.Alone("SettingsOverlaySidebarFades");
-            Settings.UseUnsaved(new GameSettings());
-            var overlay = SettingsOverlay.Open();
-            yield return null;
-            var viewport = (RectTransform)overlay.View.transform.Find("Panel/Rail/Rail Viewport");
-            var top = viewport.Find("Top Fade").GetComponent<RailScrollFade>();
-            var bottom = viewport.Find("Bottom Fade").GetComponent<RailScrollFade>();
-            var scroll = viewport.GetComponent<SettingsScroll>();
-            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 663);
-            scroll.Scrolled(0);
-            Assert.That(top.raycastTarget || bottom.raycastTarget, Is.False);
-            void CheckFades(bool above, bool below)
-            {
-                Assert.That(top.isActiveAndEnabled, Is.EqualTo(above));
-                Assert.That(bottom.isActiveAndEnabled, Is.EqualTo(below));
-            }
-
-            CheckFades(false, true);
-            scroll.Scrolled(48);
-            CheckFades(true, true);
-            scroll.Scrolled(1000);
-            CheckFades(true, false);
-            scroll.Scrolled(-1000);
-            CheckFades(false, true);
-
-            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 1000);
-            yield return null;
-            CheckFades(false, false);
-            overlay.Close();
-        }
-
-        [UnityTest]
-        public IEnumerator RailNavigationKeepsSelectedCategoryClearOfFades()
-        {
-            yield return TestScenes.Alone("SettingsOverlayRailNavigation");
-            Settings.UseUnsaved(new GameSettings());
-            var overlay = SettingsOverlay.Open();
-            yield return null;
-            var viewport = (RectTransform)overlay.View.transform.Find("Panel/Rail/Rail Viewport");
-            viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 663);
-            void CheckSelection()
-            {
-                var row = (RectTransform)viewport.Find("Entries/Category" + overlay.Navigator.PageIndex);
-                var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, row);
-                foreach (var fade in viewport.GetComponentsInChildren<RailScrollFade>())
-                {
-                    if (!fade.enabled) continue;
-                    var strip = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, fade.transform);
-                    if (fade.AtTop) Assert.That(bounds.max.y, Is.LessThanOrEqualTo(strip.min.y + 0.01f));
-                    else Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(strip.max.y - 0.01f));
-                }
-            }
-
-            for (int i = 1; i < overlay.Navigator.Pages.Count; i++) { overlay.Move(1); CheckSelection(); }
-            for (int i = overlay.Navigator.Pages.Count - 1; i > 0; i--) { overlay.Move(-1); CheckSelection(); }
             overlay.Close();
         }
 
