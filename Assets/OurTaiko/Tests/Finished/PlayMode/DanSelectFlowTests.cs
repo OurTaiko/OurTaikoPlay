@@ -155,6 +155,12 @@ namespace OurTaiko.Tests
             // The page tabs stand clear of the row.
             var tabs = view.board.parent.Find("PageTabs") as RectTransform;
             Assert.That(tabs.anchoredPosition.x, Is.GreaterThan(DanSelectScene.RibbonLeft + (DanSelectScene.RibbonChips - 0.5f) * DanSelectScene.RibbonPitch));
+            // The もどる button (issue #240) stands in the corner left of the row, clear of the first chip's arrow.
+            var backButton = scene.BackButton;
+            Assert.That(backButton.root.gameObject.activeInHierarchy, Is.True);
+            Assert.That(backButton.label.text, Is.EqualTo(L10n.Get("Common", "back")));
+            Assert.That(backButton.root.anchoredPosition.x + backButton.root.sizeDelta.x,
+                Is.LessThan(view.arrowLeft.rectTransform.anchoredPosition.x - view.arrowLeft.rectTransform.sizeDelta.x / 2));
             Assert.That(view.contents.alpha, Is.EqualTo(1));
             Assert.That(view.horiName.text, Is.EqualTo("十\n段"), "the plate reads top to bottom");
             Assert.That(view.chips.First(c => c.root.gameObject.activeSelf && Mathf.Abs(c.root.anchoredPosition.x - DanSelectScene.RibbonLeft) < 0.5f).name.text, Is.EqualTo("十\n段"), "a local course's chip carries its name");
@@ -246,9 +252,12 @@ namespace OurTaiko.Tests
             scene.Don();
             Assert.That(scene.Flow.State, Is.EqualTo(DanSelectFlow.Phase.Confirm));
             Assert.That((PlayOptions.Shared.speed, PlayOptions.Shared.auto), Is.EqualTo((PlayOptions.DefaultSpeed, false)));
-            scene.Back();
+            // A tap on the もどる button is the back key for a player without one (a touch screen,
+            // issue #240): it closes the confirmation, and from the ribbon leaves for Entry.
+            backButton.hit.Clicked();
             Assert.That(scene.Flow.State, Is.EqualTo(DanSelectFlow.Phase.Browsing));
-            scene.Back();
+            backButton.hit.Clicked();
+            Assert.That(scene.HasLeft, Is.True);
             yield return WaitForScene(SceneSwitcher.EntryScene);
         }
 

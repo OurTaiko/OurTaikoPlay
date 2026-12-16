@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace OurTaiko.Tests
 {
@@ -86,6 +87,31 @@ namespace OurTaiko.Tests
             Assert.That(flow.State, Is.EqualTo(DanSelectFlow.Phase.Left));
             Assert.That(new DanSelectFlow(0, null).Open(0), Is.False, "Nothing to open without courses.");
             Assert.That(new DanSelectFlow(3, null, 7).Selected, Is.EqualTo(1));
+        }
+
+        /// <summary>
+        /// Issue #240: a touch screen has no back key (and iOS no back gesture), so the screen has a
+        /// もどる button. It hands its tap on, carries the common back label, and stands in the corner
+        /// left of the ribbon, clear of a chip (88 px wide at ChipScale) scrolling out of the row.
+        /// </summary>
+        [Test]
+        public void TheBackButtonHandsItsTapOnAndStandsClearOfTheRibbon()
+        {
+            var canvas = new GameObject("Canvas", typeof(Canvas));
+            try
+            {
+                int taps = 0;
+                var button = new DanBackButton((RectTransform)canvas.transform, () => taps++);
+                Assert.That(button.root.parent, Is.EqualTo(canvas.transform));
+                Assert.That(button.label.text, Is.EqualTo(L10n.Get("Common", "back")));
+                button.hit.Clicked();
+                Assert.That(taps, Is.EqualTo(1));
+                Assert.That(button.root.sizeDelta, Is.EqualTo(new Vector2(DanBackButton.Width, DanBackButton.Height)));
+                float leavingChipLeft = DanSelectScene.RibbonLeft - DanSelectScene.RibbonPitch - 44 * DanSelectScene.ChipScale;
+                Assert.That(DanBackButton.Left, Is.GreaterThanOrEqualTo(0));
+                Assert.That(DanBackButton.Left + DanBackButton.Width, Is.LessThanOrEqualTo(leavingChipLeft));
+            }
+            finally { Object.DestroyImmediate(canvas); }
         }
     }
 }

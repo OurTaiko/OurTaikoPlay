@@ -8,9 +8,9 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     /// <summary>
-    /// The 段位道場 select's page tabs (ローカル / Fanmade / Database); the 外伝 code entry is CodeEntry
-    /// below. Both are built at run time over the saved scene, in its 1920×1080 top-left pixels, in the UI face of
-    /// each text (SkinUi.UseUiFont).
+    /// The 段位道場 select's page tabs (ローカル / Fanmade / Database); the もどる button is DanBackButton and
+    /// the 外伝 code entry CodeEntry below. All are built at run time over the saved scene, in its
+    /// 1920×1080 top-left pixels, in the UI face of each text (SkinUi.UseUiFont).
     /// </summary>
     public sealed class PageTabs
     {
@@ -48,6 +48,32 @@ namespace OurTaiko
                 labels[i].color = on ? Color.white : new Color(1, 1, 1, 0.55f);
                 backs[i].color = on ? new Color(0.1f, 0.45f, 0.3f, 0.9f) : new Color(0, 0, 0, 0.55f);
             }
+        }
+    }
+
+    /// <summary>
+    /// The 段位道場 select's もどる button: the back key for a player who has none. A touch screen has no
+    /// Esc, and iOS no system back gesture, so without it the only way out of the screen was to quit
+    /// the game (issue #240). It is always shown, as the page tabs are, and built the same way.
+    /// </summary>
+    public sealed class DanBackButton
+    {
+        /// <summary>
+        /// The corner left of the ribbon, level with the page tabs' top: the first chip's centre is at
+        /// DanSelectScene.RibbonLeft (220) and its arrow reaches x 115, so the button ends at 108.
+        /// </summary>
+        public const float Left = 8, Top = 24, Width = 100, Height = 100;
+        public readonly RectTransform root;
+        public readonly TextMeshProUGUI label;
+        public readonly PointerRelay hit;
+
+        public DanBackButton(RectTransform canvas, Action tapped)
+        {
+            var back = DanSelectUi.Box("BackButton", canvas, Left, Top, Width, Height, new Color(0, 0, 0, 0.55f));
+            root = back.rectTransform;
+            label = DanSelectUi.Text("Label", root, L10n.Get("Common", "back"), 26, 0, 0, Width, Height);
+            hit = back.gameObject.AddComponent<PointerRelay>();
+            hit.Clicked = tapped;
         }
     }
 
