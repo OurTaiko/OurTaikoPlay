@@ -28,14 +28,21 @@ namespace OurTaiko.Tests
                 Assert.That(view.fire.sprite.rect.size, Is.EqualTo(new Vector2(440, 440)));
                 Assert.That(view.fire.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(626, -109)));
                 Assert.That(view.lane.rectTransform.sizeDelta, Is.EqualTo(new Vector2(1424, 195)));
-                Assert.That(view.explosions.Length, Is.EqualTo(6));
-                var positions = new[] { new Vector2(-46,336), new Vector2(276,333), new Vector2(599,333),
-                    new Vector2(921,333), new Vector2(1244,333), new Vector2(1566,336) };
-                for (int i = 0; i < 6; i++)
+                // Centre pivots in the explosion layer. The outer pairs lean inward.
+                var jets = new (float x, float y, float angle)[]
+                {
+                    (152, -729, -11.775f), (480, -726, -5.8875f), (800, -726, 0),
+                    (1120, -726, 0), (1440, -726, 5.8875f), (1768, -729, 11.775f)
+                };
+                Assert.That(view.explosions.Length, Is.EqualTo(jets.Length));
+                for (int i = 0; i < jets.Length; i++)
                 {
                     var rect = view.explosions[i].rectTransform;
-                    Assert.That(rect.sizeDelta, Is.EqualTo(new Vector2(392,762)));
-                    Assert.That(rect.anchoredPosition, Is.EqualTo(new Vector2(positions[i].x+196,-positions[i].y-381)));
+                    var (x, y, angle) = jets[i];
+                    Assert.That(rect.sizeDelta, Is.EqualTo(new Vector2(392, 762)));
+                    Assert.That(rect.pivot, Is.EqualTo(new Vector2(.5f, .5f)));
+                    Assert.That(rect.anchoredPosition, Is.EqualTo(new Vector2(x, y)), rect.name);
+                    Assert.That(Mathf.DeltaAngle(angle, rect.localEulerAngles.z), Is.Zero.Within(.01f), rect.name);
                     Assert.That(rect.localScale.x, Is.EqualTo(i >= 4 ? -1 : 1));
                 }
                 Assert.That(view.fireLoop.clip.length, Is.EqualTo(0.26672).Within(1e-6));
@@ -43,11 +50,16 @@ namespace OurTaiko.Tests
                 view.ShowTime(session, 0.999, true);
                 Assert.That(view.fire.enabled || view.lane.enabled || view.explosions.Any(i => i.enabled), Is.False);
                 view.ShowTime(session, 1, true);
-                Assert.That(view.fire.transform.localScale.x, Is.EqualTo(3.474).Within(1e-4));
+                Assert.That(view.fire.transform.localScale.x, Is.EqualTo(1.351).Within(1e-4));
+                Assert.That(view.fire.color.a, Is.EqualTo(.699).Within(1e-4));
                 Assert.That(view.lane.transform.localScale.y, Is.Zero.Within(1e-4));
                 Assert.That(view.fire.sprite.name, Is.EqualTo("fire_0"));
+                view.ShowTime(session, 1.03334, true);
+                Assert.That(view.fire.transform.localScale.x, Is.EqualTo(3.474).Within(1e-4));
+                Assert.That(view.fire.color.a, Is.EqualTo(.82).Within(1e-4));
+                // Halfway through quadratic ease-out, only a quarter of the excess size remains.
                 view.ShowTime(session, 1.20004, true);
-                Assert.That(view.fire.transform.localScale.x, Is.EqualTo((3.474 + 1.351) / 2).Within(1e-4));
+                Assert.That(view.fire.transform.localScale.x, Is.EqualTo(1.351 + (3.474 - 1.351) / 4).Within(1e-4));
                 view.ShowTime(session, 1.4, true);
                 Assert.That(view.fire.transform.localScale.x, Is.EqualTo(1.351).Within(1e-4));
                 Assert.That(view.lane.transform.localScale.y, Is.EqualTo(1).Within(1e-4));
