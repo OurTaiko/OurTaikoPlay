@@ -1,4 +1,3 @@
-using System;
 using NUnit.Framework;
 
 namespace OurTaiko.Tests
@@ -6,21 +5,18 @@ namespace OurTaiko.Tests
     public sealed class NoteArcPathTests
     {
         [Test]
-        public void ConstantAngularRateOverThirtyFrames()
+        public void SparksAndNotesShareTheThirtyFrameCurve()
         {
             Assert.That(NoteArcPath.Duration, Is.EqualTo(0.5001).Within(1e-9));
             Assert.That(NoteArcPath.Progress(-1), Is.Zero);
             Assert.That(NoteArcPath.Progress(NoteArcPath.Duration / 4), Is.EqualTo(0.25).Within(1e-9));
             Assert.That(NoteArcPath.IsFinished(NoteArcPath.Duration - 0.001), Is.False);
             Assert.That(NoteArcPath.IsFinished(NoteArcPath.Duration), Is.True);
-            for (double p = 0; p <= 1; p += 0.125)
-            {
-                NoteArcPath.Position(p, out double x, out double y);
-                double angle = Math.Atan2(y - NoteArcPath.PivotY, x - NoteArcPath.PivotX);
-                Assert.That(angle, Is.EqualTo(NoteArcPath.StartAngle + (NoteArcPath.EndAngle - NoteArcPath.StartAngle) * p).Within(1e-9));
-                Assert.That(Math.Sqrt((x - NoteArcPath.PivotX) * (x - NoteArcPath.PivotX) + (y - NoteArcPath.PivotY) * (y - NoteArcPath.PivotY)),
-                    Is.EqualTo(NoteArcPath.Radius).Within(1e-9));
-            }
+            NoteArcPath.Position(2.58 / 30, out double x, out double y);
+            Assert.That(x, Is.EqualTo(679.7584).Within(.001));
+            Assert.That(y, Is.EqualTo(-3.7662).Within(.001));
+            NoteArcPath.Position(.5, 1, out x, out y);
+            Assert.That(y, Is.EqualTo(539.7625).Within(.001));
         }
 
         /// <summary>#JPOSSCROLL: the arc leaves the moved judge and still lands on the soul badge.</summary>

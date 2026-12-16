@@ -65,7 +65,7 @@ namespace OurTaiko.Tests
                 arcs.ShowTime(start);
                 Assert.That(Vector2.Distance(Local(arcs.ArcRoot(0)), (Vector2)viewport.InverseTransformPoint(lane.TransformPoint(new Vector3(618, -110)))), Is.LessThan(0.1f));
                 arcs.ShowTime(start + NoteArcPath.Duration / 2);
-                Assert.That(Local(arcs.ArcRoot(0)).y, Is.EqualTo(Local(lane).y + 299).Within(1));
+                Assert.That(Local(arcs.ArcRoot(0)).y, Is.EqualTo(Local(lane).y + 295.2875).Within(1));
                 var soul = (RectTransform)play.firstLane.soulGauge.transform.Find("Soul");
                 arcs.ShowTime(start + NoteArcPath.Duration - 1e-6);
                 Assert.That(Vector2.Distance(Local(arcs.ArcRoot(0)), Centre(soul)), Is.LessThan(0.1f));
@@ -75,7 +75,9 @@ namespace OurTaiko.Tests
                 double landed = start + NoteArcPath.Duration;
                 arcs.ShowTime(landed);
                 Assert.That(arcs.ActiveCount, Is.Zero);
-                Assert.That(arcs.GetComponentsInChildren<UnityEngine.UI.Image>().Length, Is.Zero, "Finished arcs are hidden.");
+                var remaining = arcs.GetComponentsInChildren<UnityEngine.UI.Image>().Where(image => image.enabled).ToArray();
+                Assert.That(remaining.Length, Is.EqualTo(arcs.VisibleSparkCount).And.GreaterThan(0));
+                Assert.That(remaining.All(image => image.name == "ArcSpark"), Is.True, "Only sparks outlive landing.");
 
                 // GaugeHitEffect: the last note to land replaces the burst, above the arcs.
                 Assert.That(effect.transform.GetSiblingIndex(), Is.EqualTo(arcs.transform.GetSiblingIndex() + 1));
@@ -93,6 +95,7 @@ namespace OurTaiko.Tests
                 Assert.That((Color32)effect.burst.color, Is.EqualTo(new Color32(230, 41, 55, 255)));
                 Assert.That(effect.note.color.a, Is.EqualTo(1));
                 arcs.ShowTime(landed + 0.34);
+                Assert.That(arcs.GetComponentsInChildren<UnityEngine.UI.Image>().Any(image => image.enabled), Is.False);
                 Assert.That(effect.note.color.a, Is.EqualTo(1 - 0.04f / 0.083f).Within(0.001f));
                 Assert.That(effect.burst.color.a, Is.EqualTo(effect.note.color.a).Within(0.003f));
                 arcs.ShowTime(landed + effect.GetComponent<ClipSampler>().clip.length);

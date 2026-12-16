@@ -2608,6 +2608,20 @@ MonoBehaviour:
   lane: {fileID: 0}
   gaugeHitEffect: {fileID: 7919386547638276958}
   seat: 0
+  fireworkFrames:
+  - {fileID: 1389168192, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: 1958631290, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: 1982143541, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: -312230792, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: -1374638170, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: 1931674302, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: -1871095775, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: 2012995549, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: 1521059166, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: -1077169391, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: -169137577, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: -1811785554, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
+  - {fileID: -1744585378, guid: 5c81426c75e2c4d2f8d36ae190225cbc, type: 3}
 --- !u!1 &8492848047069008761
 GameObject:
   m_ObjectHideFlags: 0

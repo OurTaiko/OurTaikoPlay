@@ -2,12 +2,7 @@ using System;
 
 namespace OurTaiko
 {
-    /// <summary>
-    /// NoteArc: a hit note flies from the judge circle to the soul badge. Nijiiro's skin_config
-    /// authors the arcade sweep (note_arc_pivot, note_arc_duration): the note centre runs a circle
-    /// about the pivot at a constant angular rate instead of the PyTaikoGreen Bezier.
-    /// Lane-local design units with Y down, note centres (192-pixel sprites).
-    /// </summary>
+    /// <summary>Thirty-frame cubic flight in lane-local design units, Y down.</summary>
     public static class NoteArcPath
     {
         /// <summary>NoteArc::update counts 16.67 ms frames; note_arc_duration.x = 30.</summary>
@@ -15,43 +10,8 @@ namespace OurTaiko
         public const int DurationFrames = 30;
         public const double Duration = DurationFrames * FrameSeconds;
 
-        /// <summary>
-        /// Where the arc starts and lands, with its pivot below: notes.y=14 + note_arc_start_x_offset 522
-        /// and gauge_hit_effect_note (1738,-126), plus half a note.
-        /// </summary>
-        public const double StartX = 522 + 96, StartY = 14 + 96;
-        public const double EndX = 1738 + 96, EndY = -126 + 96;
-        public const double PivotX = 1269.22, PivotY = 415.14;
-        /// <summary>
-        /// 2P's gauge sits under its lane: NoteArc adds gauge_hit_effect_note.height (324) to the
-        /// landing and sweeps about note_arc_pivot_2p, curving down.
-        /// </summary>
-        public const double EndY2P = EndY + 324, PivotX2P = 1282.19, PivotY2P = -167.83;
-
-        public static readonly double Radius, StartAngle, EndAngle;
-        static readonly double[] radius = new double[2], startAngle = new double[2], endAngle = new double[2];
-
-        static NoteArcPath()
-        {
-            Circle(0, EndY, PivotX, PivotY);
-            Circle(1, EndY2P, PivotX2P, PivotY2P);
-            Radius = radius[0]; StartAngle = startAngle[0]; EndAngle = endAngle[0];
-        }
-
-        /// <summary>
-        /// The circle a seat's arc runs on. set_circle: the mean of both radii, the short way round
-        /// between the two angles.
-        /// </summary>
-        static void Circle(int seat, double endY, double pivotX, double pivotY)
-        {
-            radius[seat] = (Math.Sqrt(Sq(StartX - pivotX) + Sq(StartY - pivotY)) + Math.Sqrt(Sq(EndX - pivotX) + Sq(endY - pivotY))) / 2;
-            double start = Math.Atan2(StartY - pivotY, StartX - pivotX), end = Math.Atan2(endY - pivotY, EndX - pivotX);
-            while (end - start > Math.PI) end -= 2 * Math.PI;
-            while (end - start < -Math.PI) end += 2 * Math.PI;
-            startAngle[seat] = start; endAngle[seat] = end;
-        }
-
-        static double Sq(double v) => v * v;
+        public const double StartX = 618, StartY = 110;
+        public const double EndX = 1834, EndY = -30, EndY2P = EndY + 324;
 
         public static double Progress(double elapsed) => Math.Max(0, Math.Min(1, elapsed / Duration));
 
@@ -60,26 +20,23 @@ namespace OurTaiko
 
         public static void Position(double progress, out double x, out double y) => Position(progress, 0, out x, out y);
 
-        /// <summary>The note centre at a progress (0–1) along a seat's arc; seat 1 is 2P.</summary>
         public static void Position(double progress, int seat, out double x, out double y)
-        {
-            double angle = startAngle[seat] + (endAngle[seat] - startAngle[seat]) * progress;
-            x = (seat == 1 ? PivotX2P : PivotX) + radius[seat] * Math.Cos(angle);
-            y = (seat == 1 ? PivotY2P : PivotY) + radius[seat] * Math.Sin(angle);
-        }
+            => Position(progress, 0, 0, seat, out x, out y);
 
-        /// <summary>
-        /// The same sweep from a judge #JPOSSCROLL has moved by (startDx, startDy): the arc leaves
-        /// the moved judge and still lands on the badge, the displacement fading out along the way.
-        /// </summary>
         public static void Position(double progress, double startDx, double startDy, out double x, out double y)
             => Position(progress, startDx, startDy, 0, out x, out y);
 
+        // Control handles are relative to the endpoints, so moving the judge also
+        // moves the launch tangent while the landing stays fixed on the soul badge.
         public static void Position(double progress, double startDx, double startDy, int seat, out double x, out double y)
         {
-            Position(progress, seat, out x, out y);
-            x += startDx * (1 - progress);
-            y += startDy * (1 - progress);
+            double t = Math.Clamp(progress, 0, 1), u = 1 - t;
+            double a = 3 * u * u * t, b = 3 * u * t * t;
+            bool lower = seat == 1;
+            x = (u*u*u + a) * (StartX + startDx) + a * (lower ? 178.5 : 196.8)
+                + (b + t*t*t) * EndX - b * (lower ? 314.9 : 300.4);
+            y = (u*u*u + a) * (StartY + startDy) + a * (lower ? 486.4 : -474.8)
+                + (b + t*t*t) * (lower ? EndY2P : EndY) + b * (lower ? 414.3 : -419.3);
         }
     }
 }

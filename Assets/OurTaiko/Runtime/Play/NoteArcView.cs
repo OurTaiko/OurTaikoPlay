@@ -13,6 +13,11 @@ namespace OurTaiko
         [Tooltip("0 = 1P (the gauge above the lane), 1 = 2P (below it).")]
         public int seat;
 
+        [SerializeField] Sprite[] fireworkFrames;
+        readonly List<(double start, double dx, double dy)> trails = new();
+        readonly List<UnityEngine.UI.Image> sparks = new();
+        public int VisibleSparkCount { get; private set; }
+
         const float NoteSize = 192;
         readonly List<Arc> active = new List<Arc>(), pool = new List<Arc>();
 
@@ -54,6 +59,7 @@ namespace OurTaiko
             arc.Root.SetAsLastSibling();
             arc.Root.gameObject.SetActive(true);
             active.Add(arc);
+            if (big) trails.Add((time, startDx, startDy));
             Place(arc, 0);
         }
 
@@ -61,6 +67,8 @@ namespace OurTaiko
         {
             foreach (var arc in active) { arc.Root.gameObject.SetActive(false); pool.Add(arc); }
             active.Clear();
+            trails.Clear();
+            HideUnusedSparks(0);
             if (gaugeHitEffect != null) gaugeHitEffect.ResetDisplay();
         }
 
@@ -75,7 +83,60 @@ namespace OurTaiko
                 pool.Add(arc); active.RemoveAt(i--);
                 if (gaugeHitEffect != null) gaugeHitEffect.Play(arc.Image.sprite, arc.Big, arc.Start + NoteArcPath.Duration);
             }
+            ShowTrails(time);
             if (gaugeHitEffect != null) gaugeHitEffect.ShowTime(time);
+        }
+
+        // Each flash stays at a point the note crossed. The final flashes outlive
+        // the flight, so recycling the note at the badge must not remove them.
+        void ShowTrails(double time)
+        {
+            const int count = 9, first = 5, step = 3;
+            int used = 0;
+            for (int i = 0; i < trails.Count; i++)
+            {
+                var trail = trails[i];
+                double frame = (time - trail.start) / NoteArcPath.FrameSeconds;
+                if (frame < 0 || frame >= first + (count - 1) * step + fireworkFrames.Length)
+                {
+                    trails.RemoveAt(i--);
+                    continue;
+                }
+                for (int j = 0; j < count; j++)
+                {
+                    double age = frame - (first + step * j);
+                    if (age < 0) break;
+                    if (age >= fireworkFrames.Length) continue;
+                    double progress = (2.58 + 3.085 * j) / NoteArcPath.DurationFrames;
+                    NoteArcPath.Position(progress, trail.dx, trail.dy, seat, out double x, out double y);
+                    var spark = SparkAt(used++);
+                    spark.rectTransform.anchoredPosition = LaneToLocal(lane, (RectTransform)transform, x, y);
+                    spark.sprite = Skin.Resolve(fireworkFrames[(int)age]);
+                    spark.enabled = true;
+                }
+            }
+            HideUnusedSparks(used);
+        }
+
+        UnityEngine.UI.Image SparkAt(int index)
+        {
+            if (index < sparks.Count) return sparks[index];
+            var spark = new GameObject("ArcSpark", typeof(RectTransform), typeof(UnityEngine.UI.Image))
+                .GetComponent<UnityEngine.UI.Image>();
+            spark.raycastTarget = false;
+            var rect = spark.rectTransform;
+            rect.SetParent(transform, false);
+            rect.SetAsFirstSibling();
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.sizeDelta = fireworkFrames[0].rect.size;
+            sparks.Add(spark);
+            return spark;
+        }
+
+        void HideUnusedSparks(int used)
+        {
+            for (int i = used; i < VisibleSparkCount; i++) sparks[i].enabled = false;
+            VisibleSparkCount = used;
         }
 
         void Place(Arc arc, double progress)

@@ -132,7 +132,7 @@ namespace OurTaiko.Tests
                     Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline),
                         $"Observed {normalHits} normal hits; song time {play.SongTime:F3}, paused {play.IsPaused}.");
                     double elapsed = GameTimeline.FrameTime - lastNormal;
-                    float expectedAlpha = elapsed < displaySeconds ? 1 : 0;
+                    float expectedAlpha = Mathf.Clamp01((displaySeconds - (float)elapsed) * 12f);
                     Assert.That(play.firstLane.judgment.color.a, Is.EqualTo(expectedAlpha).Within(.025f),
                         $"Long-note hits must not extend the previous judgment text ({elapsed:F3}s since normal hit).");
                 }

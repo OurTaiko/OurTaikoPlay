@@ -7,7 +7,7 @@ AnimationClip:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: HitRingGoodBig
-  serializedVersion: 7
+  serializedVersion: 8
   m_Legacy: 0
   m_Compressed: 0
   m_UseHighQualityCurve: 1
@@ -26,25 +26,25 @@ AnimationClip:
         value: 1
         inSlope: 0
         outSlope: 0
-        tangentMode: 69
+        tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.1667
+        time: 0.15
         value: 1
-        inSlope: -0
-        outSlope: -30.030033
-        tangentMode: 69
+        inSlope: 0
+        outSlope: -10.000001
+        tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.2
+        time: 0.25
         value: 0
-        inSlope: -30.030033
+        inSlope: -10.000001
         outSlope: 0
-        tangentMode: 69
+        tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
@@ -70,7 +70,7 @@ AnimationClip:
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.2
+        time: 0.25
         value: 0
         inSlope: Infinity
         outSlope: Infinity
@@ -91,11 +91,11 @@ AnimationClip:
     curve:
     - time: 0
       value: {fileID: 546996236, guid: 4ab6b1fcac2b74f9f8aa2419da8e0cbb, type: 3}
-    - time: 0.0545
+    - time: 0.04
       value: {fileID: -1206203605, guid: 4ab6b1fcac2b74f9f8aa2419da8e0cbb, type: 3}
-    - time: 0.0727
+    - time: 0.06
       value: {fileID: 1111637526, guid: 4ab6b1fcac2b74f9f8aa2419da8e0cbb, type: 3}
-    - time: 0.0909
+    - time: 0.08
       value: {fileID: -1703078943, guid: 4ab6b1fcac2b74f9f8aa2419da8e0cbb, type: 3}
     attribute: m_Sprite
     path: 
@@ -118,6 +118,7 @@ AnimationClip:
       isPPtrCurve: 0
       isIntCurve: 0
       isSerializeReferenceCurve: 0
+      metaData: 0
     - serializedVersion: 2
       path: 0
       attribute: 3305885265
@@ -127,6 +128,7 @@ AnimationClip:
       isPPtrCurve: 0
       isIntCurve: 0
       isSerializeReferenceCurve: 0
+      metaData: 0
     - serializedVersion: 2
       path: 0
       attribute: 2015549526
@@ -136,6 +138,7 @@ AnimationClip:
       isPPtrCurve: 1
       isIntCurve: 0
       isSerializeReferenceCurve: 0
+      metaData: 0
     pptrCurveMapping:
     - {fileID: 546996236, guid: 4ab6b1fcac2b74f9f8aa2419da8e0cbb, type: 3}
     - {fileID: -1206203605, guid: 4ab6b1fcac2b74f9f8aa2419da8e0cbb, type: 3}
@@ -146,7 +149,7 @@ AnimationClip:
     m_AdditiveReferencePoseClip: {fileID: 0}
     m_AdditiveReferencePoseTime: 0
     m_StartTime: 0
-    m_StopTime: 0.2
+    m_StopTime: 0.25
     m_OrientationOffsetY: 0
     m_Level: 0
     m_CycleOffset: 0
@@ -171,25 +174,25 @@ AnimationClip:
         value: 1
         inSlope: 0
         outSlope: 0
-        tangentMode: 69
+        tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.1667
+        time: 0.15
         value: 1
-        inSlope: -0
-        outSlope: -30.030033
-        tangentMode: 69
+        inSlope: 0
+        outSlope: -10.000001
+        tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.2
+        time: 0.25
         value: 0
-        inSlope: -30.030033
+        inSlope: -10.000001
         outSlope: 0
-        tangentMode: 69
+        tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
@@ -215,7 +218,7 @@ AnimationClip:
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
-        time: 0.2
+        time: 0.25
         value: 0
         inSlope: Infinity
         outSlope: Infinity

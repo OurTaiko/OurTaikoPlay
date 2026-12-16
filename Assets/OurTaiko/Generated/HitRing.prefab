@@ -95,6 +95,8 @@ MonoBehaviour:
   ok: {fileID: 7400000, guid: eafb2ec029ce04d21a5fd0e0c8817e62, type: 2}
   goodBig: {fileID: 7400000, guid: b4016c4f228114bdca9a9e5ade418ad4, type: 2}
   okBig: {fileID: 7400000, guid: 906d5ea8f448f4d6eb2d72baa33c00a7, type: 2}
+  goodRay: {fileID: 21300000, guid: 0ca87165f69f64d4991d3fc098f7811e, type: 3}
+  okRay: {fileID: 21300000, guid: 245a8066bfebf4d898b609b68c88afde, type: 3}
 --- !u!95 &6464323301253516695
 Animator:
   serializedVersion: 7
