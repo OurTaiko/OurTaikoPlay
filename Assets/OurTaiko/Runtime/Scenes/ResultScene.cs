@@ -35,6 +35,8 @@ namespace OurTaiko
         [Header("Crown and message")]
         public Sprite[] crowns;     // clear, full combo, donderful combo
         public Sprite[] gleam, messages;
+        [Tooltip("crown/shine_clear, shine_fc, shine_dfc: crown_loop's three sweep frames for each crown, nine in that order. Empty: every crown sweeps with gleam's plain white frames.")]
+        public Sprite[] crownShine;
         [Tooltip("crown/message 4..7: 2P's right-hand bubbles.")]
         public Sprite[] messages2P;
 
@@ -75,6 +77,16 @@ namespace OurTaiko
         internal static readonly (string Track, int Frame)[] FireLeaves = {
             ("#40@0", 0), ("#44@0", 1), ("#46@0", 2), ("#48@0", 3), ("#50@0", 4), ("#52@0", 5), ("#54@0", 6), ("#56@0", 7) };
         internal static readonly (string Track, int Frame)[] ShineLeaves = { ("#65@1", 0), ("#67@1", 1), ("#69@1", 2) };
+
+        /// <summary>
+        /// crown_loop's sweep frame (0..2) for a crown: that crown's own art crossed by the light band
+        /// (result_crown.lua t_shine) where the skin has it, else gleam's plain frame of the same shape.
+        /// </summary>
+        public static Sprite ShineFrame(Sprite[] crownShine, Sprite[] gleam, Crown crown, int frame)
+        {
+            int own = (Math.Max(1, (int)crown) - 1) * ShineLeaves.Length + frame;
+            return crownShine != null && own < crownShine.Length && crownShine[own] != null ? crownShine[own] : gleam[frame];
+        }
 
         /// <summary>1P's run; Boards[1] holds 2P's after a two-player play.</summary>
         public PlayResult Result { get; private set; }

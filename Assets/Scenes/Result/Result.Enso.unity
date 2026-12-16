@@ -11452,7 +11452,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 2182d91d8462a49e884639657659999c, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -11991,7 +11991,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 2182d91d8462a49e884639657659999c, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -18039,7 +18039,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 2182d91d8462a49e884639657659999c, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -30108,6 +30108,16 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 01c04d0e9dae14cd38ec0c4cfafd70cd, type: 3}
   - {fileID: 21300000, guid: cb99ef4b0ddc94a7198e64cdf4d86251, type: 3}
   - {fileID: 21300000, guid: 19fd0964579cb4320a15d9924ef87974, type: 3}
+  crownShine:
+  - {fileID: 4022733522719156644, guid: 007347231f4240a281a03d09014b546a, type: 3}
+  - {fileID: 4257013581176363530, guid: 007347231f4240a281a03d09014b546a, type: 3}
+  - {fileID: 3254978527941721340, guid: 007347231f4240a281a03d09014b546a, type: 3}
+  - {fileID: 3041058072360010700, guid: 1cd00a3d727e446697dc1011e85de37a, type: 3}
+  - {fileID: 3005825977921433127, guid: 1cd00a3d727e446697dc1011e85de37a, type: 3}
+  - {fileID: 3865261169680367942, guid: 1cd00a3d727e446697dc1011e85de37a, type: 3}
+  - {fileID: 3406420510509057986, guid: 91eead39c2374d92b2b573988325864f, type: 3}
+  - {fileID: 4180860168102646185, guid: 91eead39c2374d92b2b573988325864f, type: 3}
+  - {fileID: 3362442699228236609, guid: 91eead39c2374d92b2b573988325864f, type: 3}
   messages2P:
   - {fileID: -4178046375966092550, guid: 3c667f070ae57400cbcba11c1742efba, type: 3}
   - {fileID: 4130640169021434097, guid: 5b22dcd513e274198a32141fa8d8b3b3, type: 3}
@@ -35894,7 +35904,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 2182d91d8462a49e884639657659999c, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
