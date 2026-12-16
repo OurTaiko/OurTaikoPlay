@@ -15,7 +15,8 @@ namespace OurTaiko
     /// Nijiiro result_player.lua state machine (frame counts on the cabinet's 120 fps script clock):
     /// Fadein -> WaitUpdateTamashiiGage (100 f) -> gauge fill (7 f per cell) -> WaitUpdateScore (100 f)
     /// -> rows land every 50 f, the total 100 f after the last row (UpdateScore lasts 500 f)
-    /// -> ScoreRank (2 s for a ranked score) -> Crown -> MoveResultAction (150 f for a clear).
+    /// -> ScoreRank (RANK_STATE_MS: 77.5 frames of the rank clip's 60 fps for a ranked score) -> Crown
+    /// -> MoveResultAction (150 f for a clear).
     /// Times are milliseconds since the scene started revealing.
     /// </summary>
     public sealed class ResultSequence
@@ -25,7 +26,7 @@ namespace OurTaiko
         public const double FadeInEndMs = FadeInDelayMs + FadeInMs;
         public const double WaitGaugeMs = 100 * Frame, GaugeCellMs = 7 * Frame, WaitScoreMs = 100 * Frame;
         public const double RowMs = 50 * Frame, ScoreMs = 100 * Frame;
-        public const double RankDurationMs = 2000;
+        public const double RankDurationMs = 77.5 * (1000.0 / 60.0);
         public const double ScoreToCrownMs = 500 * Frame, CrownToActionMs = 150 * Frame;
         public const double EnableSkipMs = 100 * Frame, WaitEffectEndMs = 500 * Frame, WaitNextSceneMs = 500 * Frame;
         public const int Rows = 5; // good, ok, bad, drumroll, max combo

@@ -256,6 +256,7 @@ namespace OurTaiko
             if (t >= 13 && t <= 42) Show(crownGhost, crownClip.Get("crown_effect", f, "sx", 1), crownClip.Get("crown_effect", f, "a", 0));
             if (t >= 13 && t <= 49)
             {
+                // Both copies of the burst are light: their Images carry the additive material.
                 double a = crownClip.Get("#38@1", f, "a", 0);
                 Show(burstA, crownClip.Get("#38@1", f, "sx", 0.1), a);
                 Show(burstB, crownClip.Get("#38@0", f, "sx", 0.1), a);
@@ -267,13 +268,13 @@ namespace OurTaiko
             }
             if (f >= end - 5)
             {
-                // crown_loop: a three-step shine sweep, then 171 idle frames.
+                // crown_loop: a three-step shine sweep across the crown's own art, then 171 idle frames.
                 var crownLoop = scene.CrownLoop;
                 double k = (f - (end - 5)) % Math.Max(1, crownLoop.Last - crownLoop.First + 1);
                 foreach (var (track, frame) in ResultScene.ShineLeaves)
                     if (crownLoop.Window(track, out double first, out double last) && Math.Floor(k) >= first && Math.Floor(k) <= last)
                     {
-                        shine.sprite = scene.gleam[frame];
+                        shine.sprite = ResultScene.ShineFrame(scene.crownShine, scene.gleam, crown, frame);
                         Show(shine, 1, 1);
                     }
             }
