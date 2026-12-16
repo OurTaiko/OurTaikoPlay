@@ -216,6 +216,9 @@ namespace OurTaiko.Tests
             Assert.That(pauseRect.rect.width, Is.EqualTo(pauseRect.rect.height));
             Assert.That(pauseRect.anchoredPosition.x + pauseRect.rect.width, Is.LessThan(fpsRect.anchoredPosition.x));
             Assert.That(play.pauseButton.GetComponentInChildren<TMP_Text>(), Is.Null, "The pause trigger is an icon, not a text button.");
+            // It wears the round icon button's look (RoundButton), which the Button tints.
+            Assert.That(pauseRect.Find("Face/PauseLeft"), Is.Not.Null);
+            Assert.That(play.pauseButton.targetGraphic, Is.SameAs(pauseRect.Find("Face/Fill").GetComponent<UnityEngine.UI.Image>()));
             var hits = new List<RaycastResult>();
             EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = ScreenPoint(pauseRect) }, hits);
             Assert.That(hits[0].gameObject.GetComponentInParent<Button>(), Is.SameAs(play.pauseButton), "The transparent centre of the circle must remain clickable.");

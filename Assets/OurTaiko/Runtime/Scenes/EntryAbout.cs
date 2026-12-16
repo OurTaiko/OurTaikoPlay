@@ -2,7 +2,6 @@ using System;
 using OurTaiko.Online;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace OurTaiko
@@ -10,16 +9,18 @@ namespace OurTaiko
     /// <summary>
     /// Entry's "about" corner pieces, drawn over the arcade chrome (not the arcade's): the game's
     /// version in small print above the control guide, and at the top right, beside the status
-    /// chips, two round buttons (feedback: the project's issues; GitHub: its repository) with the
-    /// repository's star count and a request for one on a pill below them. The count is GitHub's
+    /// chips, two round buttons (RoundButton; feedback: the project's issues; GitHub: its repository)
+    /// with the repository's star count and a request for one on a pill below them. The count is GitHub's
     /// (GitHubProject), read as Entry opens; until it is known, and when it cannot be read, the
     /// pill shows the request alone. Buttons and pill open their page in the system's browser.
     /// </summary>
     public sealed class EntryAbout
     {
         const float Right = 1884, ButtonY = 80, ButtonSize = 80, ButtonGap = 14, PillTop = 150, PillHeight = 50;
-        static readonly Color Ink = new Color32(0x1A, 0x1A, 0x1A, 0xFF), Pressed = new Color32(0xFF, 0xE9, 0x4D, 0xFF),
-            Shadow = new Color(0, 0, 0, 0.35f);
+        /// <summary>How far the pill's face sinks while held, as the round buttons' does.</summary>
+        const float PillSink = 4;
+        /// <summary>The pill is drawn in the round buttons' ink, on their shadow.</summary>
+        static readonly Color Ink = RoundButton.Ink, Shadow = RoundButton.DropShadow;
 
         readonly Func<bool> canOpen;
         readonly RectTransform pill, pillFace;
@@ -131,61 +132,28 @@ namespace OurTaiko
         static Sprite Icon(string name) => Resources.Load<Sprite>("About/" + name)
             ?? throw new InvalidOperationException("Missing Resources/About/" + name + ".");
 
-        /// <summary>A round white button with a dark rim and icon, on a drop shadow.</summary>
+        /// <summary>A round button with that icon; a click opens the page.</summary>
         PointerRelay Button(string name, float x, string icon, float iconSize, string url)
         {
-            var root = SkinUi.Rect(name, Root, ButtonSize, ButtonSize);
-            root.Center(x, ButtonY);
-            float half = ButtonSize / 2;
-            SettingsShapes.Dot("Shadow", root, Shadow, ButtonSize).rectTransform.Center(half, half + 5);
-            var face = SkinUi.Rect("Face", root, ButtonSize, ButtonSize);
-            face.Center(half, half);
-            SettingsShapes.Dot("Rim", face, Ink, ButtonSize).rectTransform.Center(half, half);
-            var fill = SettingsShapes.Dot("Fill", face, Color.white, ButtonSize - 10);
-            fill.rectTransform.Center(half, half);
-            var image = SkinUi.Image("Icon", face, Icon(icon), iconSize, iconSize);
-            image.color = Ink;
-            image.rectTransform.Center(half, half);
-            return Pressable(root, face, fill, url);
+            var button = new RoundButton(name, Root, ButtonSize);
+            button.root.Center(x, ButtonY);
+            button.Picture(Icon(icon), iconSize);
+            return Opens(button.root, url);
         }
 
         /// <summary>Makes `root` take the pointer: its face sinks and turns yellow while held, a click opens the page.</summary>
         PointerRelay Pressable(RectTransform root, RectTransform face, Image fill, string url)
         {
-            var hit = root.gameObject.AddComponent<Image>();
-            hit.color = Color.clear;
-            var press = root.gameObject.AddComponent<PressedFace>();
-            press.face = face;
-            press.fill = fill;
-            press.pressed = Pressed;
+            PressedFace.On(root, face, fill, RoundButton.PressedFill, PillSink);
+            return Opens(root, url);
+        }
+
+        /// <summary>A click on `root` opens the page while the screen takes input.</summary>
+        PointerRelay Opens(RectTransform root, string url)
+        {
             var relay = root.gameObject.AddComponent<PointerRelay>();
             relay.Clicked = () => { if (canOpen()) Open(url); };
             return relay;
-        }
-
-        /// <summary>While the pointer holds the object, its face sits 4 pixels lower and its fill takes the pressed colour.</summary>
-        sealed class PressedFace : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
-        {
-            const float Sink = 4;
-            public RectTransform face;
-            public Image fill;
-            public Color pressed;
-            Color released;
-            bool held;
-
-            public void OnPointerDown(PointerEventData eventData) => Hold(true);
-            public void OnPointerUp(PointerEventData eventData) => Hold(false);
-            public void OnPointerExit(PointerEventData eventData) => Hold(false);
-            void OnDisable() => Hold(false);
-
-            void Hold(bool hold)
-            {
-                if (hold == held) return;
-                held = hold;
-                if (hold) released = fill.color;
-                fill.color = hold ? pressed : released;
-                face.anchoredPosition += new Vector2(0, hold ? -Sink : Sink);
-            }
         }
     }
 }

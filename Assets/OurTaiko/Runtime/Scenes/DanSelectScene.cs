@@ -20,6 +20,8 @@ namespace OurTaiko
     /// doors (DanIntroView) open over it first, the whole intro after Entry, and the screen takes input
     /// once they have. The music and the welcome voice start as the board shows from under the dojo
     /// picture (DanIntroView.Reveal; YataiDON starts them with the screen; issue #39). No timer (user decision: the simulator does not limit the player's time).
+    /// The back button in the corner left of the ribbon is the back key for a player without one
+    /// (a touch screen; issue #240).
     /// Three pages (DanSelectPages): ローカル, Fanmade and Database, the online ones listing only the
     /// official courses and ending with the 外伝 entry, where a course's code is typed to challenge
     /// it (GET /api/v2/game/dans/{code}); the course then joins the page.
@@ -62,6 +64,8 @@ namespace OurTaiko
         public string CodeMessage => codeEntry?.message.text ?? "";
         public bool HasLeft { get; private set; }
         public OptionMenu Options { get; private set; }
+        /// <summary>The back button: a tap on it is the back key (Back).</summary>
+        public DanBackButton BackButton { get; private set; }
         /// <summary>
         /// Whether the whole door intro plays (coming from Entry) or only the opening. The doors play
         /// once the cover has opened; the screen takes input after them (IntroDone).
@@ -213,7 +217,8 @@ namespace OurTaiko
 
         /// <summary>
         /// Wires taps and swipes to the same actions as the drum, saves the cursor's and arrows'
-        /// heights, and builds the option panel, the best lines, the page tabs and the code entry.
+        /// heights, and builds the option panel, the best lines, the page tabs, the back button and the
+        /// code entry (last: its scrim lies over the others).
         /// </summary>
         void Bind()
         {
@@ -243,6 +248,7 @@ namespace OurTaiko
             bestLines = new ExamBestLines(view);
             tabs = new PageTabs(canvas, pages.Select(p => p.Title).ToList(), i => { if (i != Page) SwitchPage(i - Page); });
             tabs.Show(Page);
+            BackButton = new DanBackButton(canvas, Back);
             codeEntry = new CodeEntry(canvas, SubmitCode, CloseCodeEntry, () => fieldKeyFrame = Time.frameCount);
         }
 
@@ -294,7 +300,7 @@ namespace OurTaiko
             if (Flow.State == DanSelectFlow.Phase.Options)
             {
                 if (Options == null || Options.IsConfirmed) return;
-                if (Pressed(InputKey.Back)) { CloseOptions(); return; }
+                if (Pressed(InputKey.Back)) { Back(); return; }
                 if (Pressed(InputKey.LeftKa, InputKey.MenuLeft)) ChangeOption(-1);
                 else if (Pressed(InputKey.RightKa, InputKey.MenuRight)) ChangeOption(+1);
                 else if (Pressed(InputKey.MenuUp)) { if (Options.Move(-1)) Play(sfx, ka, true); }
@@ -365,11 +371,15 @@ namespace OurTaiko
             else if (Flow.MoveChoice(delta, now)) Play(sfx, ka, true);
         }
 
-        /// <summary>Back: closes the code entry or the confirmation, else leaves for Entry.</summary>
+        /// <summary>
+        /// Back (the key or the back button): closes the code entry, the option panel or the
+        /// confirmation, else leaves for Entry.
+        /// </summary>
         public void Back()
         {
             if (switcher.IsInputBlocked || HasLeft || !IntroDone) return;
             if (IsEnteringCode) { CloseCodeEntry(); return; }
+            if (Flow.State == DanSelectFlow.Phase.Options) { CloseOptions(); return; }
             if (!Flow.Back()) return;
             Play(sfx, cancel, true);
             if (Flow.State != DanSelectFlow.Phase.Left) return;
