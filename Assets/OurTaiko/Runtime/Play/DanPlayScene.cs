@@ -115,6 +115,7 @@ namespace OurTaiko
             judgeOffset = autoPlay ? 0 : playSettings.judgeOffsetMs / 1000.0;
             judgeWindows = playSettings.CustomJudgeWindows;
             InputManager.DrumDelay = Math.Min(Math.Max(0, playSettings.inputDelayMs), PlaySettings.InputDelayMaxMs) / 1000.0;
+            RoundButton.Over(pauseButton).DrawPause();
             pauseButton.onClick.AddListener(TogglePause);
             pauseMenu.resume.onClick.AddListener(Resume);
             pauseMenu.restart.onClick.AddListener(Restart);

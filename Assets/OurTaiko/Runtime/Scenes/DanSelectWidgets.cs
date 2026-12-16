@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     /// <summary>
-    /// The 段位道場 select's page tabs (ローカル / Fanmade / Database); the もどる button is DanBackButton and
+    /// The 段位道場 select's page tabs (ローカル / Fanmade / Database); the back button is DanBackButton and
     /// the 外伝 code entry CodeEntry below. All are built at run time over the saved scene, in its
     /// 1920×1080 top-left pixels, in the UI face of each text (SkinUi.UseUiFont).
     /// </summary>
@@ -52,27 +52,26 @@ namespace OurTaiko
     }
 
     /// <summary>
-    /// The 段位道場 select's もどる button: the back key for a player who has none. A touch screen has no
+    /// The 段位道場 select's back button: the back key for a player who has none. A touch screen has no
     /// Esc, and iOS no system back gesture, so without it the only way out of the screen was to quit
-    /// the game (issue #240). It is always shown, as the page tabs are, and built the same way.
+    /// the game (issue #240). A round icon button (RoundButton) with the back arrow, always shown, as
+    /// the page tabs are, and built the same way.
     /// </summary>
     public sealed class DanBackButton
     {
         /// <summary>
         /// The corner left of the ribbon, level with the page tabs' top: the first chip's centre is at
-        /// DanSelectScene.RibbonLeft (220) and its arrow reaches x 115, so the button ends at 108.
+        /// DanSelectScene.RibbonLeft (220) and its arrow reaches x 115, so the button ends at 104.
         /// </summary>
-        public const float Left = 8, Top = 24, Width = 100, Height = 100;
+        public const float Left = 24, Top = 24, Size = RoundButton.DesignSize;
         public readonly RectTransform root;
-        public readonly TextMeshProUGUI label;
         public readonly PointerRelay hit;
 
         public DanBackButton(RectTransform canvas, Action tapped)
         {
-            var back = DanSelectUi.Box("BackButton", canvas, Left, Top, Width, Height, new Color(0, 0, 0, 0.55f));
-            root = back.rectTransform;
-            label = DanSelectUi.Text("Label", root, L10n.Get("Common", "back"), 26, 0, 0, Width, Height);
-            hit = back.gameObject.AddComponent<PointerRelay>();
+            root = new RoundButton("BackButton", canvas, Size).DrawBack().root;
+            root.TopLeft(Left, Top);
+            hit = root.gameObject.AddComponent<PointerRelay>();
             hit.Clicked = tapped;
         }
     }

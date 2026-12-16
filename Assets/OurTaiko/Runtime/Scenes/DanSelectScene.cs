@@ -20,7 +20,7 @@ namespace OurTaiko
     /// doors (DanIntroView) open over it first, the whole intro after Entry, and the screen takes input
     /// once they have. The music and the welcome voice start as the board shows from under the dojo
     /// picture (DanIntroView.Reveal; YataiDON starts them with the screen; issue #39). No timer (user decision: the simulator does not limit the player's time).
-    /// The もどる button in the corner left of the ribbon is the back key for a player without one
+    /// The back button in the corner left of the ribbon is the back key for a player without one
     /// (a touch screen; issue #240).
     /// Three pages (DanSelectPages): ローカル, Fanmade and Database, the online ones listing only the
     /// official courses and ending with the 外伝 entry, where a course's code is typed to challenge
@@ -64,7 +64,7 @@ namespace OurTaiko
         public string CodeMessage => codeEntry?.message.text ?? "";
         public bool HasLeft { get; private set; }
         public OptionMenu Options { get; private set; }
-        /// <summary>The もどる button: a tap on it is the back key (Back).</summary>
+        /// <summary>The back button: a tap on it is the back key (Back).</summary>
         public DanBackButton BackButton { get; private set; }
         /// <summary>
         /// Whether the whole door intro plays (coming from Entry) or only the opening. The doors play
@@ -372,7 +372,7 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Back (the key or the もどる button): closes the code entry, the option panel or the
+        /// Back (the key or the back button): closes the code entry, the option panel or the
         /// confirmation, else leaves for Entry.
         /// </summary>
         public void Back()
