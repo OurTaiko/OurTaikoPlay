@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace OurTaiko.Tests
@@ -103,6 +104,21 @@ namespace OurTaiko.Tests
             Assert.That(cues, Has.No.Member(ResultCue.ScoreRank));
             Assert.That(sequence.RankAtMs, Is.LessThanOrEqualTo(sequence.Now));
             Assert.That(sequence.RevealEndMs, Is.GreaterThan(0));
+        }
+
+        /// <summary>
+        /// The ray burst behind the plate (shape 36) is pale yellow on a bright board: drawn additively it
+        /// washes out to white, so it blends normally, as in YataiDONNijiiro since its "remove additive
+        /// blending". Only the plate's own white flash stays additive.
+        /// </summary>
+        [TestCase("rank_result", 76)] [TestCase("rank_result_kiwami", 86)]
+        public void ResultRaysBlendNormallyAndOnlyThePlateFlashIsAdditive(string timeline, int plate)
+        {
+            var text = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/OurTaiko/Animations/" + timeline + ".txt").text;
+            var rows = ScoreRankAnimation.Frames.Parse(text).FramesByIndex.SelectMany(frame => frame).ToArray();
+            Assert.That(rows.Count(row => (int)row[0] == 36), Is.GreaterThan(0));
+            Assert.That(rows.Where(row => (int)row[0] == 36).All(row => row.Length == 7), Is.True);
+            Assert.That(rows.Where(row => row.Length > 7 && row[7] == 8).Select(row => (int)row[0]).Distinct(), Is.EquivalentTo(new[] { plate }));
         }
     }
 }
