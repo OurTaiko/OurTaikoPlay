@@ -73,5 +73,31 @@ namespace OurTaiko.Tests
                 Object.DestroyImmediate(texture);
             }
         }
+
+        /// <summary>
+        /// The result scene carries the skin's nine sweep frames in the crowns' order: three 320x320 cells
+        /// each of shine_clear, shine_fc and shine_dfc, left to right as texture.json cuts them.
+        /// </summary>
+        [Test]
+        public void SceneCarriesTheSkinsNineSweepFrames()
+        {
+            var textures = new[] { "shine_clear", "shine_fc", "shine_dfc" };
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Scenes/Result/Result.Enso.unity");
+            try
+            {
+                var result = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<ResultScene>(true)).Single();
+                Assert.That(result.crownShine, Has.Length.EqualTo(9));
+                for (int i = 0; i < result.crownShine.Length; i++)
+                {
+                    var sprite = result.crownShine[i];
+                    string texture = textures[i / 3];
+                    Assert.That(sprite, Is.Not.Null, texture + " frame " + i % 3);
+                    Assert.That(AssetDatabase.GetAssetPath(sprite),
+                        Is.EqualTo("Assets/OurTaiko/DefaultSkin/Graphics/result/crown/" + texture + ".png"));
+                    Assert.That(sprite.rect, Is.EqualTo(new Rect(i % 3 * 320, 0, 320, 320)), sprite.name);
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
     }
 }
