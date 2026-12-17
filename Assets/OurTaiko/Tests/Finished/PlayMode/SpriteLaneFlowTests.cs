@@ -46,8 +46,13 @@ namespace OurTaiko.Tests
                 {
                     play.RenderNotes(time);
                     Canvas.ForceUpdateCanvases();
+                    foreach (var layer in new[] { play.firstLane.noteLayer, play.firstLane.mojiLayer })
+                        foreach (RectTransform root in layer)
+                            if (root.gameObject.activeSelf)
+                                Assert.That(root.rect.size, Is.EqualTo(root.sizeDelta), "Lane culling relies on fixed anchors.");
                     foreach (var sprite in play.firstLane.noteLayer.GetComponentsInChildren<LaneSprite>())
                     {
+                        Assert.That(sprite.Renderer.sprite, Is.SameAs(sprite.sprite), "Pooled sprite must match its renderer after seeking.");
                         Assert.That(sprite.Renderer.sharedMaterial, Is.SameAs(pass.Material));
                         Assert.That(sprite.sprite.vertices.Length, Is.EqualTo(4), "Full rectangles preserve the original UI sprite sampling.");
                         Assert.That(sprite.GetComponent<CanvasRenderer>(), Is.Null);

@@ -112,6 +112,8 @@ Unity -batchmode -projectPath . -runTests -testPlatform EditMode \
 
 PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.FinishedPlayModeTests`（不要加 `-quit`）。分类 `AudioDevice` 的测试需要真实的音频设备，只能在本机跑。测试截的图写在 `TestResults/`；`Test` 工作流加了 `-noTestCaptures`，只渲染测试要检查的那几张，不写文件（软件渲染下每张约 1 秒，CI 也不保留这些图）。batchmode 结束后执行 `git checkout -- Assets/OurTaiko/Resources/UiFonts`，它会清空动态字体图集。也可以在 GitHub 上手动运行 `Test` 工作流，选择套件和模式；同一 PR 或 `main` 推了新的提交时，还在跑的那次会被取消，手动运行不受影响。
 
+音符渲染的性能回归可以用同一台 120 Hz 设备、相同分辨率和同一段密集谱面自动演奏，对比改动前后的 Player。预热后记录帧间隔的第 99 百分位和超过 8.33 ms 的帧数，再用 Profiler 检查音符进出轨道时的 GC 分配和布局耗时。`SpriteLaneFlowTests` 检查音符和文字根节点的固定锚点，以及复用后精灵与渲染器的一致性，不能据此判断帧率。
+
 名牌的素材 `Tools/nameplate-samples/lumen/set` 不在仓库里。没有它时，要看名牌图的测试会被忽略（Ignored），不算通过；改到名牌时先取线上的那套（`python3 -I Tools/nameplate-samples/lumen/fetch.py Tools/nameplate-samples/lumen/set`，见该目录的 README）。`Test` 工作流会先取这套再跑。
 
 演奏バトル（对战模式的系列 `Packages/org.ourtaiko.series.ensobattle`）的内容是单独的仓库（[OurTaiko/OurTaikoSeries-EnsoBattle](https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle)），以 submodule 挂在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/`；`git clone --recurse-submodules` 或 `git submodule update --init --recursive` 会取它。没有取 submodule 时这个文件夹是空的，这也是受支持的状态（见该包的 `README.md`）：

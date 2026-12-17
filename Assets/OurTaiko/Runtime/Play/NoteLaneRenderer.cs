@@ -247,11 +247,24 @@ namespace OurTaiko
             return root;
         }
 
+        // Pool reuse should not format enum names or concatenate labels during play.
+        static readonly Dictionary<NoteKind, (string Note, string Moji)> names = BuildNames();
+        static Dictionary<NoteKind, (string, string)> BuildNames()
+        {
+            var result = new Dictionary<NoteKind, (string, string)>();
+            foreach (NoteKind kind in Enum.GetValues(typeof(NoteKind)))
+            {
+                string name = kind.ToString();
+                result[kind] = (name, name + "Moji");
+            }
+            return result;
+        }
+
         NoteView AcquireNote(int index, ChartNote note)
         {
             int shape = ShapeOf(note);
             var view = notePool[shape].Count > 0 ? notePool[shape].Pop() : NewNote(shape);
-            view.Root.name = note.Kind.ToString();
+            view.Root.name = names[note.Kind].Note;
             view.Head.sprite = noteSprites[(int)note.Kind];
             if (shape == RollShape)
             {
@@ -276,7 +289,7 @@ namespace OurTaiko
         {
             int shape = MojiShapeOf(note);
             var view = mojiPool[shape].Count > 0 ? mojiPool[shape].Pop() : NewMoji(shape);
-            view.Root.name = note.Kind + "Moji";
+            view.Root.name = names[note.Kind].Moji;
             view.Head.sprite = mojiSprites[note.Moji];
             shownMoji[index] = view;
             view.Root.gameObject.SetActive(true);
@@ -415,7 +428,10 @@ namespace OurTaiko
                 // #SUDDEN hides a note and its text until it appears; it is still judged.
                 bool alive = note.Display && NoteScroll.Appeared(note, time) && !(hideSkipped && Session.Skipped[i]) && (preview ? Session.IsPracticePreviewActive(note) : Session.IsShown(note)) && (scrollsOn || Session.Missed[i] || !Session.Resolved[i])
                     && !Struck(i);
-                bool visible = alive && InLane(pos.x, Reach(note, view, length));
+                // Roots have coincident anchors. sizeDelta tracks live resizing without
+                // resolving the dirty RectTransform hierarchy for every candidate.
+                var size = view != null ? view.Root.sizeDelta : new Vector2(NoteSize, NoteSize);
+                bool visible = alive && InLane(pos.x, Reach(note, view, size, length));
                 if (mojiLayer != null) mojiEntered |= RenderMoji(i, note, pos, length, rise, alive);
                 if (!visible)
                 {
@@ -436,13 +452,13 @@ namespace OurTaiko
                     // drumroll_width_offset: (48 - 47) / 128 of the note height.
                     // OpenTaiko DisplayRoll turns the body and tail toward the tail; the head stays
                     // upright. Mirroring keeps a leftward roll as before; the turn adds the rise.
-                    float overlap = view.Root.rect.height / 128f;
+                    float overlap = size.y / 128f;
                     var turn = RollTurn(length, rise, out float direction, out float span);
                     view.Body.sizeDelta = new Vector2(span + overlap, 0);
                     view.Body.localScale = new Vector3(direction, 1, 1);
                     view.Body.localRotation = turn;
                     view.Tail.anchoredPosition = new Vector2(length, rise);
-                    view.Tail.sizeDelta = new Vector2(view.Root.rect.height * view.TailAspect, 0);
+                    view.Tail.sizeDelta = new Vector2(size.y * view.TailAspect, 0);
                     view.Tail.localScale = view.Body.localScale;
                     view.Tail.localRotation = turn;
                 }
@@ -589,8 +605,8 @@ namespace OurTaiko
             var view = shownMoji[index];
             // The text follows its head, rolls too (OpenTaiko draws SE notes at the head's y).
             var at = new Vector2(pos.x, pos.y - MojiDrop);
-            float half = (view != null ? view.Root.rect.width : MojiWidth) / 2;
-            LaneCull.MojiReach(roll, 2 * half, length, out double min, out double max);
+            var size = view != null ? view.Root.sizeDelta : new Vector2(MojiWidth, MojiHeight);
+            LaneCull.MojiReach(roll, size.x, length, out double min, out double max);
             var reach = new Vector2((float)min, (float)max);
             if (!alive || !InLane(at.x, reach))
             {
@@ -607,7 +623,7 @@ namespace OurTaiko
             // tail text sits under the roll's tail, turned with the strip so the two stay joined.
             // Along the roll the native width points the way it always did, rightward on the lane.
             var turn = RollTurn(length, rise, out float direction, out float span);
-            float width = span + direction * view.Root.rect.height * view.MidAspect;
+            float width = span + direction * size.y * view.MidAspect;
             view.Mid.sizeDelta = new Vector2(Mathf.Abs(width), 0);
             view.Mid.localScale = new Vector3(width < 0 ? -direction : direction, 1, 1);
             view.Mid.localRotation = turn;
@@ -644,10 +660,9 @@ namespace OurTaiko
         /// Horizontal extent of a note's sprites relative to its centre, from the current
         /// size of its view, or the design size while it has none.
         /// </summary>
-        Vector2 Reach(ChartNote note, NoteView view, float length)
+        Vector2 Reach(ChartNote note, NoteView view, Vector2 size, float length)
         {
-            Vector2 size = view != null ? view.Root.rect.size : new Vector2(NoteSize, NoteSize);
-            float aspect = note.IsDrumroll ? RollTailAspect(note) : 0;
+            float aspect = note.IsDrumroll ? view?.TailAspect ?? RollTailAspect(note) : 0;
             LaneCull.NoteReach(note, size.x, size.y, length, aspect, BalloonFace, out double min, out double max);
             return new Vector2((float)min, (float)max);
         }
