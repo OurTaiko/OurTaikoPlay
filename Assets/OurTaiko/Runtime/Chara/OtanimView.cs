@@ -21,6 +21,7 @@ namespace OurTaiko.Chara
         static readonly ProfilerMarker ShowMarker = new ProfilerMarker("Otanim.Show");
         static Shader shader;
         Material normal, screen;
+        bool normalPremultiplied, screenPremultiplied;
         Otanim.Clip shown;
         readonly List<Run> runs = new List<Run>();
         readonly List<UIVertex> vertices = new List<UIVertex>();
@@ -88,19 +89,28 @@ namespace OurTaiko.Chara
                     // whatever this one's is.
                     file.Sample(which, seconds, run.rectTransform.rect, false, tint, run.vertices, run.indices, first, end - first);
                     run.material = MaterialFor(asScreen, file);
-                    run.picture = asset.texture;
+                    // Graphic.material dirties itself on a blend switch. The texture is ours.
+                    if (!ReferenceEquals(run.picture, asset.texture))
+                    {
+                        run.picture = asset.texture;
+                        run.SetMaterialDirty();
+                    }
                     run.SetVerticesDirty();
-                    run.SetMaterialDirty();
                     first = end;
                 }
             }
+            // Only the runs crossing the visible boundary need an activation change.
+            for (int i = used; i < RunCount; i++) runs[i].gameObject.SetActive(false);
             RunCount = used;
-            for (int i = 0; i < runs.Count; i++)
-                if (runs[i].gameObject.activeSelf != i < used) runs[i].gameObject.SetActive(i < used);
         }
 
         Run RunAt(int index)
         {
+            if (index < runs.Count)
+            {
+                if (index >= RunCount) runs[index].gameObject.SetActive(true);
+                return runs[index];
+            }
             while (runs.Count <= index)
             {
                 var child = new GameObject("Run" + runs.Count, typeof(RectTransform), typeof(CanvasRenderer)) { hideFlags = HideFlags.DontSave };
@@ -120,15 +130,16 @@ namespace OurTaiko.Chara
         Material MaterialFor(bool asScreen, Otanim file)
         {
             ref var material = ref asScreen ? ref screen : ref normal;
+            ref bool premultiplied = ref asScreen ? ref screenPremultiplied : ref normalPremultiplied;
             if (material == null)
             {
                 if (shader == null) shader = Resources.Load<Shader>(DonLibrary.Root + "Otanim");
                 material = new Material(shader) { hideFlags = HideFlags.DontSave };
+                material.SetFloat("_DstBlend", (float)(asScreen ? BlendMode.OneMinusSrcColor : BlendMode.OneMinusSrcAlpha));
             }
-            // Every time: Use may have brought a file that keeps its picture the other way.
+            else if (premultiplied == file.Premultiplied) return material;
+            premultiplied = file.Premultiplied;
             material.SetFloat("_Premultiplied", file.Premultiplied ? 1 : 0);
-            // A screen leaves what is behind it by one minus its own colour, channel by channel.
-            material.SetFloat("_DstBlend", (float)(asScreen ? BlendMode.OneMinusSrcColor : BlendMode.OneMinusSrcAlpha));
             return material;
         }
 

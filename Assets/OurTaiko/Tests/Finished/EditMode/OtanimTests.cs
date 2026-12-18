@@ -98,6 +98,60 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void MovingTheMeshOnlyRefreshesMaterialWhenItsPictureOrBlendChanges()
+        {
+            var canvas = new GameObject("Canvas", typeof(Canvas));
+            var bytes = OtanimFixture.Build(OtanimFixture.Make("idle", true, 10, 0, 50));
+            var a = OtanimAsset.FromBytes(bytes, "a");
+            var b = OtanimAsset.FromBytes(bytes, "b");
+            try
+            {
+                var go = new GameObject("View", typeof(RectTransform), typeof(OtanimView));
+                go.transform.SetParent(canvas.transform, false);
+                var view = go.GetComponent<OtanimView>();
+                view.Use(a, "idle");
+                view.Show(0);
+                Canvas.ForceUpdateCanvases();
+                var run = go.GetComponentInChildren<UnityEngine.UI.Graphic>();
+                int materials = 0, meshes = 0;
+                run.RegisterDirtyMaterialCallback(() => materials++);
+                run.RegisterDirtyVerticesCallback(() => meshes++);
+                view.Show(0.05, 0.5f);
+                Assert.That(meshes, Is.Positive);
+                Assert.That(materials, Is.Zero);
+
+                b.File.Premultiplied = true;
+                view.Use(b, "idle");
+                view.Show(0);
+                Assert.That(materials, Is.Positive);
+                Assert.That(run.mainTexture, Is.SameAs(b.texture));
+                Assert.That(run.material.GetFloat("_Premultiplied"), Is.EqualTo(1f));
+                var normal = run.material;
+                materials = 0;
+                b.File.Parts[0].Blend = Otanim.Blend.Screen;
+                view.Show(0);
+                Assert.That(materials, Is.Positive);
+                Assert.That(run.material, Is.Not.SameAs(normal));
+                view.Show(0, 0);
+                Assert.That(run.gameObject.activeSelf, Is.False);
+                view.Use(a, "idle");
+                view.Show(0);
+                Assert.That(run.gameObject.activeSelf, Is.True);
+                Assert.That(run.material, Is.SameAs(normal));
+                Assert.That(normal.GetFloat("_Premultiplied"), Is.Zero);
+                Assert.That(run.mainTexture, Is.SameAs(a.texture));
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+                Object.DestroyImmediate(a.texture);
+                Object.DestroyImmediate(b.texture);
+                Object.DestroyImmediate(a);
+                Object.DestroyImmediate(b);
+            }
+        }
+
+        [Test]
         public void SomethingElseIsNotAnOtanim()
         {
             Assert.That(Otanim.IsOtanim(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }), Is.False);

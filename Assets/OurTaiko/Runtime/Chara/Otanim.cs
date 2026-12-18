@@ -550,7 +550,7 @@ namespace OurTaiko.Chara
                 for (int i = 0; i < uvs.Length; i++)
                 {
                     float x = clip.At(draw.Offset + 2 * i), y = clip.At(draw.Offset + 2 * i + 1);
-                    if (nextOffset >= 0)
+                    if (nextOffset >= 0 && nextOffset != draw.Offset)
                     {
                         x += (clip.At(nextOffset + 2 * i) - x) * t;
                         y += (clip.At(nextOffset + 2 * i + 1) - y) * t;
