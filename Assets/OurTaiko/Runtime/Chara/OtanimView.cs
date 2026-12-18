@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ namespace OurTaiko.Chara
         [Tooltip("The clip Show(seconds) plays.")]
         public string clip;
 
+        static readonly ProfilerMarker ShowMarker = new ProfilerMarker("Otanim.Show");
         static Shader shader;
         Material normal, screen;
         Otanim.Clip shown;
@@ -66,6 +68,7 @@ namespace OurTaiko.Chara
         /// </summary>
         public void Show(Otanim.Clip which, double seconds, float alpha = 1, float shade = 1)
         {
+            using var marker = ShowMarker.Auto();
             var file = File;
             int used = 0;
             if (file != null && which != null && alpha > 0)

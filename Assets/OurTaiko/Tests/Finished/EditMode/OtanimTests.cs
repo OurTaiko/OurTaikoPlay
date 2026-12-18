@@ -174,6 +174,168 @@ namespace OurTaiko.Tests
             Assert.That(v[1].uv0.y, Is.EqualTo(1f).Within(1e-4));
         }
 
+        /// <summary>
+        /// Sample as it was first written, kept here as what it must go on giving: every draw looks
+        /// through the next frame for the first draw of its part, and adds its vertices one at a time.
+        /// </summary>
+        static void PlainSample(Otanim file, Otanim.Clip clip, double seconds, Rect box, bool mirror, Color32 tint,
+            List<UIVertex> vertices, List<int> indices, int first, int count)
+        {
+            Otanim.FrameAt(clip, seconds, out int f, out int nf, out float t);
+            var frame = clip.Frames[f];
+            var next = nf >= 0 && t > 0 ? clip.Frames[nf] : null;
+            float scale = Mathf.Min(box.width / file.View.width, box.height / file.View.height);
+            float ox = box.center.x - file.View.center.x * scale;
+            float oy = box.center.y - file.View.center.y * scale;
+            float cx = box.center.x;
+            int end = (int)System.Math.Min(frame.Draws.Length, (long)first + count);
+            for (int n = first; n < end; n++)
+            {
+                var draw = frame.Draws[n];
+                var part = file.Parts[draw.Part];
+                int nextOffset = -1;
+                Color32 nextColor = draw.Color;
+                if (next != null)
+                    foreach (var d in next.Draws)
+                        if (d.Part == draw.Part) { nextOffset = d.Offset; nextColor = d.Color; break; }
+                var c = nextOffset >= 0 ? Color32.Lerp(draw.Color, nextColor, t) : draw.Color;
+                c = new Color32((byte)(c.r * tint.r / 255), (byte)(c.g * tint.g / 255), (byte)(c.b * tint.b / 255), (byte)(c.a * tint.a / 255));
+                int start = vertices.Count;
+                float uShift = part.Blend == Otanim.Blend.Additive ? 2f : 0f;
+                for (int i = 0; i < part.UVs.Length; i++)
+                {
+                    float x = clip.At(draw.Offset + 2 * i), y = clip.At(draw.Offset + 2 * i + 1);
+                    if (nextOffset >= 0)
+                    {
+                        x += (clip.At(nextOffset + 2 * i) - x) * t;
+                        y += (clip.At(nextOffset + 2 * i + 1) - y) * t;
+                    }
+                    x = ox + x * scale;
+                    if (mirror) x = 2 * cx - x;
+                    var uv = part.UVs[i];
+                    vertices.Add(new UIVertex { position = new Vector3(x, oy + y * scale), color = c, uv0 = new Vector4(uv.x + uShift, 1 - uv.y) });
+                }
+                foreach (int i in part.Indices) indices.Add(start + i);
+            }
+        }
+
+        /// <summary>
+        /// A file no artist would draw: parts of three to five corners in every blend, frames that
+        /// draw a part several times, in another order than the frame before, or not at all, shapes
+        /// drawn again, and a frame that draws nothing.
+        /// </summary>
+        static Otanim Jumble(int seed)
+        {
+            var random = new System.Random(seed);
+            var parts = new Otanim.Part[6];
+            for (int p = 0; p < parts.Length; p++)
+            {
+                int corners = 3 + p % 3;
+                parts[p] = new Otanim.Part
+                {
+                    Name = "part" + p,
+                    Blend = (Otanim.Blend)(p % 4),
+                    UVs = Enumerable.Range(0, corners).Select(_ => new Vector2((float)random.NextDouble(), (float)random.NextDouble())).ToArray(),
+                    Indices = Enumerable.Range(1, corners - 2).SelectMany(i => new[] { 0, i, i + 1 }).ToArray(),
+                };
+            }
+            Otanim.Clip Clip(string name, bool loop, int loopStart)
+            {
+                var points = new List<short>();
+                var shapes = new List<int>[parts.Length];
+                var frames = new Otanim.Frame[9];
+                for (int f = 0; f < frames.Length; f++)
+                {
+                    var draws = new Otanim.Draw[f == 4 ? 0 : random.Next(1, 12)];
+                    for (int n = 0; n < draws.Length; n++)
+                    {
+                        int p = random.Next(parts.Length);
+                        shapes[p] ??= new List<int>();
+                        int offset;
+                        if (shapes[p].Count > 0 && random.Next(3) == 0) offset = shapes[p][random.Next(shapes[p].Count)];
+                        else
+                        {
+                            offset = points.Count;
+                            shapes[p].Add(offset);
+                            for (int i = 0; i < 2 * parts[p].UVs.Length; i++) points.Add((short)random.Next(-3000, 3000));
+                        }
+                        draws[n] = new Otanim.Draw
+                        {
+                            Part = p,
+                            Offset = offset,
+                            Color = new Color32((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)),
+                        };
+                    }
+                    frames[f] = new Otanim.Frame { Draws = draws };
+                }
+                return new Otanim.Clip { Name = name, Fps = 10, Loop = loop, LoopStart = loopStart, Frames = frames, Points = points.ToArray(), Unit = OtanimFixture.Unit };
+            }
+            return new Otanim
+            {
+                Name = "jumble",
+                View = Rect.MinMaxRect(-190, -60, 190, 190),
+                Unit = OtanimFixture.Unit,
+                Parts = parts,
+                Clips = new[] { Clip("loop", true, 2), Clip("once", false, 0) },
+            };
+        }
+
+        /// <summary>
+        /// A sample gives the vertices, colours, texture coordinates and triangles the plain reading
+        /// of its two frames gives, to the bit: for the stage's own files and for a jumble of
+        /// repeated, reordered and missing parts; whole or as the runs a view draws; mirrored, tinted,
+        /// and added after what the lists already hold.
+        /// </summary>
+        [Test]
+        public void ASampleIsThePlainReadingOfItsFrames()
+        {
+            var files = Resources.LoadAll<OtanimAsset>("Stage").Select(asset => asset.File).ToList();
+            Assert.That(files.Count, Is.GreaterThan(10), "The stage's own files are in Resources/Stage.");
+            files.Add(Jumble(1));
+            files.Add(Jumble(2));
+            var box = new Rect(-900, -100, 1920, 276);
+            var tints = new[] { new Color32(255, 255, 255, 255), new Color32(140, 140, 140, 90) };
+            var vertices = new List<UIVertex>();
+            var indices = new List<int>();
+            var plainVertices = new List<UIVertex>();
+            var plainIndices = new List<int>();
+            int samples = 0;
+            foreach (var file in files)
+                foreach (var clip in file.Clips)
+                {
+                    // Every frame of a short clip, some two hundred of a long one; on a frame, and between two.
+                    int stride = System.Math.Max(1, clip.Frames.Length / 200);
+                    for (int f = 0; f < clip.Frames.Length; f += stride)
+                        foreach (double into in new[] { 0, 0.37 })
+                        {
+                            double seconds = (f + into) / clip.Fps;
+                            bool mirror = samples % 3 == 1;
+                            var tint = tints[samples % 2];
+                            int draws = clip.Frames[f].Draws.Length, cut = samples % 4 == 0 ? draws / 2 : draws;
+                            vertices.Clear(); indices.Clear(); plainVertices.Clear(); plainIndices.Clear();
+                            file.Sample(clip, seconds, box, mirror, tint, vertices, indices, 0, cut);
+                            file.Sample(clip, seconds, box, mirror, tint, vertices, indices, cut);
+                            PlainSample(file, clip, seconds, box, mirror, tint, plainVertices, plainIndices, 0, cut);
+                            PlainSample(file, clip, seconds, box, mirror, tint, plainVertices, plainIndices, cut, int.MaxValue);
+                            samples++;
+                            string where = $"{file.Name} {clip.Name} at frame {f} + {into}";
+                            if (!indices.SequenceEqual(plainIndices)) Assert.Fail($"{where}: the triangles differ.");
+                            if (vertices.Count != plainVertices.Count) Assert.Fail($"{where}: {vertices.Count} vertices, not {plainVertices.Count}.");
+                            for (int i = 0; i < vertices.Count; i++)
+                            {
+                                UIVertex a = vertices[i], b = plainVertices[i];
+                                // Equals compares the numbers themselves; == on vectors lets close ones pass.
+                                bool same = a.position.Equals(b.position) && a.uv0.Equals(b.uv0) && a.normal.Equals(b.normal) && a.tangent.Equals(b.tangent)
+                                    && a.uv1.Equals(b.uv1) && a.uv2.Equals(b.uv2) && a.uv3.Equals(b.uv3)
+                                    && a.color.r == b.color.r && a.color.g == b.color.g && a.color.b == b.color.b && a.color.a == b.color.a;
+                                if (!same)
+                                    Assert.Fail($"{where}: vertex {i} is {a.position} {a.color} {a.uv0}, not {b.position} {b.color} {b.uv0}.");
+                            }
+                        }
+                }
+            Assert.That(samples, Is.GreaterThan(1000));
+        }
+
         [Test]
         public void TheDonsMotionPicksTheClip()
         {

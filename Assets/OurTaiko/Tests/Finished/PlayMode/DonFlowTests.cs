@@ -50,6 +50,8 @@ namespace OurTaiko.Tests
                 Assert.That(lane.DonChara, Is.Not.Null, "The lane has a Don.");
                 var view = lane.DonChara.View;
                 Assert.That(view.Chara, Is.Not.Null);
+                var motions = DonLibrary.Motions;
+                var baked = Enumerable.Range(0, motions.Count).Where(motions.IsBaked).ToHashSet();
                 Vector2 home = ((RectTransform)view.transform).anchoredPosition;
                 Assert.That(home, Is.EqualTo(new Vector2(248, -29)));
 
@@ -69,6 +71,7 @@ namespace OurTaiko.Tests
                     yield return null;
                     var anim = Chara3D.BaseOf(view.Chara.Anim);
                     seen.Add(anim);
+                    Assert.That(baked, Does.Contain((int)view.Chara.Anim), $"{anim} was baked while the play loaded, not in the frame that plays it.");
                     if (anim == DonAnim.BalloonSuccess && cheerSpot == default) cheerSpot = ((RectTransform)view.transform).anchoredPosition;
                     if (!captured && anim == DonAnim.Combo) { captured = true; TestCapture.Capture("DonPlayCombo.png"); }
                     if (anim == DonAnim.BalloonLoop)

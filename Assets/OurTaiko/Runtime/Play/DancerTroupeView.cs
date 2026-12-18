@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OurTaiko.Chara;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace OurTaiko
@@ -16,6 +17,7 @@ namespace OurTaiko
     {
         [Tooltip("In the order they come: centre, left, right, far left, far right. Each one's clip is drawn in its own place, so they are not dealt out.")]
         public DancerView[] dancers;
+        static readonly ProfilerMarker ShowMarker = new ProfilerMarker("Stage.Dancers");
 
         /// <summary>Null until the stage gives a troupe.</summary>
         public DancerTroupe Troupe { get; private set; }
@@ -74,6 +76,7 @@ namespace OurTaiko
         public void ShowTime(double time, double bpm, double gauge, bool clear)
         {
             if (Troupe == null) return;
+            using var marker = ShowMarker.Auto();
             if (time != shownTime)
             {
                 shownTime = time;

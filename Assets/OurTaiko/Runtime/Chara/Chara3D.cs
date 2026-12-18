@@ -479,6 +479,33 @@ namespace OurTaiko.Chara
         public string AnimName(int index) => index >= 0 && index < motions.Count ? motions.Names[index] : "";
 
         /// <summary>
+        /// The motion of the file this Don plays for a base motion: itself, or on a mirrored Don its
+        /// 2P version (which `b` then becomes) or its turned copy.
+        /// </summary>
+        int MotionOf(ref int b)
+        {
+            if (!Mirrored) return b;
+            int twoP = TwoPlayerOf(b);
+            if (twoP >= 0) return b = twoP;
+            int i = MirrorOf(b);
+            if (b == (int)DonAnim.Miss || b == (int)DonAnim.Miss6) i = (int)DonAnim.Miss6Mirror + (int)DonAnim.MissMirror - i;
+            return i;
+        }
+
+        /// <summary>
+        /// Bakes the motions SetAnim would play for `anims` now, while there is time for it: a motion
+        /// is otherwise baked in the frame that first plays it (DonMotions), a few milliseconds each.
+        /// </summary>
+        public void Prepare(IReadOnlyList<DonAnim> anims)
+        {
+            foreach (var anim in anims)
+            {
+                int b = BaseAnim((int)anim);
+                motions.Bake(MotionOf(ref b));
+            }
+        }
+
+        /// <summary>
         /// YataiDON Chara3D::set_anim. Loops (and the motions that hold) become what a one-shot
         /// returns to when it ends; ENTRY_IN and FUKKATU_START queue their loop first. A motion the
         /// file does not have plays DON_NORMAL. (YataiDON also loops DON_MISS, for a miss that its
@@ -490,15 +517,7 @@ namespace OurTaiko.Chara
             int b = BaseAnim(requested);
             if (b == (int)DonAnim.EntryIn) SetAnim(DonAnim.EntryLoop);
             else if (b == (int)DonAnim.FukkatuStart) SetAnim(DonAnim.FukkatuLoop);
-            int i = b;
-            if (Mirrored)
-            {
-                int twoP = TwoPlayerOf(b);
-                if (twoP >= 0) i = b = twoP;
-                else i = MirrorOf(b);
-            }
-            if (Mirrored && (b == (int)DonAnim.Miss || b == (int)DonAnim.Miss6))
-                i = (int)DonAnim.Miss6Mirror + (int)DonAnim.MissMirror - i;
+            int i = MotionOf(ref b);
             if (i >= motions.Count && motions.Count > 0 && b != (int)DonAnim.Normal)
             {
                 SetAnim(DonAnim.Normal);

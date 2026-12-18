@@ -128,6 +128,32 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
+        /// The motions a play calls for are baked when its Don asks for them ahead (Prepare),
+        /// whichever copy of each this Don plays: the frame that first plays one does not stop to
+        /// bake it (the first clear of a play took 5 ms for its two).
+        /// </summary>
+        [Test]
+        public void APreparedMotionIsBakedBeforeItPlays()
+        {
+            var motions = DonLibrary.Motions;
+            foreach (bool mirror in new[] { false, true })
+            {
+                var chara = new Chara3D(DonLook.Default(1), mirror);
+                try
+                {
+                    chara.Prepare(DonLaneDriver.PlayAnims);
+                    var baked = Enumerable.Range(0, motions.Count).Where(motions.IsBaked).ToHashSet();
+                    foreach (var anim in DonLaneDriver.PlayAnims)
+                    {
+                        chara.SetAnim(anim);
+                        Assert.That(baked, Does.Contain((int)chara.Anim), $"{anim}{(mirror ? ", mirrored" : "")}");
+                    }
+                }
+                finally { chara.Dispose(); }
+            }
+        }
+
+        /// <summary>
         /// YataiDON Chara3D::update: a loop of the first motions follows the chart's beat while it
         /// moves on (DON_NORMAL over four beats), whatever the clock does.
         /// </summary>

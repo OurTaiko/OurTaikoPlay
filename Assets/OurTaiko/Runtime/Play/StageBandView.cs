@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OurTaiko.Chara;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace OurTaiko
@@ -17,6 +18,7 @@ namespace OurTaiko
     public sealed class StageBandView : MonoBehaviour
     {
         public const string LayerClip = "normal", ClearClip = "clear";
+        static readonly ProfilerMarker ShowMarker = new ProfilerMarker("Stage.Band");
 
         [Tooltip("Whose gauge this band follows: 0 for 1P, 1 for 2P.")]
         public int player;
@@ -112,6 +114,7 @@ namespace OurTaiko
 
         public void Show(double now)
         {
+            using var marker = ShowMarker.Auto();
             if (double.IsNaN(started)) started = shownAt = now;
             double step = now - shownAt;
             shownAt = now;

@@ -231,7 +231,9 @@ namespace OurTaiko.Chara
     /// sampled at 60 frames a second into model-space joint poses, as YataiDON's load_model_animations
     /// bakes them; a part's skinning matrix for a joint is then the pose times the part's inverse bind
     /// matrix. A motion is baked the first time a Don plays it (all of them would be some 20 MB), and
-    /// its key frames are let go then.
+    /// its key frames are let go then. Baking takes a few milliseconds a motion (64 bytes a joint a
+    /// frame), so a screen that must not stall bakes the motions it will call for while it loads
+    /// (Bake, through Chara3D.Prepare).
     /// </summary>
     public sealed class DonMotions
     {
@@ -357,13 +359,16 @@ namespace OurTaiko.Chara
             return motions;
         }
 
+        /// <summary>Whether a motion's poses are sampled already: playing it no longer takes a bake.</summary>
+        public bool IsBaked(int motion) => motion >= 0 && motion < poses.Length && poses[motion] != null;
+
         /// <summary>
         /// Samples a motion into model-space joint poses and its face track, the first time it is
-        /// asked for, and lets its key frames go.
+        /// asked for, and lets its key frames go. A motion the file does not have is left alone.
         /// </summary>
-        void Bake(int a)
+        public void Bake(int a)
         {
-            if (poses[a] != null) return;
+            if (a < 0 || a >= poses.Length || poses[a] != null) return;
             var channels = keys[a];
             int joints = JointCount, frames = FrameCounts[a];
             var baked = new Matrix4x4[frames * joints];

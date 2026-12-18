@@ -1,0 +1,44 @@
+{
+ "width": 1920,
+ "height": 1080,
+ "frameRate": 120,
+ "baseTier": "0.24",
+ "markers": [
+  "Stage.Band",
+  "Stage.Dancers",
+  "Otanim.Show",
+  "Otanim.Sample",
+  "PlayerLoop",
+  "Update.ScriptRunBehaviourUpdate",
+  "PreLateUpdate.ScriptRunBehaviourLateUpdate",
+  "PostLateUpdate.PlayerUpdateCanvases",
+  "PostLateUpdate.FinishFrameRendering",
+  "PostLateUpdate.PlayerEmitCanvasGeometry",
+  "EarlyUpdate.UpdateCanvasRectTransform",
+  "UIEvents.WillRenderCanvases",
+  "Canvas.BuildBatch",
+  "UGUI.Rendering.UpdateBatches",
+  "GC Allocated In Frame",
+  "GC Allocation In Frame Count"
+ ],
+ "cases": [
+  {
+   "name": "miku",
+   "header": "miku",
+   "scene": "miku",
+   "clear": "miku",
+   "troupe": "miku",
+   "footer": "miku",
+   "crowd": "miku",
+   "renda": "miku",
+   "modes": [
+    "all"
+   ],
+   "tiers": [],
+   "reps": 0,
+   "settle": 3,
+   "measure": 6,
+   "crossings": 2
+  }
+ ]
+}

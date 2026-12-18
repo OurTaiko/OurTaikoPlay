@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace OurTaiko.Chara
@@ -17,6 +18,7 @@ namespace OurTaiko.Chara
     public sealed class Otanim
     {
         public const int Version = 1;
+        static readonly ProfilerMarker SampleMarker = new ProfilerMarker("Otanim.Sample");
         public static readonly byte[] Magic = { (byte)'O', (byte)'T', (byte)'A', (byte)'N' };
 
         public enum Blend : byte { Normal = 0, Additive = 1, Multiply = 2, Screen = 3 }
@@ -439,14 +441,81 @@ namespace OurTaiko.Chara
             new Vector2(clip.At(draw.Offset + 2 * vertex), clip.At(draw.Offset + 2 * vertex + 1));
 
         /// <summary>
+        /// Values Sample writes in place and gives a list in one copy (List.AddRange copies a
+        /// collection with its CopyTo): adding a frame's vertices one by one, some hundred bytes
+        /// each, took most of a sample's time. Nothing else is asked of it.
+        /// </summary>
+        sealed class Block<T> : ICollection<T>
+        {
+            T[] items = new T[256];
+
+            public int Count { get; private set; }
+            public bool IsReadOnly => true;
+
+            /// <summary>Room for `more` values after the ones it has: the array to write them into, from `at`.</summary>
+            public T[] Reserve(int more, out int at)
+            {
+                at = Count;
+                Count += more;
+                if (Count > items.Length) Array.Resize(ref items, Math.Max(items.Length * 2, Count));
+                return items;
+            }
+
+            public void Clear() => Count = 0;
+            public void CopyTo(T[] array, int index) => Array.Copy(items, 0, array, index, Count);
+            public void Add(T item) => throw new NotSupportedException();
+            public bool Contains(T item) => throw new NotSupportedException();
+            public bool Remove(T item) => throw new NotSupportedException();
+            public IEnumerator<T> GetEnumerator() => throw new NotSupportedException();
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => throw new NotSupportedException();
+        }
+
+        /// <summary>
+        /// What a sample works in, kept from one to the next so that none allocates: its vertices and
+        /// indices, and for each part the first draw of it in the frame being eased toward
+        /// (firstDraw, good where firstDrawOf holds the sample's number). Samples are taken on the
+        /// main thread, by graphics filling their meshes.
+        /// </summary>
+        static readonly Block<UIVertex> sampledVertices = new Block<UIVertex>();
+        static readonly Block<int> sampledIndices = new Block<int>();
+        static int[] firstDraw = Array.Empty<int>(), firstDrawOf = Array.Empty<int>();
+        static int sampleNumber;
+
+        /// <summary>Notes each part's first draw in `frame`; the number firstDrawOf has for those parts.</summary>
+        int MarkFirstDraws(Frame frame)
+        {
+            if (firstDraw.Length < Parts.Length)
+            {
+                firstDraw = new int[Parts.Length];
+                firstDrawOf = new int[Parts.Length];
+                sampleNumber = 0;
+            }
+            else if (sampleNumber == int.MaxValue)
+            {
+                Array.Clear(firstDrawOf, 0, firstDrawOf.Length);
+                sampleNumber = 0;
+            }
+            int number = ++sampleNumber;
+            var draws = frame.Draws;
+            for (int n = draws.Length - 1; n >= 0; n--)
+            {
+                firstDraw[draws[n].Part] = n;
+                firstDrawOf[draws[n].Part] = number;
+            }
+            return number;
+        }
+
+        /// <summary>
         /// Writes the clip at t seconds as triangles into a mesh fitting `box` (layout units, y up),
         /// keeping the view's aspect; frames are eased into each other where the same part is in
-        /// both. Additive parts get 2 added to u (the shader takes it back off). first and count
-        /// pick a run of the frame's draws, for a player that gives each blend its own mesh.
+        /// both (toward the next frame's first draw of it). Additive parts get 2 added to u (the
+        /// shader takes it back off). first and count pick a run of the frame's draws, for a player
+        /// that gives each blend its own mesh. The triangles are added after what the lists hold.
         /// </summary>
         public void Sample(Clip clip, double seconds, Rect box, bool mirror, Color32 tint, List<UIVertex> vertices, List<int> indices,
             int first = 0, int count = int.MaxValue)
         {
+            using var marker = SampleMarker.Auto();
             FrameAt(clip, seconds, out int f, out int nf, out float t);
             var frame = clip.Frames[f];
             var next = nf >= 0 && t > 0 ? clip.Frames[nf] : null;
@@ -455,20 +524,30 @@ namespace OurTaiko.Chara
             float oy = box.center.y - View.center.y * scale;
             float cx = box.center.x;
             int end = (int)Math.Min(frame.Draws.Length, (long)first + count);
+            int marked = next != null ? MarkFirstDraws(next) : 0;
+            sampledVertices.Clear();
+            sampledIndices.Clear();
+            int before = vertices.Count;
             for (int n = first; n < end; n++)
             {
                 var draw = frame.Draws[n];
                 var part = Parts[draw.Part];
                 int nextOffset = -1;
                 Color32 nextColor = draw.Color;
-                if (next != null)
-                    foreach (var d in next.Draws)
-                        if (d.Part == draw.Part) { nextOffset = d.Offset; nextColor = d.Color; break; }
+                if (next != null && firstDrawOf[draw.Part] == marked)
+                {
+                    var d = next.Draws[firstDraw[draw.Part]];
+                    nextOffset = d.Offset;
+                    nextColor = d.Color;
+                }
                 var c = nextOffset >= 0 ? Color32.Lerp(draw.Color, nextColor, t) : draw.Color;
                 c = new Color32((byte)(c.r * tint.r / 255), (byte)(c.g * tint.g / 255), (byte)(c.b * tint.b / 255), (byte)(c.a * tint.a / 255));
-                int start = vertices.Count;
                 float uShift = part.Blend == Blend.Additive ? 2f : 0f;
-                for (int i = 0; i < part.UVs.Length; i++)
+                var uvs = part.UVs;
+                // Only these three fields are ever written: the rest of a vertex stays as a new one has it.
+                var corners = sampledVertices.Reserve(uvs.Length, out int corner);
+                int start = before + corner;
+                for (int i = 0; i < uvs.Length; i++)
                 {
                     float x = clip.At(draw.Offset + 2 * i), y = clip.At(draw.Offset + 2 * i + 1);
                     if (nextOffset >= 0)
@@ -478,16 +557,17 @@ namespace OurTaiko.Chara
                     }
                     x = ox + x * scale;
                     if (mirror) x = 2 * cx - x;
-                    var uv = part.UVs[i];
-                    vertices.Add(new UIVertex
-                    {
-                        position = new Vector3(x, oy + y * scale),
-                        color = c,
-                        uv0 = new Vector4(uv.x + uShift, 1 - uv.y),
-                    });
+                    ref var vertex = ref corners[corner + i];
+                    vertex.position = new Vector3(x, oy + y * scale);
+                    vertex.color = c;
+                    vertex.uv0 = new Vector4(uvs[i].x + uShift, 1 - uvs[i].y);
                 }
-                foreach (int i in part.Indices) indices.Add(start + i);
+                var order = part.Indices;
+                var triangles = sampledIndices.Reserve(order.Length, out int at);
+                for (int i = 0; i < order.Length; i++) triangles[at + i] = start + order[i];
             }
+            vertices.AddRange(sampledVertices);
+            indices.AddRange(sampledIndices);
         }
     }
 }

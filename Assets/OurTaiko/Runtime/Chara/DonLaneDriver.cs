@@ -39,6 +39,19 @@ namespace OurTaiko
         public const int BalloonSortingOrder = 90;
         const int MissStreakTint = PlayerLane.MissStreakDark; // misses in a row that darken the Don
 
+        /// <summary>
+        /// Every motion a play can call for. They are baked while the play loads: the first clear,
+        /// the first GOGO TIME or the first miss would otherwise stop the frame that reaches it to
+        /// bake its motion (DonMotions), some 2.4 MB in all.
+        /// </summary>
+        public static readonly DonAnim[] PlayAnims =
+        {
+            DonAnim.Normal, DonAnim.NormLoop, DonAnim.NormUp, DonAnim.NormDown, DonAnim.FullGage,
+            DonAnim.Sabi, DonAnim.SabiStart, DonAnim.Miss, DonAnim.Miss6, DonAnim.Combo, DonAnim.FullCombo,
+            DonAnim.BalloonLoop, DonAnim.BalloonNoBeat, DonAnim.BalloonSuccess, DonAnim.BalloonFailure,
+            DonAnim.Kusu1PNoBeat, DonAnim.Kusu1PIn, DonAnim.Kusu1PLoop, DonAnim.Kusu1PFailure,
+        };
+
         readonly PlayerLane lane;
         public DonView View { get; }
         Chara3D Chara => View.Chara;
@@ -59,7 +72,7 @@ namespace OurTaiko
             balloonSpot = lowerLane ? SpotBalloon + new Vector2(0, Balloon2PDrop) : SpotBalloon;
             View = DonView.Create(laneRoot, "Don", home.x, home.y, sortingOrder: SortingOrder);
             View.transform.SetAsFirstSibling();
-            View.Show(DonLooks.For(lane.Seat), false, useSkinPose: true);
+            View.Show(DonLooks.For(lane.Seat), false, useSkinPose: true).Prepare(PlayAnims);
             View.Seat = lane.Seat;
         }
 

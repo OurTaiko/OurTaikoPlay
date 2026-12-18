@@ -1,0 +1,53 @@
+{
+ "width": 1920,
+ "height": 1080,
+ "frameRate": 120,
+ "baseTier": "0.24",
+ "markers": [
+  "Stage.Band",
+  "Stage.Dancers",
+  "Otanim.Show",
+  "Otanim.Sample",
+  "PlayerLoop",
+  "Update.ScriptRunBehaviourUpdate",
+  "PreLateUpdate.ScriptRunBehaviourLateUpdate",
+  "PostLateUpdate.PlayerUpdateCanvases",
+  "PostLateUpdate.FinishFrameRendering",
+  "PostLateUpdate.PlayerEmitCanvasGeometry",
+  "EarlyUpdate.UpdateCanvasRectTransform",
+  "UIEvents.WillRenderCanvases",
+  "Canvas.BuildBatch",
+  "UGUI.Rendering.UpdateBatches",
+  "GC Allocated In Frame",
+  "GC Allocation In Frame Count"
+ ],
+ "cases": [
+  {
+   "name": "common_0",
+   "header": "common_0",
+   "scene": "common_0",
+   "clear": "common_0",
+   "troupe": "common_0",
+   "footer": "common_0",
+   "crowd": "common_1",
+   "renda": "common_0",
+   "modes": [
+    "none",
+    "hud",
+    "dancers",
+    "header",
+    "scene",
+    "crowd"
+   ],
+   "tiers": [
+    "0.24",
+    "0.99",
+    "1.01",
+    "full"
+   ],
+   "reps": 3,
+   "settle": 3,
+   "measure": 6
+  }
+ ]
+}

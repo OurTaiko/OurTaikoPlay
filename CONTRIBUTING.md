@@ -114,6 +114,8 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 
 音符渲染的性能回归可以用同一台 120 Hz 设备、相同分辨率和同一段密集谱面自动演奏，对比改动前后的 Player。预热后记录帧间隔的第 99 百分位和超过 8.33 ms 的帧数，再用 Profiler 检查音符进出轨道时的 GC 分配和布局耗时。`SpriteLaneFlowTests` 检查音符和文字根节点的固定锚点，以及复用后精灵与渲染器的一致性，不能据此判断帧率。
 
+随魂量变化的开销（舞台背景、舞者、咚酱、魂量表）用 `Tools/frame-probe` 量：带探针的 Development Player 把魂量表钉在各档位上逐帧记录，脚本汇总成分档的表，也能抓 Profiler 帧；用法见该目录的 README。
+
 名牌的素材 `Tools/nameplate-samples/lumen/set` 不在仓库里。没有它时，要看名牌图的测试会被忽略（Ignored），不算通过；改到名牌时先取线上的那套（`python3 -I Tools/nameplate-samples/lumen/fetch.py Tools/nameplate-samples/lumen/set`，见该目录的 README）。`Test` 工作流会先取这套再跑。
 
 演奏バトル（对战模式的系列 `Packages/org.ourtaiko.series.ensobattle`）的内容是单独的仓库（[OurTaiko/OurTaikoSeries-EnsoBattle](https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle)），以 submodule 挂在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/`；`git clone --recurse-submodules` 或 `git submodule update --init --recursive` 会取它。没有取 submodule 时这个文件夹是空的，这也是受支持的状态（见该包的 `README.md`）：
