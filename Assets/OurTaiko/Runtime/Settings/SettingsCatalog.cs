@@ -321,12 +321,14 @@ namespace OurTaiko
             var groups = new List<SettingGroup>();
             groups.Add(new SettingGroup(T("display.group.rendering"), Rendering(platform).ToArray()));
             if (IsDesktop(platform)) groups.Add(new SettingGroup(T("display.group.window"), Window(platform, display).ToArray()));
-            groups.Add(new SettingGroup(T("display.group.movie"),
+            groups.Add(new SettingGroup(T("display.group.background"),
                 SettingRow.Toggle("movie", T("display.movie"), T("display.movieDesc"),
                     s => s.display.backgroundMovie, (s, on) => s.display.backgroundMovie = on),
                 SettingRow.Number("lane-opacity", T("display.laneOpacity"), T("display.laneOpacityDesc"),
                     DisplaySettings.MovieLaneOpacityDefault, DisplaySettings.MovieLaneOpacityStep,
-                    s => s.display.movieLaneOpacity, (s, v) => s.display.movieLaneOpacity = v, v => v + "%", 0, 100, slider: true, stepText: DisplaySettings.MovieLaneOpacityStep + "%")));
+                    s => s.display.movieLaneOpacity, (s, v) => s.display.movieLaneOpacity = v, v => v + "%", 0, 100, slider: true, stepText: DisplaySettings.MovieLaneOpacityStep + "%"),
+                SettingRow.Toggle("picture", T("display.picture"), T("display.pictureDesc"),
+                    s => s.display.backgroundImage, (s, on) => s.display.backgroundImage = on)));
             groups.Add(new SettingGroup(T("display.group.lyrics"),
                 SettingRow.Toggle("lyrics", T("display.lyrics"), T("display.lyricsDesc"),
                     s => s.display.lyrics, (s, on) => s.display.lyrics = on)));

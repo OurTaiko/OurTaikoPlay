@@ -24,8 +24,8 @@ namespace OurTaiko
         public UnityEngine.UI.Button pauseButton, resultRestart, resultBack;
         [Tooltip("The backdrop: the sets the chart's #SCENEPRESET asks for or a draw, following the players' gauges, misses and drumrolls.")]
         public StageView stage;
-        [Tooltip("The chart's background movie behind the lanes; practice moves it with the measure.")]
-        public BackgroundMovieView movie;
+        [Tooltip("The chart's movie or picture behind the lanes in place of the stage, or none; practice moves the movie with the measure.")]
+        public ChartBackdropView backdrop;
         double movieOffset;
         [Tooltip("Play.Practice's menu. A scene with one plays PracticeMode; empty in every other play scene.")]
         public PracticeView practiceView;
@@ -109,7 +109,7 @@ namespace OurTaiko
         internal override double JudgeOffset => judgeOffset * songClock.Rate;
         internal override double ClockRate => songClock.Rate;
         internal override bool AcceptsHits => songClock.Started && !switcher.IsInputBlocked && !IsPaused && !IsFinished;
-        internal override float MovieLaneAlpha => movie != null ? movie.LaneAlpha : 1;
+        internal override float MovieLaneAlpha => backdrop != null ? backdrop.LaneAlpha : 1;
         SongInfo displayInfo;
         /// <summary>
         /// The subtitle line shows the SUBTITLE and, when the chart names one, the MAKER in turn, each
@@ -141,8 +141,8 @@ namespace OurTaiko
             PlayfieldMask.Cover(this);
             request = switcher.Request;
             ChooseMode();
-            // A mode with a backdrop of its own has neither the stage nor the movie.
-            if (!mode.Backdrop) { stage = null; movie = null; }
+            // A mode with a backdrop of its own has neither the stage nor the chart's movie and picture.
+            if (!mode.Backdrop) { stage = null; backdrop = null; }
             switcher.SceneChanging += PrepareToLeave;
             song = request?.Song;
             // Play scenes start from the song list; a direct run without a song goes back to Entry.
@@ -208,8 +208,15 @@ namespace OurTaiko
                 }
                 music.SetAudioSong(song);
                 hitAudio.PrepareAudioEffects(balloonPop, kusudamaPop, adLibHit, mineHit);
-                // Both seats play one file, so the song's one BGMOVIE plays behind both lanes.
-                if (movie != null) { movieOffset = song.MovieOffset(); movie.Load(song.moviePath); }
+                // The chart's BGMOVIE, else its BGIMAGE, else the stage (ChartBackdropView). Both are
+                // loaded while turned off too, for the pause menu to turn on. Both seats play one
+                // file, so the song's one movie plays behind both lanes.
+                if (backdrop != null)
+                {
+                    movieOffset = song.MovieOffset();
+                    backdrop.UsePicture(song.backgroundImagePath, PictureOn);
+                    backdrop.UseMovie(song.moviePath, MovieOn);
+                }
                 LoadLyrics(song, (secondLane != null ? secondLane : firstLane).transform);
             }
             catch (Exception error)
@@ -220,6 +227,7 @@ namespace OurTaiko
             }
             if (IsFinished) { mode.LoadFailed(); yield break; }
             AddModeSwitch();
+            AddBackdropRows();
             while (switcher.IsInputBlocked) yield return null;
             // The mode may hold the countdown (a room's round starts for every player at once).
             var ready = mode.Ready();
@@ -233,6 +241,58 @@ namespace OurTaiko
             double countdown = Math.Max(2, Session.Chart.Offset + 2 - audioOffset - Math.Min(0, judgeOffset));
             songClock.Start(GameTimeline.AudioNow, countdown);
             if (!mode.Begin()) LeadInMusic(countdown);
+        }
+
+        /// <summary>
+        /// Whether the song's background movie and picture show: as the pause menu turned them for
+        /// this song (PlayRequest.ShowsMovie, ShowsPicture), else as the settings say.
+        /// </summary>
+        bool MovieOn => request.ShowsMovie ?? SettingManager.EnsureInstance().Settings.display.backgroundMovie;
+        bool PictureOn => request.ShowsPicture ?? SettingManager.EnsureInstance().Settings.display.backgroundImage;
+        (bool movie, bool picture) keptBackdrops;
+
+        /// <summary>
+        /// The pause menu's rows for the background movie and picture the song has here (a movie file
+        /// it names, a picture that loaded), which turn them on or off for this song at once. An
+        /// online chart downloads them as the settings say, so one fetched with a setting off has no
+        /// row for it. The pause key on a row being changed puts both back.
+        /// </summary>
+        void AddBackdropRows()
+        {
+            if (backdrop == null) return;
+            bool hasMovie = !string.IsNullOrEmpty(song.moviePath), hasPicture = backdrop.HasPicture;
+            if (!hasMovie && !hasPicture) return;
+            pauseMenu.UseBackdrops(hasMovie, hasPicture, StepMovie, StepPicture);
+            pauseMenu.ShowBackdrops(MovieOn, PictureOn);
+            pauseMenu.AdjustBegan += () => keptBackdrops = (MovieOn, PictureOn);
+            pauseMenu.AdjustCancelled += () => TurnBackdrops(keptBackdrops.movie, keptBackdrops.picture);
+        }
+
+        /// <summary>The menu's movie and picture rows: a step either way turns it over, with ka.</summary>
+        public void StepMovie(int direction) { if (TurnBackdrops(!MovieOn, PictureOn)) pauseMenu.PlayMove(); }
+        public void StepPicture(int direction) { if (TurnBackdrops(MovieOn, !PictureOn)) pauseMenu.PlayMove(); }
+
+        /// <summary>
+        /// Turns the background movie and picture on or off for this song, on the paused menu; the
+        /// backdrop chooses again what shows (a movie turned on opens where the song is, TickSong
+        /// keeps it there). False when nothing changed.
+        /// </summary>
+        bool TurnBackdrops(bool movieOn, bool pictureOn)
+        {
+            if (!IsPaused || closingPauseMenu || backdrop == null) return false;
+            bool movieChanged = movieOn != MovieOn, pictureChanged = pictureOn != PictureOn;
+            if (movieChanged)
+            {
+                request.ShowsMovie = movieOn;
+                backdrop.ShowMovie(movieOn);
+            }
+            if (pictureChanged)
+            {
+                request.ShowsPicture = pictureOn;
+                backdrop.ShowPicture(pictureOn);
+            }
+            pauseMenu.ShowBackdrops(MovieOn, PictureOn);
+            return movieChanged || pictureChanged;
         }
 
         /// <summary>
@@ -445,7 +505,7 @@ namespace OurTaiko
             LogProgress();
             StartDueMusic();
             double heard = HeardTime;
-            if (movie != null) movie.Show(heard - movieOffset, songClock.Rate, !IsPaused);
+            if (backdrop != null) backdrop.Show(heard - movieOffset, songClock.Rate, !IsPaused);
             ShowLyrics(heard);
         }
 

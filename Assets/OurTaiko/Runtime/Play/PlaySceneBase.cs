@@ -46,7 +46,7 @@ namespace OurTaiko
         /// <summary>Chart seconds per real second (practice speed).</summary>
         internal virtual double ClockRate => 1;
         /// <summary>
-        /// The lane backgrounds' opacity under the background movie (BackgroundMovieView.LaneAlpha;
+        /// The lane backgrounds' opacity under the background movie (ChartBackdropView.LaneAlpha;
         /// 1 without one). #LANE_ALPHA is multiplied by it.
         /// </summary>
         internal virtual float MovieLaneAlpha => 1;

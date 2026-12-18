@@ -57,11 +57,8 @@ namespace OurTaiko
         public bool FailedOut { get; private set; }
 
         readonly SongClock songClock = new SongClock();
-        [Tooltip("Each song's background movie behind the lane.")]
-        public BackgroundMovieView movie;
         [Tooltip("The backdrop: the stage catalog's DAN set, the same for every song of a course.")]
         public StageView stage;
-        double movieOffset;
         readonly List<PlayResult> songResults = new List<PlayResult>();
         readonly List<Online.PlayRecord> songRecords = new List<Online.PlayRecord>();
         SceneSwitcher switcher;
@@ -85,13 +82,12 @@ namespace OurTaiko
 
         public double ChartTime => TjaTime.Truncate(SongTime - audioOffset);
         internal override double ChartTimeNow => ChartTime;
-        /// <summary>The music's position as it is heard (PlayScene.HeardTime): what the movie and the lyrics are shown by.</summary>
+        /// <summary>The music's position as it is heard (PlayScene.HeardTime): what the lyrics are shown by.</summary>
         internal double HeardTime => SongTime - AudioEngine.EnsureInstance().Timing.HeardLag;
         PressTimeMap pressTimes;
         internal override double ChartTimeAt(double inputTime) => TjaTime.Truncate(pressTimes.At(inputTime));
         internal override double JudgeOffset => judgeOffset;
         internal override bool AcceptsHits => songClock.Started && !switcher.IsInputBlocked && !IsPaused && !IsFinished && !SongEnded;
-        internal override float MovieLaneAlpha => movie != null ? movie.LaneAlpha : 1;
 
         IEnumerator Start()
         {
@@ -99,6 +95,8 @@ namespace OurTaiko
             PlayfieldMask.Cover(this);
             switcher.PracticeMode = false; switcher.SeatLeadAlone();
             switcher.SceneChanging += PrepareToLeave;
+            // The course's own backdrop for every song: a song's BGMOVIE and BGIMAGE are not shown
+            // here (nor fetched for a course, SongLoadingScene.LoadDan), unlike in PlayScene.
             if (stage != null) stage.Setup(System.Array.Empty<string>());
             Run = switcher.CurrentDan;
             if (Run == null && switcher.SelectedDan != null && switcher.SelectedDan.IsPlayable) Run = new DanRun(switcher.SelectedDan);
@@ -186,7 +184,6 @@ namespace OurTaiko
             var audio = Run.TakeAudio(index);
             if (audio != null) song.SetPreparedAudio(audio);
             music.SetAudioSong(song);
-            if (movie != null) { movieOffset = song.MovieOffset(); movie.Load(song.moviePath); }
             LoadLyrics(song, firstLane.transform);
             SongEnded = false; songMaxCombo = 0; musicEndedAt = double.NaN;
             Progress.Update(default, Gauge.Percent);
@@ -260,7 +257,7 @@ namespace OurTaiko
             ShowExams();
         }
 
-        /// <summary>The frame's step of the song clock, following the music where it plays, and with it the press times, the movie and the lyrics.</summary>
+        /// <summary>The frame's step of the song clock, following the music where it plays, and with it the press times and the lyrics.</summary>
         void TickSong()
         {
             double? playback = music.AudioClockPosition(songClock.Rate);
@@ -271,7 +268,6 @@ namespace OurTaiko
             pressTimes.Frame(GameTimeline.InputFrameTime, SongTime - audioOffset, Time.frameCount);
             StartDueMusic();
             double heard = HeardTime;
-            if (movie != null) movie.Show(heard - movieOffset, songClock.Rate, !IsPaused);
             ShowLyrics(heard);
         }
 

@@ -17,6 +17,8 @@ namespace OurTaiko
         public string Key, FilePath, Text, AudioPath, MoviePath, Sha256;
         /// <summary>The PREIMAGE picture (the song's jacket) when it is there; null otherwise.</summary>
         public string JacketPath;
+        /// <summary>The BGIMAGE picture (shown in place of the stage's headers and scene, ChartBackdropView) when it is there; null otherwise.</summary>
+        public string BackgroundImagePath;
         /// <summary>The LYRICS files that are there, in the order the chart names them.</summary>
         public string[] LyricPaths = Array.Empty<string>();
         public SongInfo Info;
@@ -194,10 +196,12 @@ namespace OurTaiko
                 string audio = string.IsNullOrWhiteSpace(info.Wave) ? null : Path.Combine(Path.GetDirectoryName(file), info.Wave.Trim());
                 string movie = string.IsNullOrWhiteSpace(info.Movie) ? null : Path.Combine(Path.GetDirectoryName(file), info.Movie.Trim());
                 string jacket = string.IsNullOrWhiteSpace(info.PreImage) ? null : Path.Combine(Path.GetDirectoryName(file), info.PreImage.Trim());
-                // Still listed: it plays without music or without the movie, and shows no jacket.
+                string picture = string.IsNullOrWhiteSpace(info.BgImage) ? null : Path.Combine(Path.GetDirectoryName(file), info.BgImage.Trim());
+                // Still listed: it plays without music, the movie or the background picture, and shows no jacket.
                 if (audio != null && !File.Exists(audio)) Log.Warn("Songs", $"Song {file}: its WAVE {info.Wave.Trim()} is missing.");
                 if (movie != null && !File.Exists(movie)) Log.Warn("Songs", $"Song {file}: its BGMOVIE {info.Movie.Trim()} is missing.");
                 if (jacket != null && !File.Exists(jacket)) Log.Warn("Songs", $"Song {file}: its PREIMAGE {info.PreImage.Trim()} is missing.");
+                if (picture != null && !File.Exists(picture)) Log.Warn("Songs", $"Song {file}: its BGIMAGE {info.BgImage.Trim()} is missing.");
                 var lyrics = new List<string>();
                 foreach (string name in info.Lyrics)
                 {
@@ -215,10 +219,11 @@ namespace OurTaiko
                     AudioPath = audio != null && File.Exists(audio) ? audio : null,
                     MoviePath = movie != null && File.Exists(movie) ? movie : null,
                     JacketPath = jacket != null && File.Exists(jacket) ? jacket : null,
+                    BackgroundImagePath = picture != null && File.Exists(picture) ? picture : null,
                     LyricPaths = lyrics.ToArray(),
                 });
             }
-            // Mono's Path.Combine throws ArgumentException for a WAVE, BGMOVIE, PREIMAGE or LYRICS with '|', '"', '<'
+            // Mono's Path.Combine throws ArgumentException for a WAVE, BGMOVIE, PREIMAGE, BGIMAGE or LYRICS with '|', '"', '<'
             // or '>'; one such chart must not fail the whole scan.
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
                 error is FormatException || error is ArgumentException || error is NotSupportedException)

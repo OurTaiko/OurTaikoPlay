@@ -33,6 +33,12 @@ namespace OurTaiko.Tests
         byte[] cover;
         string coverType;
         long? coverSize;
+        /// <summary>The chart's background picture (BGIMAGE) in the manifest (null: none), with its content type and, when not null, the size the entry gives.</summary>
+        byte[] bgimage;
+        string bgimageType;
+        long? bgimageSize;
+        int bgimageGets;
+        bool corruptBgimage;
         public int ResourceStatus;
         bool corrupt, mismatch, corruptMovie, corruptLyrics;
         static void Run(Func<Task> action) => Task.Run(action).GetAwaiter().GetResult();
@@ -44,6 +50,7 @@ namespace OurTaiko.Tests
             movie = null; movieType = "video/mp4";
             lyrics = null; lyricsFormat = "lrc";
             cover = null; coverType = "image/webp"; coverSize = null;
+            bgimage = null; bgimageType = "image/webp"; bgimageSize = null; bgimageGets = 0; corruptBgimage = false;
             corrupt = mismatch = corruptMovie = corruptLyrics = false;
             api = new OnlineFixture();
             origin = new OnlineFixture();
@@ -70,6 +77,11 @@ namespace OurTaiko.Tests
                     resources["cover"] = Resource("cover", cover, coverType);
                     if (coverSize.HasValue) resources["cover"]["size"] = coverSize.Value;
                 }
+                if (bgimage != null)
+                {
+                    resources["bgimage"] = Resource("bgimage", bgimage, bgimageType);
+                    if (bgimageSize.HasValue) resources["bgimage"]["size"] = bgimageSize.Value;
+                }
                 return new JObject { ["chartId"] = OnlineFixture.IdToken(c.Id), ["resources"] = resources };
             };
             origin.CustomRequest = context =>
@@ -81,11 +93,11 @@ namespace OurTaiko.Tests
                 // The player's root ("/mirror/...") when the site names one, else the canonical one ("/").
                 bool mirror = path.StartsWith("/mirror/", StringComparison.Ordinal);
                 if (mirror) { mirrorGets++; path = path.Substring("/mirror".Length); }
-                bool audio = path == "/audio", video = path == "/movie", text = path == "/lyrics", picture = path == "/cover";
-                if (audio) audioGets++; else if (video) movieGets++; else if (text) lyricsGets++; else if (picture) coverGets++; else tjaGets++;
+                bool audio = path == "/audio", video = path == "/movie", text = path == "/lyrics", picture = path == "/cover", backdrop = path == "/bgimage";
+                if (audio) audioGets++; else if (video) movieGets++; else if (text) lyricsGets++; else if (picture) coverGets++; else if (backdrop) bgimageGets++; else tjaGets++;
                 context.Response.StatusCode = mirror && MirrorStatus != 0 ? MirrorStatus : ResourceStatus == 0 ? 200 : ResourceStatus;
-                byte[] bytes = audio ? chart.Audio : video ? movie : text ? lyrics : picture ? cover : chart.Tja;
-                if (corrupt || (video && corruptMovie) || (text && corruptLyrics) || (mirror && corruptMirror)) bytes = bytes.Select(b => (byte)(b ^ 1)).ToArray();
+                byte[] bytes = audio ? chart.Audio : video ? movie : text ? lyrics : picture ? cover : backdrop ? bgimage : chart.Tja;
+                if (corrupt || (video && corruptMovie) || (text && corruptLyrics) || (backdrop && corruptBgimage) || (mirror && corruptMirror)) bytes = bytes.Select(b => (byte)(b ^ 1)).ToArray();
                 context.Response.ContentLength64 = bytes.Length;
                 context.Response.OutputStream.Write(bytes, 0, bytes.Length);
                 context.Response.Close(); return true;
@@ -418,6 +430,49 @@ namespace OurTaiko.Tests
             Assert.That(Run(() => client.SongCoverAsync(client.Charts[0])), Is.Null);
             Assert.That(coverGets, Is.Zero);
             Assert.That(Run(() => client.PrepareAsync(client.Charts[0])).Tja, Does.Contain("#START"));
+        }
+
+        /// <summary>
+        /// The background picture (BGIMAGE) is named by the manifest as the movie is, cached under its
+        /// hash when asked for, kept for offline play, and not fetched when not asked for (a 段位 course).
+        /// </summary>
+        [Test]
+        public void ABackgroundPictureIsCachedWhenAskedForAndPlaysOffline()
+        {
+            bgimage = File.ReadAllBytes("Assets/OurTaiko/Tests/Fixtures/playlist-cover.webp");
+            Run(() => client.LoadCatalogAsync(endpoint));
+            var plain = Run(() => client.PrepareAsync(client.Charts[0], movie: true, lyrics: true));
+            Assert.That(plain.Chart.BackgroundImagePath, Is.Null);
+            Assert.That(bgimageGets, Is.Zero);
+            var prepared = Run(() => client.PrepareAsync(client.Charts[0], backgroundImage: true));
+            Assert.That(File.ReadAllBytes(prepared.Chart.BackgroundImagePath), Is.EqualTo(bgimage));
+            Run(() => client.PrepareAsync(client.Charts[0], backgroundImage: true));
+            Assert.That(bgimageGets, Is.EqualTo(1), "the second preparation reads the cached copy");
+            Assert.That(client.Offline.Get(endpoint.Id, chart.Id).BgImageHash, Is.EqualTo(OnlineFixture.Sha(bgimage)));
+
+            client.Reset();
+            var cached = client.Offline.Get(endpoint.Id, chart.Id).ToChart();
+            Assert.That(Run(() => client.PrepareAsync(cached, backgroundImage: true)).Chart.BackgroundImagePath, Is.EqualTo(prepared.Chart.BackgroundImagePath));
+            Assert.That(Run(() => client.PrepareAsync(cached)).Chart.BackgroundImagePath, Is.Null);
+            Assert.That(forbidden, Is.Zero);
+        }
+
+        /// <summary>
+        /// A chart is played on the stage when its background picture fails, is not a WebP or is
+        /// bigger than a picture may be.
+        /// </summary>
+        [TestCase("corrupt")] [TestCase("image/png")] [TestCase("size")]
+        public void AChartWithoutAUsableBackgroundPictureStillPlays(string fault)
+        {
+            bgimage = new byte[] { 1, 2, 3, 4 };
+            if (fault == "corrupt") corruptBgimage = true;
+            if (fault == "image/png") bgimageType = fault;
+            if (fault == "size") bgimageSize = OnlineResources.BgImageLimit + 1;
+            var prepared = Run(() => client.PrepareAsync(client.Charts[0], backgroundImage: true));
+            Assert.That(prepared.Tja, Does.Contain("#START"));
+            Assert.That(prepared.Chart.BackgroundImagePath, Is.Null);
+            if (fault == "corrupt") Assert.That(bgimageGets, Is.GreaterThan(0));
+            else Assert.That(bgimageGets, Is.Zero, "an entry this game cannot use is not fetched");
         }
 
         /// <summary>

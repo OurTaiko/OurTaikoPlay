@@ -106,11 +106,13 @@ display.fpsCounter,FPS Counter,FPSカウンター,帧率显示,Row
 display.fpsCounterDesc,Show the frame rate in the corner of the screen.,画面の隅にフレームレートを表示します。,在画面角落显示帧率。,FPS counter description
 display.chara3D,3D Don,3Dどんちゃん,3D 咚酱,Row
 display.chara3DDesc,"Show the 3D Don beside the lane, in song select, Entry and the results. Dress it up on net.ourtaiko.org.",レーンの横・選曲・エントリー・リザルトに3Dのどんちゃんを表示します。きせかえは net.ourtaiko.org で。,在轨道旁、选曲、入场和结算画面显示 3D 咚酱。换装请到 net.ourtaiko.org。,3D Don description
-display.group.movie,Background Movie,背景ムービー,背景视频,Display group
-display.movie,Background Movie,背景ムービー,背景视频,Row
+display.group.background,Background,背景,背景,"Display group: the background movie and picture; also the pause menu's heading over their rows"
+display.movie,Background Movie,背景ムービー,背景视频,Row; also the pause menu's row
 display.movieDesc,"Play the chart's movie behind the lanes, and download it with online charts.",譜面のムービーをレーンの後ろに再生し、オンライン譜面ではムービーもダウンロードします。,在轨道后方播放谱面的视频，下载在线谱面时也一并下载。,Background Movie description
 display.laneOpacity,Lane Opacity,レーンの不透明度,轨道不透明度,Row
 display.laneOpacityDesc,How opaque the lanes are while a movie plays. 100%: as without a movie.,ムービー再生中のレーンの不透明度です。100%：ムービーがないときと同じ。,播放视频时轨道的不透明度。100%：与没有视频时相同。,Lane Opacity description
+display.picture,Background Picture,背景画像,背景图片,Row; also the pause menu's row
+display.pictureDesc,"Show the chart's picture (BGIMAGE) in place of the stage, and download it with online charts. A movie that plays covers it.",譜面の背景画像（BGIMAGE）をステージの代わりに表示し、オンライン譜面では画像もダウンロードします。ムービーが再生されるとその下に隠れます。,用谱面的背景图片（BGIMAGE）代替舞台，下载在线谱面时也一并下载。播放视频时会被视频盖住。,Background Picture description
 display.group.lyrics,Lyrics,歌詞,歌词,Display group
 display.lyrics,Lyrics,歌詞,歌词,Row
 display.lyricsDesc,"Show the lyrics of charts that name lyric files (LYRICS: .lrc, .srt, .vtt, .ass).",歌詞ファイル（LYRICS：.lrc、.srt、.vtt、.ass）のある譜面で歌詞を表示します。,谱面指定了歌词文件（LYRICS：.lrc、.srt、.vtt、.ass）时显示歌词。,Lyrics description

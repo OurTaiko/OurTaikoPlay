@@ -181,6 +181,7 @@ namespace OurTaiko
             song.audioPath = chart.AudioPath;
             song.moviePath = chart.MoviePath;
             song.jacketPath = chart.JacketPath;
+            song.backgroundImagePath = chart.BackgroundImagePath;
             song.lyrics = chart.LyricPaths.Select(LyricSource.FromFile).ToArray();
             song.localChartSha256 = chart.Sha256;
             song.genre = Online.OnlineManager.GenreFrame(string.IsNullOrEmpty(folderGenre) ? chart.Info.Genre : folderGenre);

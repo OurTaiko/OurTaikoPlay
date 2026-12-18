@@ -23,6 +23,8 @@ namespace OurTaiko.Editor
         public const double ClearLine = 0.8;
 
         public StageView Stage { get; }
+        /// <summary>The scene's chart backdrop, for its picture (UsePicture); null where it has none.</summary>
+        public ChartBackdropView Backdrop { get; }
         public StageMode Mode { get; }
         public StageCatalog Catalog => Stage.Catalog;
         public int Players => Stage.headers.Length;
@@ -62,6 +64,11 @@ namespace OurTaiko.Editor
                     if (found != null) { Stage = found; break; }
                 }
                 if (Stage == null) throw new InvalidOperationException($"{name} has no StageView.");
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    var found = root.GetComponentInChildren<ChartBackdropView>(true);
+                    if (found != null) { Backdrop = found; break; }
+                }
                 Stage.mode = mode;
                 players = new StagePlayer[Players];
                 canvas = Stage.headers[0].GetComponentInParent<Canvas>(true).rootCanvas;
@@ -81,9 +88,10 @@ namespace OurTaiko.Editor
             }
         }
 
-/// <summary>The backdrop's parts the scene has: headers, drumroll views, scene, dancers, stand and crowd.</summary>
+/// <summary>The backdrop's parts the scene has: a chart's background picture, headers, drumroll views, scene, dancers, stand and crowd.</summary>
         IEnumerable<Transform> Parts()
         {
+            if (Backdrop != null && Backdrop.picture != null) yield return Backdrop.picture.transform;
             foreach (var header in Stage.headers) yield return header.transform;
             if (Stage.renda != null) foreach (var view in Stage.renda) yield return view.transform;
             if (Stage.scene != null) yield return Stage.scene.transform;
@@ -256,6 +264,8 @@ namespace OurTaiko.Editor
                 UnityEngine.Object.DestroyImmediate(target);
                 target = null;
             }
+            // Its OnDestroy does not run outside play.
+            if (Backdrop != null) Backdrop.UsePicture(null, false);
             if (scene.IsValid()) EditorSceneManager.ClosePreviewScene(scene);
         }
 

@@ -335,10 +335,6 @@ MonoBehaviour:
     m_Key: display.vsyncDesc
     m_Metadata:
       m_Items: []
-  - m_Id: 133161041
-    m_Key: display.group.movie
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161042
     m_Key: display.movie
     m_Metadata:
@@ -1021,6 +1017,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 12507361909399552
     m_Key: personal.scoreTableScope.all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13396785249640448
+    m_Key: display.group.background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13396785262223360
+    m_Key: display.picture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13396785262223361
+    m_Key: display.pictureDesc
     m_Metadata:
       m_Items: []
   m_Metadata:

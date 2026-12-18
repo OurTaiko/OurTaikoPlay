@@ -18,7 +18,8 @@ namespace OurTaiko
     /// The play backdrop: it asks the catalog which sets this play gets (the chart's #SCENEPRESET, or
     /// a draw), loads them and hands each to the view that draws it, then tells those views what the
     /// players are doing. Drawn back to front: the scene, the headers, the drumroll effect, the
-    /// dancers, the stand, the crowd.
+    /// dancers, the stand, the crowd. A chart's movie or picture is shown over or in place of parts
+    /// of it (ChartBackdropView).
     /// </summary>
     public sealed class StageView : MonoBehaviour
     {

@@ -297,7 +297,7 @@ namespace OurTaiko
         /// the tints drawn on it (the branch route's, GOGO's) fade together; the notes, the judge
         /// circle and the HUD do not. A CanvasGroup each, so the clips that animate those images'
         /// own colours keep working under it. Over a background movie the lanes are see-through too
-        /// (BackgroundMovieView, the same groups): the two opacities multiply.
+        /// (ChartBackdropView, the same groups): the two opacities multiply.
         /// </summary>
         CanvasGroup[] laneBackground;
         public float LaneAlphaShown => laneBackground != null && laneBackground.Length > 0 ? laneBackground[0].alpha : 1;

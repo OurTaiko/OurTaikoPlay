@@ -85,6 +85,22 @@ namespace OurTaiko.Tests
             Assert.That(songs.Single(c => c.Info.Title == "Plain").JacketPath, Is.Null);
         }
 
+        /// <summary>BGIMAGE names the picture behind the play beside the chart; one that is not there is only logged.</summary>
+        [Test]
+        public void ABgimageBesideTheChartIsTheBackgroundPicture()
+        {
+            Write("Song/art.tja", "TITLE:Art\nBGIMAGE: img/back.png \nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
+            Write("Song/img/back.png", "");
+            Write("Song/gone.tja", "TITLE:Gone\nBGIMAGE:gone.png\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
+            Write("Song/plain.tja", Chart("Plain"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*gone\.tja: its BGIMAGE gone\.png is missing\.$"));
+            var songs = LocalSongScanner.Scan(root).Songs;
+            LogAssert.NoUnexpectedReceived();
+            Assert.That(Path.GetFullPath(songs.Single(c => c.Info.Title == "Art").BackgroundImagePath), Is.EqualTo(Path.GetFullPath(Path.Combine(root, "Song/img/back.png"))));
+            Assert.That(songs.Single(c => c.Info.Title == "Gone").BackgroundImagePath, Is.Null);
+            Assert.That(songs.Single(c => c.Info.Title == "Plain").BackgroundImagePath, Is.Null);
+        }
+
         [Test]
         public void RootChartsSortByPathAndPlainFoldersListInline()
         {

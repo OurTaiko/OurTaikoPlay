@@ -338,10 +338,6 @@ MonoBehaviour:
     m_Localized: Wait for the display refresh before each frame. While on, the refresh rate replaces Frame Rate.
     m_Metadata:
       m_Items: []
-  - m_Id: 133161041
-    m_Localized: Background Movie
-    m_Metadata:
-      m_Items: []
   - m_Id: 133161042
     m_Localized: Background Movie
     m_Metadata:
@@ -1024,6 +1020,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 12507361909399552
     m_Localized: All Songs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13396785249640448
+    m_Localized: Background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13396785262223360
+    m_Localized: Background Picture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13396785262223361
+    m_Localized: Show the chart's picture (BGIMAGE) in place of the stage, and download it with online charts. A movie that plays covers it.
     m_Metadata:
       m_Items: []
   references:

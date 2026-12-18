@@ -35,13 +35,15 @@ namespace OurTaiko.Online
         /// Movie: the optional background video (BGMOVIE), an H.264 MP4; null when there is none.
         /// Lyrics: the optional lyric file (LYRICS), with its format; null when there is none.
         /// Cover: the optional jacket picture, a WebP; null when there is none.
+        /// BgImage: the optional background picture (BGIMAGE), a WebP; null when there is none.
         /// </summary>
-        public OnlineResource Tja, Audio, Preview, Movie, Lyrics, Cover;
-        public const long MovieLimit = 128L * 1024 * 1024, LyricsLimit = 1024 * 1024, CoverLimit = 8L * 1024 * 1024;
+        public OnlineResource Tja, Audio, Preview, Movie, Lyrics, Cover, BgImage;
+        public const long MovieLimit = 128L * 1024 * 1024, LyricsLimit = 1024 * 1024, CoverLimit = 8L * 1024 * 1024,
+            BgImageLimit = 8L * 1024 * 1024;
         /// <summary>
         /// The resource manifest a server gives for `chartId` (/api/v2/charts/{id}/resources). The
-        /// TJA and the audio (Ogg or MP3) must be there and a preview must be Ogg; a movie, lyrics
-        /// or cover this game cannot use is left out.
+        /// TJA and the audio (Ogg or MP3) must be there and a preview must be Ogg; a movie, lyrics,
+        /// cover or background picture this game cannot use is left out.
         /// </summary>
         public static OnlineResources Parse(JObject value, string chartId)
         {
@@ -76,6 +78,13 @@ namespace OurTaiko.Online
                 try { result.Cover = OnlineResource.From(cover, CoverLimit); }
                 catch (OnlineException) { result.Cover = null; }
                 if (result.Cover != null && result.Cover.ContentType != "image/webp") result.Cover = null;
+            }
+            // The background picture is the same: without a usable one the chart plays on the stage.
+            if (resources["bgimage"] is JObject background)
+            {
+                try { result.BgImage = OnlineResource.From(background, BgImageLimit); }
+                catch (OnlineException) { result.BgImage = null; }
+                if (result.BgImage != null && result.BgImage.ContentType != "image/webp") result.BgImage = null;
             }
             return result;
         }

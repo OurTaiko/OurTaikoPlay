@@ -27,6 +27,13 @@ namespace OurTaiko
         /// not there. An online chart's comes from its server (SongJackets).
         /// </summary>
         [System.NonSerialized] public string jacketPath;
+        /// <summary>
+        /// The background picture (BGIMAGE) on disk: beside a local TJA, or the downloaded copy of an
+        /// online one (a WebP). Shown behind the play in place of the stage's headers and scene
+        /// unless the movie plays (ChartBackdropView); null when the chart names none or it is not
+        /// there. 段位 courses show none (DanPlayScene).
+        /// </summary>
+        [System.NonSerialized] public string backgroundImagePath;
         [System.NonSerialized] public string localChartSha256;
         /// <summary>
         /// The key the song's scores are kept under.

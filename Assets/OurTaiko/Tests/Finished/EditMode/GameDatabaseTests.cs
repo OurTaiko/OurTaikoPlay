@@ -29,13 +29,17 @@ namespace OurTaiko.Tests
         };
 
         /// <summary>
-        /// The tables a new file is made with: the unversioned ones, since version 3 the offline
-        /// store's lyric columns, last (where adding them to an older file puts them too), and since
-        /// version 4 the accounts' game settings (first by name).
+        /// The tables of a version-4 file: the unversioned ones, since version 3 the offline store's
+        /// lyric columns, last (where adding them to an older file puts them too), and since version 4
+        /// the accounts' game settings (first by name).
         /// </summary>
-        static readonly string[] Current = new[] { "CREATE TABLE \"AccountSettings\" (\n\"UserId\" varchar primary key not null ,\n\"Settings\" varchar ,\n\"Fetched\" integer )" }
+        static readonly string[] VersionFour = new[] { "CREATE TABLE \"AccountSettings\" (\n\"UserId\" varchar primary key not null ,\n\"Settings\" varchar ,\n\"Fetched\" integer )" }
             .Concat(Unversioned.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
                 ? sql.Replace("\"Cached\" integer )", "\"Cached\" integer ,\n\"LyricsHash\" varchar ,\n\"LyricsSize\" integer ,\n\"LyricsFormat\" varchar )") : sql)).ToArray();
+
+        /// <summary>The tables a new file is made with: version 4's, and since version 5 the offline store's background picture columns, last.</summary>
+        static readonly string[] Current = VersionFour.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
+            ? sql.Replace("\"LyricsFormat\" varchar )", "\"LyricsFormat\" varchar ,\n\"BgImageHash\" varchar ,\n\"BgImageSize\" integer )") : sql).ToArray();
 
         static readonly string AudioHash = new string('a', 64);
 
@@ -122,7 +126,7 @@ namespace OurTaiko.Tests
         {
             using (var db = new SQLiteConnection(path))
             {
-                foreach (string sql in Current.Where(sql => !sql.Contains("\"AccountSettings\""))) db.Execute(sql);
+                foreach (string sql in VersionFour.Where(sql => !sql.Contains("\"AccountSettings\""))) db.Execute(sql);
                 db.Execute("INSERT INTO BestScores (key, score, good, ok, bad, maxCombo, rolls, crown, adLibGood, adLibOk, mines) VALUES ('Local/Oni', 123456, 400, 20, 3, 410, 15, 2, 0, 0, 0)");
                 db.Execute("PRAGMA user_version = 3");
             }
@@ -130,15 +134,45 @@ namespace OurTaiko.Tests
             using (var db = database.Open())
             {
                 Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
-                Assert.That(db.QueryScalars<string>("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
-                    Is.EqualTo(Current), "As a new file's.");
+                Assert.That(db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
+                    Is.EqualTo(Names(NewFile())), "A new file's tables.");
             }
+            // An added column is written in another form than CREATE TABLE writes it, so the columns are compared.
+            foreach (string table in new[] { "AccountSettings", "CachedCharts" })
+                Assert.That(Columns(path, table), Is.EqualTo(Columns(NewFile(), table)), table);
             Assert.That(new ScoreStore(database).Get("Local", Difficulty.Oni).score, Is.EqualTo(123456), "Its rows stay.");
             var store = new OnlineSettingsStore(database);
             string user = new string('a', 32);
             Assert.That(store.Get(user), Is.Null);
             store.Save(user, "{}");
             Assert.That(store.Get(user), Is.EqualTo("{}"));
+        }
+
+        /// <summary>Version 5: a file of version 4 keeps its cached charts, which gain the background picture columns empty.</summary>
+        [Test] public void AVersionFourFileGetsTheBackgroundImageColumns()
+        {
+            using (var db = new SQLiteConnection(path))
+            {
+                foreach (string sql in VersionFour) db.Execute(sql);
+                db.Execute("INSERT INTO CachedCharts (Key, Server, ChartId, ChartJson, TjaHash, TjaSize, AudioHash, AudioSize, MovieHash, MovieSize, LyricsHash, LyricsSize, LyricsFormat, Cached) VALUES ('server/chart', 'server', 'chart', '{}', 'tja', 10, 'audio', 20, 'movie', 30, 'lyrics', 40, '.lrc', 3)");
+                db.Execute("PRAGMA user_version = 4");
+            }
+            var database = new GameDatabase(path);
+            using (var db = database.Open())
+            {
+                Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
+                Assert.That(db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name"),
+                    Is.EqualTo(Names(NewFile())), "A new file's tables.");
+            }
+            // An added column is written in another form than CREATE TABLE writes it, so the columns are compared.
+            foreach (string table in new[] { "AccountSettings", "CachedCharts" })
+                Assert.That(Columns(path, table), Is.EqualTo(Columns(NewFile(), table)), table);
+            var store = new OfflineChartStore(database);
+            var cached = store.Get("server", "chart");
+            Assert.That((cached.LyricsFormat, cached.BgImageHash, cached.BgImageSize), Is.EqualTo((".lrc", (string)null, 0L)));
+            cached.BgImageHash = "bgimage"; cached.BgImageSize = 50;
+            store.Save(cached);
+            Assert.That((store.Get("server", "chart").BgImageHash, store.Get("server", "chart").BgImageSize), Is.EqualTo(("bgimage", 50L)));
         }
 
         /// <summary>Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.</summary>
@@ -167,6 +201,12 @@ namespace OurTaiko.Tests
             string file = Path.Combine(root, "new", "scores.sqlite3");
             new GameDatabase(file);
             return file;
+        }
+
+        static string[] Names(string path)
+        {
+            using var db = new SQLiteConnection(path);
+            return db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name").ToArray();
         }
 
         static string[] Columns(string path, string table)

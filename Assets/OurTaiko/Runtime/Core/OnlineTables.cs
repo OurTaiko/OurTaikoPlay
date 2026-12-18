@@ -80,6 +80,12 @@ namespace OurTaiko.Online
         public string LyricsHash { get; set; }
         public long LyricsSize { get; set; }
         public string LyricsFormat { get; set; }
+        /// <summary>
+        /// The background picture's (BGIMAGE) object, as the movie's is kept (version 5 of the file;
+        /// last, where adding them to an older file puts them).
+        /// </summary>
+        public string BgImageHash { get; set; }
+        public long BgImageSize { get; set; }
 
         /// <summary>The chart as the server described it when it was cached; throws OnlineException on a damaged row.</summary>
         public OnlineChart ToChart()

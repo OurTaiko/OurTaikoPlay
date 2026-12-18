@@ -26,7 +26,7 @@ namespace OurTaiko
     /// <remarks>
     /// Rows from the top: in practice the setup rows (measure, speed and, for a chart with branches,
     /// the route), then the actions Resume, Restart, the mode switch, in practice the song options
-    /// (UseOptions) and, last, Back. Practice names its Resume "Start Practice": it is what leaves the
+    /// (UseOptions), the background movie and picture the song has (UseBackdrops) and, last, Back. Practice names its Resume "Start Practice": it is what leaves the
     /// menu for the play there. The rows scroll between the header and the footer as the settings
     /// overlay's page does: the focused row is kept in view, and a wheel or a drag moves the list.
     ///
@@ -64,6 +64,10 @@ namespace OurTaiko
         public PauseStepper measure => Built.measureStepper;
         public PauseStepper speed => Built.speedStepper;
         public Button[] routes => Built.routeButtons;
+
+        /// <summary>The background movie's and picture's rows (UseBackdrops): their value is On or Off.</summary>
+        public PauseStepper movieToggle => Built.movieStepper;
+        public PauseStepper pictureToggle => Built.pictureStepper;
 
         /// <summary>A song option's row, once UseOptions has made it; else null.</summary>
         public PauseStepper Option(OptionRow row) => optionRows.Find(o => o.Kind == row)?.Stepper;
@@ -109,10 +113,11 @@ namespace OurTaiko
         Coroutine opening;
         RectTransform drawer, viewport, list, ring, glow, footer;
         Image shadeAbove, shadeBelow, ringImage, glowImage;
-        TextMeshProUGUI heading, songLabel, setupTitle, playTitle, optionsTitle, moveHint, donHint, backHint;
+        TextMeshProUGUI heading, songLabel, setupTitle, playTitle, optionsTitle, backdropTitle, moveHint, donHint, backHint;
         RectTransform moveIcon, donIcon, backIcon;
-        Row measureRow, speedRow, routeRow, resumeRow, restartRow, modeRow, backRow;
-        PauseStepper measureStepper, speedStepper;
+        Row measureRow, speedRow, routeRow, resumeRow, restartRow, modeRow, backRow, movieRow, pictureRow;
+        PauseStepper measureStepper, speedStepper, movieStepper, pictureStepper;
+        bool movieOn, pictureOn;
         Button[] actionButtons, routeButtons;
         TextMeshProUGUI[] routeLabels;
         readonly List<Row> rows = new List<Row>();
@@ -236,6 +241,14 @@ namespace OurTaiko
             actionButtons = new[] { resumeRow.Button, restartRow.Button, modeRow.Button, backRow.Button };
 
             optionsTitle = Section("Options");
+            // Hidden until UseBackdrops offers them.
+            backdropTitle = Section("Background");
+            movieRow = AddRow("Movie", 96);
+            // On or off: an arrow held down turns them once, not over and over.
+            movieStepper = AddStepper(movieRow, false);
+            pictureRow = AddRow("Picture", 96);
+            pictureStepper = AddStepper(pictureRow, false);
+            movieRow.Shown = pictureRow.Shown = false;
 
             BuildFooter();
             V.Stretch(viewport, 0, HeaderHeight, 0, footer.gameObject.activeSelf ? FooterHeight : 0);
@@ -310,14 +323,14 @@ namespace OurTaiko
 
         const float Arrow = 64, ValueWidth = 150, Inner = 6, Edge = 16;
 
-        /// <summary>A setup row's two arrows around its value, at the row's right.</summary>
-        PauseStepper AddStepper(Row row)
+        /// <summary>A setup row's two arrows around its value, at the row's right; held, they keep stepping where `repeats`.</summary>
+        PauseStepper AddStepper(Row row, bool repeats = true)
         {
             TapToConfirm(row);
             var stepper = new PauseStepper
             {
-                next = ArrowButton(row, "Next", "›", Edge, 1),
-                previous = ArrowButton(row, "Previous", "‹", Edge + Arrow + Inner + ValueWidth + Inner, -1),
+                next = ArrowButton(row, "Next", "›", Edge, 1, repeats),
+                previous = ArrowButton(row, "Previous", "‹", Edge + Arrow + Inner + ValueWidth + Inner, -1, repeats),
             };
             var value = V.Label("Value", row.Root, "", 32, V.Ink, TextAlignmentOptions.Center);
             Right(value.rectTransform, Edge + Arrow + Inner, ValueWidth, Arrow);
@@ -328,14 +341,14 @@ namespace OurTaiko
             return stepper;
         }
 
-        Button ArrowButton(Row row, string name, string glyph, float right, int direction)
+        Button ArrowButton(Row row, string name, string glyph, float right, int direction, bool repeats)
         {
             var box = SettingsShapes.Box(name, row.Root, V.Button, 16);
             box.raycastTarget = true;
             Right(box.rectTransform, right, Arrow, Arrow);
             var text = V.Label("Glyph", box.transform, glyph, 44, V.Ink, TextAlignmentOptions.Center);
             V.Stretch(text.rectTransform, 0, 0, 0, 0);
-            var button = MakeButton(box, row, true);
+            var button = MakeButton(box, row, repeats);
             button.onClick.AddListener(() => Tap(row, direction));
             return button;
         }
@@ -464,6 +477,30 @@ namespace OurTaiko
             Layout();
         }
 
+        /// <summary>
+        /// The rows that turn the song's background movie and picture on or off for this song, in
+        /// their own group above Back: only those the song has (`movie`, `picture`). `stepMovie` and
+        /// `stepPicture` turn one, any step either way; ShowBackdrops writes their values.
+        /// </summary>
+        public void UseBackdrops(bool movie, bool picture, Action<int> stepMovie, Action<int> stepPicture)
+        {
+            if (!built) Build();
+            movieRow.Shown = movie;
+            pictureRow.Shown = picture;
+            movieRow.Step = stepMovie;
+            pictureRow.Step = stepPicture;
+            Relabel();
+            Layout();
+        }
+
+        /// <summary>Whether the background movie and picture are on, as their rows say.</summary>
+        public void ShowBackdrops(bool movie, bool picture)
+        {
+            movieOn = movie;
+            pictureOn = picture;
+            if (built) Relabel();
+        }
+
         /// <summary>A song option's value as written.</summary>
         public void ShowOption(OptionRow kind, string value)
         {
@@ -508,6 +545,12 @@ namespace OurTaiko
             backRow.Label.text = L10n.Get(backLabel.table, backLabel.key);
             optionsTitle.text = L10n.Get("Menu", "options.title");
             foreach (var option in optionRows) option.Row.Label.text = OptionLabel(option.Kind);
+            // The settings' own names (Settings > Display).
+            backdropTitle.text = L10n.Get("Settings", "display.group.background");
+            movieRow.Label.text = L10n.Get("Settings", "display.movie");
+            pictureRow.Label.text = L10n.Get("Settings", "display.picture");
+            movieStepper.value.text = L10n.Get("Settings", movieOn ? "value.on" : "value.off");
+            pictureStepper.value.text = L10n.Get("Settings", pictureOn ? "value.on" : "value.off");
         }
 
         /// <summary>
@@ -567,6 +610,16 @@ namespace OurTaiko
                 y += SectionHeight + RowGap;
                 foreach (var option in optionRows) Place(option.Row, ref y);
             }
+            bool backdrops = movieRow.Shown || pictureRow.Shown;
+            backdropTitle.gameObject.SetActive(backdrops);
+            if (backdrops)
+            {
+                y += 22;
+                V.Top(backdropTitle.rectTransform, Pad + 12, y, -Pad, SectionHeight);
+                y += SectionHeight + RowGap;
+            }
+            // Rows the song lacks are not shown, so Place only hides them.
+            foreach (var row in new[] { movieRow, pictureRow }) Place(row, ref y);
             float bottom = Mathf.Max(y + 22 - RowGap, ViewHeight - Pad - backRow.Height);
             Place(backRow, ref bottom);
             listHeight = bottom - RowGap + Pad;

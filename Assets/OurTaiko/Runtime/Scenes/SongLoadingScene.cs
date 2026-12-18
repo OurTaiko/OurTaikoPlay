@@ -207,7 +207,7 @@ namespace OurTaiko
             {
                 var song = dan.Song(i);
                 bool repeat = System.Array.IndexOf(Songs(dan), song) < i;
-                if (online.IsOnline(song) && !repeat) yield return Download(switcher, online, song, false);
+                if (online.IsOnline(song) && !repeat) yield return Download(switcher, online, song, false, backdrop: false);
                 if (Error != null) break;
                 try { dan.Charts[i] = PlayScene.PrepareChart(dan.Resolved(i)); }
                 catch (Exception error) { Error = "CHART_LOAD_FAILED"; Log.Exception("Loading", error, this); break; }
@@ -242,13 +242,17 @@ namespace OurTaiko
         /// song at the files that came. Error is set when it fails or Back cancels it.
         /// </summary>
         /// <param name="titleSong">The curtain shows the downloaded song's title (a course keeps its own).</param>
-        IEnumerator Download(SceneSwitcher switcher, OnlineManager online, SongDefinition song, bool titleSong = true)
+        /// <param name="backdrop">
+        /// Whether its BGMOVIE and BGIMAGE may be fetched, each as its setting says: a 段位 course
+        /// shows neither.
+        /// </param>
+        IEnumerator Download(SceneSwitcher switcher, OnlineManager online, SongDefinition song, bool titleSong = true, bool backdrop = true)
         {
             var cancel = downloadCancellation = new CancellationTokenSource();
             DownloadProgress latest = null;
             var display = SettingManager.EnsureInstance().Settings.display;
             var task = online.Client.PrepareAsync(online.ChartOf(song), cancel.Token, progress => Volatile.Write(ref latest, progress),
-                display.backgroundMovie, display.lyrics);
+                backdrop && display.backgroundMovie, display.lyrics, backdrop && display.backgroundImage);
             while (!task.IsCompleted)
             {
                 // The parked curtain blocks scene input, so Back is read directly.
@@ -271,6 +275,7 @@ namespace OurTaiko
             online.SetPrepared(song, chart, text, null);
             song.audioPath = audio;
             song.moviePath = chart.MoviePath;
+            song.backgroundImagePath = chart.BackgroundImagePath;
             song.lyrics = chart.Lyrics == null ? System.Array.Empty<LyricSource>() : new[] { chart.Lyrics };
             if (titleSong) switcher.ShowSongOnCurtain(song);
             switcher.SetCoverStatus("", Color.white);

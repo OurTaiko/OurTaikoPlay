@@ -4,9 +4,8 @@ using UnityEngine;
 namespace OurTaiko
 {
     /// <summary>
-    /// What BackgroundMovieView needs from a video decoder. The game uses MajdataPlay's FFmpeg
-    /// player (FFmpegMoviePlayer); OurTaikoView_Web, where FFmpeg does not run, the browser's
-    /// decoder through Unity's VideoPlayer. BackgroundMovieView and MovieSync are the same file in both.
+    /// What ChartBackdropView needs from a video decoder. The game uses MajdataPlay's FFmpeg
+    /// player (FFmpegMoviePlayer).
     /// </summary>
     public abstract class MoviePlayer : MonoBehaviour
     {

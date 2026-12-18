@@ -199,12 +199,18 @@ namespace OurTaiko
         /// <summary>
         /// Play the chart's background movie (BGMOVIE) behind the lanes, and download it for online
         /// charts. While it plays the stage art is hidden and the lanes' backgrounds are drawn at
-        /// movieLaneOpacity percent (OpenTaiko's BGAlpha, 100 of 255).
+        /// movieLaneOpacity percent (OpenTaiko's BGAlpha, 100 of 255). 段位道場 shows none.
         /// </summary>
         public bool backgroundMovie = true;
         public const int MovieLaneOpacityDefault = 40, MovieLaneOpacityStep = 5;
         public int movieLaneOpacity = MovieLaneOpacityDefault;
         public float MovieLaneAlpha => Mathf.Clamp(movieLaneOpacity, 0, 100) / 100f;
+        /// <summary>
+        /// Show the chart's background picture (BGIMAGE) in place of the stage's headers and scene,
+        /// and download it for online charts. A background movie that plays covers it; 段位道場 shows
+        /// none. The pause menu turns it and backgroundMovie on or off for one song (PlayRequest).
+        /// </summary>
+        public bool backgroundImage = true;
         /// <summary>Show the lyric files a local chart names (LYRICS) over the play screen.</summary>
         public bool lyrics = true;
         /// <summary>

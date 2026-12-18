@@ -63,6 +63,8 @@ namespace OurTaiko.Online
         public string MoviePath;
         /// <summary>The cached lyric file once PrepareAsync has downloaded it (null as MoviePath is).</summary>
         public LyricSource Lyrics;
+        /// <summary>The cached background picture (BGIMAGE, a WebP) once PrepareAsync has downloaded it (null as MoviePath is).</summary>
+        public string BackgroundImagePath;
         /// <summary>The block the 1P seat reads for each of Easy..Edit; Block gives either seat's.</summary>
         public OnlineDifficulty[] Difficulties = new OnlineDifficulty[5];
         public readonly List<OnlineDifficulty> Blocks = new List<OnlineDifficulty>();

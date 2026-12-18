@@ -24,7 +24,7 @@ namespace OurTaiko
     public sealed class GameDatabase
     {
         public const string FileName = "scores.sqlite3";
-        public const int Version = 4;
+        public const int Version = 5;
         public static string DefaultPath => Path.Combine(GamePaths.Root, FileName);
 
         public string FilePath { get; }
@@ -43,7 +43,7 @@ namespace OurTaiko
         /// Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
         /// appends one for every table it touches, Online's included, since their rows are declared here.
         /// </summary>
-        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics, AddAccountSettings };
+        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics, AddAccountSettings, AddBackgroundImage };
 
         /// <summary>
         /// 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
@@ -80,6 +80,13 @@ namespace OurTaiko
         /// (CachedAccountSettings), so that a player's settings are theirs offline too.
         /// </summary>
         static void AddAccountSettings(SQLiteConnection db) => db.CreateTable<CachedAccountSettings>();
+
+        /// <summary>
+        /// 4 → 5: the offline store keeps an online chart's background picture (CachedChart.BgImage*).
+        /// CreateTable adds the two columns; the charts cached before read null there and play on the
+        /// stage offline until they are prepared online again.
+        /// </summary>
+        static void AddBackgroundImage(SQLiteConnection db) => db.CreateTable<CachedChart>();
 
         public static int VersionOf(SQLiteConnection db) => db.ExecuteScalar<int>("PRAGMA user_version");
 

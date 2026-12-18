@@ -57,6 +57,13 @@ namespace OurTaiko
         /// the practice scene once.
         /// </summary>
         internal (double Position, BranchRoute Branch)? PracticeEntry { get; }
+        /// <summary>
+        /// The background movie and picture as the pause menu last turned them for this song; null
+        /// follows the setting (Settings > Display). A restart plays the request again and the mode
+        /// switch passes them on, so they hold until another song is chosen.
+        /// </summary>
+        internal bool? ShowsMovie { get; set; }
+        internal bool? ShowsPicture { get; set; }
 
         /// <summary>One player's play (and the course 2P plays with them, without オート).</summary>
         public PlayRequest(SongDefinition song, string course = null, bool autoPlay = false)
@@ -115,11 +122,13 @@ namespace OurTaiko
 
         /// <summary>
         /// The same song in the other play mode (SceneSwitcher.SwitchToPractice / SwitchToNormalPlay):
-        /// 1P's course and オート and nothing else, with where normal play left off for practice.
+        /// 1P's course and オート, the background movie and picture as turned for the song, and nothing
+        /// else, with where normal play left off for practice.
         /// </summary>
         internal PlayRequest ForModeSwitch(double? entryPosition, BranchRoute entryBranch)
             => new PlayRequest(Song, new[] { new SeatPlay(seats[0].Course, seats[0].AutoPlay) }, null, null, null, null,
-                entryPosition.HasValue ? (entryPosition.Value, entryBranch) : ((double, BranchRoute)?)null, null);
+                entryPosition.HasValue ? (entryPosition.Value, entryBranch) : ((double, BranchRoute)?)null, null)
+            { ShowsMovie = ShowsMovie, ShowsPicture = ShowsPicture };
 
         /// <summary>
         /// Each seat's side, decided as the switcher takes the request: the first seat reads its own

@@ -78,7 +78,7 @@ namespace OurTaiko
                 series: progress.Series);
 
             foreach (Transform root in viewport)
-                if (root.name is "Backdrop" or "Dancers" or "BackgroundMovie" || root.name.StartsWith("Stage", StringComparison.Ordinal))
+                if (root.name is "Backdrop" or "Dancers" or "ChartBackdrop" || root.name.StartsWith("Stage", StringComparison.Ordinal))
                     root.gameObject.SetActive(false);
             var lane = scene.firstLane;
             lane.soulGauge.gameObject.SetActive(false);

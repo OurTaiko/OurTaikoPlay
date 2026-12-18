@@ -1725,13 +1725,13 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1096017919}
+  - {fileID: 1531500539}
   - {fileID: 2055362993}
   - {fileID: 442317351}
   - {fileID: 167910063}
   - {fileID: 1765590679}
   - {fileID: 732132455}
   - {fileID: 76188371}
-  - {fileID: 1531500539}
   - {fileID: 1640940734}
   - {fileID: 849856368}
   - {fileID: 1010394549}
@@ -2035,6 +2035,78 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.DrumPad
   drum: {fileID: 561091270}
+--- !u!1 &619179334
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 619179338}
+  - component: {fileID: 619179337}
+  - component: {fileID: 619179335}
+  m_Layer: 0
+  m_Name: Picture
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &619179335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 619179334}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Texture: {fileID: 0}
+  m_UVRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+--- !u!222 &619179337
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 619179334}
+  m_CullTransparentMesh: 1
+--- !u!224 &619179338
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 619179334}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1531500539}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &724958360
 GameObject:
   m_ObjectHideFlags: 0
@@ -3352,7 +3424,7 @@ MonoBehaviour:
   resultRestart: {fileID: 2145013472}
   resultBack: {fileID: 1428418808}
   stage: {fileID: 1415223209}
-  movie: {fileID: 1531500538}
+  backdrop: {fileID: 1531500538}
   practiceView: {fileID: 0}
 --- !u!4 &1415223208
 Transform:
@@ -3541,7 +3613,7 @@ GameObject:
   - component: {fileID: 1531500538}
   - component: {fileID: 1531500541}
   m_Layer: 0
-  m_Name: BackgroundMovie
+  m_Name: ChartBackdrop
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3558,10 +3630,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0298dea9da6d14ef8bcbd6ca276a3c36, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.BackgroundMovieView
+  m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.ChartBackdropView
   player: {fileID: 1531500541}
   screen: {fileID: 1881973308}
   blackout: {fileID: 163131608}
+  picture: {fileID: 619179335}
   stageArt:
   - {fileID: 1096017922}
   - {fileID: 1765590683}
@@ -3570,6 +3643,9 @@ MonoBehaviour:
   - {fileID: 167910062}
   - {fileID: 732132453}
   - {fileID: 76188369}
+  pictureCovers:
+  - {fileID: 2055362995}
+  - {fileID: 442317353}
   laneBackgrounds:
   - {fileID: 1327186122}
   - {fileID: 1981352668}
@@ -3586,6 +3662,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 619179338}
   - {fileID: 163131606}
   - {fileID: 1881973306}
   m_Father: {fileID: 493316313}
