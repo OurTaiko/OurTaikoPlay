@@ -213,9 +213,14 @@ namespace OurTaiko
             {
                 gogo = gogoNow;
                 if (gogo) { React(DonAnim.Sabi); React(DonAnim.SabiStart); }
-                else if (lane.MissStreak > 0 && lane.MissStreak < MissStreakTint) React(DonAnim.Miss);
-                else if (lane.MissStreak > 0) React(DonAnim.Miss6);
-                else React(RestAnim);
+                else
+                {
+                    // The loop first: a wince goes back to the loop it started from, and GOGO TIME's
+                    // dance is over.
+                    React(RestAnim);
+                    if (lane.MissStreak >= MissStreakTint) React(DonAnim.Miss6);
+                    else if (lane.MissStreak > 0) React(DonAnim.Miss);
+                }
             }
 
             var shared = lane.SharedGauge;

@@ -21,7 +21,8 @@ namespace OurTaiko.Tests
         const string Chart = "TITLE:Don Test\nBPM:240\nBALLOON:12\nCOURSE:Oni\nLEVEL:5\n#START\n" +
             "1111,\n1111,\n1111,\n#GOGOSTART\n1111,\n1111,\n#GOGOEND\n0,\n7000,\n0800,\n1000,\n0,\n0,\n#END";
 
-        static IEnumerator OpenPlay(SongDefinition song, GameSettings settings)
+        /// <summary>Opens the play of a chart; without オート nobody plays and every note is missed.</summary>
+        static IEnumerator OpenPlay(SongDefinition song, GameSettings settings, bool autoPlay = true)
         {
             SettingManager.EnsureInstance().UseUnsaved(settings);
             // A switcher an earlier test left may be in practice or seated for two.
@@ -29,7 +30,7 @@ namespace OurTaiko.Tests
             yield return null;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
             yield return null;
-            yield return TestPlay.Open(song, "Oni", true);
+            yield return TestPlay.Open(song, "Oni", autoPlay);
             float deadline = Time.realtimeSinceStartup + 20;
             do { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
             while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene);
@@ -147,6 +148,55 @@ namespace OurTaiko.Tests
                 Assert.That(held, "The balloon was hit.");
                 Assert.That(gogoEndedWhileHeld, "GOGO TIME started and ended while the Don held the balloon.");
                 Assert.That(over, "A balloon that was not popped ends in a sulk.");
+            }
+            finally
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                Object.Destroy(song.chart); Object.Destroy(song);
+            }
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+        }
+
+        /// <summary>
+        /// GOGO TIME ending right after misses: the Don winces once and then dances its plain
+        /// dance, not GOGO TIME's (the wince went back to the loop that was playing when it began).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheDonLeavesGogoTimesDanceWhenItEndsOnAMiss()
+        {
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Don Gogo Miss\nBPM:240\nCOURSE:Oni\nLEVEL:5\n#START\n" +
+                "#GOGOSTART\n1100,\n0,\n#GOGOEND\n0,\n0,\n0,\n#END");
+            try
+            {
+                yield return OpenPlay(song, new GameSettings(), autoPlay: false);
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                float deadline = Time.realtimeSinceStartup + 20;
+                while (play.Session == null) { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
+                var lane = play.Lanes[0];
+                var chara = lane.DonChara.View.Chara;
+                bool danced = false, winced = false, rested = false;
+                while (!play.IsFinished && Time.realtimeSinceStartup < deadline + 15)
+                {
+                    yield return null;
+                    var anim = Chara3D.BaseOf(chara.Anim);
+                    if (lane.Session.IsGogo(lane.RenderedTime))
+                    {
+                        if (anim is DonAnim.Sabi or DonAnim.SabiStart) danced = true;
+                        continue;
+                    }
+                    if (!danced) continue;
+                    if (anim == DonAnim.Miss) winced = true;
+                    else if (winced)
+                    {
+                        Assert.That(anim, Is.EqualTo(DonAnim.Normal), "After the wince the Don dances its plain dance.");
+                        rested = true;
+                    }
+                }
+                Assert.That(play.IsFinished, Is.True, "The play did not finish in time.");
+                Assert.That(lane.MissStreak, Is.EqualTo(2), "Both notes were missed during GOGO TIME.");
+                Assert.That(winced, "GOGO TIME ending on a miss winces.");
+                Assert.That(rested, "And the wince ends.");
             }
             finally
             {
