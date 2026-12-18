@@ -527,6 +527,8 @@ namespace OurTaiko.Chara
             int marked = next != null ? MarkFirstDraws(next) : 0;
             sampledVertices.Clear();
             sampledIndices.Clear();
+            var points = clip.Points;
+            float unit = clip.Unit;
             int before = vertices.Count;
             for (int n = first; n < end; n++)
             {
@@ -540,27 +542,34 @@ namespace OurTaiko.Chara
                     nextOffset = d.Offset;
                     nextColor = d.Color;
                 }
-                var c = nextOffset >= 0 ? Color32.Lerp(draw.Color, nextColor, t) : draw.Color;
+                var c = draw.Color;
+                if (c.r != nextColor.r || c.g != nextColor.g || c.b != nextColor.b || c.a != nextColor.a)
+                    c = Color32.Lerp(c, nextColor, t);
                 c = new Color32((byte)(c.r * tint.r / 255), (byte)(c.g * tint.g / 255), (byte)(c.b * tint.b / 255), (byte)(c.a * tint.a / 255));
                 float uShift = part.Blend == Blend.Additive ? 2f : 0f;
                 var uvs = part.UVs;
                 // Only these three fields are ever written: the rest of a vertex stays as a new one has it.
                 var corners = sampledVertices.Reserve(uvs.Length, out int corner);
                 int start = before + corner;
+                bool moving = nextOffset >= 0 && nextOffset != draw.Offset;
                 for (int i = 0; i < uvs.Length; i++)
                 {
-                    float x = clip.At(draw.Offset + 2 * i), y = clip.At(draw.Offset + 2 * i + 1);
-                    if (nextOffset >= 0 && nextOffset != draw.Offset)
+                    int atPoint = draw.Offset + 2 * i;
+                    float x = points[atPoint] * unit, y = points[atPoint + 1] * unit;
+                    if (moving)
                     {
-                        x += (clip.At(nextOffset + 2 * i) - x) * t;
-                        y += (clip.At(nextOffset + 2 * i + 1) - y) * t;
+                        int to = nextOffset + 2 * i;
+                        x += (points[to] * unit - x) * t;
+                        y += (points[to + 1] * unit - y) * t;
                     }
                     x = ox + x * scale;
                     if (mirror) x = 2 * cx - x;
                     ref var vertex = ref corners[corner + i];
-                    vertex.position = new Vector3(x, oy + y * scale);
+                    vertex.position.x = x;
+                    vertex.position.y = oy + y * scale;
                     vertex.color = c;
-                    vertex.uv0 = new Vector4(uvs[i].x + uShift, 1 - uvs[i].y);
+                    vertex.uv0.x = uvs[i].x + uShift;
+                    vertex.uv0.y = 1 - uvs[i].y;
                 }
                 var order = part.Indices;
                 var triangles = sampledIndices.Reserve(order.Length, out int at);

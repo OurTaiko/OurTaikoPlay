@@ -21,8 +21,14 @@ namespace OurTaiko.Chara
         static readonly ProfilerMarker ShowMarker = new ProfilerMarker("Otanim.Show");
         static Shader shader;
         Material normal, screen;
+        // A band owns its layers together. Its first view of a file owns the materials
+        // so adjacent layers with the same texture and blend can batch on the canvas.
+        internal OtanimView MaterialOwner;
         bool normalPremultiplied, screenPremultiplied;
         Otanim.Clip shown;
+        Otanim.Clip still;
+        Rect stillRect;
+        Color32 stillTint;
         readonly List<Run> runs = new List<Run>();
         readonly List<UIVertex> vertices = new List<UIVertex>();
         readonly List<int> indices = new List<int>();
@@ -56,9 +62,10 @@ namespace OurTaiko.Chara
         /// <summary>Another file, and the clip of it Show(seconds) plays.</summary>
         public void Use(OtanimAsset file, string clipName)
         {
+            MaterialOwner = null;
             asset = file;
             clip = clipName;
-            shown = null;
+            shown = still = null;
         }
 
         public void Show(double seconds, float alpha = 1, float shade = 1) => Show(Clip, seconds, alpha, shade);
@@ -71,11 +78,13 @@ namespace OurTaiko.Chara
         {
             using var marker = ShowMarker.Auto();
             var file = File;
+            var previousStill = still;
+            still = null;
             int used = 0;
             if (file != null && which != null && alpha > 0)
             {
                 shade = Mathf.Clamp01(shade);
-                var tint = new Color(shade, shade, shade, Mathf.Clamp01(alpha));
+                Color32 tint = new Color(shade, shade, shade, Mathf.Clamp01(alpha));
                 var draws = Otanim.DrawsAt(which, seconds);
                 for (int first = 0; first < draws.Length;)
                 {
@@ -83,19 +92,33 @@ namespace OurTaiko.Chara
                     int end = first + 1;
                     while (end < draws.Length && file.Parts[draws[end].Part].Blend == Otanim.Blend.Screen == asScreen) end++;
                     var run = RunAt(used++);
-                    run.vertices.Clear();
-                    run.indices.Clear();
-                    // In the run's own space: it covers this rect, but its pivot is its middle
-                    // whatever this one's is.
-                    file.Sample(which, seconds, run.rectTransform.rect, false, tint, run.vertices, run.indices, first, end - first);
-                    run.material = MaterialFor(asScreen, file);
+                    var box = run.rectTransform.rect;
+                    // A footer is often a single picture. Restrict this to one draw: repeated
+                    // parts in a one-frame loop can still ease toward the first occurrence.
+                    bool reuse = false;
+                    if (which.Frames.Length == 1 && draws.Length == 1)
+                    {
+                        reuse = previousStill == which && stillRect.Equals(box)
+                            && stillTint.r == tint.r && stillTint.a == tint.a;
+                        still = which;
+                        stillRect = box;
+                        stillTint = tint; // shade is the same in all three channels
+                    }
+                    if (!reuse)
+                    {
+                        run.vertices.Clear();
+                        run.indices.Clear();
+                        file.Sample(which, seconds, box, false, tint, run.vertices, run.indices, first, end - first);
+                        run.SetVerticesDirty();
+                    }
+                    var owner = MaterialOwner != null && MaterialOwner.asset == asset ? MaterialOwner : this;
+                    run.material = owner.MaterialFor(asScreen, file);
                     // Graphic.material dirties itself on a blend switch. The texture is ours.
                     if (!ReferenceEquals(run.picture, asset.texture))
                     {
                         run.picture = asset.texture;
                         run.SetMaterialDirty();
                     }
-                    run.SetVerticesDirty();
                     first = end;
                 }
             }

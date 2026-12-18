@@ -143,6 +143,42 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void LayersOfTheSameFileShareMaterialsOnlyWithinTheirBand()
+        {
+            var root = new GameObject("Bands");
+            try
+            {
+                var asset = Asset("header/dojo");
+                StageBandView MakeBand()
+                {
+                    var go = new GameObject("Band", typeof(RectTransform), typeof(StageBandView));
+                    go.transform.SetParent(root.transform, false);
+                    var band = go.GetComponent<StageBandView>();
+                    band.Use(asset);
+                    band.Show(0);
+                    return band;
+                }
+                var first = MakeBand();
+                var other = MakeBand();
+                var graphics = first.GetComponentsInChildren<UnityEngine.UI.Graphic>();
+                Assert.That(graphics.Length, Is.GreaterThan(2));
+                var groups = graphics.GroupBy(g => g.material.GetFloat("_DstBlend")).ToArray();
+                Assert.That(groups.Length, Is.LessThan(graphics.Length));
+                foreach (var group in groups)
+                    Assert.That(group.Select(g => g.material), Has.All.SameAs(group.First().material));
+
+                var independent = other.GetComponentInChildren<UnityEngine.UI.Graphic>().material;
+                Assert.That(graphics.All(g => g.material != independent), Is.True);
+                first.Use(Asset("scene/toho"));
+                first.Show(1);
+                Object.DestroyImmediate(first.gameObject);
+                Assert.That(independent != null, Is.True);
+                other.Show(2);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void ABandsLayersAreItsNormalClipsAndItsClearMayBeAnotherFiles()
         {
             var root = new GameObject("Band", typeof(RectTransform), typeof(StageBandView));

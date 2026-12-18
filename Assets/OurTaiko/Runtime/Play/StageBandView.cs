@@ -89,6 +89,12 @@ namespace OurTaiko
                 if (clip.Name != prefix && !clip.Name.StartsWith(prefix + "_", System.StringComparison.Ordinal)) continue;
                 var view = ViewAt(used++);
                 view.Use(asset, clip.Name);
+                for (int i = 0; i < used - 1; i++)
+                    if (views[i].asset == asset)
+                    {
+                        view.MaterialOwner = views[i];
+                        break;
+                    }
                 target.Add(view);
             }
         }

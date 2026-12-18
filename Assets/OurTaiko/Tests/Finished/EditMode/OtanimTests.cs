@@ -152,6 +152,54 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void AStillPictureKeepsItsMeshUntilItsAppearanceChanges()
+        {
+            var canvas = new GameObject("Canvas", typeof(Canvas));
+            var asset = OtanimAsset.FromBytes(OtanimFixture.Build(
+                OtanimFixture.Make("still", true, 10, 0), OtanimFixture.Make("moving", true, 10, 0, 50)), "footer");
+            try
+            {
+                var go = new GameObject("View", typeof(RectTransform), typeof(OtanimView));
+                go.transform.SetParent(canvas.transform, false);
+                var view = go.GetComponent<OtanimView>();
+                view.Use(asset, "still");
+                view.Show(0);
+                Canvas.ForceUpdateCanvases();
+                var run = go.GetComponentInChildren<UnityEngine.UI.Graphic>();
+                int changes = 0;
+                run.RegisterDirtyVerticesCallback(() => changes++);
+                view.Show(0.04);
+                Assert.That(changes, Is.Zero);
+                view.Show(0.05, 0.5f);
+                Assert.That(changes, Is.Positive);
+                changes = 0;
+                view.Show(0.06, 0.5f, 0.6f);
+                Assert.That(changes, Is.Positive);
+                ((RectTransform)go.transform).sizeDelta += new Vector2(25, 10);
+                changes = 0;
+                view.Show(0.07, 0.5f, 0.6f);
+                Assert.That(changes, Is.Positive);
+                view.Show(asset.File.Find("moving"), 0.05);
+                changes = 0;
+                view.Show(0.08, 0.5f, 0.6f);
+                Assert.That(changes, Is.Positive);
+                view.Show(0, 0);
+                view.Show(0.09);
+                Assert.That(run.gameObject.activeSelf, Is.True);
+                changes = 0;
+                view.Use(asset, "still");
+                view.Show(0.1);
+                Assert.That(changes, Is.Positive);
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+                Object.DestroyImmediate(asset.texture);
+                Object.DestroyImmediate(asset);
+            }
+        }
+
+        [Test]
         public void SomethingElseIsNotAnOtanim()
         {
             Assert.That(Otanim.IsOtanim(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }), Is.False);
