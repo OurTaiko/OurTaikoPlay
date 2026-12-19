@@ -15,6 +15,9 @@ namespace OurTaiko.Editor
     /// their GUIDs and the references to them stay; rebuilding only refreshes the outline materials,
     /// the fallbacks and the set. Each face falls back on the others, in set order, for characters it
     /// lacks; UiFontSet.Pick only lets that happen when no face has every character of a text.
+    /// The materials are saved with the scale ratios TMP derives from their weight, outline and
+    /// padding: TMP writes those back the first time a text draws with a material, so an asset saved
+    /// without them changes on disk after the first Play mode run.
     /// </summary>
     public static class UiFontBuilder
     {
@@ -67,6 +70,7 @@ namespace OurTaiko.Editor
             for (int i = 0; i < fonts.Length; i++)
             {
                 fonts[i].fallbackFontAssetTable = fonts.Where((_, j) => j != i).ToList();
+                ShaderUtilities.UpdateShaderRatios(fonts[i].material);
                 EditorUtility.SetDirty(fonts[i]);
             }
 
@@ -144,6 +148,7 @@ namespace OurTaiko.Editor
             outline.SetFloat(ShaderUtilities.ID_OutlineSoftness, 0);
             outline.SetColor(ShaderUtilities.ID_FaceColor, Color.white);
             outline.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+            ShaderUtilities.UpdateShaderRatios(outline);
             EditorUtility.SetDirty(outline);
             return outline;
         }
