@@ -46,6 +46,13 @@ namespace OurTaiko.Online
         /// <summary>The most a cover may have: what the server lets a cover upload become (8 MiB).</summary>
         public const long MaxCoverBytes = 8L * 1024 * 1024;
         public string Server = "", ServerName = "", Id = "", Title = "", Genre = "", Kind = "", Owner = "";
+        /// <summary>
+        /// A system playlist's name by GeneralSettings language code ("titleTranslations"), as a
+        /// chart's; empty for a player's own, and from a server that sends none.
+        /// </summary>
+        public readonly Dictionary<string, string> Titles = new Dictionary<string, string>();
+        /// <summary>The name in a language (en / ja / zh), else Title.</summary>
+        public string TitleIn(string language) => Titles.TryGetValue(language, out string title) ? title : Title;
         /// <summary>The play backdrop its owner chose for it ("scenePreset"); "" when none.</summary>
         public string ScenePreset = "";
         public OnlineResource Cover;
@@ -61,6 +68,9 @@ namespace OurTaiko.Online
             var playlist = new OnlinePlaylist { Server = server, ServerName = serverName, Id = Json.Str(v, "id"),
                 Title = Json.Str(v, "title"), Genre = Json.Str(v, "genre"), Kind = Json.Str(v, "kind"), Owner = Json.Str(v, "owner"), ScenePreset = Json.Optional(v, "scenePreset") };
             if (playlist.Id.Length == 0) throw new OnlineException("API_PLAYLIST_INVALID");
+            if (v["titleTranslations"] is JObject translations)
+                foreach (var pair in translations)
+                    if (pair.Value.Type == JTokenType.String && !string.IsNullOrWhiteSpace((string)pair.Value)) playlist.Titles[pair.Key] = (string)pair.Value;
             // A cover is always a WebP; a playlist without one leaves the path out or empty.
             if (v["songListCoverPath"]?.Type == JTokenType.String && ((string)v["songListCoverPath"]).Length > 0)
                 playlist.Cover = OnlineResource.From(new JObject

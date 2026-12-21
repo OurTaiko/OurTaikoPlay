@@ -132,9 +132,13 @@ namespace OurTaiko.Tests
                 new JObject { ["id"] = "unplayable", ["title"] = "Unplayable", ["genre"] = "GAME", ["kind"] = "favorite", ["owner"] = "KATSU",
                     ["chartIds"] = new JArray("not-in-the-catalog") },
                 new JObject { ["id"] = "daily", ["title"] = "Daily Challenge", ["genre"] = "VARIETY", ["kind"] = "system", ["owner"] = "",
-                    ["chartIds"] = new JArray(first.Id) },
+                    ["titleTranslations"] = new JObject { ["ja"] = "今日の課題", ["zh"] = " ", ["ko"] = 1 }, ["chartIds"] = new JArray(first.Id) },
             };
             Run(() => client.LoadCatalogAsync(client.Endpoints[0]));
+            Assert.That(client.Playlists.Select(p => (p.TitleIn("en"), p.TitleIn("ja"), p.TitleIn("zh"))), Is.EqualTo(new[]
+            {
+                ("Mine", "Mine", "Mine"), ("Daily Challenge", "今日の課題", "Daily Challenge"),
+            }), "A name the server gives no translation of stays as it is.");
             Assert.That(client.Playlists.Select(p => (p.Id, p.Title, p.Genre, p.Kind, p.Owner, p.ServerName)), Is.EqualTo(new[]
             {
                 ("mine", "Mine", "VOCALOID", "owned", "DON", "Fixture"), ("daily", "Daily Challenge", "VARIETY", "system", "", "Fixture"),

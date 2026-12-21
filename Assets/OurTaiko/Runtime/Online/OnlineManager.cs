@@ -43,6 +43,8 @@ namespace OurTaiko.Online
 
         readonly List<SongDefinition> songs = new List<SongDefinition>();
         readonly List<SongFolder> folders = new List<SongFolder>();
+        /// <summary>The playlists among Folders, whose names follow the game's language.</summary>
+        readonly List<(SongFolder Folder, OnlinePlaylist Playlist)> playlistFolders = new List<(SongFolder, OnlinePlaylist)>();
         readonly List<SongDefinition> offlineSongs = new List<SongDefinition>();
         readonly List<SongFolder> offlineFolders = new List<SongFolder>();
         /// <summary>The names of the servers OfflineFolders stand in for, by endpoint id.</summary>
@@ -87,6 +89,7 @@ namespace OurTaiko.Online
             UseCache(DefaultCacheRoot, GameDatabase.DefaultPath);
             UseAccounts(new AccountStore(Path.Combine(GamePaths.Root, AccountStore.FileName), DeviceSecret()), new AccountCenter());
             UseProfiles(new ProfileCenter());
+            L10n.LanguageChanged += NamePlaylists;
         }
 
         /// <summary>What the account file is encrypted with: something of this device and this game.</summary>
@@ -97,6 +100,7 @@ namespace OurTaiko.Online
         void OnDestroy()
         {
             if (Instance != this) return;
+            L10n.LanguageChanged -= NamePlaylists;
             Client?.Dispose();
             ClearSongs();
             Instance = null;
@@ -792,7 +796,7 @@ namespace OurTaiko.Online
             foreach (var chart in Client.Charts.Where(c => c.IsPlayable)) songs.Add(Register(chart, keep));
             AddOfflineSongs(keep);
             foreach (string key in byKey.Keys.Where(k => !keep.Contains(k)).ToList()) byKey.Remove(key);
-            folders.Clear();
+            folders.Clear(); playlistFolders.Clear();
             // Indexed once: looking each id up among every song took seconds with a catalog of a
             // few thousand songs.
             var byChart = new Dictionary<(string Server, string Id), List<SongDefinition>>();
@@ -821,12 +825,20 @@ namespace OurTaiko.Online
             {
                 var folder = new SongFolder
                 {
-                    Key = playlist.Server + "/playlist/" + playlist.Id, Title = playlist.Title, ServerName = playlist.ServerName, Server = playlist.Server,
+                    Key = playlist.Server + "/playlist/" + playlist.Id, ServerName = playlist.ServerName, Server = playlist.Server,
                     Genre = GenreFrame(playlist.Genre), ScenePreset = playlist.ScenePreset, Songs = SongsOf(playlist.Server, playlist.ChartIds),
                 };
                 folders.Add(folder);
+                playlistFolders.Add((folder, playlist));
                 if (playlist.Cover != null) LoadCover(folder, playlist);
             }
+            NamePlaylists();
+        }
+
+        /// <summary>Names the playlist folders in the game's language, also when it changes.</summary>
+        void NamePlaylists()
+        {
+            foreach (var (folder, playlist) in playlistFolders) folder.Title = playlist.TitleIn(L10n.Language);
         }
 
         /// <summary>The longest side a playlist cover is kept at.</summary>
@@ -1037,7 +1049,7 @@ namespace OurTaiko.Online
         void ClearSongs()
         {
             foreach (var item in owned) if (item != null) Destroy(item);
-            owned.Clear(); songs.Clear(); byKey.Clear(); charts.Clear(); folders.Clear(); covers.Clear();
+            owned.Clear(); songs.Clear(); byKey.Clear(); charts.Clear(); folders.Clear(); playlistFolders.Clear(); covers.Clear();
             offlineSongs.Clear(); offlineFolders.Clear(); offlineServerNames.Clear();
         }
 

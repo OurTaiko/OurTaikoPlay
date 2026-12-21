@@ -414,7 +414,8 @@ namespace OurTaiko.Tests
                 new JObject { ["id"] = "mine", ["title"] = "Festival Set", ["genre"] = "VOCALOID", ["kind"] = "owned", ["owner"] = "DON",
                     ["chartIds"] = new JArray(chart.Id),
                     ["songListCoverPath"] = "files/playlist-cover", ["songListCoverSha256"] = OnlineFixture.Sha(cover), ["songListCoverSize"] = cover.Length },
-                new JObject { ["id"] = "daily", ["title"] = "Daily Challenge", ["genre"] = "VARIETY", ["kind"] = "system", ["owner"] = "", ["chartIds"] = new JArray(chart.Id) },
+                new JObject { ["id"] = "daily", ["title"] = "Daily Challenge", ["genre"] = "VARIETY", ["kind"] = "system", ["owner"] = "", ["chartIds"] = new JArray(chart.Id),
+                    ["titleTranslations"] = new JObject { ["en"] = "Daily Challenge", ["ja"] = "今日の課題" } },
             };
             TestData.UseServers(fixture);
             yield return TestData.Connect();
@@ -424,7 +425,7 @@ namespace OurTaiko.Tests
 
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             Assert.That(select.Manager.Folders.Skip(2).Select(f => (f.Title, f.Genre, f.Songs.Length)),
-                Is.EqualTo(new[] { ("Game", 3, 1), ("Festival Set", 8, 1), ("Daily Challenge", 6, 1) }), "The empty Pop is no folder.");
+                Is.EqualTo(new[] { ("Game", 3, 1), ("Festival Set", 8, 1), (online.Folders[2].Title, 6, 1) }), "The empty Pop is no folder.");
             Assert.That(select.Manager.BoardCount, Is.EqualTo(4));
             yield return Focus(select, 1);
             select.Manager.Confirm();
@@ -457,6 +458,18 @@ namespace OurTaiko.Tests
             Assert.That(select.Manager.SongAt(4).ReadDisplayInfo().Title, Is.EqualTo("Fixture Song"));
             online.RefreshSongs();
             Assert.That(online.Folders[1].Cover, Is.Not.Null, "A decoded picture is reused at once.");
+            // A system playlist's name follows the game's language; a player's is as they wrote it.
+            string shown = L10n.Language;
+            try
+            {
+                L10n.SetLanguage("ja");
+                Assert.That(online.Folders.Skip(1).Select(f => f.Title), Is.EqualTo(new[] { "Festival Set", "今日の課題" }));
+                online.RefreshSongs();
+                Assert.That(online.Folders[2].Title, Is.EqualTo("今日の課題"));
+                L10n.SetLanguage("en");
+                Assert.That(online.Folders[2].Title, Is.EqualTo("Daily Challenge"));
+            }
+            finally { L10n.SetLanguage(shown); }
             Assert.That(coverRequests, Is.EqualTo(1));
         }
 
