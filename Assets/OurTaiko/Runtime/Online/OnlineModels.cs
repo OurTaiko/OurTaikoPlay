@@ -29,7 +29,9 @@ namespace OurTaiko.Online
     /// </summary>
     public sealed class OnlineCategory
     {
-        public string Server = "", ServerName = "", Id = "", Title = "", Genre = "";
+        public string Server = "", ServerName = "", Id = "", Genre = "";
+        public OnlineTitle Name = new OnlineTitle("");
+        public string Title => Name.Default;
         /// <summary>The play backdrop the server names for the folder ("scenePreset"); "" when it names none.</summary>
         public string ScenePreset = "";
         public readonly List<string> ChartIds = new List<string>();
@@ -45,7 +47,10 @@ namespace OurTaiko.Online
     {
         /// <summary>The most a cover may have: what the server lets a cover upload become (8 MiB).</summary>
         public const long MaxCoverBytes = 8L * 1024 * 1024;
-        public string Server = "", ServerName = "", Id = "", Title = "", Genre = "", Kind = "", Owner = "";
+        public string Server = "", ServerName = "", Id = "", Genre = "", Kind = "", Owner = "";
+        /// <summary>Only a system playlist's name has translations; a player's own is as they wrote it.</summary>
+        public OnlineTitle Name = new OnlineTitle("");
+        public string Title => Name.Default;
         /// <summary>The play backdrop its owner chose for it ("scenePreset"); "" when none.</summary>
         public string ScenePreset = "";
         public OnlineResource Cover;
@@ -59,7 +64,7 @@ namespace OurTaiko.Online
         {
             if (!(v["chartIds"] is JArray members)) throw new OnlineException("API_PLAYLIST_INVALID");
             var playlist = new OnlinePlaylist { Server = server, ServerName = serverName, Id = Json.Str(v, "id"),
-                Title = Json.Str(v, "title"), Genre = Json.Str(v, "genre"), Kind = Json.Str(v, "kind"), Owner = Json.Str(v, "owner"), ScenePreset = Json.Optional(v, "scenePreset") };
+                Name = new OnlineTitle(Json.Str(v, "title"), v["titleTranslations"]), Genre = Json.Str(v, "genre"), Kind = Json.Str(v, "kind"), Owner = Json.Str(v, "owner"), ScenePreset = Json.Optional(v, "scenePreset") };
             if (playlist.Id.Length == 0) throw new OnlineException("API_PLAYLIST_INVALID");
             // A cover is always a WebP; a playlist without one leaves the path out or empty.
             if (v["songListCoverPath"]?.Type == JTokenType.String && ((string)v["songListCoverPath"]).Length > 0)

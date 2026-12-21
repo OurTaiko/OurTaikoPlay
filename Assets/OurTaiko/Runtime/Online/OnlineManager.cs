@@ -43,6 +43,8 @@ namespace OurTaiko.Online
 
         readonly List<SongDefinition> songs = new List<SongDefinition>();
         readonly List<SongFolder> folders = new List<SongFolder>();
+        /// <summary>The names of Folders and OfflineFolders, which follow the game's language.</summary>
+        readonly List<(SongFolder Folder, OnlineTitle Name)> folderNames = new List<(SongFolder, OnlineTitle)>();
         readonly List<SongDefinition> offlineSongs = new List<SongDefinition>();
         readonly List<SongFolder> offlineFolders = new List<SongFolder>();
         /// <summary>The names of the servers OfflineFolders stand in for, by endpoint id.</summary>
@@ -87,6 +89,7 @@ namespace OurTaiko.Online
             UseCache(DefaultCacheRoot, GameDatabase.DefaultPath);
             UseAccounts(new AccountStore(Path.Combine(GamePaths.Root, AccountStore.FileName), DeviceSecret()), new AccountCenter());
             UseProfiles(new ProfileCenter());
+            L10n.LanguageChanged += NameFolders;
         }
 
         /// <summary>What the account file is encrypted with: something of this device and this game.</summary>
@@ -97,6 +100,7 @@ namespace OurTaiko.Online
         void OnDestroy()
         {
             if (Instance != this) return;
+            L10n.LanguageChanged -= NameFolders;
             Client?.Dispose();
             ClearSongs();
             Instance = null;
@@ -788,7 +792,7 @@ namespace OurTaiko.Online
         {
             CompleteCacheScan();
             var keep = new HashSet<string>();
-            songs.Clear(); charts.Clear();
+            songs.Clear(); charts.Clear(); folderNames.Clear();
             foreach (var chart in Client.Charts.Where(c => c.IsPlayable)) songs.Add(Register(chart, keep));
             AddOfflineSongs(keep);
             foreach (string key in byKey.Keys.Where(k => !keep.Contains(k)).ToList()) byKey.Remove(key);
@@ -810,23 +814,33 @@ namespace OurTaiko.Online
             {
                 var categorySongs = SongsOf(category.Server, category.ChartIds);
                 if (categorySongs.Length == 0) continue;
-                folders.Add(new SongFolder
+                var folder = new SongFolder
                 {
-                    Key = category.Server + "/" + category.Id, Title = category.Title, ServerName = category.ServerName, Server = category.Server,
+                    Key = category.Server + "/" + category.Id, ServerName = category.ServerName, Server = category.Server,
                     Genre = GenreFrame(category.Genre), ScenePreset = category.ScenePreset, Songs = categorySongs,
-                });
+                };
+                folders.Add(folder);
+                folderNames.Add((folder, category.Name));
             }
             // Playlists follow the categories as further folders, drawn in their own genre.
             foreach (var playlist in Client.Playlists)
             {
                 var folder = new SongFolder
                 {
-                    Key = playlist.Server + "/playlist/" + playlist.Id, Title = playlist.Title, ServerName = playlist.ServerName, Server = playlist.Server,
+                    Key = playlist.Server + "/playlist/" + playlist.Id, ServerName = playlist.ServerName, Server = playlist.Server,
                     Genre = GenreFrame(playlist.Genre), ScenePreset = playlist.ScenePreset, Songs = SongsOf(playlist.Server, playlist.ChartIds),
                 };
                 folders.Add(folder);
+                folderNames.Add((folder, playlist.Name));
                 if (playlist.Cover != null) LoadCover(folder, playlist);
             }
+            NameFolders();
+        }
+
+        /// <summary>Names the servers' folders in the game's language, also when it changes.</summary>
+        void NameFolders()
+        {
+            foreach (var (folder, name) in folderNames) folder.Title = name.In(L10n.Language);
         }
 
         /// <summary>The longest side a playlist cover is kept at.</summary>
@@ -913,7 +927,7 @@ namespace OurTaiko.Online
                 string name = BuiltInServers.FirstOrDefault(s => string.Equals(Url(s.baseUrl), url, StringComparison.OrdinalIgnoreCase))?.DisplayName
                     ?? server.First().ServerName;
                 string label = name + " · " + OfflineLabel;
-                var categories = new List<(string Id, string Title, string Genre, List<SongDefinition> Songs)>();
+                var categories = new List<(string Id, OnlineTitle Name, string Genre, List<SongDefinition> Songs)>();
                 var other = new List<SongDefinition>();
                 int count = 0;
                 foreach (var entry in server.OrderBy(x => x.ChartId, StringComparer.Ordinal))
@@ -927,22 +941,28 @@ namespace OurTaiko.Online
                     count++;
                     var listed = entry.CategoryList();
                     if (listed.Count == 0) other.Add(song);
-                    foreach (var (id, title, genre) in listed)
+                    foreach (var (id, categoryName, genre) in listed)
                     {
                         int at = categories.FindIndex(c => c.Id == id);
-                        if (at < 0) { categories.Add((id, title, genre, new List<SongDefinition>())); at = categories.Count - 1; }
+                        if (at < 0) { categories.Add((id, categoryName, genre, new List<SongDefinition>())); at = categories.Count - 1; }
+                        // The charts cached before categories had translations know the title alone.
+                        else if (!categories[at].Name.IsTranslated) categories[at] = (id, categoryName, categories[at].Genre, categories[at].Songs);
                         if (!categories[at].Songs.Contains(song)) categories[at].Songs.Add(song);
                     }
                 }
                 if (count == 0) continue;
                 offlineServerNames[server.Key] = name;
                 SongDefinition[] ByTitle(List<SongDefinition> list) => list.OrderBy(s => s.onlineChart.Title, StringComparer.OrdinalIgnoreCase).ToArray();
-                foreach (var category in categories.OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase))
-                    offlineFolders.Add(new SongFolder
+                foreach (var category in categories.OrderBy(c => c.Name.Default, StringComparer.OrdinalIgnoreCase))
+                {
+                    var folder = new SongFolder
                     {
-                        Key = server.Key + "/offline/" + category.Id, Title = category.Title, ServerName = label, Server = server.Key,
+                        Key = server.Key + "/offline/" + category.Id, ServerName = label, Server = server.Key,
                         Genre = GenreFrame(category.Genre), Songs = ByTitle(category.Songs),
-                    });
+                    };
+                    offlineFolders.Add(folder);
+                    folderNames.Add((folder, category.Name));
+                }
                 if (other.Count > 0)
                     offlineFolders.Add(new SongFolder { Key = server.Key + "/offline/", Title = OtherLabel, ServerName = label, Server = server.Key, Songs = ByTitle(other) });
             }
@@ -1037,7 +1057,7 @@ namespace OurTaiko.Online
         void ClearSongs()
         {
             foreach (var item in owned) if (item != null) Destroy(item);
-            owned.Clear(); songs.Clear(); byKey.Clear(); charts.Clear(); folders.Clear(); covers.Clear();
+            owned.Clear(); songs.Clear(); byKey.Clear(); charts.Clear(); folders.Clear(); folderNames.Clear(); covers.Clear();
             offlineSongs.Clear(); offlineFolders.Clear(); offlineServerNames.Clear();
         }
 

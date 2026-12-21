@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using OurTaiko.Online;
 
@@ -52,6 +53,7 @@ namespace OurTaiko.Tests
         [Test]
         public void APreparedChartIsRecordedWithEveryCategoryItIsListedUnder()
         {
+            fixture.ChangeBootstrap = reply => reply["categories"][0]["titleTranslations"] = new JObject { ["en"] = "Game", ["ja"] = "ゲーム" };
             var endpoint = Connect();
             Assert.That(client.Offline.Get(endpoint.Id, first.Id), Is.Null, "Nothing is recorded before a chart is prepared.");
             Run(() => client.PrepareAsync(client.Charts.First(c => c.Id == first.Id)));
@@ -60,7 +62,7 @@ namespace OurTaiko.Tests
             Assert.That(entry.ServerUrl, Is.EqualTo(fixture.BaseUrl.TrimEnd('/')));
             Assert.That(entry.ServerName, Is.EqualTo("Fixture"));
             Assert.That(entry.CategoryList().Select(c => c.Id), Is.EqualTo(new[] { "game", "pop" }));
-            Assert.That(entry.CategoryList().Select(c => c.Title), Is.EqualTo(new[] { "Game", "Pop" }));
+            Assert.That(entry.CategoryList().Select(c => (c.Name.Default, c.Name.In("ja"))), Is.EqualTo(new[] { ("Game", "ゲーム"), ("Pop", "Pop") }));
             Assert.That(entry.TjaHash, Is.EqualTo(OnlineFixture.Sha(first.Tja)));
             Assert.That(entry.AudioHash, Is.EqualTo(OnlineFixture.Sha(first.Audio)));
             var chart = entry.ToChart();

@@ -399,7 +399,7 @@ namespace OurTaiko
                     var server = new Server { Id = endpoint.Id, Name = endpoint.Config.DisplayName };
                     server.Categories.Add(new Category { Title = L10n.Get("Play", "ghostSelect.all"), Server = endpoint.Id });
                     foreach (var category in client.Categories.Where(c => c.Server == endpoint.Id))
-                        server.Categories.Add(new Category { Id = category.Id, Title = category.Title, Server = endpoint.Id });
+                        server.Categories.Add(new Category { Id = category.Id, Title = category.Name.In(L10n.Language), Server = endpoint.Id });
                     servers.Add(server);
                     Open(server.Categories[0]);
                     dirty = true;
