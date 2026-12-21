@@ -127,7 +127,11 @@ namespace OurTaiko.Online
                 {
                     if (categoryLists.TryGetValue(e.Id, out var list))
                         foreach (var category in list.Where(x => x.ChartIds.Contains(c.Id)))
-                            categories.Add(new JObject { ["id"] = category.Id, ["title"] = category.Title, ["genre"] = category.Genre });
+                        {
+                            var listed = new JObject { ["id"] = category.Id, ["title"] = category.Title, ["genre"] = category.Genre };
+                            if (category.Name.IsTranslated) listed["titleTranslations"] = category.Name.Translations;
+                            categories.Add(listed);
+                        }
                 }
                 Offline.Save(new CachedChart
                 {

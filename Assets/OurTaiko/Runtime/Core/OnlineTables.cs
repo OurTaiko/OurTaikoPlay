@@ -56,7 +56,10 @@ namespace OurTaiko.Online
         public string ChartId { get; set; }
         /// <summary>GET /api/v2/charts/{id} as received; OnlineChart.From reads it back.</summary>
         public string ChartJson { get; set; }
-        /// <summary>[{"id","title","genre"}] in catalog order: the categories the chart was listed under.</summary>
+        /// <summary>
+        /// [{"id","title","genre","titleTranslations"}] in catalog order: the categories the chart
+        /// was listed under. Entries cached before categories had translations have none.
+        /// </summary>
         public string Categories { get; set; }
         public string TjaHash { get; set; }
         public long TjaSize { get; set; }
@@ -93,14 +96,14 @@ namespace OurTaiko.Online
             var chart = OnlineChart.From(Json.Parse(ChartJson ?? ""), Server);
             chart.AudioName = AudioType == "audio/ogg" ? "audio.ogg" : "audio.mp3";
             var categories = CategoryList();
-            if (categories.Count > 0) { chart.Category = categories[0].Title; chart.Genre = categories[0].Genre; }
+            if (categories.Count > 0) { chart.Category = categories[0].Name.Default; chart.Genre = categories[0].Genre; }
             return chart;
         }
 
         /// <summary>The categories the chart was listed under; empty for one found by search only, or a damaged row.</summary>
-        public IReadOnlyList<(string Id, string Title, string Genre)> CategoryList()
+        public IReadOnlyList<(string Id, OnlineTitle Name, string Genre)> CategoryList()
         {
-            var list = new List<(string, string, string)>();
+            var list = new List<(string, OnlineTitle, string)>();
             JArray values;
             try { values = string.IsNullOrEmpty(Categories) ? null : JArray.Parse(Categories); }
             catch (Newtonsoft.Json.JsonException) { return list; }
@@ -110,7 +113,7 @@ namespace OurTaiko.Online
                 if (!(value is JObject category) || category["id"]?.Type != JTokenType.String) continue;
                 string title = category["title"]?.Type == JTokenType.String ? (string)category["title"] : "";
                 string genre = category["genre"]?.Type == JTokenType.String ? (string)category["genre"] : "";
-                list.Add(((string)category["id"], title, genre));
+                list.Add(((string)category["id"], new OnlineTitle(title, category["titleTranslations"]), genre));
             }
             return list;
         }

@@ -135,7 +135,7 @@ namespace OurTaiko.Tests
                     ["titleTranslations"] = new JObject { ["ja"] = "今日の課題", ["zh"] = " ", ["ko"] = 1 }, ["chartIds"] = new JArray(first.Id) },
             };
             Run(() => client.LoadCatalogAsync(client.Endpoints[0]));
-            Assert.That(client.Playlists.Select(p => (p.TitleIn("en"), p.TitleIn("ja"), p.TitleIn("zh"))), Is.EqualTo(new[]
+            Assert.That(client.Playlists.Select(p => (p.Name.In("en"), p.Name.In("ja"), p.Name.In("zh"))), Is.EqualTo(new[]
             {
                 ("Mine", "Mine", "Mine"), ("Daily Challenge", "今日の課題", "Daily Challenge"),
             }), "A name the server gives no translation of stays as it is.");
