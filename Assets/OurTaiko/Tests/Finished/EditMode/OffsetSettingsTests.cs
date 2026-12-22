@@ -19,12 +19,20 @@ namespace OurTaiko.Tests
             var nav = OnPage("accounts");
             Assert.That(nav.Page.Groups.Select(g => g.Title), Is.EqualTo(new[] { "1P", "2P", L10n.Get("Settings", "accounts.group.servers") }));
             // Players sign in when they join (the login panel): the page has nothing to type.
-            Assert.That(nav.Page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "signOut", "signOut", "refreshSongList", "refreshLogin" }
+            Assert.That(nav.Page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "signOut", "signOut", "serverLine", "refreshSongList", "refreshLogin" }
                 .Select(key => L10n.Get("Settings", "accounts." + key))));
-            Assert.That(nav.Page.Rows.Select(r => r.Kind), Is.All.EqualTo(SettingKind.Action));
+            Assert.That(nav.Page.Rows.Where(r => r.Id != "server-line").Select(r => r.Kind), Is.All.EqualTo(SettingKind.Action));
             Assert.That(nav.Row.ActionId, Is.EqualTo(SettingsCatalog.SignOut + "0"));
             nav.Move(1);
             Assert.That(nav.Row.ActionId, Is.EqualTo(SettingsCatalog.SignOut + "1"));
+
+            // Which of the site's addresses is asked: by the player's region unless they pick one.
+            nav.Move(1);
+            Assert.That(nav.Row.Id, Is.EqualTo("server-line"));
+            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo(L10n.Get("Settings", "accounts.serverLine.automatic")));
+            nav.Row.Set(nav.Settings, 2);
+            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).general.ServerLine, Is.EqualTo(ServerLine.MainlandChina));
+            Assert.That(GameSettings.FromJson("{\"general\":{\"serverLine\":9}}").general.serverLine, Is.EqualTo(ServerLine.Automatic));
 
             // The buttons open nothing: the overlay runs them and writes their status.
             nav.Move(1);

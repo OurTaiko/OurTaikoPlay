@@ -197,6 +197,11 @@ accounts.subtitle,Players sign in when they join; sign a seat out here,ログイ
 accounts.group.servers,Servers,サーバー,服务器,Accounts group
 accounts.signOut,Sign Out,ログアウト,退出登录,Row and its button
 accounts.signOutDesc,Sign {0} out and take its account off this device.,{0} をログアウトし、アカウントをこのデバイスから削除します。,退出 {0} 的登录，并把该账号从本机移除。,Sign Out row description; {0} = seat
+accounts.serverLine,Server Line,サーバー回線,服务器线路,Row
+accounts.serverLineDesc,The address OurTaikoNET is reached at. Automatic goes by your region. In use: {0}.,OurTaikoNET への接続先です。「自動」は地域に合わせて選びます。使用中：{0},连接 OurTaikoNET 时使用的地址，「自动」会按所在地区选择。当前使用：{0},Server Line description; {0} = the line in use
+accounts.serverLine.automatic,Automatic,自動,自动,Server Line option
+accounts.serverLine.origin,Origin,オリジン,源站,Server Line option: the main server
+accounts.serverLine.mainlandChina,Mainland China,中国本土,中国大陆,Server Line option
 accounts.refreshSongList,Refresh Song List,曲リストを更新,刷新歌曲列表,Row
 accounts.refreshSongListDesc,Load the built-in servers' song lists again.,内蔵サーバーの曲リストを読み込み直します。,重新加载内置服务器的歌曲列表。,Refresh Song List description
 accounts.refreshLogin,Refresh Login,ログインを更新,刷新登录,Row

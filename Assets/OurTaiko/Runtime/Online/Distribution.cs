@@ -71,7 +71,13 @@ namespace OurTaiko.Online
             lock (gate) roots.Clear();
         }
 
-        /// <summary>A root given rather than asked for (tests): the files of `site` come from it.</summary>
+        /// <summary>Forgets the answer of one site.</summary>
+        public static void Forget(string site)
+        {
+            lock (gate) roots.Remove(Key(site));
+        }
+
+        /// <summary>A root known otherwise than by RootAsync (SiteLines, tests): the files of `site` come from it.</summary>
         public static void Use(string site, FileRoot root)
         {
             lock (gate) roots[Key(site)] = Task.FromResult(root);
@@ -170,20 +176,14 @@ namespace OurTaiko.Online
         }
 
         /// <summary>
-        /// Asks the site which root this player reads from (SourcePath); the canonical root when
-        /// it cannot be asked.
+        /// Asks the site which root this player reads from (AnswerAsync), on the line in use
+        /// (SiteLines); the canonical root when it cannot be asked.
         /// </summary>
         static async Task<FileRoot> AskAsync(string site)
         {
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, site + SourcePath);
-                request.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
-                using var response = await OurTaikoHttpClient.SendAsync(request, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-                if (!response.IsSuccessStatusCode) throw new HttpRequestException("HTTP " + (int)response.StatusCode);
-                string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                if (text.Length > 16 * 1024) throw new OnlineException("RESPONSE_SIZE_LIMIT_EXCEEDED");
-                var root = Read(Json.Parse(text), site);
+                var root = await AnswerAsync(SiteLines.Address(site)).ConfigureAwait(false);
                 Log.Info("Online", "Public files come from " + Host(root.Base) + (root.Mirror ? " (mirror)" : ""));
                 return root;
             }
@@ -192,6 +192,21 @@ namespace OurTaiko.Online
                 Log.Warn("Online", "Could not ask where public files come from (" + error.Message + "); using " + Host(CanonicalBase));
                 return CanonicalRoot;
             }
+        }
+
+        /// <summary>
+        /// One question to the site at `address`, sent there as it is, within 10 seconds: the root
+        /// it names for this player. Throws when it does not answer.
+        /// </summary>
+        public static async Task<FileRoot> AnswerAsync(string address, CancellationToken cancel = default)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, address + SourcePath);
+            request.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+            using var response = await OurTaikoHttpClient.SendAsync(request, TimeSpan.FromSeconds(10), cancel).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) throw new HttpRequestException("HTTP " + (int)response.StatusCode);
+            string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (text.Length > 16 * 1024) throw new OnlineException("RESPONSE_SIZE_LIMIT_EXCEEDED");
+            return Read(Json.Parse(text), address);
         }
 
         /// <summary>The task's result, or a cancellation that stops this wait and not the task.</summary>

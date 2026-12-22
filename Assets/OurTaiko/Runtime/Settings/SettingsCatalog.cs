@@ -265,6 +265,9 @@ namespace OurTaiko
                 new SettingGroup("1P", Account(0)),
                 new SettingGroup("2P", Account(1)),
                 new SettingGroup(T("accounts.group.servers"),
+                    SettingRow.Choice("server-line", T("accounts.serverLine"),
+                        T("accounts.serverLineDesc", ServerLineNames()[(int)Online.SiteLines.Current]), ServerLineNames(),
+                        s => (int)s.general.ServerLine, (s, i) => s.general.serverLine = (ServerLine)i, list: true),
                     SettingRow.Action(RefreshSongList, T("accounts.refreshSongList"), T("accounts.refreshSongListDesc"), T("accounts.refresh")),
                     SettingRow.Action(RefreshLogin, T("accounts.refreshLogin"), T("accounts.refreshLoginDesc"), T("accounts.refresh"))),
             }),
@@ -302,8 +305,14 @@ namespace OurTaiko
         public static string AccountNotice(string p1, string p2)
         {
             var players = new[] { p1, p2 }.Select((name, seat) => string.IsNullOrEmpty(name) ? null : (seat + 1) + "P " + name).Where(player => player != null).ToArray();
-            return players.Length == 0 ? null : T("personal.account", string.Join(" · ", players), new Uri(Online.ServerConfig.Site).Host);
+            return players.Length == 0 ? null : T("personal.account", string.Join(" · ", players), new Uri(Online.SiteLines.Address(Online.ServerConfig.Site)).Host);
         }
+
+        /// <summary>The server lines, in ServerLine order.</summary>
+        public static string[] ServerLineNames() => new[]
+        {
+            T("accounts.serverLine.automatic"), T("accounts.serverLine.origin"), T("accounts.serverLine.mainlandChina"),
+        };
 
         /// <summary>The score table's choices, in ScoreTallyCourses order.</summary>
         public static string[] ScoreTableCourseNames() => new[]

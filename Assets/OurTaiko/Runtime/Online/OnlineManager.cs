@@ -90,7 +90,30 @@ namespace OurTaiko.Online
             UseAccounts(new AccountStore(Path.Combine(GamePaths.Root, AccountStore.FileName), DeviceSecret()), new AccountCenter());
             UseProfiles(new ProfileCenter());
             L10n.LanguageChanged += NameFolders;
+            var settings = SettingManager.EnsureInstance();
+            settings.Changed += FollowServerLine;
+            // Automatic is settled with the song list (LoadSongListAsync), the first to ask the site.
+            line = settings.Settings.general.ServerLine;
+            if (line != ServerLine.Automatic) _ = SiteLines.ChooseAsync(line);
         }
+
+        /// <summary>The server line last asked for in the settings.</summary>
+        ServerLine line;
+
+        /// <summary>Another line picked in the settings is used from the next request on.</summary>
+        void FollowServerLine(GameSettings settings)
+        {
+            if (settings.general.ServerLine == line) return;
+            line = settings.general.ServerLine;
+            _ = ChooseLineAsync(default);
+        }
+
+        /// <summary>
+        /// Settles which of the site's addresses is asked (SiteLines). Servers that are not the
+        /// built-in site's (tests') have one address, and nothing is asked for them.
+        /// </summary>
+        Task ChooseLineAsync(CancellationToken cancel)
+            => builtIn.Any(b => b.Site == ServerConfig.Site) ? SiteLines.ChooseAsync(line, cancel) : Task.CompletedTask;
 
         /// <summary>What the account file is encrypted with: something of this device and this game.</summary>
         static string DeviceSecret() => SystemInfo.deviceUniqueIdentifier + "\n" + Application.identifier;
@@ -101,6 +124,7 @@ namespace OurTaiko.Online
         {
             if (Instance != this) return;
             L10n.LanguageChanged -= NameFolders;
+            if (SettingManager.Instance != null) SettingManager.Instance.Changed -= FollowServerLine;
             Client?.Dispose();
             ClearSongs();
             Instance = null;
@@ -552,8 +576,8 @@ namespace OurTaiko.Online
         static string DeviceName(int seat) => $"OurTaikoPlay {seat + 1}P · {SystemInfo.deviceName}";
 
         /// <summary>
-        /// Loads the built-in servers' song lists again; accounts and scores stay as they are. A
-        /// server that fails keeps the list it had.
+        /// Loads the built-in servers' song lists again, on the server line that answers now;
+        /// accounts and scores stay as they are. A server that fails keeps the list it had.
         /// </summary>
         public async Task LoadSongListAsync(CancellationToken cancel = default, bool refresh = true)
         {
@@ -562,6 +586,8 @@ namespace OurTaiko.Online
             var results = new List<string>();
             try
             {
+                Activity = L10n.Get("Online", "activity.choosingLine");
+                await ChooseLineAsync(cancel);
                 var all = BuiltInEndpoints();
                 // The sources of one site are loaded in one request.
                 var together = Together(all);

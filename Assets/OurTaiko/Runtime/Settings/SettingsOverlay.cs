@@ -89,6 +89,7 @@ namespace OurTaiko
             DontDestroyOnLoad(gameObject);
             SceneManager.activeSceneChanged += OnSceneChanged;
             L10n.LanguageChanged += OnLanguageChanged;
+            SiteLines.Changed += OnServerLineChanged;
             sfx = GetComponent<AudioSource>() ?? gameObject.AddComponent<AudioSource>();
             sfx.playOnAwake = false;
             var canvas = new GameObject("Canvas", typeof(RectTransform));
@@ -127,10 +128,20 @@ namespace OurTaiko
             Refresh();
         }
 
+        /// <summary>The server line's row says which one is in use, which an automatic choice settles later.</summary>
+        void OnServerLineChanged()
+        {
+            if (Navigator == null) return;
+            Navigator.Refresh();
+            ShowAccounts();
+            Refresh();
+        }
+
         void OnDestroy()
         {
             SceneManager.activeSceneChanged -= OnSceneChanged;
             L10n.LanguageChanged -= OnLanguageChanged;
+            SiteLines.Changed -= OnServerLineChanged;
             if (Instance == this) Instance = null;
             actionCancel?.Cancel();
         }

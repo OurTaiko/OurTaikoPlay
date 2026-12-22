@@ -35,6 +35,7 @@ namespace OurTaiko
             // The Personal page under the id it had before: hidden then, it stays hidden.
             for (int i = 0; i < settings.general.hiddenSettingsPages.Count; i++)
                 if (settings.general.hiddenSettingsPages[i] == SettingsCatalog.FormerPersonal) settings.general.hiddenSettingsPages[i] = SettingsCatalog.Personal;
+            settings.general.serverLine = settings.general.ServerLine;
             settings.general.keyboard ??= new KeyboardBindings();
             settings.general.keyboard.Normalize();
             settings.play ??= new PlaySettings();
@@ -80,6 +81,12 @@ namespace OurTaiko
             });
     }
 
+    /// <summary>
+    /// Which of the site's addresses the game asks (Online.SiteLines). Saved by number: new ones go
+    /// at the end.
+    /// </summary>
+    public enum ServerLine { Automatic, Origin, MainlandChina }
+
     [Serializable]
     public sealed class GeneralSettings
     {
@@ -101,6 +108,10 @@ namespace OurTaiko
         /// folder. Each custom folder must be an absolute path on the current platform.
         /// </summary>
         public string[] songLibraryPaths = Array.Empty<string>();
+        /// <summary>The server line the player wants; Automatic goes by where the site says they are.</summary>
+        public ServerLine serverLine = ServerLine.Automatic;
+        /// <summary>The choice in use: an unknown value in settings.json is Automatic.</summary>
+        public ServerLine ServerLine => Enum.IsDefined(typeof(ServerLine), serverLine) ? serverLine : ServerLine.Automatic;
         /// <summary>Stable page IDs. An empty list (including older saves) shows every category.</summary>
         public List<string> hiddenSettingsPages = new List<string>();
         public KeyboardBindings keyboard = new KeyboardBindings();

@@ -158,6 +158,10 @@ MonoBehaviour:
     m_Localized: Background
     m_Metadata:
       m_Items: []
+  - m_Id: 14828857768009728
+    m_Localized: "Choosing the server line\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

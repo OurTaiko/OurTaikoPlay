@@ -155,6 +155,10 @@ MonoBehaviour:
     m_Key: rewards.donPart.background
     m_Metadata:
       m_Items: []
+  - m_Id: 14828857768009728
+    m_Key: activity.choosingLine
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

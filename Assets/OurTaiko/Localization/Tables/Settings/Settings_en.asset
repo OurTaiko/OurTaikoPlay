@@ -1034,6 +1034,26 @@ MonoBehaviour:
     m_Localized: Show the chart's picture (BGIMAGE) in place of the stage, and download it with online charts. A movie that plays covers it.
     m_Metadata:
       m_Items: []
+  - m_Id: 14828856023179264
+    m_Localized: Server Line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14828856027373568
+    m_Localized: 'The address OurTaikoNET is reached at. Automatic goes by your region. In use: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14828856027373569
+    m_Localized: Automatic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14828856027373570
+    m_Localized: Origin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14828856027373571
+    m_Localized: Mainland China
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

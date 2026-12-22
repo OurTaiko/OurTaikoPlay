@@ -286,7 +286,7 @@ namespace OurTaiko.Online
             // Files come from the distribution root (ResourceBytesAsync); API calls are small.
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel, timeout.Token);
-            using var request = new HttpRequestMessage(method ?? (string.IsNullOrEmpty(body) ? HttpMethod.Get : HttpMethod.Post), address);
+            using var request = new HttpRequestMessage(method ?? (string.IsNullOrEmpty(body) ? HttpMethod.Get : HttpMethod.Post), SiteLines.Address(address));
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             // API replies may come gzipped (an OurTaiko Database catalog is 4 MB, 0.8 MB packed). Only
             // here: resource downloads keep the exact bytes and sizes their manifest names.

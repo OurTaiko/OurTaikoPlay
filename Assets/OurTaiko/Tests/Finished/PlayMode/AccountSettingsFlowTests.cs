@@ -103,7 +103,7 @@ namespace OurTaiko.Tests
             var nav = overlay.Navigator;
             var rows = nav.Page.Rows;
             Assert.That(nav.Page.Groups.Select(g => g.Title), Is.EqualTo(new[] { "1P", "2P", L10n.Get("Settings", "accounts.group.servers") }));
-            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "signOut", "signOut", "refreshSongList", "refreshLogin" }
+            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "signOut", "signOut", "serverLine", "refreshSongList", "refreshLogin" }
                 .Select(key => L10n.Get("Settings", "accounts." + key))));
             Assert.That(rows[0].Display(nav.Settings), Is.EqualTo(L10n.Format("Settings", "status.signedIn", "DON")));
             Assert.That(rows[1].Display(nav.Settings), Is.EqualTo(L10n.Format("Settings", "status.signedIn", "KA")));

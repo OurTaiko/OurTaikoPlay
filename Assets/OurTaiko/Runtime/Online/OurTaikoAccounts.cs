@@ -576,7 +576,7 @@ namespace OurTaiko.Online
             if (!Json.HexId(userId ?? "", 32)) throw new OnlineException("API_USER_INVALID");
             try
             {
-                using var response = await OurTaikoHttpClient.GetAsync(Base + "/api/v2/users/" + userId + "/nameplate", TimeSpan.FromSeconds(10), cancel);
+                using var response = await OurTaikoHttpClient.GetAsync(SiteLines.Address(Base + "/api/v2/users/" + userId + "/nameplate"), TimeSpan.FromSeconds(10), cancel);
                 int status = (int)response.StatusCode;
                 if (status < 200 || status >= 300) throw new HttpStatusException(status);
                 string text = await response.Content.ReadAsStringAsync();

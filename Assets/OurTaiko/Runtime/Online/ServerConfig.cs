@@ -7,7 +7,11 @@ namespace OurTaiko.Online
     /// </summary>
     public sealed class ServerConfig
     {
-        /// <summary>The one site both built-in servers are part of since 2026-11-14, each as a song source.</summary>
+        /// <summary>
+        /// The one site both built-in servers are part of since 2026-11-14, each as a song source.
+        /// It names the site; a request to it may be sent to its address in mainland China instead
+        /// (SiteLines).
+        /// </summary>
         public const string Site = "https://net.ourtaiko.org";
         public const string SiteName = "OurTaikoNET";
 

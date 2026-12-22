@@ -85,7 +85,7 @@ namespace OurTaiko.Chara
             JObject answer = null;
             try
             {
-                using var response = await Online.OurTaikoHttpClient.GetAsync(siteBase.TrimEnd('/') + "/api/v2/users/" + Uri.EscapeDataString(userId) + "/don",
+                using var response = await Online.OurTaikoHttpClient.GetAsync(Online.SiteLines.Address(siteBase.TrimEnd('/') + "/api/v2/users/" + Uri.EscapeDataString(userId) + "/don"),
                     TimeSpan.FromSeconds(30), cancel);
                 if (!response.IsSuccessStatusCode) throw new HttpRequestException("HTTP " + (int)response.StatusCode);
                 answer = JObject.Parse(await response.Content.ReadAsStringAsync());

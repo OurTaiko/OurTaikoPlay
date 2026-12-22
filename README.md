@@ -57,6 +57,8 @@ OurTaikoPlay 是 [OurTaiko](https://net.ourtaiko.org) 社区的太鼓游戏客�
 
 不登录也能以游客身份玩本地和在线曲目。登录 OurTaiko 账号后，在线曲目的成绩同步到 [net.ourtaiko.org](https://net.ourtaiko.org)，并且可以联机演奏。登录在敲鼓加入时进行，用本机浏览器或手机扫码确认。
 
+游戏启动时按所在地区自动选择服务器线路（源站或中国大陆），选中的连不上就用另一条；也可以在「游戏设置 → 账号 → 服务器线路」里指定。
+
 联机演奏可以进公开的自由房间、开私人房间（把 5 位房间号告诉朋友），或者输入房间号加入。房间里每人选一首在线曲库的歌，由抽选决定演奏哪首。
 
 在 [net.ourtaiko.org](https://net.ourtaiko.org) 可以[上传谱面](https://net.ourtaiko.org/upload)、用[网页编辑器](https://net.ourtaiko.org/edit)写谱面、浏览和创建[段位课程](https://net.ourtaiko.org/dans)。

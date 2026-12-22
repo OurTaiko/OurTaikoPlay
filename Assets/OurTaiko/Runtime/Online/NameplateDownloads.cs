@@ -179,7 +179,7 @@ namespace OurTaiko.Online
             UseKept(cacheRoot);
             try
             {
-                string address = (api ?? site).TrimEnd('/');
+                string address = SiteLines.Address((api ?? site).TrimEnd('/'));
                 var asked = (set: TextAsync(address + SetPath, cancel), parts: TextAsync(address + PartsPath, cancel));
                 string text = Kept(await asked.set, await asked.parts);
                 var (catalog, files) = Read(text);
