@@ -33,6 +33,8 @@ namespace OurTaiko
         readonly List<Image> digits = new List<Image>();
         int combo = -1;
         double changedAt = double.NegativeInfinity;
+        ClipSampler sampler;
+        AnimatedFloat animated;
 
         public int Combo => combo;
         public string Text { get; private set; } = "";
@@ -82,9 +84,9 @@ namespace OurTaiko
         /// <summary>The digits' stretch now: TextStretch.anim (TextStretchAnimation id 5, same 50 ms as the score counter's).</summary>
         float SampleStretch()
         {
-            var sampler = GetComponent<ClipSampler>();
-            sampler.Sample(System.Math.Min(GameTimeline.FrameTime - changedAt, sampler.clip.length));
-            return GetComponent<AnimatedFloat>().value;
+            if (sampler == null) (sampler, animated) = (GetComponent<ClipSampler>(), GetComponent<AnimatedFloat>());
+            sampler.SampleOnce(GameTimeline.FrameTime - changedAt);
+            return animated.value;
         }
 
         void Layout(float stretch)
@@ -93,14 +95,16 @@ namespace OurTaiko
             for (int i = 0; i < Text.Length; i++) PlaceDigit(digits[i], i, Text.Length, pitch, stretch);
         }
 
-        /// <summary>Places one digit of a row: x = -(count x pitch)/2 + i x pitch from the row's centre; y - stretch with height + stretch.</summary>
+        /// <summary>Places one digit of a row: x = -(count x pitch)/2 + i x pitch from the row's centre; y - stretch, drawn height + stretch tall.</summary>
         public static void PlaceDigit(Image digit, int index, int count, float pitch, float stretch)
         {
             var rect = digit.rectTransform;
             var size = digit.sprite.rect.size;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1);
             rect.pivot = new Vector2(0, 1);
-            rect.sizeDelta = new Vector2(size.x, size.y + stretch);
+            rect.sizeDelta = size;
+            // Scaled rather than resized: a new size has uGUI make the digit's mesh again, every frame of the stretch.
+            rect.localScale = new Vector3(1, (size.y + stretch) / size.y, 1);
             rect.anchoredPosition = new Vector2(-count * pitch / 2 + index * pitch - (size.x - pitch) / 2, stretch);
         }
     }

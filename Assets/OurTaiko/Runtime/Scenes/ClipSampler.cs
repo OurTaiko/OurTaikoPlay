@@ -20,6 +20,9 @@ namespace OurTaiko
         PlayableGraph graph;
         AnimationClipPlayable playable;
         AnimationClip bound;
+        /// <summary>SampleOnce has put `bound` on its last frame.</summary>
+        bool held;
+        double heldFrom;
         /// <summary>The images below and the pack's sprite each is shown; null until a sample with a pack in use.</summary>
         Image[] images;
         Sprite[] shown;
@@ -52,6 +55,7 @@ namespace OurTaiko
                 graph.GetOutput(0).SetSourcePlayable(playable);
                 bound = clip;
             }
+            held = false;
             playable.SetTime(seconds);
             graph.Evaluate();
             if (Application.isPlaying && Skin.Active) ShowSkin();
@@ -94,6 +98,26 @@ namespace OurTaiko
 
         void OnTransformChildrenChanged() => ForgetSkin();
 
+        /// <summary>
+        /// Plays the clip once: `elapsed` seconds into it, and its last frame from its end on. The last
+        /// frame is applied once and not again until the clip restarts or is another one (an effect
+        /// that is over costs no graph evaluation), so nothing else may write what the clip writes.
+        /// </summary>
+        public void SampleOnce(double elapsed)
+        {
+            if (clip == null) return;
+            if (held && ReferenceEquals(bound, clip) && elapsed >= heldFrom)
+            {
+                // The view may have given its images other sprites meanwhile.
+                if (Application.isPlaying && Skin.Active) ShowSkin();
+                return;
+            }
+            double length = clip.length;
+            Sample(System.Math.Min(elapsed, length));
+            held = elapsed >= length;
+            heldFrom = length;
+        }
+
         /// <summary>A looping clip on a clock that may start below zero (held on its first frame until then).</summary>
         public void SampleLoop(double seconds)
         {
@@ -113,6 +137,7 @@ namespace OurTaiko
         {
             if (graph.IsValid()) graph.Destroy();
             bound = null;
+            held = false;
         }
     }
 }

@@ -112,7 +112,7 @@ namespace OurTaiko
         static void Squeeze(RectTransform picture, ref ClipSampler sampler, double pressedAt)
         {
             if (sampler == null) sampler = picture.GetComponent<ClipSampler>();
-            sampler.Sample(System.Math.Min(GameTimeline.FrameTime - pressedAt, sampler.clip.length));
+            sampler.SampleOnce(GameTimeline.FrameTime - pressedAt);
         }
 
         /// <summary>The drum face a point strikes; points beside the design area count too.</summary>

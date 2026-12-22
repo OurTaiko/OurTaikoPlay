@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace OurTaiko
 {
@@ -23,10 +24,16 @@ namespace OurTaiko
             StallWatch.Start();
         }
 
+        Scene scene;
+        string sceneName;
+
         void Update()
         {
             GameTimeline.UpdateFrame();
-            StallWatch.Beat(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            // Scene.name makes a new string each time it is read.
+            var active = SceneManager.GetActiveScene();
+            if (sceneName == null || active != scene) (scene, sceneName) = (active, active.name);
+            StallWatch.Beat(sceneName);
             StallWatch.Doing("input");
             InputManager.OnPreUpdate();
             StallWatch.Doing("scene scripts");

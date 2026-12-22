@@ -98,7 +98,7 @@ namespace OurTaiko
             if (!IsPopped) visuals.alpha = 1;
             var sampler = GetComponent<ClipSampler>();
             sampler.clip = IsPopped ? popClip : stretchClip;
-            sampler.Sample(Math.Min(elapsed, sampler.clip.length));
+            sampler.SampleOnce(elapsed);
             float stretch = GetComponent<AnimatedFloat>().value;
             for (int i = 0; i < digitCount; i++)
             {

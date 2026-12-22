@@ -24,6 +24,8 @@ namespace OurTaiko
         public IReadOnlyList<ScoreAdditionView> Additions => additions;
         int score = -1;
         double changedAt = double.NegativeInfinity;
+        ClipSampler sampler;
+        AnimatedFloat animated;
 
         public string Text { get; private set; } = "";
         public float Stretch { get; private set; }
@@ -81,9 +83,9 @@ namespace OurTaiko
         /// <summary>TextStretch.anim (TextStretchAnimation id 4): how many pixels the digits grow upwards.</summary>
         float SampleStretch()
         {
-            var sampler = GetComponent<ClipSampler>();
-            sampler.Sample(System.Math.Min(GameTimeline.FrameTime - changedAt, sampler.clip.length));
-            return GetComponent<AnimatedFloat>().value;
+            if (sampler == null) (sampler, animated) = (GetComponent<ClipSampler>(), GetComponent<AnimatedFloat>());
+            sampler.SampleOnce(GameTimeline.FrameTime - changedAt);
+            return animated.value;
         }
 
         void Layout(float stretch)
@@ -92,7 +94,9 @@ namespace OurTaiko
             for (int i = 0; i < Text.Length; i++)
             {
                 var rect = images[i].rectTransform;
-                rect.sizeDelta = new Vector2(ScoreCounterLayout.DigitWidth, ScoreCounterLayout.DigitHeight + stretch);
+                rect.sizeDelta = new Vector2(ScoreCounterLayout.DigitWidth, ScoreCounterLayout.DigitHeight);
+                // Scaled rather than resized: a new size has uGUI make the digit's mesh again, every frame of the stretch.
+                rect.localScale = new Vector3(1, (ScoreCounterLayout.DigitHeight + stretch) / ScoreCounterLayout.DigitHeight, 1);
                 rect.TopLeft(ScoreCounterLayout.DigitLeft(i, Text.Length), ScoreCounterLayout.DigitTop - stretch);
             }
         }

@@ -67,7 +67,8 @@ namespace OurTaiko.Tests
                 // Two digits 52 apart, centred on the row: lefts at -58 and -6, tops raised by the stretch.
                 Assert.That(combo.Digit(0).rectTransform.anchoredPosition.x, Is.EqualTo(-58).Within(0.01f));
                 Assert.That(combo.Digit(1).rectTransform.anchoredPosition.x, Is.EqualTo(-6).Within(0.01f));
-                Assert.That(combo.Digit(0).rectTransform.sizeDelta.y, Is.EqualTo(80 + combo.Stretch));
+                var digit = combo.Digit(0).rectTransform;
+                Assert.That(digit.sizeDelta.y * digit.localScale.y, Is.EqualTo(80 + combo.Stretch).Within(0.001f));
                 TestCapture.Capture("Combo10.png");
 
                 HitTo(49);

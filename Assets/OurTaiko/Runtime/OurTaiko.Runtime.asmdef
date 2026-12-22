@@ -21,6 +21,9 @@
     "Unity.Localization",
     "Unity.ResourceManager",
     "Cysharp.Net.Http.YetAnotherHttpHandler",
-    "unity.webp"
-  ]
+    "unity.webp",
+    "Unity.Burst",
+    "Unity.Mathematics"
+  ],
+  "allowUnsafeCode": true
 }

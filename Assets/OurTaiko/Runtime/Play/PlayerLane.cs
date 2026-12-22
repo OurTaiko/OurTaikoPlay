@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Profiling;
 using UnityEngine;
 using OurTaiko.Battle;
 
@@ -16,6 +17,9 @@ namespace OurTaiko
     /// </summary>
     public sealed class PlayerLane
     {
+        static readonly ProfilerMarker JudgeMarker = new ProfilerMarker("Lane.Judge"), NotesMarker = new ProfilerMarker("Lane.Notes"),
+            EffectsMarker = new ProfilerMarker("Lane.Effects");
+
         public int Seat { get; }
         public LaneViews Views { get; }
         /// <summary>The drum this lane reads: its seat's, or the leading side (SceneSwitcher.Lead) for the first lane.</summary>
@@ -217,6 +221,7 @@ namespace OurTaiko
         /// <summary>Judges this frame and draws the branch that is shown.</summary>
         public void Advance(double time)
         {
+            using var marker = JudgeMarker.Auto();
             if (AutoPlay) SoundAhead(time);
             // Each recorded press is judged at its own time, before the frame's, as the play judged it.
             if (Replay != null)
@@ -259,6 +264,7 @@ namespace OurTaiko
         /// </summary>
         public void ShowVisuals(double time, double renderTime, bool preview, bool hideSkipped)
         {
+            using var marker = EffectsMarker.Auto();
             var v = Views;
             v.balloonCounter.ShowTime(time);
             v.drumrollCounter.ShowTime(time);
@@ -268,7 +274,7 @@ namespace OurTaiko
             {
                 if (v.noteArcs != null) v.noteArcs.ShowTime(time);
                 judgmentFade ??= v.judgment.GetComponent<ClipSampler>();
-                judgmentFade.Sample(Math.Min(GameTimeline.FrameTime - feedbackTime, judgmentFade.clip.length));
+                judgmentFade.SampleOnce(GameTimeline.FrameTime - feedbackTime);
                 v.hitFace.ShowTime(time);
                 v.hitRing.ShowTime(time);
             }
@@ -285,6 +291,7 @@ namespace OurTaiko
         /// </summary>
         public void RenderNotes(double time, bool preview, bool hideSkipped)
         {
+            using var marker = NotesMarker.Auto();
             ShiftJudge(time);
             if (!renderer.Render(Shown, time, preview, hideSkipped)) return;
             if (Views.gogo != null) Views.gogo.ShowTime(Shown, time, preview);
@@ -458,8 +465,7 @@ namespace OurTaiko
         void ShowFlash(int index)
         {
             flashClips ??= Array.ConvertAll(Views.drumFlashes, flash => flash.GetComponent<ClipSampler>());
-            var sampler = flashClips[index];
-            sampler.Sample(Math.Min(GameTimeline.FrameTime - flashedAt[index], sampler.clip.length));
+            flashClips[index].SampleOnce(GameTimeline.FrameTime - flashedAt[index]);
         }
 
         void OnJudged(int index, Judgment result)
@@ -647,7 +653,7 @@ namespace OurTaiko
             if (v.noteArcs != null) v.noteArcs.ResetDisplay();
             feedbackTime = double.NegativeInfinity;
             judgmentFade ??= v.judgment.GetComponent<ClipSampler>();
-            judgmentFade.Sample(judgmentFade.clip.length);
+            judgmentFade.SampleOnce(double.PositiveInfinity);
             for (int i = 0; i < flashedAt.Length; i++) { flashedAt[i] = double.NegativeInfinity; ShowFlash(i); }
         }
 

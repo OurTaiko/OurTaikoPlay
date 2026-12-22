@@ -88,7 +88,8 @@ namespace OurTaiko
             && string.Equals(linuxAlsaDevice ?? "", b.linuxAlsaDevice ?? "", StringComparison.Ordinal);
 
         public AudioBackend Backend => Enum.IsDefined(typeof(AudioBackend), backend) ? backend : AudioBackend.Automatic;
-        public AudioClock Clock => Enum.IsDefined(typeof(AudioClock), clock) ? clock : AudioClock.Automatic;
+        /// <summary>`clock`, or Automatic for a value that is none of them. Read several times a frame: no Enum.IsDefined, which boxes.</summary>
+        public AudioClock Clock => clock is AudioClock.Heard or AudioClock.Sent ? clock : AudioClock.Automatic;
         /// <summary>`actual` is the output that opened (AudioEngine.Backend), never Automatic.</summary>
         public bool HeardClock(AudioBackend actual) => Clock == AudioClock.Heard || Clock == AudioClock.Automatic && actual == AudioBackend.BassSimple;
         public bool UsesLinuxAlsa(SoundPlatform platform) => platform == SoundPlatform.Linux && !string.IsNullOrEmpty(linuxAlsaDevice)

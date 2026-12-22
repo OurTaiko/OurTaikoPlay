@@ -307,7 +307,9 @@ namespace OurTaiko
         /// </summary>
         public double LaneAlphaAt(double time, bool preview = false)
             => Chart.LaneAlphas.Count == 0 ? LaneAlpha.Initial : LaneAlpha.At(Chart.LaneAlphas, time,
-                a => preview ? IsPracticePreviewActive(a.BranchId, a.Route) : IsActive(a.BranchId, a.Route));
+                preview ? laneAlphaPreviewed ??= a => IsPracticePreviewActive(a.BranchId, a.Route) : laneAlphaPlays ??= a => IsActive(a.BranchId, a.Route));
+        /// <summary>LaneAlphaAt's filters, made once: it is asked every frame.</summary>
+        Func<ChartLaneAlpha, bool> laneAlphaPlays, laneAlphaPreviewed;
 
         /// <summary>
         /// Latest reached tempo on this route. Querying by chart time also supports practice

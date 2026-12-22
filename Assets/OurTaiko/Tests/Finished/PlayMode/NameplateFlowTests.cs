@@ -111,7 +111,7 @@ namespace OurTaiko.Tests
                 Assert.That(counter.Text, Is.EqualTo(expected));
                 Assert.That(counter.Stretch, Is.GreaterThan(0), "A score change restarts the stretch.");
                 var last = counter.Digit(expected.Length - 1).rectTransform;
-                Assert.That(last.sizeDelta.y, Is.EqualTo(64 + counter.Stretch));
+                Assert.That(last.sizeDelta.y * last.localScale.y, Is.EqualTo(64 + counter.Stretch).Within(0.001f));
                 yield return Waits.Until(() => counter.Stretch == 0, "The score digits did not settle after their stretch.");
                 Assert.That(counter.Stretch, Is.Zero);
                 Assert.That(last.sizeDelta.y, Is.EqualTo(64));

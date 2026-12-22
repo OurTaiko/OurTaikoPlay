@@ -684,10 +684,7 @@ namespace OurTaiko.Chara
             Dirty = true;
         }
 
-        /// <summary>
-        /// Skins a part's meshes: each vertex by its up to four weighted joints; one without weights
-        /// stays where its bind pose has it.
-        /// </summary>
+        /// <summary>Skins a part's meshes to its joints (DonSkinning).</summary>
         static void SkinPart(Part part)
         {
             var data = part.Data;
@@ -697,34 +694,10 @@ namespace OurTaiko.Chara
                 if (prim.Joints == null || part.Skin.Length == 0) continue;
                 var pos = part.Positions[p];
                 var nrm = part.Normals[p];
-                for (int v = 0; v < pos.Length; v++)
-                {
-                    Matrix4x4 m = default;
-                    float total = 0;
-                    for (int w = 0; w < 4; w++)
-                    {
-                        float weight = prim.Weights[v * 4 + w];
-                        if (weight <= 0) continue;
-                        int j = prim.Joints[v * 4 + w];
-                        if (j < 0 || j >= part.Skin.Length) continue;
-                        Add(ref m, part.Skin[j], weight);
-                        total += weight;
-                    }
-                    if (total <= 0) { pos[v] = part.Bind[p][v]; nrm[v] = prim.Normals[v]; continue; }
-                    pos[v] = m.MultiplyPoint3x4(part.Bind[p][v]);
-                    nrm[v] = m.MultiplyVector(prim.Normals[v]);
-                }
+                DonSkinning.Skin(part.Bind[p], prim.Normals, prim.Joints, prim.Weights, part.Skin, pos, nrm);
                 part.Meshes[p].vertices = pos;
                 part.Meshes[p].normals = nrm;
             }
-        }
-
-        /// <summary>m += s * w, over the three rows a point's transform uses.</summary>
-        static void Add(ref Matrix4x4 m, in Matrix4x4 s, float w)
-        {
-            m.m00 += s.m00 * w; m.m01 += s.m01 * w; m.m02 += s.m02 * w; m.m03 += s.m03 * w;
-            m.m10 += s.m10 * w; m.m11 += s.m11 * w; m.m12 += s.m12 * w; m.m13 += s.m13 * w;
-            m.m20 += s.m20 * w; m.m21 += s.m21 * w; m.m22 += s.m22 * w; m.m23 += s.m23 * w;
         }
 
         // ---- drawing ----
@@ -846,18 +819,11 @@ namespace OurTaiko.Chara
         /// </summary>
         static Rect CoveredBy(List<Part> drawn, Matrix4x4 model, float outline)
         {
-            float left = float.MaxValue, top = float.MaxValue, right = float.MinValue, bottom = float.MinValue;
+            var bounds = new Vector4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
             foreach (var part in drawn)
-                foreach (var positions in part.Positions)
-                    foreach (var position in positions)
-                    {
-                        var at = model.MultiplyPoint3x4(position);
-                        if (at.x < left) left = at.x;
-                        if (at.x > right) right = at.x;
-                        if (at.y < top) top = at.y;
-                        if (at.y > bottom) bottom = at.y;
-                    }
-            return left > right ? default : Rect.MinMaxRect(left - outline, top - outline, right + outline, bottom + outline);
+                foreach (var positions in part.Positions) DonSkinning.Bounds(positions, model, ref bounds);
+            return bounds.x > bounds.z ? default
+                : Rect.MinMaxRect(bounds.x - outline, bounds.y - outline, bounds.z + outline, bounds.w + outline);
         }
 
         static readonly int OutlineId = Shader.PropertyToID("_DonOutline");

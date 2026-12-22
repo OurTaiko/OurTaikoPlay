@@ -30,7 +30,7 @@ namespace OurTaiko
         {
             if (rank.DisplayedRank == 0) return;
             if (sampler == null) sampler = GetComponent<ClipSampler>();
-            sampler.Sample(Math.Max(0, Math.Min(now - changedAt, sampler.clip.length)));
+            sampler.SampleOnce(Math.Max(0, now - changedAt));
         }
 
         void Update() => ShowTime(GameTimeline.FrameTime);

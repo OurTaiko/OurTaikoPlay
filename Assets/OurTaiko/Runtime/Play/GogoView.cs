@@ -27,7 +27,7 @@ namespace OurTaiko
             lane.enabled = fire.enabled = state.Active;
             if (state.Active)
             {
-                entry.Sample(System.Math.Min(age, entry.clip.length));
+                entry.SampleOnce(age);
                 fireLoop.SampleLoop(age);
             }
             // Like Fireworks in the reference, END removes the lane/fire but lets an entry
