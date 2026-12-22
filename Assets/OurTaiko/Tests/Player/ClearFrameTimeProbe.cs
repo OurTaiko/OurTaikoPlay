@@ -14,6 +14,7 @@ using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Profiling;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using Debug = UnityEngine.Debug;
 
 namespace OurTaiko.Tests
@@ -56,6 +57,9 @@ namespace OurTaiko.Tests
             [Tooltip("After everything else: tiers whose frames go to a Profiler capture (<name>-<tier>.raw).")]
             public string[] profile = Array.Empty<string>();
             public int profileFrames = 600;
+            [Tooltip("After the profiles: tiers at which the graphics uGUI rebuilds are counted, over rebuildFrames frames (<name>-<tier>.rebuilds.tsv).")]
+            public string[] rebuilds = Array.Empty<string>();
+            public int rebuildFrames = 480;
         }
 
         [Serializable]
@@ -240,7 +244,45 @@ namespace OurTaiko.Tests
                 StopProfile();
                 Log($"profile {item.name} {name}: {item.profileFrames} frames");
             }
+
+            foreach (string name in item.rebuilds)
+            {
+                Apply(new Tier(name), Parts.All);
+                yield return Settle(item.settle);
+                yield return CountRebuilds(item, name);
+            }
         }
+
+        /// <summary>
+        /// Which graphics uGUI makes again, and in how many of the frames: what is waiting in
+        /// CanvasUpdateRegistry's queues when the canvases are about to be drawn.
+        /// </summary>
+        IEnumerator CountRebuilds(Case item, string tier)
+        {
+            const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            var registry = CanvasUpdateRegistry.instance;
+            var graphics = (IList<ICanvasElement>)typeof(CanvasUpdateRegistry).GetField("m_GraphicRebuildQueue", Hidden).GetValue(registry);
+            var layouts = (IList<ICanvasElement>)typeof(CanvasUpdateRegistry).GetField("m_LayoutRebuildQueue", Hidden).GetValue(registry);
+            var counts = new Dictionary<(string, ICanvasElement), int>();
+            void Count(string queue, IList<ICanvasElement> elements)
+            {
+                for (int i = 0; i < elements.Count; i++)
+                {
+                    var key = (queue, elements[i]);
+                    counts[key] = counts.TryGetValue(key, out int seen) ? seen + 1 : 1;
+                }
+            }
+            void Before() { Count("graphic", graphics); Count("layout", layouts); }
+            Canvas.preWillRenderCanvases += Before;
+            for (int i = 0; i < item.rebuildFrames; i++) yield return null;
+            Canvas.preWillRenderCanvases -= Before;
+            var lines = counts.OrderByDescending(pair => pair.Value)
+                .Select(pair => $"{pair.Value / (float)item.rebuildFrames:F3}\t{pair.Key.Item1}\t{(pair.Key.Item2.IsDestroyed() ? "(destroyed)" : PathOf(pair.Key.Item2.transform))}");
+            File.WriteAllLines(Path.Combine(config.output, $"{item.name}-{tier}.rebuilds.tsv"), lines.Prepend("per_frame\tqueue\telement"));
+            Log($"rebuilds {item.name} {tier}: {counts.Values.Sum() / (float)item.rebuildFrames:F1} a frame");
+        }
+
+        static string PathOf(Transform at) => at.parent == null ? at.name : PathOf(at.parent) + "/" + at.name;
 
         void StartProfile(string name)
         {
@@ -381,6 +423,8 @@ namespace OurTaiko.Tests
             while (Time.realtimeSinceStartupAsDouble - started < seconds) yield return null;
             recording = false;
             double took = Time.realtimeSinceStartupAsDouble - started;
+            // Behind another window the system all but stops drawing: those frames say nothing either.
+            if (config.frameRate > 0 && count < took * config.frameRate / 2) spoiled = true;
 
             long offset = raw.Position;
             int size = count * sizeof(float);
