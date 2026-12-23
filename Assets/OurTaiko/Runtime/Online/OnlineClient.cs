@@ -737,16 +737,14 @@ namespace OurTaiko.Online
         }
 
         /// <summary>
-        /// The body a queued score is sent with: as it was queued, and, to a server that takes it, the
-        /// two-player play it belongs to.
+        /// A queued score's body with the two-player play it belongs to. The rest stays the text it was
+        /// queued as: read and written again, a recording's time can come out as another number, and the
+        /// server would take a repeat for a different score (409). ScoreBody wrote it: a JSON object
+        /// with fields and nothing after its closing brace.
         /// </summary>
-        static string UploadBody(OnlineEndpoint e, PendingScoreUpload queued)
-        {
-            if (!e.TakesScoreMatches || string.IsNullOrEmpty(queued.MatchId)) return queued.Body;
-            var body = Json.Parse(queued.Body);
-            body["match"] = new ScoreMatch(queued.MatchId, queued.MatchSeat).ToJson();
-            return body.ToString(Newtonsoft.Json.Formatting.None);
-        }
+        static string WithMatch(PendingScoreUpload queued)
+            => queued.Body.Substring(0, queued.Body.Length - 1) + ",\"match\":"
+                + new ScoreMatch(queued.MatchId, queued.MatchSeat).ToJson().ToString(Newtonsoft.Json.Formatting.None) + "}";
 
         /// <summary>Called every frame: starts a background upload pass at most every 30 s and never waits for HTTP.</summary>
         public void Update()
@@ -789,6 +787,9 @@ namespace OurTaiko.Online
         /// Sends each signed-in seat's queued scores to its connected server. A score whose block or
         /// audio the song has replaced since, or that the server refuses for good, is kept aside
         /// (PendingScoreQueue.Reject); any other failure leaves that account's queue for a later pass.
+        /// So does a 400 to a score that named its two-player play: the server may no longer know the
+        /// field its catalog had, so from then on it is sent none, and what it says to the score
+        /// without decides.
         /// </summary>
         async Task DrainScoresAsync()
         {
@@ -801,6 +802,7 @@ namespace OurTaiko.Online
                 var account = e.Seats[seat];
                 foreach (var queued in UploadQueue.Pending(e.AccountIdOf(seat)))
                 {
+                    bool named = false;
                     try
                     {
                         OnlineScore score;
@@ -817,7 +819,8 @@ namespace OurTaiko.Online
                                 throw new OnlineException("CHART_UPDATING");
                             if (!current.Blocks.Any(b => b.ChartHash == queued.ChartHash) || current.AudioHash != queued.AudioHash)
                             { UploadQueue.Reject(queued.Key); continue; }
-                            score = OnlineScore.From(Json.Parse(await e.AuthorizedAsync("/api/v2/game/scores", UploadBody(e, queued), queued.Key, seat: seat)));
+                            named = e.TakesScoreMatches && !string.IsNullOrEmpty(queued.MatchId);
+                            score = OnlineScore.From(Json.Parse(await e.AuthorizedAsync("/api/v2/game/scores", named ? WithMatch(queued) : queued.Body, queued.Key, seat: seat)));
                         }
                         finally { e.Transport.Release(); }
                         lock (sync)
@@ -839,6 +842,11 @@ namespace OurTaiko.Online
                     catch (HttpStatusException error)
                     {
                         SetStatus(e.Config.DisplayName + ": score pending (" + error.Message + ")");
+                        if (named && error.Status == 400)
+                        {
+                            lock (sync) e.TakesScoreMatches = false;
+                            break;
+                        }
                         // 409 (the chart's files changed mid-play) and other permanent refusals are kept aside.
                         if (error.Status >= 400 && error.Status < 500 && error.Status != 401 && error.Status != 408 && error.Status != 429)
                         {

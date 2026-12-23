@@ -137,7 +137,8 @@ namespace OurTaiko.Online
         public int GenreFrame { get; internal set; }
         /// <summary>
         /// Whether the catalog says a score may name its two-player play ("scoreMatchVersion" 1). A
-        /// server that does not refuses such a score for good, so it is sent without.
+        /// server that does not refuses such a score, so it is sent without. False too once the server
+        /// answered 400 to one, until the next catalog.
         /// </summary>
         public bool TakesScoreMatches { get; internal set; }
         public readonly OnlineSeat[] Seats = { new OnlineSeat(), new OnlineSeat() };
