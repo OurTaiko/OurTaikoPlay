@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using OurTaiko.Online;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -336,6 +337,74 @@ namespace OurTaiko.Tests
                 Assert.That(result.view.analysis.Details, Is.True);
             }
             finally { ScoreStore.Shared = scores; }
+        }
+
+        /// <summary>
+        /// The two scores of one play go up as one (ScoreMatch) when both are kept and each seat has an
+        /// account: 1P's as seat 1, 2P's as seat 2, a new id every play. Any other play names none.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TwoSignedInPlayersScoresGoUpAsOnePlay()
+        {
+            var fixture = new OnlineFixture();
+            fixture.Users["ka"] = "katsu";
+            var chart = new OnlineFixture.Chart { Tja = System.Text.Encoding.UTF8.GetBytes(OnlineFixture.SimpleTja()), Audio = new byte[] { 1, 2, 3 } };
+            fixture.Charts.Add(chart);
+            try
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                TestData.UseServers(fixture);
+                yield return TestData.Connect("don");
+                var online = OnlineManager.Instance;
+                var signIn = online.SignInAsync(1, "ka", "katsu");
+                yield return Waits.Until(() => signIn.IsCompleted, "2P never signed in.");
+                signIn.GetAwaiter().GetResult();
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+                yield return null;
+                var switcher = SceneSwitcher.Instance;
+                switcher.SetSeats(Side.P1, Side.P2);
+                var played = online.Songs.Single();
+
+                // One play's results shown, and the scores that went up for it by account.
+                var sent = new System.Collections.Generic.Dictionary<string, Newtonsoft.Json.Linq.JObject>();
+                IEnumerator Finish(int uploads, PlayResult one, PlayResult two)
+                {
+                    sent.Clear();
+                    yield return Waits.Until(() => !switcher.IsInputBlocked, "The scene kept its input blocked.");
+                    var last = Object.FindAnyObjectByType<ResultScene>();
+                    switcher.ShowResult(played, new SeatResult(one, new PlayRecord()), new SeatResult(two, new PlayRecord()));
+                    yield return Waits.Until(() => { var now = Object.FindAnyObjectByType<ResultScene>(); return now != null && now != last && !switcher.IsSwitching; }, "The result never came.");
+                    yield return Waits.Until(() => fixture.AcceptedScores.Count >= uploads && !online.Client.IsUploading, "The scores did not go up.");
+                    Assert.That(fixture.AcceptedScores.Count, Is.EqualTo(uploads));
+                    while (fixture.AcceptedScores.TryDequeue(out var body) && fixture.AcceptedUsers.TryDequeue(out string user)) sent.Add(user, body);
+                }
+                PlayResult Result(bool auto = false, bool customJudge = false) =>
+                    new PlayResult { ChartKey = played.ScoreKey, Good = 3, Ok = 1, MaxCombo = 4, AutoPlay = auto, CustomJudge = customJudge };
+
+                yield return Finish(2, Result(), Result());
+                string id = (string)sent["don"]["match"]["id"];
+                Assert.That(id, Does.Match("^[0-9a-f]{32}$"));
+                Assert.That((string)sent["ka"]["match"]["id"], Is.EqualTo(id));
+                Assert.That(((int)sent["don"]["match"]["seat"], (int)sent["ka"]["match"]["seat"]), Is.EqualTo((1, 2)));
+
+                yield return Finish(2, Result(), Result());
+                Assert.That((string)sent["don"]["match"]["id"], Is.Not.EqualTo(id).And.EqualTo((string)sent["ka"]["match"]["id"]), "Played again is another play.");
+
+                yield return Finish(1, Result(auto: true), Result());
+                Assert.That(sent["ka"].ContainsKey("match"), Is.False, "オート's score is not kept.");
+                yield return Finish(1, Result(), Result(customJudge: true));
+                Assert.That(sent["don"].ContainsKey("match"), Is.False, "Nor is one at the player's own judge windows.");
+
+                online.Client.SignOut(online.Client.Endpoints.Single(), 1);
+                yield return Finish(1, Result(), Result());
+                Assert.That(sent["don"].ContainsKey("match"), Is.False, "A guest's score does not go up.");
+            }
+            finally
+            {
+                TestData.UseServers();
+                fixture.Dispose();
+            }
         }
     }
 }

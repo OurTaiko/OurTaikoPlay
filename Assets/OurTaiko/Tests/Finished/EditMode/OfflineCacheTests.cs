@@ -172,10 +172,12 @@ namespace OurTaiko.Tests
             Run(() => client.PrepareAsync(client.Charts.First(c => c.Id == first.Id)));
             client.Reset();
             var cached = client.Offline.Get(endpoint.Id, first.Id).ToChart();
+            var match = ScoreMatch.New().First;
+            Assert.That(client.UploadAccount(cached, (int)Difficulty.Oni, offlineAccount: account), Is.EqualTo(account));
             Assert.That(client.Submit(cached, (int)Difficulty.Oni, new OnlineScore { Score = 4321 }), Is.False, "Without an account to queue under, nothing is queued.");
             Assert.That(client.Submit(new OnlineChart { Server = endpoint.Id, Id = second.Id }, (int)Difficulty.Oni, new OnlineScore(), offlineAccount: account), Is.False,
                 "A chart that is not cached is not queued either.");
-            Assert.That(client.Submit(cached, (int)Difficulty.Oni, new OnlineScore { Good = 3, Ok = 1, MaxCombo = 4 }, offlineAccount: account), Is.True);
+            Assert.That(client.Submit(cached, (int)Difficulty.Oni, new OnlineScore { Good = 3, Ok = 1, MaxCombo = 4 }, offlineAccount: account, match: match), Is.True);
             Assert.That(client.UploadQueue.Pending(account).Length, Is.EqualTo(1));
             Assert.That(fixture.AcceptedScores, Is.Empty);
 
@@ -185,6 +187,7 @@ namespace OurTaiko.Tests
             Assert.That(client.UploadQueue.Pending(account), Is.Empty);
             Assert.That(fixture.AcceptedScores.TryDequeue(out var body), Is.True);
             Assert.That(((long)body["good"], (long)body["ok"]), Is.EqualTo((3L, 1L)));
+            Assert.That(((string)body["match"]["id"], (int)body["match"]["seat"]), Is.EqualTo((match.Id, 1)), "A two-player play made offline is still named.");
             // The server scored the counts on its own: three 良 and a 可 of four notes.
             Assert.That(client.Best(client.Charts.First(c => c.Id == first.Id), (int)Difficulty.Oni).Score, Is.EqualTo(875000));
         }

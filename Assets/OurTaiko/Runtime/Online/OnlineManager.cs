@@ -1006,8 +1006,12 @@ namespace OurTaiko.Online
         /// False when nothing is queued (a guest, or a server
         /// the game does not connect to).
         /// </returns>
-        public bool Submit(OnlineChart chart, int difficulty, OnlineScore score, PlayRecord replay = null, int seat = 0, string side = null)
-            => Client.Submit(chart, difficulty, score, replay, seat, side, OfflineAccountId(chart.Server, seat));
+        public bool Submit(OnlineChart chart, int difficulty, OnlineScore score, PlayRecord replay = null, int seat = 0, string side = null, ScoreMatch match = null)
+            => Client.Submit(chart, difficulty, score, replay, seat, side, OfflineAccountId(chart.Server, seat), match);
+
+        /// <summary>The queue key Submit would queue the seat's play under; null when it would queue nothing.</summary>
+        public string UploadAccount(OnlineChart chart, int difficulty, int seat, string side)
+            => Client.UploadAccount(chart, difficulty, seat, side, OfflineAccountId(chart.Server, seat));
 
         /// <summary>
         /// The queue key a seat's scores have on a server that is not connected (what

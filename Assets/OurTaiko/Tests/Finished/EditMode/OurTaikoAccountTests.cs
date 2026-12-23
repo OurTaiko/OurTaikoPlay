@@ -432,6 +432,101 @@ namespace OurTaiko.Tests
             Assert.That(client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Score = 1 }, seat: 0, side: "p1"), Is.False, "No block on the side played: nothing uploads.");
         }
 
+        /// <summary>
+        /// The two scores of a two-player play name it only to a server whose catalog takes it now, and
+        /// are otherwise sent as they were queued, letter for letter: a repeat has to be the same score.
+        /// </summary>
+        [Test]
+        public void ATwoPlayerPlayIsNamedOnlyToAServerThatTakesIt()
+        {
+            fixture.Protocol.Remove("scoreMatchVersion");
+            var e = Catalog();
+            SignIn(e, 0, "don", "katsu");
+            SignIn(e, 1, "ka", "don");
+            var listed = client.Chart(e.Id, chart.Id);
+            var (first, second) = ScoreMatch.New();
+            Assert.That(first.Id, Does.Match("^[0-9a-f]{32}$").And.EqualTo(second.Id).And.Not.EqualTo(ScoreMatch.New().First.Id));
+
+            Assert.That(client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 4, MaxCombo = 4 }, seat: 0, side: "single", match: first), Is.True);
+            Run(() => client.WaitForUploadsAsync());
+            Assert.That(fixture.AcceptedScores.TryDequeue(out var body), Is.True, "The score itself goes up.");
+            Assert.That(body.ContainsKey("match"), Is.False);
+            Assert.That(client.UploadQueue.RejectedCount(e.AccountIdOf(0)), Is.Zero);
+
+            // The other score is kept too, but its answer is lost and the server is updated before it goes up again.
+            fixture.ScoreFailures.Enqueue(503);
+            var replay = new PlayRecord();
+            // The last time, read and written again by Unity's runtime, comes out as another number.
+            replay.Inputs.Add((100.5, 1)); replay.Inputs.Add((1234.567, 2)); replay.Inputs.Add((-20, 0)); replay.Inputs.Add((91303.282053379, 3));
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 3, Ok = 1, MaxCombo = 4 }, replay, seat: 1, side: "p2", match: second);
+            Run(() => client.WaitForUploadsAsync());
+            var queued = client.UploadQueue.Pending(e.AccountIdOf(1)).Single();
+            Assert.That(queued.Body, Does.Contain("91303.282053379").And.Not.Contain("\"match\""));
+            Drain();
+            Assert.That(fixture.ScoreTexts.Last(), Is.EqualTo(queued.Body));
+            client.UploadQueue.Enqueue(queued.Endpoint, queued.Key, queued.Body, queued.ChartHash, queued.AudioHash, queued.Song, second);
+            fixture.Protocol["scoreMatchVersion"] = 1;
+            Run(() => client.LoadCatalogAsync(e));
+            Drain();
+            string sent = fixture.ScoreTexts.Last(), match = ",\"match\":{\"id\":\"" + second.Id + "\",\"seat\":2}";
+            Assert.That(sent, Does.EndWith(match + "}"));
+            Assert.That(sent.Replace(match, ""), Is.EqualTo(queued.Body), "Nothing else of the score changes.");
+            Assert.That(client.UploadQueue.Pending(e.AccountIdOf(1)), Is.Empty);
+            Assert.That(client.UploadQueue.RejectedCount(e.AccountIdOf(1)), Is.Zero, "The server knows it for the same score.");
+            Assert.That(fixture.AcceptedScores.TryDequeue(out _) && fixture.AcceptedScores.IsEmpty, Is.True, "Kept once.");
+
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 1, MaxCombo = 1 }, seat: 0, side: "single");
+            Drain();
+            Assert.That(fixture.AcceptedScores.Single().ContainsKey("match"), Is.False, "A play alone names none.");
+        }
+
+        /// <summary>
+        /// A server put back to a version without the field refuses it while the game still has the
+        /// catalog that named it: the score waits and goes up without. A score refused for itself is
+        /// still kept aside, and not sent again.
+        /// </summary>
+        [Test]
+        public void AScoreTheServerNoLongerTakesAMatchWithGoesUpWithoutIt()
+        {
+            var e = Catalog();
+            SignIn(e, 0, "don", "katsu");
+            var listed = client.Chart(e.Id, chart.Id);
+            string account = e.AccountIdOf(0);
+            void Submit()
+            {
+                client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 4, MaxCombo = 4 }, seat: 0, side: "single", match: ScoreMatch.New().First);
+                Run(() => client.WaitForUploadsAsync());
+            }
+            Assert.That(e.TakesScoreMatches, Is.True);
+
+            fixture.Protocol.Remove("scoreMatchVersion");
+            Submit();
+            Assert.That(fixture.ScoreTexts.Single(), Does.Contain("\"match\""));
+            Assert.That((client.UploadQueue.Pending(account).Length, client.UploadQueue.RejectedCount(account)), Is.EqualTo((1, 0)), "It waits for the next pass.");
+            Assert.That(e.TakesScoreMatches, Is.False);
+            Drain();
+            Assert.That(fixture.AcceptedScores.Single().ContainsKey("match"), Is.False);
+            Assert.That((client.UploadQueue.Pending(account).Length, client.UploadQueue.RejectedCount(account)), Is.EqualTo((0, 0)));
+
+            // The score itself is what the server refuses.
+            fixture.Protocol["scoreMatchVersion"] = 1;
+            Run(() => client.LoadCatalogAsync(e));
+            fixture.ScoreFailures.Enqueue(400); fixture.ScoreFailures.Enqueue(400);
+            Submit();
+            Drain();
+            Assert.That((client.UploadQueue.Pending(account).Length, client.UploadQueue.RejectedCount(account)), Is.EqualTo((0, 1)));
+            int asked = fixture.ScoreTexts.Count;
+            Drain();
+            Assert.That(fixture.ScoreTexts.Count, Is.EqualTo(asked), "Never sent again.");
+
+            // Any other refusal says nothing about the field.
+            Run(() => client.LoadCatalogAsync(e));
+            fixture.ScoreFailures.Enqueue(409);
+            Submit();
+            Assert.That((client.UploadQueue.Pending(account).Length, client.UploadQueue.RejectedCount(account)), Is.EqualTo((0, 2)));
+            Assert.That(e.TakesScoreMatches, Is.True);
+        }
+
         [Test]
         public void AnExpiredSessionIsTradedAgainAndTheScoreStillGoesUp()
         {

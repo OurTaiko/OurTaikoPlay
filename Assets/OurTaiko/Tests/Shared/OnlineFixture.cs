@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OurTaiko.Online;
 
@@ -93,6 +94,7 @@ namespace OurTaiko.Tests
         {
             ["chartSlotVersion"] = 1, ["resourceDownloadVersion"] = 1,
             ["scoreReplayVersion"] = 1, ["audioPreviewVersion"] = 1,
+            ["scoreMatchVersion"] = 1,
         };
         /// <summary>
         /// The catalog's "sso": this fixture is the account center and "fixture" the service. False:
@@ -145,8 +147,13 @@ namespace OurTaiko.Tests
         public readonly ConcurrentQueue<JObject> AcceptedScores = new ConcurrentQueue<JObject>();
         /// <summary>Who sent each accepted score, in the same order.</summary>
         public readonly ConcurrentQueue<string> AcceptedUsers = new ConcurrentQueue<string>();
-        /// <summary>The answer to each accepted score by its Idempotency-Key: a repeat gets it again.</summary>
-        public readonly ConcurrentDictionary<string, JObject> Idempotent = new ConcurrentDictionary<string, JObject>();
+        /// <summary>Every score as it was sent, repeated and refused ones too.</summary>
+        public readonly ConcurrentQueue<string> ScoreTexts = new ConcurrentQueue<string>();
+        /// <summary>
+        /// Each accepted score and the answer to it by its Idempotency-Key. As the servers, a repeat gets
+        /// the answer again, with or without its "match"; another score under the key is 409.
+        /// </summary>
+        readonly ConcurrentDictionary<string, (JObject Sent, JObject Answer)> idempotent = new ConcurrentDictionary<string, (JObject, JObject)>();
         /// <summary>Every request that came, as "METHOD path".</summary>
         public readonly ConcurrentBag<string> Requests = new ConcurrentBag<string>();
         /// <summary>
@@ -428,7 +435,7 @@ namespace OurTaiko.Tests
                     Reply(context, 200, new JObject { ["score"] = score, ["nickname"] = row["nickname"], ["avatarPath"] = "", ["replay"] = recording });
                     return;
                 }
-                if (request.HttpMethod == "POST" && path == "/api/v2/game/scores") { Score(context, user, request.Headers["Idempotency-Key"], JObject.Parse(body)); return; }
+                if (request.HttpMethod == "POST" && path == "/api/v2/game/scores") { Score(context, user, request.Headers["Idempotency-Key"], body); return; }
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/dans")
                 {
                     if (Dans == null) Reply(context, 404, new JObject());
@@ -604,20 +611,38 @@ namespace OurTaiko.Tests
             saved["scoreRank"] = (int)ScoreRankUtil.FromScore((int)Math.Min(score, int.MaxValue), line);
         }
 
-        void Score(HttpListenerContext context, string user, string key, JObject body)
+        /// <summary>A score without its "match", its numbers digit for digit: what makes a repeat the same score.</summary>
+        static JObject Compared(string text)
         {
+            using var reader = new JsonTextReader(new StringReader(text)) { FloatParseHandling = FloatParseHandling.Decimal };
+            var score = JObject.Load(reader);
+            score.Remove("match");
+            return score;
+        }
+
+        void Score(HttpListenerContext context, string user, string key, string text)
+        {
+            ScoreTexts.Enqueue(text);
+            var body = JObject.Parse(text);
             if (user == null) { Reply(context, 401, new JObject()); return; }
             if (string.IsNullOrEmpty(key)) { Reply(context, 400, new JObject()); return; }
-            if (Idempotent.TryGetValue(key, out var existing)) { Reply(context, 200, existing); return; }
             if (ScoreFailures.TryDequeue(out int status)) { Reply(context, status, new JObject()); return; }
             if (body.ContainsKey("versionId")) { Reply(context, 400, new JObject()); return; }
+            // A server that does not name it refuses the field, as any it does not know.
+            if (body.ContainsKey("match") && !Protocol.ContainsKey("scoreMatchVersion")) { Reply(context, 400, new JObject()); return; }
+            if (idempotent.TryGetValue(key, out var kept))
+            {
+                if (JToken.DeepEquals(kept.Sent, Compared(text))) Reply(context, 200, kept.Answer);
+                else Reply(context, 409, new JObject { ["code"] = "IDEMPOTENCY_CONFLICT" });
+                return;
+            }
             if (body["max_combo"]?.Type != JTokenType.Integer) { Reply(context, 400, new JObject()); return; }
             if (body["difficultyId"]?.Type != JTokenType.Integer) { Reply(context, 400, new JObject()); return; }
             var chart = Charts.Find(c => c.Difficulties.Any(d => c.BlockId(d.Course, d.Player) == (long)body["difficultyId"]));
             if (chart == null) { Reply(context, 404, new JObject()); return; }
             var block = chart.Difficulties.Find(d => chart.BlockId(d.Course, d.Player) == (long)body["difficultyId"]);
             var score = Saved(chart, block, body);
-            Idempotent[key] = score;
+            idempotent[key] = (Compared(text), score);
             AcceptedUsers.Enqueue(user);
             AcceptedScores.Enqueue(body);
             Reply(context, 200, score);
