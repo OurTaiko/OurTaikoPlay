@@ -24,7 +24,7 @@ namespace OurTaiko
     public sealed class GameDatabase
     {
         public const string FileName = "scores.sqlite3";
-        public const int Version = 5;
+        public const int Version = 6;
         public static string DefaultPath => Path.Combine(GamePaths.Root, FileName);
 
         public string FilePath { get; }
@@ -43,7 +43,7 @@ namespace OurTaiko
         /// Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
         /// appends one for every table it touches, Online's included, since their rows are declared here.
         /// </summary>
-        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics, AddAccountSettings, AddBackgroundImage };
+        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics, AddAccountSettings, AddBackgroundImage, AddScoreMatch };
 
         /// <summary>
         /// 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
@@ -87,6 +87,13 @@ namespace OurTaiko
         /// stage offline until they are prepared online again.
         /// </summary>
         static void AddBackgroundImage(SQLiteConnection db) => db.CreateTable<CachedChart>();
+
+        /// <summary>
+        /// 5 → 6: a queued score keeps the two-player play it belongs to (PendingScoreUpload.Match*).
+        /// CreateTable adds the two columns; the scores queued before read null and 0 there and go up
+        /// as they were queued.
+        /// </summary>
+        static void AddScoreMatch(SQLiteConnection db) => db.CreateTable<PendingScoreUpload>();
 
         public static int VersionOf(SQLiteConnection db) => db.ExecuteScalar<int>("PRAGMA user_version");
 

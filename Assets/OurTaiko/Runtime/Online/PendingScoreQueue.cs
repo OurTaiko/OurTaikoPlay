@@ -1,8 +1,31 @@
 using System;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 
 namespace OurTaiko.Online
 {
+    /// <summary>
+    /// Which two scores are one two-player play: both carry the play's random id, each its seat (1 is
+    /// 1P, 2 is 2P). A server that takes it (OnlineEndpoint.TakesScoreMatches) then shows them together.
+    /// </summary>
+    public sealed class ScoreMatch
+    {
+        /// <summary>32 lower-case hex digits.</summary>
+        public readonly string Id;
+        public readonly int Seat;
+        public ScoreMatch(string id, int seat) { Id = id; Seat = seat; }
+
+        /// <summary>A new play's, for 1P's score and 2P's.</summary>
+        public static (ScoreMatch First, ScoreMatch Second) New()
+        {
+            string id = Guid.NewGuid().ToString("N");
+            return (new ScoreMatch(id, 1), new ScoreMatch(id, 2));
+        }
+
+        /// <summary>The "match" of POST /game/scores.</summary>
+        public JObject ToJson() => new JObject { ["id"] = Id, ["seat"] = Seat };
+    }
+
     /// <summary>
     /// An outbox, never a source of historical best scores. Endpoint includes server AND account.
     /// Its rows are PendingScoreUpload (the file's format, beside GameDatabase).
@@ -13,9 +36,9 @@ namespace OurTaiko.Online
         readonly object sync = new();
         public PendingScoreQueue(string path) : this(new GameDatabase(path)) { }
         public PendingScoreQueue(GameDatabase database) => this.database = database;
-        public void Enqueue(string endpoint, string key, string body, string chartHash = null, string audioHash = null, string song = null)
+        public void Enqueue(string endpoint, string key, string body, string chartHash = null, string audioHash = null, string song = null, ScoreMatch match = null)
         {
-            lock (sync) { using var db = database.Open(); db.Insert(new PendingScoreUpload { Endpoint = endpoint, Key = key, Body = body, ChartHash = chartHash, AudioHash = audioHash, Song = song, Created = DateTime.UtcNow.Ticks }); }
+            lock (sync) { using var db = database.Open(); db.Insert(new PendingScoreUpload { Endpoint = endpoint, Key = key, Body = body, ChartHash = chartHash, AudioHash = audioHash, Song = song, Created = DateTime.UtcNow.Ticks, MatchId = match?.Id, MatchSeat = match?.Seat ?? 0 }); }
         }
         public PendingScoreUpload[] Pending(string endpoint)
         {

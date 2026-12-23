@@ -432,6 +432,48 @@ namespace OurTaiko.Tests
             Assert.That(client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Score = 1 }, seat: 0, side: "p1"), Is.False, "No block on the side played: nothing uploads.");
         }
 
+        /// <summary>
+        /// The two scores of a two-player play name it only to a server whose catalog takes it now: any
+        /// other refuses the field, and a refused score is never sent again.
+        /// </summary>
+        [Test]
+        public void ATwoPlayerPlayIsNamedOnlyToAServerThatTakesIt()
+        {
+            fixture.Protocol.Remove("scoreMatchVersion");
+            var e = Catalog();
+            SignIn(e, 0, "don", "katsu");
+            SignIn(e, 1, "ka", "don");
+            var listed = client.Chart(e.Id, chart.Id);
+            var (first, second) = ScoreMatch.New();
+            Assert.That(first.Id, Does.Match("^[0-9a-f]{32}$").And.EqualTo(second.Id).And.Not.EqualTo(ScoreMatch.New().First.Id));
+
+            Assert.That(client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 4, MaxCombo = 4 }, seat: 0, side: "single", match: first), Is.True);
+            Run(() => client.WaitForUploadsAsync());
+            Assert.That(fixture.AcceptedScores.TryDequeue(out var body), Is.True, "The score itself goes up.");
+            Assert.That(body.ContainsKey("match"), Is.False);
+            Assert.That(client.UploadQueue.RejectedCount(e.AccountIdOf(0)), Is.Zero);
+
+            // The other score waits, and the server is updated meanwhile.
+            fixture.ScoreFailures.Enqueue(503);
+            var replay = new PlayRecord();
+            replay.Inputs.Add((100.5, 1)); replay.Inputs.Add((1234.567, 2)); replay.Inputs.Add((-20, 0));
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 3, Ok = 1, MaxCombo = 4 }, replay, seat: 1, side: "p2", match: second);
+            Run(() => client.WaitForUploadsAsync());
+            var queued = client.UploadQueue.Pending(e.AccountIdOf(1)).Single();
+            Assert.That(Json.Parse(queued.Body).ContainsKey("match"), Is.False, "The queued body stays as it was fixed.");
+            fixture.Protocol["scoreMatchVersion"] = 1;
+            Run(() => client.LoadCatalogAsync(e));
+            Drain();
+            Assert.That(fixture.AcceptedScores.TryDequeue(out body), Is.True);
+            Assert.That(body["match"].ToString(Newtonsoft.Json.Formatting.None), Is.EqualTo("{\"id\":\"" + second.Id + "\",\"seat\":2}"));
+            body.Remove("match");
+            Assert.That(body.ToString(Newtonsoft.Json.Formatting.None), Is.EqualTo(queued.Body), "Nothing else of the score changes.");
+
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 1, MaxCombo = 1 }, seat: 0, side: "single");
+            Drain();
+            Assert.That(fixture.AcceptedScores.Single().ContainsKey("match"), Is.False, "A play alone names none.");
+        }
+
         [Test]
         public void AnExpiredSessionIsTradedAgainAndTheScoreStillGoesUp()
         {

@@ -527,6 +527,7 @@ namespace OurTaiko.Online
                 {
                     e.SsoIssuer = issuer; e.SsoService = service;
                     e.GenreFrame = ReadGenreFrame(snapshot["genreFrame"]);
+                    e.TakesScoreMatches = snapshot["scoreMatchVersion"]?.Type == JTokenType.Integer && (long)snapshot["scoreMatchVersion"] == 1;
                     charts[e.Id] = list;
                     categoryLists[e.Id] = folders;
                     playlistLists[e.Id] = playlists;
@@ -679,6 +680,18 @@ namespace OurTaiko.Online
         }
 
         /// <summary>
+        /// The queue key Submit would queue a play under (OnlineEndpoint.AccountIdOf); null when it
+        /// would queue nothing: a guest, no block on the side played, or a chart neither connected nor cached.
+        /// </summary>
+        public string UploadAccount(OnlineChart chart, int difficulty, int seat = 0, string side = null, string offlineAccount = null)
+        {
+            if (SideBlock(chart, difficulty, side) == null) return null;
+            var e = Endpoint(chart.Server);
+            if (e != null && e.IsConnected) return HasAccount(e, seat) ? e.AccountIdOf(seat) : null;
+            return string.IsNullOrEmpty(offlineAccount) || Offline.Get(chart.Server, chart.Id) == null ? null : offlineAccount;
+        }
+
+        /// <summary>
         /// Queues a finished play of a logged-in account, then sends it in the background. Guests
         /// and unknown charts are not uploaded. The request body and its idempotency key are fixed
         /// when queued, so retries never create a second score.
@@ -690,26 +703,16 @@ namespace OurTaiko.Online
         /// this (the queue key the seat's account has there, OnlineEndpoint.AccountIdOf)
         /// and sent once that account is signed in to the server again; null queues nothing offline.
         /// </param>
+        /// <param name="match">The two-player play it is one of the two scores of; null for any other.</param>
         public bool Submit(OnlineChart chart, int difficulty, OnlineScore score, PlayRecord replay = null, int seat = 0, string side = null,
-            string offlineAccount = null)
+            string offlineAccount = null, ScoreMatch match = null)
         {
+            string account = UploadAccount(chart, difficulty, seat, side, offlineAccount);
+            if (account == null) return false;
             var block = SideBlock(chart, difficulty, side);
-            if (block == null) return false;
-            var e = Endpoint(chart.Server);
-            string account;
-            if (e != null && e.IsConnected)
-            {
-                if (!HasAccount(e, seat)) return false;
-                account = e.AccountIdOf(seat);
-            }
-            else
-            {
-                if (string.IsNullOrEmpty(offlineAccount) || Offline.Get(chart.Server, chart.Id) == null) return false;
-                account = offlineAccount;
-            }
             try
             {
-                UploadQueue.Enqueue(account, RandomKey(), ScoreBody(block, score, replay).ToString(Newtonsoft.Json.Formatting.None), block.ChartHash, chart.AudioHash, chart.Id);
+                UploadQueue.Enqueue(account, RandomKey(), ScoreBody(block, score, replay).ToString(Newtonsoft.Json.Formatting.None), block.ChartHash, chart.AudioHash, chart.Id, match);
                 RetryNow();
                 return true;
             }
@@ -731,6 +734,18 @@ namespace OurTaiko.Online
             if (score.Mines > 0) body["mines"] = score.Mines;
             body["replay_data"] = replay != null ? replay.ToJson() : JValue.CreateNull();
             return body;
+        }
+
+        /// <summary>
+        /// The body a queued score is sent with: as it was queued, and, to a server that takes it, the
+        /// two-player play it belongs to.
+        /// </summary>
+        static string UploadBody(OnlineEndpoint e, PendingScoreUpload queued)
+        {
+            if (!e.TakesScoreMatches || string.IsNullOrEmpty(queued.MatchId)) return queued.Body;
+            var body = Json.Parse(queued.Body);
+            body["match"] = new ScoreMatch(queued.MatchId, queued.MatchSeat).ToJson();
+            return body.ToString(Newtonsoft.Json.Formatting.None);
         }
 
         /// <summary>Called every frame: starts a background upload pass at most every 30 s and never waits for HTTP.</summary>
@@ -802,7 +817,7 @@ namespace OurTaiko.Online
                                 throw new OnlineException("CHART_UPDATING");
                             if (!current.Blocks.Any(b => b.ChartHash == queued.ChartHash) || current.AudioHash != queued.AudioHash)
                             { UploadQueue.Reject(queued.Key); continue; }
-                            score = OnlineScore.From(Json.Parse(await e.AuthorizedAsync("/api/v2/game/scores", queued.Body, queued.Key, seat: seat)));
+                            score = OnlineScore.From(Json.Parse(await e.AuthorizedAsync("/api/v2/game/scores", UploadBody(e, queued), queued.Key, seat: seat)));
                         }
                         finally { e.Transport.Release(); }
                         lock (sync)

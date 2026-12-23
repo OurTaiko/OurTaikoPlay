@@ -93,6 +93,7 @@ namespace OurTaiko.Tests
         {
             ["chartSlotVersion"] = 1, ["resourceDownloadVersion"] = 1,
             ["scoreReplayVersion"] = 1, ["audioPreviewVersion"] = 1,
+            ["scoreMatchVersion"] = 1,
         };
         /// <summary>
         /// The catalog's "sso": this fixture is the account center and "fixture" the service. False:
@@ -611,6 +612,8 @@ namespace OurTaiko.Tests
             if (Idempotent.TryGetValue(key, out var existing)) { Reply(context, 200, existing); return; }
             if (ScoreFailures.TryDequeue(out int status)) { Reply(context, status, new JObject()); return; }
             if (body.ContainsKey("versionId")) { Reply(context, 400, new JObject()); return; }
+            // A server that does not name it refuses the field, as any it does not know.
+            if (body.ContainsKey("match") && !Protocol.ContainsKey("scoreMatchVersion")) { Reply(context, 400, new JObject()); return; }
             if (body["max_combo"]?.Type != JTokenType.Integer) { Reply(context, 400, new JObject()); return; }
             if (body["difficultyId"]?.Type != JTokenType.Integer) { Reply(context, 400, new JObject()); return; }
             var chart = Charts.Find(c => c.Difficulties.Any(d => c.BlockId(d.Course, d.Player) == (long)body["difficultyId"]));

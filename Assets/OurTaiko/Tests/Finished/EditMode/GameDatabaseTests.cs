@@ -37,9 +37,13 @@ namespace OurTaiko.Tests
             .Concat(Unversioned.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
                 ? sql.Replace("\"Cached\" integer )", "\"Cached\" integer ,\n\"LyricsHash\" varchar ,\n\"LyricsSize\" integer ,\n\"LyricsFormat\" varchar )") : sql)).ToArray();
 
-        /// <summary>The tables a new file is made with: version 4's, and since version 5 the offline store's background picture columns, last.</summary>
-        static readonly string[] Current = VersionFour.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
+        /// <summary>The tables of a version-5 file: version 4's, and the offline store's background picture columns, last.</summary>
+        static readonly string[] VersionFive = VersionFour.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
             ? sql.Replace("\"LyricsFormat\" varchar )", "\"LyricsFormat\" varchar ,\n\"BgImageHash\" varchar ,\n\"BgImageSize\" integer )") : sql).ToArray();
+
+        /// <summary>The tables a new file is made with: version 5's, and since version 6 a queued score's two-player play, last.</summary>
+        static readonly string[] Current = VersionFive.Select(sql => sql.StartsWith("CREATE TABLE \"PendingScoreUploads\"", StringComparison.Ordinal)
+            ? sql.Replace("\"Created\" integer )", "\"Created\" integer ,\n\"MatchId\" varchar ,\n\"MatchSeat\" integer )") : sql).ToArray();
 
         static readonly string AudioHash = new string('a', 64);
 
@@ -60,14 +64,15 @@ namespace OurTaiko.Tests
                 db.Execute("INSERT INTO AudioLevels (Hash, Meter, Peak, Loudness, Measured) VALUES (?, ?, 0.5, -14.25, 4)", AudioHash, AudioLevel.MeterVersion);
                 Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(0));
             }
-            string before = Contents(path, "CachedCharts");
+            string before = Contents(path, "CachedCharts", "PendingScoreUploads");
 
             var database = new GameDatabase(path);
             using (var db = database.Open()) Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
-            Assert.That(Contents(path, "CachedCharts", "AccountSettings"), Is.EqualTo(before), "The schema and every row stay as they were.");
+            Assert.That(Contents(path, "CachedCharts", "PendingScoreUploads", "AccountSettings"), Is.EqualTo(before), "The schema and every row stay as they were.");
             Assert.That(Columns(path, "AccountSettings"), Is.Not.Empty.And.EqualTo(Columns(NewFile(), "AccountSettings")), "The accounts' game settings are a table of their own.");
             using (var db = database.Open()) Assert.That(db.ExecuteScalar<int>("SELECT count(*) FROM AccountSettings"), Is.Zero);
             Assert.That(Columns(path, "CachedCharts"), Is.EqualTo(Columns(NewFile(), "CachedCharts")), "The offline store gains the lyric columns.");
+            Assert.That(Columns(path, "PendingScoreUploads"), Is.EqualTo(Columns(NewFile(), "PendingScoreUploads")), "The queued scores gain the two-player play's columns.");
             Assert.That(new ScoreStore(database).Get("Local", Difficulty.Oni).score, Is.EqualTo(123456));
             Assert.That(new DanRecordStore(database).Get("course")?.Score, Is.EqualTo(900000));
             Assert.That(new PendingScoreQueue(database).Pending("server/account").Single().Body, Is.EqualTo("{\"score\":456789}"));
@@ -173,6 +178,27 @@ namespace OurTaiko.Tests
             cached.BgImageHash = "bgimage"; cached.BgImageSize = 50;
             store.Save(cached);
             Assert.That((store.Get("server", "chart").BgImageHash, store.Get("server", "chart").BgImageSize), Is.EqualTo(("bgimage", 50L)));
+        }
+
+        /// <summary>Version 6: a score queued by a version-5 game goes up as it was queued; the ones after it may name their two-player play.</summary>
+        [Test] public void AVersionFiveFileGetsTheScoreMatchColumns()
+        {
+            using (var db = new SQLiteConnection(path))
+            {
+                foreach (string sql in VersionFive) db.Execute(sql);
+                db.Execute("INSERT INTO PendingScoreUploads (Key, Endpoint, Body, Rejected, ChartHash, AudioHash, Song, Created) VALUES ('upload', 'server/account', '{\"good\":1}', 0, 'chart', 'audio', 'song', 1)");
+                db.Execute("PRAGMA user_version = 5");
+            }
+            var database = new GameDatabase(path);
+            using (var db = database.Open()) Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
+            Assert.That(Columns(path, "PendingScoreUploads"), Is.EqualTo(Columns(NewFile(), "PendingScoreUploads")));
+            var queue = new PendingScoreQueue(database);
+            var old = queue.Pending("server/account").Single();
+            Assert.That((old.Body, old.ChartHash, old.AudioHash, old.Song, old.MatchId, old.MatchSeat), Is.EqualTo(("{\"good\":1}", "chart", "audio", "song", (string)null, 0)));
+            var match = ScoreMatch.New().Second;
+            queue.Enqueue("server/account", "matched", "{}", match: match);
+            var matched = queue.Pending("server/account").Single(row => row.Key == "matched");
+            Assert.That((matched.MatchId, matched.MatchSeat), Is.EqualTo((match.Id, 2)));
         }
 
         /// <summary>Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.</summary>
