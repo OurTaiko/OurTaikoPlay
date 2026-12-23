@@ -246,6 +246,7 @@ namespace OurTaiko.Tests
             var sent = fixture.AcceptedScores.Single();
             Assert.That((long)sent["difficultyId"], Is.EqualTo(chart.BlockId("Oni")));
             Assert.That((int)sent["bad"], Is.EqualTo(8));
+            Assert.That(sent.ContainsKey("match"), Is.False, "A recording is no second player.");
             Assert.That((int)sent["replay_data"]["options"]["speed"], Is.EqualTo(15));
             Assert.That(fixture.AcceptedUsers.Single(), Is.EqualTo("don"));
 

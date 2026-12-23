@@ -25,6 +25,14 @@ namespace OurTaiko.Online
         /// <summary>The played song; null in rows queued before bodies named only the block.</summary>
         public string Song { get; set; }
         [Column("Created")] public long Created { get; set; }
+        /// <summary>
+        /// The two-player play it is one of the two scores of (ScoreMatch): the id both rows share and
+        /// this one's seat, 1 or 2; null and 0 for any other score (version 6 of the file; last, where
+        /// adding them to an older file puts them). Not in Body, which is fixed before it is known
+        /// whether the server takes them (OnlineEndpoint.TakesScoreMatches).
+        /// </summary>
+        public string MatchId { get; set; }
+        public int MatchSeat { get; set; }
     }
 
     /// <summary>A 段位 attempt waiting for its server (PendingDanQueue).</summary>

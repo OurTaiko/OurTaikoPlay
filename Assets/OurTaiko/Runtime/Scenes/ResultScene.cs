@@ -166,9 +166,25 @@ namespace OurTaiko
                 return song;
             }
             // A lone player's score is their side's account's (SceneSwitcher.Lead; 1P's with two players).
-            SaveScore(song, Result, RecordOf(0), switcher.Lead.Index());
-            if (switcher.ResultOf(1) != null) SaveScore(song, switcher.ResultOf(1), RecordOf(1), 1);
+            var second = switcher.ResultOf(1);
+            var match = second != null ? MatchOf(song, Result, second) : default;
+            SaveScore(song, Result, RecordOf(0), switcher.Lead.Index(), match: match.First);
+            if (second != null) SaveScore(song, second, RecordOf(1), 1, match: match.Second);
             return song;
+        }
+
+        /// <summary>
+        /// The two scores of a two-player play as one play, new for every play; none unless both go up,
+        /// each to an account of its own (a remembered one while the server cannot be reached).
+        /// </summary>
+        static (Online.ScoreMatch First, Online.ScoreMatch Second) MatchOf(SongDefinition song, PlayResult first, PlayResult second)
+        {
+            if (!first.IsRecordable || !second.IsRecordable || !SongScores.IsOnline(song)) return default;
+            var online = Online.OnlineManager.Instance;
+            var chart = online != null ? online.ChartOf(song) : null;
+            if (chart == null) return default;
+            string account = online.UploadAccount(chart, (int)first.Difficulty, 0, first.Side), other = online.UploadAccount(chart, (int)second.Difficulty, 1, second.Side);
+            return account != null && other != null && account != other ? Online.ScoreMatch.New() : default;
         }
 
         /// <summary>
@@ -178,15 +194,14 @@ namespace OurTaiko
         /// A play from the offline cache is queued for the seat's account on that server
         /// and goes up once the server connects again.
         /// </summary>
-        internal static void SaveScore(SongDefinition song, PlayResult result, Online.PlayRecord record, int seat)
-            => SaveScore(song, result, record, seat, null);
-
-        /// <summary>
-        /// A 段位 song's score (1P's). On a server that takes an attempt's scores with it
-        /// (`danServer`) the score is returned for the attempt instead of going up alone; null when
-        /// it was saved or queued here, or is not a result to keep.
-        /// </summary>
-        internal static Newtonsoft.Json.Linq.JObject SaveScore(SongDefinition song, PlayResult result, Online.PlayRecord record, int seat, string danServer)
+        /// <param name="danServer">
+        /// A 段位 song's: a server that takes an attempt's scores with it, for which the score is
+        /// returned instead of going up alone.
+        /// </param>
+        /// <param name="match">The two-player play it is one of the two scores of (MatchOf).</param>
+        /// <returns>The score for the 段位 attempt; null when it was saved or queued here, or is not a result to keep.</returns>
+        internal static Newtonsoft.Json.Linq.JObject SaveScore(SongDefinition song, PlayResult result, Online.PlayRecord record, int seat,
+            string danServer = null, Online.ScoreMatch match = null)
         {
             // Auto play and a custom judge window are not real results.
             if (!result.IsRecordable) return null;
@@ -204,7 +219,7 @@ namespace OurTaiko
                 AdLibGood = result.AdLibGood, AdLibOk = result.AdLibOk, Mines = result.Mines,
             };
             var withAttempt = danServer != null ? online.Client.DanAttemptScore(danServer, chart, difficulty, score, record, result.Side, seat) : null;
-            if (withAttempt == null) online.Submit(chart, difficulty, score, record, seat, result.Side);
+            if (withAttempt == null) online.Submit(chart, difficulty, score, record, seat, result.Side, match);
             return withAttempt;
         }
 
