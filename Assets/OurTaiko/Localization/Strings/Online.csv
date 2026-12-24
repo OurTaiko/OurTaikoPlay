@@ -35,3 +35,7 @@ rewards.donPart.body,Body,からだ,身体,Reward overlay: the part of the 3D Do
 rewards.donPart.puchi,Puchichara,ぷちキャラ,小伙伴,Reward overlay: the part of the 3D Don
 rewards.donPart.paint,Makeup,メイク,妆容,Reward overlay: the part of the 3D Don
 rewards.donPart.background,Background,背景,背景,Reward overlay: the part of the 3D Don
+presence.cameOnline,is now online,がオンラインになりました,上线了,Friend-online card: second line under the friend's name when they came to the website
+presence.startedGame,is now playing,がゲームを始めました,开始游戏了,Friend-online card: second line under the friend's name when they opened the game
+presence.friendsOnline,{0} friends are online,フレンド {0} 人がオンライン,{0} 位好友上线了,Friend-online card standing for several friends; {0} = how many
+presence.andOthers,{0} and others,{0} さん ほか,{0} 等,Friend-online card standing for several friends: second line; {0} = the first friend's name

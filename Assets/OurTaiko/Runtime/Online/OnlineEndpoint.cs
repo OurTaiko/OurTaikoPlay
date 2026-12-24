@@ -241,17 +241,21 @@ namespace OurTaiko.Online
         /// </summary>
         /// <param name="path">The site's own ("/api/v2/game/sources").</param>
         /// <param name="body">A POST with this JSON instead of a GET.</param>
-        public async Task<string> SiteRequestAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "")
-            => new UTF8Encoding(false).GetString(await SiteRequestBytesAsync(path, cancel, bearer, body));
+        /// <param name="method">null is GET, or POST with a body.</param>
+        public async Task<string> SiteRequestAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "",
+            HttpMethod method = null)
+            => new UTF8Encoding(false).GetString(await SiteRequestBytesAsync(path, cancel, bearer, body, method));
 
         /// <summary>SiteRequestAsync's answer as its bytes (UTF-8), for one read as it goes by (CatalogAnswer).</summary>
-        public Task<byte[]> SiteRequestBytesAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "")
-            => SendAsync(Config.site + path, path, body ?? "", "", DefaultLimit, cancel, null, bearer ?? "", 60);
+        public Task<byte[]> SiteRequestBytesAsync(string path, CancellationToken cancel = default, string bearer = "", string body = "",
+            HttpMethod method = null)
+            => SendAsync(Config.site + path, path, body ?? "", "", DefaultLimit, cancel, null, bearer ?? "", 60, method);
 
         /// <summary>A request to the site with a seat's session, renewed like AuthorizedAsync's.</summary>
-        public async Task<string> AuthorizedSiteAsync(string path, int seat, CancellationToken cancel = default, string body = "")
+        public async Task<string> AuthorizedSiteAsync(string path, int seat, CancellationToken cancel = default, string body = "",
+            HttpMethod method = null)
         {
-            Task<string> Send(string token) => SiteRequestAsync(path, cancel, token, body);
+            Task<string> Send(string token) => SiteRequestAsync(path, cancel, token, body, method);
             var session = Seats[seat].Session;
             return session == null ? await Send("") : await session.SendAsync(Send, cancel);
         }

@@ -669,6 +669,31 @@ namespace OurTaiko.Online
             return site == null ? Array.Empty<OnlineEndpoint>() : site.ToArray();
         }
 
+        /// <summary>
+        /// The built-in server a seat's account is signed in to now, the first of them; null for a
+        /// guest's seat and while none is connected. Asked every frame (PresenceTracker): no list is made.
+        /// </summary>
+        public OnlineEndpoint SignedInEndpoint(int seat)
+        {
+            foreach (var e in builtInEndpoints)
+                if (e.IsConnected && e.Seats[seat].IsAuthenticated) return e;
+            return null;
+        }
+
+        /// <summary>
+        /// What its site calls a connected server (ServerConfig.SourceId), by endpoint id or by the
+        /// address the server is known by; empty for one that is not connected or no source of a site.
+        /// </summary>
+        public string SourceOf(string server)
+        {
+            if (string.IsNullOrEmpty(server) || Client == null) return "";
+            foreach (var e in Client.Endpoints)
+                if (e.IsConnected && e.Config.site.Length > 0
+                    && (e.Id == server || string.Equals(e.Config.baseUrl, server.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)))
+                    return e.Config.SourceId;
+            return "";
+        }
+
         /// <summary>What a site is called: the built-in one by its name, another by its address.</summary>
         static string SiteName(OnlineEndpoint e) => e.Config.site == ServerConfig.Site ? ServerConfig.SiteName : e.Config.site;
 

@@ -369,6 +369,8 @@ namespace OurTaiko.Online
         /// <summary>A seat back to a guest: its scores (and 1P's playlists) are dropped. Pending scores stay queued.</summary>
         public void SignOut(OnlineEndpoint e, int seat)
         {
+            // While the seat can still speak for its player: the site shows them offline at once.
+            Presence.Shared.Leave(seat, e);
             lock (sync)
             {
                 e.Seats[seat].SignOut();
