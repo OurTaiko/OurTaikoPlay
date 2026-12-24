@@ -79,7 +79,9 @@ namespace OurTaiko.World
                 var outward = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
                 positions[r * Sides + s] = outward * (rings[r].Radius * StickRadius) + new Vector3(0, 0, rings[r].Z);
                 normals[r * Sides + s] = (outward + new Vector3(0, 0, r == 0 ? -1 : r >= 3 ? 1 : 0)).normalized;
-                if (r == 0) { if (s >= 2) triangles.AddRange(new[] { 0, s, s - 1 }); continue; }
+                int last = positions.Length - Sides;
+                if (r == 0 && s >= 2) triangles.AddRange(new[] { 0, s, s - 1, last, last + s - 1, last + s });
+                if (r == 0) continue;
                 int a = (r - 1) * Sides + s, b = (r - 1) * Sides + (s + 1) % Sides;
                 triangles.AddRange(new[] { a, b, a + Sides, b, b + Sides, a + Sides });
             }

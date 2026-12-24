@@ -86,13 +86,17 @@ namespace OurTaiko.Tests
         public void AGlbReadsItsAccessorsViewsAndAnimationsWithoutKeepingThemAsJson()
         {
             var bin = new byte[4 + 16 + 6];
+            bin[0] = 2;
             Buffer.BlockCopy(new[] { 0.5f, 1.5f, 2.5f, 3.5f }, 0, bin, 4, 16);
             Buffer.BlockCopy(new ushort[] { 7, 8, 9 }, 0, bin, 20, 6);
             var glb = Glb.Parse(GlbOf(
                 "{\"asset\":{\"version\":\"2.0\"},\"nodes\":[{\"name\":\"root\"}]," +
-                "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":4,\"byteLength\":16,\"byteStride\":8},{\"buffer\":0,\"byteOffset\":20,\"byteLength\":6}]," +
+                "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":4,\"byteLength\":16,\"byteStride\":8},{\"buffer\":0,\"byteOffset\":20,\"byteLength\":6},{\"buffer\":0,\"byteOffset\":0,\"byteLength\":1}]," +
                 "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":2,\"type\":\"SCALAR\"}," +
-                "{\"bufferView\":1,\"byteOffset\":2,\"componentType\":5123,\"count\":2,\"type\":\"SCALAR\"},{\"componentType\":5126,\"count\":1,\"type\":\"SCALAR\"}]," +
+                "{\"bufferView\":1,\"byteOffset\":2,\"componentType\":5123,\"count\":2,\"type\":\"SCALAR\"},{\"componentType\":5126,\"count\":1,\"type\":\"SCALAR\"}," +
+                "{\"componentType\":5126,\"count\":3,\"type\":\"SCALAR\",\"sparse\":{\"count\":1,\"indices\":{\"bufferView\":2,\"componentType\":5121},\"values\":{\"bufferView\":0,\"byteOffset\":4}}}," +
+                "{\"bufferView\":0,\"componentType\":5126,\"count\":4,\"type\":\"SCALAR\"},{\"componentType\":5126,\"count\":2000000000,\"type\":\"MAT4\"}," +
+                "{\"componentType\":5126,\"type\":\"SCALAR\"},{\"componentType\":5126,\"count\":1},{\"count\":1,\"type\":\"SCALAR\"}]," +
                 "\"animations\":[{\"name\":\"wave\",\"channels\":[{\"sampler\":0,\"target\":{\"node\":0,\"path\":\"rotation\"}},{\"sampler\":1,\"target\":{\"path\":\"weights\"}}]," +
                 "\"samplers\":[{\"input\":0,\"output\":1,\"interpolation\":\"STEP\"},{\"input\":1,\"output\":0}]},{\"channels\":[],\"samplers\":[]}]}", bin));
 
@@ -105,7 +109,14 @@ namespace OurTaiko.Tests
             Assert.That(glb.Floats(0), Is.EqualTo(new[] { 0.5f, 2.5f }));
             Assert.That(glb.Ints(1), Is.EqualTo(new[] { 8, 9 }));
             Assert.That(glb.Count(1), Is.EqualTo(2));
-            Assert.Throws<FormatException>(() => glb.Floats(2));
+            // Without a view the elements are zeros, but for those a sparse accessor names.
+            Assert.That(glb.Floats(2), Is.EqualTo(new[] { 0f }));
+            Assert.That(glb.Floats(3), Is.EqualTo(new[] { 0, 0, 1.5f }));
+            // Refused before room is made for them: more than the file has, or than anybody needs.
+            Assert.Throws<FormatException>(() => glb.Floats(4));
+            Assert.Throws<FormatException>(() => glb.Floats(5));
+            // Neither a view nor what there would be of it: no count, no type, no component type.
+            for (int i = 6; i < 9; i++) Assert.Throws<FormatException>(() => glb.Floats(i), "accessor " + i);
 
             Assert.That(glb.Animations.Count, Is.EqualTo(2));
             var wave = glb.Animations[0];

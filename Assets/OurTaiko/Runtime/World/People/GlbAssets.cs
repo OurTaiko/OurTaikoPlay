@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using OurTaiko.Online;
@@ -27,27 +28,31 @@ namespace OurTaiko.World
             Materials = new Material[content.Materials.Count + 1];
         }
 
-        public Material Of(GlbContent.Part part) => Materials[part.Material < 0 ? Materials.Length - 1 : part.Material];
-
         /// <summary>All of it at once: for a file that comes with the game.</summary>
         public static GlbAssets Make(GlbContent content)
         {
             var assets = new GlbAssets(content);
-            for (int i = 0; i < content.Images.Count; i++)
+            try
             {
-                var image = content.Images[i];
-                if (image.Encoded == null) assets.textures[i] = Texture(image.Pixels, image);
-                else
+                for (int i = 0; i < content.Images.Count; i++)
                 {
-                    var whole = Pictures.Decode(image.Encoded, GlbContent.LargestImage, image.Longest);
-                    if (whole == null) throw new FormatException("glb: a picture cannot be read");
-                    assets.textures[i] = Texture(new Pictures.Pixels(whole.GetRawTextureData(), whole.width, whole.height), image);
-                    Discard(whole);
+                    var image = content.Images[i];
+                    if (image.Encoded == null) assets.textures[i] = Texture(image.Pixels, image);
+                    else
+                    {
+                        var whole = Pictures.Decode(image.Encoded, GlbContent.LargestImage, image.Longest);
+                        if (whole == null) throw new FormatException("glb: a picture cannot be read");
+                        // Not its raw data: Unity reads a PNG as ARGB and a JPEG as RGB.
+                        var pixels = MemoryMarshal.AsBytes(whole.GetPixels32().AsSpan()).ToArray();
+                        assets.textures[i] = Texture(new Pictures.Pixels(pixels, whole.width, whole.height), image);
+                        Discard(whole);
+                    }
+                    image.Pixels = default;
                 }
-                image.Pixels = default;
+                assets.MakeMaterials(content);
+                return assets;
             }
-            assets.MakeMaterials(content);
-            return assets;
+            catch { assets.Dispose(); throw; }
         }
 
         /// <summary>A texture a frame, so that nobody walks into a halt when a person comes.</summary>

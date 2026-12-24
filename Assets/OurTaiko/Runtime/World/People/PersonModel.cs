@@ -80,8 +80,8 @@ namespace OurTaiko.World
         public Vector3? Tail(string bone) => tails.TryGetValue(bone, out var tail) ? tail : (Vector3?)null;
 
         /// <summary>
-        /// The skin of the hands at rest, in the model's space, by the bone that moves it most: of wrist_*,
-        /// metacarpal* and finger* only. Empty for another bone, or one without skin.
+        /// The skin of hands and feet at rest, in the model's space, by the bone that moves it most: of wrist_*,
+        /// metacarpal*, finger* and foot_* only. Empty for another bone, or one without skin.
         /// </summary>
         public IReadOnlyList<Vector3> SkinOf(string bone) => skin.TryGetValue(bone, out var points) ? points : Array.Empty<Vector3>();
 
@@ -135,11 +135,7 @@ namespace OurTaiko.World
             return bytes;
         }
 
-        static PersonModel Shipped(string resource)
-        {
-            var content = GlbContent.Read(FileOf(resource), HallTexture);
-            return Make(content, Skeleton(content), GlbAssets.Make(content));
-        }
+        static PersonModel Shipped(string resource) => Read(FileOf(resource), HallTexture);
 
         // ---- reading ----
 
@@ -157,6 +153,13 @@ namespace OurTaiko.World
             }, cancel);
             var assets = await GlbAssets.MakeAsync(content, cancel);
             return Make(content, model, assets);
+        }
+
+        /// <summary>The same on the main thread and all at once: for a file that comes with the game.</summary>
+        public static PersonModel Read(byte[] glb, int maxTexture)
+        {
+            var content = GlbContent.Read(glb, maxTexture);
+            return Make(content, Skeleton(content), GlbAssets.Make(content));
         }
 
         /// <summary>The bones a person cannot do without here; the site asks for more of them (internal/playermodel).</summary>
@@ -234,6 +237,13 @@ namespace OurTaiko.World
             var bound = new List<BoneWeight>();
             var hands = new Dictionary<string, List<Vector3>>();
             int triangles = 0;
+            bool first = true;
+            void Reaches(Vector3 point)
+            {
+                if (first) Bounds = new Bounds(point, Vector3.zero);
+                else Bounds.Encapsulate(point);
+                first = false;
+            }
             for (int n = 0; n < content.Nodes.Length; n++)
             {
                 var node = content.Nodes[n];
@@ -247,11 +257,21 @@ namespace OurTaiko.World
                     if (skinned == null || part.Joints == null)
                     {
                         int only = Joint(place[n], Matrix4x4.identity);
-                        for (int i = 0; i < part.Positions.Length; i++) bound.Add(new BoneWeight { boneIndex0 = only, weight0 = 1 });
+                        foreach (var position in part.Positions)
+                        {
+                            bound.Add(new BoneWeight { boneIndex0 = only, weight0 = 1 });
+                            Reaches(node.World.MultiplyPoint3x4(position));
+                        }
                         continue;
                     }
                     var map = new int[skinned.Joints.Length];
-                    for (int i = 0; i < map.Length; i++) map[i] = Joint(place[skinned.Joints[i]], skinned.InverseBind[i]);
+                    // From where the file has a vertex to where it is at rest: a compressed file's are not in metres.
+                    var stands = new Matrix4x4[skinned.Joints.Length];
+                    for (int i = 0; i < map.Length; i++)
+                    {
+                        map[i] = Joint(place[skinned.Joints[i]], skinned.InverseBind[i]);
+                        stands[i] = content.Nodes[skinned.Joints[i]].World * skinned.InverseBind[i];
+                    }
                     for (int i = 0; i < part.Positions.Length; i++)
                     {
                         int at = i * 4, most = at;
@@ -261,18 +281,17 @@ namespace OurTaiko.World
                             weight0 = part.Weights[at], weight1 = part.Weights[at + 1], weight2 = part.Weights[at + 2], weight3 = part.Weights[at + 3],
                         });
                         for (int k = 1; k < 4; k++) if (part.Weights[at + k] > part.Weights[most]) most = at + k;
-                        int bone = place[skinned.Joints[part.Joints[most]]];
-                        string name = Bones[bone].Name;
+                        var point = stands[part.Joints[most]].MultiplyPoint3x4(part.Positions[i]);
+                        Reaches(point);
+                        string name = Bones[place[skinned.Joints[part.Joints[most]]]].Name;
                         if (!name.StartsWith("wrist_", StringComparison.Ordinal) && !name.StartsWith("metacarpal", StringComparison.Ordinal)
                             && !name.StartsWith("finger", StringComparison.Ordinal) && !name.StartsWith("foot_", StringComparison.Ordinal)) continue;
                         if (!hands.TryGetValue(name, out var points)) hands[name] = points = new List<Vector3>();
-                        var bind = Matrix4x4.TRS(Bones[bone].Position, Bones[bone].Rotation, Vector3.one) * skinned.InverseBind[part.Joints[most]];
-                        points.Add(bind.MultiplyPoint3x4(part.Positions[i]));
+                        points.Add(point);
                     }
                 }
             }
             if (parts.Count == 0) throw new FormatException("person: no mesh");
-            // Unity's Mesh wants the transparent ones last only in the drawing, which their queue sees to.
             weights = bound.ToArray();
             Joints = joints.ToArray();
             binds = bindings.ToArray();
@@ -286,7 +305,6 @@ namespace OurTaiko.World
             mesh.boneWeights = model.weights;
             mesh.bindposes = model.binds;
             model.Materials = which.ConvertAll(m => assets.Materials[m < 0 ? assets.Materials.Length - 1 : m]).ToArray();
-            model.Bounds = mesh.bounds;
             if (model.parts.Exists(p => p.Blink != null))
             {
                 var moves = new Vector3[mesh.vertexCount];

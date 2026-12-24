@@ -155,7 +155,7 @@ namespace OurTaiko.World
         /// <summary>1 wave, 2 clap, 3 cheer, 4 thanks, 5 point, 6 bow (world.proto, Emote); others are nothing. The same again begins anew.</summary>
         public void PlayEmote(int id) => motion.Emote(id);
 
-        /// <summary>What it does where it stands. A change takes half a second.</summary>
+        /// <summary>What it does where it stands. A change takes about half a second.</summary>
         public PersonStance Stance
         {
             get => motion.Stance;
@@ -182,8 +182,11 @@ namespace OurTaiko.World
 
         void LateUpdate() => Tick(Time.deltaTime);
 
-        /// <summary>Moves on by some seconds, and the bones with it when this is a frame they move in.</summary>
-        internal void Tick(float seconds)
+        /// <summary>
+        /// Moves on by some seconds, and the bones with it when this is a frame they move in. Every frame's own
+        /// work; called besides by who draws a person without a game running (PersonPreview).
+        /// </summary>
+        public void Tick(float seconds)
         {
             float now = transform.eulerAngles.y;
             float turned = fresh ? 0 : Mathf.DeltaAngle(yaw, now);

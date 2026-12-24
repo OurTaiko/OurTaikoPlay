@@ -57,8 +57,9 @@ namespace OurTaiko.World
             return OfAsync(userId, mine, online.Profiles?.Base ?? ProfileCenter.DefaultBase, online.Client.CacheRoot, cancel);
         }
 
+        /// <summary>The same from a given site, into a given cache.</summary>
         /// <param name="mine">Whether the player is this machine's: they see their private model, nobody else does.</param>
-        internal static async Task<PersonModel> OfAsync(string userId, bool mine, string siteBase, string cacheRoot, CancellationToken cancel)
+        public static async Task<PersonModel> OfAsync(string userId, bool mine, string siteBase, string cacheRoot, CancellationToken cancel)
         {
             string hash = null;
             try
