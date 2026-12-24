@@ -73,7 +73,13 @@ namespace OurTaiko.Tests
             var alone = trial.Play(1, new RemoteTrialOptions { seed = 3 }, null);
             var two = trial.Play(2, new RemoteTrialOptions { seed = 1 }, new RemoteTrialOptions { seed = 4, stallAt = 3, stallSeconds = 4 });
             int strikes = 0;
-            two.Screen.Struck += (seat, strike) => { if (seat == 1) strikes++; Assert.That(strike.Ms / 1000, Is.EqualTo(two.Screen.ViewTime).Within(0.3)); };
+            two.Screen.Struck += (seat, strike) =>
+            {
+                if (seat == 1) { strikes++; return; }
+                // 1P never waits, so its strikes are shown at the view's time: a frame late at most, however long the frame.
+                // 2P's are shown at the seat's own time, which stands still while its strikes are on their way.
+                Assert.That(strike.Ms / 1000, Is.EqualTo(two.Screen.ViewTime).Within(0.3 + Time.unscaledDeltaTime));
+            };
             yield return null;
             yield return null;
             Assert.That(alone.Screen.IsLive, Is.False, "The card stays until the play can be shown.");
