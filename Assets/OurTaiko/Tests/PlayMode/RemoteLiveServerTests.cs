@@ -444,40 +444,10 @@ namespace OurTaiko.Tests
             yield return In(SceneSwitcher.DoublePlayScene);
         }
 
-        /// <summary>
-        /// The song played well: every note struck as it comes to the circle, and drumrolls and balloons ten
-        /// times a second. `watch` sees every frame.
-        /// </summary>
+        /// <summary>The song played well (KeyboardDrummer). `watch` sees every frame.</summary>
         IEnumerator PlaySong(Action<PlayScene> watch = null)
         {
-            var play = UnityEngine.Object.FindAnyObjectByType<PlayScene>();
-            var own = play.Remote.Own;
-            var notes = own.Session.Chart.Notes;
-            yield return Waits.Until(() => own.RenderedTime < 0);
-            int next = 0;
-            double struckAt = double.NegativeInfinity, pressedAt = 0;
-            bool down = false;
-            var limit = Stopwatch.StartNew();
-            while (SceneSwitcher.CurrentScene == SceneSwitcher.DoublePlayScene && !play.IsFinished)
-            {
-                Assert.That(limit.Elapsed.TotalSeconds, Is.LessThan(120), "The song does not end.");
-                double time = own.RenderedTime, now = GameTimeline.InputNow;
-                while (next < notes.Count && notes[next].IsLong && time >= notes[next].EndTime) next++;
-                var note = next < notes.Count ? notes[next] : null;
-                if (down) { InputSystem.QueueStateEvent(keyboard, new KeyboardState(), pressedAt += 0.001); down = false; }
-                else if (note != null && time >= note.Time && (!note.IsLong || time - struckAt >= 0.1))
-                {
-                    // Struck when the note was there, not when a slow frame (a picture is taken) comes to it.
-                    pressedAt = Math.Max(pressedAt + 0.001, now - (note.IsLong ? 0 : time - note.Time));
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(note.IsLong || note.Kind is NoteKind.Don or NoteKind.BigDon ? Key.F : Key.D), pressedAt);
-                    struckAt = time;
-                    down = true;
-                    if (!note.IsLong) next++;
-                }
-                watch?.Invoke(play);
-                yield return null;
-            }
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(), GameTimeline.InputNow);
+            yield return KeyboardDrummer.Play(keyboard, SceneSwitcher.DoublePlayScene, 120, watch);
             yield return In(SceneSwitcher.ResultScene, 60);
         }
 

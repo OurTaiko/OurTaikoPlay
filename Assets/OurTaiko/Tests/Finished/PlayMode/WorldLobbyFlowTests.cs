@@ -174,36 +174,7 @@ namespace OurTaiko.Tests
             yield return Shows(HallPanel.None);
         }
 
-        /// <summary>The hall and what is over it, as a screen of a shape has it.</summary>
-        static IEnumerator Shoot(string name, int width = 1920, int height = 1080)
-        {
-            if (!TestCapture.Enabled) yield break;
-            var eye = Camera.main;
-            var canvas = Lobby.stage.GetComponentInParent<Canvas>();
-            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
-            // What lies over the picture is drawn in it, right before the eye.
-            int seen = eye.cullingMask;
-            eye.cullingMask |= 1 << HallBoards.Layer;
-            eye.targetTexture = target;
-            canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = eye; canvas.planeDistance = 0.1f;
-            canvas.GetComponent<CanvasScaler>().SendMessage("Handle");
-            // It is drawn anew for the other size.
-            yield return null;
-            yield return null;
-            var active = RenderTexture.active;
-            Canvas.ForceUpdateCanvases();
-            eye.Render();
-            RenderTexture.active = target;
-            texture.ReadPixels(new Rect(0, 0, width, height), 0, 0); texture.Apply();
-            RenderTexture.active = active;
-            Directory.CreateDirectory("TestResults"); File.WriteAllBytes("TestResults/WorldUi" + name + ".png", texture.EncodeToPNG());
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.worldCamera = null;
-            canvas.GetComponent<CanvasScaler>().SendMessage("Handle");
-            eye.targetTexture = null; eye.cullingMask = seen;
-            Object.Destroy(texture); Object.Destroy(target);
-            yield return null;
-        }
+        static IEnumerator Shoot(string name, int width = 1920, int height = 1080) => HallPicture.Take("WorldUi" + name + ".png", width, height);
 
         /// <summary>
         /// The hall from its four corners. Nothing that is drawn for the screens, the boards or the panels stands in
