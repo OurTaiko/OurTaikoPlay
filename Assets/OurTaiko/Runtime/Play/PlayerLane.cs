@@ -25,6 +25,22 @@ namespace OurTaiko
         /// <summary>The drum this lane reads: its seat's, or the leading side (SceneSwitcher.Lead) for the first lane.</summary>
         public int DrumSeat { get; set; }
         public PlayerInput Input => InputManager.Players[DrumSeat];
+        /// <summary>
+        /// Where the lane is drawn, 0 above and 1 below: Seat's, but in a ghost battle and remote two-player play
+        /// the first lane may be the lower one.
+        /// </summary>
+        public int Place { get; set; }
+        /// <summary>
+        /// The side whose player on this machine the lane belongs to (their settings and Don): the first lane is the
+        /// leading side's, a lone 2P's too. -1: a player who is not here.
+        /// </summary>
+        public int Account { get; set; }
+        /// <summary>The side its player plays as (0 1P, 1 2P), whose colours a Don without its own has.</summary>
+        public int Side { get; set; }
+        /// <summary>What the Don of a lane without an account here wears (a remote partner's); null: the plain one of its Place.</summary>
+        public Chara.DonLook? Look { get; set; }
+        /// <summary>Nothing of this lane is heard: the partner's drum, voices and pops in remote two-player play.</summary>
+        public bool Muted { get; set; }
         /// <summary>What this lane judges and scores, and what its HUD reports.</summary>
         public PlaySession Session { get; internal set; }
         /// <summary>Practice: what the paused lane draws while the stopped attempt stays in Session.</summary>
@@ -42,6 +58,10 @@ namespace OurTaiko
         public Online.PlayRecord Record { get; }
         /// <summary>A recorded play striking this drum instead of the seat's input (PlayMode.ReplayOf: a replay, a ghost battle's recording).</summary>
         public ReplayFeed Replay { get; set; }
+        /// <summary>The remote partner's drum (PlayMode.RemoteOf): it decides how far the lane is judged, behind the chart drawn.</summary>
+        public RemotePlayout Remote { get; set; }
+        /// <summary>The partner's notes fade out over this distance before the judge circle (NoteLaneRenderer.PartnerFade).</summary>
+        public double PartnerFade { get; set; }
         public PlayResult Result { get; internal set; }
         /// <summary>Drum sounds started so far.</summary>
         public int DrumSounds { get; private set; }
@@ -70,7 +90,10 @@ namespace OurTaiko
         NoteLaneRenderer renderer;
         /// <summary>The seat's 3D Don above (or, for a 2P lane, below) the lane; null where a scene has none.</summary>
         public DonLaneDriver DonChara { get; private set; }
-        internal double JudgeOffset => scene.JudgeOffset;
+        /// <summary>The partner's times come with their own offset taken off, and this machine's is not theirs.</summary>
+        internal double JudgeOffset => Remote != null ? 0 : scene.JudgeOffset;
+        /// <summary>How far the lane is judged in a frame that draws the chart at `time`.</summary>
+        internal double JudgedTime(double time) => Remote != null ? Remote.JudgedTo : time;
         readonly List<INoteLaneOverlay> overlays = new List<INoteLaneOverlay>();
         bool hitKa, nextAutoRight = true;
         double feedbackTime = -10;
@@ -81,7 +104,7 @@ namespace OurTaiko
 
         public PlayerLane(PlaySceneBase scene, int seat, LaneViews views, PlayOptions options, bool autoPlay, Online.PlayRecord record)
         {
-            this.scene = scene; Seat = seat; DrumSeat = seat; Views = views; Options = options; AutoPlay = autoPlay; Record = record;
+            this.scene = scene; Seat = seat; DrumSeat = Place = Account = Side = seat; Views = views; Options = options; AutoPlay = autoPlay; Record = record;
         }
 
         public RectTransform NoteRoot(int index) => renderer.NoteRoot(index);
@@ -107,7 +130,7 @@ namespace OurTaiko
             ShowDifficulty(session.Chart.Course);
             v.balloonCounter.ResetDisplay();
             v.drumrollCounter.ResetDisplay();
-            v.soulGauge.Initialize(GaugeThreshold, Seat);
+            v.soulGauge.Initialize(GaugeThreshold, Place);
             // A course's gauge carries on from the song before, without the newly-filled-cell fade.
             if (SharedGauge != null && SharedGauge.Points > 0) v.soulGauge.SetPoints(SharedGauge.Points, -1e6);
             PutSoulGaugeUnderNotes();
@@ -127,6 +150,7 @@ namespace OurTaiko
                 foreach (var overlay in overlays) renderer.AddOverlay(overlay);
             }
             if (scene.kusudama != null) scene.kusudama.PrepareFrames(session);
+            renderer.PartnerFade = PartnerFade;
             renderer.Prepare(Session);
             MissStreak = 0;
             PrepareDon();
@@ -138,9 +162,10 @@ namespace OurTaiko
             // The seat's player's Judgment Counter off (their account's, else the device's) leaves the
             // panel out. It is only ever hidden here: a mode that hides it itself (演奏バトル) is not
             // undone, and settings cannot change inside a play scene. The timing display is read with it.
-            if (v.judgeCounter != null && !PlayerDefaults.JudgeCounterOf(Seat))
+            if (v.judgeCounter != null && !PlayerDefaults.JudgeCounterOf(Account >= 0 ? Account : InputManager.Lead.Index()))
                 v.judgeCounter.gameObject.SetActive(false);
-            timingDisplay = PlayerDefaults.TimingDisplayOf(Seat);
+            // The early/late text is for one's own hands.
+            timingDisplay = Account >= 0 ? PlayerDefaults.TimingDisplayOf(Account) : TimingDisplay.Off;
             UpdateHud();
         }
 
@@ -222,6 +247,13 @@ namespace OurTaiko
         public void Advance(double time)
         {
             using var marker = JudgeMarker.Auto();
+            if (Remote != null)
+            {
+                remoteHit ??= RemoteHit;
+                if (Remote.Advance(time, Session, remoteHit)) ShowRestored(time);
+                UpdateBranchLane(time);
+                return;
+            }
             if (AutoPlay) SoundAhead(time);
             // Each recorded press is judged at its own time, before the frame's, as the play judged it.
             if (Replay != null)
@@ -240,6 +272,44 @@ namespace OurTaiko
             hitKa = isKa;
             Session.Hit(isKa, time);
         }
+
+        Action<bool, bool> remoteHit;
+        /// <summary>The long note last struck during a silent catch-up; -1 for none.</summary>
+        int restoredRoll = -1;
+        bool IsSilent => Remote != null && Remote.Silent;
+
+        void RemoteHit(bool isKa, bool right)
+        {
+            hitKa = isKa;
+            if (!IsSilent) Feedback(isKa, right);
+        }
+
+        /// <summary>
+        /// A silent catch-up brought the partner's play up to date: the lane shows how it stands (score, counts,
+        /// combo, gauge, the long note under way), with none of the effects that led there.
+        /// </summary>
+        void ShowRestored(double time)
+        {
+            var v = Views;
+            lastCombo = DisplayCombo;
+            UpdateHud();
+            v.soulGauge.SetPoints(GaugePoints, -1e6);
+            if (v.balloonCounter.IsVisible && Session.Resolved[v.balloonCounter.NoteIndex]) v.balloonCounter.ResetDisplay();
+            int index = restoredRoll;
+            restoredRoll = -1;
+            if (index < 0 || Session.Resolved[index]) return;
+            var note = Session.Chart.Notes[index];
+            if (note.IsDrumroll) v.drumrollCounter.RecordHit(index, Session.LongHits[index], time);
+            else if (HasLeft(index, note, time)) return;
+            else v.balloonCounter.RecordHit(index, note.BalloonHits, Session.LongHits[index], note.EndTime, time, Remote.JudgedTo);
+        }
+
+        /// <summary>
+        /// The partner's balloon went at its tail before any hit on it was shown: a late hit
+        /// counts, but does not bring it back.
+        /// </summary>
+        bool HasLeft(int index, ChartNote note, double time) => Remote != null && note.IsBalloon && time > note.EndTime
+            && Views.balloonCounter.NoteIndex != index;
 
         BattleView battleEffects;
 
@@ -266,7 +336,7 @@ namespace OurTaiko
         {
             using var marker = EffectsMarker.Auto();
             var v = Views;
-            v.balloonCounter.ShowTime(time);
+            v.balloonCounter.ShowTime(time, Remote?.JudgedTo);
             v.drumrollCounter.ShowTime(time);
             RenderNotes(renderTime, preview, hideSkipped);
             v.soulGauge.ShowTime(time);
@@ -349,11 +419,17 @@ namespace OurTaiko
 
         void PlayDrum(bool isKa)
         {
+            if (Muted) return;
             var clip = isKa ? Ka : Don;
             StallWatch.Doing("play: starting a drum sound");
             if (clip != null) scene.hitAudio.PlayAudioOneShot(clip, AudioGroup.Drum);
             StallWatch.Doing("play");
             DrumSounds++;
+        }
+
+        void Sound(AudioClip clip, AudioGroup? group = null)
+        {
+            if (!Muted && clip != null) scene.hitAudio.PlayAudioOneShot(clip, group);
         }
 
         /// <summary>
@@ -412,9 +488,9 @@ namespace OurTaiko
             }
             int hits = Session.AutoLongHitsBy(i, time);
             while (aheadStrikes[i] < hits) StrikeAhead(i, note);
-            if (note.Kind == NoteKind.Balloon && Session.KusudamaOf(i) == null && aheadStrikes[i] >= note.BalloonHits)
+            if (Session.KindOf(i) == NoteKind.Balloon && aheadStrikes[i] >= note.BalloonHits)
             {
-                if (aheadPopped.Add(i)) scene.hitAudio.PlayAudioOneShot(scene.balloonPop);
+                if (aheadPopped.Add(i)) Sound(scene.balloonPop);
                 return false;
             }
             return time < note.EndTime;
@@ -425,7 +501,7 @@ namespace OurTaiko
             aheadStrikes[i]++; aheadOwed[i]++;
             PlayDrum(note.IsKa);
             if (note.IsKadon) PlayDrum(true);
-            if (note.IsAdLib && scene.adLibHit != null) scene.hitAudio.PlayAudioOneShot(scene.adLibHit, AudioGroup.Drum);
+            if (note.IsAdLib) Sound(scene.adLibHit, AudioGroup.Drum);
         }
 
         /// <summary>A strike with no time of its own (a test's, a mode's): at the frame's chart time.</summary>
@@ -475,12 +551,15 @@ namespace OurTaiko
             // Player::on_miss / on_note_correct: a drumroll or balloon hit neither adds to the streak nor ends it.
             if (result == Judgment.Bad) MissStreak++;
             else if (result != Judgment.Roll) MissStreak = 0;
-            DonChara?.OnJudged(index, result);
             var judged = Session.Chart.Notes[index];
-            if (result == Judgment.Roll && judged.IsDrumroll) scene.DrumrollHit(Seat);
+            if (result == Judgment.Roll) restoredRoll = IsSilent ? index : -1;
+            if (IsSilent) return;
+            bool left = HasLeft(index, judged, ChartTime);
+            if (!left) DonChara?.OnJudged(index, result);
+            if (result == Judgment.Roll && judged.IsDrumroll) scene.DrumrollHit(Place);
             if (result != Judgment.Roll)
             {
-                scene.StageJudged(Seat, result == Judgment.Bad, Session.BpmAt(ChartTime));
+                scene.StageJudged(Place, result == Judgment.Bad, Session.BpmAt(ChartTime));
                 // A mine is shown as 不可 but costs its own damage.
                 if (judged.IsMine) SharedGauge?.ApplyMine();
                 else SharedGauge?.ApplyJudgment(result, Session.GaugeRoute(index));
@@ -500,8 +579,8 @@ namespace OurTaiko
                 nextAutoRight = !nextAutoRight;
             }
             SpawnArc(index, result);
-            if (judged.IsAdLib && scene.adLibHit != null && !sounded) scene.hitAudio.PlayAudioOneShot(scene.adLibHit, AudioGroup.Drum);
-            if (judged.IsMine && scene.mineHit != null) scene.hitAudio.PlayAudioOneShot(scene.mineHit, AudioGroup.Drum);
+            if (judged.IsAdLib && !sounded) Sound(scene.adLibHit, AudioGroup.Drum);
+            if (judged.IsMine) Sound(scene.mineHit, AudioGroup.Drum);
             bool big = judged.IsBigNote || judged.IsKadon;
             double judgedAt = ChartTime;
             if (battleEffects == null)
@@ -525,16 +604,17 @@ namespace OurTaiko
                     v.judgment.sprite = scene.judgmentSprites[(int)result - 1];
                 }
             }
-            else if (judged.Kind == NoteKind.Balloon)
+            else if (Session.KindOf(index) == NoteKind.Balloon)
             {
-                v.balloonCounter.RecordHit(index, judged.BalloonHits, Session.LongHits[index], judged.EndTime + scene.JudgeOffset,
-                    ChartTime);
-                if (Session.LongHits[index] == judged.BalloonHits && !aheadPopped.Remove(index)) scene.hitAudio.PlayAudioOneShot(scene.balloonPop);
+                if (!left)
+                    v.balloonCounter.RecordHit(index, judged.BalloonHits, Session.LongHits[index], judged.EndTime + JudgeOffset,
+                        ChartTime, Remote?.JudgedTo);
+                if (Session.LongHits[index] == judged.BalloonHits && !aheadPopped.Remove(index)) Sound(scene.balloonPop);
             }
-            else if (judged.Kind == NoteKind.Kusudama && Session.KusudamaOf(index) is Kusudama ball)
+            else if (Session.KusudamaOf(index) is Kusudama ball)
             {
                 if (scene.kusudama != null) scene.kusudama.RecordHit(ball);
-                if (ball.IsBroken && ball.BrokenBy == Session) scene.hitAudio.PlayAudioOneShot(scene.kusudamaPop);
+                if (ball.IsBroken && ball.BrokenBy == Session) Sound(scene.kusudamaPop);
             }
             else if (judged.IsDrumroll)
                 v.drumrollCounter.RecordHit(index, Session.LongHits[index], judgedAt);
@@ -551,11 +631,11 @@ namespace OurTaiko
         {
             if (Views.noteArcs == null && battleEffects == null) return;
             var note = Session.Chart.Notes[index];
-            NoteKind kind;
+            NoteKind shown = Session.KindOf(index), kind;
             if ((result == Judgment.Good || result == Judgment.Ok) && note.IsAdLib) kind = hitKa && !AutoPlay ? NoteKind.Ka : NoteKind.Don;
             else if (result == Judgment.Good || result == Judgment.Ok) kind = note.Kind;
-            else if (result != Judgment.Roll || note.Kind == NoteKind.Kusudama) return;
-            else if (note.Kind == NoteKind.Balloon)
+            else if (result != Judgment.Roll || shown == NoteKind.Kusudama) return;
+            else if (shown == NoteKind.Balloon)
             {
                 if (Session.LongHits[index] != note.BalloonHits) return;
                 kind = NoteKind.BigDon;
@@ -569,7 +649,7 @@ namespace OurTaiko
             // FlyingNotes start from the fixed skin point).
             var shift = JudgeShift.At(Session.Chart.JudgeMoves, ChartTime);
             if (battleEffects != null)
-                battleEffects.SpawnArc(kind, note.Kind == NoteKind.Balloon, ChartTime, new Vector2((float)shift.X, (float)shift.Y));
+                battleEffects.SpawnArc(kind, shown == NoteKind.Balloon, ChartTime, new Vector2((float)shift.X, (float)shift.Y));
             else
                 Views.noteArcs.Spawn(scene.noteSprites[(int)kind], big, ChartTime, shift.X, shift.Y);
         }
@@ -590,7 +670,7 @@ namespace OurTaiko
             if (combo != lastCombo && (combo == 50 || combo > 0 && combo % 100 == 0))
             {
                 var voice = v.comboAnnounce.Announce(combo, ChartTime);
-                if (voice != null) scene.hitAudio.PlayAudioOneShot(voice, AudioGroup.Voice);
+                Sound(voice, AudioGroup.Voice);
             }
             lastCombo = combo;
             HudUpdated?.Invoke();
@@ -633,7 +713,7 @@ namespace OurTaiko
             ResetEffects();
             MissStreak = 0;
             DonChara?.Reset();
-            v.soulGauge.Initialize(GaugeThreshold, Seat);
+            v.soulGauge.Initialize(GaugeThreshold, Place);
             if (GaugePoints > 0) v.soulGauge.SetPoints(GaugePoints, -1e6);
             UpdateHud();
         }

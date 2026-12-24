@@ -7,7 +7,7 @@ namespace OurTaiko
 {
     /// <remarks>
     /// "How was this chart?": the player's vote on the chart just played, asked once when they
-    /// leave the result of a play alone (single play, ゴーストバトル, マルチ演奏). It is the website's
+    /// leave the result of a play alone (single play, ゴーストバトル, マルチ演奏, a remote partner). It is the website's
     /// up or down vote, so it is asked only where it can be given and has not been: a server's
     /// chart, the player signed in there, a play of their own (not auto play), and no vote of
     /// theirs on it yet. Two players at one screen are not asked.
@@ -51,7 +51,7 @@ namespace OurTaiko
             ratingAsked = true;
             if (Rating == null)
             {
-                Rating = new ChartRatingPrompt(stage, Rate);
+                Rating = new ChartRatingPrompt(RatingLayer, Rate);
                 sfx.PrepareAudioEffects(MultiArt.Load().ka);
             }
             Rating.Open(Result.Title);
@@ -79,7 +79,7 @@ namespace OurTaiko
             int value = answer == ChartRatingPrompt.Good ? 1 : answer == ChartRatingPrompt.Bad ? -1 : 0;
             if (value != 0) _ = OnlineManager.Instance.Client.VoteAsync(ratingChart, value, ratingSeat);
             sfx.PlayAudioOneShot(don);
-            Leave();
+            if (!GoOnRemote()) Leave();
         }
     }
 }

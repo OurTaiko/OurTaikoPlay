@@ -56,7 +56,9 @@ namespace OurTaiko
         {
             if (View.nameplate == null) return;
             bool right = twoPlayers && Seat == 1;
-            don = Chara.DonStage.Place(View.nameplate, "Don", right ? Chara.DonStage.Result2P : Chara.DonStage.Result, Seat,
+            // One board is the lone player's, 1P or 2P.
+            int side = twoPlayers ? Seat : SceneSwitcher.EnsureInstance().Lead.Index();
+            don = Chara.DonStage.Place(View.nameplate, "Don", right ? Chara.DonStage.Result2P : Chara.DonStage.Result, side,
                 right, Chara.DonAnim.Normal, Chara.DonStage.ResultScale, beside: true);
             if (don != null && !Result.IsClear) don.Chara.SetAnim(Chara.DonAnim.MissNormal);
         }

@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using OurTaiko.Multi;
 using OurTaiko.Multi.Proto;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace OurTaiko
@@ -43,7 +42,7 @@ namespace OurTaiko
         /// <summary>The line under the menu: progress, or why the last room ended or could not be joined.</summary>
         public string Message { get; private set; } = "";
         /// <summary>The room number typed so far.</summary>
-        public string Code { get; private set; } = "";
+        public string Code => pad.Code;
         public bool StampsOpen { get; private set; }
         /// <summary>The screen is on its way back to the menu and takes no more input.</summary>
         public bool HasLeft { get; private set; }
@@ -51,7 +50,7 @@ namespace OurTaiko
         const double ConfirmSeconds = 3, StampSeconds = 3, ReturnedSeconds = 1;
 
         /// <summary>The system clipboard, read here and written below; tests put their own in its place.</summary>
-        public Func<string> ReadClipboard = () => GUIUtility.systemCopyBuffer;
+        public Func<string> ReadClipboard { get => pad.ReadClipboard; set => pad.ReadClipboard = value; }
         public Action<string> WriteClipboard = text => GUIUtility.systemCopyBuffer = text;
         /// <summary>The sound played last, for tests.</summary>
         public AudioClip LastSound { get; private set; }
@@ -60,6 +59,7 @@ namespace OurTaiko
         MultiArt art;
         MultiDirector director;
         PlateUi ui;
+        RoomCodePad pad;
         bool dirty = true, enteringCode, reviewing;
         double returnedSentAt = double.NegativeInfinity;
         /// <summary>What was asked last (Sure), and (askedAt) when.</summary>
@@ -93,6 +93,7 @@ namespace OurTaiko
             switcher.SceneChanging += OnSceneChanging;
             if (MultiSession.ClosedCode != null) { Message = MultiText.Describe(MultiSession.ClosedCode); MultiSession.ClosedCode = null; }
             ui = new PlateUi(stage, art, Tap);
+            pad = new RoomCodePad(() => dirty = true, () => director.Toast(MultiText.Get("code.pasteNothing")));
             // Back from song select or a round: the room as it is makes no sound.
             Hear(MultiSession.Room, silent: true);
             BuildBackdrop();
@@ -195,13 +196,8 @@ namespace OurTaiko
             // The keys are no use on a touch screen without a keyboard, where every control is tapped.
             if (hint != null) hint.enabled = !Application.isMobilePlatform || InputManager.HardwareKeyboardConnected;
             if (switcher.IsInputBlocked || HasLeft) return;
-            if (Shown == View.Code) ReadDigits();
-            if (InputManager.GetKeyDown(InputKey.Back)) Back();
-            else if (InputManager.PlayerKeyDown(InputKey.LeftDon) || InputManager.PlayerKeyDown(InputKey.RightDon) || InputManager.GetKeyDown(InputKey.Confirm)) Confirm();
-            else if (InputManager.GetKeyDown(InputKey.MenuUp)) MoveRow(-1);
-            else if (InputManager.GetKeyDown(InputKey.MenuDown)) MoveRow(1);
-            else if (InputManager.PlayerKeyDown(InputKey.LeftKa) || InputManager.GetKeyDown(InputKey.MenuLeft)) Move(-1);
-            else if (InputManager.PlayerKeyDown(InputKey.RightKa) || InputManager.GetKeyDown(InputKey.MenuRight)) Move(1);
+            if (Shown == View.Code && !IsBusy) pad.ReadKeyboard();
+            PlateUi.ReadKeys(Back, Confirm, MoveRow, Move);
         }
 
         /// <summary>
@@ -265,7 +261,7 @@ namespace OurTaiko
             switch (Shown)
             {
                 case View.Result: DismissResult(); return;
-                case View.Code: enteringCode = false; Code = ""; dirty = true; return;
+                case View.Code: enteringCode = false; pad.Clear(); return;
                 case View.Room: AskLeave(); return;
                 default:
                     if (IsBusy) return;
@@ -297,41 +293,9 @@ namespace OurTaiko
             return false;
         }
 
-        /// <summary>Digits and Backspace typed on a keyboard, beside the on-screen keys.</summary>
-        void ReadDigits()
-        {
-            var keyboard = Keyboard.current;
-            if (keyboard == null) return;
-            bool command = keyboard.ctrlKey.isPressed || keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed;
-            if (command) { if (keyboard.vKey.wasPressedThisFrame) Paste(); return; }
-            for (int digit = 0; digit <= 9; digit++)
-                if (keyboard[digit == 0 ? Key.Digit0 : Key.Digit1 + (digit - 1)].wasPressedThisFrame || keyboard[Key.Numpad0 + digit].wasPressedThisFrame) TypeDigit(digit);
-            if (keyboard.backspaceKey.wasPressedThisFrame) DeleteDigit();
-        }
-
-        public void TypeDigit(int digit)
-        {
-            if (Code.Length >= 5 || IsBusy) return;
-            Code += (char)('0' + digit);
-            dirty = true;
-        }
-
-        public void DeleteDigit()
-        {
-            if (Code.Length == 0 || IsBusy) return;
-            Code = Code.Substring(0, Code.Length - 1);
-            dirty = true;
-        }
-
-        /// <summary>The room number a friend sent: the clipboard's digits, the first five of them.</summary>
-        public void Paste()
-        {
-            if (IsBusy) return;
-            string digits = new string((ReadClipboard() ?? "").Where(c => c >= '0' && c <= '9').Take(5).ToArray());
-            if (digits.Length == 0) { director.Toast(MultiText.Get("code.pasteNothing")); return; }
-            Code = digits;
-            dirty = true;
-        }
+        public void TypeDigit(int digit) { if (!IsBusy) pad.Type(digit); }
+        public void DeleteDigit() { if (!IsBusy) pad.Delete(); }
+        public void Paste() { if (!IsBusy) pad.Paste(); }
 
         /// <summary>The room's number to the clipboard, to send to a friend.</summary>
         public void CopyCode()
@@ -346,11 +310,11 @@ namespace OurTaiko
 
         public void QuickMatch() => Connect(() => MultiSession.QuickMatchAsync(cancel.Token));
         public void CreateRoom() => Connect(() => MultiSession.CreatePrivateAsync(cancel.Token));
-        public void EnterCode() { enteringCode = true; Code = ""; Message = ""; dirty = true; }
+        public void EnterCode() { enteringCode = true; Message = ""; pad.Clear(); }
 
         public void JoinTyped()
         {
-            if (Code.Length != 5) { director.Toast(MultiText.Describe("BAD_ROOM_CODE")); return; }
+            if (!pad.IsComplete) { director.Toast(MultiText.Describe("BAD_ROOM_CODE")); return; }
             string code = Code;
             Connect(() => MultiSession.JoinAsync(code, cancel.Token));
         }
@@ -407,7 +371,7 @@ namespace OurTaiko
                 return;
             }
             Message = failure == null ? "" : MultiText.Describe(failure);
-            if (failure == null) { enteringCode = false; Code = ""; }
+            if (failure == null) { enteringCode = false; pad.Clear(); }
             dirty = true;
         }
 

@@ -1,5 +1,3 @@
-using System;
-
 namespace OurTaiko.Chara
 {
     /// <summary>
@@ -8,6 +6,11 @@ namespace OurTaiko.Chara
     /// </summary>
     public static class DonLooks
     {
-        public static DonLook For(int seat) => DonDownloads.For(Math.Clamp(seat, 0, 1));
+        public static DonLook For(int seat) => For(seat, seat);
+        /// <summary>
+        /// The seat's Don standing at another side (0 1P, 1 2P) than its account's: the player of a remote room is
+        /// 1P or 2P as the room has it. Colours the account has not chosen are the side's.
+        /// </summary>
+        public static DonLook For(int seat, int side) => DonDownloads.For(seat, side);
     }
 }

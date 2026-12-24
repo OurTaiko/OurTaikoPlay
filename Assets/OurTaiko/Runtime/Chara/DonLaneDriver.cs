@@ -72,8 +72,9 @@ namespace OurTaiko
             balloonSpot = lowerLane ? SpotBalloon + new Vector2(0, Balloon2PDrop) : SpotBalloon;
             View = DonView.Create(laneRoot, "Don", home.x, home.y, sortingOrder: SortingOrder);
             View.transform.SetAsFirstSibling();
-            View.Show(DonLooks.For(lane.Seat), false, useSkinPose: true).Prepare(PlayAnims);
-            View.Seat = lane.Seat;
+            View.Show(lane.Account >= 0 ? DonLooks.For(lane.Account, lane.Side) : lane.Look ?? DonLook.Default(lane.Side), false, useSkinPose: true).Prepare(PlayAnims);
+            View.Side = lane.Side;
+            View.Seat = lane.Account;
         }
 
         /// <summary>The loop the Don goes back to: GOGO's, the cleared gauge's, or the plain one.</summary>
@@ -121,8 +122,8 @@ namespace OurTaiko
             var note = lane.Session.Chart.Notes[index];
             if (result == Judgment.Roll)
             {
-                if (note.Kind == NoteKind.Balloon) BalloonHit(index, note);
-                else if (note.Kind == NoteKind.Kusudama && lane.Session.KusudamaOf(index) is Kusudama ball) KusudamaHit(index, ball);
+                if (lane.Session.KindOf(index) == NoteKind.Balloon) BalloonHit(index, note);
+                else if (lane.Session.KusudamaOf(index) is Kusudama ball) KusudamaHit(index, ball);
                 return;
             }
             if (result == Judgment.Bad)
@@ -264,7 +265,7 @@ namespace OurTaiko
             if (balloon < 0) return;
             var note = lane.Session.Chart.Notes[balloon];
             // (Session.Resolved turns true at the first hit, so only the time tells when it is over.)
-            bool over = time > note.EndTime + lane.JudgeOffset;
+            bool over = lane.JudgedTime(time) > note.EndTime + lane.JudgeOffset;
             if (over)
             {
                 bool popped = lane.Session.LongHits[balloon] >= note.BalloonHits;

@@ -72,13 +72,16 @@ namespace OurTaiko
 
         /// <summary>A single-player mode: the leading player stays, the other leaves (a lone 2P stays 2P).</summary>
         public void SeatLeadAlone() => SetSeats(Lead);
-        public string SelectedPlayScene => PlaysBattle ? RpgPlayScene : PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost ? DoublePlayScene : GameScene;
+        public string SelectedPlayScene => PlaysBattle ? RpgPlayScene : PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost || PlaysRemote ? DoublePlayScene : GameScene;
         /// <summary>
         /// Whether the play is a ghost battle; PlaysMulti below likewise for a room's round. The
         /// request's mode, where the scene it is played in has it (practice has neither).
         /// </summary>
         public bool PlaysGhost => Request?.Ghost != null && !PracticeMode;
         public bool PlaysMulti => Request?.Multi != null && !PracticeMode;
+        public bool PlaysRemote => Request?.Remote != null && !PracticeMode;
+        /// <summary>How the last remote two-player song ended, for the result; null after any other play.</summary>
+        public Remote.RemoteOutcome RemoteOutcome { get; internal set; }
         public static bool IsPlayScene(string scene) => scene == GameScene || scene == PracticeScene || scene == DoublePlayScene || scene == RpgPlayScene;
         public const string SongSelectScene = "CourseSelect.Enso", ResultScene = "Result.Enso", EntryScene = "Entry";
         /// <summary>The first scene and where Back falls back to.</summary>
@@ -233,7 +236,7 @@ namespace OurTaiko
         public bool Play(PlayRequest request)
         {
             if (IsInputBlocked || request?.Song == null || request.Ghost is { Record: null }) return false;
-            if (request.Ghost != null || request.Multi != null || request.Battle != null) { SeatLeadAlone(); PracticeMode = false; }
+            if (request.Ghost != null || request.Multi != null || request.Battle != null || request.Remote != null) { SeatLeadAlone(); PracticeMode = false; }
             if (request.Multi != null) MultiPick = false;
             Select(request);
             ResetPendingPlay();
@@ -263,6 +266,7 @@ namespace OurTaiko
         {
             danLoadPending = false;
             completedSong = null; completedRecords = Array.Empty<Online.PlayRecord>();
+            RemoteOutcome = null;
             Array.Clear(preparedCharts, 0, preparedCharts.Length);
             Array.Clear(preparedSongs, 0, preparedSongs.Length);
             Array.Clear(preparedCourses, 0, preparedCourses.Length);

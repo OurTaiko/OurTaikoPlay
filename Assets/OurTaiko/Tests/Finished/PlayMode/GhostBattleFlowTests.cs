@@ -311,6 +311,8 @@ namespace OurTaiko.Tests
             // 1P's drum key does nothing for a lone 2P; 2P's strikes the player's lane.
             yield return Waits.Until(() => play.Lane1.Session != null && play.SongTime > 0.5, seconds: 10);
             Assert.That(play.Lane1.DrumSeat, Is.EqualTo(1));
+            Assert.That((play.Lane1.Account, play.Lane1.Place, play.Lane1.DonChara.View.Seat), Is.EqualTo((1, 1, 1)), "The player's own Don.");
+            Assert.That((play.Ghost.Lane.Account, play.Ghost.Lane.Place, play.Ghost.Lane.DonChara.View.Seat), Is.EqualTo((0, 0, 0)), "Not the player's on the rival.");
             var p1Don = InputManager.GetBinding(InputKey.LeftDon)[0];
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(p1Don), clock += 0.001);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(), clock += 0.001);

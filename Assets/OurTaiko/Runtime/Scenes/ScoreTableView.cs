@@ -53,6 +53,8 @@ namespace OurTaiko
         /// score_number's cells. The digits are as far apart as on the score counter (DigitPitch
         /// of the height), their outlines overlapping.
         /// </summary>
+        /// <summary>Its left edge beside a lone 2P: as far from the right of the stage as Left is from the left.</summary>
+        public const float LeftOf2P = 1920 - Left - Width;
         public const float DigitHeight = 30;
         const float DigitPitch = 30f / 64;
         public const double FadeMs = 150;
@@ -161,7 +163,7 @@ namespace OurTaiko
 
             root = SkinUi.Rect("ScoreTable", stage, Width, Height);
             root.SetSiblingIndex(order);
-            root.TopLeft(Left, Top);
+            Place(false);
             group = root.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = group.interactable = false;
             board = SkinUi.Image("Board", root, boards[0], Width, Height);
@@ -197,6 +199,9 @@ namespace OurTaiko
             group.alpha = 0;
             root.gameObject.SetActive(false);
         }
+
+        /// <summary>Puts the table on the right of the stage (a lone 2P's side) or on the left.</summary>
+        public void Place(bool right) => root.TopLeft(right ? LeftOf2P : Left, Top);
 
         /// <summary>A sheet cell given by its top-left corner, as a sprite of its own.</summary>
         static Sprite Cut(Texture2D texture, Vector2 scale, float left, float top, Vector2 size)

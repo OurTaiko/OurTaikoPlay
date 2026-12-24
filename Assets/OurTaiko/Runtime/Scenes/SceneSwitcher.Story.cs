@@ -11,11 +11,16 @@ namespace OurTaiko
         /// <summary>
         /// Whether the game has this scene to go to.
         /// The battle mode's scenes are there only while the game has a battle series: its content
-        /// may not be installed (BattleSeriesCatalog). Entry has no board for a scene not offered, and
+        /// may not be installed (BattleSeriesCatalog). Remote two-player play's room is there once the
+        /// player has turned it on (GeneralSettings.remoteTwoPlayer). Entry has no board for a scene not offered, and
         /// no switch goes to one.
         /// </summary>
-        public static bool Offers(string scene) => BattleSeriesCatalog.Any
-            || scene is not (StoryRoomScene or RpgSelectScene or RpgPlayScene or RpgResultScene);
+        public static bool Offers(string scene) => scene switch
+        {
+            StoryRoomScene or RpgSelectScene or RpgPlayScene or RpgResultScene => BattleSeriesCatalog.Any,
+            RemoteRoomScene => SettingManager.EnsureInstance().Settings.general.remoteTwoPlayer,
+            _ => true,
+        };
 
         public bool BattlePick => CurrentScene == RpgSelectScene;
         public bool PlaysBattle => Request?.Battle != null && !PracticeMode;
@@ -32,7 +37,7 @@ namespace OurTaiko
             if (IsInputBlocked || !Offers(RpgSelectScene) || !Application.CanStreamedLevelBeLoaded(RpgSelectScene)) return;
             SeatLeadAlone();
             PracticeMode = false;
-            MultiPick = false;
+            MultiPick = RemotePick = false;
             battleSongs = 0;
             SwitchScene(RpgSelectScene);
         }

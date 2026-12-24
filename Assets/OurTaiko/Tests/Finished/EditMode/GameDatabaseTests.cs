@@ -41,9 +41,13 @@ namespace OurTaiko.Tests
         static readonly string[] VersionFive = VersionFour.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
             ? sql.Replace("\"LyricsFormat\" varchar )", "\"LyricsFormat\" varchar ,\n\"BgImageHash\" varchar ,\n\"BgImageSize\" integer )") : sql).ToArray();
 
-        /// <summary>The tables a new file is made with: version 5's, and since version 6 a queued score's two-player play, last.</summary>
-        static readonly string[] Current = VersionFive.Select(sql => sql.StartsWith("CREATE TABLE \"PendingScoreUploads\"", StringComparison.Ordinal)
+        /// <summary>The tables of a version-6 file: version 5's, and a queued score's two-player play, last.</summary>
+        static readonly string[] VersionSix = VersionFive.Select(sql => sql.StartsWith("CREATE TABLE \"PendingScoreUploads\"", StringComparison.Ordinal)
             ? sql.Replace("\"Created\" integer )", "\"Created\" integer ,\n\"MatchId\" varchar ,\n\"MatchSeat\" integer )") : sql).ToArray();
+
+        /// <summary>The tables a new file is made with: version 6's, and since version 7 whether that play was a remote one, last.</summary>
+        static readonly string[] Current = VersionSix.Select(sql => sql.StartsWith("CREATE TABLE \"PendingScoreUploads\"", StringComparison.Ordinal)
+            ? sql.Replace("\"MatchSeat\" integer )", "\"MatchSeat\" integer ,\n\"MatchRemote\" integer )") : sql).ToArray();
 
         static readonly string AudioHash = new string('a', 64);
 
@@ -199,6 +203,26 @@ namespace OurTaiko.Tests
             queue.Enqueue("server/account", "matched", "{}", match: match);
             var matched = queue.Pending("server/account").Single(row => row.Key == "matched");
             Assert.That((matched.MatchId, matched.MatchSeat), Is.EqualTo((match.Id, 2)));
+        }
+
+        /// <summary>Version 7: the two-player plays a version-6 game queued were at one machine; the ones after it may be remote.</summary>
+        [Test] public void AVersionSixFileGetsTheRemoteColumn()
+        {
+            using (var db = new SQLiteConnection(path))
+            {
+                foreach (string sql in VersionSix) db.Execute(sql);
+                db.Execute("INSERT INTO PendingScoreUploads (Key, Endpoint, Body, Rejected, Created, MatchId, MatchSeat) VALUES ('upload', 'server/account', '{\"good\":1}', 0, 1, 'play', 2)");
+                db.Execute("PRAGMA user_version = 6");
+            }
+            var database = new GameDatabase(path);
+            using (var db = database.Open()) Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
+            Assert.That(Columns(path, "PendingScoreUploads"), Is.EqualTo(Columns(NewFile(), "PendingScoreUploads")));
+            var queue = new PendingScoreQueue(database);
+            var old = queue.Pending("server/account").Single();
+            Assert.That((old.Body, old.MatchId, old.MatchSeat, old.MatchRemote), Is.EqualTo(("{\"good\":1}", "play", 2, false)));
+            queue.Enqueue("server/account", "remote", "{}", match: new ScoreMatch("other", 1, remote: true));
+            var remote = queue.Pending("server/account").Single(row => row.Key == "remote");
+            Assert.That((remote.MatchId, remote.MatchSeat, remote.MatchRemote), Is.EqualTo(("other", 1, true)));
         }
 
         /// <summary>Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.</summary>

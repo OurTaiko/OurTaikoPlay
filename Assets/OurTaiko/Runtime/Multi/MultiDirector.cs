@@ -362,20 +362,9 @@ namespace OurTaiko.Multi
             }
         }
 
-        /// <summary>
-        /// The room's song as one of the game's online songs. The room sends the chart as its source
-        /// describes it, so a song outside the lists the game loaded is known too.
-        /// </summary>
+        /// <summary>The room's song as one of the game's online songs (SiteRooms.SongOf).</summary>
         public static SongDefinition SongOf(Song roomSong)
-        {
-            var endpoint = MultiSession.EndpointOf(roomSong.Source) ?? throw new MultiException("SOURCE_UNKNOWN");
-            var online = OnlineManager.EnsureInstance();
-            OnlineChart chart;
-            if (roomSong.ChartJson.Length > 0) chart = OnlineChart.From(Json.Parse(roomSong.ChartJson.ToStringUtf8()), endpoint.Id);
-            else chart = online.Client?.Chart(endpoint.Id, roomSong.ChartId);
-            if (chart == null || chart.Id != roomSong.ChartId || !chart.IsPlayable) throw new MultiException("CHART_NOT_FOUND");
-            return online.SearchSong(chart) ?? throw new MultiException("CHART_NOT_FOUND");
-        }
+            => SiteRooms.SongOf(roomSong.Source, roomSong.ChartId, roomSong.ChartJson.ToStringUtf8(), (code, inner) => new MultiException(code, inner));
 
         // ---------------------------------------------------------------- banner and toast
 

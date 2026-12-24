@@ -11,6 +11,6 @@ namespace OurTaiko
         /// </summary>
         public bool MultiPick { get; set; }
         /// <summary>Where song select's own exits lead.</summary>
-        public string SongSelectExit => MultiPick ? MultiRoomScene : BattlePick ? StoryRoomScene : EntryScene;
+        public string SongSelectExit => MultiPick ? MultiRoomScene : RemotePick ? RemoteRoomScene : BattlePick ? StoryRoomScene : EntryScene;
     }
 }

@@ -20,14 +20,16 @@ namespace OurTaiko
         [Tooltip("0 = 1P, 1 = 2P.")]
         public int seat;
         /// <summary>
-        /// The side whose player the plate shows: a single-player screen's plate (seat 0) shows the
-        /// lone player, 1P or a lone 2P (InputManager.Lead). A pinned plate shows a given player on a given side
-        /// (a ghost battle) instead.
+        /// Whose player the plate shows, and the side it is marked with: a single-player screen's plate (seat 0)
+        /// shows the lone player, 1P or a lone 2P (InputManager.Lead), at the side they stand at
+        /// (SceneSwitcher.LeadPlace). A pinned plate shows a given player on a given side (a ghost battle) instead.
         /// </summary>
-        int Shown => pinned != null ? pinnedSide : seat == 0 ? InputManager.Lead.Index() : seat;
+        int Player => seat == 0 ? InputManager.Lead.Index() : seat;
+        int Shown => pinned != null ? pinnedSide
+            : seat == 0 && SceneSwitcher.Instance != null ? SceneSwitcher.Instance.LeadPlace.Index() : Player;
         PlayerInfo pinned;
         int pinnedSide;
-        int applied = -1;
+        (int player, int side) applied = (-1, -1);
 
         public PlayerInfo Info { get; private set; }
         /// <summary>The worn layers; null until the plate first wears one.</summary>
@@ -51,12 +53,12 @@ namespace OurTaiko
             ApplyShown();
         }
 
-        void ShowFirst(PlayerInfo info) { if (pinned == null && Shown == 0) Show(info); }
-        void ShowSecond(PlayerInfo info) { if (pinned == null && Shown == 1) Show(info); }
+        void ShowFirst(PlayerInfo info) { if (pinned == null && Player == 0) Show(info); }
+        void ShowSecond(PlayerInfo info) { if (pinned == null && Player == 1) Show(info); }
         void ApplyShown()
         {
-            applied = Shown;
-            Apply(pinned ?? (applied == 0 ? controller.Info : controller.SecondInfo));
+            applied = (Player, Shown);
+            Apply(pinned ?? (Player == 0 ? controller.Info : controller.SecondInfo));
             ShowAt(GameTimeline.FrameTime - animationStart);
         }
 
@@ -104,7 +106,7 @@ namespace OurTaiko
         void Update()
         {
             // The players sat down (SceneSwitcher.Seated) after this plate was shown.
-            if (applied != Shown) ApplyShown();
+            if (applied != (Player, Shown)) ApplyShown();
             ShowAt(GameTimeline.FrameTime - animationStart);
         }
 

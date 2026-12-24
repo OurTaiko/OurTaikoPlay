@@ -137,7 +137,8 @@ namespace OurTaiko
                 Progress = new DanProgress(Run.Entry.Course, statistics.Select(s => s.JudgeableNotes).ToList());
                 var routeNotes = Enumerable.Range(0, 3).Select(r => statistics.Sum(s => s.RouteNotes[r])).ToList();
                 Gauge = SoulGauge.Dan(Run.Entry.Songs.Select(s => (s.GaugeCourse, s.Level)).ToList(), routeNotes);
-                Lane = new PlayerLane(this, 0, firstLane, options, autoPlay, new Online.PlayRecord()) { SharedGauge = Gauge, DrumSeat = switcher.Lead.Index() };
+                Lane = new PlayerLane(this, 0, firstLane, options, autoPlay, new Online.PlayRecord()) { SharedGauge = Gauge };
+                Lane.DrumSeat = Lane.Account = Lane.Side = switcher.Lead.Index();
                 ShowCourse();
                 BeginSong(0);
             }

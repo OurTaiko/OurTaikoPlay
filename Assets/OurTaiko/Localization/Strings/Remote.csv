@@ -1,0 +1,119 @@
+key,en,ja,zh-Hans,comment
+title,Remote Duo,遠隔ふたり演奏,远程双人,Mode name; heading of the room screen
+hint,Ka: Select　　Don: Confirm　　Esc: Back,カッ：えらぶ　　ドン：決定　　Esc：もどる,咔：选择　　咚：确定　　Esc：返回,Room screen key hint
+player.unnamed,Player,プレイヤー,玩家,Shown for a partner without a nickname
+menu.quick.title,Find a Partner,相手をさがす,找人一起玩,Menu board: be paired with anyone who is waiting
+menu.quick.info0,Play with someone,いま待っている,和正在等待的玩家,"Menu board description, line 1 of 2"
+menu.quick.info1,who is waiting now.,だれかと演奏しよう,一起演奏,"Menu board description, line 2 of 2"
+menu.create.title,Open a Room,部屋をつくる,开房,Menu board: a private room only its number can join
+menu.create.info0,Get a number and,番号を友だちに,拿到 5 位号码，,"Menu board description, line 1 of 2"
+menu.create.info1,give it to a friend.,教えて待とう,告诉朋友来加入,"Menu board description, line 2 of 2"
+menu.join.title,Enter Number,番号を入力,输入号码,Menu board: join a private room by its number
+menu.join.info0,Join a friend's room,5けたの番号で,用朋友给的 5 位号码,"Menu board description, line 1 of 2"
+menu.join.info1,with its 5-digit number.,友だちの部屋に入る,加入房间,"Menu board description, line 2 of 2"
+code.heading,Enter the room number,部屋の番号を入力,输入房间号码,Heading of the number entry
+code.paste,Paste,貼り付け,粘贴,Button: take the number from the clipboard
+code.pasteNothing,There is no room number on the clipboard.,クリップボードに番号がありません。,剪贴板里没有房间号码。,Toast when the clipboard has no digits
+wait.connecting,Connecting…,接続中…,连接中…,While the room is being joined
+wait.friend,Waiting for your friend…,友だちを待っています,等待朋友加入,"Private room, nobody else yet"
+wait.friendInfo,Give your friend this number.,この番号を友だちに教えよう,把这个号码告诉朋友,Under the heading of a private room
+wait.anyone,Looking for a partner…,相手をさがしています,正在找人一起玩,"Quick match, nobody yet"
+wait.anyoneInfo,You will be paired with the next player who comes.,つぎに来た人といっしょに演奏します,有人来就会马上开始,Under the heading of the quick match
+wait.copy,Copy Number,番号をコピー,复制号码,Button: the room number to the clipboard
+wait.copied,Room number {0} copied.,番号 {0} をコピーしました。,已复制号码 {0}。,Toast after copying; {0} = room number
+wait.cancel,Cancel,やめる,取消,Button: stop waiting for a partner
+leave,Leave,部屋を出る,离开房间,Button: leave the room
+leaving,Leaving…,退出中…,正在离开…,While the room is being left
+leaveConfirm,Press again to leave the room.,もう一度押すと部屋を出ます。,再按一次离开房间。,Asked when Back or the leave button is pressed with a partner in the room
+greet.first,Nice to meet you!,よろしくね！,请多指教！,Fixed greeting of 1P when both are in
+greet.second,Let's have fun!,楽しもう！,一起加油！,Fixed greeting of 2P when both are in
+greet.thanks,Thanks for playing together!,いっしょに演奏してくれてありがとう！,谢谢你和我一起演奏！,Fixed line on the result of a remote play
+pair.met,You are paired up!,ふたりそろいました！,两个人都到齐了！,Heading as the second player enters
+pick.yours,You pick the song,あなたの選曲です,轮到你选歌,Room screen and banner over song select: this player chooses
+pick.yoursInfo,To song select…,まもなく曲選択へ…,马上进入选歌…,Room screen just before song select opens
+pick.theirs,Your partner is picking a song,相手が曲をえらんでいます,对方正在选歌,Room screen while the partner chooses
+pick.theirsInfo,You can set your difficulty once it is picked.,曲が決まったらむずかしさをえらべます,选好以后就能选难度,Under it
+pick.sending,Sending your pick…,曲を送っています…,正在确认歌曲…,Banner over song select while the room answers
+pick.notShareable,Only songs both of you can download can be played together.,ふたりともダウンロードできる曲だけえらべます。,只能选双方都能下载的在线歌曲。,Toast when a song cannot be played remotely
+idle,The room closes in {0} s if nobody does anything.,このままだと {0} 秒後に部屋が閉じます。,再过 {0} 秒没有操作，房间就会关闭。,Shown in the last minute before a room closes for idleness
+setup.speed,Speed,はやさ,流速,Option: scroll speed
+setup.inverse,Inverse,あべこべ,阴阳,Option: don and ka are swapped
+setup.display,Hidden,ドロン,消失,Option: notes are not drawn
+setup.random,Random,ランダム,随机,Option: notes change colour at random
+setup.off,Off,なし,关,An option that is off
+setup.on,On,あり,开,An option that is on
+setup.kimagure,Some,きまぐれ,少量,Random option: 30 % of the notes
+setup.detarame,Many,でたらめ,大量,Random option: 50 % of the notes
+setup.ready,Ready!,準備OK！,准备好了,Button: this player's choices are made
+setup.unready,Not Ready Yet,準備をやりなおす,取消准备,Button: take the ready back
+setup.change,Another Song,曲をえらびなおす,换一首,Button of the player who picked: back to song select
+setup.waiting,Waiting for your partner to get ready…,相手の準備を待っています…,等待对方准备…,"This player is ready, the partner is not"
+setup.partnerReady,Your partner is ready.,相手は準備できています。,对方已经准备好了。,"The partner is ready, this player is not"
+setup.choose,Pick your difficulty and options.,むずかしさとオプションをえらぼう。,选择你的难度和选项。,Neither is ready
+setup.noSong,This song cannot be played in this version of the game. Ask your partner to pick another.,このバージョンではこの曲を演奏できません。相手に別の曲をえらんでもらってください。,当前版本无法演奏这首歌，请让对方换一首。,The partner picked a song this game does not know
+setup.noSongMine,This song cannot be played here. Pick another.,この曲は演奏できません。別の曲をえらんでください。,这首歌在这里无法演奏，请换一首。,The own pick turned out unplayable
+state.choosing,Choosing…,えらんでいます…,正在选择,Seat card: not ready yet
+state.ready,Ready,準備OK,准备好了,Seat card: ready
+state.reconnecting,Reconnecting…,再接続中…,重连中…,Seat card and result: the connection was lost and may come back
+load.downloading,Downloading,ダウンロード中,下载中,Loading: this seat has not got the song yet
+load.ready,Ready,準備OK,准备好,Loading: this seat has the song
+load.waiting,Waiting for partner,相手を待っています,等待对方,"Loading: this player is ready, the partner is not"
+room.starting,Getting the song ready…,曲の準備をしています…,正在准备歌曲…,Room screen while a round loads without this screen's player
+room.partnerPlaying,You left this song. Your partner is still playing.,この曲をやめました。相手はまだ演奏中です。,你离开了这一曲，对方还在演奏。,Room screen after leaving a play
+room.partnerPlayingInfo,You can go on together once they finish.,相手が終わるといっしょに続けられます。,对方打完后可以继续一起玩。,Under it
+room.over,The song is over.,演奏が終わりました。,这一曲结束了。,Room screen in the result phase for a player who left the play
+again,One More Song,もう1曲！,再来一首,Button: play another song together
+again.cancel,Cancel Waiting,待つのをやめる,取消等待,Button: take 再来一首 back
+again.waiting,Waiting for your partner's answer…,相手の返事を待っています…,等待对方答复…,"The own 再来一首 is in, the partner's is not"
+again.partner,Your partner wants one more song!,相手はもう1曲演奏したいようです！,对方想再来一首！,The partner has asked for another song
+again.nextYours,You pick the next song.,つぎの曲はあなたがえらびます。,下一首由你来选。,Result: who chooses next
+again.nextTheirs,Your partner picks the next song.,つぎの曲は相手がえらびます。,下一首由对方来选。,Result: who chooses next
+result.title,Results,演奏結果,演奏结果,Heading of the two results side by side
+result.waiting,Waiting for your partner's result,相手の結果を待っています,等待对方结算,In the partner's row until their own game has reported
+result.left,Your partner left before the end,相手は途中で退出しました,对方中途离开了,In the partner's row when they never finished
+result.lost,Your partner's result did not arrive,相手の結果を受け取れませんでした,没有收到对方的成绩,In the partner's row when the room is gone before they reported
+result.saved,Your score of this song is kept.,この曲のあなたのスコアは保存されます。,本局你的成绩已保留。,After the partner left
+result.notCleared,Not cleared,ノルマ未達成,未过关,In place of the crown when the gauge did not reach the clear line
+result.details,My Result,自分の結果,我的成绩详情,Button: the usual result screen of the own play
+over.find,Find Someone Else,別の相手をさがす,重新找人,Button after the partner has gone
+over.menu,Room Menu,部屋メニューへ,房间菜单,Button after the room has ended: back to the three boards
+over.exit,Back to Entry,モード選択へ,返回入口,Button after the room has ended: to Entry
+over.heading,The room has ended,部屋が終わりました,房间已结束,Heading after a room ended
+notice.reconnecting,Connection lost. Reconnecting…,接続が切れました。再接続しています…,连接中断，正在重连…,On every screen while the own connection is being made again
+notice.partnerAway,Your partner's connection was lost. Waiting for them…,相手の接続が切れました。もどるのを待っています…,对方连接中断，正在等待对方回来…,While the partner may still come back
+notice.back,Reconnected.,再接続しました。,已重新连上。,Toast after the own connection is back
+notice.draining,The server is about to be updated: no new song can begin.,サーバー更新のため、つぎの曲は始められません。,服务器即将更新，不能再开始新的一首。,The server takes no new songs
+who.you,You,あなた,你,{0} of the load failures: this machine's player
+who.partner,Your partner,相手,对方,{0} of the load failures: the partner
+failed.LOAD_FAILED,{0} could not load the song. Try again or pick another.,{0}が曲を読み込めませんでした。やりなおすか、別の曲をえらんでください。,{0}没能下载或读取歌曲，请重试或换一首。,The round fell back to the setup; {0} = who.you / who.partner
+failed.LOAD_FAILED.nobody,The song could not be loaded. Try again or pick another.,曲を読み込めませんでした。やりなおすか、別の曲をえらんでください。,歌曲下载或读取失败，请重试或换一首。,The same without knowing whose
+failed.AUDIO_MISMATCH,The two games have different audio files. Pick another song.,ふたりの音源ファイルが違います。別の曲をえらんでください。,两边的音频文件不一致，请换一首。,The round fell back to the setup
+failed.CHART_MISMATCH,The two games read the chart differently. Pick another song.,ふたりの譜面データが違います。別の曲をえらんでください。,两边的谱面不一致，请换一首。,The round fell back to the setup
+failed.LOAD_TIMEOUT,{0} took too long to load the song. Try again.,{0}の読み込みが間に合いませんでした。もう一度お試しください。,{0}加载超时，请重新准备。,The round fell back to the setup; {0} = who.you / who.partner
+failed.LOAD_TIMEOUT.nobody,Loading took too long. Try again.,読み込みに時間がかかりすぎました。もう一度お試しください。,加载超时，请重新准备。,The same without knowing whose
+failed.START_VOIDED,The start did not reach both in time. Get ready again.,開始の合図が間に合いませんでした。もう一度準備してください。,开始信号没能同时到达两边，请重新准备。,The round fell back to the setup
+failed.SONG_UNAVAILABLE,That song cannot be played together. Pick another.,その曲はいっしょに演奏できません。別の曲をえらんでください。,这首歌不能一起演奏，请换一首。,The server turned the pick down
+failed.NOT_CHOOSER,It is your partner's turn to pick.,いまは相手の選曲です。,现在轮到对方选歌。,The server turned the pick down
+error.unknown,Something went wrong ({0}).,エラーが発生しました（{0}）。,出错了（{0}）。,Unknown code; {0} = code
+error.PARTNER_LEFT,Your partner left.,相手が部屋を出ました。,对方已离开。,The room ended
+error.ROOM_NOT_FOUND,No room has that number. Check it and try again.,その番号の部屋はありません。番号をたしかめてください。,没有这个号码的房间，请检查号码。,Join refused
+error.BAD_ROOM_CODE,A room number has 5 digits.,番号は 5 けたです。,房间号码是 5 位数字。,The number typed is too short
+error.ROOM_FULL,That room already has two players.,その部屋はもうふたりそろっています。,这个房间已经满了。,Join refused
+error.SAME_ACCOUNT,You cannot play together with the same account.,同じアカウントどうしでは演奏できません。,两边不能用同一个账号。,Join refused
+error.RULES_MISMATCH,That player has another version of the game. Both need the newest one.,相手のゲームとバージョンが違います。ふたりとも最新版にしてください。,对方的游戏版本不同，请两边都更新到最新版。,Join refused
+error.UPDATE_REQUIRED,Update the game to play remotely.,遠隔ふたり演奏にはゲームの更新が必要です。,请更新游戏后再使用远程双人。,Protocol too old
+error.RESUME_REFUSED,You were away too long and are out of the room.,時間がたちすぎたため、部屋から外れました。,离开太久，已退出房间。,The place was not kept
+error.REPLACED,This account joined a room from somewhere else.,このアカウントが別の場所から部屋に入りました。,这个账号在别处进入了房间。,Room ended for this player
+error.IDLE,The room was closed because nobody did anything for a while.,しばらく操作がなかったため、部屋が閉じられました。,太久没有操作，房间已关闭。,Room ended
+error.DRAINING,The server is being updated. Try again in a few minutes.,サーバーを更新中です。数分後にもう一度お試しください。,服务器正在更新，请过几分钟再试。,Room ended or join refused
+error.PROTOCOL_ERROR,The connection had a problem. Try again.,通信に問題が発生しました。もう一度お試しください。,通信出现问题，请重试。,Room ended
+error.NOT_AVAILABLE,Remote Duo is not open right now.,遠隔ふたり演奏は現在利用できません。,远程双人暂未开放。,The site has no such service
+error.SIGN_IN_REQUIRED,Remote Duo needs an OurTaiko account. Choose again to sign in.,OurTaiko アカウントが必要です。もう一度えらぶとログインできます。,远程双人需要 OurTaiko 账号，再选一次即可登录。,The player turned the login panel away
+error.AUTH_REQUIRED,Your sign-in has expired. Choose again to sign in.,ログインの有効期限が切れました。もう一度えらぶとログインできます。,登录已过期，再选一次即可重新登录。,The server refused the session
+error.AUTH_UNAVAILABLE,The account center cannot be reached. Try again later.,アカウントセンターに接続できません。しばらくしてからお試しください。,无法连接账号中心，请稍后再试。,The session could not be checked
+error.BANNED,This account cannot use Remote Duo.,このアカウントは利用できません。,该账号无法使用远程双人。,Account refused
+error.SERVER_UNREACHABLE,The server cannot be reached.,サーバーに接続できません。,无法连接服务器。,The site did not answer
+error.TIMEOUT,The server did not answer in time.,サーバーからの応答がありません。,服务器没有响应。,Join timed out
+error.SERVER_FULL,The server is full. Try again later.,サーバーが混雑しています。あとでお試しください。,服务器已满，请稍后再试。,Join refused
+error.CONNECTION_LOST,The connection to the room was lost.,部屋との接続が切れました。,与房间的连接已中断。,Connection lost for good
+error.TOO_MANY_MESSAGES,Disconnected: too many requests.,リクエストが多すぎるため切断されました。,请求过多，连接已断开。,Rate limited

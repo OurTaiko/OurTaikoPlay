@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using OurTaiko.Multi.Proto;
@@ -123,51 +122,20 @@ namespace OurTaiko.Multi
             }
         }
 
-        /// <summary>The built-in servers that are sources of the site: the site's sign-in is theirs.</summary>
-        static List<OnlineEndpoint> SiteEndpoints()
-        {
-            var client = OnlineManager.Instance != null ? OnlineManager.Instance.Client : null;
-            return client == null ? new List<OnlineEndpoint>() : client.Endpoints.Where(e => e.Config.site.Length > 0).ToList();
-        }
-
         /// <summary>The site's source a server is ("fanmade", "official"), and the server of a source.</summary>
-        public static string SourceOf(string server)
-            => SiteEndpoints().FirstOrDefault(e => e.Id == server)?.Config.SourceId ?? "";
-        public static OnlineEndpoint EndpointOf(string source)
-            => string.IsNullOrEmpty(source) ? null : SiteEndpoints().FirstOrDefault(e => e.Config.SourceId == source);
+        public static string SourceOf(string server) => SiteRooms.SourceOf(server);
+        public static OnlineEndpoint EndpointOf(string source) => SiteRooms.EndpointOf(source);
 
         /// <summary>Whether the leading player is signed in to the site (rooms need an account).</summary>
-        public static bool IsSignedIn
-        {
-            get
-            {
-                int seat = SceneSwitcher.EnsureInstance().Lead.Index();
-                return SiteEndpoints().Any(e => e.Seats[seat].IsAuthenticated);
-            }
-        }
+        public static bool IsSignedIn => SiteRooms.IsSignedIn;
+
+        static Exception Fail(string code, Exception inner) => new MultiException(code, inner);
 
         /// <summary>
-        /// The game session of the leading player's account on the site. SIGN_IN_REQUIRED without
-        /// an account; AUTH_REQUIRED when a new session cannot be had.
+        /// The game session of the leading player's account on the site (SiteRooms.SessionAsync).
         /// </summary>
         /// <param name="renew">Trades the saved session for a new one first.</param>
-        public static async Task<string> SiteSessionAsync(bool renew, CancellationToken cancel)
-        {
-            int index = SceneSwitcher.EnsureInstance().Lead.Index();
-            var site = SiteEndpoints();
-            var seat = site.Select(e => e.Seats[index]).FirstOrDefault(s => s.IsAuthenticated);
-            if (seat == null) throw new MultiException("SIGN_IN_REQUIRED");
-            if (renew)
-            {
-                // One session is good for every source of the site: they share it (GameSession).
-                var session = seat.Session;
-                if (session == null || !session.CanRenew) throw new MultiException("AUTH_REQUIRED");
-                try { return await session.RenewAsync(null, cancel); }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception error) { throw new MultiException("AUTH_REQUIRED", error); }
-            }
-            return seat.Token;
-        }
+        public static Task<string> SiteSessionAsync(bool renew, CancellationToken cancel) => SiteRooms.SessionAsync(renew, Fail, cancel);
 
         /// <summary>
         /// The room server's address: the environment override, else what the site says (GET
@@ -179,20 +147,8 @@ namespace OurTaiko.Multi
             JoinProtocol = Protocol;
             string fromEnvironment = Environment.GetEnvironmentVariable(ServerEnvironmentVariable);
             if (!string.IsNullOrWhiteSpace(fromEnvironment)) return fromEnvironment.Trim().TrimEnd('/');
-            var endpoint = SiteEndpoints().FirstOrDefault() ?? throw new MultiException("NOT_AVAILABLE");
-            Newtonsoft.Json.Linq.JObject reply;
-            try { reply = Json.Parse(await endpoint.SiteRequestAsync("/api/v2/game/multiplay", cancel)); }
-            catch (HttpStatusException error) when (error.Status == 404) { throw new MultiException("NOT_AVAILABLE", error); }
-            catch (OperationCanceledException) { throw; }
-            catch (OnlineException error) { throw new MultiException("SERVER_UNREACHABLE", error); }
-            string url = reply["url"]?.Type == Newtonsoft.Json.Linq.JTokenType.String ? ((string)reply["url"]).Trim().TrimEnd('/') : "";
-            if (url.Length == 0) throw new MultiException("NOT_AVAILABLE");
-            // protocol is the oldest version a game may speak, maxProtocol the newest the server
-            // does (a server from before version 2 names only the one it speaks).
-            int oldest = reply["protocol"]?.Type == Newtonsoft.Json.Linq.JTokenType.Integer ? (int)reply["protocol"] : 1;
-            if (oldest > Protocol) throw new MultiException("UPDATE_REQUIRED");
-            int newest = reply["maxProtocol"]?.Type == Newtonsoft.Json.Linq.JTokenType.Integer ? (int)reply["maxProtocol"] : oldest;
-            JoinProtocol = Math.Max(1, Math.Min(Protocol, newest));
+            var (url, protocol) = await SiteRooms.FindAsync("/api/v2/game/multiplay", Protocol, Fail, cancel);
+            JoinProtocol = protocol;
             return url;
         }
 

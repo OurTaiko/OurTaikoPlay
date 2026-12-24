@@ -528,6 +528,8 @@ namespace OurTaiko.Online
                     e.SsoIssuer = issuer; e.SsoService = service;
                     e.GenreFrame = ReadGenreFrame(snapshot["genreFrame"]);
                     e.TakesScoreMatches = snapshot["scoreMatchVersion"]?.Type == JTokenType.Integer && (long)snapshot["scoreMatchVersion"] == 1;
+                    e.TakesRemoteScoreMatches = snapshot["remoteScoreMatchVersion"]?.Type == JTokenType.Integer && (long)snapshot["remoteScoreMatchVersion"] == 1;
+                    e.RefusedRemoteScores.Clear();
                     charts[e.Id] = list;
                     categoryLists[e.Id] = folders;
                     playlistLists[e.Id] = playlists;
@@ -744,7 +746,7 @@ namespace OurTaiko.Online
         /// </summary>
         static string WithMatch(PendingScoreUpload queued)
             => queued.Body.Substring(0, queued.Body.Length - 1) + ",\"match\":"
-                + new ScoreMatch(queued.MatchId, queued.MatchSeat).ToJson().ToString(Newtonsoft.Json.Formatting.None) + "}";
+                + new ScoreMatch(queued.MatchId, queued.MatchSeat, queued.MatchRemote).ToJson().ToString(Newtonsoft.Json.Formatting.None) + "}";
 
         /// <summary>Called every frame: starts a background upload pass at most every 30 s and never waits for HTTP.</summary>
         public void Update()
@@ -789,7 +791,9 @@ namespace OurTaiko.Online
         /// (PendingScoreQueue.Reject); any other failure leaves that account's queue for a later pass.
         /// So does a 400 to a score that named its two-player play: the server may no longer know the
         /// field its catalog had, so from then on it is sent none, and what it says to the score
-        /// without decides.
+        /// without decides. A remote play's score is never sent without its play: it waits, and the ones
+        /// after it go on, while the server's catalog does not take such plays, and until the next catalog
+        /// after a 400.
         /// </summary>
         async Task DrainScoresAsync()
         {
@@ -802,7 +806,9 @@ namespace OurTaiko.Online
                 var account = e.Seats[seat];
                 foreach (var queued in UploadQueue.Pending(e.AccountIdOf(seat)))
                 {
-                    bool named = false;
+                    bool named = false, remote = queued.MatchRemote;
+                    if (remote)
+                        lock (sync) if (!e.TakesRemoteScoreMatches || e.RefusedRemoteScores.Contains(queued.Key)) continue;
                     try
                     {
                         OnlineScore score;
@@ -819,7 +825,7 @@ namespace OurTaiko.Online
                                 throw new OnlineException("CHART_UPDATING");
                             if (!current.Blocks.Any(b => b.ChartHash == queued.ChartHash) || current.AudioHash != queued.AudioHash)
                             { UploadQueue.Reject(queued.Key); continue; }
-                            named = e.TakesScoreMatches && !string.IsNullOrEmpty(queued.MatchId);
+                            named = remote || e.TakesScoreMatches && !string.IsNullOrEmpty(queued.MatchId);
                             score = OnlineScore.From(Json.Parse(await e.AuthorizedAsync("/api/v2/game/scores", named ? WithMatch(queued) : queued.Body, queued.Key, seat: seat)));
                         }
                         finally { e.Transport.Release(); }
@@ -842,6 +848,11 @@ namespace OurTaiko.Online
                     catch (HttpStatusException error)
                     {
                         SetStatus(e.Config.DisplayName + ": score pending (" + error.Message + ")");
+                        if (remote && named && error.Status == 400)
+                        {
+                            lock (sync) e.RefusedRemoteScores.Add(queued.Key);
+                            continue;
+                        }
                         if (named && error.Status == 400)
                         {
                             lock (sync) e.TakesScoreMatches = false;

@@ -337,7 +337,7 @@ namespace OurTaiko
             auto.enabled = Manager.AutoPlay;
             uraButton.Show(Manager.HasUraSwitch && !Manager.IsOptionPanelOpen, cursor.IsUra);
 
-            // draw_selector: the course frame / button glow under the boards, the 1P bubble above.
+            // draw_selector: the course frame / button glow under the boards, the 1P bubble above; a lone 2P's are 2P's.
             float x = column >= 0 ? cards[column].Board.rectTransform.anchoredPosition.x
                 : (selected == Difficulty.Modifier ? option : back).rectTransform.anchoredPosition.x;
             bool hideForUra = column == 3 && ura >= 0;
@@ -351,7 +351,13 @@ namespace OurTaiko
             // selector.lua: while both bubbles sit on the same slot they part by 40 px each way.
             float part = second != null && CourseSlot(second.Selected) == CourseSlot(selected) ? 40 : 0;
             balloon.rectTransform.anchoredPosition = balloonPosition + Vector2.right * (x - cardX - part);
-            DrawSecondCursor(second, cardX, ura, part);
+            if (Mirrored && view.frame2P != null && view.balloon2P != null)
+            {
+                frame.enabled = glow.enabled = balloon.enabled = false;
+                DrawSecondCursor(cursor, 1, cardX, ura, 0);
+            }
+            // A seat that has decided keeps its cursor on the course, half faded like the original's fade on ready.
+            else DrawSecondCursor(second, Manager.IsReady(1) || Manager.IsOptionPanelOpenFor(1) ? 0.5f : 1, cardX, ura, part);
         }
 
         /// <summary>
@@ -364,7 +370,7 @@ namespace OurTaiko
         /// 2P's cursor by 1P's rules: difficulty_select_bar2 on a card, the button glow on もどる /
         /// オプション, and 2p_balloon above.
         /// </summary>
-        void DrawSecondCursor(DifficultyCursor cursor, float cardX, double ura, float part)
+        void DrawSecondCursor(DifficultyCursor cursor, float fade, float cardX, double ura, float part)
         {
             var frame2 = view.frame2P; var balloon2 = view.balloon2P; var glow2 = view.glow2P;
             if (frame2 == null || balloon2 == null) return;
@@ -374,9 +380,7 @@ namespace OurTaiko
             float x = column >= 0 ? cards[column].Board.rectTransform.anchoredPosition.x
                 : (selected == Difficulty.Modifier ? option : back).rectTransform.anchoredPosition.x;
             bool hideForUra = column == 3 && ura >= 0;
-            // A seat that has decided keeps its cursor on the course, half faded like the original's fade on ready.
             // Alpha() also switches a graphic on, so the fade comes first and what is shown after.
-            float fade = Manager.IsReady(1) || Manager.IsOptionPanelOpenFor(1) ? 0.5f : 1;
             frame2.Alpha(fade); balloon2.Alpha(fade);
             if (glow2 != null) glow2.Alpha(fade);
             frame2.enabled = column >= 0 && !hideForUra;

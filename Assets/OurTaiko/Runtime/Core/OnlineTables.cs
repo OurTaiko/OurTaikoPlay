@@ -33,6 +33,11 @@ namespace OurTaiko.Online
         /// </summary>
         public string MatchId { get; set; }
         public int MatchSeat { get; set; }
+        /// <summary>
+        /// That play was a remote one (ScoreMatch.Remote; version 7 of the file). Such a score only goes to a
+        /// server that takes them (OnlineEndpoint.TakesRemoteScoreMatches), and waits here until it does.
+        /// </summary>
+        public bool MatchRemote { get; set; }
     }
 
     /// <summary>A 段位 attempt waiting for its server (PendingDanQueue).</summary>

@@ -599,6 +599,18 @@ MonoBehaviour:
     m_Key: presented.license.body
     m_Metadata:
       m_Items: []
+  - m_Id: 15413873292075008
+    m_Key: entry.remote.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15413873296269312
+    m_Key: entry.remote.info0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15413873296269313
+    m_Key: entry.remote.info1
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

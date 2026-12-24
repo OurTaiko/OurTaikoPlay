@@ -116,6 +116,11 @@ namespace OurTaiko
         public List<string> hiddenSettingsPages = new List<string>();
         public KeyboardBindings keyboard = new KeyboardBindings();
         /// <summary>
+        /// Entry has the board of remote two-player play, which is not announced yet. No row shows it: the
+        /// settings overlay's SecretCode turns it on and off.
+        /// </summary>
+        public bool remoteTwoPlayer;
+        /// <summary>
         /// The language in use: the saved one, zh for an older save's zh_tw and en for its ko, else
         /// the system's.
         /// </summary>

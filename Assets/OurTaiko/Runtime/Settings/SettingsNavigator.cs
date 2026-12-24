@@ -201,6 +201,16 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>A change no row makes; the focus stays.</summary>
+        public Result Edit(System.Action<GameSettings> change)
+        {
+            var settings = Settings.Clone();
+            change(settings);
+            Settings = settings;
+            Refresh();
+            return Result.Changed;
+        }
+
         /// <summary>Applies a new value to the current row; an unchanged value reports `unchanged`.</summary>
         Result Change(int value, Result unchanged = Result.Bumped)
         {

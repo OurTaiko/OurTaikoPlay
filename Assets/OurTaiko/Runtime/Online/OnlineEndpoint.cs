@@ -141,6 +141,16 @@ namespace OurTaiko.Online
         /// answered 400 to one, until the next catalog.
         /// </summary>
         public bool TakesScoreMatches { get; internal set; }
+        /// <summary>
+        /// Whether the catalog says such a play may be a remote one ("remoteScoreMatchVersion" 1). A remote
+        /// play's score is never sent without saying so: until the server takes it, it waits.
+        /// </summary>
+        public bool TakesRemoteScoreMatches { get; internal set; }
+        /// <summary>
+        /// The keys of the queued remote scores the server answered 400 to since its last catalog. Whether it
+        /// no longer knows the field or the score itself is wrong cannot be told, so they wait for the next one.
+        /// </summary>
+        internal readonly HashSet<string> RefusedRemoteScores = new HashSet<string>();
         public readonly OnlineSeat[] Seats = { new OnlineSeat(), new OnlineSeat() };
         /// <summary>
         /// The account center the catalog names ("sso"), and this service's name there; empty when

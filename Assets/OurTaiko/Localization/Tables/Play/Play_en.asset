@@ -226,6 +226,34 @@ MonoBehaviour:
     m_Localized: Scroll Speed
     m_Metadata:
       m_Items: []
+  - m_Id: 15404631436812288
+    m_Localized: Partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812289
+    m_Localized: "Waiting for your partner\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812290
+    m_Localized: Waiting to reconnect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812291
+    m_Localized: Partner left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812292
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812293
+    m_Localized: Press again to leave this play.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15454254742364160
+    m_Localized: Disconnected
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

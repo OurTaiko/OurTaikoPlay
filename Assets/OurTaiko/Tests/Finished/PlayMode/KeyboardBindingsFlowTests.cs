@@ -70,6 +70,44 @@ namespace OurTaiko.Tests
             Object.Destroy(overlay.gameObject);
         }
 
+        /// <summary>
+        /// ↑↑↓↓←→←→ABAB on the settings' sidebar puts remote two-player play on Entry, for good, and takes it away
+        /// again. A drum on the A key plays no part in it, nor does an ↑ too many before it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheSecretCodeShowsAndHidesRemoteTwoPlayerPlay()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
+            yield return null;
+            static bool Offered() => Object.FindAnyObjectByType<EntryScene>().Modes.Any(mode => mode.Scene == SceneSwitcher.RemoteRoomScene);
+            var manager = SettingManager.EnsureInstance();
+            var custom = manager.Settings.Clone();
+            custom.general.keyboard.Set(InputKey.LeftDon, Key.A);
+            manager.Set(custom);
+            Assert.That(Offered(), Is.False);
+            foreach (bool shown in new[] { true, false })
+            {
+                var entry = Object.FindAnyObjectByType<EntryScene>();
+                yield return Waits.Until(() => SceneSwitcher.Instance == null || !SceneSwitcher.Instance.IsSwitching && !SceneSwitcher.Instance.IsCovered, "The last switch did not end.", 20);
+                var overlay = SettingsOverlay.Open();
+                yield return null;
+                foreach (var key in new[] { Key.UpArrow, Key.UpArrow, Key.UpArrow, Key.DownArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.LeftArrow,
+                    Key.RightArrow, Key.A, Key.B, Key.A, Key.B })
+                {
+                    Assert.That(manager.Settings.general.remoteTwoPlayer, Is.EqualTo(!shown), "Not before the last key.");
+                    Press(key); yield return null; yield return null;
+                    Press(); yield return null; yield return null;
+                }
+                Assert.That((manager.Settings.general.remoteTwoPlayer, overlay.Navigator.Zone), Is.EqualTo((shown, SettingsZone.Rail)));
+                Assert.That(overlay.Status, Is.EqualTo(L10n.Get("Settings", shown ? "status.remoteShown" : "status.remoteHidden")));
+                Assert.That(GameSettings.FromJson(File.ReadAllText(Path.Combine(directory, "settings.json"))).general.remoteTwoPlayer, Is.EqualTo(shown));
+                overlay.Close();
+                yield return Waits.Until(() => entry == null && Object.FindAnyObjectByType<EntryScene>()?.Modes != null && !SceneSwitcher.Instance.IsSwitching, "Entry did not reload.", 20);
+                Assert.That(Offered(), Is.EqualTo(shown));
+            }
+            Object.Destroy(SettingsOverlay.Instance.gameObject);
+        }
+
         /// <summary>The keycaps a key row draws, by name, newest row objects only (destroyed ones linger until the end of the frame).</summary>
         static string[] Keycaps(SettingsOverlay overlay, string rowId)
         {

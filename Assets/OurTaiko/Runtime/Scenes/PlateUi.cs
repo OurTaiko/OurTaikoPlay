@@ -197,6 +197,18 @@ namespace OurTaiko
             return root;
         }
 
+        /// <summary>One of a menu's boards: an icon, a title and two lines of information.</summary>
+        public RectTransform Board(string key, Transform parent, float x, float y, Color color, Sprite icon, string title, string info0, string info1, Action press, bool enabled = true)
+        {
+            var root = Button(key, parent, 520, 340, x, y, color, press, enabled);
+            Picture(root, Art.inset, 464, 132, 260, 258, new Color(1, 1, 1, 0.5f));
+            Picture(root, icon, 100, 100, 260, 70);
+            Label(root, title, 44, 260, 148, 470, true);
+            Label(root, info0, 26, 260, 236, 440, true);
+            Label(root, info1, 26, 260, 278, 440, true);
+            return root;
+        }
+
         /// <summary>
         /// A player's disc: with an address, their account picture once it has come (MultiAvatars);
         /// until then, and without one, their colour and the first letter of their name.
@@ -245,6 +257,20 @@ namespace OurTaiko
             Picture(parent, Art.plate, width, height, x, y, MultiArt.CourseColor(course));
             string text = MultiText.Course(course) + (level > 0 ? " ★" + level : "");
             Label(parent, text, height * 0.46f, x, y - 3, width - 30);
+        }
+
+        /// <summary>
+        /// What the leading player's drum and the menu keys ask of such a screen this frame: Back; don or Confirm on
+        /// the focused control; up and down by rows (-1, 1); ka or left and right along the controls (-1, 1).
+        /// </summary>
+        public static void ReadKeys(Action back, Action confirm, Action<int> moveRow, Action<int> move)
+        {
+            if (InputManager.GetKeyDown(InputKey.Back)) back();
+            else if (InputManager.PlayerKeyDown(InputKey.LeftDon) || InputManager.PlayerKeyDown(InputKey.RightDon) || InputManager.GetKeyDown(InputKey.Confirm)) confirm();
+            else if (InputManager.GetKeyDown(InputKey.MenuUp)) moveRow(-1);
+            else if (InputManager.GetKeyDown(InputKey.MenuDown)) moveRow(1);
+            else if (InputManager.PlayerKeyDown(InputKey.LeftKa) || InputManager.GetKeyDown(InputKey.MenuLeft)) move(-1);
+            else if (InputManager.PlayerKeyDown(InputKey.RightKa) || InputManager.GetKeyDown(InputKey.MenuRight)) move(1);
         }
 
         public static string Number(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
