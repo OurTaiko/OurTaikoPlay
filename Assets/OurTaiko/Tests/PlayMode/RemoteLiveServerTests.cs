@@ -245,8 +245,7 @@ namespace OurTaiko.Tests
                     Assert.That(links[1].Partner.Inputs, Is.EqualTo(first.Drum));
                     Assert.That((links[0].PartnerStats.Score, links[1].PartnerStats.Score), Is.EqualTo((second.Drum.Count * 100, first.Drum.Count * 100)));
                     foreach (var link in links) TestContext.WriteLine("Song " + (round + 1) + ": " + link.Delay);
-                    Assert.That(links[0].Delay.Ms, Is.InRange(114, 200), "What the slowed line takes, whatever the song before lost.");
-                    Assert.That(links[1].Delay.Ms, Is.LessThan(links[0].Delay.Ms));
+                    Assert.That(links.Select(link => link.Delay.Ms), Is.All.EqualTo(RemoteDelay.DefaultMs), "The slowed line needs no more, whatever the song before lost.");
 
                     yield return Until(() => first.Session.Phase == Phase.Result && second.Session.Phase == Phase.Result, "No result");
                     first.Session.Again(true);
