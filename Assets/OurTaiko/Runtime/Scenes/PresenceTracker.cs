@@ -80,9 +80,13 @@ namespace OurTaiko
 
         static int SongHold(in PresencePlay play) => play.SongSeconds > 0 ? play.SongSeconds + HoldSlackSeconds : UnknownHoldSeconds;
 
-        /// <summary>The screens where nothing may come over the picture: a play, and the loading before it.</summary>
+        /// <summary>
+        /// The screens where nothing may come over the picture: a play in any mode, the loading
+        /// before it and the result after it.
+        /// </summary>
         public static bool IsBusy(string scene) => SceneSwitcher.IsPlayScene(scene) || scene == SceneSwitcher.DanPlayScene
-            || scene == SceneSwitcher.SongLoadingScene;
+            || scene == SceneSwitcher.SongLoadingScene || scene == SceneSwitcher.ResultScene || scene == SceneSwitcher.DanResultScene
+            || scene == SceneSwitcher.RpgResultScene;
     }
 
     /// <summary>

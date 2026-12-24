@@ -12,7 +12,8 @@ namespace OurTaiko.Tests
     /// <summary>
     /// The site's presence against the fixture site (PresenceTracker, Presence, FriendOnlineOverlay):
     /// a signed-in seat reports the screen it is on, the friends the answer names come up as cards
-    /// in the bottom right corner, nothing comes over a play, and a seat that is left says so.
+    /// in the bottom right corner, nothing comes over a play (a friend who comes then is shown back
+    /// on a menu), and a seat that is left says so.
     /// </summary>
     public sealed class PresenceFlowTests
     {
@@ -29,7 +30,7 @@ namespace OurTaiko.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            FriendOnlineOverlay.Instance?.Clear();
+            FriendOnlineOverlay.Instance?.Reset();
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             // An empty scene in place of the test's.
             const string empty = "PresenceTearDown";
@@ -107,16 +108,34 @@ namespace OurTaiko.Tests
             TestCapture.Capture("FriendOnlineStack.png", canvas: scene, over: Overlay.Canvas);
             TestCapture.Capture("FriendOnlineStackPhone.png", 2622, 1206, TestCapture.StageIsCentred(Overlay.Stage), scene, Overlay.Canvas);
 
-            // A play: the cards go, and a friend who comes meanwhile is not shown, then or later.
+            // A play: the cards go, and a friend who comes meanwhile waits, through the result too.
             Overlay.Came(Friend("Still here"));
             SceneManager.SetActiveScene(SceneManager.CreateScene(SceneSwitcher.GameScene));
             Assert.That(Overlay.Stack.Cards, Is.Empty);
             Assert.That(Overlay.Canvas.enabled, Is.False);
             Overlay.Came(Friend("During the song"));
-            Assert.That(Overlay.Stack.Cards, Is.Empty);
+            Overlay.Came(Friend("During the song", FriendOnline.Game));
+            Assert.That((Overlay.Stack.Cards.Count, Overlay.KeptCount), Is.EqualTo((0, 1)), "Kept once, as they came last.");
             yield return null;
+            Assert.That(Overlay.Stack.Cards, Is.Empty);
             Assert.That(Presence.Shared.ActivityOf(0).Kind, Is.EqualTo(PresenceActivity.Playing));
             Assert.That(Presence.Shared.ActivityOf(0).HoldSeconds, Is.GreaterThan(0), "A play's report holds, so nothing is sent during the song.");
+
+            var play = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene(SceneSwitcher.ResultScene));
+            yield return SceneManager.UnloadSceneAsync(play);
+            Overlay.Came(Friend("During the result"));
+            yield return null;
+            Assert.That((Overlay.Stack.Cards.Count, Overlay.KeptCount), Is.EqualTo((0, 2)));
+
+            // Back on a menu: the ones who came meanwhile come up, the oldest at the bottom; the cards from before the play do not.
+            var result = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("A menu after the play"));
+            yield return SceneManager.UnloadSceneAsync(result);
+            yield return Waits.Until(() => Overlay.Stack.Cards.Count == 2, "The friends who came during the play were not shown on the menu.");
+            Assert.That(Overlay.KeptCount, Is.Zero);
+            Assert.That(Overlay.AllText, Is.EqualTo("During the song\n" + L10n.Get("Online", "presence.startedGame")
+                + "\nDuring the result\n" + L10n.Get("Online", "presence.cameOnline")));
 
             // The player leaves the seat: the site is told at once.
             OnlineManager.Instance.LeaveSeat(0);

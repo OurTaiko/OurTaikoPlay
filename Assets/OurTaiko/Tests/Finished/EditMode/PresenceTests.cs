@@ -347,9 +347,9 @@ namespace OurTaiko.Tests
             Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.RemoteRoom)));
 
             foreach (string busy in new[] { SceneSwitcher.GameScene, SceneSwitcher.DoublePlayScene, SceneSwitcher.PracticeScene, SceneSwitcher.RpgPlayScene,
-                SceneSwitcher.DanPlayScene, SceneSwitcher.SongLoadingScene })
+                SceneSwitcher.DanPlayScene, SceneSwitcher.SongLoadingScene, SceneSwitcher.ResultScene, SceneSwitcher.DanResultScene, SceneSwitcher.RpgResultScene })
                 Assert.That(PresenceScenes.IsBusy(busy), Is.True, busy);
-            foreach (string calm in new[] { SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.ResultScene, SceneSwitcher.MultiRoomScene })
+            foreach (string calm in new[] { SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.DanSelectScene, SceneSwitcher.MultiRoomScene })
                 Assert.That(PresenceScenes.IsBusy(calm), Is.False, calm);
         }
 

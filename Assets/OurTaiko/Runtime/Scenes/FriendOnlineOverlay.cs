@@ -78,15 +78,19 @@ namespace OurTaiko
     /// leaves. The friends are the ones the site names in its answers to the presence reports
     /// (Online.Presence.CameOnline); the cards and their times are FriendToastStack's.
     ///
-    /// Nothing comes over a play or the loading before it (PresenceScenes.IsBusy): a friend who
-    /// comes then is not shown later either, and cards that are up go as such a screen comes. The
-    /// cards take no keys and no taps, and make no sound.
+    /// Nothing comes over a play, the loading before it or the result after it
+    /// (PresenceScenes.IsBusy): cards that are up go as such a screen comes, and a friend who comes
+    /// meanwhile is kept and shown once the players are back on a menu and its picture is there
+    /// to see, unless that was more than KeepSeconds ago (they may be long gone again). The cards
+    /// take no keys and no taps, and make no sound.
     /// </summary>
     public sealed class FriendOnlineOverlay : MonoBehaviour
     {
         /// <summary>A card's size, its distance from the stage's edges and from the card below, in stage pixels (1920x1080).</summary>
         public const float CardWidth = 460, CardHeight = 116, Margin = 28, Gap = 12;
         const float PictureSide = 84, MoveSpeed = 12;
+        /// <summary>How long a friend who came during a play is still worth a card afterwards.</summary>
+        public const double KeepSeconds = 600;
 
         /// <summary>The card's own colours: its plate, and the accents of a friend who is online and of one in the game.</summary>
         static readonly Color Plate = new Color(0.09f, 0.11f, 0.16f, 0.96f), OnlineBlue = new Color(0.34f, 0.8f, 0.94f),
@@ -116,6 +120,10 @@ namespace OurTaiko
         }
 
         readonly FriendToastStack stack = new FriendToastStack();
+        /// <summary>The friends who came over a screen nothing comes over, and when; the oldest first, each once.</summary>
+        readonly List<(FriendOnline Friend, double At)> kept = new List<(FriendOnline, double)>();
+        /// <summary>How many friends wait for a menu, for tests.</summary>
+        public int KeptCount => kept.Count;
         readonly Dictionary<FriendToastStack.Card, View> views = new Dictionary<FriendToastStack.Card, View>();
         Presence presence;
         Canvas canvas;
@@ -178,10 +186,22 @@ namespace OurTaiko
             if (PresenceScenes.IsBusy(to.name)) Clear();
         }
 
-        /// <summary>A friend came: a card for them, unless the screen is one nothing comes over.</summary>
+        /// <summary>A friend came: a card for them now, or once the players are back on a menu.</summary>
         public void Came(FriendOnline friend)
         {
-            if (friend == null || PresenceScenes.IsBusy(SceneManager.GetActiveScene().name)) return;
+            if (friend == null) return;
+            if (PresenceScenes.IsBusy(SceneManager.GetActiveScene().name))
+            {
+                // Told of them again meanwhile: once, as they came last.
+                kept.RemoveAll(entry => entry.Friend.UserId == friend.UserId);
+                kept.Add((friend, Now));
+                return;
+            }
+            Show(friend);
+        }
+
+        void Show(FriendOnline friend)
+        {
             var card = stack.Add(friend, Now);
             if (!views.TryGetValue(card, out var view))
             {
@@ -194,15 +214,38 @@ namespace OurTaiko
             Draw();
         }
 
-        /// <summary>Takes every card away at once (a play begins, a test ends).</summary>
+        /// <summary>Takes every card away at once (a play begins).</summary>
         public void Clear()
         {
             stack.Clear();
             Sweep();
         }
 
+        /// <summary>Puts everything away, the friends kept for later too (a test's end).</summary>
+        public void Reset()
+        {
+            kept.Clear();
+            Clear();
+        }
+
+        /// <summary>
+        /// Shows the friends kept during a play, once a menu is there to see: not while the scene
+        /// changes or its cover is up. Those who came too long ago are let go.
+        /// </summary>
+        void ShowKept()
+        {
+            if (PresenceScenes.IsBusy(SceneManager.GetActiveScene().name)) return;
+            var switcher = SceneSwitcher.Instance;
+            if (switcher != null && (switcher.IsSwitching || switcher.IsCovered)) return;
+            double now = Now;
+            var due = kept.Where(entry => now - entry.At <= KeepSeconds).Select(entry => entry.Friend).ToList();
+            kept.Clear();
+            foreach (var friend in due) Show(friend);
+        }
+
         void Update()
         {
+            if (kept.Count > 0) ShowKept();
             if (views.Count == 0) return;
             if (stack.Tick(Now)) Sweep();
             Draw();
