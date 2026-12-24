@@ -169,15 +169,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1324671470395392
-    m_Localized: Good
+    m_Localized: Upvote
     m_Metadata:
       m_Items: []
   - m_Id: 1324671470395393
-    m_Localized: Cancel
+    m_Localized: No rating
     m_Metadata:
       m_Items: []
   - m_Id: 1324671470395394
-    m_Localized: Not good
+    m_Localized: WHAT?
     m_Metadata:
       m_Items: []
   references:
