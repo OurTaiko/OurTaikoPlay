@@ -140,6 +140,20 @@ namespace OurTaiko.Tests
             // The same play again, a few steps on.
             table.Screen.Watch(table.Feed.Play, new Vector2Int(1280, 720), 30);
             yield return Waits.Until(() => table.Screen.IsLive, "The play was not shown again.", 20);
+
+            if (!AudioEngine.EnsureInstance().Available) yield break;
+            // Closely this time, with the song's offset to be measured and a course of it that cannot be read: it is heard all the same.
+            int streams = AudioBus.LiveNativeStreams;
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings { play = new PlaySettings { autoOffset = true } });
+            Object.Destroy(song.chart);
+            song.chart = new TextAsset(Tja + "COURSE:Hard\nLEVEL:5\n#START\n1?,\n#END\n");
+            Assert.That(() => song.ParseBlock("Hard", "single"), Throws.Exception);
+            trial.Watch(table);
+            yield return Waits.Until(() => Scenes.Single().music.IsAudioPlaying(), "No music.", 10);
+            table.Screen.Stop();
+            yield return null;
+            yield return null;
+            Assert.That(AudioBus.LiveNativeStreams, Is.LessThanOrEqualTo(streams), "The song is let go of.");
         }
     }
 }

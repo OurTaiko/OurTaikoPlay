@@ -378,6 +378,16 @@ namespace OurTaiko.Tests
             Assert.That(events, Is.EqualTo(new[] { "-ka", "end 1 0123", "placed 0,-4.8", WorldSession.EnteredAnew }));
             Assert.That((session.IsDraining, session.QueuedAt, session.Cabinet(1).Rev), Is.EqualTo((false, 0, 1ul)), "The new one counts from the start.");
 
+            // The play may still be on, when it was the player who was away for too long: all of it comes again.
+            Until(() => watches.Count == 2 && Watching.Got(m => m.Subscribe).Count == 1, "Not asked for again");
+            Assert.That(Watching.Got(m => m.Subscribe).Single().MatchId, Is.Empty);
+            events.Clear();
+            Begin(1, Match, 1);
+            Until(() => session.Watch.PlayAt(1) is { Ended: false }, "The play that broke off stands in its way");
+            Assert.That(events, Is.EqualTo(new[] { "begin 1 0123" }));
+            Sync(1, 100, Batch(1, 1, 100, 20));
+            Assert.That(session.Watch.PlayAt(1).Inputs[0].LastBatch, Is.EqualTo(1));
+
             // A minute without an answer is enough.
             Entered = (stream, _) => stream.Break();
             Hall.Break();
