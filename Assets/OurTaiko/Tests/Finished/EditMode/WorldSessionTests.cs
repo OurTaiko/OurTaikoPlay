@@ -145,8 +145,8 @@ namespace OurTaiko.Tests
                 UserId = "me", ResumeToken = "first", Protocol = 1, Lobby = new Lobby { Id = "arcade-1", Capacity = 30 },
                 Limits = new Limits { PositionIntervalMs = 100, WatchCabinets = 3 },
             };
-            hall.Players.Add(new Player { UserId = "me", Nickname = "Don", Z = -4.8f, Gait = Gait.Standing, Rules = 1 });
-            hall.Players.Add(new Player { UserId = "ka", Nickname = "Ka", Gait = Gait.Standing, Rules = 1 });
+            hall.Players.Add(new Player { UserId = "me", Number = 1, Nickname = "Don", Z = -4.8f, Gait = Gait.Standing, Rules = 1 });
+            hall.Players.Add(new Player { UserId = "ka", Number = 2, Nickname = "Ka", Gait = Gait.Standing, Rules = 1 });
             for (uint id = 1; id <= 4; id++) hall.Cabinets.Add(new Cabinet { Id = id, Rev = 1, State = CabinetState.Idle });
             session = null;
         }
@@ -427,7 +427,7 @@ namespace OurTaiko.Tests
         }
 
         void Frame(double serverMs, float x, Gait gait = Gait.Walking, float yaw = 90)
-            => Say(new ServerMessage { Positions = new Positions { ServerMs = serverMs, Moved = { new Position { UserId = "ka", X = x, Yaw = yaw, Gait = gait } } } });
+            => Say(new ServerMessage { Positions = new Positions { ServerMs = serverMs, Moved = { new Position { Player = 2, X = x, Yaw = yaw, Gait = gait } } } });
 
         /// <summary>
         /// Somebody walks at 2.5 m/s, stops for a second, and walks on; one frame is lost. Drawn at 60 frames a
@@ -486,6 +486,15 @@ namespace OurTaiko.Tests
             Assert.That((ka.PoseAt(Now).X, ka.SpeedAt(Now)), Is.EqualTo((5f, 0f)));
             Frame(start + 350, 4, Gait.Standing);
             Assert.That(ka.PoseAt(Now).X, Is.EqualTo(5f), "Older than the last.");
+
+            // Another server has the numbers the other way round, and a frame of who has just left says nothing.
+            (hall.ResumeToken, hall.Players[0].Number, hall.Players[1].Number) = ("second", 2, 1);
+            hall.Players.Add(new Player { UserId = "kat", Number = 3 });
+            Lose(() => skipped += 2);
+            Frame(0, 8, Gait.Standing);
+            Assert.That((ka.PoseAt(Now).X, session.Players["kat"].PoseAt(Now).X), Is.EqualTo((0f, 0f)), "That was the player here.");
+            Say(new ServerMessage { Positions = new Positions { ServerMs = session.ServerMsNow, Moved = { new Position { Player = 1, X = 9 }, new Position { Player = 7, X = 9 } } } });
+            Assert.That((ka.PoseAt(Now).X, session.Players["kat"].PoseAt(Now).X), Is.EqualTo((9f, 0f)));
         }
 
         // ---------------------------------------------------------------- the cabinets

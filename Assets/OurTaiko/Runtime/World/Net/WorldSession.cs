@@ -343,6 +343,7 @@ namespace OurTaiko.World
         // ---------------------------------------------------------------- the hall
 
         readonly Dictionary<string, WorldPlayer> everybody = new Dictionary<string, WorldPlayer>(), players = new Dictionary<string, WorldPlayer>();
+        readonly Dictionary<uint, WorldPlayer> byNumber = new Dictionary<uint, WorldPlayer>();
         readonly HashSet<string> blocked = new HashSet<string>();
         readonly List<Cabinet> cabinets = new List<Cabinet>();
         readonly Dictionary<uint, double> cabinetAt = new Dictionary<uint, double>();
@@ -615,7 +616,7 @@ namespace OurTaiko.World
                     double shown = ShownMs(Now);
                     foreach (var moved in message.Positions.Moved)
                     {
-                        if (moved.UserId == MyUserId || !everybody.TryGetValue(moved.UserId, out var player)) continue;
+                        if (!byNumber.TryGetValue(moved.Player, out var player) || player.IsMe) continue;
                         var pose = new HallPose(moved.X, moved.Z, moved.Yaw);
                         if (timed) player.Track.Add(message.Positions.ServerMs, pose, moved.Gait, shown);
                         else player.Track.Jump(ServerMs(at), pose, moved.Gait);
@@ -723,13 +724,22 @@ namespace OurTaiko.World
                 everybody.Add(player.UserId, known = new WorldPlayer(this, player.UserId));
                 anew = true;
             }
+            FreeNumber(known);
             known.Take(player, ServerMs(at), ShownMs(Now), anew);
+            byNumber[known.Number] = known;
             Show(known);
+        }
+
+        /// <summary>A server that restarted gives numbers anew: theirs may be somebody else's already.</summary>
+        void FreeNumber(WorldPlayer player)
+        {
+            if (byNumber.TryGetValue(player.Number, out var holder) && holder == player) byNumber.Remove(player.Number);
         }
 
         void Remove(string userId)
         {
             if (!everybody.Remove(userId, out var player)) return;
+            FreeNumber(player);
             if (players.Remove(userId)) PlayerLeft?.Invoke(player);
         }
 
