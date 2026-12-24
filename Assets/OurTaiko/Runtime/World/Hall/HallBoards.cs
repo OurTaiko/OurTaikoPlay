@@ -25,7 +25,8 @@ namespace OurTaiko.World
         public void Open(WorldSession world, HallCabinet[] cabinets)
         {
             session = world; art = MultiArt.Load();
-            transform.position = Vector3.down * 200;
+            // A picture's unit is a metre: far enough that no camera sees it but the printer.
+            transform.position = Vector3.right * 5000;
             picture = new RenderTexture(Width, Each * HallPlan.Cabinets, 24, RenderTextureFormat.ARGB32) { name = "Hall Boards", useMipMap = true, autoGenerateMips = true, anisoLevel = 4 };
             printer = new GameObject("Printer", typeof(Camera)) { layer = Layer }.GetComponent<Camera>();
             printer.transform.SetParent(transform, false); printer.transform.localPosition = Vector3.back * 10;

@@ -12,7 +12,7 @@ namespace OurTaiko.World
         /// <summary>The place of the 3D renderer in the pipeline's list; the first one is every other scene's.</summary>
         public const int Renderer = 1;
         public const float FieldOfView = 56;
-        const float Lowest = -12, Highest = 60, Nearest = 1.2f, Farthest = 5.5f, Usual = 3.1f, LookHeight = 1.42f, Skin = 0.18f;
+        const float Lowest = -12, Highest = 60, Nearest = 1.2f, Farthest = 5.5f, Usual = 3.1f, LookHeight = 1.42f, LookOver = 0.45f, Skin = 0.18f;
         /// <summary>What the eye takes to get to a view and back.</summary>
         const float Seconds = 0.55f;
 
@@ -65,6 +65,8 @@ namespace OurTaiko.World
             // In at once when something is between, out again gently.
             float room = Physics.SphereCast(look, Skin, turn * Vector3.back, out var hit, wanted, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? Mathf.Max(hit.distance, 0.25f) : wanted;
             distance = room < distance ? room : Mathf.MoveTowards(distance, room, 6 * Time.unscaledDeltaTime);
+            // With a wall behind the player there is no room to look past them, but over them there is.
+            look.y += LookOver * Mathf.Clamp01(1 - distance / Usual);
             var place = look + turn * Vector3.back * distance;
             // Never into the floor.
             place.y = Mathf.Max(place.y, 0.25f);

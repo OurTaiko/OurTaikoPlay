@@ -148,6 +148,12 @@ namespace OurTaiko.World
             for (; place.Read[seat] < inputs.Inputs.Count; place.Read[seat]++) drumming.Append(inputs.Inputs[place.Read[seat]].Ms, inputs.Inputs[place.Read[seat]].Type);
             drumming.Known(inputs.CompleteMs);
             double now = TimeOf(place);
+            if (double.IsNegativeInfinity(now))
+            {
+                // Nothing of it has come yet.
+                person?.Rest(CabinetState.Choosing);
+                return;
+            }
             person?.Drum(drumming, now);
             for (; place.Lit[seat] < inputs.Inputs.Count && inputs.Inputs[place.Lit[seat]].Ms <= now; place.Lit[seat]++)
             {
