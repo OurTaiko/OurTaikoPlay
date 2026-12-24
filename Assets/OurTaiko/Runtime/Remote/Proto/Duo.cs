@@ -3744,7 +3744,8 @@ namespace OurTaiko.Remote.Proto {
         = pb::FieldCodec.ForInt32(42);
     private readonly pbc::RepeatedField<int> flipped_ = new pbc::RepeatedField<int>();
     /// <summary>
-    /// Indexes of the notes ランダム flipped in the client's own chart, ascending.
+    /// Indexes of the notes ランダム flipped in the client's own chart, ascending. At a seat taken with a
+    /// seat_ticket each is below 65536.
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
