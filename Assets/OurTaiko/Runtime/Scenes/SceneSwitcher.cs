@@ -461,7 +461,7 @@ namespace OurTaiko
 
         /// <summary>
         /// Starts a switch, or returns the one already running. Fails for a scene that is not in
-        /// Build Settings, or a battle scene with no series installed (Offers).
+        /// Build Settings, or one this game does not offer (Offers).
         /// </summary>
         Task BeginSwitch(string sceneName, Task preparation, bool autoFadeOut, TransitionStyle style, Func<Task> afterFade = null,
             bool skipCover = false, bool skipReveal = false)
@@ -471,7 +471,7 @@ namespace OurTaiko
             if (string.IsNullOrWhiteSpace(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName))
                 return Task.FromException(new ArgumentException("Scene is not enabled in Build Settings: " + sceneName, nameof(sceneName)));
             if (!Offers(sceneName))
-                return Task.FromException(new InvalidOperationException("No battle series is installed, so there is no " + sceneName));
+                return Task.FromException(new InvalidOperationException("This game does not offer " + sceneName + ": its mode is switched off, or no battle series is installed"));
             IsSwitching = true;
             var completion = new TaskCompletionSource<bool>();
             switchTask = completion.Task;
