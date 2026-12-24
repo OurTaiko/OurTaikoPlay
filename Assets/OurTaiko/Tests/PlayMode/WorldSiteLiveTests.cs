@@ -584,6 +584,8 @@ namespace OurTaiko.Tests
             Say("A turn nobody answered went on after " + asked.Elapsed.TotalSeconds.ToString("0.0") + " s");
             yield return Shows(HallPanel.None);
             Assert.That((Hall.QueuedAt, events.Single()), Is.EqualTo((0, "TURN_MISSED")), "Who does not answer is not in the queue any more, and is told.");
+            Assert.That(RemoteDirector.Instance.ToastText, Is.EqualTo(WorldText.Get("notice.TURN_MISSED")));
+            yield return For(.5f);
             yield return ShootHall("Missed");
             second.Hall.Answer(true);
             yield return Until(() => second.Seat?.Phase == Phase.Select && Hall.Cabinet(cabinet).State == CabinetState.Choosing, "The next one does not sit");
