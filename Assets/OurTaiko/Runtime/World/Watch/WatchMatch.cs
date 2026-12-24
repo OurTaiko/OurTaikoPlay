@@ -54,8 +54,9 @@ namespace OurTaiko.World
 
         /// <summary>Their own count, null until it is known; and the one made here, null until all of it is judged.</summary>
         public RemoteStats Stats => play.Stats[Seat]?.Stats is PlayStats stats ? RemoteStats.Of(stats) : null;
-        public RemoteStats Recounted => Inputs.IsWhole && Playout.HasReached(Inputs.FinalMs / 1000)
-            ? RemoteOutcome.StatsOf(PlayResult.From(Session, "", false)) : null;
+        public RemoteStats Recounted => IsJudged ? RemoteOutcome.StatsOf(PlayResult.From(Session, "", false)) : null;
+        /// <summary>The seat played to the song's end, and all of it has been judged here.</summary>
+        public bool IsJudged => Inputs.IsWhole && Playout.HasReached(Inputs.FinalMs / 1000);
     }
 
     /// <summary>
@@ -116,6 +117,18 @@ namespace OurTaiko.World
             {
                 var through = Seats.Where(seat => play.Seats[seat.Seat] == SeatStatus.Types.State.Finished).ToList();
                 return through.Count > 0 ? through.Max(seat => SongEnd.Of(seat.Session.Chart)) : play.SyncMs / 1000;
+            }
+        }
+
+        /// <summary>The view has come to where the play ended, with all that is to be judged of it.</summary>
+        public bool IsOver
+        {
+            get
+            {
+                if (!play.Ended || !(Clock.Time >= EndsAt)) return false;
+                foreach (var seat in Seats)
+                    if (play.Seats[seat.Seat] == SeatStatus.Types.State.Finished && !seat.IsJudged) return false;
+                return true;
             }
         }
 

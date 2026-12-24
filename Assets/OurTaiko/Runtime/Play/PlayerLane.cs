@@ -157,7 +157,7 @@ namespace OurTaiko
             LoadHitSounds();
             // Count all routes as a safe upper bound. Dan carries a streak across songs.
             int voiceCount = ComboAnnounceView.VoiceCount(ComboCarry + session.Chart.Notes.Count);
-            if (v.comboAnnounce.voices != null && voiceCount > 0)
+            if (!Muted && v.comboAnnounce.voices != null && voiceCount > 0)
                 scene.hitAudio.PrepareAudioEffects(v.comboAnnounce.voices.Take(voiceCount).ToArray());
             // The seat's player's Judgment Counter off (their account's, else the device's) leaves the
             // panel out. It is only ever hidden here: a mode that hides it itself (演奏バトル) is not
@@ -210,6 +210,14 @@ namespace OurTaiko
                 DonChara = new DonLaneDriver(this, Views.transform, IsLowerLane);
             }
             DonChara.Reset();
+        }
+
+        /// <summary>The look of a player who is not here, which came after their lane did.</summary>
+        internal void Wear(Chara.DonLook look)
+        {
+            if (look.Equals(Look)) return;
+            Look = look;
+            DonChara?.Wear(look);
         }
 
         public void Release()

@@ -254,6 +254,50 @@ MonoBehaviour:
     m_Localized: Disconnected
     m_Metadata:
       m_Items: []
+  - m_Id: 15649629839286272
+    m_Localized: Free to play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674880
+    m_Localized: Step up to the drum and take a seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674881
+    m_Localized: Waiting for 2P
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674882
+    m_Localized: Choosing a song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674883
+    m_Localized: Getting ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674884
+    m_Localized: Playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674885
+    m_Localized: Next player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674886
+    m_Localized: Result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674887
+    m_Localized: Cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674888
+    m_Localized: Not cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674889
+    m_Localized: Left during the song
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
