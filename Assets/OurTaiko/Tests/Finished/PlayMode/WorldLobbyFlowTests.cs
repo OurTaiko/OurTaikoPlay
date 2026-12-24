@@ -318,6 +318,7 @@ namespace OurTaiko.Tests
             yield return Press(Key.Escape);
             yield return Shows(HallPanel.None);
 
+            hall.Sit("ka2", "カッちゃん", 4, 1);
             // With a drum alone: don for the list, ka along it, don to go.
             hall.Change(4, cabinet => { cabinet.State = CabinetState.Playing; cabinet.Room = FakeHall.RoomOf("さいたま2000", ("ka2", "カッちゃん")); cabinet.SongsThisTurn = 1; });
             yield return Press(Key.F);
@@ -369,7 +370,7 @@ namespace OurTaiko.Tests
         {
             yield return SignIn("zh");
             hall.Come(FakeHall.Somebody("ka", "Katsu", 0.3f, -3.4f, 180));
-            for (int i = 0; i < 4; i++) models[i == 0 ? "ka" : "other" + i] = new PersonGlb { Size = 1.6f + i * 0.1f }.Make();
+            for (int i = 0; i < 4; i++) models[i == 0 ? "ka" : "other" + i] = new PersonGlb { Size = 1 - i * 0.02f }.Make();
             yield return OpenHall();
             var lobby = Lobby;
             Assert.That(lobby.people.Of("ka"), Is.Not.Null);
@@ -446,6 +447,19 @@ namespace OurTaiko.Tests
             }
             yield return Run(2);
             yield return ShootAll("Hall");
+            // A finger on the left lower part of the screen is the stick, and shows it.
+            var finger = new UnityEngine.InputSystem.UI.ExtendedPointerEventData(UnityEngine.EventSystems.EventSystem.current)
+                { pointerType = UnityEngine.InputSystem.UI.UIPointerType.Touch, pointerId = 7, position = new Vector2(Screen.width, Screen.height) * 0.15f };
+            float before = lobby.walker.Position.z;
+            lobby.pad.OnPointerDown(finger);
+            finger.position += Vector2.up * Screen.height * 0.08f;
+            lobby.pad.OnDrag(finger);
+            yield return Run(1);
+            Assert.That(lobby.walker.Position.z, Is.GreaterThan(before + 0.8f));
+            yield return Shoot("TouchWide", 2340, 1080);
+            lobby.pad.OnPointerUp(finger);
+            yield return Run(.5f);
+            Assert.That(lobby.walker.Speed, Is.LessThan(0.1f));
             lobby.walker.Place(new Vector3(-2.4f, 0, 0.4f), 0);
             lobby.eye.Follow(lobby.walker.transform, 4);
             yield return Run(4);

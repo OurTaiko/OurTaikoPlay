@@ -199,8 +199,9 @@ namespace OurTaiko.Editor
                     off = Point(group, "Off", HallPlan.Off(i), Quaternion.identity),
                     views = new[]
                     {
-                        View("View Behind", new Vector3(x, 1.95f, 2.35f), new Vector3(x, 1.2f, 5)),
-                        View("View Side", new Vector3(x + side * 1.75f, 1.75f, 3.35f), new Vector3(x + side * 0.05f, 1.15f, 4.85f)),
+                        // Over their shoulders, down on the drums and the hands.
+                        View("View Behind", new Vector3(x, 2.6f, 2.8f), new Vector3(x, 1.12f, 4.95f)),
+                        View("View Side", new Vector3(x + side * 1.85f, 2.0f, 3.75f), new Vector3(x + side * 0.1f, 1.05f, 4.8f)),
                         View("View Screen", new Vector3(x, 1.62f, 4.25f), new Vector3(x, 1.26f, 5.7f)),
                     },
                     audience = Point(group, "Audience", new Vector3(x, 0, 2.6f), Quaternion.identity),

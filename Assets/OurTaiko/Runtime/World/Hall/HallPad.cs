@@ -37,6 +37,13 @@ namespace OurTaiko.World
         /// <summary>Whether the last to come was a finger.</summary>
         public bool IsTouch { get; private set; }
 
+        protected override void Awake()
+        {
+            base.Awake();
+            // The stick is there to be found before the first touch.
+            IsTouch = Application.isMobilePlatform;
+        }
+
         // It is there to be pressed, not seen.
         protected override void OnPopulateMesh(VertexHelper vertices) => vertices.Clear();
 

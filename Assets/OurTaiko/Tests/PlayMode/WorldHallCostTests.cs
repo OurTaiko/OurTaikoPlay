@@ -99,16 +99,20 @@ namespace OurTaiko.Tests
             yield return GoIn();
             yield return Measure();
             yield return GoOut();
-            var held = new List<long>();
+            var held = new List<(long Unity, long Graphics, long Managed, int Objects)>();
             for (int i = 0; i < 10; i++)
             {
                 yield return GoIn();
                 for (int frame = 0; frame < 20; frame++) { hall.Walk(); yield return null; }
                 yield return GoOut();
-                held.Add(Profiler.GetTotalAllocatedMemoryLong() + Profiler.GetAllocatedMemoryForGraphicsDriver());
+                held.Add((Profiler.GetTotalAllocatedMemoryLong() - Profiler.GetMonoHeapSizeLong(), Profiler.GetAllocatedMemoryForGraphicsDriver(), Profiler.GetMonoUsedSizeLong(),
+                    Resources.FindObjectsOfTypeAll<Texture>().Length + Resources.FindObjectsOfTypeAll<Mesh>().Length + Resources.FindObjectsOfTypeAll<Material>().Length + Resources.FindObjectsOfTypeAll<GameObject>().Length));
             }
-            report.AppendLine("Memory held on Entry after each of ten visits, MB: " + string.Join(" ", held.Select(bytes => Mega(bytes).ToString("0"))));
-            Assert.That(Mega(held[^1] - held[1]), Is.LessThan(20), "It grows with every visit.");
+            string All(Func<(long Unity, long Graphics, long Managed, int Objects), string> part) => string.Join(" ", held.Select(part));
+            report.AppendLine("On Entry after each of ten visits, MB: Unity's " + All(now => Mega(now.Unity).ToString("0.0")) + "; graphics " + All(now => Mega(now.Graphics).ToString("0.0")) + "; managed "
+                + All(now => Mega(now.Managed).ToString("0.0")) + "; pictures, meshes, materials and objects " + All(now => now.Objects.ToString()));
+            Assert.That(held[^1].Objects - held[2].Objects, Is.LessThan(5), "Something of every visit stays.");
+            Assert.That(Mega(held[^1].Unity + held[^1].Graphics + held[^1].Managed - held[2].Unity - held[2].Graphics - held[2].Managed), Is.LessThan(20), "It grows with every visit.");
         }
 
         IEnumerator Measure()
