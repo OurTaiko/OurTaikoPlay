@@ -71,9 +71,10 @@ namespace OurTaiko
     }
 
     /// <summary>
-    /// "A friend is online", in the bottom right corner of whatever screen the players are on, the
+    /// "A friend is online", in the bottom right corner of the picture (the 1920x1080 stage, not
+    /// the bars a wider or taller screen has around it) of whatever screen the players are on, the
     /// way Steam says it: a small dark card with the friend's picture, their name and what they did
-    /// (came online, or started the game) slides up from the screen's edge, stays five seconds and
+    /// (came online, or started the game) slides up from the picture's edge, stays five seconds and
     /// leaves. The friends are the ones the site names in its answers to the presence reports
     /// (Online.Presence.CameOnline); the cards and their times are FriendToastStack's.
     ///
@@ -83,7 +84,7 @@ namespace OurTaiko
     /// </summary>
     public sealed class FriendOnlineOverlay : MonoBehaviour
     {
-        /// <summary>A card's size, its distance from the screen's edges and from the card below, in stage pixels (1920x1080).</summary>
+        /// <summary>A card's size, its distance from the stage's edges and from the card below, in stage pixels (1920x1080).</summary>
         public const float CardWidth = 460, CardHeight = 116, Margin = 28, Gap = 12;
         const float PictureSide = 84, MoveSpeed = 12;
 
@@ -118,11 +119,13 @@ namespace OurTaiko
         readonly Dictionary<FriendToastStack.Card, View> views = new Dictionary<FriendToastStack.Card, View>();
         Presence presence;
         Canvas canvas;
-        RectTransform corner;
+        RectTransform stage, corner;
 
         public FriendToastStack Stack => stack;
         /// <summary>The canvas it draws on, for captures.</summary>
         public Canvas Canvas => canvas;
+        /// <summary>The 1920x1080 stage the cards stand in, for tests.</summary>
+        public RectTransform Stage => stage;
         /// <summary>The texts on the cards, the bottom card first, for tests.</summary>
         public string AllText => string.Join("\n", stack.Cards.Where(views.ContainsKey).Select(card => views[card].Name.text + "\n" + views[card].Line.text));
 
@@ -141,9 +144,14 @@ namespace OurTaiko
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             gameObject.layer = LayerMask.NameToLayer("UI");
 
-            // The screen's own bottom right corner, whatever its shape: the cards hug the edges, not the 16:9 stage.
+            // The 1920x1080 stage, whole on any screen shape (Expand), centred.
+            stage = SkinUi.Rect("Stage", transform, 1920, 1080);
+            stage.anchorMin = stage.anchorMax = new Vector2(0.5f, 0.5f);
+            stage.anchoredPosition = Vector2.zero;
+
+            // The stage's bottom right corner: the cards stay on the picture, off a wide screen's bars.
             corner = new GameObject("Corner", typeof(RectTransform)).GetComponent<RectTransform>();
-            corner.SetParent(transform, false);
+            corner.SetParent(stage, false);
             corner.anchorMin = corner.anchorMax = corner.pivot = new Vector2(1, 0);
             corner.sizeDelta = new Vector2(CardWidth, 0);
             corner.anchoredPosition = new Vector2(-Margin, Margin);

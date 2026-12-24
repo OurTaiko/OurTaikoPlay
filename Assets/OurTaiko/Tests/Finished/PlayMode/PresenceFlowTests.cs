@@ -105,7 +105,7 @@ namespace OurTaiko.Tests
             yield return CardsAreIn();
             var scene = TestCapture.SceneCanvas();
             TestCapture.Capture("FriendOnlineStack.png", canvas: scene, over: Overlay.Canvas);
-            TestCapture.Capture("FriendOnlineStackPhone.png", 2622, 1206, null, scene, Overlay.Canvas);
+            TestCapture.Capture("FriendOnlineStackPhone.png", 2622, 1206, TestCapture.StageIsCentred(Overlay.Stage), scene, Overlay.Canvas);
 
             // A play: the cards go, and a friend who comes meanwhile is not shown, then or later.
             Overlay.Came(Friend("Still here"));
