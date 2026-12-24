@@ -127,6 +127,7 @@ namespace OurTaiko
             if (view.secondBoard != null) view.secondBoard.gameObject.SetActive(result2P != null);
             if (result2P != null) boards.Add(new ResultBoard(this, 1, view.secondBoard, result2P, true));
             if (result2P != null && switcher.PlaysGhost) ShowGhostPlates(switcher.Request.Ghost);
+            if (IsCabinetSolo) view.nameplate?.Pin(Remote.RemoteDirector.OwnPlayer(), LonePlace);
             if (view.secondAnalysis != null)
             {
                 view.secondAnalysis.gameObject.SetActive(result2P != null);
@@ -136,6 +137,10 @@ namespace OurTaiko
             switcher.SceneChanging += OnSceneChanging;
             BuildRemote();
         }
+
+        bool IsCabinetSolo => switcher.PlaysRemote && switcher.Request.Remote.IsAlone;
+        /// <summary>The side a lone player's board is marked with: their drum's here, but at a cabinet of the hall their seat there.</summary>
+        internal int LonePlace => IsCabinetSolo ? switcher.Request.Remote.LocalSeat : switcher.Lead.Index();
 
         /// <summary>The player's plate on their side and the recording's player on the other.</summary>
         void ShowGhostPlates(GhostMatch ghost)
