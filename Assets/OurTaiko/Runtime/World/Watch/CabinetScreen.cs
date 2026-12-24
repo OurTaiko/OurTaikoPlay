@@ -261,6 +261,7 @@ namespace OurTaiko.World
             if (!due) return;
             drawnAt = now;
             watched.Scene.view.targetTexture = Fit();
+            watched.Scene.Jacket = SongJackets.Get(song);
             watched.Scene.Show(clock.Time);
             if (!watched.Scene.IsOver) return;
             Finish();

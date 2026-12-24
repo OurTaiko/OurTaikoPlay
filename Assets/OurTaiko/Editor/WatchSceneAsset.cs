@@ -10,7 +10,7 @@ namespace OurTaiko.Editor
 {
     /// <summary>
     /// Resources/World/WatchScreen.prefab: what a cabinet's screen shows of a play (WatchScene), taken from Play.Double:
-    /// its lanes, their HUD, the titles, the plain backdrop and the art they draw with, without what only somebody at
+    /// its lanes, their HUD, the titles and the art they draw with, without what only somebody at
     /// the drum needs. To be built again when that scene's lanes or its PlayScene's art change; the prefab keeps its GUID.
     /// </summary>
     public static class WatchSceneAsset
@@ -34,13 +34,17 @@ namespace OurTaiko.Editor
             watch.secondLane = play.secondLane;
             watch.title = play.title;
             watch.subtitle = play.subtitle;
-            // Seats that watch each other share no kusudama.
+            // A kusudama is a balloon of each seat's own here (WatchSeat).
             watch.kusudama = null;
             watch.view = camera;
             watch.stage = (RectTransform)canvas.transform.Find(PlayfieldMask.ViewportName);
 
             foreach (string name in new[] { "StageRenda", "StageRenda2P", "StageUpper", "StageUpper2P", "Kusudama", "ChartBackdrop" })
                 Object.DestroyImmediate(watch.stage.Find(name).gameObject);
+            // In place of the stage's sets, which are downloaded and move: one picture.
+            var backdrop = watch.stage.Find("Backdrop").GetComponent<UnityEngine.UI.Image>();
+            backdrop.sprite = Remote.RemoteArt.Load().background;
+            backdrop.color = Color.white;
             var hud = watch.stage.Find("Hud");
             foreach (var child in hud.Cast<Transform>().ToList())
                 if (child.GetComponent<LaneHudViews>() == null) Object.DestroyImmediate(child.gameObject);

@@ -58,7 +58,7 @@ remote.left,Partner left,退出しました,对方已离开,Remote two-player pl
 remote.lost,Disconnected,接続切れ,连接中断,Remote two-player play: in the middle of the partner's darkened lane once the own connection to the room is lost for good
 remote.leave,Leave,退出,离开,Remote two-player play: button that leaves the play
 remote.leaveConfirm,Press again to leave this play.,もう一度押すと演奏をやめます。,再按一次离开本局。,Remote two-player play: after the first press of Back
-watch.idle.title,Free to play,だれでもあそべます,空闲中，欢迎来玩,Screen of a cabinet nobody sits at
+watch.idle.title,Ready to play,だれでもあそべます,空闲中，欢迎来玩,Screen of a cabinet nobody sits at
 watch.idle.hint,Step up to the drum and take a seat,太鼓の前に立って参加しよう,走到鼓前即可上机,Screen of a cabinet nobody sits at: under the title
 watch.state.waiting,Waiting for 2P,2Pを待っています,正在等待 2P,Screen of a cabinet: one player waits for another
 watch.state.choosing,Choosing a song,曲をえらんでいます,正在选曲,Screen of a cabinet
