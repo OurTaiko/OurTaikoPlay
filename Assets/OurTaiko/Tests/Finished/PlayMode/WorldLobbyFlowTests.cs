@@ -479,6 +479,7 @@ namespace OurTaiko.Tests
                 if (i == 0) lobby.WatchCabinet(2); else lobby.Press("view:" + i);
                 yield return Run(1.2f);
                 yield return Shoot("Watch" + i);
+                foreach (int seat in new[] { 1, 2 }) Assert.That(lobby.people.At(lobby.Cabinet, seat).Plate.HasRoom, Is.False, "A nameplate before the watched screen");
             }
             Assert.That(Heard(), Is.EqualTo(new[] { WatchHearing.Nothing, WatchHearing.Focus, WatchHearing.Nothing, WatchHearing.Nothing }));
             lobby.Press("leave");

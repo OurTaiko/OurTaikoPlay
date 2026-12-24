@@ -365,6 +365,7 @@ namespace OurTaiko.World
             if (opened == HallPanel.Cabinet && Cabinet != Near || opened == HallPanel.Watch && Session.Cabinet((uint)Cabinet) == null) Close();
             if ((opened is HallPanel.Person or HallPanel.Block or HallPanel.Report) && !Session.Players.ContainsKey(person)) Close();
             show.Focused = opened == HallPanel.Watch ? Cabinet : 0;
+            people.Watched = opened == HallPanel.Watch ? cabinets[Cabinet - 1] : null;
             sound.SetRoom(opened == HallPanel.Watch ? 0.3f : 1);
         }
 
