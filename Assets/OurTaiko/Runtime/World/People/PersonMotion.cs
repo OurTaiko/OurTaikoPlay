@@ -288,12 +288,9 @@ namespace OurTaiko.World
         BodyPose Drumming()
         {
             float beat = 60 / (bpm > 220 ? bpm / 2 : bpm);
-            // The right hand on the beat, the left between two.
-            var pose = AtDrum(Stroke(Mathf.Repeat(beats + 0.5f, 1), beat), Stroke(Mathf.Repeat(beats, 1), beat));
-            float nod = Mathf.Pow(Mathf.Max(0, Wave(beats)), 3);
-            pose.Head.x += 5 * nod;
-            pose.Spine.x += 1.5f * nod;
-            return pose;
+            // The right hand on the beat, the left between two. The body goes with the strokes as AtDrum has it and no
+            // more: the tempo is not the song's, and a head that nods to it shows from across the hall.
+            return AtDrum(Stroke(Mathf.Repeat(beats + 0.5f, 1), beat), Stroke(Mathf.Repeat(beats, 1), beat));
         }
 
         BodyPose In(PersonStance which, float leg)
