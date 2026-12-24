@@ -26,11 +26,19 @@ namespace OurTaiko.World
         readonly float[] struckAt = { -1, -1, -1, -1 };
         bool glowing;
 
-        void Awake()
+        /// <summary>
+        /// One's own copy, so that the four light up apart and stay in one batch. Made when first asked for: the hall
+        /// asks in its Awake, and whose comes first is not the same in the Editor and in a built game.
+        /// </summary>
+        Material Paint
         {
-            // One's own copy, so that the four light up apart and stay in one batch.
-            body.sharedMaterial = material = new Material(body.sharedMaterial);
-            lamp = material.GetColor(Lamp);
+            get
+            {
+                if (material != null) return material;
+                body.sharedMaterial = material = new Material(body.sharedMaterial);
+                lamp = material.GetColor(Lamp);
+                return material;
+            }
         }
 
         void OnDestroy() => Destroy(material);
@@ -45,7 +53,7 @@ namespace OurTaiko.World
         }
 
         /// <summary>2P's sticks are in the bag while nobody stands there.</summary>
-        public void ShowSpareSticks(bool shown) => material.SetFloat(Sticks, shown ? 1 : 0);
+        public void ShowSpareSticks(bool shown) => Paint.SetFloat(Sticks, shown ? 1 : 0);
 
         /// <summary>Takes the shape for somebody who looks from here.</summary>
         public void SeenFrom(Vector3 eye)
@@ -65,10 +73,10 @@ namespace OurTaiko.World
                 if (struckAt[i] < 0 || left <= 0) continue;
                 light[i] = left; glowing = true;
             }
-            material.SetVector(Glow, light);
+            Paint.SetVector(Glow, light);
             // The lanterns beside the screen answer in the strike's colour.
             float don = Mathf.Max(light.x, light.y), ka = Mathf.Max(light.z, light.w);
-            material.SetColor(Lamp, lamp + new Color(0.5f, 0.1f, 0.05f) * don + new Color(0.05f, 0.25f, 0.5f) * ka);
+            Paint.SetColor(Lamp, lamp + new Color(0.5f, 0.1f, 0.05f) * don + new Color(0.05f, 0.25f, 0.5f) * ka);
         }
     }
 }

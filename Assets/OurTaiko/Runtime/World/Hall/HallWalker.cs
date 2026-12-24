@@ -35,11 +35,17 @@ namespace OurTaiko.World
         public bool IsSent => way.Count > 0;
         public Gait Gait => Speed < 0.2f ? Gait.Standing : Speed > (walkSpeed + runSpeed) / 2 ? Gait.Running : Gait.Walking;
 
-        void Awake()
+        /// <summary>Set up when first asked for: the hall places it in its own Awake.</summary>
+        CharacterController Body
         {
-            body = GetComponent<CharacterController>();
-            body.radius = Radius; body.height = 1.6f; body.center = new Vector3(0, 0.82f, 0);
-            body.stepOffset = 0.05f; body.skinWidth = 0.02f; body.slopeLimit = 0; body.minMoveDistance = 0;
+            get
+            {
+                if (body != null) return body;
+                body = GetComponent<CharacterController>();
+                body.radius = Radius; body.height = 1.6f; body.center = new Vector3(0, 0.82f, 0);
+                body.stepOffset = 0.05f; body.skinWidth = 0.02f; body.slopeLimit = 0; body.minMoveDistance = 0;
+                return body;
+            }
         }
 
         /// <summary>Stands there now.</summary>
@@ -47,9 +53,9 @@ namespace OurTaiko.World
         {
             Halt();
             // A CharacterController that is on takes itself back.
-            body.enabled = false;
+            Body.enabled = false;
             transform.SetPositionAndRotation(new Vector3(at.x, 0, at.z), Quaternion.Euler(0, yaw, 0));
-            body.enabled = true;
+            Body.enabled = true;
         }
 
         /// <summary>Goes there by itself, until the player steers again. False when there is no way.</summary>
@@ -91,7 +97,7 @@ namespace OurTaiko.World
             var before = transform.position;
             if (velocity.sqrMagnitude > 1e-6f)
             {
-                body.Move(velocity * seconds);
+                Body.Move(velocity * seconds);
                 var at = transform.position;
                 transform.position = new Vector3(Mathf.Clamp(at.x, -HallPlan.WalkX, HallPlan.WalkX), 0, Mathf.Clamp(at.z, -HallPlan.WalkZ, HallPlan.WalkZ));
             }

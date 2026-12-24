@@ -24,13 +24,13 @@ namespace OurTaiko.World
         Vector3 fromPlace;
         Quaternion fromTurn;
 
-        public Camera Eye { get; private set; }
+        Camera eye;
+        /// <summary>Found when first asked for: the hall may ask in its own Awake.</summary>
+        public Camera Eye => eye != null ? eye : eye = GetComponent<Camera>();
         public float Yaw => yaw;
         /// <summary>How far the eye now is from whom it follows: from very near they are not drawn.</summary>
         public float Distance => distance;
         public bool IsWatching => view != null;
-
-        void Awake() => Eye = GetComponent<Camera>();
 
         /// <summary>Follows somebody, from behind them.</summary>
         public void Follow(Transform who, float facing)
