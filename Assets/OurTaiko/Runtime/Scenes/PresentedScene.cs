@@ -16,7 +16,8 @@ namespace OurTaiko
     /// and an invitation to join. Meanwhile OnlineManager loads the built-in servers' song lists and
     /// what every screen shows of any player (the nameplate set, the backdrops' catalog), and the line
     /// at the bottom follows it. Nobody is signed in here: a player picks an account when they join
-    /// (LoginPanel). Each page fades in over the one before and stays for its `seconds`; the last
+    /// (LoginPanel). The 3D Don's motions are read meanwhile too (DonLibrary.ReadMotionsAhead); nothing
+    /// here waits for them. Each page fades in over the one before and stays for its `seconds`; the last
     /// stays until that work ends too. Nothing skips it. Entry follows. As the card fades in, a voice
     /// calls the name: `announce` ("OurTaiko"), once.
     ///
@@ -176,6 +177,8 @@ namespace OurTaiko
             voice.SetAudioGroup(AudioGroup.Voice);
             voice.PrepareAudioTracks(announce);
             work = online.StartUpAsync(cancel.Token);
+            // The first Don is the login panel's, in the moment a player strikes the drum on Entry.
+            if (Chara.DonStage.Enabled) Chara.DonLibrary.ReadMotionsAhead();
         }
 
         void OnDestroy()

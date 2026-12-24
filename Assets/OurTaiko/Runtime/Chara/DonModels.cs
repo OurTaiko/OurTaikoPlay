@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -587,8 +588,7 @@ namespace OurTaiko.Chara
                 }
                 else
                 {
-                    var asset = Resources.Load<GlbAsset>(path);
-                    if (asset != null) { bytes = asset.bytes; Resources.UnloadAsset(asset); }
+                    bytes = TakeBytes(Resources.Load<GlbAsset>(path));
                 }
                 if (bytes == null) return null;
                 try { entry = new Entry { Part = DonPart.Load(bytes, normalizeFace) }; }
@@ -621,17 +621,62 @@ namespace OurTaiko.Chara
 
         public static int CachedParts => parts.Count;
 
-        /// <summary>The motions, read from Resources' animations.glb the first time; none when the build has no such file.</summary>
+        /// <summary>The motions being read on another thread (ReadMotionsAhead); null when they are not.</summary>
+        static Task<DonMotions> reading;
+
+        /// <summary>
+        /// The motions, read from Resources' animations.glb the first time; none when the build has no
+        /// such file. Where ReadMotionsAhead is still at it, waits for the rest of that.
+        /// </summary>
         public static DonMotions Motions
         {
             get
             {
                 if (motions != null) return motions;
-                var asset = Resources.Load<GlbAsset>(Root + "animations");
-                motions = asset != null && asset.bytes != null ? DonMotions.Load(asset.bytes) : new DonMotions();
-                if (asset != null) Resources.UnloadAsset(asset);
+                if (reading != null) motions = reading.GetAwaiter().GetResult();
+                else
+                {
+                    byte[] bytes = TakeBytes(Resources.Load<GlbAsset>(Root + "animations"));
+                    motions = bytes != null ? DonMotions.Load(bytes) : new DonMotions();
+                }
+                reading = null;
                 return motions;
             }
+        }
+
+        /// <summary>
+        /// Starts reading the motions without holding up a frame: the file is 12 MB, half of it
+        /// JSON, and takes a third of a second even on a desktop, which the first Don on screen
+        /// would otherwise stop for. Called while a screen is up that has time to spare
+        /// (PresentedScene); the motion a Don rests in is baked with it. Nothing when they are here
+        /// already.
+        /// </summary>
+        public static void ReadMotionsAhead()
+        {
+            if (motions != null || reading != null) return;
+            var request = Resources.LoadAsync<GlbAsset>(Root + "animations");
+            request.completed += _ =>
+            {
+                // A Don was made meanwhile, and read them itself.
+                if (motions != null || reading != null) return;
+                byte[] bytes = TakeBytes(request.asset as GlbAsset);
+                if (bytes == null) return;
+                reading = Task.Run(() =>
+                {
+                    var read = DonMotions.Load(bytes);
+                    read.Bake((int)DonAnim.Normal);
+                    return read;
+                });
+            };
+        }
+
+        /// <summary>A model file's bytes, the asset itself let go; null when there is none.</summary>
+        static byte[] TakeBytes(GlbAsset asset)
+        {
+            if (asset == null) return null;
+            byte[] bytes = asset.bytes;
+            Resources.UnloadAsset(asset);
+            return bytes;
         }
 
         /// <summary>The face sheet: square faces stacked top to bottom (YataiDON takes the first face_*.png).</summary>

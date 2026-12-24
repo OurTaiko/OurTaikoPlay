@@ -91,8 +91,9 @@ namespace OurTaiko.Chara
             catch (Exception error) { Log.Warn("Don", "Could not fetch the Don of " + userId + ": " + error.Message); }
             finally { Received = 0; Expected = 0; }
             // Offline, or the download failed: the last look this account had, if its files are here.
-            var remembered = Recall(cacheRoot, userId);
-            Wear(seat, userId, remembered != null && TryUseCached(remembered, cacheRoot) ? (JObject)remembered["look"] : null);
+            var remembered = await RecallCachedAsync(cacheRoot, userId, cancel);
+            cancel.ThrowIfCancellationRequested();
+            Wear(seat, userId, (JObject)remembered?["look"]);
         }
 
         /// <summary>
@@ -213,19 +214,17 @@ namespace OurTaiko.Chara
             }
         }
 
-        static JObject Recall(string cacheRoot, string userId) => ReadState(cacheRoot)[userId] as JObject;
-
         /// <summary>
         /// The look an account had when it last signed in on this device, as `seat` would wear it,
         /// for showing it before it signs in (the login panel); null when none is remembered or
-        /// its files are no longer in the cache. Nobody's seat wears it by this.
+        /// its files are no longer in the cache. Nobody's seat wears it by this. Never throws.
         /// </summary>
-        public static DonLook? Remembered(string cacheRoot, string userId, int seat)
+        public static async Task<DonLook?> RememberedAsync(string cacheRoot, string userId, int seat)
         {
             try
             {
-                var remembered = Recall(cacheRoot, userId);
-                if (remembered == null || !TryUseCached(remembered, cacheRoot)) return null;
+                var remembered = await RecallCachedAsync(cacheRoot, userId, CancellationToken.None);
+                if (remembered == null) return null;
                 return LookFrom(remembered["look"] as JObject, Math.Clamp(seat, 0, 1));
             }
             catch (Exception error)
@@ -236,18 +235,34 @@ namespace OurTaiko.Chara
         }
 
         /// <summary>
-        /// Whether every file of a remembered answer is in the cache, by size and hash; if so the
-        /// library is given them (DonLibrary.UseFile).
+        /// What is remembered of an account, once the library has been given its files
+        /// (DonLibrary.UseFile); null when nothing is, or a file of it is no longer in the cache by
+        /// size and hash. The files are read and hashed on another thread: a costume is most of a
+        /// megabyte.
         /// </summary>
-        static bool TryUseCached(JObject answer, string cacheRoot)
+        static async Task<JObject> RecallCachedAsync(string cacheRoot, string userId, CancellationToken cancel)
         {
-            var files = (JArray)answer["files"] ?? new JArray();
-            foreach (JObject f in files)
+            var remembered = await Task.Run(() =>
+            {
+                JObject answer;
+                lock (gate) answer = ReadState(cacheRoot)[userId] as JObject;
+                return answer != null && AllCached(answer, cacheRoot) ? answer : null;
+            }, cancel);
+            if (remembered == null) return null;
+            foreach (JObject f in Files(remembered)) DonLibrary.UseFile((string)f["kind"], (int)f["id"], Online.ObjectCache.PathOf(cacheRoot, (string)f["sha256"]));
+            return remembered;
+        }
+
+        static JArray Files(JObject answer) => (JArray)answer["files"] ?? new JArray();
+
+        /// <summary>Whether every file of a remembered answer is in the cache, by size and hash.</summary>
+        static bool AllCached(JObject answer, string cacheRoot)
+        {
+            foreach (JObject f in Files(answer))
             {
                 string hash = (string)f["sha256"];
                 if (hash == null || hash.Length != 64 || !Online.ObjectCache.Matches(Online.ObjectCache.PathOf(cacheRoot, hash), (long?)f["size"] ?? -1, hash)) return false;
             }
-            foreach (JObject f in files) DonLibrary.UseFile((string)f["kind"], (int)f["id"], Online.ObjectCache.PathOf(cacheRoot, (string)f["sha256"]));
             return true;
         }
     }

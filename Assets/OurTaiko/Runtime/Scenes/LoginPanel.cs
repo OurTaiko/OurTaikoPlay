@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using OurTaiko.Multi;
 using OurTaiko.Online;
 using TMPro;
@@ -16,7 +17,7 @@ namespace OurTaiko
     /// its left is a ring of pedestals the ka turns: playing as a guest, signing in to a new
     /// account, then the accounts of this device from the one used last on, each with its Don
     /// standing still in the look it had when it last signed in here (DonStill, DonDownloads
-    /// .Remembered). On its right are the two ways to sign in to a new account, in this device's
+    /// .RememberedAsync). On its right are the two ways to sign in to a new account, in this device's
     /// browser or by a QR code for a phone (both the account center's device authorization). The
     /// joining player's drum works it: ka moves, don takes (LoginPanelFlow). A pointer taps, and
     /// a finger dragged across the ring turns it under the finger; and
@@ -102,6 +103,11 @@ namespace OurTaiko
         readonly List<Pedestal> byDepth = new List<Pedestal>();
         /// <summary>The stills made so far, by whose they are (a user id, GuestKey): kept while the panel is up.</summary>
         readonly Dictionary<string, RenderTexture> stills = new Dictionary<string, RenderTexture>();
+        /// <summary>
+        /// The looks the stills are made in, by user id, asked for as the panel opens: each is read
+        /// off the disk on another thread. Null: none is on this device.
+        /// </summary>
+        readonly Dictionary<string, Task<Chara.DonLook?>> looks = new Dictionary<string, Task<Chara.DonLook?>>();
         const string GuestKey = "guest";
         Material stillMaterial;
         /// <summary>Which choice of the ring faces the player, on its way to the flow's (in choices, any turn).</summary>
@@ -283,6 +289,9 @@ namespace OurTaiko
             int preferred = index >= 0 ? index : store.LastOf(Seat) == AccountStore.Guest ? LoginPanelFlow.PreferGuest : LoginPanelFlow.PreferNone;
             Flow = new LoginPanelFlow(accounts.Count, i => other.IsSignedIn && accounts[i].UserId == other.UserId, preferred);
             ringShown = Flow.Front;
+            if (Chara.DonStage.Enabled)
+                foreach (var account in accounts)
+                    if (!looks.ContainsKey(account.UserId)) looks[account.UserId] = Chara.DonDownloads.RememberedAsync(online.Client.CacheRoot, account.UserId, Seat);
             Rebuild();
         }
 
@@ -796,21 +805,19 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Makes one Don's picture a frame, the nearest to the player first: a ring of them at once
-        /// would hold the panel's first frame up.
+        /// Makes one Don's picture a frame, the nearest to the player first among those whose look is
+        /// here: a ring of them at once would hold the panel's first frame up.
         /// </summary>
         void MakeStill()
         {
             Pedestal next = null;
             foreach (var pedestal in pedestals)
-                if (pedestal.Don != null && !stills.ContainsKey(pedestal.Key) && (next == null || pedestal.Depth > next.Depth)) next = pedestal;
+                if (pedestal.Don != null && !stills.ContainsKey(pedestal.Key) && (next == null || pedestal.Depth > next.Depth)
+                    && (!looks.TryGetValue(pedestal.Key, out var asked) || asked.IsCompleted)) next = pedestal;
             if (next == null) return;
-            var item = Flow.Items[next.Index];
             // The look the account had when it last signed in here; the plain Don for a guest and
             // for an account whose look is not on this device.
-            var look = item.Kind == LoginPanelFlow.Kind.Account
-                ? Chara.DonDownloads.Remembered(online.Client.CacheRoot, next.Key, Seat) ?? Chara.DonLook.Default(Seat)
-                : Chara.DonLook.Default(Seat);
+            var look = (looks.TryGetValue(next.Key, out var remembered) ? remembered.Result : null) ?? Chara.DonLook.Default(Seat);
             var still = Chara.DonStill.Render(look, mirror: Seat == 1);
             stills[next.Key] = still;
             foreach (var pedestal in pedestals)
@@ -823,6 +830,7 @@ namespace OurTaiko
                 if (pedestal.Don != null) { pedestal.Don.texture = null; pedestal.Don.enabled = false; }
             foreach (var still in stills.Values) Chara.DonStill.Release(still);
             stills.Clear();
+            looks.Clear();
         }
 
         /// <summary>

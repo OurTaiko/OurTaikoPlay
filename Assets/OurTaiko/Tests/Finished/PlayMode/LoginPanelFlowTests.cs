@@ -103,6 +103,8 @@ namespace OurTaiko.Tests
             Assert.That(panel.Accounts.Single().Username, Is.EqualTo("don"));
             Assert.That(panel.Flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Account), "The cursor is on the saved account.");
             Assert.That(panel.GetComponent<Canvas>().enabled, Is.True);
+            yield return WaitUntil(() => panel.transform.Find("Stage/Content/Ring/Item" + panel.Flow.Front + "/Don").GetComponent<UnityEngine.UI.RawImage>().enabled,
+                "the account's Don stands on its pedestal");
             TestCapture.Capture("LoginPanel.png", over: new[] { LoginPanel.Instance.GetComponent<Canvas>() });
 
             panel.Don();
