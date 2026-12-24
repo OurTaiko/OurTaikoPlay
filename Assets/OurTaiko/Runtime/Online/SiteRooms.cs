@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
@@ -8,7 +9,7 @@ using Newtonsoft.Json.Linq;
 namespace OurTaiko.Online
 {
     /// <summary>
-    /// What the site's room servers (マルチ演奏's and remote two-player play's) have in common on the
+    /// What the site's room servers (マルチ演奏's, remote two-player play's, world mode's) have in common on the
     /// game's side: the site's sources and the song a room names, whose session signs in, and where
     /// the site says the server is. Each keeps its own exception, made by `fail` from a code and what
     /// caused it. Main thread only.
@@ -66,6 +67,13 @@ namespace OurTaiko.Online
         /// <param name="protocol">The newest version this game speaks.</param>
         public static async Task<(string Url, int Protocol)> FindAsync(string path, int protocol, Func<string, Exception, Exception> fail, CancellationToken cancel)
         {
+            var (url, spoken, _) = await AskAsync(path, protocol, fail, cancel);
+            return (url, spoken);
+        }
+
+        /// <summary>FindAsync with the whole of the site's answer, for a server it says more of.</summary>
+        public static async Task<(string Url, int Protocol, JObject Reply)> AskAsync(string path, int protocol, Func<string, Exception, Exception> fail, CancellationToken cancel)
+        {
             var endpoint = Endpoints().FirstOrDefault() ?? throw fail("NOT_AVAILABLE", null);
             JObject reply;
             try { reply = Json.Parse(await endpoint.SiteRequestAsync(path, cancel)); }
@@ -79,7 +87,24 @@ namespace OurTaiko.Online
             int oldest = reply["protocol"]?.Type == JTokenType.Integer ? (int)reply["protocol"] : 1;
             if (oldest > protocol) throw fail("UPDATE_REQUIRED", null);
             int newest = reply["maxProtocol"]?.Type == JTokenType.Integer ? (int)reply["maxProtocol"] : oldest;
-            return (url, Math.Max(1, Math.Min(protocol, newest)));
+            return (url, Math.Max(1, Math.Min(protocol, newest)), reply);
+        }
+
+        /// <summary>
+        /// A request to the site as the leading player. SIGN_IN_REQUIRED without an account,
+        /// AUTH_REQUIRED when the sign-in is no longer good, the site's own code when it says no,
+        /// SERVER_UNREACHABLE when it does not answer.
+        /// </summary>
+        /// <param name="method">null is GET, or POST with a body.</param>
+        public static async Task<JObject> RequestAsync(string path, string body, HttpMethod method, Func<string, Exception, Exception> fail, CancellationToken cancel)
+        {
+            int seat = SceneSwitcher.EnsureInstance().Lead.Index();
+            var endpoint = Endpoints().FirstOrDefault(e => e.Seats[seat].IsAuthenticated) ?? throw fail("SIGN_IN_REQUIRED", null);
+            try { return Json.Parse(await endpoint.AuthorizedSiteAsync(path, seat, cancel, body, method)); }
+            catch (OperationCanceledException) { throw; }
+            catch (HttpStatusException error) when (error.Status == 401) { throw fail("AUTH_REQUIRED", error); }
+            catch (HttpStatusException error) when (!string.IsNullOrEmpty(error.ErrorCode)) { throw fail(error.ErrorCode, error); }
+            catch (OnlineException error) { throw fail("SERVER_UNREACHABLE", error); }
         }
 
         /// <summary>
