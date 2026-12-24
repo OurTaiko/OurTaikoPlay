@@ -32,7 +32,7 @@ namespace OurTaiko.Remote
     /// <summary>
     /// The player's place in a room of remote two-player play, from the join to its end: one session is one
     /// room. It outlives scenes (Current, run by RemoteLoop), and everything about it, its events too, is on
-    /// the main thread; only the stream itself is worked elsewhere (RemoteConnection).
+    /// the main thread; only the stream itself is worked elsewhere (LiveConnection).
     /// <para>
     /// A screen opens one (QuickMatch, CreatePrivate, JoinRoom), draws what Status, Phase and Room say
     /// whenever Changed is raised, and calls the commands. When LoadBegan is raised it starts the play with
@@ -82,11 +82,18 @@ namespace OurTaiko.Remote
         /// <summary>输入号码: the private room of a 5-digit number.</summary>
         public static RemoteSession JoinRoom(string code) => Open(new Join { RoomCode = code });
 
-        static RemoteSession Open(Join join)
+        /// <summary>
+        /// A seat at a drum cabinet of the hall, by the ticket the hall gave for it (world.proto's SeatTicket). It is a
+        /// room in which one can also play alone: Partner is null then, and Match has no seat for one.
+        /// </summary>
+        /// <param name="services">Those of the hall's connection, whose OpenStream opens a World.Seat stream.</param>
+        public static RemoteSession SeatAt(RemoteServices services, string ticket) => Open(new Join { SeatTicket = ticket }, services);
+
+        static RemoteSession Open(Join join, RemoteServices services = null)
         {
             if (Current != null && Current.Status != RemoteStatus.Closed) throw new InvalidOperationException("A remote session is open.");
             RemoteLoop.Ensure();
-            return Current = new RemoteSession(Services, join);
+            return Current = new RemoteSession(services ?? Services, join);
         }
 
         /// <summary>Drops a closed session, once nothing shows it any more.</summary>
@@ -238,7 +245,7 @@ namespace OurTaiko.Remote
         Step step = Step.FindingServer;
         Task<(string Url, int Protocol)> finding;
         Task<string> signingIn;
-        RemoteConnection connection;
+        LiveConnection<ClientMessage, ServerMessage> connection;
         (string Url, int Protocol) server;
         bool renewed;
         /// <summary>The first join has been made a second time.</summary>
@@ -331,7 +338,7 @@ namespace OurTaiko.Remote
             step = Step.Joining;
             joinBy = Now + (resumes ? ResumeSeconds : JoinSeconds);
             string url = server.Url;
-            connection = new RemoteConnection(token => services.OpenStream(url, session, token), new ClientMessage { Join = join }, Clock, services.Now);
+            connection = new LiveConnection<ClientMessage, ServerMessage>(RemoteMessages.Shared, token => services.OpenStream(url, session, token), new ClientMessage { Join = join }, Clock, services.Now);
         }
 
         /// <summary>

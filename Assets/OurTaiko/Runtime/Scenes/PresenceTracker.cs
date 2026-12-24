@@ -13,6 +13,8 @@ namespace OurTaiko
     {
         /// <summary>Song select is open for an online room, or for remote two-player play: the player is still in that room.</summary>
         public bool MultiPick, RemotePick;
+        /// <summary>The player is in a hall of world mode: song select is open for the song at a cabinet of it.</summary>
+        public bool InHall;
         /// <summary>The song is one of a 演奏バトル.</summary>
         public bool Battle;
         /// <summary>The song's source at its site and its id there; empty for a song of the player's own folders.</summary>
@@ -48,7 +50,7 @@ namespace OurTaiko
                     return null;
                 case SceneSwitcher.SongSelectScene:
                 case SceneSwitcher.GhostSelectScene:
-                    return new PresenceActivity(play.MultiPick ? PresenceActivity.MultiRoom : play.RemotePick ? PresenceActivity.RemoteRoom
+                    return new PresenceActivity(play.InHall ? PresenceActivity.WorldLobby : play.MultiPick ? PresenceActivity.MultiRoom : play.RemotePick ? PresenceActivity.RemoteRoom
                         : PresenceActivity.SongSelect);
                 case SceneSwitcher.GameScene:
                 case SceneSwitcher.DoublePlayScene:
@@ -73,6 +75,8 @@ namespace OurTaiko
                     return new PresenceActivity(PresenceActivity.MultiRoom);
                 case SceneSwitcher.RemoteRoomScene:
                     return new PresenceActivity(PresenceActivity.RemoteRoom);
+                case SceneSwitcher.WorldScene:
+                    return new PresenceActivity(PresenceActivity.WorldLobby);
                 default:
                     return new PresenceActivity(PresenceActivity.Menu);
             }
@@ -161,7 +165,7 @@ namespace OurTaiko
         /// <summary>What the switcher's request, and the course last chosen, are to a seat's presence.</summary>
         static PresencePlay PlayOf(SceneSwitcher switcher, int seat)
         {
-            var play = new PresencePlay { MultiPick = switcher.MultiPick, RemotePick = switcher.RemotePick };
+            var play = new PresencePlay { MultiPick = switcher.MultiPick, RemotePick = switcher.RemotePick, InHall = switcher.CabinetTurn != null };
             var online = OnlineManager.Instance;
             var dan = switcher.SelectedDan?.Course;
             if (dan != null && !dan.IsLocal && online != null) { play.DanSource = online.SourceOf(dan.Server); play.DanId = dan.Id; }
