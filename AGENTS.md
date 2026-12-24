@@ -41,4 +41,4 @@ PR 描述中必须写明本次工作所使用的 AI 模型名称（尽量写到�
 
 ## 4. 触发构建的提交
 
-`Build` 工作流在推送 `main`、推送 `v*` 标签和手动运行时运行。推送 `main` 时，只有这次推送的最后一个提交（`head_commit`）的提交信息里带 `[build]` 才构建发布，改了哪些文件不影响这个判断；不带的推送在 Actions 里是一次全部跳过的运行。推送 `v*` 标签和手动运行一律构建。改这条规则时同步修改 `.github/workflows/build.yml` 里 `version` 任务的 `if` 和 CONTRIBUTING.md。
+`Build` 工作流在推送 `main`、推送 `v*` 标签和手动运行时运行。推送 `main` 时，只有这次推送的最后一个提交（`head_commit`）的提交信息里带 `[build]` 才构建发布，改了哪些文件不影响这个判断；不带的推送在 Actions 里是一次全部跳过的运行。推送 `v*` 标签和手动运行一律构建。不带 `[build]` 的推送也不会取消正在进行的构建发布。改这条规则时同步修改 `.github/workflows/build.yml` 里 `version` 任务的 `if`、`concurrency` 的 `group`（两处是同一个条件）和 CONTRIBUTING.md。
