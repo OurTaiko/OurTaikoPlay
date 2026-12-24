@@ -185,15 +185,30 @@ namespace OurTaiko.World
             music.name = play.Room.Song.ChartId;
             music.audioPath = path;
             if (!engine.Available || string.IsNullOrEmpty(path)) return music;
-            string measured = SettingManager.EnsureInstance().Settings.play.autoOffset ? tja : null;
-            using var decode = new BackgroundAudioDecode(() => System.IO.File.ReadAllBytes(path), engine, true, onsets: measured != null);
-            while (!decode.IsDone && !cancel.IsCancellationRequested) await Task.Yield();
-            if (cancel.IsCancellationRequested) { Destroy(music); cancel.ThrowIfCancellationRequested(); }
-            if (!decode.Succeeded) { Destroy(music); throw decode.Error; }
-            var audio = decode.Take();
-            music.SetPreparedAudio(audio);
-            if (measured != null) music.measuredOffsetMs = AutoOffset.Correction(await Task.Run(() => AutoOffset.Measure(audio.Onsets, measured)));
-            return music;
+            try
+            {
+                string measured = SettingManager.EnsureInstance().Settings.play.autoOffset ? tja : null;
+                using var decode = new BackgroundAudioDecode(() => System.IO.File.ReadAllBytes(path), engine, true, onsets: measured != null);
+                while (!decode.IsDone && !cancel.IsCancellationRequested) await Task.Yield();
+                cancel.ThrowIfCancellationRequested();
+                if (!decode.Succeeded) throw decode.Error;
+                var audio = decode.Take();
+                music.SetPreparedAudio(audio);
+                if (measured != null) music.measuredOffsetMs = await MeasureAsync(music.name, audio.Onsets, measured);
+                return music;
+            }
+            catch { LetGo(music); throw; }
+        }
+
+        /// <summary>As in a play (SongLoadingScene): a song with a chart that cannot be read keeps its own OFFSET.</summary>
+        static async Task<float> MeasureAsync(string name, Offset.OnsetEnvelope onsets, string tja)
+        {
+            try { return AutoOffset.Correction(await Task.Run(() => AutoOffset.Measure(onsets, tja))); }
+            catch (Exception error)
+            {
+                Log.Warn("AutoOffset", name + ": not measured: " + error.Message);
+                return 0;
+            }
         }
 
         void StopMusic()
@@ -212,6 +227,11 @@ namespace OurTaiko.World
             SongDefinition song;
             try { song = await loading; }
             catch (Exception) { return; } // Said when it was missed, or given up with the play.
+            LetGo(song);
+        }
+
+        static void LetGo(SongDefinition song)
+        {
             song.TakePreparedAudio()?.Dispose();
             Destroy(song);
         }
@@ -250,7 +270,14 @@ namespace OurTaiko.World
             if (first)
             {
                 var titles = Titles(watched.Play.Room.Song);
-                watched.Scene = WatchScene.Create(watched.Match, titles.Title, titles.Subtitle, partners, hearing);
+                try { watched.Scene = WatchScene.Create(watched.Match, titles.Title, titles.Subtitle, partners, hearing); }
+                catch (Exception error)
+                {
+                    // The card stays: it would go wrong again on every frame.
+                    Log.Exception("World", error);
+                    Finish();
+                    return;
+                }
                 watched.Scene.Struck += (seat, strike) => Struck?.Invoke(seat, strike);
             }
             if (hearing == WatchHearing.Focus) FollowMusic(clock);

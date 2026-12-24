@@ -79,7 +79,8 @@ namespace OurTaiko.World
             places.Add(scene.place);
             scene.transform.position = Below + Apart * scene.place;
             scene.view.enabled = false;
-            scene.Prepare(match, title, subtitle, partners, hearing);
+            try { scene.Prepare(match, title, subtitle, partners, hearing); }
+            catch { Destroy(scene.gameObject); throw; }
             return scene;
         }
 
