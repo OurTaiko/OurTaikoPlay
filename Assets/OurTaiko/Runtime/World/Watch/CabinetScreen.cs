@@ -82,6 +82,9 @@ namespace OurTaiko.World
         /// <summary>A strike as the lanes show it: the seat (0 is 1P) and the strike.</summary>
         public event Action<int, StrikeSeen> Struck;
 
+        /// <summary>By user id: whom the player has blocked. They play here without name, plate or Don of their own.</summary>
+        public Func<string, bool> IsBlocked { get; set; } = userId => false;
+
         /// <summary>What is heard of the play watched here. Of the screens of a hall one at most is heard at a time.</summary>
         public WatchHearing Hearing
         {
@@ -323,6 +326,8 @@ namespace OurTaiko.World
             for (int seat = 0; seat < 2; seat++)
             {
                 var member = room?.Members.FirstOrDefault(m => SeatOf(m) == seat);
+                bool isBlocked = member != null && IsBlocked(member.UserId);
+                if (isBlocked) member = new Member { Seat = member.Seat };
                 if (partners[seat] != null && (member == null || !partners[seat].Is(member, seat)))
                 {
                     partners[seat].Dispose();
@@ -330,7 +335,7 @@ namespace OurTaiko.World
                 }
                 if (member == null) continue;
                 if (partners[seat] == null) { partners[seat] = new RemotePartner(member, seat); worn[seat] = partners[seat].Version; }
-                Source.Dress(partners[seat], room.Phase);
+                if (!isBlocked) Source.Dress(partners[seat], room.Phase);
             }
         }
 

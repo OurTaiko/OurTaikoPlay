@@ -498,9 +498,9 @@ namespace OurTaiko.World
         {
             walker.Halt();
             Cabinet = cabinet;
-            // To the left of the panel, as seen from some way behind the player.
+            // To the left of the panel, as seen from some way behind the player; between two cabinets there is only straight ahead.
             var to = HallPlan.Cabinet(cabinet) - walker.Position + Vector3.forward * 3;
-            eye.Look(true, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + Aside);
+            eye.Look(true, walker.Position.z > HallPlan.Front(cabinet).z ? 0 : Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + Aside);
             Open(HallPanel.Cabinet);
         }
 
