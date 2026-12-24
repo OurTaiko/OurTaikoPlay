@@ -12,7 +12,6 @@ using OurTaiko.Remote;
 using OurTaiko.Remote.Proto;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests

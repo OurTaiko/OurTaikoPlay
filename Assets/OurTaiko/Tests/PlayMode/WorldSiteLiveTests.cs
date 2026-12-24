@@ -291,13 +291,13 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>Back in the hall, beside the cabinet, where the server and the others have the player too.</summary>
-        IEnumerator BackBeside(int cabinet)
+        IEnumerator BackBeside(int cabinet, int seat = 1)
         {
             yield return In(SceneSwitcher.WorldScene);
             yield return Shows(HallPanel.None);
             yield return Until(() => Hall.Me.CabinetId == 0 && RemoteSession.Current == null, "Still at the cabinet", 10);
             yield return For(1);
-            var beside = HallPlan.Off(cabinet);
+            var beside = new Vector3(HallPlan.Stand(cabinet, seat).x, 0, HallPlan.Off(cabinet).z);
             Assert.That(Vector3.Distance(Lobby.walker.Position, beside), Is.LessThan(0.3f), "The player is at " + Lobby.walker.Position + ", not at " + beside);
             foreach (var companion in companions)
             {
@@ -473,7 +473,7 @@ namespace OurTaiko.Tests
             }
             Result.PressRemote("leave");
             yield return Until(() => { if (Result != null && Result.Rating != null && Result.Rating.IsOpen) Result.Rating.Choose(ChartRatingPrompt.Skip); return SceneSwitcher.CurrentScene != SceneSwitcher.ResultScene; }, "The result was not left");
-            yield return BackBeside(cabinet);
+            yield return BackBeside(cabinet, seat);
             yield return ShootHall("Back");
         }
 
@@ -561,6 +561,8 @@ namespace OurTaiko.Tests
             yield return Come(2);
             var (first, second) = (companions[0], companions[1]);
             yield return OpenHall();
+            var events = new List<string>();
+            Hall.Noticed += notice => events.Add(notice.Code);
             const int cabinet = 3;
             first.Hall.Sit(cabinet, open: false);
             yield return Until(() => first.Seat?.Phase == Phase.Select, "They do not sit");
@@ -581,7 +583,7 @@ namespace OurTaiko.Tests
             yield return Until(() => second.Hall.Offer != null, "The turn does not go on to the next", 30);
             Say("A turn nobody answered went on after " + asked.Elapsed.TotalSeconds.ToString("0.0") + " s");
             yield return Shows(HallPanel.None);
-            Assert.That(Hall.QueuedAt, Is.Zero, "Who does not answer is not in the queue any more.");
+            Assert.That((Hall.QueuedAt, events.Single()), Is.EqualTo((0, "TURN_MISSED")), "Who does not answer is not in the queue any more, and is told.");
             yield return ShootHall("Missed");
             second.Hall.Answer(true);
             yield return Until(() => second.Seat?.Phase == Phase.Select && Hall.Cabinet(cabinet).State == CabinetState.Choosing, "The next one does not sit");
@@ -676,7 +678,11 @@ namespace OurTaiko.Tests
             Say("In the restarted service's hall after " + back.Elapsed.TotalSeconds.ToString("0.0") + " s");
             Assert.That(events, Has.Some.EqualTo(WorldSession.EnteredAnew));
             yield return For(1);
-            Assert.That(Vector3.Distance(Lobby.walker.Position, HallPlan.Entrance), Is.LessThan(0.1f));
+            // At the door, each where nobody else stands, and seen there.
+            HallPose mine = Hall.Me.PoseAt(Hall.Now), theirs = other.Hall.Me.PoseAt(other.Hall.Now), seen = other.Hall.Players[Hall.MyUserId].PoseAt(other.Hall.Now);
+            Assert.That(Vector3.Distance(Lobby.walker.Position, HallPlan.Entrance), Is.LessThan(2));
+            Assert.That(Vector3.Distance(Lobby.walker.Position, new Vector3(mine.X, 0, mine.Z)) + mine.DistanceTo(seen), Is.LessThan(0.1f));
+            Assert.That(mine.DistanceTo(theirs), Is.GreaterThan(0.8f));
             yield return ShootHall("NewHall");
             // And everything goes on there.
             yield return GoTo(cabinet);

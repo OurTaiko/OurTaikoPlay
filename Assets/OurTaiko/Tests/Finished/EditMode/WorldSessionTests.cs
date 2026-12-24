@@ -348,6 +348,14 @@ namespace OurTaiko.Tests
             Assert.That((session.Offer?.Id, session.Invite?.Id), Is.EqualTo(((ulong?)null, (ulong?)11)));
             session.AnswerParty(false);
             Assert.That((session.Invite, Sent(1, m => m.PartyAnswer).Single().InviteId), Is.EqualTo(((PartyInvite)null, 11ul)));
+
+            // A turn that passed while the line was down: nobody else says so.
+            Show(new Cabinet { Id = 2, Rev = 7 });
+            Show(new Cabinet { Id = 2, Rev = 8, Queue = { new QueueEntry { UserIds = { "me" } } } });
+            hall.Cabinets[1] = new Cabinet { Id = 2, Rev = 9 };
+            events.Clear();
+            Lose(() => { });
+            Assert.That((session.QueuedAt, events.Single()), Is.EqualTo((0, "TURN_MISSED")));
         }
 
         /// <summary>The server is replaced: it says so, is away for a while, and knows nobody when it is back.</summary>
