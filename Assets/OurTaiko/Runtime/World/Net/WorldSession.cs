@@ -56,6 +56,8 @@ namespace OurTaiko.World
         /// at the door, in no queue and at no cabinet.
         /// </summary>
         public const string EnteredAnew = "ENTERED_ANEW";
+        /// <summary>The server's notice that a turn was not answered in time; the session's own when that was while the line was down.</summary>
+        const string TurnMissed = "TURN_MISSED";
 
         const double EnterSeconds = 20, ResumeSeconds = 10, LeaveSeconds = 2;
         /// <summary>A lost connection is given up after this long.</summary>
@@ -665,7 +667,7 @@ namespace OurTaiko.World
 
         void TakeWelcome(Welcome welcome, double at)
         {
-            bool first = Lobby == null, anew = !first && !welcome.Resumed;
+            bool first = Lobby == null, anew = !first && !welcome.Resumed, waited = QueuedAt != 0 && !dequeues && answer == null;
             step = Step.Online;
             renewed = false;
             lostAt = double.NaN;
@@ -704,6 +706,8 @@ namespace OurTaiko.World
             FindSeat();
             if (first) readingBlocked = Begin(() => services.Blocked(cancel.Token));
             Changed?.Invoke();
+            // Their turn came and passed while the line was down, so the server's word of it did not get here.
+            if (welcome.Resumed && waited && QueuedAt == 0 && Me?.CabinetId == 0) Noticed?.Invoke(new WorldNotice(TurnMissed, ""));
             if (!anew) return;
             if (Me != null) Placed?.Invoke(Me.Track.Last);
             Noticed?.Invoke(new WorldNotice(EnteredAnew, ""));
