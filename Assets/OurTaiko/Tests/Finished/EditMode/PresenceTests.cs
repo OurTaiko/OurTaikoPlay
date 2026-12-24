@@ -415,6 +415,8 @@ namespace OurTaiko.Tests
                 Run(() => client.UseAccountAsync(new[] { endpoint }, 0, session, account.UserId, account.Nickname, c => center.TradeAsync(account.Token, service, c)));
 
                 var shared = Presence.Shared;
+                // An editor that has left play mode keeps the game's own put away, as the quit left it (L10nPlaySessionTests).
+                shared.Resume();
                 var heard = new List<FriendOnline>();
                 shared.CameOnline += heard.Add;
                 try
