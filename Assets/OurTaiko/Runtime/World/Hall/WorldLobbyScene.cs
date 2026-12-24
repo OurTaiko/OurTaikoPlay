@@ -45,7 +45,7 @@ namespace OurTaiko.World
         /// <summary>How near somebody is to be spoken of with E.</summary>
         const float PersonReach = 1.8f;
 
-        public HallPanel Shown { get; private set; }
+        public HallPanel Shown { get; private set; } = HallPanel.Connect;
         public IReadOnlyList<PlateUi.Control> Controls => ui.Controls;
         public PlateUi.Control Focused => ui.Focused;
         public string AllText => hud.AllText + "\n" + ui.AllText;
@@ -96,8 +96,9 @@ namespace OurTaiko.World
         async void Start()
         {
             sound.Open(art.don, art.ka);
-            await PersonModel.ReadDefaultsAsync(destroyCancellationToken);
-            if (this == null || HasLeft) return;
+            try { await PersonModel.ReadDefaultsAsync(destroyCancellationToken); }
+            catch (OperationCanceledException) { return; }
+            if (HasLeft) return;
             if (WorldSession.Current is { Status: not WorldStatus.Closed }) Take(WorldSession.Current);
             else Enter();
         }
