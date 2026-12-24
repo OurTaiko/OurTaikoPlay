@@ -216,6 +216,7 @@ namespace OurTaiko
                         break;
                     case "plate_player_no":
                         Layers.PlaceIcon();
+                        if (info.plateBadge == "off") break;
                         string state = StateFor(info, side);
                         bool second = state.StartsWith("2p", StringComparison.Ordinal) || !state.StartsWith("1p", StringComparison.Ordinal) && side == 1;
                         string badgeLabel = info.plateBadge is "1p" or "2p" ? info.plateBadge : second ? "2p" : "1p";

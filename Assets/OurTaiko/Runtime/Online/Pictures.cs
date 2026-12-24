@@ -1,5 +1,10 @@
 using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.Rendering;
 
 namespace OurTaiko.Online
 {
@@ -13,6 +18,35 @@ namespace OurTaiko.Online
         public static bool IsWebP(byte[] bytes) => bytes != null && bytes.Length >= 16
             && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
             && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+
+        /// <summary>
+        /// How large the picture is by its header, a WebP, a PNG or a JPEG; (0, 0) when it is none of them.
+        /// Any thread.
+        /// </summary>
+        public static (int Width, int Height) SizeOf(byte[] bytes)
+        {
+            if (IsWebP(bytes))
+            {
+                WebP.Texture2DExt.GetWebPDimensions(bytes, out int width, out int height);
+                return (width, height);
+            }
+            if (bytes == null || bytes.Length < 24) return default;
+            int Two(int at) => bytes[at] << 8 | bytes[at + 1];
+            // The first chunk of a PNG is its IHDR: width, height, four bytes each, the highest first.
+            if (bytes[0] == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G')
+                return Two(16) != 0 || Two(20) != 0 ? (int.MaxValue, int.MaxValue) : (Two(18), Two(22));
+            if (bytes[0] != 0xFF || bytes[1] != 0xD8) return default;
+            // A JPEG's segments, each FF, its kind and its length; the size is in the frame's (C0-CF but for C4, C8, CC).
+            for (int at = 2; at + 9 < bytes.Length;)
+            {
+                if (bytes[at] != 0xFF) return default;
+                int kind = bytes[at + 1];
+                if (kind == 0xFF) { at++; continue; }
+                if (kind >= 0xC0 && kind <= 0xCF && kind != 0xC4 && kind != 0xC8 && kind != 0xCC) return (Two(at + 7), Two(at + 5));
+                at += 2 + (kind == 0x01 || kind >= 0xD0 && kind <= 0xD8 ? 0 : Two(at + 2));
+            }
+            return default;
+        }
 
         /// <summary>
         /// `bytes` decoded, or null when they are not a picture or one wider or taller than `limit`
@@ -35,8 +69,7 @@ namespace OurTaiko.Online
                     return other;
                 }
             }
-            if (Application.isPlaying) UnityEngine.Object.Destroy(other);
-            else UnityEngine.Object.DestroyImmediate(other);
+            Discard(other);
             return result;
         }
 
@@ -49,10 +82,10 @@ namespace OurTaiko.Online
         }
 
         /// <summary>
-        /// A copy of `source` with its longer side `longest`, drawn on the GPU. It is halved until
-        /// one more step reaches the size: a single bilinear step from far above would skip pixels.
+        /// `source` with its longer side `longest`, drawn on the GPU, to be released (ReleaseTemporary). It is
+        /// halved until one more step reaches the size: a single bilinear step from far above would skip pixels.
         /// </summary>
-        static Texture2D Shrunk(Texture2D source, int longest, bool readable)
+        static RenderTexture Drawn(Texture2D source, int longest)
         {
             var (width, height) = Fit(source.width, source.height, longest);
             Texture from = source;
@@ -66,16 +99,66 @@ namespace OurTaiko.Online
                 Graphics.Blit(from, step);
                 if (held != null) RenderTexture.ReleaseTemporary(held);
                 from = held = step;
-                if (last) break;
+                if (last) return held;
             }
+        }
+
+        /// <summary>A copy of `source` with its longer side `longest`.</summary>
+        static Texture2D Shrunk(Texture2D source, int longest, bool readable)
+        {
+            var held = Drawn(source, longest);
             var active = RenderTexture.active;
             RenderTexture.active = held;
-            var result = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            result.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            var result = new Texture2D(held.width, held.height, TextureFormat.RGBA32, false);
+            result.ReadPixels(new Rect(0, 0, held.width, held.height), 0, 0);
             result.Apply(false, !readable);
             RenderTexture.active = active;
             RenderTexture.ReleaseTemporary(held);
             return result;
+        }
+
+        /// <summary>
+        /// A picture's pixels under Decode's rules, the main thread hardly held up by a large one: a WebP is
+        /// decoded on a worker, another by Unity's own download thread, which wants it in a file, and made
+        /// smaller and read back by the GPU. Called on the main thread; default when it is not a picture.
+        /// </summary>
+        public static async Task<Pixels> ReadAsync(byte[] bytes, int limit, int longest, CancellationToken cancel)
+        {
+            if (IsWebP(bytes)) return await Task.Run(() => ReadWebP(bytes, limit, longest), cancel);
+            var (width, height) = SizeOf(bytes);
+            if (width <= 0 || height <= 0 || width > limit || height > limit) return default;
+            string file = Path.Combine(Application.temporaryCachePath, "picture-" + Guid.NewGuid().ToString("N"));
+            Texture2D whole = null;
+            RenderTexture small = null;
+            try
+            {
+                await Task.Run(() => File.WriteAllBytes(file, bytes), cancel);
+                using (var request = UnityWebRequestTexture.GetTexture(new Uri(file).AbsoluteUri, true))
+                {
+                    var sent = request.SendWebRequest();
+                    while (!sent.isDone) { cancel.ThrowIfCancellationRequested(); await Task.Yield(); }
+                    if (request.result != UnityWebRequest.Result.Success) return default;
+                    whole = DownloadHandlerTexture.GetContent(request);
+                }
+                if (whole == null) return default;
+                small = Drawn(whole, longest > 0 ? Math.Min(longest, Math.Max(whole.width, whole.height)) : Math.Max(whole.width, whole.height));
+                var read = AsyncGPUReadback.Request(small, 0, TextureFormat.RGBA32);
+                while (!read.done) { cancel.ThrowIfCancellationRequested(); await Task.Yield(); }
+                if (read.hasError) return default;
+                return new Pixels(read.GetData<byte>().ToArray(), small.width, small.height);
+            }
+            finally
+            {
+                if (small != null) RenderTexture.ReleaseTemporary(small);
+                Discard(whole);
+                File.Delete(file);
+            }
+        }
+
+        static void Discard(Texture2D texture)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+            else UnityEngine.Object.DestroyImmediate(texture);
         }
 
         /// <summary>
