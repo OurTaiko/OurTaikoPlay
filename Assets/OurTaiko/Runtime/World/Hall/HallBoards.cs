@@ -26,7 +26,7 @@ namespace OurTaiko.World
         {
             session = world; art = MultiArt.Load();
             transform.position = Vector3.down * 200;
-            picture = new RenderTexture(Width, Each * HallPlan.Cabinets, 0, RenderTextureFormat.ARGB32) { name = "Hall Boards", useMipMap = true, autoGenerateMips = true, anisoLevel = 4 };
+            picture = new RenderTexture(Width, Each * HallPlan.Cabinets, 24, RenderTextureFormat.ARGB32) { name = "Hall Boards", useMipMap = true, autoGenerateMips = true, anisoLevel = 4 };
             printer = new GameObject("Printer", typeof(Camera)) { layer = Layer }.GetComponent<Camera>();
             printer.transform.SetParent(transform, false); printer.transform.localPosition = Vector3.back * 10;
             printer.orthographic = true; printer.orthographicSize = Each * HallPlan.Cabinets / 2f; printer.farClipPlane = 20;

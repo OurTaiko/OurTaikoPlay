@@ -7,20 +7,28 @@ using UnityEngine;
 namespace OurTaiko.World
 {
     /// <summary>
-    /// What goes on at the cabinets: which plays are watched as they are played (the ones near the eye), the
-    /// players' drumming and the drums' light by their strikes, and the plain drumming of those farther off.
+    /// What goes on at the cabinets: which plays are watched as they are played (the ones near the player), what the
+    /// screens show of them, the players' drumming and the drums' light by their strikes, and the plain drumming of
+    /// those farther off.
     /// </summary>
     public sealed class HallShow : MonoBehaviour
     {
-        /// <summary>The most screens that show a play at once.</summary>
-        const int Live = 2;
+        /// <summary>The most screens that show a play at once, and where the player saves power.</summary>
+        const int Live = 2, FewerLive = 1;
         /// <summary>Metres a watched cabinet may be farther than an unwatched one.</summary>
         const float Slack = 0.7f;
+        /// <summary>A play's picture for those who pass by, and for who watches it from up close.</summary>
+        static readonly Vector2Int Passing = new Vector2Int(960, 540), Close = new Vector2Int(1920, 1080), CloseSaving = new Vector2Int(1280, 720);
 
         /// <summary>One cabinet.</summary>
         sealed class Place
         {
             public HallCabinet Model;
+            public CabinetScreen Screen;
+            /// <summary>What the screen's card tells of.</summary>
+            public Cabinet Card;
+            /// <summary>How large the play is drawn.</summary>
+            public Vector2Int Size;
             public WatchedPlay Play;
             /// <summary>By seat, the strikes as motion, and how many of the play's inputs it and the drum's light have had.</summary>
             public readonly DrumPerformance[] Drumming = new DrumPerformance[2];
@@ -31,18 +39,19 @@ namespace OurTaiko.World
 
         WorldSession session;
         HallPeople people;
-        Transform eye;
+        Transform eye, walker;
         Place[] places;
 
         /// <summary>The cabinet the player watches from up close, which is always live; 0 for none.</summary>
         public int Focused { get; set; }
-        /// <summary>A strike shown at a cabinet (1 to 4) on 1P's or 2P's drum (1, 2), on the rim or not.</summary>
-        public event Action<int, int, bool> Struck;
+        /// <summary>Fewer and coarser pictures.</summary>
+        public bool SavesPower { get; set; }
+        public CabinetScreen ScreenOf(int cabinet) => places[cabinet - 1].Screen;
 
-        public void Open(WorldSession world, HallPeople crowd, HallCabinet[] cabinets, Transform seenFrom)
+        public void Open(WorldSession world, HallPeople crowd, HallCabinet[] cabinets, Transform seenFrom, Transform player)
         {
-            session = world; people = crowd; eye = seenFrom;
-            places = cabinets.OrderBy(cabinet => cabinet.id).Select(cabinet => new Place { Model = cabinet }).ToArray();
+            session = world; people = crowd; eye = seenFrom; walker = player;
+            places = cabinets.OrderBy(cabinet => cabinet.id).Select(cabinet => new Place { Model = cabinet, Screen = CabinetScreen.Create(cabinet.screen) }).ToArray();
             session.Watch.Refused += Refuse;
         }
 
@@ -59,8 +68,12 @@ namespace OurTaiko.World
             if (cabinet >= 1 && cabinet <= places.Length) places[cabinet - 1].Refused = session.Cabinet(cabinet)?.Room?.MatchId ?? "";
         }
 
-        /// <summary>The song's time in ms that is shown of a play: as far behind the players as everybody watches, and never past what has come.</summary>
-        static double TimeOf(WatchedPlay play) => Math.Min(play.ServerMsNow - play.StartServerMs - play.DelayMs, play.SyncMs);
+        /// <summary>
+        /// The song's time in ms that is shown of a play: the screen's; and where the screen cannot show it, as far
+        /// behind the players as everybody watches, and never past what has come.
+        /// </summary>
+        static double TimeOf(Place place) => place.Screen.IsLive ? place.Screen.ViewTime * 1000
+            : Math.Min(place.Play.ServerMsNow - place.Play.StartServerMs - place.Play.DelayMs, place.Play.SyncMs);
 
         void Update()
         {
@@ -72,27 +85,48 @@ namespace OurTaiko.World
                 var cabinet = session.Cabinet((uint)id);
                 place.Model.SeenFrom(eye.position);
                 place.Model.ShowSpareSticks(people.At(id, 2) == null);
+                if (cabinet != null && cabinet != place.Card) place.Screen.ShowCard(place.Card = cabinet);
                 var play = session.Watch.PlayAt((uint)id);
                 if (play != place.Play) Begin(place, play);
+                Show(place);
                 // A play whose start is not agreed on yet has nobody drumming.
                 var state = cabinet == null || cabinet.State == CabinetState.Playing && cabinet.StartServerMs <= 0 ? CabinetState.Choosing : cabinet.State;
                 for (int seat = 0; seat < 2; seat++) Move(place, seat, state);
             }
         }
 
+        /// <summary>Metres from the player to a cabinet, less for one that is watched already; nearest of all is the one watched from up close.</summary>
+        float Away(Place place) => place.Model.id == Focused ? -1 : Vector3.Distance(walker.position, HallPlan.Front(place.Model.id))
+            - (session.Watch.Cabinets.Contains((uint)place.Model.id) ? Slack : 0);
+
         void Choose()
         {
-            float Away(Place place) => place.Model.id == Focused ? -1 : Vector3.Distance(eye.position, HallPlan.Front(place.Model.id) + Vector3.up)
-                - (session.Watch.Cabinets.Contains((uint)place.Model.id) ? Slack : 0);
             var live = places.Where(place => session.Cabinet((uint)place.Model.id) is { State: CabinetState.Playing or CabinetState.Result } cabinet
                     && (cabinet.Room?.MatchId ?? "") != place.Refused && Away(place) < HallPlan.ScreenReach)
-                .OrderBy(Away).Take(Math.Min(Live, session.Watch.Most)).Select(place => (uint)place.Model.id).ToList();
+                .OrderBy(Away).Take(Math.Min(SavesPower ? FewerLive : Live, session.Watch.Most)).Select(place => (uint)place.Model.id).ToList();
             foreach (uint cabinet in session.Watch.Cabinets.ToList()) if (!live.Contains(cabinet)) session.Watch.Unsubscribe(cabinet);
             foreach (uint cabinet in live) if (!session.Watch.Cabinets.Contains(cabinet)) session.Watch.Subscribe(cabinet);
         }
 
+        /// <summary>The play on the cabinet's screen, in the size it is looked at, and its sound: all of it for who watches, the drums alone from the nearest otherwise.</summary>
+        void Show(Place place)
+        {
+            bool focused = place.Model.id == Focused;
+            var size = !focused ? Passing : SavesPower ? CloseSaving : Close;
+            if (place.Play != null)
+            {
+                if (size != place.Size) place.Screen.Watch(place.Play, place.Size = size, focused && !SavesPower ? 60 : 30);
+            }
+            // The end of a play is shown to the end, also once its players have gone on; not to somebody who walks away.
+            else if (place.Screen.IsLive && Away(place) > HallPlan.ScreenReach) place.Screen.Stop();
+            place.Screen.Hearing = focused ? WatchHearing.Focus
+                : Focused == 0 && place.Screen.IsLive && places.Where(other => other.Screen.IsLive).OrderBy(Away).First() == place ? WatchHearing.Nearby : WatchHearing.Nothing;
+        }
+
         static void Begin(Place place, WatchedPlay play)
         {
+            place.Size = Vector2Int.zero;
+            if (play == null && !place.Play.Ended) place.Screen.Stop();
             place.Play = play;
             for (int seat = 0; seat < 2; seat++)
             {
@@ -105,7 +139,7 @@ namespace OurTaiko.World
         {
             var person = people.At(place.Model.id, seat + 1);
             var drumming = place.Drumming[seat];
-            if (drumming == null || place.Play.Ended)
+            if (drumming == null || place.Play.Ended && !place.Screen.IsLive)
             {
                 person?.Rest(state);
                 return;
@@ -113,15 +147,13 @@ namespace OurTaiko.World
             var inputs = place.Play.Inputs[seat];
             for (; place.Read[seat] < inputs.Inputs.Count; place.Read[seat]++) drumming.Append(inputs.Inputs[place.Read[seat]].Ms, inputs.Inputs[place.Read[seat]].Type);
             drumming.Known(inputs.CompleteMs);
-            double now = TimeOf(place.Play);
+            double now = TimeOf(place);
             person?.Drum(drumming, now);
             for (; place.Lit[seat] < inputs.Inputs.Count && inputs.Inputs[place.Lit[seat]].Ms <= now; place.Lit[seat]++)
             {
                 // What was played before the player came is not made up for.
                 if (inputs.Inputs[place.Lit[seat]].Ms < now - 150) continue;
-                bool isKa = inputs.Inputs[place.Lit[seat]].Type is 0 or 3;
-                place.Model.Strike(seat + 1, isKa);
-                Struck?.Invoke(place.Model.id, seat + 1, isKa);
+                place.Model.Strike(seat + 1, isKa: inputs.Inputs[place.Lit[seat]].Type is 0 or 3);
             }
         }
     }

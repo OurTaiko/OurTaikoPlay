@@ -80,6 +80,7 @@ namespace OurTaiko.Tests
         {
             Forget();
             WorldSession.Services = new WorldServices();
+            CabinetScreen.Source = new SiteWatchSource();
             if (RemoteDirector.Instance != null) Object.Destroy(RemoteDirector.Instance.gameObject);
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             var previous = SceneManager.GetActiveScene();
@@ -101,7 +102,9 @@ namespace OurTaiko.Tests
 
         IEnumerator SignIn(string language)
         {
-            L10n.SetLanguage(language);
+            var settings = SettingManager.Instance.Settings.Clone();
+            settings.general.language = language;
+            SettingManager.Instance.UseUnsaved(settings);
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
             TestData.UseServers();
@@ -153,28 +156,28 @@ namespace OurTaiko.Tests
             if (!TestCapture.Enabled) yield break;
             var eye = Camera.main;
             var canvas = Lobby.stage.GetComponentInParent<Canvas>();
-            var over = new GameObject("Over", typeof(Camera)).GetComponent<Camera>();
-            over.clearFlags = CameraClearFlags.Nothing; over.cullingMask = 1 << HallBoards.Layer; over.enabled = false; over.orthographic = true;
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
-            over.targetTexture = target;
-            canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = over; canvas.planeDistance = 1;
+            // What lies over the picture is drawn in it, right before the eye.
+            int seen = eye.cullingMask;
+            eye.cullingMask |= 1 << HallBoards.Layer;
+            eye.targetTexture = target;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = eye; canvas.planeDistance = 0.1f;
             canvas.GetComponent<CanvasScaler>().SendMessage("Handle");
             // It is drawn anew for the other size.
             yield return null;
             yield return null;
             var active = RenderTexture.active;
-            eye.targetTexture = target; eye.Render(); eye.targetTexture = null;
             Canvas.ForceUpdateCanvases();
-            over.Render();
+            eye.Render();
             RenderTexture.active = target;
             texture.ReadPixels(new Rect(0, 0, width, height), 0, 0); texture.Apply();
             RenderTexture.active = active;
             Directory.CreateDirectory("TestResults"); File.WriteAllBytes("TestResults/WorldUi" + name + ".png", texture.EncodeToPNG());
             canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.worldCamera = null;
             canvas.GetComponent<CanvasScaler>().SendMessage("Handle");
-            over.targetTexture = null;
-            Object.Destroy(over.gameObject); Object.Destroy(texture); Object.Destroy(target);
+            eye.targetTexture = null; eye.cullingMask = seen;
+            Object.Destroy(texture); Object.Destroy(target);
             yield return null;
         }
 
@@ -345,6 +348,7 @@ namespace OurTaiko.Tests
         {
             yield return SignIn("ja");
             hall.Fill();
+            CabinetScreen.Source = hall;
             yield return OpenHall();
             var lobby = Lobby;
             IEnumerator Run(float seconds)
@@ -358,13 +362,14 @@ namespace OurTaiko.Tests
             yield return Run(4);
             yield return Shoot("Cabinets");
             Assert.That(lobby.Session.Watch.Cabinets, Is.EquivalentTo(new uint[] { 1, 2 }));
+            Assert.That(lobby.show.ScreenOf(1).IsLive && lobby.show.ScreenOf(2).IsLive, Is.True, "Both screens show their plays.");
             Assert.That(lobby.people.At(2, 1).Figure.PoseByHand, Is.True, "Drums by the strikes.");
             Assert.That(lobby.people.At(4, 1).Figure.PoseByHand, Is.False);
             lobby.Go(2);
             yield return Run(1.5f);
             yield return Shows(HallPanel.Cabinet);
             yield return Shoot("Queue");
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 4; i++)
             {
                 if (i == 0) lobby.WatchCabinet(2); else lobby.Press("view:" + i);
                 yield return Run(1.2f);

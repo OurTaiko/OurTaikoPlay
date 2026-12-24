@@ -688,5 +688,16 @@
     "destination": "Assets/OurTaiko/Resources/World",
     "license": "CC0 1.0. Made from MakeHuman assets, https://www.makehumancommunity.org",
     "notes": "The person of the world mode who wears no model of their own. player.glb is copied unchanged; player_low.glb (2945 triangles, the same 74 bones in the same places, one 512 picture) is for those far away. PersonModel.Default and DefaultLow read them."
+  },
+  "worldCabinet": {
+    "source": "OurTaiko/OTView, written by `pnpm export:cabinet` (tools/export-cabinet.mjs) from the drum cabinet of its page for looking at hands",
+    "destination": "Assets/OurTaiko/World/Cabinet/cabinet.glb, cabinet_far.glb and cabinet.png; Assets/OurTaiko/Resources/World/drum.json; Assets/OurTaiko/Tests/Fixtures/World/drum-poses.json",
+    "license": "The project's own model",
+    "notes": "Copied unchanged. The cabinet near and far, its one picture, where a player's hands and sticks go on it (DrumModel), and poses of OTView that the game's are compared with (DrummingTests). After a change run OurTaiko > World > Import Cabinet, which makes the meshes and the prefab beside them."
+  },
+  "worldHall": {
+    "source": "generated (2026-12-24)",
+    "destination": "Assets/OurTaiko/World",
+    "notes": "The arcade of the world mode, all of it made in this repository: Hall/hall_atlas.png by Documentation/world-hall-art.swift, Art/*.png by Documentation/world-art.swift, Sound/*.wav by Documentation/world-hall-sound.py, the mesh and its light (Hall/Hall.asset, hall_light.png, HallMirror.asset) by OurTaiko > World > Bake Hall, and World.Lobby by OurTaiko > World > Set Up Scene."
   }
 }

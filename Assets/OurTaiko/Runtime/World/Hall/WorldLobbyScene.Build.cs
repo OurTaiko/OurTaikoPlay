@@ -29,6 +29,22 @@ namespace OurTaiko.World
         /// <summary>The button that says what E is for.</summary>
         RectTransform prompt;
 
+        /// <summary>The place of a cabinet's screen over the whole picture, 16:9 on black.</summary>
+        void BuildFull(RectTransform layer)
+        {
+            var back = SkinUi.Image("Back", layer, null, 0, 0);
+            back.color = Color.black;
+            back.rectTransform.anchorMin = Vector2.zero; back.rectTransform.anchorMax = Vector2.one;
+            // As far as the screen goes, beyond its safe area.
+            back.rectTransform.offsetMin = Vector2.one * -400; back.rectTransform.offsetMax = Vector2.one * 400;
+            full = new GameObject("Screen", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage), typeof(AspectRatioFitter)).GetComponent<RawImage>();
+            full.transform.SetParent(layer, false);
+            full.raycastTarget = false;
+            var fitter = full.GetComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fitter.aspectRatio = 16f / 9;
+            layer.gameObject.SetActive(false);
+        }
+
         void BuildPad()
         {
             var ring = SkinUi.Image("Stick", stage, art.disc, 236, 236);
@@ -85,6 +101,17 @@ namespace OurTaiko.World
 
         void Animate()
         {
+            bool isFull = opened == HallPanel.Watch && view == Views.Length - 1 && !HasLeft;
+            if (isFull != full.transform.parent.gameObject.activeSelf)
+            {
+                full.transform.parent.gameObject.SetActive(isFull);
+                // Nothing of the hall is to be seen, so nothing of it is drawn.
+                eye.Eye.cullingMask = isFull ? 0 : ~(1 << HallBoards.Layer);
+            }
+            // Another texture after every change of what the screen shows.
+            if (isFull) full.texture = show.ScreenOf(Cabinet).Texture;
+            watchBar.alpha = Mathf.MoveTowards(watchBar.alpha, isFull && Shown == HallPanel.Watch && Time.unscaledTime - touchedAt > BarSeconds ? 0 : 1, Time.unscaledDeltaTime * 4);
+            watchBar.blocksRaycasts = watchBar.alpha > 0.5f;
             pad.stick.gameObject.SetActive(pad.IsTouch && Shown == HallPanel.None && placed);
             if (prompt != null) prompt.localScale = Vector3.one * (1 + 0.03f * Mathf.Sin(Time.unscaledTime * 5));
             if (countdown == null) return;
@@ -427,7 +454,7 @@ namespace OurTaiko.World
 
         // ---------------------------------------------------------------- watching
 
-        static readonly string[] Views = { "watch.behind", "watch.side", "watch.screen" };
+        static readonly string[] Views = { "watch.behind", "watch.side", "watch.screen", "watch.full" };
 
         string BuildWatch()
         {

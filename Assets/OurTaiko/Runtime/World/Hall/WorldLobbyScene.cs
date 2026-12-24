@@ -7,6 +7,7 @@ using OurTaiko.World.Proto;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace OurTaiko.World
 {
@@ -67,6 +68,12 @@ namespace OurTaiko.World
         string person = "";
         bool dirty = true, signingIn, askedToSignIn, placed;
         int view;
+        /// <summary>The watched cabinet's screen laid over the hall (the last of the views), and when a key was last pressed there.</summary>
+        RawImage full;
+        float touchedAt;
+        /// <summary>The bar of views, which goes away over the screen until something is pressed again.</summary>
+        CanvasGroup watchBar;
+        const float BarSeconds = 3;
         /// <summary>Another try once the player has signed in, or presses for it.</summary>
         string closedCode = "";
         int samples;
@@ -80,8 +87,11 @@ namespace OurTaiko.World
             switcher.SeatLeadAlone();
             switcher.PracticeMode = false;
             input = new HallInput();
+            BuildFull(Layer("Full"));
             hud = new PlateUi(Layer("Hud"), art, Tap) { MarksFocus = false };
-            ui = new PlateUi(Layer("Panel"), art, Tap);
+            var panel = Layer("Panel");
+            watchBar = panel.gameObject.AddComponent<CanvasGroup>();
+            ui = new PlateUi(panel, art, Tap);
             pad.Tapped += TapHall;
             pad.Held += HoldHall;
             switcher.SceneChanging += OnSceneChanging;
@@ -140,6 +150,7 @@ namespace OurTaiko.World
             display.Apply();
             pipeline.msaaSampleCount = display.worldSaver ? 2 : 4;
             pipeline.renderScale = display.worldSaver ? 0.8f : 1;
+            show.SavesPower = display.worldSaver;
             if (!display.worldSaver) return;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 30;
@@ -228,7 +239,7 @@ namespace OurTaiko.World
             if (Session.Limits is { WalkSpeed: > 0 } limits) (walker.walkSpeed, walker.runSpeed) = (limits.WalkSpeed, limits.RunSpeed);
             people.Open(Session, eye.transform, walker.transform);
             boards.Open(Session, cabinets);
-            show.Open(Session, people, cabinets, eye.transform);
+            show.Open(Session, people, cabinets, eye.transform, walker.transform);
             OnPlaced(Session.Me.PoseAt(Session.Now));
             eye.Follow(walker.transform, walker.Yaw);
             if (!SettingManager.EnsureInstance().Settings.general.worldTold) opened = HallPanel.Intro;
@@ -301,6 +312,7 @@ namespace OurTaiko.World
             Walk(walks);
             if (HasLeft || switcher.IsInputBlocked) return;
             if (Shown == HallPanel.None) ReadHall(); else ReadPanel();
+            if (UnityEngine.InputSystem.Mouse.current is { } mouse && mouse.delta.ReadValue() != Vector2.zero) touchedAt = Time.unscaledTime;
         }
 
         /// <summary>What is to be shown: what the server asks before what the player has opened.</summary>
@@ -347,6 +359,7 @@ namespace OurTaiko.World
             if (opened == HallPanel.Cabinet && Cabinet != Near) Close();
             if ((opened is HallPanel.Person or HallPanel.Block or HallPanel.Report) && !Session.Players.ContainsKey(person)) Close();
             show.Focused = opened == HallPanel.Watch ? Cabinet : 0;
+            sound.SetRoom(opened == HallPanel.Watch ? 0.3f : 1);
         }
 
         // ---------------------------------------------------------------- input
@@ -396,6 +409,7 @@ namespace OurTaiko.World
         /// <summary>While a cabinet is watched, the views follow the focus.</summary>
         void Moved()
         {
+            touchedAt = Time.unscaledTime;
             if (Shown == HallPanel.Watch && Focused.Key.StartsWith("view:", StringComparison.Ordinal)) Focused.Press();
         }
 
@@ -426,6 +440,7 @@ namespace OurTaiko.World
         void TapHall(Vector2 at)
         {
             if (HasLeft || switcher.IsInputBlocked || !placed) return;
+            touchedAt = Time.unscaledTime;
             if (Shown != HallPanel.None) { if (HasClose) Close(); return; }
             var ray = eye.Eye.ScreenPointToRay(at);
             if (!Physics.Raycast(ray, out var hit, 30) || hit.collider.GetComponentInParent<HallCabinet>() is not { } cabinet) return;
@@ -506,7 +521,9 @@ namespace OurTaiko.World
         void SetView(int index)
         {
             view = index;
-            eye.Watch(points.Of(Cabinet).views[index]);
+            touchedAt = Time.unscaledTime;
+            // Behind the screen laid over everything, the eye is where the screen is seen best.
+            eye.Watch(points.Of(Cabinet).views[Mathf.Min(index, points.Of(Cabinet).views.Length - 1)]);
             dirty = true;
         }
 

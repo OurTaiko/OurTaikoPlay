@@ -32,6 +32,9 @@ namespace OurTaiko.World
             cues.PlayAudioOneShot(clip);
         }
 
+        /// <summary>How much of the room is heard: less of it while a play is watched, whose music it would be in the way of.</summary>
+        public void SetRoom(float share) => room.volume = share;
+
         /// <summary>The hall is left: the room is no longer heard.</summary>
         public void Hush() => room.StopAudio();
     }

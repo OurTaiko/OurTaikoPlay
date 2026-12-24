@@ -63,6 +63,7 @@ namespace OurTaiko.Tests
             WorldSession.Current?.Dispose();
             WorldSession.Forget();
             WorldSession.Services = new WorldServices();
+            CabinetScreen.Source = new SiteWatchSource();
             fixture.Dispose();
             TestData.UseServers();
             SettingManager.EnsureInstance().UseUnsaved(saved);
@@ -77,6 +78,7 @@ namespace OurTaiko.Tests
         {
             hall = new FakeHall();
             hall.Fill();
+            CabinetScreen.Source = hall;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.WorldScene);
             yield return Waits.Until(() => Lobby != null && Lobby.Shown == HallPanel.None && Lobby.people.Me != null, "Never got in", 20);
         }

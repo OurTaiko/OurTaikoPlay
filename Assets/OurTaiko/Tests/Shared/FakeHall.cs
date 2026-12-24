@@ -6,19 +6,25 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Google.Protobuf;
+using OurTaiko.Online;
 using OurTaiko.Remote;
 using OurTaiko.World;
 using OurTaiko.World.Proto;
 using UnityEngine;
 using InputBatch = OurTaiko.Remote.Proto.InputBatch;
 using Member = OurTaiko.Remote.Proto.Member;
+using Phase = OurTaiko.Remote.Proto.Phase;
 using Seat = OurTaiko.Remote.Proto.Seat;
+using Setup = OurTaiko.Remote.Proto.Setup;
 using Song = OurTaiko.Remote.Proto.Song;
 
 namespace OurTaiko.Tests
 {
-    /// <summary>The hall of OurTaikoNet's cmd/world, as far as this test needs one: it answers what the player asks on the stream's threads.</summary>
-    public sealed class FakeHall : IWorldLine
+    /// <summary>
+    /// The hall of OurTaikoNet's cmd/world, as far as the game's tests need one: it answers what the player asks on the
+    /// stream's threads. Fill makes it a full one, with plays that can be watched (Source for CabinetScreen).
+    /// </summary>
+    public sealed class FakeHall : IWorldLine, IWatchSource
     {
         sealed class Stream : ILiveStream<ClientMessage, ServerMessage>, ILiveStream<WatchRequest, WatchEvent>
         {
@@ -38,11 +44,14 @@ namespace OurTaiko.Tests
         readonly Stopwatch watch = Stopwatch.StartNew();
         readonly List<ClientMessage> received = new List<ClientMessage>();
         readonly HashSet<uint> watched = new HashSet<uint>();
-        readonly Dictionary<uint, (int Sent, uint Batch)> sent = new Dictionary<uint, (int, uint)>();
+        readonly Dictionary<uint, (double UntilMs, uint Batch)> sent = new Dictionary<uint, (double, uint)>();
         Stream line, watching;
         public readonly Welcome Welcome;
-        /// <summary>By cabinet, what both of its players strike.</summary>
-        public readonly Dictionary<uint, List<(double Ms, int Type)>> Plays = new Dictionary<uint, List<(double, int)>>();
+        /// <summary>By cabinet, what each of its players strikes.</summary>
+        readonly Dictionary<uint, List<(double Ms, int Type)>[]> plays = new Dictionary<uint, List<(double, int)>[]>();
+        /// <summary>What everybody plays, some two minutes of it.</summary>
+        static readonly string Chart = "TITLE:Hall\nBPM:150\nOFFSET:0\nCOURSE:Oni\nLEVEL:8\nBALLOON:9,9,9,9,9,9,9,9,9,9,9,9\n#START\n0,\n"
+            + string.Concat(Enumerable.Repeat("1020112010201120,\n1011201110112010,\n3000400030001120,\n1010202010102020,\n#GOGOSTART\n1121112111211121,\n1000500000080000,\n#GOGOEND\n1120112011201120,\n7000000080003000,\n", 10)) + "#END\n";
 
         public FakeHall()
         {
@@ -59,7 +68,7 @@ namespace OurTaiko.Tests
         public double NowMs => watch.Elapsed.TotalMilliseconds + 1000000;
         public ILiveStream<ClientMessage, ServerMessage> Connect(string session, CancellationToken cancel) { lock (this) return line = new Stream(this); }
         public ILiveStream<WatchRequest, WatchEvent> Watch(string session, CancellationToken cancel) { lock (this) return watching = new Stream(this); }
-        public IRemoteStream Seat(string session, CancellationToken cancel) => throw new NotSupportedException();
+        IRemoteStream IWorldLine.Seat(string session, CancellationToken cancel) => throw new NotSupportedException();
         public void Renew(IDisposable lost) { }
         public void Dispose() { }
 
@@ -108,21 +117,19 @@ namespace OurTaiko.Tests
 
         void SendPlay(uint id)
         {
-            var strikes = Plays[id];
             var cabinet = Cabinet(id);
             double to = NowMs - cabinet.StartServerMs;
             var (from, batch) = sent[id];
-            int until = from;
-            while (until < strikes.Count && strikes[until].Ms <= to) until++;
             var frame = new WatchFrame { CabinetId = id, MatchId = cabinet.Room.MatchId, SyncMs = to };
             foreach (var member in cabinet.Room.Members)
             {
+                var strikes = plays[id][member.Seat == Seat._2P ? 1 : 0].Where(strike => strike.Ms > from && strike.Ms <= to).ToList();
                 var struck = new InputBatch { MatchId = cabinet.Room.MatchId, Batch = batch + 1, ProgressMs = to };
-                struck.TimesMs.AddRange(strikes.Skip(from).Take(until - from).Select(strike => strike.Ms));
-                struck.Types_ = ByteString.CopyFrom(strikes.Skip(from).Take(until - from).Select(strike => (byte)strike.Type).ToArray());
+                struck.TimesMs.AddRange(strikes.Select(strike => strike.Ms));
+                struck.Types_ = ByteString.CopyFrom(strikes.Select(strike => (byte)strike.Type).ToArray());
                 frame.Batches.Add(new SeatBatch { Seat = member.Seat, Batch = struck });
             }
-            sent[id] = (until, batch + 1);
+            sent[id] = (to, batch + 1);
             watching.Put(new WatchEvent { Frame = frame });
         }
 
@@ -133,10 +140,13 @@ namespace OurTaiko.Tests
             if (message.Subscribe == null) return;
             uint id = message.Subscribe.CabinetId;
             var cabinet = Cabinet(id);
-            if (!Plays.ContainsKey(id)) return;
+            if (!plays.ContainsKey(id)) return;
             watched.Add(id);
-            sent[id] = (0, 0);
-            from.Put(new WatchEvent { Begin = new WatchBegin { CabinetId = id, Room = cabinet.Room.Clone(), StartServerMs = cabinet.StartServerMs, DelayMs = 1500, Rules = 1 } });
+            sent[id] = (double.NegativeInfinity, 0);
+            string digest = ChartDigest.Of(TjaParser.Parse(Chart, "Oni", "single"));
+            var begin = new WatchBegin { CabinetId = id, Room = cabinet.Room.Clone(), StartServerMs = cabinet.StartServerMs, DelayMs = 1500, Rules = RemoteSession.Rules, Digest1P = digest };
+            if (cabinet.Room.Members.Count > 1) begin.Digest2P = digest;
+            from.Put(new WatchEvent { Begin = begin });
         }
 
         void Take(Stream from, ClientMessage message)
@@ -159,7 +169,7 @@ namespace OurTaiko.Tests
         public static OurTaiko.Remote.Proto.Room RoomOf(string title, params (string Id, string Name)[] members)
         {
             var room = new OurTaiko.Remote.Proto.Room { MatchId = Guid.NewGuid().ToString("N"), Song = new Song { Source = "fanmade", ChartId = "x", Title = title } };
-            for (int i = 0; i < members.Length; i++) room.Members.Add(new Member { Seat = i == 0 ? Seat._1P : Seat._2P, UserId = members[i].Id, Nickname = members[i].Name, Connected = true });
+            for (int i = 0; i < members.Length; i++) room.Members.Add(new Member { Seat = i == 0 ? Seat._1P : Seat._2P, UserId = members[i].Id, Nickname = members[i].Name, Connected = true, Setup = new Setup { Course = "Oni", Side = "single", DifficultyId = 1, Level = 8, Speed = PlayOptions.DefaultSpeed } });
             return room;
         }
 
@@ -200,9 +210,14 @@ namespace OurTaiko.Tests
         {
             var cabinet = Cabinet(id);
             cabinet.State = CabinetState.Playing; cabinet.Room = RoomOf(title, members);
-            cabinet.StartServerMs = NowMs; cabinet.WatchDelayMs = 1500; cabinet.SongsThisTurn = 2; cabinet.SongsPerTurn = 3;
-            Plays[id] = Enumerable.Range(0, 2400).Select(i => (i * 125.0, new[] { 1, 2, 1, 2, 0, 3, 1, 2 }[i % 8])).ToList();
+            cabinet.StartServerMs = NowMs - 3000; cabinet.WatchDelayMs = 1500; cabinet.SongsThisTurn = 2; cabinet.SongsPerTurn = 3;
+            var chart = TjaParser.Parse(Chart, "Oni", "single");
+            plays[id] = new[] { RemoteTrialPartner.Play(chart, (int)id), RemoteTrialPartner.Play(chart, (int)id + 7) };
         }
+
+        SongDefinition IWatchSource.Find(Song song) => null;
+        Task<(string Tja, string AudioPath)> IWatchSource.LoadAsync(Song song, bool audio, CancellationToken cancel) => Task.FromResult((Chart, (string)null));
+        void IWatchSource.Dress(RemotePartner partner, Phase phase) { }
 
         /// <summary>A tenth of a second of everybody's walking about: a third of them does.</summary>
         public void Walk() => Frame(player =>
