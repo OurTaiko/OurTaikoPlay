@@ -281,7 +281,9 @@ namespace OurTaiko
         void RemoteHit(bool isKa, bool right)
         {
             hitKa = isKa;
-            if (!IsSilent) Feedback(isKa, right);
+            if (IsSilent) return;
+            PlayDrum(isKa);
+            Feedback(isKa, right);
         }
 
         /// <summary>
@@ -536,6 +538,7 @@ namespace OurTaiko
             int flash = (isKa ? 2 : 0) + (right ? 1 : 0);
             flashedAt[flash] = GameTimeline.FrameTime;
             ShowFlash(flash);
+            scene.DrumStruck(Place, isKa, right);
         }
         /// <summary>Samples one drum flash's clip at the real time since that drum's last hit; the clip ends switched off.</summary>
         void ShowFlash(int index)
