@@ -1156,7 +1156,7 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
-        /// The other seat is waited for, then two at a cabinet: as 远程双人 until one goes, when the other goes on
+        /// A seat had by its second ticket. The other one is waited for, then two at a cabinet: as 远程双人 until one goes, when the other goes on
         /// alone; then time is up in song select. Another time nobody is waited for to the end.
         /// </summary>
         [UnityTest]
@@ -1165,9 +1165,18 @@ namespace OurTaiko.Tests
             yield return Connect(1);
             viewpoint = "CabinetPair";
             duo.SeatIsOpen = true;
+            // The seat's first ticket gets no answer, and the hall gives another: that one is sat down with.
+            duo.Mute = true;
             yield return SitAtCabinet();
+            var unanswered = RemoteSession.Current;
+            yield return Waits.Until(() => duo.Got(m => m.Join).Count == 1, "The first ticket was not tried.");
+            duo.Mute = false;
+            SceneSwitcher.Instance.PlayAtCabinet(RemoteSession.SeatAt(RemoteSession.Services, "ticket 2"), turn);
+            Assert.That((unanswered.Status, RemoteSession.Current != unanswered), Is.EqualTo((RemoteStatus.Closed, true)));
             turn.RemainingMs = 20000;
             yield return WaitsForASecondPlayer();
+            Assert.That(duo.Got(m => m.Join).Select(join => join.SeatTicket), Is.EqualTo(new[] { "ticket", "ticket 2" }));
+            Assert.That(RemoteSession.SeatAt(RemoteSession.Services, "ticket 3"), Is.SameAs(RemoteSession.Current), "Whoever sits stays seated.");
             Assert.That((Room.NameAt(0), Room.NameAt(1)), Is.EqualTo(("", RemoteDirector.OwnPlayer().name)));
             yield return new WaitForSecondsRealtime(.7f);
             Shoot("Waiting");

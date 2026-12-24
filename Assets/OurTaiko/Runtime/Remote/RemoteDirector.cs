@@ -35,6 +35,8 @@ namespace OurTaiko.Remote
         MultiArt art;
         RectTransform stage;
         Line banner, notice, toast;
+        /// <summary>The three as they stand in song select's corner, from the top.</summary>
+        Line[] stacked;
         AudioSource sfx;
         float toastUntil;
         double leaveAskedAt = double.NegativeInfinity;
@@ -46,6 +48,8 @@ namespace OurTaiko.Remote
         RemoteMatch pending;
         /// <summary>The round last begun, until it is known to have come to nothing.</summary>
         RemoteMatch launched;
+        /// <summary>The room's song as the server last sent it, and its source and id.</summary>
+        Song resolvedOf;
         string resolvedId;
         SongDefinition resolved;
 
@@ -103,7 +107,7 @@ namespace OurTaiko.Remote
             Met = Draining = wasReconnecting = false;
             Failure = "";
             pending = launched = null;
-            resolvedId = null; resolved = null;
+            resolvedOf = null; resolvedId = null; resolved = null;
             Listen(Session, true);
         }
 
@@ -235,6 +239,8 @@ namespace OurTaiko.Remote
         public SongDefinition Song()
         {
             var song = Session?.Room?.Song;
+            if (song == resolvedOf) return resolved;
+            resolvedOf = song;
             string id = song == null || song.ChartId.Length == 0 ? null : song.Source + "/" + song.ChartId;
             if (id == resolvedId) return resolved;
             resolvedId = id;
@@ -364,6 +370,7 @@ namespace OurTaiko.Remote
             banner = new Line("Banner", stage, art.panel, 980, 84, 36);
             notice = new Line("Notice", stage, art.panel, 980, 76, 32, PlateUi.Gold);
             toast = new Line("Toast", stage, art.panel, 1320, 104, 36);
+            stacked = new[] { banner, toast, notice };
             Loading = new RemoteLoadView(switcher.Curtain, art);
         }
 
@@ -445,18 +452,31 @@ namespace OurTaiko.Remote
             }
         }
 
-        /// <summary>The time left (IdleSeconds) in words and, at a cabinet, how many of the turn's songs are played; "" when neither is to be told.</summary>
+        /// <summary>
+        /// The time left (IdleSeconds) in words and, at a cabinet, how many of the turn's songs are played; "" when
+        /// neither is to be told. Asked for every frame, it is put together anew only when it says something else.
+        /// </summary>
         public string TimeText
         {
             get
             {
-                int left = IdleSeconds;
-                string time = left < 0 ? "" : RemoteText.Format("idle", left);
-                if (!(switcher.CabinetTurn is { SongsPerTurn: > 0 } turn) || Session == null || Session.Status == RemoteStatus.Closed) return time;
-                string songs = RemoteText.Format("cabinet.songs", turn.SongsThisTurn, turn.SongsPerTurn);
-                return time.Length == 0 ? songs : time + "　" + songs;
+                var turn = Session == null || Session.Status == RemoteStatus.Closed ? null : switcher.CabinetTurn;
+                int most = turn?.SongsPerTurn ?? 0;
+                var now = (IdleSeconds, most > 0 ? turn.SongsThisTurn : 0, most, turn != null, L10n.Language);
+                if (now == timed) return timeText;
+                timed = now;
+                timeText = now.IdleSeconds < 0 ? "" : RemoteText.Format("idle", now.IdleSeconds);
+                if (most <= 0) return timeText;
+                string songs = RemoteText.Format("cabinet.songs", turn.SongsThisTurn, most);
+                return timeText = timeText.Length == 0 ? songs : timeText + "　" + songs;
             }
         }
+        string timeText = "";
+        /// <summary>What timeText says: the seconds, the turn's songs and their most, whether at a cabinet, the language.</summary>
+        (int IdleSeconds, int Songs, int Most, bool AtCabinet, string Language) timed = (-1, 0, 0, false, null);
+
+        /// <summary>What the banner and the notice were last written for.</summary>
+        (bool Picking, bool Sending, bool Cabinet, bool Result, bool Quiet, bool Reconnecting, bool Away, bool Gone, string Time, string Language) written;
 
         void Show(string scene)
         {
@@ -464,9 +484,6 @@ namespace OurTaiko.Remote
             bool picking = open && switcher.RemotePick && scene == SceneSwitcher.SongSelectScene && !switcher.IsSwitching;
             bool cabinet = switcher.CabinetTurn != null;
             string time = picking || cabinet ? TimeText : "";
-            banner.Write(!picking ? "" : Session.IsPicking ? RemoteText.Get("pick.sending")
-                : time.Length == 0 ? RemoteText.Get("pick.yours") : cabinet ? RemoteText.Get("pick.yours") + "\n" + time : time, true);
-
             bool reconnecting = open && Session.Status == RemoteStatus.Reconnecting;
             bool back = wasReconnecting && open && !reconnecting;
             wasReconnecting = reconnecting;
@@ -479,13 +496,21 @@ namespace OurTaiko.Remote
             bool toasting = Time.unscaledTime < toastUntil;
             toast.Write(toasting ? said : "", picking);
             // The corner has room for one of the two; what stands is said again when what was just said has gone.
-            notice.Write(!ours || Session?.IsLeaving == true || picking && toasting ? "" : reconnecting ? RemoteText.Get("notice.reconnecting")
-                : away && !(cabinet && Session.Partner.LeftPlay) ? RemoteText.Get("notice.partnerAway")
-                : (away ? RemoteText.Get("cabinet.partnerLeft") : "") + (away && result && time.Length > 0 ? "　" : "") + (result ? time : ""), picking);
+            bool quiet = !ours || Session?.IsLeaving == true || picking && toasting;
+            var now = (picking, picking && Session.IsPicking, cabinet, result, quiet, reconnecting, away, away && cabinet && Session.Partner.LeftPlay, time, L10n.Language);
+            if (now != written)
+            {
+                written = now;
+                banner.Write(!picking ? "" : written.Sending ? RemoteText.Get("pick.sending")
+                    : time.Length == 0 ? RemoteText.Get("pick.yours") : cabinet ? RemoteText.Get("pick.yours") + "\n" + time : time, true);
+                notice.Write(quiet ? "" : reconnecting ? RemoteText.Get("notice.reconnecting")
+                    : away && !written.Gone ? RemoteText.Get("notice.partnerAway")
+                    : (away ? RemoteText.Get("cabinet.partnerLeft") : "") + (away && result && time.Length > 0 ? "　" : "") + (result ? time : ""), picking);
+            }
             if (picking)
             {
                 float top = CornerTop;
-                foreach (var line in new[] { banner, toast, notice })
+                foreach (var line in stacked)
                 {
                     if (line.Shown.Length == 0) continue;
                     line.Rect.TopLeft(CornerLeft, top);
