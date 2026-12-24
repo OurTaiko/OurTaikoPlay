@@ -46,6 +46,7 @@ namespace OurTaiko.Remote
         readonly RemoteClock clock;
         readonly Func<double> now;
         volatile bool answered, ended;
+        volatile ILiveStream<TSend, TReceive> stream;
         int heard;
         Exception failure;
 
@@ -79,6 +80,8 @@ namespace OurTaiko.Remote
         public bool HasEnded => ended && inbox.IsEmpty;
         /// <summary>Why it ended; null when the server ended it.</summary>
         public Exception Failure => failure;
+        /// <summary>The stream itself, to name it by; null while it is not open.</summary>
+        public IDisposable Stream => stream;
 
         public void Dispose()
         {
@@ -87,7 +90,6 @@ namespace OurTaiko.Remote
 
         async Task RunAsync(Func<CancellationToken, ILiveStream<TSend, TReceive>> open)
         {
-            ILiveStream<TSend, TReceive> stream = null;
             try
             {
                 stream = open(cancel.Token);

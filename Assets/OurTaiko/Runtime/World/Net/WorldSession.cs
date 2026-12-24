@@ -168,7 +168,7 @@ namespace OurTaiko.World
         {
             get
             {
-                var opened = false;
+                IRemoteStream stream = null;
                 return new RemoteServices
                 {
                     FindServer = _ => Task.FromResult((place?.Url ?? "", RemoteSession.Protocol)),
@@ -180,9 +180,8 @@ namespace OurTaiko.World
                     OpenStream = (_, session, cancel) =>
                     {
                         // Not the first: the one before was lost, with the connection for all that is known.
-                        if (opened) line.Renew();
-                        opened = true;
-                        return line.Seat(session, cancel);
+                        if (stream != null) line.Renew(stream);
+                        return stream = line.Seat(session, cancel);
                     },
                     Now = services.Now,
                 };
@@ -465,10 +464,11 @@ namespace OurTaiko.World
         void Lost(Exception failure, bool restarts = false)
         {
             string code = WorldException.CodeOf(failure);
+            var lost = connection?.Stream;
             Drop();
             if (IsLeaving) { Close("LEFT"); return; }
             if (code == "AUTH_REQUIRED" && !renewed) { SignIn(true); return; }
-            line.Renew();
+            line.Renew(lost);
             bool refused = code == "AUTH_REQUIRED" || code == "SIGN_IN_REQUIRED" || code == "BANNED" || code == "NOT_AVAILABLE";
             if (resumeToken.Length == 0 && !enteredAgain && (code == "CONNECTION_LOST" || code == "TIMEOUT"))
             {
