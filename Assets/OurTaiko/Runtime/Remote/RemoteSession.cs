@@ -82,11 +82,18 @@ namespace OurTaiko.Remote
         /// <summary>输入号码: the private room of a 5-digit number.</summary>
         public static RemoteSession JoinRoom(string code) => Open(new Join { RoomCode = code });
 
-        static RemoteSession Open(Join join)
+        /// <summary>
+        /// A seat at a drum cabinet of the hall, by the ticket the hall gave for it (world.proto's SeatTicket). It is a
+        /// room in which one can also play alone: Partner is null then, and Match has no seat for one.
+        /// </summary>
+        /// <param name="services">Those of the hall's connection, whose OpenStream opens a World.Seat stream.</param>
+        public static RemoteSession SeatAt(RemoteServices services, string ticket) => Open(new Join { SeatTicket = ticket }, services);
+
+        static RemoteSession Open(Join join, RemoteServices services = null)
         {
             if (Current != null && Current.Status != RemoteStatus.Closed) throw new InvalidOperationException("A remote session is open.");
             RemoteLoop.Ensure();
-            return Current = new RemoteSession(Services, join);
+            return Current = new RemoteSession(services ?? Services, join);
         }
 
         /// <summary>Drops a closed session, once nothing shows it any more.</summary>
