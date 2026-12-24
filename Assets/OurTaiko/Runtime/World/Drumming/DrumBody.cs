@@ -210,7 +210,7 @@ namespace OurTaiko.World
             line /= far;
             // The stick stays in a hand that does not get there.
             pose.StickAt[hand] = held.Stick.Grip + stays + line * (reach - far);
-            pose.StickTurn[hand] = FromUp(held.Stick.Direction);
+            pose.StickTo[hand] = held.Stick.Direction;
 
             float bent = (a * a + reach * reach - b * b) / (2 * reach);
             var hang = new float3(DrumStick.Side(hand) * g.Hang.x, g.Hang.y, g.Hang.z);
@@ -262,9 +262,5 @@ namespace OurTaiko.World
             if (math.lengthsq(twist) < 1e-9f) return quaternion.identity;
             return new quaternion(math.normalize(twist.w < 0 ? -twist : twist));
         }
-
-        /// <summary>The shortest turn from +y to a direction.</summary>
-        static quaternion FromUp(float3 to) =>
-            to.y < -0.999999f ? new quaternion(1, 0, 0, 0) : new quaternion(math.normalize(new float4(to.z, 0, -to.x, 1 + to.y)));
     }
 }

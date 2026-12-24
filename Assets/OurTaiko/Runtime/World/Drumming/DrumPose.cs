@@ -25,9 +25,8 @@ namespace OurTaiko.World
         public readonly quaternion[] Turns = Enumerable.Repeat(quaternion.identity, Bones.Count).ToArray();
         /// <summary>Where the sleeves' bones are from the ones above them: left 01, 02, right 01, 02.</summary>
         public readonly float3[] Sleeves = new float3[4];
-        /// <summary>Left, right: the middle of the hand on the stick, and the turn that takes +y to where its tip points.</summary>
-        public readonly float3[] StickAt = new float3[2];
-        public readonly quaternion[] StickTurn = { quaternion.identity, quaternion.identity };
+        /// <summary>Left, right: the middle of the hand on the stick, and which way its tip points.</summary>
+        public readonly float3[] StickAt = new float3[2], StickTo = new float3[2];
 
         /// <summary>Whose pose it is, and at which seat.</summary>
         internal readonly DrumBody Body;

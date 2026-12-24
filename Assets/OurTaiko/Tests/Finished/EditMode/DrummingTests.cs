@@ -6,6 +6,7 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using OurTaiko.World;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace OurTaiko.Tests
 {
@@ -86,7 +87,7 @@ namespace OurTaiko.Tests
             public float3 Bone(string name) => Of(name).pos;
             /// <summary>A place on a hand's stick, so far from the hand towards the tip.</summary>
             public float3 Stick(int hand, float on) =>
-                math.transform(stand, pose.StickAt[hand] + math.rotate(pose.StickTurn[hand], new float3(0, on, 0)));
+                math.transform(stand, pose.StickAt[hand] + pose.StickTo[hand] * on);
             public float3 Tip(int hand) => Stick(hand, Geometry.GripToTip);
         }
 
@@ -277,7 +278,7 @@ namespace OurTaiko.Tests
                     next[hand]++;
                     // The first frame after it was struck: the tip is still by the skin.
                     DrumStick.Face(Geometry, Geometry.Of(2).Centre.y, body.Away, out var centre, out _, out var outward);
-                    float over = math.dot(pose.StickAt[hand] + math.rotate(pose.StickTurn[hand], new float3(0, Geometry.GripToTip, 0)) - centre, outward);
+                    float over = math.dot(pose.StickAt[hand] + pose.StickTo[hand] * Geometry.GripToTip - centre, outward);
                     off = math.max(off, over);
                 }
             }, Frame));
@@ -326,6 +327,73 @@ namespace OurTaiko.Tests
             }
         }
 
+        /// <summary>
+        /// How the game's own person holds the sticks is in drum.json as OTView found it; found here from the same
+        /// skin, as it is for everyone else, it is the same.
+        /// </summary>
+        [Test]
+        public void HoldIsFoundFromTheSkinAsOTViewFindsIt()
+        {
+            var person = PersonModel.Default;
+            var found = new DrumModel { Away = person.Away, Eyes = person.Eyes, Skin = new Dictionary<string, float3[]>() };
+            foreach (var name in person.BoneNames)
+            {
+                found.Bones.Add(name, new DrumModel.Bone(person.ParentOf(name), GlbSpace.Point(person.RestPosition(name)), person.Tail(name) is Vector3 tail ? GlbSpace.Point(tail) : (float3?)null));
+                found.Skin.Add(name, person.SkinOf(name).Select(point => (float3)GlbSpace.Point(point)).ToArray());
+            }
+            DrumPose ours = new DrumPose(new DrumBody(found, Geometry), 1), theirs = new DrumPose(new DrumBody(Player(), Geometry), 1);
+            var play = new DrumPerformance(Geometry);
+            play.Play(Presses);
+            float furthest = 0, mostTurned = 0;
+            for (double ms = 0; ms < 21000; ms += 100)
+            {
+                play.Pose(ms, ours);
+                play.Pose(ms, theirs);
+                for (int hand = 0; hand < 2; hand++) furthest = math.max(furthest, math.distance(ours.StickAt[hand], theirs.StickAt[hand]));
+                for (int i = 0; i < ours.Turns.Length; i++) mostTurned = math.max(mostTurned, Between(ours.Turns[i], theirs.Turns[i]));
+            }
+            TestContext.WriteLine($"furthest {furthest * 1000:0.###} mm, most turned {mostTurned:0.###}°");
+            Assert.Less(furthest, 0.001f);
+            Assert.Less(mostTurned, 2f);
+        }
+
+        [Test]
+        public void PersonOfTheHallTakesThePose([Values(1, 2)] int seat)
+        {
+            var person = WorldPerson.Create(null, PersonModel.Default);
+            try
+            {
+                using var poser = new DrumPoser(person, seat, Geometry);
+                person.transform.SetPositionAndRotation(poser.Stand, Quaternion.Euler(0, poser.Yaw, 0));
+                var play = new DrumPerformance(Geometry);
+                play.Play(Presses);
+                void Compare(JToken samples)
+                {
+                    foreach (var sample in samples.Where((_, i) => i % 10 == 0))
+                    {
+                        play.Pose((double)sample["time"] * 1000, poser.Pose);
+                        poser.Apply(poser.Pose);
+                        for (int hand = 0; hand < 2; hand++)
+                        {
+                            var theirs = sample[hand == 0 ? "left" : "right"];
+                            string side = hand == 0 ? "_L" : "_R";
+                            void Near(string what, Vector3 ours) => Assert.Less(Vector3.Distance(GlbSpace.Point(Vector(theirs[what])), ours), 0.001f, $"{what}{side} at {sample["time"]}");
+                            Near("elbow", person.Bone("lowerarm01" + side).position);
+                            Near("wrist", person.Bone("wrist" + side).position);
+                            var stick = person.transform.Cast<Transform>().Where(child => child.name == "Stick").ElementAt(hand);
+                            Near("tip", stick.TransformPoint(0, 0, Geometry.GripToTip));
+                        }
+                    }
+                }
+                var said = Said["seats"].First(s => (int)s["seat"] == seat)["samples"];
+                Compare(said);
+                // In the middle of it they are seen from further away.
+                person.SetModel(PersonModel.DefaultLow);
+                Compare(said);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(person.gameObject); }
+        }
+
         static readonly TestCaseData[] People =
         {
             new TestCaseData((Func<string, float3, float3>)((name, from) => name.StartsWith("lowerarm") || name.StartsWith("upperarm02") || name.StartsWith("wrist") ? from * 1.15f : from), null).SetName("LongArms"),
@@ -353,7 +421,7 @@ namespace OurTaiko.Tests
                 foreach (var stroke in hits.Of(hand).ToArray())
                 {
                     play.Pose(stroke.Time * 1000, pose);
-                    var tip = pose.StickAt[hand] + math.rotate(pose.StickTurn[hand], new float3(0, Geometry.GripToTip, 0)) - centre;
+                    var tip = pose.StickAt[hand] + pose.StickTo[hand] * Geometry.GripToTip - centre;
                     Assert.Less(math.abs(math.dot(tip, outward)), 0.01f, $"hand {hand} at {stroke.Time}");
                     Assert.Less(math.length(tip), Geometry.RimRadius + 0.01f, $"hand {hand} at {stroke.Time}");
                 }
