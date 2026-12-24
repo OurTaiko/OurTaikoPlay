@@ -1775,7 +1775,8 @@ namespace OurTaiko.World.Proto {
   }
 
   /// <summary>
-  /// 1 wave, 2 clap, 3 cheer, 4 thanks, 5 point, 6 bow. Unknown ones are dropped.
+  /// 1 wave, 2 clap, 3 cheer, 4 thanks, 5 point, 6 bow. Unknown ones are dropped, and more than one a
+  /// second.
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class Emote : pb::IMessage<Emote>
@@ -2421,7 +2422,10 @@ namespace OurTaiko.World.Proto {
 
   /// <summary>
   /// Joins the end of a cabinet's queue, and leaves any other. With `party_user_id` the two queue as one
-  /// entry for both seats once the other has agreed (PartyInvite); until then nothing is queued.
+  /// entry for both seats once the other has agreed (PartyInvite); until then nothing is queued. Of two
+  /// players one may ask the other once in 10 s; sooner it is PARTY_UNAVAILABLE. That is also told, after
+  /// they have agreed, to the one who was asked when the two are kept apart since (BlocksChanged): the
+  /// place in the queue stays with the one who asked.
   /// Refused with QUEUE_FULL, ALREADY_SEATED, PARTY_REFUSED, PARTY_UNAVAILABLE, RULES_MISMATCH, BLOCKED,
   /// DRAINING, NO_SUCH_CABINET.
   /// </summary>
@@ -8365,8 +8369,8 @@ namespace OurTaiko.World.Proto {
     private global::OurTaiko.Remote.Proto.Room room_;
     /// <summary>
     /// From WAITING_2P to RESULT: seats, setups, song, phase and match, as duo.v1 has them.
-    /// `song.chart_json` is there in LOADING and STARTING only, to get the song ready by: whoever wants to
-    /// watch a play takes it from WatchBegin.room.
+    /// `song.chart_json` is there in LOADING and STARTING only, to get the song ready by, and
+    /// `members.flipped` never: whoever wants to watch a play takes both from WatchBegin.room.
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -11906,7 +11910,9 @@ namespace OurTaiko.World.Proto {
   /// <summary>
   /// Answered with `begin` when a play is on, also each time the next one starts, for as long as the
   /// cabinet is subscribed. `have` names what the watcher holds of a match already (a stream made anew);
-  /// when that match is no longer the cabinet's, its `end` comes first, without stats.
+  /// when that match is no longer the cabinet's, its `end` comes first, without stats. Without match_id
+  /// nothing comes of a cabinet that is subscribed already. What a play has had so far is sent on one
+  /// stream once in 2 s: asked for sooner it comes when they are over, and nothing of the play before it.
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class Subscribe : pb::IMessage<Subscribe>
@@ -13319,10 +13325,12 @@ namespace OurTaiko.World.Proto {
   }
 
   /// <summary>
-  /// What the play may be shown up to. For one match `sync_ms` never goes back, and every strike before it
-  /// of every seat that counts (SeatStatus) is in this frame or one before it. A frame without batches
-  /// only moves `sync_ms`. One who subscribes in the middle first gets everything so far, in one frame or
-  /// several with `catching_up`.
+  /// What the play may be shown up to. For one match `sync_ms` never goes back, nor is it ahead of the
+  /// song's time by the server's clock, and every strike before it of every seat that counts (SeatStatus)
+  /// is in this frame or one before it. A frame without batches only moves `sync_ms`. One who subscribes
+  /// in the middle first gets everything so far, in one frame or several with `catching_up`. For one who
+  /// subscribes again with what they hold, the `sync_ms` of these may be less than what they had been told
+  /// before: it is what the frames cover by themselves. The client keeps the larger.
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class WatchFrame : pb::IMessage<WatchFrame>
