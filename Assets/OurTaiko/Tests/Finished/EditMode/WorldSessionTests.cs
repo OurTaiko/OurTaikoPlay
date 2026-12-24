@@ -530,6 +530,13 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void ARoomWithoutItsChartHasNoSongYet()
+        {
+            Assert.That(WorldSession.SongOf(null), Is.Null);
+            Assert.That(WorldSession.SongOf(new Room { Song = new Song { Source = "fanmade", ChartId = "a", Title = "A Song" } }), Is.Null);
+        }
+
+        [Test]
         public void ASeatUsesTheHallsServerAndConnection()
         {
             EnterHall();

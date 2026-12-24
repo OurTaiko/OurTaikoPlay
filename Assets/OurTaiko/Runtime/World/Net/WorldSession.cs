@@ -188,9 +188,21 @@ namespace OurTaiko.World
             }
         }
 
-        /// <summary>A cabinet's song as one of the game's (a RemoteException when this game cannot have it); null when it has none.</summary>
+        /// <summary>
+        /// A cabinet's song as one of the game's; null when this game cannot have it, or the room does not bring its
+        /// chart. A WatchedPlay's room always does; a Cabinet's only from LOADING until the song starts, and at other
+        /// times just names the song.
+        /// </summary>
         public static SongDefinition SongOf(Remote.Proto.Room room)
-            => room?.Song == null ? null : SiteRooms.SongOf(room.Song.Source, room.Song.ChartId, room.Song.ChartJson.ToStringUtf8(), RemoteException.Of);
+        {
+            if (room?.Song == null || room.Song.ChartJson.IsEmpty) return null;
+            try { return SiteRooms.SongOf(room.Song.Source, room.Song.ChartId, room.Song.ChartJson.ToStringUtf8(), RemoteException.Of); }
+            catch (Exception error)
+            {
+                Log.Warn("World", "The song " + room.Song.Source + "/" + room.Song.ChartId + " cannot be had: " + error.Message);
+                return null;
+            }
+        }
 
         // ---------------------------------------------------------------- the time
 
