@@ -130,11 +130,14 @@ namespace OurTaiko.Remote
 
         void OnPartnerEntered() => Play(art.joined);
 
-        /// <summary>The cabinet is the player's alone from here on. It is news of the step the room has gone to with it.</summary>
-        void OnPartnerLeft()
+        /// <summary>The cabinet is the player's alone from here on.</summary>
+        void OnPartnerLeft() => Tell(RemoteText.Get("cabinet.partnerLeft"));
+
+        /// <summary>Shows a line that is of the step the room is at now, which it may have come to with it: not over with the step before.</summary>
+        void Tell(string text)
         {
             toldIn = Session.Phase;
-            Toast(RemoteText.Get("cabinet.partnerLeft"));
+            Toast(text);
         }
 
         void OnLoadBegan(RemoteMatch match)
@@ -160,14 +163,14 @@ namespace OurTaiko.Remote
         {
             pending = null;
             if (switcher.CabinetTurn != null) TurnEnded();
-            else if (code != "PARTNER_LEFT" && SceneSwitcher.IsPlayScene(SceneSwitcher.CurrentScene)) Toast(RemoteText.Describe(code));
+            else if (code != "PARTNER_LEFT" && SceneSwitcher.IsPlayScene(SceneSwitcher.CurrentScene)) Tell(RemoteText.Describe(code));
         }
 
         /// <summary>The seat at the cabinet is gone, or was not to be had: said on the way to the hall, except where the result says it.</summary>
         internal void TurnEnded()
         {
             switcher.EndCabinetTurn();
-            if (SceneSwitcher.CurrentScene != SceneSwitcher.ResultScene || switcher.RemoteOutcome == null) Toast(RemoteText.Describe(Session.ClosedCode));
+            if (SceneSwitcher.CurrentScene != SceneSwitcher.ResultScene || switcher.RemoteOutcome == null) Tell(RemoteText.Describe(Session.ClosedCode));
         }
 
         /// <summary>This machine's player, whole: the plate of the seat that leads here.</summary>
@@ -477,7 +480,8 @@ namespace OurTaiko.Remote
             toast.Write(toasting ? said : "", picking);
             // The corner has room for one of the two; what stands is said again when what was just said has gone.
             notice.Write(!ours || Session?.IsLeaving == true || picking && toasting ? "" : reconnecting ? RemoteText.Get("notice.reconnecting")
-                : away ? RemoteText.Get(cabinet && Session.Partner.LeftPlay ? "cabinet.partnerLeft" : "notice.partnerAway") : result ? time : "", picking);
+                : away && !(cabinet && Session.Partner.LeftPlay) ? RemoteText.Get("notice.partnerAway")
+                : (away ? RemoteText.Get("cabinet.partnerLeft") : "") + (away && result && time.Length > 0 ? "　" : "") + (result ? time : ""), picking);
             if (picking)
             {
                 float top = CornerTop;
