@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace OurTaiko.Editor
 {
@@ -36,11 +37,23 @@ namespace OurTaiko.Editor
             if (!EditorSceneManager.SaveScene(scene, LobbyScene)) throw new InvalidOperationException("Could not save " + LobbyScene);
             var scenes = EditorBuildSettings.scenes.ToList();
             if (scenes.All(entry => entry.path != LobbyScene)) { scenes.Add(new EditorBuildSettingsScene(LobbyScene, true)); EditorBuildSettings.scenes = scenes.ToArray(); }
+            RemoteSceneAssets.Edit("Assets/Scenes/" + SceneSwitcher.EntryScene + ".unity", entry => RemoteSceneAssets.AddBoard(entry, "World", SceneSwitcher.WorldScene,
+                SceneSwitcher.RemoteRoomScene, Art("world_board_closed"), Art("world_board_open"), "entry.world"));
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>Everything from the drawn art and the export on.</summary>
-        public static void CreateAll() { CabinetImport.Import(); HallBake.Bake(); Create(); }
+        static Sprite Art(string name)
+        {
+            string path = "Assets/OurTaiko/World/Art/" + name + ".png";
+            RemoteSceneAssets.Import(path);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static AudioClip Sound(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/World/Sound/" + name + ".wav")
+            ?? throw new InvalidOperationException("Missing the sound " + name);
+
+        /// <summary>Everything from the drawn art and the export on, and pictures of it.</summary>
+        public static void CreateAll() { CabinetImport.Import(); HallBake.Bake(); Create(); Photograph(); }
 
         /// <summary>The same with rough light, and pictures of it.</summary>
         public static void Draft() { CabinetImport.Import(); HallBake.BakeDraft(); Create(); Photograph(); }
@@ -130,7 +143,7 @@ namespace OurTaiko.Editor
             Transform found = parent == null
                 ? UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(root => root.name == name)?.transform
                 : parent.Find(name);
-            if (found == null) { found = new GameObject(name).transform; found.SetParent(parent, false); }
+            if (found == null) { found = new GameObject(name, parts).transform; found.SetParent(parent, false); }
             foreach (var part in parts) if (found.GetComponent(part) == null) found.gameObject.AddComponent(part);
             return found.gameObject;
         }
@@ -202,6 +215,53 @@ namespace OurTaiko.Editor
             eye.tag = "MainCamera";
             SetEye(eye.GetComponent<Camera>(), HallPlan.Entrance + new Vector3(0, 2, -0.6f), Quaternion.Euler(8, 0, 0), WorldCamera.FieldOfView);
             Child(null, "EventSystem", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+            SetUpScreen(eye.GetComponent<Camera>(), points);
+        }
+
+        /// <summary>The screen itself: the player's feet, the crowd, the sounds and the canvas over all of it.</summary>
+        static void SetUpScreen(Camera eye, HallPoints points)
+        {
+            // The boards are drawn on a canvas of their own that only their camera sees.
+            eye.cullingMask = ~(1 << HallBoards.Layer);
+            var follow = Child(null, "Main Camera", typeof(WorldCamera)).GetComponent<WorldCamera>();
+            var walker = Child(null, "Player", typeof(CharacterController), typeof(HallWalker));
+            // The eye and the way to a cabinet go by the walls, not by the player.
+            walker.layer = LayerMask.NameToLayer("Ignore Raycast");
+            walker.transform.position = HallPlan.Entrance;
+
+            var canvas = Child(null, "Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvas.layer = HallBoards.Layer;
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            var pad = Child(canvas.transform, "Pad", typeof(HallPad)).GetComponent<HallPad>();
+            var stage = Child(canvas.transform, "Stage", typeof(RectTransform)).GetComponent<RectTransform>();
+            foreach (var part in new[] { (RectTransform)pad.transform, stage })
+            {
+                part.gameObject.layer = HallBoards.Layer;
+                part.anchorMin = Vector2.zero; part.anchorMax = Vector2.one; part.offsetMin = part.offsetMax = Vector2.zero;
+            }
+
+            var root = Child(null, nameof(WorldLobbyScene), typeof(WorldLobbyScene), typeof(HallSound));
+            var sound = root.GetComponent<HallSound>();
+            AudioSource Source(string name)
+            {
+                var source = Child(root.transform, name, typeof(AudioSource)).GetComponent<AudioSource>();
+                source.playOnAwake = false;
+                return source;
+            }
+            sound.room = Source("Room"); sound.cues = Source("Cues");
+            (sound.ambience, sound.seat, sound.stand, sound.turn, sound.invite) = (Sound("ambience"), Sound("seat"), Sound("stand"), Sound("turn"), Sound("invite"));
+            var screen = root.GetComponent<WorldLobbyScene>();
+            screen.stage = stage; screen.pad = pad; screen.eye = follow; screen.sound = sound; screen.points = points;
+            screen.walker = walker.GetComponent<HallWalker>();
+            screen.people = Child(null, "People", typeof(HallPeople), typeof(HallShow)).GetComponent<HallPeople>();
+            screen.show = screen.people.GetComponent<HallShow>();
+            screen.boards = Child(null, "Boards", typeof(HallBoards)).GetComponent<HallBoards>();
+            screen.mark = Art("world_mark");
+            screen.cabinets = Enumerable.Range(1, HallPlan.Cabinets).Select(i => Child(null, "Cabinet " + i).GetComponent<HallCabinet>()).ToArray();
         }
 
         // ---------------------------------------------------------------- pictures of it

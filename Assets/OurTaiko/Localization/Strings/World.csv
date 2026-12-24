@@ -1,4 +1,15 @@
 key,en,ja,zh-Hans,comment
+seconds,{0} s,{0} 秒,{0} 秒,The countdown to answer
+queue.leave,Leave,やめる,取消,Short button in the bar that says where one queues
+do.retry,Try Again,もう一度,再试一次,Button after the way in failed
+do.login,Log In,ログイン,登录,Button
+hud.list,Cabinets,台一覧,机台,Button at the top of the screen
+hud.emotes,Emotes,エモート,表情,Button at the top of the screen
+hud.menu,Menu,メニュー,菜单,Button at the top of the screen
+menu.blocks,Blocked Players,ブロックリスト,屏蔽名单,"Button in the menu, and the list's title"
+blocks.loading,Loading…,よみこみ中…,读取中……,The list of blocked players
+blocks.none,You have not blocked anyone.,ブロックしている人はいません。,没有屏蔽任何人。,The list of blocked players
+blocks.undo,Unblock,解除,解除屏蔽,Button
 title,World,ワールド,世界,Mode name
 hall.arcade,Arcade,ゲームセンター,街机厅,A hall without a name of its own
 hall.people,{0} / {1},{0} / {1} 人,{0} / {1} 人,"People in the hall; {0} = now, {1} = the most"
