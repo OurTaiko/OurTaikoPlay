@@ -2,40 +2,59 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
-using OurTaiko.Remote.Proto;
+using OurTaiko.Online;
 
 namespace OurTaiko.Remote
 {
+    /// <summary>What a LiveConnection's kind of messages is like, and how often it says something.</summary>
+    abstract class LiveMessages<TSend, TReceive>
+    {
+        /// <summary>What the log says the connection is of.</summary>
+        public abstract string Tag { get; }
+        /// <summary>The clock is asked this often, and the first times (as many as FastPings) every FastPingSeconds.</summary>
+        public abstract double PingSeconds { get; }
+        public virtual int FastPings => 0;
+        public const double FastPingSeconds = 0.2;
+        /// <summary>A line that is silent this long is dead: several times PingSeconds.</summary>
+        public abstract double SilenceSeconds { get; }
+        /// <summary>The server takes nothing before its answer to the first message.</summary>
+        public virtual bool PingsAfterFirstAnswer => true;
+
+        public abstract TSend Ping(uint id);
+        /// <summary>Whether a message is a ping, or the answer to one.</summary>
+        public abstract bool IsPing(TSend message, out uint id);
+        public abstract bool IsPong(TReceive message, out uint id, out double serverMs);
+        /// <summary>The exception for a line found silent.</summary>
+        public abstract Exception Lost(Exception inner);
+    }
+
     /// <summary>
-    /// One stream to the server, worked by threads of its own: a message is written as soon as it is given,
+    /// One stream to a server, worked by threads of its own: a message is written as soon as it is given,
     /// arrivals are stamped where they arrive and not in the frame that looks at them, and the clock is
     /// measured, even while the main thread is busy loading a song. The session gives and takes messages on
     /// the main thread; opening and closing, which can block, happen on the workers too.
     /// </summary>
-    sealed class RemoteConnection : IDisposable
+    sealed class LiveConnection<TSend, TReceive> : IDisposable where TSend : class where TReceive : class
     {
-        const double FastPingSeconds = 0.2, PingSeconds = 1;
-        const int FastPings = 8;
-        /// <summary>
-        /// With a ping every second a line that is silent this long is dead. HTTP/2's own keep-alive would
-        /// take up to 30 s to say so, twice as long as the server keeps a place.
-        /// </summary>
-        const double SilenceSeconds = 6;
         const int TickMs = 100;
 
-        readonly ConcurrentQueue<(ServerMessage Message, double At)> inbox = new ConcurrentQueue<(ServerMessage, double)>();
-        readonly ConcurrentQueue<ClientMessage> outbox = new ConcurrentQueue<ClientMessage>();
+        readonly ConcurrentQueue<(TReceive Message, double At)> inbox = new ConcurrentQueue<(TReceive, double)>();
+        readonly ConcurrentQueue<TSend> outbox = new ConcurrentQueue<TSend>();
         readonly SemaphoreSlim written = new SemaphoreSlim(0);
         readonly CancellationTokenSource cancel = new CancellationTokenSource();
+        readonly LiveMessages<TSend, TReceive> kind;
         readonly RemoteClock clock;
         readonly Func<double> now;
         volatile bool answered, ended;
+        volatile ILiveStream<TSend, TReceive> stream;
         int heard;
         Exception failure;
 
-        /// <summary>Opens the stream and sends `first`, which must be the join.</summary>
-        public RemoteConnection(Func<CancellationToken, IRemoteStream> open, ClientMessage first, RemoteClock clock, Func<double> now)
+        /// <summary>Opens the stream and sends `first`.</summary>
+        public LiveConnection(LiveMessages<TSend, TReceive> kind, Func<CancellationToken, ILiveStream<TSend, TReceive>> open, TSend first, RemoteClock clock, Func<double> now)
         {
+            this.kind = kind;
+            answered = !kind.PingsAfterFirstAnswer;
             this.clock = clock;
             this.now = now;
             Send(first);
@@ -43,14 +62,14 @@ namespace OurTaiko.Remote
         }
 
         /// <summary>Queues a message; they are written one at a time, in order.</summary>
-        public void Send(ClientMessage message)
+        public void Send(TSend message)
         {
             outbox.Enqueue(message);
             written.Release();
         }
 
         /// <summary>The next message that has arrived and when it did (GameTimeline.AudioNow).</summary>
-        public bool TryTake(out ServerMessage message, out double at)
+        public bool TryTake(out TReceive message, out double at)
         {
             bool any = inbox.TryDequeue(out var item);
             (message, at) = item;
@@ -61,15 +80,16 @@ namespace OurTaiko.Remote
         public bool HasEnded => ended && inbox.IsEmpty;
         /// <summary>Why it ended; null when the server ended it.</summary>
         public Exception Failure => failure;
+        /// <summary>The stream itself, to name it by; null while it is not open.</summary>
+        public IDisposable Stream => stream;
 
         public void Dispose()
         {
             cancel.Cancel();
         }
 
-        async Task RunAsync(Func<CancellationToken, IRemoteStream> open)
+        async Task RunAsync(Func<CancellationToken, ILiveStream<TSend, TReceive>> open)
         {
-            IRemoteStream stream = null;
             try
             {
                 stream = open(cancel.Token);
@@ -82,7 +102,7 @@ namespace OurTaiko.Remote
                     if (message == null) break;
                     Interlocked.Increment(ref heard);
                     answered = true;
-                    if (message.KindCase == ServerMessage.KindOneofCase.Clock) clock.Answered(message.Clock.Id, message.Clock.ServerMs, at);
+                    if (kind.IsPong(message, out uint id, out double serverMs)) clock.Answered(id, serverMs, at);
                     else inbox.Enqueue((message, at));
                 }
             }
@@ -96,7 +116,7 @@ namespace OurTaiko.Remote
             }
         }
 
-        async Task WriteAsync(IRemoteStream stream)
+        async Task WriteAsync(ILiveStream<TSend, TReceive> stream)
         {
             try
             {
@@ -104,16 +124,16 @@ namespace OurTaiko.Remote
                 {
                     await written.WaitAsync(cancel.Token);
                     if (!outbox.TryDequeue(out var message)) continue;
-                    if (message.KindCase == ClientMessage.KindOneofCase.Clock) clock.Sent(message.Clock.Id, now());
+                    if (kind.IsPing(message, out uint id)) clock.Sent(id, now());
                     await stream.SendAsync(message);
                 }
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
             // The stream is broken: reading it says why, or its silence ends it.
-            catch (Exception error) { if (!cancel.IsCancellationRequested) Log.Warn("Remote", "Send failed: " + error.Message); }
+            catch (Exception error) { if (!cancel.IsCancellationRequested) Log.Warn(kind.Tag, "Send failed: " + error.Message); }
         }
 
-        /// <summary>Pings from the server's first answer on (nothing may come before the join), and listens for silence.</summary>
+        /// <summary>Pings, from the server's first answer on where nothing may come before it, and listens for silence.</summary>
         async Task PingAsync()
         {
             try
@@ -127,17 +147,17 @@ namespace OurTaiko.Remote
                     last = at;
                     if (!answered) continue;
                     sincePing += passed;
-                    if (sincePing >= (pings < FastPings ? FastPingSeconds : PingSeconds))
+                    if (sincePing >= (pings < kind.FastPings ? LiveMessages<TSend, TReceive>.FastPingSeconds : kind.PingSeconds))
                     {
                         sincePing = 0;
                         pings++;
-                        Send(new ClientMessage { Clock = new ClockPing { Id = clock.NextId() } });
+                        Send(kind.Ping(clock.NextId()));
                     }
                     // A tick that took long was the whole game standing still (a phone put it away), not the line.
                     silent = heard != lastHeard ? 0 : silent + Math.Min(passed, TickMs * 5 / 1000.0);
                     lastHeard = heard;
-                    if (silent < SilenceSeconds) continue;
-                    Interlocked.CompareExchange(ref failure, new RemoteException("CONNECTION_LOST", new TimeoutException("Nothing heard for " + SilenceSeconds + " s")), null);
+                    if (silent < kind.SilenceSeconds) continue;
+                    Interlocked.CompareExchange(ref failure, kind.Lost(new TimeoutException("Nothing heard for " + kind.SilenceSeconds + " s")), null);
                     cancel.Cancel();
                     return;
                 }

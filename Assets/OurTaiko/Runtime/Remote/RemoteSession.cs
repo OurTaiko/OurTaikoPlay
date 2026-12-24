@@ -30,9 +30,9 @@ namespace OurTaiko.Remote
     }
 
     /// <summary>
-    /// The player's place in a room of remote two-player play, from the join to its end: one session is one
-    /// room. It outlives scenes (Current, run by RemoteLoop), and everything about it, its events too, is on
-    /// the main thread; only the stream itself is worked elsewhere (RemoteConnection).
+    /// The player's place in a room of remote two-player play, or at a cabinet of the hall (SeatAt), from the join to
+    /// its end: one session is one room. It outlives scenes (Current, run by RemoteLoop), and everything about it, its
+    /// events too, is on the main thread; only the stream itself is worked elsewhere (LiveConnection).
     /// <para>
     /// A screen opens one (QuickMatch, CreatePrivate, JoinRoom), draws what Status, Phase and Room say
     /// whenever Changed is raised, and calls the commands. When LoadBegan is raised it starts the play with
@@ -41,7 +41,8 @@ namespace OurTaiko.Remote
     /// <para>
     /// A lost connection is made again for as long as the server keeps the place (Welcome.reconnect_ms,
     /// 15 s): nothing the player did meanwhile is lost, because what the server lacks is seen in the first
-    /// snapshot afterwards and sent then. Messages of an earlier round or match change nothing.
+    /// snapshot afterwards and sent then. Messages of an earlier round or match change nothing. A seat's
+    /// ticket keeps the place in the same way until it is too old: the join is made again until then.
     /// </para>
     /// </summary>
     public sealed class RemoteSession : IDisposable
@@ -57,6 +58,8 @@ namespace OurTaiko.Remote
         const double JoinSeconds = 20, ResumeSeconds = 5, LeaveSeconds = 2;
         /// <summary>The first try is made at once, the ones after it this far apart.</summary>
         const double RetrySeconds = 0.5;
+        /// <summary>How long the hall's ticket for a seat is good (world.proto's SeatTicket).</summary>
+        const double TicketSeconds = 30;
 
         // ---------------------------------------------------------------- the game's one session
 
@@ -82,11 +85,31 @@ namespace OurTaiko.Remote
         /// <summary>输入号码: the private room of a 5-digit number.</summary>
         public static RemoteSession JoinRoom(string code) => Open(new Join { RoomCode = code });
 
-        static RemoteSession Open(Join join)
+        /// <summary>
+        /// A seat at a drum cabinet of the hall, by the ticket the hall gave for it (world.proto's SeatTicket). It is a
+        /// room in which one can also play alone: Partner is null then, and Match has no seat for one.
+        /// <para>
+        /// The hall gives another ticket when the way to the seat was cut off, and the one before is good no more: a
+        /// session still on its way to a seat is dropped for the new one, without its Closed being raised. Whoever has
+        /// come to their seat stays there, and it is that session that is returned.
+        /// </para>
+        /// </summary>
+        /// <param name="services">Those of the hall's connection, whose OpenStream opens a World.Seat stream.</param>
+        public static RemoteSession SeatAt(RemoteServices services, string ticket)
+        {
+            if (Current is { IsSeat: true, Status: not RemoteStatus.Closed } before)
+            {
+                if (before.Room != null) return before;
+                before.Dispose();
+            }
+            return Open(new Join { SeatTicket = ticket }, services);
+        }
+
+        static RemoteSession Open(Join join, RemoteServices services = null)
         {
             if (Current != null && Current.Status != RemoteStatus.Closed) throw new InvalidOperationException("A remote session is open.");
             RemoteLoop.Ensure();
-            return Current = new RemoteSession(Services, join);
+            return Current = new RemoteSession(services ?? Services, join);
         }
 
         /// <summary>Drops a closed session, once nothing shows it any more.</summary>
@@ -109,6 +132,13 @@ namespace OurTaiko.Remote
         /// </summary>
         public string ClosedCode { get; private set; }
 
+        /// <summary>
+        /// The session of a ticket (SeatAt) closed, for whatever reason, without the seat having been come to. The hall
+        /// may still have the player down for it, and has to be told that they are not (WorldSession.Stand).
+        /// </summary>
+        public bool NeverSat => Status == RemoteStatus.Closed && IsSeat && Room == null;
+        bool IsSeat => first.TargetCase == Join.TargetOneofCase.SeatTicket;
+
         /// <summary>The room as the server last described it; null until Connected.</summary>
         public Room Room { get; private set; }
         public Phase Phase => Room?.Phase ?? Phase.Unspecified;
@@ -119,7 +149,7 @@ namespace OurTaiko.Remote
         public int LocalSeat { get; private set; }
         public string MyUserId { get; private set; } = "";
         public Member Me => MemberAt(LocalSeat);
-        /// <summary>The other player; null while waiting for one.</summary>
+        /// <summary>The other player; null while waiting for one and, at a cabinet, for a player alone.</summary>
         public Member Partner => MemberAt(1 - LocalSeat);
         /// <summary>The player sitting at a seat (0 is 1P); null when nobody does.</summary>
         public Member MemberAt(int seat) => Room?.Members.FirstOrDefault(member => SeatIndex(member.Seat) == seat);
@@ -157,7 +187,9 @@ namespace OurTaiko.Remote
         public event Action Changed;
         /// <summary>The partner has come; once a session.</summary>
         public event Action PartnerEntered;
-        /// <summary>Both are ready and the round loads: play this match. Once a round.</summary>
+        /// <summary>The partner is out of the room, which goes on without them: a cabinet's. Any other room closes (PARTNER_LEFT).</summary>
+        public event Action PartnerLeft;
+        /// <summary>Everybody is ready and the round loads: play this match. Once a round.</summary>
         public event Action<RemoteMatch> LoadBegan;
         /// <summary>Codes: NOT_CHOOSER, SONG_UNAVAILABLE, LOAD_FAILED, AUDIO_MISMATCH, CHART_MISMATCH, LOAD_TIMEOUT, START_VOIDED, DRAINING.</summary>
         public event Action<RemoteNotice> Noticed;
@@ -193,12 +225,15 @@ namespace OurTaiko.Remote
         }
 
         /// <summary>
-        /// The setup of this player's seat on a course (a Difficulty's number) of the song: the block the seat
-        /// reads when two play (SeatBlocks) and the options. null when the song has none for the seat.
+        /// The block this player's seat reads on a course (a Difficulty's number) of the song, as it is played: by two,
+        /// or alone (SeatBlocks). null when the song has none for the seat.
         /// </summary>
+        public OnlineDifficulty BlockOf(OnlineChart chart, int course) => chart.Block(course, SeatBlocks.Seats[LocalSeat], together: Partner != null);
+
+        /// <summary>The setup of this player's seat on a course: its block and the options. null when it has none (BlockOf).</summary>
         public Setup SetupFor(OnlineChart chart, int course, PlayOptions options)
         {
-            var block = chart.Block(course, SeatBlocks.Seats[LocalSeat], together: true);
+            var block = BlockOf(chart, course);
             return block == null ? null : new Setup
             {
                 Course = block.Course, Side = block.Side, DifficultyId = block.Id, ChartHash = block.ChartHash, Level = block.Level,
@@ -238,9 +273,11 @@ namespace OurTaiko.Remote
         Step step = Step.FindingServer;
         Task<(string Url, int Protocol)> finding;
         Task<string> signingIn;
-        RemoteConnection connection;
+        LiveConnection<ClientMessage, ServerMessage> connection;
         (string Url, int Protocol) server;
         bool renewed;
+        /// <summary>Until when a seat's ticket is worth another try; no other join has such a time.</summary>
+        readonly double ticketBy;
         /// <summary>The first join has been made a second time.</summary>
         bool joinedAgain;
         /// <summary>The join has to be answered by then; the next try is made then; the leaving is over by then.</summary>
@@ -267,6 +304,7 @@ namespace OurTaiko.Remote
         {
             this.services = services;
             first = join;
+            ticketBy = IsSeat ? Now + TicketSeconds : double.PositiveInfinity;
             finding = Begin(() => services.FindServer(cancel.Token));
         }
 
@@ -288,7 +326,7 @@ namespace OurTaiko.Remote
             if (step == Step.Over) return;
             if (step == Step.FindingServer && finding.IsCompleted) ServerFound();
             // A join under way when the time is up may still be answered.
-            if ((step == Step.Waiting || step == Step.SigningIn) && Now - lostAt > reconnectSeconds) { Close("CONNECTION_LOST"); return; }
+            if ((step == Step.Waiting || step == Step.SigningIn) && Now > GivesUpAt) { Close("CONNECTION_LOST"); return; }
             if (step == Step.Waiting && Now >= retryAt) SignIn(false);
             if (step == Step.SigningIn && signingIn.IsCompleted) SignedIn();
             if (step != Step.Joining && step != Step.Online) return;
@@ -301,6 +339,9 @@ namespace OurTaiko.Remote
             else if (step == Step.Joining && Now >= joinBy) Lost(new RemoteException("TIMEOUT"));
             else Link?.Flush();
         }
+
+        /// <summary>The server keeps the place until then: after a loss the one joined, before that the one a ticket is for.</summary>
+        double GivesUpAt => resumeToken.Length > 0 ? lostAt + reconnectSeconds : ticketBy;
 
         void ServerFound()
         {
@@ -329,40 +370,42 @@ namespace OurTaiko.Remote
             join.Protocol = server.Protocol;
             join.Rules = Rules;
             step = Step.Joining;
-            joinBy = Now + (resumes ? ResumeSeconds : JoinSeconds);
+            joinBy = Now + (resumes || IsSeat ? ResumeSeconds : JoinSeconds);
             string url = server.Url;
-            connection = new RemoteConnection(token => services.OpenStream(url, session, token), new ClientMessage { Join = join }, Clock, services.Now);
+            connection = new LiveConnection<ClientMessage, ServerMessage>(RemoteMessages.Shared, token => services.OpenStream(url, session, token), new ClientMessage { Join = join }, Clock, services.Now);
         }
 
         /// <summary>
         /// The connection, or an attempt at one, failed. A first join is tried once more by itself, for the server
         /// may have seated the player whose welcome was lost and gives them that seat again; not a new private
         /// room's, which would be a second one while nobody knows the first one's number. After that it is the
-        /// player's to try again. A room
-        /// already joined is gone back to while the server keeps the place. A refused session is traded for a
-        /// new one once (it may have been revoked).
+        /// player's to try again. A room already joined is gone back to while the server keeps the place, and a
+        /// seat tried for while its ticket is good, which has the same welcome for whoever it has seated already.
+        /// A refused session is traded for a new one once (it may have been revoked).
         /// </summary>
         void Lost(Exception failure)
         {
             string code = CodeOf(failure);
-            bool joined = step != Step.Joining || resumeToken.Length > 0;
+            bool joined = resumeToken.Length > 0, joining = step == Step.Joining;
             Drop();
             if (IsLeaving) { Close("LEFT"); return; }
             if (code == "AUTH_REQUIRED" && !renewed) { SignIn(true); return; }
             bool refused = code == "AUTH_REQUIRED" || code == "SIGN_IN_REQUIRED" || code == "BANNED" || code == "NOT_AVAILABLE";
-            if (!joined && !joinedAgain && first.TargetCase != Join.TargetOneofCase.CreatePrivate && (code == "CONNECTION_LOST" || code == "TIMEOUT"))
+            if (joining && !joined && !IsSeat && !joinedAgain && first.TargetCase != Join.TargetOneofCase.CreatePrivate && (code == "CONNECTION_LOST" || code == "TIMEOUT"))
             {
                 Log.Warn("Remote", "The join was not answered (" + code + "), trying it again");
                 joinedAgain = true;
                 SignIn(false);
                 return;
             }
-            if (resumeToken.Length == 0 || refused) { Close(code); return; }
+            if (!joined && !IsSeat || refused) { Close(code); return; }
             Log.Warn("Remote", "Connection lost: " + (failure?.Message ?? "the server ended the stream"));
-            bool again = !double.IsNaN(lostAt);
-            if (!again) lostAt = Now;
+            bool again = joined ? !double.IsNaN(lostAt) : joinedAgain;
             retryAt = again ? Now + RetrySeconds : Now;
             step = Step.Waiting;
+            // Nothing was there yet to be lost: it is still the first way in.
+            if (!joined) { joinedAgain = true; return; }
+            if (!again) lostAt = Now;
             if (Status == RemoteStatus.Reconnecting) return;
             Status = RemoteStatus.Reconnecting;
             Link?.Disconnected();
@@ -442,6 +485,7 @@ namespace OurTaiko.Remote
         {
             if (Room != null && room.Round < Room.Round) return;
             var before = Room;
+            bool had = Partner != null;
             Room = room;
             roomAt = at;
             if (before == null || room.Round != before.Round || room.Phase != before.Phase) ForgetAnswered();
@@ -471,6 +515,7 @@ namespace OurTaiko.Remote
             Status = RemoteStatus.Connected;
             Changed?.Invoke();
             if (!entered && !IsLeaving && room.Members.Count > 1) { entered = true; PartnerEntered?.Invoke(); }
+            if (had && Partner == null && !IsLeaving) PartnerLeft?.Invoke();
             if (loads && Match != null) LoadBegan?.Invoke(Match);
         }
 
@@ -491,16 +536,8 @@ namespace OurTaiko.Remote
 
         RemoteMatch MatchOf(Room room)
         {
-            var match = new RemoteMatch { LocalSeat = LocalSeat };
-            foreach (var member in room.Members)
-            {
-                var seat = match.Seats[SeatIndex(member.Seat)];
-                var setup = member.Setup ?? new Setup();
-                seat.Course = setup.Course;
-                seat.Side = setup.Side;
-                seat.Options = new PlayRecord { Speed = setup.Speed, Inverse = setup.Inverse, Display = setup.Display, Random = setup.Random };
-                seat.Player = new PlayerInfo { name = member.Nickname };
-            }
+            var match = new RemoteMatch { LocalSeat = LocalSeat, Seats = new RemoteSeat[2] };
+            foreach (var member in room.Members) match.Seats[SeatIndex(member.Seat)] = RemoteSeat.Of(member);
             return match;
         }
 

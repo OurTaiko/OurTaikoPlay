@@ -15,6 +15,7 @@ AI 编程助手（AI Agent）除本文外还要遵守 [AGENTS.md](AGENTS.md)，�
 | `Runtime/Audio` | BASS 音频引擎与各平台输出（WASAPI、ASIO、ALSA 等） |
 | `Runtime/Input` | 键盘、太鼓控制器与触屏输入 |
 | `Runtime/Online`、`Runtime/Multi` | 与 net.ourtaiko.org 的接口、マルチ演奏（gRPC） |
+| `Runtime/World` | 世界模式：`Net` 大厅的连接、`Hall` 大厅场景与界面、`People` 人物、`Drumming` 打鼓动作、`Watch` 机台屏幕上的观战。大厅的模型、光照和场景由 `Editor/World` 生成（菜单 OurTaiko > World），不手改 |
 | `Runtime/Scenes`、`Runtime/Settings`、`Runtime/Chara` | 各画面、设置、角色 |
 | `Runtime/Skin` | 皮肤包：用玩家文件夹里的图片和声音替换游戏自带的（见 [Documentation/SkinPacks.md](Documentation/SkinPacks.md)） |
 | `Editor` | 构建（`PlayerBuilds`）与编辑器工具 |
@@ -133,6 +134,9 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 | `LinuxAlsaAudioTests` | 只在 Linux 上运行，独占输出那条还要用 `OURTAIKO_TEST_ALSA_DEVICE` 指定空闲的 ALSA 硬件 |
 | `MultiLiveServerTests` | 要本地的房间服务器（`OURTAIKO_MULTIPLAY_URL`、`OURTAIKO_MULTIPLAY_TOKEN`），没有时跳过 |
 | `RemoteLiveServerTests` | 要本地的远程双人服务（`OURTAIKO_DUO_URL`、`OURTAIKO_DUO_TOKENS`、`OURTAIKO_DUO_SONG`），没有时跳过 |
+| `WorldLiveServerTests` | 要本地的世界服务（`OURTAIKO_WORLD_URL`、`OURTAIKO_WORLD_TOKENS`、`OURTAIKO_WORLD_SONG`），没有时跳过 |
+| `WorldSiteLiveTests` | 世界模式的端到端流程：要本地的整套真服务（网站、世界服务、账号中心）。`Tools/world-e2e/stack.sh setup` 建一套只在本机的，`start sso site world` 启动，`eval "$(Tools/world-e2e/stack.sh env)"` 给出环境变量；没有时跳过。改了 `Runtime/World`、座位流程或后端的 `internal/world` 时跑，量到的延迟写进 `TestResults/world-site.txt` |
+| `WorldHallCostTests` | 只量，不判画面：满员大厅的帧耗、三角面、绘制次数，和进出十次的内存，写进 `TestResults/world-cost.txt`；改了大厅的模型、人物或绘制时跑 |
 
 - **新增测试前先评估必要性，不是每个改动都要加测试。** 值得加的是：这处以后容易被别的改动碰坏、坏了不容易看出来、或者后果严重（判定、计分、存档、联网契约等）。读代码就能确认、不太会再坏的改动，以及已有测试已经覆盖到的行为，可以不加。PlayMode 测试慢，能并进同一场景已有流程测试的就并进去，不为每个可见的行为各写一条。
 - 修 bug 时同样先评估：值得留一条回归测试的，先写出能复现它的测试，确认它在修复前失败、修复后通过；不值得的，用别的办法确认修好了（在 Editor 或真机里复现一遍、读日志等）。

@@ -12,7 +12,6 @@ using OurTaiko.Remote;
 using OurTaiko.Remote.Proto;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
@@ -245,8 +244,7 @@ namespace OurTaiko.Tests
                     Assert.That(links[1].Partner.Inputs, Is.EqualTo(first.Drum));
                     Assert.That((links[0].PartnerStats.Score, links[1].PartnerStats.Score), Is.EqualTo((second.Drum.Count * 100, first.Drum.Count * 100)));
                     foreach (var link in links) TestContext.WriteLine("Song " + (round + 1) + ": " + link.Delay);
-                    Assert.That(links[0].Delay.Ms, Is.InRange(114, 200), "What the slowed line takes, whatever the song before lost.");
-                    Assert.That(links[1].Delay.Ms, Is.LessThan(links[0].Delay.Ms));
+                    Assert.That(links.Select(link => link.Delay.Ms), Is.All.EqualTo(RemoteDelay.DefaultMs), "The slowed line needs no more, whatever the song before lost.");
 
                     yield return Until(() => first.Session.Phase == Phase.Result && second.Session.Phase == Phase.Result, "No result");
                     first.Session.Again(true);
@@ -343,12 +341,12 @@ namespace OurTaiko.Tests
             input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             keyboard = InputSystem.AddDevice<Keyboard>("RemoteLiveKeyboard");
             keyboard.MakeCurrent();
+            TestData.Use();
             var settings = SettingManager.EnsureInstance().Settings.Clone();
             settings.general.remoteTwoPlayer = true;
             SettingManager.EnsureInstance().UseUnsaved(settings);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
-            TestData.Use();
             var online = OnlineManager.Instance;
             online.UseUnsavedSite(TestData.OnlineCache, site.Trim().TrimEnd('/'), ("Fanmade", "https://fanmade.example", "fanmade"), ("Database", "https://database.example", "official"));
             string files = site.Trim().TrimEnd('/') + "/api/v2/files/";
@@ -445,40 +443,10 @@ namespace OurTaiko.Tests
             yield return In(SceneSwitcher.DoublePlayScene);
         }
 
-        /// <summary>
-        /// The song played well: every note struck as it comes to the circle, and drumrolls and balloons ten
-        /// times a second. `watch` sees every frame.
-        /// </summary>
+        /// <summary>The song played well (KeyboardDrummer). `watch` sees every frame.</summary>
         IEnumerator PlaySong(Action<PlayScene> watch = null)
         {
-            var play = UnityEngine.Object.FindAnyObjectByType<PlayScene>();
-            var own = play.Remote.Own;
-            var notes = own.Session.Chart.Notes;
-            yield return Waits.Until(() => own.RenderedTime < 0);
-            int next = 0;
-            double struckAt = double.NegativeInfinity, pressedAt = 0;
-            bool down = false;
-            var limit = Stopwatch.StartNew();
-            while (SceneSwitcher.CurrentScene == SceneSwitcher.DoublePlayScene && !play.IsFinished)
-            {
-                Assert.That(limit.Elapsed.TotalSeconds, Is.LessThan(120), "The song does not end.");
-                double time = own.RenderedTime, now = GameTimeline.InputNow;
-                while (next < notes.Count && notes[next].IsLong && time >= notes[next].EndTime) next++;
-                var note = next < notes.Count ? notes[next] : null;
-                if (down) { InputSystem.QueueStateEvent(keyboard, new KeyboardState(), pressedAt += 0.001); down = false; }
-                else if (note != null && time >= note.Time && (!note.IsLong || time - struckAt >= 0.1))
-                {
-                    // Struck when the note was there, not when a slow frame (a picture is taken) comes to it.
-                    pressedAt = Math.Max(pressedAt + 0.001, now - (note.IsLong ? 0 : time - note.Time));
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(note.IsLong || note.Kind is NoteKind.Don or NoteKind.BigDon ? Key.F : Key.D), pressedAt);
-                    struckAt = time;
-                    down = true;
-                    if (!note.IsLong) next++;
-                }
-                watch?.Invoke(play);
-                yield return null;
-            }
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(), GameTimeline.InputNow);
+            yield return KeyboardDrummer.Play(keyboard, SceneSwitcher.DoublePlayScene, 120, watch);
             yield return In(SceneSwitcher.ResultScene, 60);
         }
 

@@ -9,14 +9,16 @@ using UnityEngine.UI;
 namespace OurTaiko.Remote
 {
     /// <summary>
-    /// What a remote two-player room asks of the game wherever the player is. It is made when the room screen
-    /// first opens and stays for the rest of the run, following the open session (RemoteSession.Current):
+    /// What a remote room, of two-player play or at a cabinet of the hall (SceneSwitcher.CabinetTurn), asks of the game
+    /// wherever the player is. It is made when the first one opens and stays for the rest of the run, following the open
+    /// session (RemoteSession.Current):
     ///  - it takes the player from screen to screen as the room moves on (RemoteFlow.SceneFor), and into the play
     ///    once both are ready;
     ///  - the loading curtain shows how far each player is (RemoteLoadView);
     ///  - over song select it says whose turn it is and the time left, over every screen but the play that a
     ///    connection is being made again, and anywhere the room's notices for a few seconds;
     ///  - the partner's coming and the start of a round are heard once each;
+    ///  - a turn at a cabinet has the time left for each step said all along, and ends in the hall;
     ///  - leaving the room is asked twice here (AskLeave).
     /// </summary>
     public sealed class RemoteDirector : MonoBehaviour
@@ -33,6 +35,8 @@ namespace OurTaiko.Remote
         MultiArt art;
         RectTransform stage;
         Line banner, notice, toast;
+        /// <summary>The three as they stand in song select's corner, from the top.</summary>
+        Line[] stacked;
         AudioSource sfx;
         float toastUntil;
         double leaveAskedAt = double.NegativeInfinity;
@@ -44,6 +48,8 @@ namespace OurTaiko.Remote
         RemoteMatch pending;
         /// <summary>The round last begun, until it is known to have come to nothing.</summary>
         RemoteMatch launched;
+        /// <summary>The room's song as the server last sent it, and its source and id.</summary>
+        Song resolvedOf;
         string resolvedId;
         SongDefinition resolved;
 
@@ -101,7 +107,7 @@ namespace OurTaiko.Remote
             Met = Draining = wasReconnecting = false;
             Failure = "";
             pending = launched = null;
-            resolvedId = null; resolved = null;
+            resolvedOf = null; resolvedId = null; resolved = null;
             Listen(Session, true);
         }
 
@@ -109,22 +115,34 @@ namespace OurTaiko.Remote
         {
             if (session == null) return;
             session.PartnerEntered -= OnPartnerEntered;
+            session.PartnerLeft -= OnPartnerLeft;
             session.LoadBegan -= OnLoadBegan;
             session.Noticed -= OnNoticed;
             session.Closed -= OnClosed;
             if (!on) return;
             session.PartnerEntered += OnPartnerEntered;
+            session.PartnerLeft += OnPartnerLeft;
             session.LoadBegan += OnLoadBegan;
             session.Noticed += OnNoticed;
             session.Closed += OnClosed;
         }
 
-        /// <summary>A new visit from Entry: song select starts from its top again.</summary>
+        /// <summary>A new visit, from Entry or the hall: song select starts from its top again.</summary>
         public void BeginVisit() => selectPrepared = false;
 
         // ---------------------------------------------------------------- what the room says
 
         void OnPartnerEntered() => Play(art.joined);
+
+        /// <summary>The cabinet is the player's alone from here on.</summary>
+        void OnPartnerLeft() => Tell(RemoteText.Get("cabinet.partnerLeft"));
+
+        /// <summary>Shows a line that is of the step the room is at now, which it may have come to with it: not over with the step before.</summary>
+        void Tell(string text)
+        {
+            toldIn = Session.Phase;
+            Toast(text);
+        }
 
         void OnLoadBegan(RemoteMatch match)
         {
@@ -148,7 +166,15 @@ namespace OurTaiko.Remote
         void OnClosed(string code)
         {
             pending = null;
-            if (code != "PARTNER_LEFT" && SceneSwitcher.IsPlayScene(SceneSwitcher.CurrentScene)) Toast(RemoteText.Describe(code));
+            if (switcher.CabinetTurn != null) TurnEnded();
+            else if (code != "PARTNER_LEFT" && SceneSwitcher.IsPlayScene(SceneSwitcher.CurrentScene)) Tell(RemoteText.Describe(code));
+        }
+
+        /// <summary>The seat at the cabinet is gone, or was not to be had: said on the way to the hall, except where the result says it.</summary>
+        internal void TurnEnded()
+        {
+            switcher.EndCabinetTurn();
+            if (SceneSwitcher.CurrentScene != SceneSwitcher.ResultScene || switcher.RemoteOutcome == null) Tell(RemoteText.Describe(Session.ClosedCode));
         }
 
         /// <summary>This machine's player, whole: the plate of the seat that leads here.</summary>
@@ -213,6 +239,8 @@ namespace OurTaiko.Remote
         public SongDefinition Song()
         {
             var song = Session?.Room?.Song;
+            if (song == resolvedOf) return resolved;
+            resolvedOf = song;
             string id = song == null || song.ChartId.Length == 0 ? null : song.Source + "/" + song.ChartId;
             if (id == resolvedId) return resolved;
             resolvedId = id;
@@ -235,7 +263,8 @@ namespace OurTaiko.Remote
             {
                 Song();
                 // Back in a room that is past its first song's choosing (the game was closed meanwhile): they have met.
-                if (Session.Phase > Phase.Select) Met = true;
+                // Whoever chooses alone has nobody to meet.
+                if (Session.Phase > Phase.Select || Session.Phase == Phase.Select && Session.Partner == null) Met = true;
                 // What was said of one step of the room is over with it.
                 if (toldIn != Session.Phase) { toldIn = Session.Phase; toastUntil = 0; }
                 // The notice of it went to nobody when the player was cut off: the room they came back to is all there is.
@@ -247,6 +276,7 @@ namespace OurTaiko.Remote
                 if (switcher.RemotePick && scene == SceneSwitcher.SongSelectScene) SongSelectManager.Instance?.FollowRemote();
                 FollowPartner(scene);
                 if (!switcher.IsInputBlocked) Go(scene);
+                if (switcher.CabinetTurn != null && Session.Status == RemoteStatus.Closed && !RemoteFlow.IsOfARoom(scene)) RemoteSession.Forget();
             }
             Loading.Show(Session, switcher);
             Show(scene);
@@ -258,8 +288,10 @@ namespace OurTaiko.Remote
             if (pending != null && scene == SceneSwitcher.RemoteRoomScene) { Launch(); return; }
             if (scene == SceneSwitcher.ResultScene && switcher.RemoteOutcome == null) return;
             bool open = Session.Status != RemoteStatus.Closed && !Session.IsLeaving;
-            string next = RemoteFlow.SceneFor(scene, open, Session.Phase, Session.IsChooser, switcher.RemotePick, Met);
+            string next = switcher.CabinetTurn != null ? RemoteFlow.CabinetSceneFor(scene, Session.Status, Session.IsLeaving, Session.Phase, Session.IsChooser, Met)
+                : RemoteFlow.SceneFor(scene, open, Session.Phase, Session.IsChooser, switcher.RemotePick, Met);
             if (next == SceneSwitcher.SongSelectScene) OpenSongSelect();
+            else if (next == SceneSwitcher.WorldScene) switcher.LeaveCabinet();
             else if (next != null) switcher.SwitchScene(next);
         }
 
@@ -288,14 +320,16 @@ namespace OurTaiko.Remote
         }
 
         /// <summary>
-        /// Leaving a room with somebody in it, asked twice within a few seconds. The room being gone takes the
+        /// Leaving a room with somebody in it, or a cabinet, asked twice within a few seconds; after a cabinet's song,
+        /// where leaving is one of the two things to choose from, once is enough. The room being gone takes the
         /// player out of song select (RemoteFlow).
         /// </summary>
-        /// <returns>True when it was the second asking and the room is being left.</returns>
+        /// <returns>True when the room is being left.</returns>
         public bool AskLeave()
         {
             double now = Time.realtimeSinceStartupAsDouble;
-            if (now - leaveAskedAt > LeaveConfirmSeconds)
+            bool sure = switcher.CabinetTurn != null && Session != null && Session.Phase == Phase.Result;
+            if (!sure && now - leaveAskedAt > LeaveConfirmSeconds)
             {
                 leaveAskedAt = now;
                 Toast(RemoteText.Get("leaveConfirm"));
@@ -336,6 +370,7 @@ namespace OurTaiko.Remote
             banner = new Line("Banner", stage, art.panel, 980, 84, 36);
             notice = new Line("Notice", stage, art.panel, 980, 76, 32, PlateUi.Gold);
             toast = new Line("Toast", stage, art.panel, 1320, 104, 36);
+            stacked = new[] { banner, toast, notice };
             Loading = new RemoteLoadView(switcher.Curtain, art);
         }
 
@@ -401,39 +436,81 @@ namespace OurTaiko.Remote
         }
         string said = "";
 
-        /// <summary>Whole seconds until the room closes for want of anything happening; -1 while that is far off.</summary>
+        /// <summary>
+        /// Whole seconds until the room closes for want of anything happening; -1 while that is far off. At a cabinet
+        /// those left for the step the player is at, all along; -1 while it has no limit.
+        /// </summary>
         public int IdleSeconds
         {
             get
             {
-                long left = Session == null || Session.Status == RemoteStatus.Closed || Session.Phase == Phase.Loading ? -1 : Session.RemainingMs;
+                if (Session == null || Session.Status == RemoteStatus.Closed || Session.Phase == Phase.Loading) return -1;
+                if (switcher.CabinetTurn is { } turn)
+                    return Session.Phase == Phase.Starting || Session.Phase == Phase.Playing || turn.RemainingMs < 0 ? -1 : (int)Math.Ceiling(turn.RemainingMs / 1000);
+                long left = Session.RemainingMs;
                 return left < 0 || left > IdleWarningSeconds * 1000 ? -1 : (int)((left + 999) / 1000);
             }
         }
+
+        /// <summary>
+        /// The time left (IdleSeconds) in words and, at a cabinet, how many of the turn's songs are played; "" when
+        /// neither is to be told. Asked for every frame, it is put together anew only when it says something else.
+        /// </summary>
+        public string TimeText
+        {
+            get
+            {
+                var turn = Session == null || Session.Status == RemoteStatus.Closed ? null : switcher.CabinetTurn;
+                int most = turn?.SongsPerTurn ?? 0;
+                var now = (IdleSeconds, most > 0 ? turn.SongsThisTurn : 0, most, turn != null, L10n.Language);
+                if (now == timed) return timeText;
+                timed = now;
+                timeText = now.IdleSeconds < 0 ? "" : RemoteText.Format("idle", now.IdleSeconds);
+                if (most <= 0) return timeText;
+                string songs = RemoteText.Format("cabinet.songs", turn.SongsThisTurn, most);
+                return timeText = timeText.Length == 0 ? songs : timeText + "　" + songs;
+            }
+        }
+        string timeText = "";
+        /// <summary>What timeText says: the seconds, the turn's songs and their most, whether at a cabinet, the language.</summary>
+        (int IdleSeconds, int Songs, int Most, bool AtCabinet, string Language) timed = (-1, 0, 0, false, null);
+
+        /// <summary>What the banner and the notice were last written for.</summary>
+        (bool Picking, bool Sending, bool Cabinet, bool Result, bool Quiet, bool Reconnecting, bool Away, bool Gone, string Time, string Language) written;
 
         void Show(string scene)
         {
             bool open = Session != null && Session.Status != RemoteStatus.Closed;
             bool picking = open && switcher.RemotePick && scene == SceneSwitcher.SongSelectScene && !switcher.IsSwitching;
-            banner.Write(!picking ? "" : Session.IsPicking ? RemoteText.Get("pick.sending")
-                : IdleSeconds >= 0 ? RemoteText.Format("idle", IdleSeconds) : RemoteText.Get("pick.yours"), true);
-
+            bool cabinet = switcher.CabinetTurn != null;
+            string time = picking || cabinet ? TimeText : "";
             bool reconnecting = open && Session.Status == RemoteStatus.Reconnecting;
             bool back = wasReconnecting && open && !reconnecting;
             wasReconnecting = reconnecting;
             if (back) Toast(RemoteText.Get("notice.back"));
+            // A cabinet's song keeps the place of a partner who has left until the next one: nobody waits for them.
             // Only a remote play's own screens: after its end the player may be anywhere. The lanes say it themselves.
-            bool ours = picking || scene == SceneSwitcher.RemoteRoomScene || scene == SceneSwitcher.ResultScene && switcher.RemoteOutcome != null;
+            bool result = scene == SceneSwitcher.ResultScene;
+            bool ours = picking || scene == SceneSwitcher.RemoteRoomScene || result && (cabinet || switcher.RemoteOutcome != null);
             bool away = open && Session.Status == RemoteStatus.Connected && Session.Partner is { Connected: false };
             bool toasting = Time.unscaledTime < toastUntil;
             toast.Write(toasting ? said : "", picking);
             // The corner has room for one of the two; what stands is said again when what was just said has gone.
-            notice.Write(!ours || Session?.IsLeaving == true || picking && toasting ? "" : reconnecting ? RemoteText.Get("notice.reconnecting")
-                : away ? RemoteText.Get("notice.partnerAway") : "", picking);
+            bool quiet = !ours || Session?.IsLeaving == true || picking && toasting;
+            var now = (picking, picking && Session.IsPicking, cabinet, result, quiet, reconnecting, away, away && cabinet && Session.Partner.LeftPlay, time, L10n.Language);
+            if (now != written)
+            {
+                written = now;
+                banner.Write(!picking ? "" : written.Sending ? RemoteText.Get("pick.sending")
+                    : time.Length == 0 ? RemoteText.Get("pick.yours") : cabinet ? RemoteText.Get("pick.yours") + "\n" + time : time, true);
+                notice.Write(quiet ? "" : reconnecting ? RemoteText.Get("notice.reconnecting")
+                    : away && !written.Gone ? RemoteText.Get("notice.partnerAway")
+                    : (away ? RemoteText.Get("cabinet.partnerLeft") : "") + (away && result && time.Length > 0 ? "　" : "") + (result ? time : ""), picking);
+            }
             if (picking)
             {
                 float top = CornerTop;
-                foreach (var line in new[] { banner, toast, notice })
+                foreach (var line in stacked)
                 {
                     if (line.Shown.Length == 0) continue;
                     line.Rect.TopLeft(CornerLeft, top);
@@ -442,7 +519,6 @@ namespace OurTaiko.Remote
                 return;
             }
             // Clear of the screen's own title: beside it in the room, under it on the result.
-            bool result = scene == SceneSwitcher.ResultScene;
             notice.Rect.Center(result ? 960 : 1090, result ? 160 : 52);
             toast.Rect.Center(960, 1016);
         }

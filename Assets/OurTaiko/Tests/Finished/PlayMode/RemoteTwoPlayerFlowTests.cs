@@ -103,7 +103,7 @@ namespace OurTaiko.Tests
         public IEnumerator EachSeatSeesTheSamePlayWithThePartnerFadingOutAndSilent([Values(0, 1)] int seat)
         {
             yield return Open(new RemoteTrialOptions { seat = seat, overlay = false, seed = 3 });
-            var remote = play.Remote;
+            var remote = play.RemotePair;
             PlayerLane own = remote.Own, partner = remote.Partner;
             var notes = partner.Session.Chart.Notes;
             string view = (seat + 1) + "P";
@@ -210,7 +210,7 @@ namespace OurTaiko.Tests
         public IEnumerator APartnerWhoIsCutOffIsToldAndThePlayerLeavesByTheirOwnKey()
         {
             yield return Open(new RemoteTrialOptions { overlay = false, dropAt = 2, dropSeconds = 2.5f });
-            var remote = play.Remote;
+            var remote = play.RemotePair;
             Assert.That(remote.Hud.Notice, Is.Empty);
             yield return Waits.Until(() => link.PartnerState == RemotePartnerState.Reconnecting, "Never cut off.", 10);
             yield return Waits.Until(() => remote.Playout.IsStarved, "The partner's lane did not wait.", 3);

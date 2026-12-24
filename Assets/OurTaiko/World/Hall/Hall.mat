@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hall
+  m_Shader: {fileID: 4800000, guid: d673698bb97ed46cab8545d7c87510cb, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Atlas:
+        m_Texture: {fileID: 2800000, guid: 208102bcf6a9747c58f328da19074db7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Light:
+        m_Texture: {fileID: 2800000, guid: 4aa7313ca82a547cca005f53b9cbfb53, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Mirror:
+        m_Texture: {fileID: 8900000, guid: 83a28b4004bd4431dadf806f79b07b8b, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BakeShine: 5
+    m_Colors:
+    - _MirrorAt: {r: 0, g: 1.4, b: 0, a: 0}
+    - _MirrorMax: {r: 9, g: 4, b: 6, a: 0}
+    - _MirrorMin: {r: -9, g: 0, b: -6, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

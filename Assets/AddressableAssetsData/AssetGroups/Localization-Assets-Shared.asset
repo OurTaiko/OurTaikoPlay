@@ -40,6 +40,11 @@ MonoBehaviour:
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 65716aa77b9064dc19f4d11e2add617f
+    m_Address: Assets/OurTaiko/Localization/Tables/World/World Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 80772634b9970422a847bab357f6afed
     m_Address: Assets/OurTaiko/Localization/Tables/Online/Online Shared Data.asset
     m_ReadOnly: 1

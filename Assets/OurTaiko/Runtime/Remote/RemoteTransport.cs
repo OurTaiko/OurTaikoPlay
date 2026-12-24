@@ -1,6 +1,5 @@
 using System;
 using System.Threading;
-using System.Threading.Tasks;
 using Grpc.Core;
 using OurTaiko.Online;
 using OurTaiko.Remote.Proto;
@@ -19,13 +18,8 @@ namespace OurTaiko.Remote
         internal static Exception Of(string code, Exception inner) => new RemoteException(code, inner);
     }
 
-    /// <summary>One open stream to the server: messages out, messages in. Used from worker threads only (RemoteConnection).</summary>
-    public interface IRemoteStream : IDisposable
-    {
-        Task SendAsync(ClientMessage message);
-        /// <summary>The next message; null once the server has ended the stream.</summary>
-        Task<ServerMessage> ReceiveAsync(CancellationToken cancel);
-    }
+    /// <summary>One open stream to the server: messages out, messages in. Used from worker threads only (LiveConnection).</summary>
+    public interface IRemoteStream : ILiveStream<ClientMessage, ServerMessage> { }
 
     /// <summary>
     /// The gRPC side of remote two-player play: OurTaikoNet's one bidirectional call
@@ -34,14 +28,23 @@ namespace OurTaiko.Remote
     /// </summary>
     public static class RemoteTransport
     {
+        /// <summary>The largest message: `prepared` names every note ランダム flipped, for which the server takes 512 KB.</summary>
+        public const int MaxSendBytes = 512 * 1024;
+
         /// <summary>Opens a stream to the server at an address, signed in with a game session.</summary>
         public static IRemoteStream OpenGrpc(string address, string session, CancellationToken cancel) => new Stream(address, session, cancel);
+
+        /// <summary>The same messages with another service (world mode's Seat), on a connection that is already there.</summary>
+        public static IRemoteStream OpenGrpc(GrpcLine line, string service, string method, string session, CancellationToken cancel)
+            => new Stream(line, service, method, session, cancel);
 
         sealed class Stream : GrpcStream<ClientMessage, ServerMessage>, IRemoteStream
         {
             public Stream(string address, string session, CancellationToken cancel)
-                // `prepared` names every note ランダム flipped: the server takes 512 KB for it.
-                : base("ourtaiko.duo.v1.Duo", address, session, "Remote", Fail, cancel, maxSendBytes: 512 * 1024) { }
+                : base("ourtaiko.duo.v1.Duo", address, session, "Remote", Fail, cancel, MaxSendBytes) { }
+
+            public Stream(GrpcLine line, string service, string method, string session, CancellationToken cancel)
+                : base(line, service, method, session, "Remote", Fail, cancel) { }
 
             /// <summary>The server has no room left: the same status as for a client it cannot keep up with, told apart by its detail.</summary>
             static Exception Fail(string code, Exception error)

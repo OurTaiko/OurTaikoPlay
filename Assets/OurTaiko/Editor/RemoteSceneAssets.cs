@@ -52,7 +52,7 @@ namespace OurTaiko.Editor
         static Sprite Load(string name)
             => AssetDatabase.LoadAssetAtPath<Sprite>(Art + name + ".png") ?? throw new InvalidOperationException("Missing " + Art + name + ".png; draw it first.");
 
-        static void Import(string path)
+        internal static void Import(string path)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             var settings = new TextureImporterSettings();
@@ -75,7 +75,7 @@ namespace OurTaiko.Editor
             importer.SaveAndReimport();
         }
 
-        static void Edit(string path, Func<Scene, bool> edit)
+        internal static void Edit(string path, Func<Scene, bool> edit)
         {
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
             if (!edit(scene)) return;
@@ -98,18 +98,23 @@ namespace OurTaiko.Editor
             return true;
         }
 
-        /// <summary>
-        /// Entry's board, after マルチ演奏's and made like it. Boards are saved in the slots of the list as it first
-        /// stands (EntryModeList), so the ones after it move on by one.
-        /// </summary>
         static bool AddBoard(Scene scene)
+            => AddBoard(scene, "Remote", SceneSwitcher.RemoteRoomScene, SceneSwitcher.MultiRoomScene, Load("remote_board_closed"), Load("remote_board_open"), "entry.remote");
+
+        /// <summary>
+        /// A mode's board on Entry, after another's and made like it. Boards are saved in the slots of the list as it
+        /// first stands (EntryModeList), so the ones after it move on by one.
+        /// </summary>
+        /// <param name="key">The Menu table's keys of its texts begin with it.</param>
+        /// <returns>Whether it was not there yet.</returns>
+        internal static bool AddBoard(Scene scene, string name, string opens, string after, Sprite closed, Sprite open, string key)
         {
             var entry = Find<EntryScene>(scene);
             var view = entry.view;
             var boards = view.boards.ToList();
-            if (boards.Any(board => board.scene == SceneSwitcher.RemoteRoomScene)) return false;
-            int multi = boards.FindIndex(board => board.scene == SceneSwitcher.MultiRoomScene);
-            if (multi < 0) throw new InvalidOperationException("Entry has no board of " + SceneSwitcher.MultiRoomScene);
+            if (boards.Any(board => board.scene == opens)) return false;
+            int former = boards.FindIndex(board => board.scene == after);
+            if (former < 0) throw new InvalidOperationException("Entry has no board of " + after);
             var list = LumenClip.Parse(entry.modeListTimeline.text);
             Vector2 Step(int slot)
             {
@@ -118,26 +123,26 @@ namespace OurTaiko.Editor
             }
 
             // A copy keeps what the board refers to in itself: the view is found again by the paths of its parts.
-            var model = boards[multi];
+            var model = boards[former];
             var root = UnityEngine.Object.Instantiate(model.root.gameObject, model.root.parent).GetComponent<RectTransform>();
-            root.name = "Remote";
+            root.name = name;
             root.SetSiblingIndex(model.root.GetSiblingIndex() + 1);
-            root.anchoredPosition = model.root.anchoredPosition + Step(multi);
+            root.anchoredPosition = model.root.anchoredPosition + Step(former);
             T Same<T>(T part) where T : Component => part == null ? null : root.Find(AnimationUtility.CalculateTransformPath(part.transform, model.root)).GetComponent<T>();
             var added = new EntryView.BoardView
             {
-                root = root, scene = SceneSwitcher.RemoteRoomScene, practice = false,
+                root = root, scene = opens, practice = false,
                 cursor = Same(model.cursor), closed = Same(model.closed), open = Same(model.open), flash = Same(model.flash),
                 title = Same(model.title), info = model.info.Select(Same).ToArray(),
                 titleOpen = Same(model.titleOpen), titleClosed = Same(model.titleClosed), hit = Same(model.hit), hitRelay = Same(model.hitRelay),
                 closedHitSize = model.closedHitSize, openHitSize = model.openHitSize,
             };
-            added.closed.sprite = Load("remote_board_closed");
-            added.open.sprite = Load("remote_board_open");
-            Label(added.title, "entry.remote.title");
-            for (int i = 0; i < added.info.Length; i++) Label(added.info[i], "entry.remote.info" + i);
-            for (int i = multi + 1; i < boards.Count; i++) boards[i].root.anchoredPosition += Step(i);
-            boards.Insert(multi + 1, added);
+            added.closed.sprite = closed;
+            added.open.sprite = open;
+            Label(added.title, key + ".title");
+            for (int i = 0; i < added.info.Length; i++) Label(added.info[i], key + ".info" + i);
+            for (int i = former + 1; i < boards.Count; i++) boards[i].root.anchoredPosition += Step(i);
+            boards.Insert(former + 1, added);
             view.boards = boards.ToArray();
             EditorUtility.SetDirty(view);
             return true;
@@ -156,6 +161,7 @@ namespace OurTaiko.Editor
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
             ["entry.remote.title"] = "遠隔ふたり演奏", ["entry.remote.info0"] = "はなれた場所の友だちと", ["entry.remote.info1"] = "ふたりで同じ曲を演奏しよう！",
+            ["entry.world.title"] = "ワールド", ["entry.world.info0"] = "ゲームセンターにあつまって", ["entry.world.info1"] = "みんなで太鼓をたたこう！",
         };
     }
 }

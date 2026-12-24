@@ -72,14 +72,19 @@ namespace OurTaiko.Tests
 
         /// <summary>
         /// ↑↑↓↓←→←→ABAB on the settings' sidebar puts remote two-player play on Entry, for good, and takes it away
-        /// again. A drum on the A key plays no part in it, nor does an ↑ too many before it.
+        /// again; ↓↓↑↑→←→←BABA does it with world mode. A drum on the A key plays no part in it, nor does an arrow too
+        /// many before it.
         /// </summary>
         [UnityTest]
-        public IEnumerator TheSecretCodeShowsAndHidesRemoteTwoPlayerPlay()
+        public IEnumerator TheSecretCodesShowAndHideWhatIsNotAnnounced([Values(false, true)] bool world)
         {
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
-            static bool Offered() => Object.FindAnyObjectByType<EntryScene>().Modes.Any(mode => mode.Scene == SceneSwitcher.RemoteRoomScene);
+            bool Offered() => Object.FindAnyObjectByType<EntryScene>().Modes.Any(mode => mode.Scene == (world ? SceneSwitcher.WorldScene : SceneSwitcher.RemoteRoomScene));
+            bool Set(GameSettings settings) => world ? settings.general.worldMode : settings.general.remoteTwoPlayer;
+            var keys = world
+                ? new[] { Key.DownArrow, Key.DownArrow, Key.DownArrow, Key.UpArrow, Key.UpArrow, Key.RightArrow, Key.LeftArrow, Key.RightArrow, Key.LeftArrow, Key.B, Key.A, Key.B, Key.A }
+                : new[] { Key.UpArrow, Key.UpArrow, Key.UpArrow, Key.DownArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.LeftArrow, Key.RightArrow, Key.A, Key.B, Key.A, Key.B };
             var manager = SettingManager.EnsureInstance();
             var custom = manager.Settings.Clone();
             custom.general.keyboard.Set(InputKey.LeftDon, Key.A);
@@ -91,16 +96,15 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => SceneSwitcher.Instance == null || !SceneSwitcher.Instance.IsSwitching && !SceneSwitcher.Instance.IsCovered, "The last switch did not end.", 20);
                 var overlay = SettingsOverlay.Open();
                 yield return null;
-                foreach (var key in new[] { Key.UpArrow, Key.UpArrow, Key.UpArrow, Key.DownArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.LeftArrow,
-                    Key.RightArrow, Key.A, Key.B, Key.A, Key.B })
+                foreach (var key in keys)
                 {
-                    Assert.That(manager.Settings.general.remoteTwoPlayer, Is.EqualTo(!shown), "Not before the last key.");
+                    Assert.That(Set(manager.Settings), Is.EqualTo(!shown), "Not before the last key.");
                     Press(key); yield return null; yield return null;
                     Press(); yield return null; yield return null;
                 }
-                Assert.That((manager.Settings.general.remoteTwoPlayer, overlay.Navigator.Zone), Is.EqualTo((shown, SettingsZone.Rail)));
-                Assert.That(overlay.Status, Is.EqualTo(L10n.Get("Settings", shown ? "status.remoteShown" : "status.remoteHidden")));
-                Assert.That(GameSettings.FromJson(File.ReadAllText(Path.Combine(directory, "settings.json"))).general.remoteTwoPlayer, Is.EqualTo(shown));
+                Assert.That((Set(manager.Settings), overlay.Navigator.Zone), Is.EqualTo((shown, SettingsZone.Rail)));
+                Assert.That(overlay.Status, Is.EqualTo(L10n.Get("Settings", "status." + (world ? "world" : "remote") + (shown ? "Shown" : "Hidden"))));
+                Assert.That(Set(GameSettings.FromJson(File.ReadAllText(Path.Combine(directory, "settings.json")))), Is.EqualTo(shown));
                 overlay.Close();
                 yield return Waits.Until(() => entry == null && Object.FindAnyObjectByType<EntryScene>()?.Modes != null && !SceneSwitcher.Instance.IsSwitching, "Entry did not reload.", 20);
                 Assert.That(Offered(), Is.EqualTo(shown));

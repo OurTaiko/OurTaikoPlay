@@ -117,3 +117,25 @@ error.TIMEOUT,The server did not answer in time.,サーバーからの応答が�
 error.SERVER_FULL,The server is full. Try again later.,サーバーが混雑しています。あとでお試しください。,服务器已满，请稍后再试。,Join refused
 error.CONNECTION_LOST,The connection to the room was lost.,部屋との接続が切れました。,与房间的连接已中断。,Connection lost for good
 error.TOO_MANY_MESSAGES,Disconnected: too many requests.,リクエストが多すぎるため切断されました。,请求过多，连接已断开。,Rate limited
+cabinet.title,Drum Cabinet,太鼓の台,太鼓机台,"World mode, at a cabinet of the hall: heading. Every cabinet.x below stands in for x there"
+cabinet.leave,Leave the Cabinet,台をはなれる,离开机台,Button: end the turn and go back to the hall
+cabinet.leaving,Back to the hall…,ホールへもどります…,正在返回大厅…,While the seat is being left
+cabinet.leaveConfirm,Press again to leave the cabinet.,もう一度押すと台をはなれます。,再按一次离开机台。,Asked when Back or the leave button is pressed
+cabinet.idle,{0} s left,のこり {0} 秒,剩余 {0} 秒,Time left for the step the player is at (song select 90 s; the setup 60 s)
+cabinet.songs,Songs {0}/{1},演奏 {0}/{1} 曲,已打 {0}/{1} 首,{0} = songs played in this turn; {1} = the most a turn has while somebody queues
+cabinet.partnerLeft,Your partner left. You can go on alone.,相手がはなれました。ひとりで続けられます。,对方离开了，你可以继续单独演奏。,The other seat is empty from here on
+cabinet.nextPlayer,Your turn is over: somebody is waiting.,つぎの人が待っています。交代の時間です。,有人在排队，这一轮到此结束。,After the turn's last song
+cabinet.wait.anyone,Waiting for a second player…,もうひとりを待っています,等待另一位玩家,The other seat is offered to whoever comes
+cabinet.wait.anyoneInfo,You play alone if nobody sits down in time.,だれも来なければひとりで演奏します。,时间到了还没有人来，就单独开始。,Under it
+cabinet.wait.cancel,Leave the Cabinet,台をはなれる,离开机台,Button while waiting
+cabinet.over.exit,Back to the Hall,ホールへもどる,返回大厅,Button after the seat is gone
+cabinet.error.TURN_OVER,Your turn at the cabinet is over.,交代の時間です。,这一轮结束了。,Somebody waits and the turn's songs are played
+cabinet.error.ROOM_NOT_FOUND,The seat could not be taken. Try again.,席につけませんでした。もう一度お試しください。,没能坐上机台，请重试。,The seat ticket was not good any more
+cabinet.error.IDLE,Time is up. You have left the cabinet.,時間切れのため、台をはなれました。,时间到了，已离开机台。,Nothing was chosen in time
+cabinet.error.REMOVED,You were taken off the cabinet.,台から外されました。,你已被移出机台。,A moderator or the hall took the player off
+cabinet.error.REPLACED,This account is playing somewhere else.,このアカウントは別の場所で演奏中です。,这个账号正在别处演奏。,Seat ended for this player
+cabinet.error.RESUME_REFUSED,You were away too long and lost your seat.,時間がたちすぎたため、席を失いました。,离开太久，座位已经让出。,The place was not kept
+cabinet.error.CONNECTION_LOST,The connection to the cabinet was lost.,台との接続が切れました。,与机台的连接已中断。,Connection lost for good
+cabinet.error.UPDATE_REQUIRED,Update the game to play at the cabinets.,台で演奏するにはゲームの更新が必要です。,请更新游戏后再使用机台。,Protocol too old
+cabinet.error.NOT_AVAILABLE,The cabinets are not open right now.,台は現在利用できません。,机台暂未开放。,The site has no such service
+cabinet.error.BANNED,This account cannot use the cabinets.,このアカウントは台を利用できません。,该账号无法使用机台。,Account refused

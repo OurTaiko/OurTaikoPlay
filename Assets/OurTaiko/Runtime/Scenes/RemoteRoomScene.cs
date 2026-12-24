@@ -8,7 +8,8 @@ using UnityEngine;
 namespace OurTaiko
 {
     /// <summary>
-    /// Remote.Room, 远程双人's screen, reached from Entry's board. Out of a room it is a menu: be paired with whoever
+    /// Remote.Room, 远程双人's screen, reached from Entry's board, and what a turn at a cabinet of the hall has between
+    /// its songs (SceneSwitcher.PlayAtCabinet), where a player may be alone and the end leads to the hall. Out of a room it is a menu: be paired with whoever
     /// waits, open a room, or enter a room's 5-digit number. In a room it is where the two are between songs:
     /// waiting for the other player, their meeting, the partner's picking of the song, and the song's setup, where
     /// each takes a course and options and says they are ready. The picking itself is song select's and the song
@@ -64,6 +65,8 @@ namespace OurTaiko
         RemoteSession followed;
 
         RemoteSession Session => director.Session;
+        RemoteView ViewNow => RemoteFlow.ViewOf(Session, enteringCode, switcher.CabinetTurn != null);
+        IReadOnlyList<int> CoursesOf(OnlineChart chart) => RemoteFlow.CoursesFor(chart, Session.LocalSeat, Session.Partner != null);
 
         void Awake()
         {
@@ -117,7 +120,7 @@ namespace OurTaiko
         void Update()
         {
             TakeEnd();
-            if (RemoteFlow.ViewOf(Session, enteringCode) != Shown || StatusLine() != shownStatus || (director.Partner?.Version ?? -1) != shownPartner) dirty = true;
+            if (ViewNow != Shown || Status != shownStatus || (director.Partner?.Version ?? -1) != shownPartner) dirty = true;
             if (dirty) Rebuild();
             Meet();
             Animate();
@@ -135,7 +138,8 @@ namespace OurTaiko
         void TakeEnd()
         {
             Follow();
-            if (Session == null || Session.Status != RemoteStatus.Closed || Session.HasMet && Session.ClosedCode != "LEFT") return;
+            // From a cabinet RemoteDirector leads back to the hall.
+            if (Session == null || switcher.CabinetTurn != null || Session.Status != RemoteStatus.Closed || Session.HasMet && Session.ClosedCode != "LEFT") return;
             string code = Session.ClosedCode;
             Forget();
             // The sign-in was no longer good: it is asked for, once, and the same way in is tried again.
@@ -315,14 +319,14 @@ namespace OurTaiko
             int lead = switcher.Lead.Index();
             var setup = Session.Me?.Setup;
             Options = PlayerDefaults.PlayOptionsOf(lead);
-            Course = RemoteFlow.CourseOf(chart, Session.LocalSeat, setup);
+            Course = RemoteFlow.CourseOf(chart, Session.LocalSeat, Session.Partner != null, setup);
             if (Course >= 0)
             {
                 Options.speed = setup.Speed; Options.inverse = setup.Inverse; Options.display = setup.Display;
                 Options.random = (RandomMode)setup.Random;
                 return;
             }
-            Course = RemoteFlow.StartCourse(RemoteFlow.CoursesFor(chart, Session.LocalSeat), switcher.LastDifficulty[0]);
+            Course = RemoteFlow.StartCourse(CoursesOf(chart), switcher.LastDifficulty[0]);
             if (Course >= 0) Send(false);
         }
 

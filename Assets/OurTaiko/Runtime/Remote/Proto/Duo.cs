@@ -38,90 +38,90 @@ namespace OurTaiko.Remote.Proto {
             "KAsyGy5vdXJ0YWlrby5kdW8udjEuRmluaXNoUGxheUgAEi8KB2FiYW5kb24Y",
             "CyABKAsyHC5vdXJ0YWlrby5kdW8udjEuQWJhbmRvblBsYXlIABInCgVhZ2Fp",
             "bhgMIAEoCzIWLm91cnRhaWtvLmR1by52MS5BZ2FpbkgAEisKBWNsb2NrGA0g",
-            "ASgLMhoub3VydGFpa28uZHVvLnYxLkNsb2NrUGluZ0gAQgYKBGtpbmQi3wEK",
+            "ASgLMhoub3VydGFpa28uZHVvLnYxLkNsb2NrUGluZ0gAQgYKBGtpbmQi9gEK",
             "BEpvaW4SMgoLcXVpY2tfbWF0Y2gYASABKAsyGy5vdXJ0YWlrby5kdW8udjEu",
             "UXVpY2tNYXRjaEgAEjgKDmNyZWF0ZV9wcml2YXRlGAIgASgLMh4ub3VydGFp",
             "a28uZHVvLnYxLkNyZWF0ZVByaXZhdGVIABITCglyb29tX2NvZGUYAyABKAlI",
             "ABIpCgZyZXN1bWUYBCABKAsyFy5vdXJ0YWlrby5kdW8udjEuUmVzdW1lSAAS",
-            "EAoIcHJvdG9jb2wYBSABKAUSDQoFcnVsZXMYBiABKAVCCAoGdGFyZ2V0IgwK",
-            "ClF1aWNrTWF0Y2giDwoNQ3JlYXRlUHJpdmF0ZSI9CgZSZXN1bWUSDQoFdG9r",
-            "ZW4YASABKAkSEAoIbWF0Y2hfaWQYAiABKAkSEgoKaGF2ZV9iYXRjaBgDIAEo",
-            "DSIHCgVMZWF2ZSI7CghQaWNrU29uZxINCgVyb3VuZBgBIAEoBRIOCgZzb3Vy",
-            "Y2UYAiABKAkSEAoIY2hhcnRfaWQYAyABKAkiGwoKVW5waWNrU29uZxINCgVy",
-            "b3VuZBgBIAEoBSKgAQoFU2V0dXASDgoGY291cnNlGAEgASgJEgwKBHNpZGUY",
-            "AiABKAkSFQoNZGlmZmljdWx0eV9pZBgDIAEoAxISCgpjaGFydF9oYXNoGAQg",
-            "ASgJEg0KBWxldmVsGAUgASgFEg0KBXNwZWVkGAYgASgFEg8KB2ludmVyc2UY",
-            "ByABKAgSDwoHZGlzcGxheRgIIAEoCBIOCgZyYW5kb20YCSABKAUiTwoIU2V0",
-            "U2V0dXASDQoFcm91bmQYASABKAUSJQoFc2V0dXAYAiABKAsyFi5vdXJ0YWlr",
-            "by5kdW8udjEuU2V0dXASDQoFcmVhZHkYAyABKAgiWQoIUHJlcGFyZWQSDQoF",
-            "cm91bmQYASABKAUSCgoCb2sYAiABKAgSDQoFZXJyb3IYAyABKAkSEgoKYXVk",
-            "aW9faGFzaBgEIAEoCRIPCgdmbGlwcGVkGAUgAygFImkKBkxvYWRlZBINCgVy",
-            "b3VuZBgBIAEoBRIKCgJvaxgCIAEoCBINCgVlcnJvchgDIAEoCRIRCglkaWdl",
-            "c3RfMXAYBCABKAkSEQoJZGlnZXN0XzJwGAUgASgJEg8KB2xlYWRfbXMYBiAB",
-            "KAUiOgoLU3RhcnRBbnN3ZXISDQoFcm91bmQYASABKAUSEAoIbWF0Y2hfaWQY",
-            "AiABKAkSCgoCb2sYAyABKAgiYwoKSW5wdXRCYXRjaBIQCghtYXRjaF9pZBgB",
-            "IAEoCRINCgViYXRjaBgCIAEoDRIQCgh0aW1lc19tcxgDIAMoARINCgV0eXBl",
-            "cxgEIAEoDBITCgtwcm9ncmVzc19tcxgFIAEoASLJAQoJUGxheVN0YXRzEg0K",
-            "BXNjb3JlGAEgASgFEgwKBGdvb2QYAiABKAUSCgoCb2sYAyABKAUSCwoDYmFk",
-            "GAQgASgFEhEKCW1heF9jb21ibxgFIAEoBRINCgVyb2xscxgGIAEoBRITCgth",
-            "ZF9saWJfZ29vZBgHIAEoBRIRCglhZF9saWJfb2sYCCABKAUSDQoFbWluZXMY",
-            "CSABKAUSDQoFZ2F1Z2UYCiABKAESDwoHY2xlYXJlZBgLIAEoCBINCgVjcm93",
-            "bhgMIAEoBSJvCgpGaW5pc2hQbGF5EhAKCG1hdGNoX2lkGAEgASgJEhIKCmxh",
-            "c3RfYmF0Y2gYAiABKA0SEAoIZmluYWxfbXMYAyABKAESKQoFc3RhdHMYBCAB",
-            "KAsyGi5vdXJ0YWlrby5kdW8udjEuUGxheVN0YXRzIh8KC0FiYW5kb25QbGF5",
-            "EhAKCG1hdGNoX2lkGAEgASgJIiUKBUFnYWluEg0KBXJvdW5kGAEgASgFEg0K",
-            "BXJlYWR5GAIgASgIIhcKCUNsb2NrUGluZxIKCgJpZBgBIAEoDSLrAwoNU2Vy",
-            "dmVyTWVzc2FnZRIrCgd3ZWxjb21lGAEgASgLMhgub3VydGFpa28uZHVvLnYx",
-            "LldlbGNvbWVIABIlCgRyb29tGAIgASgLMhUub3VydGFpa28uZHVvLnYxLlJv",
-            "b21IABIwCgpzdGFydF9wbGF5GAMgASgLMhoub3VydGFpa28uZHVvLnYxLlN0",
-            "YXJ0UGxheUgAEi0KBmlucHV0cxgEIAEoCzIbLm91cnRhaWtvLmR1by52MS5J",
-            "bnB1dEJhdGNoSAASLgoJaW5wdXRfYWNrGAUgASgLMhkub3VydGFpa28uZHVv",
-            "LnYxLklucHV0QWNrSAASOAoOcGFydG5lcl9maW5pc2gYBiABKAsyHi5vdXJ0",
-            "YWlrby5kdW8udjEuUGFydG5lckZpbmlzaEgAEjAKCmZpbmlzaF9hY2sYByAB",
-            "KAsyGi5vdXJ0YWlrby5kdW8udjEuRmluaXNoQWNrSAASKwoFY2xvY2sYCCAB",
-            "KAsyGi5vdXJ0YWlrby5kdW8udjEuQ2xvY2tQb25nSAASKQoGbm90aWNlGAkg",
-            "ASgLMhcub3VydGFpa28uZHVvLnYxLk5vdGljZUgAEikKBmNsb3NlZBgKIAEo",
-            "CzIXLm91cnRhaWtvLmR1by52MS5DbG9zZWRIAEIGCgRraW5kIpIBCgdXZWxj",
-            "b21lEg8KB3VzZXJfaWQYASABKAkSIwoEc2VhdBgCIAEoDjIVLm91cnRhaWtv",
-            "LmR1by52MS5TZWF0EhQKDHJlc3VtZV90b2tlbhgDIAEoCRIQCghwcm90b2Nv",
-            "bBgEIAEoBRITCgthY2tlZF9iYXRjaBgFIAEoDRIUCgxyZWNvbm5lY3RfbXMY",
-            "BiABKAUikwIKBFJvb20SDAoEY29kZRgBIAEoCRIlCgVwaGFzZRgCIAEoDjIW",
-            "Lm91cnRhaWtvLmR1by52MS5QaGFzZRINCgVyb3VuZBgDIAEoBRITCgtkZWFk",
-            "bGluZV9tcxgEIAEoAxIWCg5zZXJ2ZXJfdGltZV9tcxgFIAEoAxImCgdjaG9v",
-            "c2VyGAYgASgOMhUub3VydGFpa28uZHVvLnYxLlNlYXQSKAoHbWVtYmVycxgH",
-            "IAMoCzIXLm91cnRhaWtvLmR1by52MS5NZW1iZXISIwoEc29uZxgIIAEoCzIV",
-            "Lm91cnRhaWtvLmR1by52MS5Tb25nEhAKCG1hdGNoX2lkGAkgASgJEhEKCWNv",
-            "bXBsZXRlZBgKIAEoBSKUAgoGTWVtYmVyEiMKBHNlYXQYASABKA4yFS5vdXJ0",
-            "YWlrby5kdW8udjEuU2VhdBIPCgd1c2VyX2lkGAIgASgJEhAKCG5pY2tuYW1l",
-            "GAMgASgJEhIKCmF2YXRhcl91cmwYBCABKAkSEQoJY29ubmVjdGVkGAUgASgI",
-            "EiUKBXNldHVwGAYgASgLMhYub3VydGFpa28uZHVvLnYxLlNldHVwEg0KBXJl",
-            "YWR5GAcgASgIEhAKCHByZXBhcmVkGAggASgIEg8KB2ZsaXBwZWQYCSADKAUS",
-            "DgoGbG9hZGVkGAogASgIEhAKCGZpbmlzaGVkGAsgASgIEhEKCWxlZnRfcGxh",
-            "eRgMIAEoCBINCgVhZ2FpbhgNIAEoCCJdCgRTb25nEg4KBnNvdXJjZRgBIAEo",
-            "CRIQCghjaGFydF9pZBgCIAEoCRINCgV0aXRsZRgDIAEoCRIQCghzdWJ0aXRs",
-            "ZRgEIAEoCRISCgpjaGFydF9qc29uGAUgASgMIkUKCVN0YXJ0UGxheRINCgVy",
-            "b3VuZBgBIAEoBRIQCghtYXRjaF9pZBgCIAEoCRIXCg9zdGFydF9zZXJ2ZXJf",
-            "bXMYAyABKAEiKwoISW5wdXRBY2sSEAoIbWF0Y2hfaWQYASABKAkSDQoFYmF0",
-            "Y2gYAiABKA0icgoNUGFydG5lckZpbmlzaBIQCghtYXRjaF9pZBgBIAEoCRIS",
-            "CgpsYXN0X2JhdGNoGAIgASgNEhAKCGZpbmFsX21zGAMgASgBEikKBXN0YXRz",
-            "GAQgASgLMhoub3VydGFpa28uZHVvLnYxLlBsYXlTdGF0cyIdCglGaW5pc2hB",
-            "Y2sSEAoIbWF0Y2hfaWQYASABKAkiKgoJQ2xvY2tQb25nEgoKAmlkGAEgASgN",
-            "EhEKCXNlcnZlcl9tcxgCIAEoASJMCgZOb3RpY2USDAoEY29kZRgBIAEoCRIP",
-            "CgdtZXNzYWdlGAIgASgJEiMKBHNlYXQYAyABKA4yFS5vdXJ0YWlrby5kdW8u",
-            "djEuU2VhdCInCgZDbG9zZWQSDAoEY29kZRgBIAEoCRIPCgdtZXNzYWdlGAIg",
-            "ASgJKjYKBFNlYXQSFAoQU0VBVF9VTlNQRUNJRklFRBAAEgsKB1NFQVRfMVAQ",
-            "ARILCgdTRUFUXzJQEAIqdgoFUGhhc2USFQoRUEhBU0VfVU5TUEVDSUZJRUQQ",
-            "ABILCgdXQUlUSU5HEAESCgoGU0VMRUNUEAISCQoFU0VUVVAQAxILCgdMT0FE",
-            "SU5HEAQSDAoIU1RBUlRJTkcQBRILCgdQTEFZSU5HEAYSCgoGUkVTVUxUEAcy",
-            "VAoDRHVvEk0KB0Nvbm5lY3QSHi5vdXJ0YWlrby5kdW8udjEuQ2xpZW50TWVz",
-            "c2FnZRoeLm91cnRhaWtvLmR1by52MS5TZXJ2ZXJNZXNzYWdlKAEwAUI9WiNv",
-            "dXJ0YWlrby5kZXYvbmV0L2ludGVybmFsL2R1by9kdW9wYqoCFU91clRhaWtv",
-            "LlJlbW90ZS5Qcm90b2IGcHJvdG8z"));
+            "FQoLc2VhdF90aWNrZXQYByABKAlIABIQCghwcm90b2NvbBgFIAEoBRINCgVy",
+            "dWxlcxgGIAEoBUIICgZ0YXJnZXQiDAoKUXVpY2tNYXRjaCIPCg1DcmVhdGVQ",
+            "cml2YXRlIj0KBlJlc3VtZRINCgV0b2tlbhgBIAEoCRIQCghtYXRjaF9pZBgC",
+            "IAEoCRISCgpoYXZlX2JhdGNoGAMgASgNIgcKBUxlYXZlIjsKCFBpY2tTb25n",
+            "Eg0KBXJvdW5kGAEgASgFEg4KBnNvdXJjZRgCIAEoCRIQCghjaGFydF9pZBgD",
+            "IAEoCSIbCgpVbnBpY2tTb25nEg0KBXJvdW5kGAEgASgFIqABCgVTZXR1cBIO",
+            "CgZjb3Vyc2UYASABKAkSDAoEc2lkZRgCIAEoCRIVCg1kaWZmaWN1bHR5X2lk",
+            "GAMgASgDEhIKCmNoYXJ0X2hhc2gYBCABKAkSDQoFbGV2ZWwYBSABKAUSDQoF",
+            "c3BlZWQYBiABKAUSDwoHaW52ZXJzZRgHIAEoCBIPCgdkaXNwbGF5GAggASgI",
+            "Eg4KBnJhbmRvbRgJIAEoBSJPCghTZXRTZXR1cBINCgVyb3VuZBgBIAEoBRIl",
+            "CgVzZXR1cBgCIAEoCzIWLm91cnRhaWtvLmR1by52MS5TZXR1cBINCgVyZWFk",
+            "eRgDIAEoCCJZCghQcmVwYXJlZBINCgVyb3VuZBgBIAEoBRIKCgJvaxgCIAEo",
+            "CBINCgVlcnJvchgDIAEoCRISCgphdWRpb19oYXNoGAQgASgJEg8KB2ZsaXBw",
+            "ZWQYBSADKAUiaQoGTG9hZGVkEg0KBXJvdW5kGAEgASgFEgoKAm9rGAIgASgI",
+            "Eg0KBWVycm9yGAMgASgJEhEKCWRpZ2VzdF8xcBgEIAEoCRIRCglkaWdlc3Rf",
+            "MnAYBSABKAkSDwoHbGVhZF9tcxgGIAEoBSI6CgtTdGFydEFuc3dlchINCgVy",
+            "b3VuZBgBIAEoBRIQCghtYXRjaF9pZBgCIAEoCRIKCgJvaxgDIAEoCCJjCgpJ",
+            "bnB1dEJhdGNoEhAKCG1hdGNoX2lkGAEgASgJEg0KBWJhdGNoGAIgASgNEhAK",
+            "CHRpbWVzX21zGAMgAygBEg0KBXR5cGVzGAQgASgMEhMKC3Byb2dyZXNzX21z",
+            "GAUgASgBIskBCglQbGF5U3RhdHMSDQoFc2NvcmUYASABKAUSDAoEZ29vZBgC",
+            "IAEoBRIKCgJvaxgDIAEoBRILCgNiYWQYBCABKAUSEQoJbWF4X2NvbWJvGAUg",
+            "ASgFEg0KBXJvbGxzGAYgASgFEhMKC2FkX2xpYl9nb29kGAcgASgFEhEKCWFk",
+            "X2xpYl9vaxgIIAEoBRINCgVtaW5lcxgJIAEoBRINCgVnYXVnZRgKIAEoARIP",
+            "CgdjbGVhcmVkGAsgASgIEg0KBWNyb3duGAwgASgFIm8KCkZpbmlzaFBsYXkS",
+            "EAoIbWF0Y2hfaWQYASABKAkSEgoKbGFzdF9iYXRjaBgCIAEoDRIQCghmaW5h",
+            "bF9tcxgDIAEoARIpCgVzdGF0cxgEIAEoCzIaLm91cnRhaWtvLmR1by52MS5Q",
+            "bGF5U3RhdHMiHwoLQWJhbmRvblBsYXkSEAoIbWF0Y2hfaWQYASABKAkiJQoF",
+            "QWdhaW4SDQoFcm91bmQYASABKAUSDQoFcmVhZHkYAiABKAgiFwoJQ2xvY2tQ",
+            "aW5nEgoKAmlkGAEgASgNIusDCg1TZXJ2ZXJNZXNzYWdlEisKB3dlbGNvbWUY",
+            "ASABKAsyGC5vdXJ0YWlrby5kdW8udjEuV2VsY29tZUgAEiUKBHJvb20YAiAB",
+            "KAsyFS5vdXJ0YWlrby5kdW8udjEuUm9vbUgAEjAKCnN0YXJ0X3BsYXkYAyAB",
+            "KAsyGi5vdXJ0YWlrby5kdW8udjEuU3RhcnRQbGF5SAASLQoGaW5wdXRzGAQg",
+            "ASgLMhsub3VydGFpa28uZHVvLnYxLklucHV0QmF0Y2hIABIuCglpbnB1dF9h",
+            "Y2sYBSABKAsyGS5vdXJ0YWlrby5kdW8udjEuSW5wdXRBY2tIABI4Cg5wYXJ0",
+            "bmVyX2ZpbmlzaBgGIAEoCzIeLm91cnRhaWtvLmR1by52MS5QYXJ0bmVyRmlu",
+            "aXNoSAASMAoKZmluaXNoX2FjaxgHIAEoCzIaLm91cnRhaWtvLmR1by52MS5G",
+            "aW5pc2hBY2tIABIrCgVjbG9jaxgIIAEoCzIaLm91cnRhaWtvLmR1by52MS5D",
+            "bG9ja1BvbmdIABIpCgZub3RpY2UYCSABKAsyFy5vdXJ0YWlrby5kdW8udjEu",
+            "Tm90aWNlSAASKQoGY2xvc2VkGAogASgLMhcub3VydGFpa28uZHVvLnYxLkNs",
+            "b3NlZEgAQgYKBGtpbmQikgEKB1dlbGNvbWUSDwoHdXNlcl9pZBgBIAEoCRIj",
+            "CgRzZWF0GAIgASgOMhUub3VydGFpa28uZHVvLnYxLlNlYXQSFAoMcmVzdW1l",
+            "X3Rva2VuGAMgASgJEhAKCHByb3RvY29sGAQgASgFEhMKC2Fja2VkX2JhdGNo",
+            "GAUgASgNEhQKDHJlY29ubmVjdF9tcxgGIAEoBSKTAgoEUm9vbRIMCgRjb2Rl",
+            "GAEgASgJEiUKBXBoYXNlGAIgASgOMhYub3VydGFpa28uZHVvLnYxLlBoYXNl",
+            "Eg0KBXJvdW5kGAMgASgFEhMKC2RlYWRsaW5lX21zGAQgASgDEhYKDnNlcnZl",
+            "cl90aW1lX21zGAUgASgDEiYKB2Nob29zZXIYBiABKA4yFS5vdXJ0YWlrby5k",
+            "dW8udjEuU2VhdBIoCgdtZW1iZXJzGAcgAygLMhcub3VydGFpa28uZHVvLnYx",
+            "Lk1lbWJlchIjCgRzb25nGAggASgLMhUub3VydGFpa28uZHVvLnYxLlNvbmcS",
+            "EAoIbWF0Y2hfaWQYCSABKAkSEQoJY29tcGxldGVkGAogASgFIpQCCgZNZW1i",
+            "ZXISIwoEc2VhdBgBIAEoDjIVLm91cnRhaWtvLmR1by52MS5TZWF0Eg8KB3Vz",
+            "ZXJfaWQYAiABKAkSEAoIbmlja25hbWUYAyABKAkSEgoKYXZhdGFyX3VybBgE",
+            "IAEoCRIRCgljb25uZWN0ZWQYBSABKAgSJQoFc2V0dXAYBiABKAsyFi5vdXJ0",
+            "YWlrby5kdW8udjEuU2V0dXASDQoFcmVhZHkYByABKAgSEAoIcHJlcGFyZWQY",
+            "CCABKAgSDwoHZmxpcHBlZBgJIAMoBRIOCgZsb2FkZWQYCiABKAgSEAoIZmlu",
+            "aXNoZWQYCyABKAgSEQoJbGVmdF9wbGF5GAwgASgIEg0KBWFnYWluGA0gASgI",
+            "Il0KBFNvbmcSDgoGc291cmNlGAEgASgJEhAKCGNoYXJ0X2lkGAIgASgJEg0K",
+            "BXRpdGxlGAMgASgJEhAKCHN1YnRpdGxlGAQgASgJEhIKCmNoYXJ0X2pzb24Y",
+            "BSABKAwiRQoJU3RhcnRQbGF5Eg0KBXJvdW5kGAEgASgFEhAKCG1hdGNoX2lk",
+            "GAIgASgJEhcKD3N0YXJ0X3NlcnZlcl9tcxgDIAEoASIrCghJbnB1dEFjaxIQ",
+            "CghtYXRjaF9pZBgBIAEoCRINCgViYXRjaBgCIAEoDSJyCg1QYXJ0bmVyRmlu",
+            "aXNoEhAKCG1hdGNoX2lkGAEgASgJEhIKCmxhc3RfYmF0Y2gYAiABKA0SEAoI",
+            "ZmluYWxfbXMYAyABKAESKQoFc3RhdHMYBCABKAsyGi5vdXJ0YWlrby5kdW8u",
+            "djEuUGxheVN0YXRzIh0KCUZpbmlzaEFjaxIQCghtYXRjaF9pZBgBIAEoCSIq",
+            "CglDbG9ja1BvbmcSCgoCaWQYASABKA0SEQoJc2VydmVyX21zGAIgASgBIkwK",
+            "Bk5vdGljZRIMCgRjb2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkSIwoEc2Vh",
+            "dBgDIAEoDjIVLm91cnRhaWtvLmR1by52MS5TZWF0IicKBkNsb3NlZBIMCgRj",
+            "b2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkqNgoEU2VhdBIUChBTRUFUX1VO",
+            "U1BFQ0lGSUVEEAASCwoHU0VBVF8xUBABEgsKB1NFQVRfMlAQAip2CgVQaGFz",
+            "ZRIVChFQSEFTRV9VTlNQRUNJRklFRBAAEgsKB1dBSVRJTkcQARIKCgZTRUxF",
+            "Q1QQAhIJCgVTRVRVUBADEgsKB0xPQURJTkcQBBIMCghTVEFSVElORxAFEgsK",
+            "B1BMQVlJTkcQBhIKCgZSRVNVTFQQBzJUCgNEdW8STQoHQ29ubmVjdBIeLm91",
+            "cnRhaWtvLmR1by52MS5DbGllbnRNZXNzYWdlGh4ub3VydGFpa28uZHVvLnYx",
+            "LlNlcnZlck1lc3NhZ2UoATABQj1aI291cnRhaWtvLmRldi9uZXQvaW50ZXJu",
+            "YWwvZHVvL2R1b3BiqgIVT3VyVGFpa28uUmVtb3RlLlByb3RvYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::OurTaiko.Remote.Proto.Seat), typeof(global::OurTaiko.Remote.Proto.Phase), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.ClientMessage), global::OurTaiko.Remote.Proto.ClientMessage.Parser, new[]{ "Join", "Leave", "PickSong", "UnpickSong", "SetSetup", "Prepared", "Loaded", "StartAnswer", "Inputs", "Finish", "Abandon", "Again", "Clock" }, new[]{ "Kind" }, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Join), global::OurTaiko.Remote.Proto.Join.Parser, new[]{ "QuickMatch", "CreatePrivate", "RoomCode", "Resume", "Protocol", "Rules" }, new[]{ "Target" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Join), global::OurTaiko.Remote.Proto.Join.Parser, new[]{ "QuickMatch", "CreatePrivate", "RoomCode", "Resume", "SeatTicket", "Protocol", "Rules" }, new[]{ "Target" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.QuickMatch), global::OurTaiko.Remote.Proto.QuickMatch.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.CreatePrivate), global::OurTaiko.Remote.Proto.CreatePrivate.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Resume), global::OurTaiko.Remote.Proto.Resume.Parser, new[]{ "Token", "MatchId", "HaveBatch" }, null, null, null, null),
@@ -1104,6 +1104,9 @@ namespace OurTaiko.Remote.Proto {
         case TargetOneofCase.Resume:
           Resume = other.Resume.Clone();
           break;
+        case TargetOneofCase.SeatTicket:
+          SeatTicket = other.SeatTicket;
+          break;
       }
 
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
@@ -1185,6 +1188,41 @@ namespace OurTaiko.Remote.Proto {
       }
     }
 
+    /// <summary>Field number for the "seat_ticket" field.</summary>
+    public const int SeatTicketFieldNumber = 7;
+    /// <summary>
+    /// World mode's Seat stream only (ourtaiko.world.v1): the seat at a cabinet that World.Connect gave the
+    /// ticket for. A cabinet's room may have one seat: `members` has one, nobody's `inputs` come and there
+    /// is no `partner_finish`; `loaded` needs that seat's digest alone. Until it is too old (30 s) the
+    /// same account may join with it again, as often as it takes to hear `welcome`: it has the seat as
+    /// after a lost connection, and the stream before ends with REPLACED. A ticket that is too old, was
+    /// followed by another, or is for a seat that was left or taken back: `closed` ROOM_NOT_FOUND. The
+    /// service Duo refuses it (PROTOCOL_ERROR).
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string SeatTicket {
+      get { return HasSeatTicket ? (string) target_ : ""; }
+      set {
+        target_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        targetCase_ = TargetOneofCase.SeatTicket;
+      }
+    }
+    /// <summary>Gets whether the "seat_ticket" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasSeatTicket {
+      get { return targetCase_ == TargetOneofCase.SeatTicket; }
+    }
+    /// <summary> Clears the value of the oneof if it's currently set to "seat_ticket" </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearSeatTicket() {
+      if (HasSeatTicket) {
+        ClearTarget();
+      }
+    }
+
     /// <summary>Field number for the "protocol" field.</summary>
     public const int ProtocolFieldNumber = 5;
     private int protocol_;
@@ -1224,6 +1262,7 @@ namespace OurTaiko.Remote.Proto {
       CreatePrivate = 2,
       RoomCode = 3,
       Resume = 4,
+      SeatTicket = 7,
     }
     private TargetOneofCase targetCase_ = TargetOneofCase.None;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -1258,6 +1297,7 @@ namespace OurTaiko.Remote.Proto {
       if (!object.Equals(CreatePrivate, other.CreatePrivate)) return false;
       if (RoomCode != other.RoomCode) return false;
       if (!object.Equals(Resume, other.Resume)) return false;
+      if (SeatTicket != other.SeatTicket) return false;
       if (Protocol != other.Protocol) return false;
       if (Rules != other.Rules) return false;
       if (TargetCase != other.TargetCase) return false;
@@ -1272,6 +1312,7 @@ namespace OurTaiko.Remote.Proto {
       if (targetCase_ == TargetOneofCase.CreatePrivate) hash ^= CreatePrivate.GetHashCode();
       if (HasRoomCode) hash ^= RoomCode.GetHashCode();
       if (targetCase_ == TargetOneofCase.Resume) hash ^= Resume.GetHashCode();
+      if (HasSeatTicket) hash ^= SeatTicket.GetHashCode();
       if (Protocol != 0) hash ^= Protocol.GetHashCode();
       if (Rules != 0) hash ^= Rules.GetHashCode();
       hash ^= (int) targetCase_;
@@ -1317,6 +1358,10 @@ namespace OurTaiko.Remote.Proto {
         output.WriteRawTag(48);
         output.WriteInt32(Rules);
       }
+      if (HasSeatTicket) {
+        output.WriteRawTag(58);
+        output.WriteString(SeatTicket);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1351,6 +1396,10 @@ namespace OurTaiko.Remote.Proto {
         output.WriteRawTag(48);
         output.WriteInt32(Rules);
       }
+      if (HasSeatTicket) {
+        output.WriteRawTag(58);
+        output.WriteString(SeatTicket);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1372,6 +1421,9 @@ namespace OurTaiko.Remote.Proto {
       }
       if (targetCase_ == TargetOneofCase.Resume) {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(Resume);
+      }
+      if (HasSeatTicket) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(SeatTicket);
       }
       if (Protocol != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(Protocol);
@@ -1418,6 +1470,9 @@ namespace OurTaiko.Remote.Proto {
             Resume = new global::OurTaiko.Remote.Proto.Resume();
           }
           Resume.MergeFrom(other.Resume);
+          break;
+        case TargetOneofCase.SeatTicket:
+          SeatTicket = other.SeatTicket;
           break;
       }
 
@@ -1479,6 +1534,10 @@ namespace OurTaiko.Remote.Proto {
             Rules = input.ReadInt32();
             break;
           }
+          case 58: {
+            SeatTicket = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -1535,6 +1594,10 @@ namespace OurTaiko.Remote.Proto {
           }
           case 48: {
             Rules = input.ReadInt32();
+            break;
+          }
+          case 58: {
+            SeatTicket = input.ReadString();
             break;
           }
         }
@@ -3684,7 +3747,8 @@ namespace OurTaiko.Remote.Proto {
         = pb::FieldCodec.ForInt32(42);
     private readonly pbc::RepeatedField<int> flipped_ = new pbc::RepeatedField<int>();
     /// <summary>
-    /// Indexes of the notes ランダム flipped in the client's own chart, ascending.
+    /// Indexes of the notes ランダム flipped in the client's own chart, ascending. At a seat taken with a
+    /// seat_ticket each is below 100000.
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]

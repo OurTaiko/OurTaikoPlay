@@ -33,7 +33,7 @@ namespace OurTaiko
     /// for a play scene opened directly): the song, each seat's part, the backdrops the folders it was
     /// opened from ask for, and the data of the mode it is played in, at most one: a recorded play to
     /// watch (ReplayMode), a ghost battle (GhostMode), a room's round (MultiMode), a 演奏バトル song
-    /// (BattleMode), a remote two-player song (RemoteMode), or where normal play
+    /// (BattleMode), a remote room's song (RemoteMode), or where normal play
     /// left off for the practice it switches to (PracticeMode). It stays the switcher's request until
     /// the next one: a restart plays it again, and the result screen and the ghost list read its mode.
     /// </summary>
@@ -52,7 +52,7 @@ namespace OurTaiko
         public GhostMatch Ghost { get; }
         public MultiMatch Multi { get; }
         public BattleMatch Battle { get; }
-        /// <summary>Remote two-player play: seat 0 is this machine's player, seat 1 the partner, wherever they sit.</summary>
+        /// <summary>Remote play: seat 0 is this machine's player, seat 1 the partner if there is one, wherever they sit.</summary>
         public Remote.RemoteMatch Remote { get; private set; }
         /// <summary>
         /// Where normal play left off and the route its lane showed there; SceneSwitcher hands it to
@@ -117,11 +117,12 @@ namespace OurTaiko
         public static PlayRequest MultiRound(SongDefinition song, string course, int round)
             => new PlayRequest(song, new[] { new SeatPlay(course, false) }, null, null, null, new MultiMatch { Round = round, Course = course }, null, null);
 
-        /// <summary>One song of remote two-player play, both seats as the machines agreed them (RemoteMode).</summary>
+        /// <summary>One song of a remote room, every seat as the machines agreed them (RemoteMode).</summary>
         public static PlayRequest RemoteRound(SongDefinition song, Remote.RemoteMatch match)
         {
             if (match == null) throw new ArgumentNullException(nameof(match));
-            var seats = new[] { new SeatPlay(match.Seats[match.LocalSeat].Course, false), new SeatPlay(match.Seats[match.PartnerSeat].Course, false) };
+            var own = new SeatPlay(match.Seats[match.LocalSeat].Course, false);
+            var seats = match.IsAlone ? new[] { own } : new[] { own, new SeatPlay(match.Seats[match.PartnerSeat].Course, false) };
             return new PlayRequest(song, seats) { Remote = match };
         }
 
@@ -156,7 +157,7 @@ namespace OurTaiko
             if (Remote != null)
             {
                 seats[0] = seats[0].On(Remote.Seats[Remote.LocalSeat].Side);
-                seats[1] = seats[1].On(Remote.Seats[Remote.PartnerSeat].Side);
+                if (!Remote.IsAlone) seats[1] = seats[1].On(Remote.Seats[Remote.PartnerSeat].Side);
                 return;
             }
             seats[0] = seats[0].On(Song != null ? Song.PlayedSide(seats[0].Course, SeatBlocks.Seats[lead.Index()], together) : "single");

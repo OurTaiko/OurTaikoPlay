@@ -148,8 +148,9 @@ namespace OurTaiko
 
         /// <summary>The language when the overlay opened; closing it in another language reloads the scene.</summary>
         string openedLanguage;
-        /// <summary>Whether Entry had remote two-player play's board then; closing it otherwise reloads Entry.</summary>
-        bool openedRemote;
+        /// <summary>Whether Entry had the boards of what is not announced then; closing it otherwise reloads Entry.</summary>
+        (bool Remote, bool World) openedBoards;
+        static (bool, bool) BoardsOf(GameSettings settings) => (settings.general.remoteTwoPlayer, settings.general.worldMode);
 
         void Show()
         {
@@ -158,8 +159,8 @@ namespace OurTaiko
 #endif
             Navigator = new SettingsNavigator(SettingsCatalog.Pages(SoundSettings.Platform), SettingManager.EnsureInstance().Settings);
             openedLanguage = L10n.Language;
-            openedRemote = Navigator.Settings.general.remoteTwoPlayer;
-            code.Reset();
+            openedBoards = BoardsOf(Navigator.Settings);
+            ResetCodes();
             status = "";
             openFrame = Time.frameCount;
             held = null;
@@ -244,27 +245,34 @@ namespace OurTaiko
             if (held is InputKey key0 && !InputManager.GetKey(key0)) held = null;
         }
 
-        readonly SecretCode code = new SecretCode();
+        readonly SecretCode remoteCode = SecretCode.RemoteTwoPlayer, worldCode = SecretCode.WorldMode;
+        void ResetCodes() { remoteCode.Reset(); worldCode.Reset(); }
 
         /// <summary>
-        /// Feeds the sidebar's arrows and the A and B keys to the SecretCode, which shows or hides remote
-        /// two-player play. The arrows move through the sidebar all the same.
+        /// Feeds the sidebar's arrows and the A and B keys to the SecretCodes, which show or hide remote
+        /// two-player play and world mode. The arrows move through the sidebar all the same.
         /// </summary>
-        /// <returns>Whether the press was the code's alone.</returns>
+        /// <returns>Whether the press was a code's alone.</returns>
         bool EnterCode()
         {
-            if (Navigator.Zone != SettingsZone.Rail) { code.Reset(); return false; }
+            if (Navigator.Zone != SettingsZone.Rail) { ResetCodes(); return false; }
             SecretCode.Press? press = Down(InputKey.MenuUp) ? SecretCode.Press.Up : Down(InputKey.MenuDown) ? SecretCode.Press.Down
                 : Down(InputKey.MenuLeft) ? SecretCode.Press.Left : Down(InputKey.MenuRight) ? SecretCode.Press.Right
                 : Keyboard.current?.aKey.wasPressedThisFrame == true ? SecretCode.Press.A
                 : Keyboard.current?.bKey.wasPressedThisFrame == true ? SecretCode.Press.B : (SecretCode.Press?)null;
             if (press == null) return false;
-            bool letter = code.TakesLetters && press is SecretCode.Press.A or SecretCode.Press.B;
-            if (!code.Enter(press.Value)) return letter;
-            Navigator.Edit(settings => settings.general.remoteTwoPlayer = !settings.general.remoteTwoPlayer);
+            bool letter = (remoteCode.TakesLetters || worldCode.TakesLetters) && press is SecretCode.Press.A or SecretCode.Press.B;
+            bool remote = remoteCode.Enter(press.Value), world = worldCode.Enter(press.Value);
+            if (!remote && !world) return letter;
+            Navigator.Edit(settings =>
+            {
+                if (remote) settings.general.remoteTwoPlayer = !settings.general.remoteTwoPlayer;
+                else settings.general.worldMode = !settings.general.worldMode;
+            });
             Save(continuous: false);
             Play(don);
-            status = T(Navigator.Settings.general.remoteTwoPlayer ? "status.remoteShown" : "status.remoteHidden");
+            var general = Navigator.Settings.general;
+            status = T(remote ? general.remoteTwoPlayer ? "status.remoteShown" : "status.remoteHidden" : general.worldMode ? "status.worldShown" : "status.worldHidden");
             Refresh();
             return true;
         }
@@ -373,7 +381,7 @@ namespace OurTaiko
         void Dismiss()
         {
             SettingManager.EnsureInstance().Set(Navigator.Settings);
-            bool boardsChanged = Navigator.Settings.general.remoteTwoPlayer != openedRemote && SceneSwitcher.CurrentScene == SceneSwitcher.EntryScene;
+            bool boardsChanged = BoardsOf(Navigator.Settings) != openedBoards && SceneSwitcher.CurrentScene == SceneSwitcher.EntryScene;
             writePending = false;
             // The cancelled action is over as far as the overlay is concerned: a reopened overlay may
             // run the next one at once, and the old task leaves everything alone when it returns.

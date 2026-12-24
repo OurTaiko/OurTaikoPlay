@@ -101,7 +101,7 @@ namespace OurTaiko.Tests
 
         void Welcome(FakeStream stream, Join join)
         {
-            stream.Push(new ServerMessage { Welcome = new Welcome { UserId = "me", Seat = Seat._1P, ResumeToken = "token", Protocol = 1, ReconnectMs = 15000, AckedBatch = acknowledged } });
+            stream.Push(new ServerMessage { Welcome = new Welcome { UserId = "me", Seat = MeInRoom.Seat, ResumeToken = "token", Protocol = 1, ReconnectMs = 15000, AckedBatch = acknowledged } });
             stream.Push(new ServerMessage { Room = room.Clone() });
         }
 
@@ -119,6 +119,7 @@ namespace OurTaiko.Tests
                 },
             }, join ?? new Join { CreatePrivate = new CreatePrivate() });
             session.PartnerEntered += () => events.Add("entered");
+            session.PartnerLeft += () => events.Add("left");
             session.LoadBegan += match => events.Add("load");
             session.Noticed += notice => events.Add(notice.Code + "/" + notice.Seat);
             session.Closed += code => events.Add("closed " + code);
@@ -176,7 +177,8 @@ namespace OurTaiko.Tests
         {
             room.Round = round;
             room.Song = new Song { Source = "fanmade", ChartId = "chart", Title = "Song" };
-            MeInRoom.Setup = SetupOf("Oni", "p1"); PartnerInRoom.Setup = SetupOf("Hard", "p2");
+            MeInRoom.Setup = SetupOf("Oni", "p1");
+            if (room.Members.Count > 1) PartnerInRoom.Setup = SetupOf("Hard", "p2");
             foreach (var member in room.Members) { member.Prepared = member.Loaded = member.Finished = member.LeftPlay = member.Again = false; member.Flipped.Clear(); }
             room.MatchId = "";
             Show(Phase.Loading);
@@ -279,6 +281,46 @@ namespace OurTaiko.Tests
             Open();
             Until(() => session.Status == RemoteStatus.Closed, "Never gave up");
             Assert.That((session.ClosedCode, streams.Count), Is.EqualTo(("CONNECTION_LOST", 1)));
+        }
+
+        /// <summary>
+        /// A ticket may have seated the player whose welcome was lost: it is good for that seat until it is too old. A
+        /// seat not come to by then, or refused, is one the hall has to be told of.
+        /// </summary>
+        [Test]
+        public void ATicketIsTriedUntilItIsTooOld()
+        {
+            Joined = (stream, join) => { if (streams.Count > 3) Welcome(stream, join); else stream.Break(); };
+            Open(new Join { SeatTicket = "ticket" });
+            Until(() => streams.Count == 3, "Not tried again");
+            Assert.That((session.Status, session.NeverSat), Is.EqualTo((RemoteStatus.Connecting, false)));
+            Until(() => session.Status == RemoteStatus.Connected, "Not tried a third time");
+            Assert.That(streams.Select(stream => stream.Got(m => m.Join).Single()).Select(join => (join.SeatTicket, join.Resume)), Is.All.EqualTo(("ticket", (Resume)null)));
+            Assert.That(events, Is.Empty, "Nothing of it is the player's to know.");
+            Stream.Close("TURN_OVER");
+            Until(() => session.Status == RemoteStatus.Closed, "Never closed");
+            Assert.That(session.NeverSat, Is.False);
+
+            // A server that does not answer is tried again while the ticket is good.
+            SetUp();
+            Joined = (_, _) => { };
+            Open(new Join { SeatTicket = "ticket" });
+            for (int tries = 1; tries <= 3; tries++)
+            {
+                Until(() => streams.Count == tries && Stream.Got(m => m.Join).Any(), "Not tried a time " + tries);
+                skipped += 9;
+            }
+            Until(() => streams.Count == 4 && Stream.Got(m => m.Join).Any(), "Given up too early");
+            skipped += 9;
+            Until(() => session.Status == RemoteStatus.Closed, "Never gave up");
+            Assert.That((session.ClosedCode, session.NeverSat, streams.Count), Is.EqualTo(("CONNECTION_LOST", true, 4)));
+
+            // One the server does not take is not good any more.
+            SetUp();
+            Joined = (stream, _) => stream.Close("ROOM_NOT_FOUND");
+            Open(new Join { SeatTicket = "ticket" });
+            Until(() => session.Status == RemoteStatus.Closed, "Never refused");
+            Assert.That((session.ClosedCode, session.NeverSat, streams.Count), Is.EqualTo(("ROOM_NOT_FOUND", true, 1)));
         }
 
         /// <summary>The game was closed and opened again: the room is entered in the middle of something.</summary>
@@ -767,6 +809,113 @@ namespace OurTaiko.Tests
             Settle();
             Assert.That(Sent(1, m => m.Abandon).Single().MatchId, Is.EqualTo(MatchId));
             Assert.That((Stream.Got(m => m.Finish).Count(), Batches(1).Last().ProgressMs, session.Status), Is.EqualTo((0, 11.0, RemoteStatus.Connected)));
+        }
+
+        // ---------------------------------------------------------------- at a cabinet of the hall
+
+        /// <summary>At a cabinet by the hall's ticket, alone, as 1P or 2P: the song is this player's to choose at once.</summary>
+        void Sit(int seat)
+        {
+            MeInRoom.Seat = room.Chooser = seat == 0 ? Seat._1P : Seat._2P;
+            room.Code = ""; room.Phase = Phase.Select;
+            Open(new Join { SeatTicket = "ticket" });
+            Until(() => session.Status == RemoteStatus.Connected, "Never seated");
+            Settle();
+        }
+
+        [Test]
+        public void ACabinetIsPlayedAloneAtEitherSeat([Values(0, 1)] int seat)
+        {
+            Sit(seat);
+            Assert.That(Sent(1, m => m.Join).Single().SeatTicket, Is.EqualTo("ticket"));
+            Assert.That((session.LocalSeat, session.Partner, session.IsChooser), Is.EqualTo((seat, (Member)null, true)));
+            Assert.That(session.SetupFor(RemoteFlowTests.Chart(), 3, new PlayOptions()).DifficultyId, Is.EqualTo(12), "The course as one plays it.");
+            Load();
+            var match = session.Match;
+            var link = session.Link;
+            Assert.That((match.LocalSeat, match.IsAlone, match.Seats[1 - seat], match.Seats[seat].Course), Is.EqualTo((seat, true, (RemoteSeat)null, "Oni")));
+
+            // Its own chart's digest, and none for the empty seat; then the start, the drum and the end as with a partner.
+            link.Prepared("audio", new[] { 1, 4 });
+            MeInRoom.Prepared = true;
+            link.Loaded(seat == 0 ? "own" : null, seat == 1 ? "own" : null, 1.5);
+            var loaded = Sent(1, m => m.Loaded).Single();
+            Assert.That((loaded.Ok, loaded.Digest1P, loaded.Digest2P), Is.EqualTo((true, seat == 0 ? "own" : "", seat == 1 ? "own" : "")));
+            StartNamed();
+            link.AnswerStart(true);
+            Show(Phase.Playing);
+            var drum = Inputs(10);
+            link.Report(drum, 11);
+            Assert.That(Batches(1).Single().TimesMs, Is.EqualTo(new[] { 10.0 }));
+
+            // Cut off in the middle: what the server lacks is sent when the line is back.
+            Lose(() => { drum.Add((20, 1)); link.Report(drum, 21); });
+            var join = Sent(1, m => m.Join).Single();
+            Assert.That((join.Resume.Token, join.Resume.MatchId), Is.EqualTo(("token", MatchId)));
+            Assert.That(Batches(2).Select(b => b.TimesMs.Single()), Is.EqualTo(new[] { 10.0, 20 }));
+            Assert.That((session.Link, link.PartnerState, link.PartnerStats), Is.EqualTo((link, RemotePartnerState.Playing, (RemoteStats)null)), "Nobody is said to have left.");
+            link.Finish(new PlayResult { Score = 900 }, 4000);
+            Sent(1, m => m.Finish);
+            Stream.Push(new ServerMessage { FinishAck = new FinishAck { MatchId = MatchId } });
+            MeInRoom.Finished = true;
+            Show(Phase.Result);
+            Assert.That(link.IsFinishAcknowledged, Is.True);
+            session.Again(true);
+            Assert.That(Sent(1, m => m.Again).Single().Ready, Is.True);
+
+            // The next song is left in the middle, and the seat kept; then the turn is over.
+            Show(Phase.Select);
+            Load(3);
+            Play();
+            session.Link.Leave();
+            Assert.That(Sent(1, m => m.Abandon).Single().MatchId, Is.EqualTo(MatchId));
+            MeInRoom.LeftPlay = true;
+            Show(Phase.Result);
+            Assert.That(session.Status, Is.EqualTo(RemoteStatus.Connected));
+            Stream.Close("TURN_OVER");
+            Until(() => session.Status == RemoteStatus.Closed, "Never closed");
+            Assert.That(events, Is.EqualTo(new[] { "load", "load", "closed TURN_OVER" }), "Nobody came or left.");
+        }
+
+        [Test]
+        public void ACabinetGoesOnWithoutThePartner()
+        {
+            Sit(1);
+            void Come() => room.Members.Add(new Member { Seat = Seat._1P, UserId = "ka", Nickname = "Ka", Connected = true });
+            Come();
+            Show(Phase.Select);
+            Load();
+            var together = session.Link;
+            Assert.That((session.Match.IsAlone, session.Match.Seats[0].Course), Is.EqualTo((false, "Hard")));
+
+            // They go before the start: that round comes to nothing and the song is this player's to choose.
+            room.Members.RemoveAt(1);
+            room.MatchId = "";
+            Show(Phase.Select);
+            Assert.That((together.Abandoned, session.Match, session.Partner, session.IsChooser), Is.EqualTo((true, (RemoteMatch)null, (Member)null, true)));
+            Load(3);
+            Assert.That(session.Match.IsAlone, Is.True);
+            Show(Phase.Select);
+
+            // They go in the middle of a song: it is played to its end as the two's, and the next one alone.
+            Come();
+            Show();
+            Load(4);
+            Play();
+            var link = session.Link;
+            PartnerInRoom.LeftPlay = true; PartnerInRoom.Connected = false;
+            Show();
+            Assert.That((link.PartnerState, link.Abandoned), Is.EqualTo((RemotePartnerState.Left, false)));
+            link.Report(Inputs(10), 11);
+            Assert.That(Batches(1).Single().TimesMs, Is.EqualTo(new[] { 10.0 }));
+            MeInRoom.Finished = true;
+            Show(Phase.Result);
+            Assert.That(session.Match, Is.Not.Null, "The result still has both.");
+            room.Members.RemoveAt(1);
+            Show(Phase.Select);
+            Load(5);
+            Assert.That(session.Match.IsAlone, Is.True);
+            Assert.That(events, Is.EqualTo(new[] { "entered", "load", "left", "load", "load", "left", "load" }), "They come in once a session.");
         }
 
         // ---------------------------------------------------------------- lost connections

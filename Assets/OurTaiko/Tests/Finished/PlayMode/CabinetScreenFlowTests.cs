@@ -1,0 +1,159 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using OurTaiko.Remote;
+using OurTaiko.World;
+using OurTaiko.World.Proto;
+using OurTaiko.World.Trial;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace OurTaiko.Tests
+{
+    /// <summary>
+    /// The screens of a hall's cabinets against made-up plays (WatchTrial): two draw their lanes at once, the one watched closely is
+    /// heard, a seat that is cut off waits in the dark, the play ends in its result, and nothing of it stays.
+    /// </summary>
+    public sealed class CabinetScreenFlowTests
+    {
+        const string Tja = "TITLE:Watched\nSUBTITLE:--from the hall\nBPM:240\nOFFSET:0\nCOURSE:Oni\nLEVEL:7\nBALLOON:5\n#START\n0,\n1020,\n3111,\n5000000850000008,\n#GOGOSTART\n1212,\n7000000000080000,\n"
+            + "#GOGOEND\n1121,\n1212,\n1121,\n1212,\n1000,\n#END\n";
+
+        SongDefinition song;
+        WatchTrial trial;
+        GameSettings saved;
+
+        [SetUp]
+        public void SetUp()
+        {
+            saved = SettingManager.EnsureInstance().Settings.Clone();
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
+            song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset(Tja);
+            song.course = "Oni";
+            song.audioPath = Path.Combine(Application.dataPath, "OurTaiko/Tests/Shared/Songs~/TEST PULSE.ogg");
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if (trial != null) Object.Destroy(trial.gameObject);
+            yield return null;
+            SettingManager.EnsureInstance().UseUnsaved(saved);
+            Object.Destroy(song.chart); Object.Destroy(song);
+        }
+
+        static void Capture(CabinetScreen screen, string name)
+        {
+            if (!TestCapture.Enabled) return;
+            var active = RenderTexture.active;
+            RenderTexture.active = screen.Texture;
+            var picture = new Texture2D(screen.Texture.width, screen.Texture.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0);
+            RenderTexture.active = active;
+            Directory.CreateDirectory("TestResults");
+            File.WriteAllBytes("TestResults/" + name, picture.EncodeToPNG());
+            Object.Destroy(picture);
+        }
+
+        static WatchScene[] Scenes => Object.FindObjectsByType<WatchScene>();
+        static string Said(WatchScene scene) => string.Join("|", scene.GetComponentsInChildren<TMP_Text>().Where(text => text.transform.parent.name == "LaneDark").Select(text => text.text));
+
+        [UnityTest]
+        public IEnumerator TwoCabinetsShowTheirPlaysToTheEndAndLetGoOfThem()
+        {
+            SceneManager.SetActiveScene(SceneManager.CreateScene("Watch"));
+            int streams = AudioBus.LiveNativeStreams;
+            trial = WatchTrial.Open(song);
+            var idle = trial.Card(3, CabinetState.Idle, 0).Screen;
+            var alone = trial.Play(1, new RemoteTrialOptions { seed = 3 }, null);
+            var two = trial.Play(2, new RemoteTrialOptions { seed = 1 }, new RemoteTrialOptions { seed = 4, stallAt = 3, stallSeconds = 4 });
+            int strikes = 0;
+            two.Screen.Struck += (seat, strike) => { if (seat == 1) strikes++; Assert.That(strike.Ms / 1000, Is.EqualTo(two.Screen.ViewTime).Within(0.3)); };
+            yield return null;
+            yield return null;
+            Assert.That(alone.Screen.IsLive, Is.False, "The card stays until the play can be shown.");
+            Capture(alone.Screen, "WatchCard.png");
+            Capture(idle, "WatchIdle.png");
+
+            yield return Waits.Until(() => alone.Screen.ViewTime > 2.2 && two.Screen.ViewTime > 2.2, "The plays did not begin.", 30);
+            Assert.That(Scenes, Has.Length.EqualTo(2));
+            Assert.That(alone.Screen.ViewTime, Is.EqualTo(two.Screen.ViewTime).Within(0.05));
+            Assert.That((two.Screen.Texture.width, two.Screen.Texture.height), Is.EqualTo((1280, 720)));
+            Assert.That(strikes, Is.GreaterThan(0));
+            Capture(alone.Screen, "WatchAlone.png");
+            Capture(two.Screen, "WatchTwo.png");
+
+            // Watched closely: larger, and the music goes with the view.
+            trial.Watch(two);
+            yield return Waits.Until(() => two.Screen.ViewTime > 3.6, "The view stopped.", 20);
+            Assert.That(two.Screen.Texture.width, Is.EqualTo(1920));
+            var closely = Scenes.Single(scene => scene.Hearing == WatchHearing.Focus);
+            if (AudioEngine.EnsureInstance().Available)
+            {
+                yield return Waits.Until(() => closely.music.IsAudioPlaying(), "No music.", 10);
+                yield return null;
+                Assert.That(closely.music.AudioPosition(), Is.EqualTo(two.Screen.ViewTime).Within(0.3));
+            }
+            yield return Waits.Until(() => Said(closely).Length > 0, "2P was not said to be cut off.", 20);
+            Assert.That(Said(closely), Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
+            Capture(two.Screen, "WatchStalled.png");
+            yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
+            double back = two.Screen.ViewTime;
+            yield return Waits.Until(() => two.Screen.ViewTime > back + 0.1, "The view stopped.", 5);
+            Capture(two.Screen, "WatchBack.png");
+
+            trial.Watch(null);
+            yield return Waits.Until(() => two.Screen.ViewTime > SongEnd.Of(song.ParseBlock("Oni", "single")) + 1, "The play did not end.", 30);
+            Capture(two.Screen, "WatchEnding.png");
+            yield return Waits.Until(() => !two.Screen.IsLive && !alone.Screen.IsLive, "The endings did not end.", 30);
+            yield return null;
+            Capture(two.Screen, "WatchResult.png");
+            Assert.That(Scenes, Is.Empty);
+            Assert.That(double.IsNaN(two.Screen.ViewTime));
+
+            two.Screen.Stop();
+            alone.Screen.Stop();
+            yield return null;
+            yield return null;
+            Assert.That(two.Screen.Texture.width, Is.EqualTo(CabinetScreen.CardSize.x));
+            Assert.That(AudioBus.LiveNativeStreams, Is.EqualTo(streams), "Every sound of the plays is let go of.");
+        }
+
+        [UnityTest]
+        public IEnumerator APlayThatIsWalkedAwayFromIsLetGoOfAtOnce()
+        {
+            SceneManager.SetActiveScene(SceneManager.CreateScene("Walk"));
+            trial = WatchTrial.Open(song);
+            // They come in the middle of the song.
+            var table = trial.Play(1, new RemoteTrialOptions { seed = 3 }, new RemoteTrialOptions { seed = 5 }, leadSeconds: -4);
+            yield return Waits.Until(() => table.Screen.IsLive, "The play was not shown.", 20);
+            Assert.That(table.Screen.ViewTime, Is.GreaterThan(2.5));
+            table.Screen.Stop();
+            yield return null;
+            Assert.That(Scenes, Is.Empty);
+            Assert.That(table.Screen.IsLive, Is.False);
+            // The same play again, a few steps on.
+            table.Screen.Watch(table.Feed.Play, new Vector2Int(1280, 720), 30);
+            yield return Waits.Until(() => table.Screen.IsLive, "The play was not shown again.", 20);
+
+            if (!AudioEngine.EnsureInstance().Available) yield break;
+            // Closely this time, with the song's offset to be measured and a course of it that cannot be read: it is heard all the same.
+            int streams = AudioBus.LiveNativeStreams;
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings { play = new PlaySettings { autoOffset = true } });
+            Object.Destroy(song.chart);
+            song.chart = new TextAsset(Tja + "COURSE:Hard\nLEVEL:5\n#START\n1?,\n#END\n");
+            Assert.That(() => song.ParseBlock("Hard", "single"), Throws.Exception);
+            trial.Watch(table);
+            yield return Waits.Until(() => Scenes.Single().music.IsAudioPlaying(), "No music.", 10);
+            table.Screen.Stop();
+            yield return null;
+            yield return null;
+            Assert.That(AudioBus.LiveNativeStreams, Is.LessThanOrEqualTo(streams), "The song is let go of.");
+        }
+    }
+}

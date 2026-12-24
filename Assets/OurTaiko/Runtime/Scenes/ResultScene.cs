@@ -127,6 +127,7 @@ namespace OurTaiko
             if (view.secondBoard != null) view.secondBoard.gameObject.SetActive(result2P != null);
             if (result2P != null) boards.Add(new ResultBoard(this, 1, view.secondBoard, result2P, true));
             if (result2P != null && switcher.PlaysGhost) ShowGhostPlates(switcher.Request.Ghost);
+            if (IsCabinetSolo) view.nameplate?.Pin(Remote.RemoteDirector.OwnPlayer(), LonePlace);
             if (view.secondAnalysis != null)
             {
                 view.secondAnalysis.gameObject.SetActive(result2P != null);
@@ -136,6 +137,10 @@ namespace OurTaiko
             switcher.SceneChanging += OnSceneChanging;
             BuildRemote();
         }
+
+        bool IsCabinetSolo => switcher.PlaysRemote && switcher.Request.Remote.IsAlone;
+        /// <summary>The side a lone player's board is marked with: their drum's here, but at a cabinet of the hall their seat there.</summary>
+        internal int LonePlace => IsCabinetSolo ? switcher.Request.Remote.LocalSeat : switcher.Lead.Index();
 
         /// <summary>The player's plate on their side and the recording's player on the other.</summary>
         void ShowGhostPlates(GhostMatch ghost)
@@ -166,7 +171,7 @@ namespace OurTaiko
                 if (played != null) SaveScore(song, played, RecordOf(below ? 1 : 0), switcher.Lead.Index());
                 return song;
             }
-            // Remote two-player play keeps the player's own half; the lane is 1P's whichever seat the room gave them.
+            // A remote play with a partner keeps the player's own half; the lane is 1P's whichever seat the room gave them.
             if (switcher.RemoteOutcome is { } remote)
             {
                 SaveRemoteScore(song, Result, RecordOf(0), switcher.Lead.Index(), remote.MatchId, remote.Match.LocalSeat);
@@ -410,7 +415,9 @@ namespace OurTaiko
         {
             if (LeaveToRemote() || IsLeaving || AskRating()) return;
             IsLeaving = true;
-            switcher.ReturnToMenu();
+            // With another song to come a cabinet's room asks for it; else there is only the way out.
+            if (switcher.CabinetTurn is { MayPlayAgain: false }) { Remote.RemoteSession.Current.Leave(); switcher.LeaveCabinet(); }
+            else switcher.ReturnToMenu();
         }
 
         /// <summary>A board's cue: shared sounds, and that seat's voices (the 2p voices for 2P).</summary>

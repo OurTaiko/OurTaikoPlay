@@ -243,6 +243,8 @@ status.busy,Still busy with the previous request.,前の処理がまだ終わっ
 status.signedOut,{0}P signed out.,{0}P がログアウトしました。,{0}P 已退出登录。,Footer message; {0} seat number
 status.remoteShown,Remote Duo is now on the title screen.,タイトル画面に「遠隔ふたり演奏」が出ます。,标题画面已显示「远程双人」。,Footer message after the secret code
 status.remoteHidden,Remote Duo is hidden again.,「遠隔ふたり演奏」をかくしました。,「远程双人」已重新隐藏。,Footer message after the secret code entered again
+status.worldShown,The World is now on the title screen.,タイトル画面に「ワールド」が出ます。,标题画面已显示「世界」。,Footer message after the secret code
+status.worldHidden,The World is hidden again.,「ワールド」をかくしました。,「世界」已重新隐藏。,Footer message after the secret code entered again
 status.seatNotSignedIn,{0}P is not signed in.,{0}P はログインしていません。,{0}P 未登录。,Footer message; {0} seat number
 personal.title,Personal,個人設定,个性化设置,Settings page: this device's defaults for the settings a player's account can carry
 personal.subtitle,This device's defaults for the settings an account can carry,アカウントでも決められる設定の、この端末での既定値,可以跟随账号的设置在本机的默认值,Personal page subtitle

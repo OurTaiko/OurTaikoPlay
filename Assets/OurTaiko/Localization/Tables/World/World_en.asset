@@ -1,0 +1,603 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: World_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 65716aa77b9064dc19f4d11e2add617f, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 443539456
+    m_Localized: '{0} s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 443539457
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 443539458
+    m_Localized: Try Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 443539459
+    m_Localized: Log In
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733760
+    m_Localized: Cabinets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733761
+    m_Localized: Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733762
+    m_Localized: Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733763
+    m_Localized: Blocked Players
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733764
+    m_Localized: "Loading\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733765
+    m_Localized: You have not blocked anyone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733766
+    m_Localized: Unblock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733767
+    m_Localized: World
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733768
+    m_Localized: Arcade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733769
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733770
+    m_Localized: Player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733771
+    m_Localized: '{0} & {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733772
+    m_Localized: Cabinet {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733773
+    m_Localized: Free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733774
+    m_Localized: Next Player Coming
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733775
+    m_Localized: Waiting for 2P
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733776
+    m_Localized: Choosing a Song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733777
+    m_Localized: Playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733778
+    m_Localized: Results
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733779
+    m_Localized: Closing Soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733780
+    m_Localized: Come and Play!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733781
+    m_Localized: '{0} waiting'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733782
+    m_Localized: No waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733783
+    m_Localized: Now at the drums
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733784
+    m_Localized: Nobody is here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733785
+    m_Localized: Song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733786
+    m_Localized: Not chosen yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733787
+    m_Localized: Song {0} of {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733788
+    m_Localized: Song {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733789
+    m_Localized: Waiting line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733790
+    m_Localized: Nobody is waiting.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733791
+    m_Localized: and {0} more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733792
+    m_Localized: '{0} ahead of you'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733793
+    m_Localized: You are next!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733794
+    m_Localized: Play Alone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733795
+    m_Localized: Wait for 2P
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733796
+    m_Localized: Join as 2P
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733797
+    m_Localized: Get in Line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733798
+    m_Localized: Leave the Line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733799
+    m_Localized: Line Up Together
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733800
+    m_Localized: Watch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733801
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733802
+    m_Localized: Take the Drums
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928064
+    m_Localized: Take It, Wait for 2P
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928065
+    m_Localized: OK!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928066
+    m_Localized: Not Now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928067
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928068
+    m_Localized: Cabinets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928069
+    m_Localized: "Ka: Select\u3000\u3000Don: Go There\u3000\u3000Esc: Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928070
+    m_Localized: 'Waiting: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928071
+    m_Localized: Look at This Cabinet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928072
+    m_Localized: "WASD: Walk\u3000Shift: Run\u3000Drag: Look\u3000E: Cabinet\u3000Q: Emotes\u3000Tab: List"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928073
+    m_Localized: "L: Walk\u3000R: Look\u3000A: Cabinet\u3000X: Emotes\u3000Y: List\u3000B: Menu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928074
+    m_Localized: 'Don: Choose a Cabinet'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928075
+    m_Localized: Cabinet {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928076
+    m_Localized: '{0} ahead'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928077
+    m_Localized: You're next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928078
+    m_Localized: It's Your Turn!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928079
+    m_Localized: Cabinet {0} is ready for you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928080
+    m_Localized: Cabinet {0}, together with {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928081
+    m_Localized: Play Together?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928082
+    m_Localized: '{1} is waiting for a second player at cabinet {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928083
+    m_Localized: Line Up Together?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928084
+    m_Localized: '{1} wants to line up with you for cabinet {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928085
+    m_Localized: Asked {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928086
+    m_Localized: 'Line Up Together: Cabinet {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928087
+    m_Localized: Block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928088
+    m_Localized: Block {0}? You will no longer see each other in any hall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928089
+    m_Localized: '{0} is blocked.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928090
+    m_Localized: Report
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928091
+    m_Localized: Report {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928092
+    m_Localized: Behavior
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928093
+    m_Localized: Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928094
+    m_Localized: Model or Picture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928095
+    m_Localized: Cheating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928096
+    m_Localized: Something Else
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928097
+    m_Localized: Your report was sent. Thank you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928098
+    m_Localized: Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928099
+    m_Localized: Wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928100
+    m_Localized: Clap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928101
+    m_Localized: Cheer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928102
+    m_Localized: Thanks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928103
+    m_Localized: Point
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928104
+    m_Localized: Bow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928105
+    m_Localized: From Behind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928106
+    m_Localized: From the Side
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928107
+    m_Localized: Up Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928108
+    m_Localized: Screen Only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928109
+    m_Localized: Stop Watching
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928110
+    m_Localized: "Ka: Change View\u3000\u3000Don: Choose\u3000\u3000Esc: Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928111
+    m_Localized: The next song will show here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928112
+    m_Localized: Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928113
+    m_Localized: Leave the Hall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928114
+    m_Localized: 'Battery Saver: On'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928115
+    m_Localized: 'Battery Saver: Off'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928116
+    m_Localized: Welcome to the World!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928117
+    m_Localized: Everyone in this hall can see you walk around.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928118
+    m_Localized: What you play at a cabinet can be watched by everyone here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928119
+    m_Localized: You can block or report somebody by pressing and holding on them.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928120
+    m_Localized: Got It
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928121
+    m_Localized: "Going to the cabinet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928122
+    m_Localized: (away)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928123
+    m_Localized: "Entering the hall\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928124
+    m_Localized: "Connection lost. Reconnecting\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928125
+    m_Localized: Reconnected.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928126
+    m_Localized: The server will be updated soon. Nobody can sit down right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928127
+    m_Localized: Somebody was quicker at that cabinet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928128
+    m_Localized: People are waiting for that cabinet. Get in line!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928129
+    m_Localized: You are at a cabinet already.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928130
+    m_Localized: That cabinet is no longer waiting for a second player.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928131
+    m_Localized: That player has another version of the game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928132
+    m_Localized: You cannot play together with that player.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928133
+    m_Localized: That line is full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928134
+    m_Localized: They cannot join you right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928135
+    m_Localized: They cannot be asked right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928136
+    m_Localized: The server is about to be updated. Nobody can sit down right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928137
+    m_Localized: The cabinets are open again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928138
+    m_Localized: That cabinet is not in use.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928139
+    m_Localized: You lost your place at the cabinet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928140
+    m_Localized: Your turn is over. Thanks for playing!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928141
+    m_Localized: You were away for a while and came back at the door.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928142
+    m_Localized: Something went wrong ({0}).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928143
+    m_Localized: This hall is full. Try again later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928144
+    m_Localized: Update the game to enter the World.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928145
+    m_Localized: This account entered a hall from somewhere else.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928146
+    m_Localized: A moderator took you out of the hall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928147
+    m_Localized: The server is being updated. Try again in a few minutes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928148
+    m_Localized: The connection had a problem. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928149
+    m_Localized: The World is not open right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928150
+    m_Localized: The World is not open right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928151
+    m_Localized: The World needs an OurTaiko account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122368
+    m_Localized: Your sign-in has expired. Sign in again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122369
+    m_Localized: The account center cannot be reached. Try again later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122370
+    m_Localized: This account cannot enter the World.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122371
+    m_Localized: The server cannot be reached.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122372
+    m_Localized: The server did not answer in time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122373
+    m_Localized: The server is full. Try again later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122374
+    m_Localized: The connection to the hall was lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122375
+    m_Localized: 'Disconnected: too many requests.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122376
+    m_Localized: That did not work. Try again later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17986411814912
+    m_Localized: Your turn went to the next in line. Line up again to play!
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

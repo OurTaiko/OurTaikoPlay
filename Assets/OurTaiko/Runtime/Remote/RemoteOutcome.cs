@@ -47,29 +47,7 @@ namespace OurTaiko.Remote
             GaugePoints = result.GaugePoints, IsClear = result.IsClear, Crown = result.StoredCrown,
         };
 
-        /// <summary>
-        /// What the partner's own count and the one made here differ in ("Score 1000/990", theirs first);
-        /// empty when they agree or either is not there yet.
-        /// </summary>
-        public IReadOnlyList<string> Differences()
-        {
-            var found = new List<string>();
-            var (theirs, ours) = (Partner, Recounted);
-            if (theirs == null || ours == null) return found;
-            void Compare(string name, object a, object b) { if (!a.Equals(b)) found.Add(name + " " + a + "/" + b); }
-            Compare("Score", theirs.Score, ours.Score);
-            Compare("Good", theirs.Good, ours.Good);
-            Compare("Ok", theirs.Ok, ours.Ok);
-            Compare("Bad", theirs.Bad, ours.Bad);
-            Compare("MaxCombo", theirs.MaxCombo, ours.MaxCombo);
-            Compare("Rolls", theirs.Rolls, ours.Rolls);
-            Compare("AdLibGood", theirs.AdLibGood, ours.AdLibGood);
-            Compare("AdLibOk", theirs.AdLibOk, ours.AdLibOk);
-            Compare("Mines", theirs.Mines, ours.Mines);
-            Compare("GaugePoints", theirs.GaugePoints, ours.GaugePoints);
-            Compare("IsClear", theirs.IsClear, ours.IsClear);
-            Compare("Crown", theirs.Crown, ours.Crown);
-            return found;
-        }
+        /// <summary>What the partner's own count and the one made here differ in; empty when they agree or either is not there yet.</summary>
+        public IReadOnlyList<string> Differences() => RemoteStats.Differences(Partner, Recounted);
     }
 }
