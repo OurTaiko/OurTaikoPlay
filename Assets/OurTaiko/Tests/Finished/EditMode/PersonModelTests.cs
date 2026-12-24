@@ -175,6 +175,76 @@ namespace OurTaiko.Tests
             Refused(new PersonGlb { Picture = wide }.Make(), "A picture too wide");
         }
 
+        static JArray Parts(JObject json) => (JArray)json["meshes"][0]["primitives"];
+
+        /// <summary>The one part of the mesh so many times over, all of the same accessors.</summary>
+        static void Repeat(JObject json, int times)
+        {
+            for (int i = 1; i < times; i++) Parts(json).Add(Parts(json)[0].DeepClone());
+        }
+
+        /// <summary>As if the vertices went on, a million of them: 12 MB of how the eyes close.</summary>
+        static JObject Eyes(JObject json)
+        {
+            var eyes = (JObject)json["accessors"][(int)Parts(json)[0]["targets"][0]["POSITION"]];
+            eyes["count"] = 1_000_000;
+            return eyes;
+        }
+
+        /// <summary>A small file may ask for a great deal of work, which everyone near its wearer would do.</summary>
+        [Test]
+        public void WhatTakesTooMuchIsRefused()
+        {
+            void Taken(Action<JObject> change) => PersonModel.Read(new PersonGlb { Change = change }.Make(), 64).Dispose();
+            void Materials(JObject json, int count) { while (((JArray)json["materials"]).Count < count) ((JArray)json["materials"]).Add(new JObject()); }
+            Taken(json => Materials(json, 256));
+            Refused(new PersonGlb { Change = json => Materials(json, 257) }.Make(), "A material too many");
+            // Every part shares the long accessor, which is read once: read for each it would be 12 GB.
+            Taken(json => { Eyes(json); Repeat(json, 1024); });
+            Refused(new PersonGlb { Change = json => Repeat(json, 1025) }.Make(), "A primitive too many");
+            Refused(new PersonGlb { Change = json => { Repeat(json, 600); PersonGlb.Hang(json, "head", Vector3.zero); } }.Make(), "A mesh on two nodes, too many together");
+            Refused(new PersonGlb
+            {
+                Change = json =>
+                {
+                    var eyes = Eyes(json);
+                    Repeat(json, 8);
+                    for (int i = 1; i < 8; i++)
+                    {
+                        Parts(json)[i]["targets"][0]["POSITION"] = ((JArray)json["accessors"]).Count;
+                        ((JArray)json["accessors"]).Add(eyes.DeepClone());
+                    }
+                },
+            }.Make(), "96 MB of numbers");
+        }
+
+        /// <summary>What nothing uses is not made: its picture, which is none, is not looked at.</summary>
+        [Test]
+        public void AMaterialNothingUsesIsLeftAlone()
+        {
+            var model = PersonModel.Read(new PersonGlb
+            {
+                Picture = new byte[64],
+                Change = json => { ((JArray)json["materials"]).Add(new JObject { ["name"] = "used" }); Parts(json)[0]["material"] = 1; },
+            }.Make(), 64);
+            var person = WorldPerson.Create(null, model);
+            var worn = person.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials;
+            person.SetModel(PersonModel.Default);
+            UnityEngine.Object.DestroyImmediate(person.gameObject);
+            Assert.That(worn.Select(m => m.name), Is.EqualTo(new[] { "used" }));
+            model.Dispose();
+        }
+
+        /// <summary>Nobody wears what would hide the others; a tall hat and a wide skirt are fine.</summary>
+        [Test]
+        public void NobodyIsLargerThanAPersonWithAHat()
+        {
+            byte[] With(Vector3 at, float size = 1) => new PersonGlb { Size = size, Change = json => PersonGlb.Hang(json, "head", at) }.Make();
+            foreach (var at in new[] { new Vector3(0, 1.3f, 0), new Vector3(1.3f, 0, 0), new Vector3(0, 0, -1.3f) }) PersonModel.Read(With(at), 64).Dispose();
+            foreach (var at in new[] { new Vector3(0, 1.6f, 0), new Vector3(1.6f, 0, 0), new Vector3(0, 0, -1.6f), new Vector3(0, -2.3f, 0) }) Refused(With(at), "Something at " + at);
+            Refused(With(new Vector3(1.3f, 0, 0), 0.5f), "Something as wide on one half as tall");
+        }
+
         /// <summary>Whatever is cut off a file or changed in it, it is read or refused; nothing else is thrown, nothing goes on for ever.</summary>
         [Test]
         public void ABrokenFileIsReadOrRefused()

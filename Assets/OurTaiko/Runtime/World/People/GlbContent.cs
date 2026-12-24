@@ -18,7 +18,14 @@ namespace OurTaiko.World
     {
         /// <summary>What the server takes (internal/playermodel); a file from elsewhere is held to it too.</summary>
         public const int MostTriangles = 150_000, MostImages = 32, LargestImage = 4096;
+        const int MostMaterials = 256, MostPrimitives = 1024;
         const int MostNodes = 4096, MostVertices = 3 * MostTriangles;
+        /// <summary>
+        /// What the reading may take, for a small file may stand for a great deal: joints of all skins together,
+        /// bytes of JSON, and bytes of numbers and pictures once they are out of the file.
+        /// </summary>
+        const int MostJoints = 16384, MostJson = 2 << 20;
+        const long MostBytes = 64 << 20;
         /// <summary>The pictures of one file have together no more texels than this many of the largest one it may keep.</summary>
         const int FullImages = 4;
 
@@ -93,6 +100,7 @@ namespace OurTaiko.World
         public Node[] Nodes = Array.Empty<Node>();
         public readonly List<Mesh> Meshes = new List<Mesh>();
         public readonly List<Skin> Skins = new List<Skin>();
+        /// <summary>As in the file; null for one that nothing in the scene uses.</summary>
         public readonly List<Material> Materials = new List<Material>();
         /// <summary>The pictures the materials use; the others of the file (normal maps) are not read.</summary>
         public readonly List<Image> Images = new List<Image>();
@@ -120,10 +128,15 @@ namespace OurTaiko.World
             readonly GlbContent content = new GlbContent();
             /// <summary>By a material's place: how its picture lies on the mesh.</summary>
             readonly List<(int Set, Vector2 Offset, Vector2 Scale, float Turn)> laid = new List<(int, Vector2, Vector2, float)>();
+            /// <summary>Accessors read so far: any number of meshes may share one. Not to be written to.</summary>
+            readonly Dictionary<int, float[]> floats = new Dictionary<int, float[]>();
+            readonly Dictionary<int, int[]> ints = new Dictionary<int, int[]>();
             int triangles, vertices;
+            long taken;
 
             public Reader(byte[] file, int maxTexture, CancellationToken cancel)
             {
+                if (file != null && file.Length >= 16 && BitConverter.ToUInt32(file, 12) > MostJson) throw new FormatException("glb: more than " + MostJson + " bytes of JSON");
                 glb = Glb.Parse(file);
                 this.maxTexture = maxTexture;
                 this.cancel = cancel;
@@ -133,22 +146,73 @@ namespace OurTaiko.World
             {
                 foreach (var buffer in glb.Array("buffers"))
                     if (buffer["uri"] != null) throw new FormatException("glb: its data are not in the file");
-                ReadMaterials();
                 ReadNodes();
-                foreach (var mesh in glb.Array("meshes")) ReadMesh((JObject)mesh);
+                var (meshes, materials) = Used();
+                ReadMaterials(materials);
+                var all = glb.Array("meshes");
+                for (int i = 0; i < all.Count; i++) content.Meshes.Add(meshes.Contains(i) ? ReadMesh((JObject)all[i]) : new Mesh());
                 foreach (var node in content.Nodes)
                     if (node.Mesh >= content.Meshes.Count || node.Skin >= content.Skins.Count) throw new FormatException("glb: a node without its mesh or skin");
                 ReadImages();
                 return content;
             }
 
+            /// <summary>What the scene shows of the file's meshes and materials, once there are not too many of them.</summary>
+            (HashSet<int> Meshes, HashSet<int> Materials) Used()
+            {
+                var meshes = new HashSet<int>();
+                var materials = new HashSet<int>();
+                var all = glb.Array("meshes");
+                int primitives = 0, shown = 0;
+                foreach (var mesh in all) primitives += (mesh["primitives"] as JArray)?.Count ?? 0;
+                foreach (var node in content.Nodes)
+                {
+                    if (node.Mesh < 0) continue;
+                    var parts = (JArray)all[node.Mesh]["primitives"];
+                    // A mesh may be on many nodes, and is drawn on each.
+                    shown += parts.Count;
+                    if (meshes.Add(node.Mesh)) foreach (var part in parts) materials.Add((int?)part["material"] ?? -1);
+                }
+                if (primitives > MostPrimitives || shown > MostPrimitives) throw new FormatException("glb: more than " + MostPrimitives + " primitives");
+                return (meshes, materials);
+            }
+
+            void Take(long bytes)
+            {
+                taken += bytes;
+                if (bytes < 0 || taken > MostBytes) throw new FormatException("glb: more than " + MostBytes + " bytes to read");
+            }
+
+            float[] Floats(int accessor)
+            {
+                if (floats.TryGetValue(accessor, out var known)) return known;
+                Take(4L * glb.Count(accessor) * glb.Width(accessor));
+                return floats[accessor] = glb.Floats(accessor);
+            }
+
+            int[] Ints(int accessor)
+            {
+                if (ints.TryGetValue(accessor, out var known)) return known;
+                Take(4L * glb.Count(accessor) * glb.Width(accessor));
+                return ints[accessor] = glb.Ints(accessor);
+            }
+
             // ---- materials ----
 
-            void ReadMaterials()
+            void ReadMaterials(HashSet<int> used)
             {
+                var all = glb.Array("materials");
+                if (all.Count > MostMaterials) throw new FormatException("glb: more than " + MostMaterials + " materials");
                 var images = new Dictionary<(int, TextureWrapMode, TextureWrapMode), int>();
-                foreach (var m in glb.Array("materials"))
+                for (int i = 0; i < all.Count; i++)
                 {
+                    if (!used.Contains(i))
+                    {
+                        content.Materials.Add(null);
+                        laid.Add(default);
+                        continue;
+                    }
+                    var m = all[i];
                     var material = new Material { Name = (string)m["name"] ?? "", TwoSided = (bool?)m["doubleSided"] ?? false, Unlit = m["extensions"]?["KHR_materials_unlit"] != null };
                     var pbr = m["pbrMetallicRoughness"];
                     var texture = pbr?["baseColorTexture"] as JObject;
@@ -166,7 +230,10 @@ namespace OurTaiko.World
             }
 
             /// <summary>glTF's factors are linear; a material's colour in Unity is as it is shown.</summary>
-            static Color Shown(float r, float g, float b, float a) => new Color(Mathf.LinearToGammaSpace(r), Mathf.LinearToGammaSpace(g), Mathf.LinearToGammaSpace(b), a);
+            static Color Shown(float r, float g, float b, float a) => new Color(Mathf.LinearToGammaSpace(Part01(r)), Mathf.LinearToGammaSpace(Part01(g)), Mathf.LinearToGammaSpace(Part01(b)), Part01(a));
+
+            /// <summary>Within 0 and 1, as the format has it: nobody is a lamp to the whole hall. No number is 0.</summary>
+            static float Part01(float value) => value > 0 ? Mathf.Min(value, 1) : 0;
 
             static Vector2 Pair(JToken two, Vector2 without) => two is JArray a && a.Count == 2 ? new Vector2((float)a[0], (float)a[1]) : without;
 
@@ -181,7 +248,9 @@ namespace OurTaiko.World
                 var key = (source, Wrap((int?)sampler?["wrapS"]), Wrap((int?)sampler?["wrapT"]));
                 if (known.TryGetValue(key, out int at)) return at;
                 if (content.Images.Count == MostImages) throw new FormatException("glb: more than " + MostImages + " pictures");
-                content.Images.Add(new Image { Encoded = glb.ImageBytes(source) ?? throw new FormatException("glb: a picture is not in the file"), WrapU = key.Item2, WrapV = key.Item3 });
+                var encoded = glb.ImageBytes(source) ?? throw new FormatException("glb: a picture is not in the file");
+                Take(encoded.Length);
+                content.Images.Add(new Image { Encoded = encoded, WrapU = key.Item2, WrapV = key.Item3 });
                 return known[key] = content.Images.Count - 1;
             }
 
@@ -255,11 +324,13 @@ namespace OurTaiko.World
                     foreach (var child in source["children"] as JArray ?? new JArray()) next.Enqueue(((int)child, read.Count - 1));
                 }
                 content.Nodes = read.ToArray();
+                int jointed = 0;
                 foreach (var skin in glb.Array("skins"))
                 {
                     var joints = (JArray)skin["joints"];
+                    if ((jointed += joints.Count) > MostJoints) throw new FormatException("glb: more than " + MostJoints + " joints");
                     var made = new Skin { Joints = new int[joints.Count], InverseBind = new Matrix4x4[joints.Count] };
-                    var bind = skin["inverseBindMatrices"] == null ? null : glb.Floats((int)skin["inverseBindMatrices"]);
+                    var bind = skin["inverseBindMatrices"] == null ? null : Floats((int)skin["inverseBindMatrices"]);
                     if (bind != null && bind.Length < 16 * joints.Count) throw new FormatException("glb: a skin lacks matrices");
                     for (int i = 0; i < joints.Count; i++)
                     {
@@ -290,7 +361,7 @@ namespace OurTaiko.World
 
             // ---- meshes ----
 
-            void ReadMesh(JObject source)
+            Mesh ReadMesh(JObject source)
             {
                 var mesh = new Mesh { Name = (string)source["name"] ?? "" };
                 var names = source["extras"]?["targetNames"] as JArray;
@@ -302,7 +373,7 @@ namespace OurTaiko.World
                     if (((int?)primitive["mode"] ?? 4) != 4) throw new FormatException("glb: a mesh that is not of triangles");
                     mesh.Parts.Add(ReadPart((JObject)primitive, blink));
                 }
-                content.Meshes.Add(mesh);
+                return mesh;
             }
 
             Part ReadPart(JObject primitive, int blink)
@@ -318,17 +389,13 @@ namespace OurTaiko.World
                 int positions = Of("POSITION", 3);
                 if (positions < 0) throw new FormatException("glb: a mesh without positions");
                 int all = glb.Count(positions);
-                int[] indices;
-                if (primitive["indices"] != null) indices = Counted((int)primitive["indices"]);
-                else
-                {
-                    if (all / 3 > MostTriangles) throw new FormatException("glb: too many triangles");
-                    indices = new int[all];
-                    for (int i = 0; i < all; i++) indices[i] = i;
-                }
-                if (indices.Length % 3 != 0) Array.Resize(ref indices, indices.Length / 3 * 3);
-                triangles += indices.Length / 3;
-                if (triangles > MostTriangles) throw new FormatException("glb: more than " + MostTriangles + " triangles");
+                int listed = primitive["indices"] == null ? -1 : (int)primitive["indices"];
+                int corners = (listed < 0 ? all : glb.Count(listed)) / 3 * 3;
+                triangles += corners / 3;
+                if (corners < 0 || triangles > MostTriangles) throw new FormatException("glb: more than " + MostTriangles + " triangles");
+                var indices = new int[corners];
+                if (listed >= 0) Array.Copy(Ints(listed), indices, corners);
+                else for (int i = 0; i < corners; i++) indices[i] = i;
                 GlbSpace.Triangles(indices);
 
                 // Primitives may share one long list of vertices: each part keeps those it uses.
@@ -354,7 +421,7 @@ namespace OurTaiko.World
                 int uv = Of("TEXCOORD_" + lies.Set, 2);
                 if (uv >= 0)
                 {
-                    var values = glb.Floats(uv);
+                    var values = Floats(uv);
                     float cos = Mathf.Cos(lies.Turn), sin = Mathf.Sin(lies.Turn);
                     part.Uv = new Vector2[used.Count];
                     for (int i = 0; i < used.Count; i++)
@@ -366,7 +433,7 @@ namespace OurTaiko.World
                 if (attributes["COLOR_0"] != null)
                 {
                     int accessor = (int)attributes["COLOR_0"], width = glb.Width(accessor);
-                    var values = glb.Floats(accessor);
+                    var values = Floats(accessor);
                     part.Colors = new Color32[used.Count];
                     for (int i = 0; i < used.Count; i++)
                     {
@@ -377,14 +444,15 @@ namespace OurTaiko.World
                 int joints = Of("JOINTS_0", 4), weights = Of("WEIGHTS_0", 4);
                 if (joints >= 0 && weights >= 0)
                 {
-                    var which = glb.Ints(joints);
-                    var much = glb.Floats(weights);
+                    var which = Ints(joints);
+                    var much = Floats(weights);
                     part.Joints = new int[used.Count * 4];
                     part.Weights = new float[used.Count * 4];
                     for (int i = 0; i < used.Count; i++)
                     {
                         float sum = 0;
                         for (int k = 0; k < 4; k++) sum += Mathf.Max(much[used[i] * 4 + k], 0);
+                        if (!(sum < 1e6f)) throw new FormatException("glb: weights of " + sum);
                         for (int k = 0; k < 4; k++)
                         {
                             part.Joints[i * 4 + k] = which[used[i] * 4 + k];
@@ -397,16 +465,9 @@ namespace OurTaiko.World
                 return part;
             }
 
-            /// <summary>An accessor of indices, once there are not too many.</summary>
-            int[] Counted(int accessor)
-            {
-                if (glb.Count(accessor) / 3 > MostTriangles) throw new FormatException("glb: too many triangles");
-                return glb.Ints(accessor);
-            }
-
             Vector3[] Points(int accessor, List<int> used)
             {
-                var values = glb.Floats(accessor);
+                var values = Floats(accessor);
                 var result = new Vector3[used.Count];
                 for (int i = 0; i < used.Count; i++)
                 {

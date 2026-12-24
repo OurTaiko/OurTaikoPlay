@@ -196,6 +196,23 @@ namespace OurTaiko.Tests
             return Write(json, bin.ToArray());
         }
 
+        /// <summary>For Change: hangs the mesh once more on a bone, unskinned and in small, by `between` nodes in a row; `at` is in glTF's axes.</summary>
+        public static void Hang(JObject json, string bone, Vector3 at, float size = 0.05f, int between = 0)
+        {
+            var nodes = (JArray)json["nodes"];
+            JToken above = null;
+            foreach (var node in nodes) if ((string)node["name"] == bone) above = node;
+            for (int i = 0; i <= between; i++)
+            {
+                if (above["children"] == null) above["children"] = new JArray();
+                ((JArray)above["children"]).Add(nodes.Count);
+                nodes.Add(above = new JObject { ["name"] = "hair" });
+            }
+            above["mesh"] = 0;
+            above["translation"] = Numbers(at);
+            above["scale"] = new JArray(size, size, size);
+        }
+
         static JArray Numbers(Vector3 v) => new JArray(v.x, v.y, v.z);
 
         static byte[] Write(JObject json, byte[] bin)
