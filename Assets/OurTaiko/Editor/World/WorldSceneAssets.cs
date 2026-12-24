@@ -74,7 +74,14 @@ namespace OurTaiko.Editor
             renderer.postProcessData = null;
             renderer.renderingMode = RenderingMode.Forward;
             renderer.shadowTransparentReceive = false;
-            renderer.intermediateTextureMode = IntermediateTextureMode.Auto;
+            renderer.intermediateTextureMode = IntermediateTextureMode.Always;
+            if (!renderer.TryGetRendererFeature<HallBuffer>(out _))
+            {
+                var buffer = ScriptableObject.CreateInstance<HallBuffer>();
+                buffer.name = nameof(HallBuffer);
+                AssetDatabase.AddObjectToAsset(buffer, renderer);
+                renderer.rendererFeatures.Add(buffer);
+            }
             EditorUtility.SetDirty(renderer);
             var pipeline = new SerializedObject(AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Pipeline));
             var list = pipeline.FindProperty("m_RendererDataList");
