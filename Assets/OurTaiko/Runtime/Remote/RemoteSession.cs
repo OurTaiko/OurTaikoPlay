@@ -492,15 +492,7 @@ namespace OurTaiko.Remote
         RemoteMatch MatchOf(Room room)
         {
             var match = new RemoteMatch { LocalSeat = LocalSeat };
-            foreach (var member in room.Members)
-            {
-                var seat = match.Seats[SeatIndex(member.Seat)];
-                var setup = member.Setup ?? new Setup();
-                seat.Course = setup.Course;
-                seat.Side = setup.Side;
-                seat.Options = new PlayRecord { Speed = setup.Speed, Inverse = setup.Inverse, Display = setup.Display, Random = setup.Random };
-                seat.Player = new PlayerInfo { name = member.Nickname };
-            }
+            foreach (var member in room.Members) match.Seats[SeatIndex(member.Seat)] = RemoteSeat.Of(member);
             return match;
         }
 

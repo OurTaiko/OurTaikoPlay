@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OurTaiko.Remote.Proto;
 
 namespace OurTaiko.Remote
 {
@@ -20,6 +21,19 @@ namespace OurTaiko.Remote
         public PlayerInfo Player;
         /// <summary>The Don of a player who is not at this machine (RemotePartner); null: the seat's plain one.</summary>
         public Chara.DonLook? Don;
+
+        /// <summary>What a member of a room set, and the notes ランダム flipped as far as they are known.</summary>
+        public static RemoteSeat Of(Member member)
+        {
+            var setup = member.Setup ?? new Setup();
+            var seat = new RemoteSeat
+            {
+                Course = setup.Course, Side = setup.Side, Player = new PlayerInfo { name = member.Nickname },
+                Options = new Online.PlayRecord { Speed = setup.Speed, Inverse = setup.Inverse, Display = setup.Display, Random = setup.Random },
+            };
+            seat.Options.Flipped.AddRange(member.Flipped);
+            return seat;
+        }
     }
 
     /// <summary>
@@ -95,5 +109,37 @@ namespace OurTaiko.Remote
         public double GaugePoints;
         public bool IsClear;
         public Crown Crown;
+
+        /// <summary>As the protocol carries them.</summary>
+        public static RemoteStats Of(PlayStats stats) => new RemoteStats
+        {
+            Score = stats.Score, Good = stats.Good, Ok = stats.Ok, Bad = stats.Bad, MaxCombo = stats.MaxCombo, Rolls = stats.Rolls,
+            AdLibGood = stats.AdLibGood, AdLibOk = stats.AdLibOk, Mines = stats.Mines,
+            GaugePoints = stats.Gauge, IsClear = stats.Cleared, Crown = (Crown)stats.Crown,
+        };
+
+        /// <summary>
+        /// What a player's own count and one made here differ in ("Score 1000/990", theirs first); empty when they
+        /// agree or either is not there yet.
+        /// </summary>
+        public static IReadOnlyList<string> Differences(RemoteStats theirs, RemoteStats ours)
+        {
+            var found = new List<string>();
+            if (theirs == null || ours == null) return found;
+            void Compare(string name, object a, object b) { if (!a.Equals(b)) found.Add(name + " " + a + "/" + b); }
+            Compare("Score", theirs.Score, ours.Score);
+            Compare("Good", theirs.Good, ours.Good);
+            Compare("Ok", theirs.Ok, ours.Ok);
+            Compare("Bad", theirs.Bad, ours.Bad);
+            Compare("MaxCombo", theirs.MaxCombo, ours.MaxCombo);
+            Compare("Rolls", theirs.Rolls, ours.Rolls);
+            Compare("AdLibGood", theirs.AdLibGood, ours.AdLibGood);
+            Compare("AdLibOk", theirs.AdLibOk, ours.AdLibOk);
+            Compare("Mines", theirs.Mines, ours.Mines);
+            Compare("GaugePoints", theirs.GaugePoints, ours.GaugePoints);
+            Compare("IsClear", theirs.IsClear, ours.IsClear);
+            Compare("Crown", theirs.Crown, ours.Crown);
+            return found;
+        }
     }
 }
