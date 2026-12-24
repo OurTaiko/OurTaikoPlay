@@ -14,7 +14,7 @@ namespace OurTaiko.World
         public const float FieldOfView = 56;
         const float Lowest = -12, Highest = 60, Nearest = 1.2f, Farthest = 5.5f, Usual = 3.1f, LookHeight = 1.42f, LookOver = 0.45f, Skin = 0.18f;
         /// <summary>How far down it looks across the hall, and before a cabinet, whose board is to be seen; and how it turns of itself, degrees a second.</summary>
-        const float Across = 10, Before = 1.5f, Itself = 70;
+        const float Across = 10, Before = -4, Itself = 70;
         /// <summary>What the eye takes to get to a view and back.</summary>
         const float Seconds = 0.55f;
 

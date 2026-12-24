@@ -330,7 +330,7 @@ namespace OurTaiko.World
             if (watched != null && watched.ResultUntil <= GameTimeline.FrameTime) { watched.ResultUntil = double.NaN; cardIsOld = true; if (cabinet != null) KnowPlayers(cabinet.Room); }
             var picture = SongJackets.Get(song);
             if (picture != jacket) { jacket = picture; cardIsOld = true; }
-            if (!cardIsOld && Texture != null && Texture.IsCreated()) return;
+            if (!cardIsOld && Texture != null && Texture.IsCreated() || !CabinetCard.IsFree) return;
             cardIsOld = false;
             var shown = watched != null && !double.IsNaN(watched.ResultUntil) ? Card(CabinetState.Result, watched.Play.Room, watched.Play.Stats)
                 : watched != null && !watched.Done ? Card(CabinetState.Playing, watched.Play.Room, null)

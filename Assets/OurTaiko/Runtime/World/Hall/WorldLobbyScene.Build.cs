@@ -427,14 +427,15 @@ namespace OurTaiko.World
         string BuildList()
         {
             var sheet = Sheet(1560, 700, Wide / 2, High / 2, WorldText.Get("list.title"));
-            string preferred = "cabinet:1";
+            string preferred = "";
             for (int i = 1; i <= HallPlan.Cabinets; i++)
             {
                 int id = i;
-                var cabinet = Session.Cabinet((uint)i);
+                // A hall may have fewer.
+                if (Session.Cabinet((uint)i) is not { } cabinet) continue;
                 float x = 210 + (i - 1) * 380;
                 bool isFree = cabinet.State == CabinetState.Idle && cabinet.Queue.Count == 0;
-                if (isFree && !Session.IsDraining && preferred == "cabinet:1") preferred = "cabinet:" + i;
+                if (isFree && !Session.IsDraining && preferred.Length == 0) preferred = "cabinet:" + i;
                 var plate = ui.Button("cabinet:" + i, sheet, 356, 380, x, 320, Paper, () => Go(id));
                 ui.Picture(plate, art.plate, 316, 60, 178, 50, HallBoards.ColorOf(cabinet.State, Session.IsDraining));
                 ui.Label(plate, WorldText.State(cabinet, Session.IsDraining), 27, 178, 47, 286, true);
@@ -449,7 +450,7 @@ namespace OurTaiko.World
             }
             ui.TextButton("close", sheet, 320, 80, 780, 592, Slate, WorldText.Get("do.close"), 32, Close);
             if (HasKeys) ui.Label(sheet, WorldText.Get("list.hint"), 25, 780, 658, 1400).color = Slate;
-            return preferred;
+            return preferred.Length > 0 ? preferred : ui.Controls[0].Key;
         }
 
         // ---------------------------------------------------------------- watching

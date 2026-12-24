@@ -26,7 +26,7 @@ namespace OurTaiko.World
 
         CancellationTokenSource gone;
         PersonModel own;
-        bool fine;
+        bool fine, close, inTheWay, fetching;
         DrumPoser poser;
         // The bones as they were when the way of moving changed, to go over from.
         readonly List<(Transform Bone, Vector3 At, Quaternion Turn)> former = new List<(Transform, Vector3, Quaternion)>();
@@ -43,38 +43,52 @@ namespace OurTaiko.World
         }
 
         /// <summary>
-        /// Wears the player's own model (or the full default one), or the plain one the many in the distance have. The
-        /// own one is fetched the first time.
+        /// Wears the player's own model, which is fetched when it is not at hand: the first time, and after it was let
+        /// go of while they were far away. Who has none wears the full default one from close by and the plain one
+        /// otherwise, as do the many in the distance.
         /// </summary>
-        public void SetFine(bool value)
+        public void SetFine(bool value, bool near)
         {
-            if (value == fine) return;
-            fine = value;
-            if (fine && own == null) _ = FetchAsync();
+            if (value == fine && near == close) return;
+            bool isNew = value && !fine;
+            fine = value; close = near;
+            if (isNew && !fetching && (own == null || !own.Alive)) _ = FetchAsync();
             Dress();
         }
 
         async Task FetchAsync()
         {
             var cancel = gone.Token;
+            fetching = true;
             var model = await PersonModels.OfAsync(UserId, cancel);
             if (cancel.IsCancellationRequested) return;
-            own = model;
+            fetching = false;
+            own = model.IsShipped ? null : model;
             Dress();
         }
 
-        void Dress() => Figure.SetModel(!fine ? PersonModel.DefaultLow : own != null && own.Alive ? own : PersonModel.Default);
+        void Dress() => Figure.SetModel(fine && own != null && own.Alive ? own : close ? PersonModel.Default : PersonModel.DefaultLow);
+
+        /// <summary>Not drawn: they stand right before the eye.</summary>
+        public void SetInTheWay(bool value)
+        {
+            if (!value && !inTheWay) return;
+            inTheWay = value;
+            // Every time while they are: a model may have come in between.
+            foreach (var part in Figure.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = value;
+        }
 
         /// <summary>Takes a place at a cabinet's drum, or leaves it (0).</summary>
         public void Sit(int cabinet, int seat)
         {
             if (cabinet == Cabinet && (cabinet == 0 || seat == Seat)) return;
+            // It begins to measure the body at once.
+            var next = cabinet == 0 ? null : new DrumPoser(Figure, seat, DrumGeometry.Default);
             LayDown();
+            poser = next;
             Cabinet = cabinet; Seat = cabinet == 0 ? 0 : seat;
             Figure.DrumLoop(false, 0);
             Figure.Stance = cabinet == 0 ? PersonStance.Free : PersonStance.Ready;
-            // It begins to measure the body at once.
-            if (cabinet != 0) poser = new DrumPoser(Figure, Seat, DrumGeometry.Default);
         }
 
         /// <summary>Where the feet belong at the drum: as far from it as this body's arms want.</summary>

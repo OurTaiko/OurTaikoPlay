@@ -354,7 +354,7 @@ namespace OurTaiko.World
             for (int i = 1; i <= HallPlan.Cabinets; i++)
             {
                 float away = Vector3.Distance(at, HallPlan.Front(i));
-                if (away <= nearest) (near, nearest) = (i, away);
+                if (away <= nearest && Session.Cabinet((uint)i) != null) (near, nearest) = (i, away);
             }
             if (near != Near)
             {
@@ -362,7 +362,7 @@ namespace OurTaiko.World
                 Near = near; dirty = true;
             }
             // The cabinet's panel is about one that is in reach; the server would refuse anything else.
-            if (opened == HallPanel.Cabinet && Cabinet != Near) Close();
+            if (opened == HallPanel.Cabinet && Cabinet != Near || opened == HallPanel.Watch && Session.Cabinet((uint)Cabinet) == null) Close();
             if ((opened is HallPanel.Person or HallPanel.Block or HallPanel.Report) && !Session.Players.ContainsKey(person)) Close();
             show.Focused = opened == HallPanel.Watch ? Cabinet : 0;
             sound.SetRoom(opened == HallPanel.Watch ? 0.3f : 1);
@@ -498,8 +498,8 @@ namespace OurTaiko.World
         {
             walker.Halt();
             Cabinet = cabinet;
-            // To the left of the panel.
-            var to = HallPlan.Cabinet(cabinet) - walker.Position;
+            // To the left of the panel, as seen from some way behind the player.
+            var to = HallPlan.Cabinet(cabinet) - walker.Position + Vector3.forward * 3;
             eye.Look(true, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + Aside);
             Open(HallPanel.Cabinet);
         }

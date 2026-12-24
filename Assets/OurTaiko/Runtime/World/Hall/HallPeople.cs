@@ -14,6 +14,10 @@ namespace OurTaiko.World
     {
         /// <summary>How many besides the player are drawn finely, and how often that is settled anew.</summary>
         const int Fine = 8;
+        /// <summary>How many of those without a model of their own are seen from so close that the plain one would not do.</summary>
+        const int Close = 4;
+        /// <summary>Metres from the eye within which somebody would fill the picture.</summary>
+        const float InTheWay = 0.9f;
         const float SettleSeconds = 0.5f;
         /// <summary>The most nameplates at once, how much of one may be behind a nearer one's, and how often that is seen to.</summary>
         const int Plates = 10;
@@ -38,7 +42,7 @@ namespace OurTaiko.World
             session = world; eye = seenFrom; sight = seenFrom.GetComponent<Camera>();
             WorldPerson.Eye = seenFrom;
             Me = HallPerson.Create(walker, world.MyUserId, "", false);
-            Me.SetFine(true);
+            Me.SetFine(true, true);
             foreach (var player in world.Players.Values) Enter(player);
             world.PlayerEntered += Enter; world.PlayerLeft += Leave; world.EmoteShown += ShowEmote;
             Settle();
@@ -87,6 +91,7 @@ namespace OurTaiko.World
             {
                 if (!session.Players.TryGetValue(id, out var player)) continue;
                 person.Sit((int)player.CabinetId, player.Seat + 1);
+                person.SetInTheWay(new Vector2(eye.position.x - person.transform.position.x, eye.position.z - person.transform.position.z).magnitude < InTheWay);
                 var body = person.transform;
                 if (person.Cabinet != 0)
                 {
@@ -115,7 +120,11 @@ namespace OurTaiko.World
             if (eye == null) return;
             float Away(HallPerson person) => Vector3.Distance(eye.position, person.transform.position) - (person.Figure.Model != PersonModel.DefaultLow ? Stay : 0);
             int place = 0;
-            foreach (var person in people.Values.OrderBy(Away).ToList()) person.SetFine(place++ < Fine);
+            foreach (var person in people.Values.OrderBy(Away).ToList())
+            {
+                person.SetFine(place < Fine, place < Close);
+                place++;
+            }
         }
 
         /// <summary>The nearest ones' nameplates are shown, and none that a nearer one would cover.</summary>

@@ -17,6 +17,8 @@ namespace OurTaiko.World
         const int Live = 2, FewerLive = 1;
         /// <summary>Metres a watched cabinet may be farther than an unwatched one.</summary>
         const float Slack = 0.7f;
+        /// <summary>How often it is settled which plays are watched and which is heard.</summary>
+        const float SettleSeconds = 0.25f;
         /// <summary>A play's picture for those who pass by, and for who watches it from up close.</summary>
         static readonly Vector2Int Passing = new Vector2Int(960, 540), Close = new Vector2Int(1920, 1080), CloseSaving = new Vector2Int(1280, 720);
 
@@ -41,9 +43,20 @@ namespace OurTaiko.World
         HallPeople people;
         Transform eye, walker;
         Place[] places;
+        /// <summary>From the nearest to the farthest, as last settled.</summary>
+        Place[] byDistance;
+        /// <summary>The nearest one with a play on its screen, whose drums are heard.</summary>
+        Place heard;
+        readonly List<uint> live = new List<uint>(), former = new List<uint>();
+        float settleIn;
+        int focused;
 
         /// <summary>The cabinet the player watches from up close, which is always live; 0 for none.</summary>
-        public int Focused { get; set; }
+        public int Focused
+        {
+            get => focused;
+            set { if (focused != value) (focused, settleIn) = (value, 0); }
+        }
         /// <summary>Fewer and coarser pictures.</summary>
         public bool SavesPower { get; set; }
         public CabinetScreen ScreenOf(int cabinet) => places[cabinet - 1].Screen;
@@ -52,6 +65,7 @@ namespace OurTaiko.World
         {
             session = world; people = crowd; eye = seenFrom; walker = player;
             places = cabinets.OrderBy(cabinet => cabinet.id).Select(cabinet => new Place { Model = cabinet, Screen = CabinetScreen.Create(cabinet.screen) }).ToArray();
+            byDistance = (Place[])places.Clone();
             session.Watch.Refused += Refuse;
         }
 
@@ -78,7 +92,8 @@ namespace OurTaiko.World
         void Update()
         {
             if (session == null) return;
-            Choose();
+            settleIn -= Time.unscaledDeltaTime;
+            if (settleIn <= 0) Choose();
             foreach (var place in places)
             {
                 int id = place.Model.id;
@@ -101,11 +116,22 @@ namespace OurTaiko.World
 
         void Choose()
         {
-            var live = places.Where(place => session.Cabinet((uint)place.Model.id) is { State: CabinetState.Playing or CabinetState.Result } cabinet
-                    && (cabinet.Room?.MatchId ?? "") != place.Refused && Away(place) < HallPlan.ScreenReach)
-                .OrderBy(Away).Take(Math.Min(SavesPower ? FewerLive : Live, session.Watch.Most)).Select(place => (uint)place.Model.id).ToList();
-            foreach (uint cabinet in session.Watch.Cabinets.ToList()) if (!live.Contains(cabinet)) session.Watch.Unsubscribe(cabinet);
-            foreach (uint cabinet in live) if (!session.Watch.Cabinets.Contains(cabinet)) session.Watch.Subscribe(cabinet);
+            settleIn = SettleSeconds;
+            Array.Sort(byDistance, (a, b) => Away(a).CompareTo(Away(b)));
+            int most = Math.Min(SavesPower ? FewerLive : Live, session.Watch.Most);
+            live.Clear();
+            heard = null;
+            foreach (var place in byDistance)
+            {
+                if (heard == null && place.Screen.IsLive) heard = place;
+                uint id = (uint)place.Model.id;
+                if (live.Count < most && session.Cabinet(id) is { State: CabinetState.Playing or CabinetState.Result } cabinet
+                    && (cabinet.Room?.MatchId ?? "") != place.Refused && Away(place) < HallPlan.ScreenReach) live.Add(id);
+            }
+            former.Clear();
+            former.AddRange(session.Watch.Cabinets);
+            foreach (uint cabinet in former) if (!live.Contains(cabinet)) session.Watch.Unsubscribe(cabinet);
+            foreach (uint cabinet in live) if (!former.Contains(cabinet)) session.Watch.Subscribe(cabinet);
         }
 
         /// <summary>The play on the cabinet's screen, in the size it is looked at, and its sound: all of it for who watches, the drums alone from the nearest otherwise.</summary>
@@ -119,8 +145,7 @@ namespace OurTaiko.World
             }
             // The end of a play is shown to the end, also once its players have gone on; not to somebody who walks away.
             else if (place.Screen.IsLive && Away(place) > HallPlan.ScreenReach) place.Screen.Stop();
-            place.Screen.Hearing = focused ? WatchHearing.Focus
-                : Focused == 0 && place.Screen.IsLive && places.Where(other => other.Screen.IsLive).OrderBy(Away).First() == place ? WatchHearing.Nearby : WatchHearing.Nothing;
+            place.Screen.Hearing = focused ? WatchHearing.Focus : Focused == 0 && place == heard ? WatchHearing.Nearby : WatchHearing.Nothing;
         }
 
         static void Begin(Place place, WatchedPlay play)

@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -36,23 +38,23 @@ namespace OurTaiko.Tests
         InputSettings.EditorInputBehaviorInPlayMode originalEditorBehavior;
         /// <summary>What the site was asked about blocked players.</summary>
         readonly List<string> blocks = new List<string>();
+        /// <summary>By player, the model they chose.</summary>
+        readonly ConcurrentDictionary<string, byte[]> models = new ConcurrentDictionary<string, byte[]>();
 
         [SetUp]
         public void SetUp()
         {
             hall = new FakeHall();
             blocks.Clear();
+            models.Clear();
             fixture = new OnlineFixture();
             fixture.CustomRequest = context =>
             {
                 string path = context.Request.Url.AbsolutePath;
+                if (ModelAt(path) is { } model) return Reply(context, model);
                 if (!path.StartsWith("/api/v2/game/blocks", StringComparison.Ordinal)) return false;
                 if (context.Request.HttpMethod != "GET") lock (blocks) blocks.Add(context.Request.HttpMethod + " " + path.Split('/').Last());
-                byte[] body = Encoding.UTF8.GetBytes("{\"players\":[{\"id\":\"ka\",\"nickname\":\"Katsu\",\"avatarPath\":\"\"}]}");
-                context.Response.ContentLength64 = body.Length;
-                context.Response.OutputStream.Write(body, 0, body.Length);
-                context.Response.Close();
-                return true;
+                return Reply(context, Encoding.UTF8.GetBytes("{\"players\":[{\"id\":\"ka\",\"nickname\":\"Katsu\",\"avatarPath\":\"\"}]}"));
             };
             Forget();
             saved = SettingManager.EnsureInstance().Settings.Clone();
@@ -67,6 +69,28 @@ namespace OurTaiko.Tests
             keyboard = InputSystem.AddDevice<Keyboard>("WorldLobbyKeyboard");
             keyboard.MakeCurrent();
             clock = InputState.currentTime;
+        }
+
+        static bool Reply(HttpListenerContext context, byte[] body)
+        {
+            context.Response.ContentLength64 = body.Length;
+            context.Response.OutputStream.Write(body, 0, body.Length);
+            context.Response.Close();
+            return true;
+        }
+
+        /// <summary>What the site says of a player's model, or the file of one; null for anything else.</summary>
+        byte[] ModelAt(string path)
+        {
+            foreach (var (player, file) in models)
+            {
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                string hash = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant(), at = "player-models/" + hash + ".glb";
+                if (path == "/" + at) return file;
+                if (path == "/api/v2/users/" + player + "/player-model")
+                    return Encoding.UTF8.GetBytes("{\"model\":{\"hash\":\"" + hash + "\",\"path\":\"" + at + "\",\"size\":" + file.Length + ",\"visibility\":\"public\"}}");
+            }
+            return null;
         }
 
         static void Forget()
@@ -271,15 +295,19 @@ namespace OurTaiko.Tests
             Assert.That(Vector3.Distance(walker.Position, HallPlan.Entrance), Is.LessThan(0.01f));
             Hold(Key.W, Key.LeftShift);
             yield return Waits.Until(() => Lobby.Near != 0, "Never got to a cabinet", 15);
+            Hold();
+            yield return new WaitForSeconds(1.5f);
+            yield return Shoot("Near");
+            Hold(Key.W, Key.LeftShift);
             yield return new WaitForSeconds(2);
             Hold();
             yield return new WaitForSeconds(.4f);
             Assert.That(walker.Position.z, Is.InRange(3.6f, HallPlan.WalkZ), "Before the cabinets, or between them.");
             Assert.That(hall.Got(message => message.Move).Last().Z, Is.EqualTo(walker.Position.z).Within(0.05f));
-            yield return Shoot("Near");
             int near = Lobby.Near;
             yield return Press(Key.E);
             yield return Shows(HallPanel.Cabinet);
+            yield return new WaitForSeconds(1);
             Assert.That((Lobby.Cabinet, Lobby.Focused.Key), Is.EqualTo((near, "solo")));
             yield return ShootAll("Cabinet");
             Lobby.Press("solo");
@@ -341,9 +369,11 @@ namespace OurTaiko.Tests
         {
             yield return SignIn("zh");
             hall.Come(FakeHall.Somebody("ka", "Katsu", 0.3f, -3.4f, 180));
+            for (int i = 0; i < 4; i++) models[i == 0 ? "ka" : "other" + i] = new PersonGlb { Size = 1.6f + i * 0.1f }.Make();
             yield return OpenHall();
             var lobby = Lobby;
             Assert.That(lobby.people.Of("ka"), Is.Not.Null);
+            yield return AModelLetGoOfIsHadAgain(lobby.people.Of("ka"));
             hall.Say(new ServerMessage { Emote = new EmoteShown { UserId = "ka", Id = 1 } });
             // Right before the player, and no cabinet in reach: E is for them.
             yield return Press(Key.E);
@@ -380,6 +410,25 @@ namespace OurTaiko.Tests
             Assert.That(lobby.people.Of("ka").transform.position.x, Is.EqualTo(0.5f).Within(0.05f));
             lock (blocks) Assert.That(blocks, Is.EqualTo(new[] { "PUT ka", "DELETE ka" }));
             yield return Waits.Until(() => hall.Got(message => message.BlocksChanged).Count == 2, "The hall was not told");
+        }
+
+        /// <summary>Somebody goes far away, their model is let go of as others are worn, and they come near again in it.</summary>
+        IEnumerator AModelLetGoOfIsHadAgain(HallPerson person)
+        {
+            bool Wears() => person.Figure.Model.Alive && person.Figure.Model != PersonModel.Default && person.Figure.Model != PersonModel.DefaultLow;
+            yield return Waits.Until(Wears, "Their model never came");
+            var first = person.Figure.Model;
+            Lobby.people.enabled = false;
+            person.SetFine(false, false);
+            for (int i = 1; i < 4; i++)
+            {
+                var other = PersonModels.OfAsync("other" + i, default);
+                yield return Waits.Until(() => other.IsCompleted, "No other model");
+                Assert.That(other.Result, Is.Not.EqualTo(PersonModel.Default));
+            }
+            Assert.That(first.Alive, Is.False);
+            Lobby.people.enabled = true;
+            yield return Waits.Until(Wears, "They stay in the plain one");
         }
 
         /// <summary>A full hall, with two plays near enough to be watched: their players drum by their strikes, the others do not.</summary>

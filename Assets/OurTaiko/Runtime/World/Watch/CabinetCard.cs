@@ -44,10 +44,10 @@ namespace OurTaiko.World
         PlateUi ui;
         RemoteArt art;
 
-        static int users;
+        static int users, drawnIn = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { instance = null; users = 0; }
+        static void ResetStatics() { instance = null; users = 0; drawnIn = -1; }
 
         /// <summary>The stage stays while a screen may ask for a card.</summary>
         public static void Use() => users++;
@@ -86,8 +86,15 @@ namespace OurTaiko.World
             return card;
         }
 
+        /// <summary>Whether a card can be drawn in this frame: the canvas is only laid out for one, a second would come out as a mixture.</summary>
+        public static bool IsFree => drawnIn != Time.frameCount;
+
         /// <summary>Draws a card into a 16:9 texture, now.</summary>
-        public static void Draw(in Shown shown, RenderTexture target) => Instance.DrawNow(shown, target);
+        public static void Draw(in Shown shown, RenderTexture target)
+        {
+            drawnIn = Time.frameCount;
+            Instance.DrawNow(shown, target);
+        }
 
         void DrawNow(in Shown shown, RenderTexture target)
         {
