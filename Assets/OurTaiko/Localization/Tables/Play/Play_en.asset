@@ -254,6 +254,10 @@ MonoBehaviour:
     m_Localized: Disconnected
     m_Metadata:
       m_Items: []
+  - m_Id: 15643363792379904
+    m_Localized: "Starting\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

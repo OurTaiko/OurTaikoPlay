@@ -22,7 +22,7 @@ namespace OurTaiko.Remote
         [Tooltip("D: 100, 200, 250 or 300 ms.")]
         public int delayMs = 250;
         [Tooltip("F: how far before the judge circle the notes begin to fade, at 1920 x 1080.")]
-        public int fadeDistance = (int)RemoteMode.DefaultFade;
+        public int fadeDistance = (int)RemotePairMode.DefaultFade;
 
         [Tooltip("The partner sends every this many ms.")]
         public int batchMs = 50;

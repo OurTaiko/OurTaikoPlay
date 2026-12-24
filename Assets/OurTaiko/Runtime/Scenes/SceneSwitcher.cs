@@ -72,7 +72,7 @@ namespace OurTaiko
 
         /// <summary>A single-player mode: the leading player stays, the other leaves (a lone 2P stays 2P).</summary>
         public void SeatLeadAlone() => SetSeats(Lead);
-        public string SelectedPlayScene => PlaysBattle ? RpgPlayScene : PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost || PlaysRemote ? DoublePlayScene : GameScene;
+        public string SelectedPlayScene => PlaysBattle ? RpgPlayScene : PracticeMode ? PracticeScene : seated.Count == 2 || PlaysGhost || PlaysRemotePair ? DoublePlayScene : GameScene;
         /// <summary>
         /// Whether the play is a ghost battle; PlaysMulti below likewise for a room's round. The
         /// request's mode, where the scene it is played in has it (practice has neither).
@@ -80,6 +80,8 @@ namespace OurTaiko
         public bool PlaysGhost => Request?.Ghost != null && !PracticeMode;
         public bool PlaysMulti => Request?.Multi != null && !PracticeMode;
         public bool PlaysRemote => Request?.Remote != null && !PracticeMode;
+        /// <summary>A remote play with a partner, who has a lane here; a player alone at a cabinet has a single play's.</summary>
+        public bool PlaysRemotePair => PlaysRemote && !Request.Remote.IsAlone;
         /// <summary>How the last remote two-player song ended, for the result; null after any other play.</summary>
         public Remote.RemoteOutcome RemoteOutcome { get; internal set; }
         public static bool IsPlayScene(string scene) => scene == GameScene || scene == PracticeScene || scene == DoublePlayScene || scene == RpgPlayScene;

@@ -555,7 +555,7 @@ namespace OurTaiko.Tests
             duo.PartnerKeepsUp = true;
             var match = RemoteSession.Current.Match;
             Assert.That((match.LocalSeat, match.Seats[seat].Course, match.Seats[1 - seat].Course), Is.EqualTo((seat, "Oni", "Normal")));
-            var lanes = Object.FindAnyObjectByType<PlayScene>().Remote;
+            var lanes = Object.FindAnyObjectByType<PlayScene>().RemotePair;
             Assert.That((lanes.Partner.Look?.cos, lanes.Own.Look, match.Seats[1 - seat].Player.title), Is.EqualTo(((int?)77, (Chara.DonLook?)null, "虹の達人")));
             yield return null;
             TestCapture.Capture("RemoteUi" + viewpoint + "Play.png");

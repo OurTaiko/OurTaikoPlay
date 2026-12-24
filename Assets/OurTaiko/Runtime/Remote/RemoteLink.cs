@@ -218,6 +218,7 @@ namespace OurTaiko.Remote
         }
 
         /// <summary>The room's newest snapshot, of this link's round.</summary>
+        /// <param name="partner">Null once they are out of the room, and in a play without one.</param>
         internal void Follow(Room room, Member partner, double at)
         {
             if (!agreed && matchId != null && room.MatchId == matchId && (room.Phase == Phase.Playing || room.Phase == Phase.Result))
@@ -228,16 +229,18 @@ namespace OurTaiko.Remote
                 // Left between the answer and the agreement: the server only now has a play to leave.
                 SendLeave();
             }
-            if (partner == null) partnerLeft = true;
-            else
-            {
-                partnerAway = !partner.Connected;
-                if (partnerAway) lineSince = double.PositiveInfinity;
-                else if (double.IsPositiveInfinity(lineSince)) lineSince = OwnAt(at);
-                partnerLeft = partner.LeftPlay;
-                if (PartnerFlipped == null && partner.Prepared) SetFlipped(match.PartnerSeat, PartnerFlipped = partner.Flipped.ToArray());
-            }
+            if (!match.IsAlone) FollowPartner(partner, at);
             Flush();
+        }
+
+        void FollowPartner(Member partner, double at)
+        {
+            if (partner == null) { partnerLeft = true; return; }
+            partnerAway = !partner.Connected;
+            if (partnerAway) lineSince = double.PositiveInfinity;
+            else if (double.IsPositiveInfinity(lineSince)) lineSince = OwnAt(at);
+            partnerLeft = partner.LeftPlay;
+            if (PartnerFlipped == null && partner.Prepared) SetFlipped(match.PartnerSeat, PartnerFlipped = partner.Flipped.ToArray());
         }
 
         /// <summary>The notes flipped of a seat, also in what the play prepares the seat's chart with.</summary>

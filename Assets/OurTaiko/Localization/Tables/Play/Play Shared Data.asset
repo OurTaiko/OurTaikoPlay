@@ -251,6 +251,10 @@ MonoBehaviour:
     m_Key: remote.lost
     m_Metadata:
       m_Items: []
+  - m_Id: 15643363792379904
+    m_Key: remote.starting
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

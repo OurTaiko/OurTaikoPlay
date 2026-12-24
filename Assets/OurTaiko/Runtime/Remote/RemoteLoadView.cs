@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace OurTaiko.Remote
 {
     /// <summary>
-    /// The two players on the loading curtain of a remote play, under the song's title: 1P on the left and 2P on
+    /// The two players on the loading curtain of a remote play with a partner, under the song's title: 1P on the left and 2P on
     /// the right, each with the Don and the nameplate they had in the room and how far their game is, in place of the hint. It is part
     /// of the curtain, which is drawn over everything else, and comes and goes with its title.
     /// </summary>
@@ -34,7 +34,7 @@ namespace OurTaiko.Remote
         /// <summary>Each frame: the seats' progress while the curtain is up for the session's round.</summary>
         public void Show(RemoteSession session, SceneSwitcher switcher)
         {
-            var match = curtain != null && curtain.IsVisible && switcher.PlaysRemote && session?.Match == switcher.Request.Remote ? session.Match : null;
+            var match = curtain != null && curtain.IsVisible && switcher.PlaysRemotePair && session?.Match == switcher.Request.Remote ? session.Match : null;
             if (match != shown)
             {
                 // The players stand where the hints of the game are.

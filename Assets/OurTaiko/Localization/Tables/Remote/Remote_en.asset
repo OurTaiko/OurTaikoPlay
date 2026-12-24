@@ -490,6 +490,94 @@ MonoBehaviour:
     m_Localized: 'Disconnected: too many requests.'
     m_Metadata:
       m_Items: []
+  - m_Id: 229490138537984
+    m_Localized: Drum Cabinet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537985
+    m_Localized: Leave the Cabinet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537986
+    m_Localized: "Back to the hall\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537987
+    m_Localized: Press again to leave the cabinet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537988
+    m_Localized: '{0} s left'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537989
+    m_Localized: Songs {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537990
+    m_Localized: Your partner left. You can go on alone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537991
+    m_Localized: 'Your turn is over: somebody is waiting.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537992
+    m_Localized: "Waiting for a second player\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537993
+    m_Localized: You play alone if nobody sits down in time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537994
+    m_Localized: Leave the Cabinet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537995
+    m_Localized: Back to the Hall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537996
+    m_Localized: Your turn at the cabinet is over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537997
+    m_Localized: The seat could not be taken. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537998
+    m_Localized: Time is up. You have left the cabinet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138537999
+    m_Localized: You were taken off the cabinet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138538000
+    m_Localized: This account is playing somewhere else.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138538001
+    m_Localized: You were away too long and lost your seat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138538002
+    m_Localized: The connection to the cabinet was lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138538003
+    m_Localized: Update the game to play at the cabinets.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138538004
+    m_Localized: The cabinets are not open right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 229490138538005
+    m_Localized: This account cannot use the cabinets.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -94,11 +94,11 @@ namespace OurTaiko.Tests
         public void ACourseIsStartedOnAndRememberedByTheBlockTheSeatReads()
         {
             var chart = Chart();
-            Assert.That(RemoteFlow.CoursesFor(chart, 0), Is.EqualTo(new[] { 1, 3 }));
-            Assert.That(RemoteFlow.CourseOf(chart, 0, new Setup { DifficultyId = 13 }), Is.EqualTo(3), "Two play: 1P's own block.");
-            Assert.That(RemoteFlow.CourseOf(chart, 1, new Setup { DifficultyId = 13 }), Is.EqualTo(-1), "Not what 2P reads.");
-            Assert.That(RemoteFlow.CourseOf(chart, 1, new Setup { DifficultyId = 99 }), Is.EqualTo(-1), "Another song's.");
-            Assert.That(RemoteFlow.CourseOf(chart, 1, null), Is.EqualTo(-1));
+            Assert.That(RemoteFlow.CoursesFor(chart, 0, true), Is.EqualTo(new[] { 1, 3 }));
+            Assert.That(RemoteFlow.CourseOf(chart, 0, true, new Setup { DifficultyId = 13 }), Is.EqualTo(3), "Two play: 1P's own block.");
+            Assert.That(RemoteFlow.CourseOf(chart, 1, true, new Setup { DifficultyId = 13 }), Is.EqualTo(-1), "Not what 2P reads.");
+            Assert.That(RemoteFlow.CourseOf(chart, 1, true, new Setup { DifficultyId = 99 }), Is.EqualTo(-1), "Another song's.");
+            Assert.That(RemoteFlow.CourseOf(chart, 1, true, null), Is.EqualTo(-1));
             Assert.That(RemoteFlow.StartCourse(new[] { 1, 3 }, 3), Is.EqualTo(3));
             Assert.That(RemoteFlow.StartCourse(new[] { 1, 3 }, 2), Is.EqualTo(3));
             Assert.That(RemoteFlow.StartCourse(new[] { 0, 1 }, -1), Is.EqualTo(1), "Oni without a last one, else the nearest.");

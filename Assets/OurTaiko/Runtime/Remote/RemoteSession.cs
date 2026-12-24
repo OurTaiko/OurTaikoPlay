@@ -30,8 +30,8 @@ namespace OurTaiko.Remote
     }
 
     /// <summary>
-    /// The player's place in a room of remote two-player play, from the join to its end: one session is one
-    /// room. It outlives scenes (Current, run by RemoteLoop), and everything about it, its events too, is on
+    /// The player's place in a room of remote two-player play, or at a cabinet of the hall (SeatAt), from the join to
+    /// its end: one session is one room. It outlives scenes (Current, run by RemoteLoop), and everything about it, its events too, is on
     /// the main thread; only the stream itself is worked elsewhere (RemoteConnection).
     /// <para>
     /// A screen opens one (QuickMatch, CreatePrivate, JoinRoom), draws what Status, Phase and Room say
@@ -126,7 +126,7 @@ namespace OurTaiko.Remote
         public int LocalSeat { get; private set; }
         public string MyUserId { get; private set; } = "";
         public Member Me => MemberAt(LocalSeat);
-        /// <summary>The other player; null while waiting for one.</summary>
+        /// <summary>The other player; null while waiting for one and, at a cabinet, for a player alone.</summary>
         public Member Partner => MemberAt(1 - LocalSeat);
         /// <summary>The player sitting at a seat (0 is 1P); null when nobody does.</summary>
         public Member MemberAt(int seat) => Room?.Members.FirstOrDefault(member => SeatIndex(member.Seat) == seat);
@@ -164,7 +164,9 @@ namespace OurTaiko.Remote
         public event Action Changed;
         /// <summary>The partner has come; once a session.</summary>
         public event Action PartnerEntered;
-        /// <summary>Both are ready and the round loads: play this match. Once a round.</summary>
+        /// <summary>The partner is out of the room, which goes on without them: a cabinet's. Any other room closes (PARTNER_LEFT).</summary>
+        public event Action PartnerLeft;
+        /// <summary>Everybody is ready and the round loads: play this match. Once a round.</summary>
         public event Action<RemoteMatch> LoadBegan;
         /// <summary>Codes: NOT_CHOOSER, SONG_UNAVAILABLE, LOAD_FAILED, AUDIO_MISMATCH, CHART_MISMATCH, LOAD_TIMEOUT, START_VOIDED, DRAINING.</summary>
         public event Action<RemoteNotice> Noticed;
@@ -200,12 +202,15 @@ namespace OurTaiko.Remote
         }
 
         /// <summary>
-        /// The setup of this player's seat on a course (a Difficulty's number) of the song: the block the seat
-        /// reads when two play (SeatBlocks) and the options. null when the song has none for the seat.
+        /// The block this player's seat reads on a course (a Difficulty's number) of the song, as it is played: by two,
+        /// or alone (SeatBlocks). null when the song has none for the seat.
         /// </summary>
+        public OnlineDifficulty BlockOf(OnlineChart chart, int course) => chart.Block(course, SeatBlocks.Seats[LocalSeat], together: Partner != null);
+
+        /// <summary>The setup of this player's seat on a course: its block and the options. null when it has none (BlockOf).</summary>
         public Setup SetupFor(OnlineChart chart, int course, PlayOptions options)
         {
-            var block = chart.Block(course, SeatBlocks.Seats[LocalSeat], together: true);
+            var block = BlockOf(chart, course);
             return block == null ? null : new Setup
             {
                 Course = block.Course, Side = block.Side, DifficultyId = block.Id, ChartHash = block.ChartHash, Level = block.Level,
@@ -449,6 +454,7 @@ namespace OurTaiko.Remote
         {
             if (Room != null && room.Round < Room.Round) return;
             var before = Room;
+            bool had = Partner != null;
             Room = room;
             roomAt = at;
             if (before == null || room.Round != before.Round || room.Phase != before.Phase) ForgetAnswered();
@@ -478,6 +484,7 @@ namespace OurTaiko.Remote
             Status = RemoteStatus.Connected;
             Changed?.Invoke();
             if (!entered && !IsLeaving && room.Members.Count > 1) { entered = true; PartnerEntered?.Invoke(); }
+            if (had && Partner == null && !IsLeaving) PartnerLeft?.Invoke();
             if (loads && Match != null) LoadBegan?.Invoke(Match);
         }
 
@@ -498,16 +505,8 @@ namespace OurTaiko.Remote
 
         RemoteMatch MatchOf(Room room)
         {
-            var match = new RemoteMatch { LocalSeat = LocalSeat };
-            foreach (var member in room.Members)
-            {
-                var seat = match.Seats[SeatIndex(member.Seat)];
-                var setup = member.Setup ?? new Setup();
-                seat.Course = setup.Course;
-                seat.Side = setup.Side;
-                seat.Options = new PlayRecord { Speed = setup.Speed, Inverse = setup.Inverse, Display = setup.Display, Random = setup.Random };
-                seat.Player = new PlayerInfo { name = member.Nickname };
-            }
+            var match = new RemoteMatch { LocalSeat = LocalSeat, Seats = new RemoteSeat[2] };
+            foreach (var member in room.Members) match.Seats[SeatIndex(member.Seat)] = RemoteSeat.Of(member);
             return match;
         }
 

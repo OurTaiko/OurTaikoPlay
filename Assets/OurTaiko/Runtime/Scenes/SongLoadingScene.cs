@@ -109,8 +109,8 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Remote two-player play, once the song is here: the own seat's chart with its options, whose flipped notes
-        /// (ランダム) only this machine knows; then, with the partner's, the other seat's. The round given
+        /// A remote room's play, once the song is here: the own seat's chart with its options, whose flipped notes
+        /// (ランダム) only this machine knows; then, with the partner's, the other seat's if somebody plays at it. The round given
         /// up meanwhile, or Back, returns to where the song was picked. The play scene says when it is loaded:
         /// how long opening it takes is known only there (RemoteMode.Ready).
         /// </summary>
@@ -119,7 +119,6 @@ namespace OurTaiko
             var song = request.Song;
             var match = request.Remote;
             var own = match.Seats[match.LocalSeat];
-            var partner = match.Seats[match.PartnerSeat];
             TaikoChart chart = null;
             try
             {
@@ -136,23 +135,8 @@ namespace OurTaiko
                 switcher.SetPreparedChart(song, own.Course, chart);
                 match.Link.Prepared(online.ChartOf(song)?.AudioHash, own.Options.Flipped);
                 yield return PrepareStage(switcher, online, request);
-                bool left = false;
-                while (match.Link.PartnerFlipped == null && !match.Link.Abandoned && !left)
-                {
-                    left = InputManager.GetKeyDown(InputKey.Back);
-                    yield return null;
-                }
-                if (left) match.Link.Leave();
-                if (left || match.Link.Abandoned) { yield return LeaveLoading(switcher, 0); yield break; }
-                try
-                {
-                    partner.Options.Flipped.Clear();
-                    partner.Options.Flipped.AddRange(match.Link.PartnerFlipped);
-                    var theirs = song.ParseBlock(partner.Course, partner.Side);
-                    ChartModifiers.Apply(theirs, partner.Options);
-                    switcher.SetPreparedChart(song, partner.Course, theirs, 1);
-                }
-                catch (Exception error) { Error = "CHART_LOAD_FAILED"; Log.Exception("Loading", error, this); }
+                if (!match.IsAlone) yield return PreparePartner(switcher, song, match);
+                if (GivenUp) { yield return LeaveLoading(switcher, 0); yield break; }
             }
             if (Error != null)
             {
@@ -168,12 +152,36 @@ namespace OurTaiko
             switcher.SwitchScene(switcher.SelectedPlayScene);
         }
 
+        /// <summary>
+        /// Waits for the partner's flipped notes and makes their seat's chart. Error is set when it cannot be made; Back
+        /// meanwhile leaves the round, which is given up then.
+        /// </summary>
+        IEnumerator PreparePartner(SceneSwitcher switcher, SongDefinition song, Remote.RemoteMatch match)
+        {
+            while (match.Link.PartnerFlipped == null && !match.Link.Abandoned)
+            {
+                if (InputManager.GetKeyDown(InputKey.Back)) match.Link.Leave();
+                yield return null;
+            }
+            if (match.Link.Abandoned) yield break;
+            var partner = match.Seats[match.PartnerSeat];
+            try
+            {
+                partner.Options.Flipped.Clear();
+                partner.Options.Flipped.AddRange(match.Link.PartnerFlipped);
+                var theirs = song.ParseBlock(partner.Course, partner.Side);
+                ChartModifiers.Apply(theirs, partner.Options);
+                switcher.SetPreparedChart(song, partner.Course, theirs, 1);
+            }
+            catch (Exception error) { Error = "CHART_LOAD_FAILED"; Log.Exception("Loading", error, this); }
+        }
+
         static IEnumerator LeaveLoading(SceneSwitcher switcher, float after)
         {
             double from = GameTimeline.FrameTime;
             while (GameTimeline.FrameTime - from < after || switcher.IsSwitching) yield return null;
             switcher.SetCoverStatus("", Color.white);
-            switcher.SwitchScene(switcher.ReturnScene);
+            switcher.ReturnToMenu();
         }
 
         [Tooltip("The most a play waits for its backdrop's files; past it, it plays on one that is already here.")]
@@ -191,7 +199,7 @@ namespace OurTaiko
             try { presets = request.ScenePresets(song.ReadDisplayInfo().ScenePreset); }
             catch (Exception error) { Log.Warn("Loading", "The chart's backdrop could not be read: " + error.Message); yield break; }
             using var cancel = new CancellationTokenSource();
-            var task = StageDownloads.ResolveAsync(presets, switcher.SelectedStageMode, switcher.PlaysRemote ? 2 : Math.Max(1, switcher.Seated.Count), new System.Random(),
+            var task = StageDownloads.ResolveAsync(presets, switcher.SelectedStageMode, switcher.PlaysRemotePair ? 2 : Math.Max(1, switcher.Seated.Count), new System.Random(),
                 ServerConfig.Site, cancel.Token);
             double started = GameTimeline.FrameTime;
             bool shown = false;

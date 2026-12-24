@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OurTaiko.Remote.Proto;
 
 namespace OurTaiko.Remote
 {
@@ -20,18 +21,34 @@ namespace OurTaiko.Remote
         public PlayerInfo Player;
         /// <summary>The Don of a player who is not at this machine (RemotePartner); null: the seat's plain one.</summary>
         public Chara.DonLook? Don;
+
+        /// <summary>What a member of a room set, and the notes ランダム flipped as far as they are known.</summary>
+        public static RemoteSeat Of(Member member)
+        {
+            var setup = member.Setup ?? new Setup();
+            var seat = new RemoteSeat
+            {
+                Course = setup.Course, Side = setup.Side, Player = new PlayerInfo { name = member.Nickname },
+                Options = new Online.PlayRecord { Speed = setup.Speed, Inverse = setup.Inverse, Display = setup.Display, Random = setup.Random },
+            };
+            seat.Options.Flipped.AddRange(member.Flipped);
+            return seat;
+        }
     }
 
     /// <summary>
     /// One song of remote two-player play, as PlayRequest.Remote carries it. The seats are the server's: 0 is 1P,
-    /// drawn above on both machines, 1 is 2P, drawn below.
+    /// drawn above on both machines, 1 is 2P, drawn below. At a cabinet of the hall one may play alone, at either seat.
     /// </summary>
     public sealed class RemoteMatch
     {
+        /// <summary>By seat; null for one at which nobody plays.</summary>
         public RemoteSeat[] Seats = { new RemoteSeat(), new RemoteSeat() };
         /// <summary>The seat of this machine's player; the other is the partner's.</summary>
         public int LocalSeat;
         public int PartnerSeat => 1 - LocalSeat;
+        /// <summary>There is no partner: the link never says anything of one.</summary>
+        public bool IsAlone => Seats[PartnerSeat] == null;
         public IRemoteLink Link;
     }
 
@@ -48,7 +65,7 @@ namespace OurTaiko.Remote
         void Prepared(string audioHash, IReadOnlyList<int> flipped);
         /// <summary>The notes flipped in the partner's chart; null until they are known.</summary>
         IReadOnlyList<int> PartnerFlipped { get; }
-        /// <summary>Both charts are made and the audio is ready (ChartDigest of 1P's and 2P's); leadSeconds is what the start needs.</summary>
+        /// <summary>The charts are made and the audio is ready (ChartDigest of 1P's and 2P's, null for a seat at which nobody plays); leadSeconds is what the start needs.</summary>
         void Loaded(string digest1P, string digest2P, double leadSeconds);
         /// <summary>The song could not be loaded.</summary>
         void LoadFailed(string error);

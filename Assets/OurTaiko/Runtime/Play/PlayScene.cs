@@ -35,8 +35,10 @@ namespace OurTaiko
         /// <summary>A ghost battle in Play.Double, a room's round in Play.Single; null otherwise.</summary>
         public GhostMode Ghost { get; private set; }
         public MultiMode Multi { get; private set; }
-        /// <summary>Remote two-player play in Play.Double; null otherwise.</summary>
+        /// <summary>A remote room's song: with a partner in Play.Double, alone in Play.Single; null otherwise.</summary>
         public RemoteMode Remote { get; private set; }
+        /// <summary>The same with a partner; null otherwise.</summary>
+        public RemotePairMode RemotePair => Remote as RemotePairMode;
         /// <summary>演奏バトル in Play.RPG; null otherwise.</summary>
         public BattleMode Battle { get; private set; }
         public bool IsBattle => Battle != null;
@@ -315,7 +317,8 @@ namespace OurTaiko
                 ? new ReplayMode(this, practiceView, switcher, request.Replay)
                 : new PracticeMode(this, practiceView, switcher);
             else if (secondLane != null && switcher.PlaysGhost) mode = Ghost = new GhostMode(this, switcher, request.Ghost);
-            else if (secondLane != null && switcher.PlaysRemote) mode = Remote = new RemoteMode(this, switcher, request.Remote);
+            else if (secondLane != null && switcher.PlaysRemotePair) mode = Remote = new RemotePairMode(this, switcher, request.Remote);
+            else if (secondLane == null && switcher.PlaysRemote) mode = Remote = new RemoteMode(this, switcher, request.Remote);
             else if (secondLane == null && switcher.PlaysMulti) mode = Multi = new MultiMode(this, switcher, request.Multi);
             else if (gameObject.scene.name == SceneSwitcher.RpgPlayScene) mode = Battle = new BattleMode(this, switcher, request?.Battle);
         }

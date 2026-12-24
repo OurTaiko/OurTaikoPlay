@@ -166,7 +166,7 @@ namespace OurTaiko
                 if (played != null) SaveScore(song, played, RecordOf(below ? 1 : 0), switcher.Lead.Index());
                 return song;
             }
-            // Remote two-player play keeps the player's own half; the lane is 1P's whichever seat the room gave them.
+            // A remote play with a partner keeps the player's own half; the lane is 1P's whichever seat the room gave them.
             if (switcher.RemoteOutcome is { } remote)
             {
                 SaveRemoteScore(song, Result, RecordOf(0), switcher.Lead.Index(), remote.MatchId, remote.Match.LocalSeat);
@@ -410,7 +410,9 @@ namespace OurTaiko
         {
             if (LeaveToRemote() || IsLeaving || AskRating()) return;
             IsLeaving = true;
-            switcher.ReturnToMenu();
+            // With another song to come a cabinet's room asks for it; else there is only the way out.
+            if (switcher.CabinetTurn is { MayPlayAgain: false }) { Remote.RemoteSession.Current.Leave(); switcher.LeaveCabinet(); }
+            else switcher.ReturnToMenu();
         }
 
         /// <summary>A board's cue: shared sounds, and that seat's voices (the 2p voices for 2P).</summary>
