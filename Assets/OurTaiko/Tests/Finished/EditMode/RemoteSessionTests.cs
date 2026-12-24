@@ -283,6 +283,46 @@ namespace OurTaiko.Tests
             Assert.That((session.ClosedCode, streams.Count), Is.EqualTo(("CONNECTION_LOST", 1)));
         }
 
+        /// <summary>
+        /// A ticket may have seated the player whose welcome was lost: it is good for that seat until it is too old. A
+        /// seat not come to by then, or refused, is one the hall has to be told of.
+        /// </summary>
+        [Test]
+        public void ATicketIsTriedUntilItIsTooOld()
+        {
+            Joined = (stream, join) => { if (streams.Count > 3) Welcome(stream, join); else stream.Break(); };
+            Open(new Join { SeatTicket = "ticket" });
+            Until(() => streams.Count == 3, "Not tried again");
+            Assert.That((session.Status, session.NeverSat), Is.EqualTo((RemoteStatus.Connecting, false)));
+            Until(() => session.Status == RemoteStatus.Connected, "Not tried a third time");
+            Assert.That(streams.Select(stream => stream.Got(m => m.Join).Single()).Select(join => (join.SeatTicket, join.Resume)), Is.All.EqualTo(("ticket", (Resume)null)));
+            Assert.That(events, Is.Empty, "Nothing of it is the player's to know.");
+            Stream.Close("TURN_OVER");
+            Until(() => session.Status == RemoteStatus.Closed, "Never closed");
+            Assert.That(session.NeverSat, Is.False);
+
+            // A server that does not answer is tried again while the ticket is good.
+            SetUp();
+            Joined = (_, _) => { };
+            Open(new Join { SeatTicket = "ticket" });
+            for (int tries = 1; tries <= 3; tries++)
+            {
+                Until(() => streams.Count == tries && Stream.Got(m => m.Join).Any(), "Not tried a time " + tries);
+                skipped += 9;
+            }
+            Until(() => streams.Count == 4 && Stream.Got(m => m.Join).Any(), "Given up too early");
+            skipped += 9;
+            Until(() => session.Status == RemoteStatus.Closed, "Never gave up");
+            Assert.That((session.ClosedCode, session.NeverSat, streams.Count), Is.EqualTo(("CONNECTION_LOST", true, 4)));
+
+            // One the server does not take is not good any more.
+            SetUp();
+            Joined = (stream, _) => stream.Close("ROOM_NOT_FOUND");
+            Open(new Join { SeatTicket = "ticket" });
+            Until(() => session.Status == RemoteStatus.Closed, "Never refused");
+            Assert.That((session.ClosedCode, session.NeverSat, streams.Count), Is.EqualTo(("ROOM_NOT_FOUND", true, 1)));
+        }
+
         /// <summary>The game was closed and opened again: the room is entered in the middle of something.</summary>
         [TestCase(Phase.Setup), TestCase(Phase.Playing), TestCase(Phase.Result)]
         public void ARoomIsComeBackToWithoutTheRound(Phase phase)

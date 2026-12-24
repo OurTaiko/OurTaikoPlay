@@ -37,6 +37,9 @@ namespace OurTaiko.World
         /// <summary>The player's own figure, under their HallWalker.</summary>
         public HallPerson Me { get; private set; }
 
+        /// <summary>The cabinet whose play the player watches, if any: nothing hangs before its screen, which names its players.</summary>
+        public HallCabinet Watched { get; set; }
+
         public void Open(WorldSession world, Transform seenFrom, Transform walker)
         {
             session = world; eye = seenFrom; sight = seenFrom.GetComponent<Camera>();
@@ -132,12 +135,28 @@ namespace OurTaiko.World
         {
             platesIn = PlateSeconds;
             taken.Clear();
+            var screen = Watched != null ? ScreenOf(Watched) : default;
             foreach (var person in people.Values.OrderBy(person => (person.transform.position - eye.position).sqrMagnitude))
             {
-                var place = taken.Count < Plates ? person.Plate.PlaceIn(sight) : null;
-                person.Plate.HasRoom = place is { } mine && taken.All(other => Shared(mine, other) < Covered * mine.width * mine.height);
+                bool plays = Watched != null && person.Cabinet == Watched.id;
+                var place = taken.Count < Plates && !plays ? person.Plate.PlaceIn(sight) : null;
+                person.Plate.HasRoom = place is { } mine && Shared(mine, screen) == 0 && taken.All(other => Shared(mine, other) < Covered * mine.width * mine.height);
                 if (person.Plate.HasRoom) taken.Add(place.Value);
             }
+        }
+
+        /// <summary>Where a cabinet's screen is in the eye's picture, as PersonPlate.PlaceIn has it.</summary>
+        Rect ScreenOf(HallCabinet cabinet)
+        {
+            var bounds = cabinet.screen.bounds;
+            Vector2 least = Vector2.positiveInfinity, most = Vector2.negativeInfinity;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                var at = sight.WorldToViewportPoint(bounds.center + Vector3.Scale(bounds.extents, new Vector3((corner & 1) * 2 - 1, (corner & 2) - 1, (corner >> 2) * 2 - 1)));
+                var seen = new Vector2((at.x - 0.5f) * sight.aspect, at.y - 0.5f);
+                least = Vector2.Min(least, seen); most = Vector2.Max(most, seen);
+            }
+            return Rect.MinMaxRect(least.x, least.y, most.x, most.y);
         }
 
         static float Shared(Rect a, Rect b) => Mathf.Max(0, Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin)) * Mathf.Max(0, Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin));

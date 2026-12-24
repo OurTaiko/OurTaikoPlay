@@ -257,7 +257,11 @@ namespace OurTaiko.World
         {
             Close();
             sound.Play(HallSound.Cue.Seat);
-            switcher.PlayAtCabinet(RemoteSession.SeatAt(Session.SeatServices, ticket.Ticket), Session.Turn);
+            var hall = Session;
+            var seat = RemoteSession.SeatAt(hall.SeatServices, ticket.Ticket);
+            // The hall may still take the player for seated, and holds them at the drum.
+            seat.Closed += _ => { if (seat.NeverSat) hall.Stand(); };
+            switcher.PlayAtCabinet(seat, hall.Turn);
         }
 
         void OnNoticed(WorldNotice notice) => Say(WorldText.Describe(notice));
@@ -365,6 +369,7 @@ namespace OurTaiko.World
             if (opened == HallPanel.Cabinet && Cabinet != Near || opened == HallPanel.Watch && Session.Cabinet((uint)Cabinet) == null) Close();
             if ((opened is HallPanel.Person or HallPanel.Block or HallPanel.Report) && !Session.Players.ContainsKey(person)) Close();
             show.Focused = opened == HallPanel.Watch ? Cabinet : 0;
+            people.Watched = opened == HallPanel.Watch ? cabinets[Cabinet - 1] : null;
             sound.SetRoom(opened == HallPanel.Watch ? 0.3f : 1);
         }
 
@@ -498,9 +503,9 @@ namespace OurTaiko.World
         {
             walker.Halt();
             Cabinet = cabinet;
-            // To the left of the panel, as seen from some way behind the player.
+            // To the left of the panel, as seen from some way behind the player; between two cabinets there is only straight ahead.
             var to = HallPlan.Cabinet(cabinet) - walker.Position + Vector3.forward * 3;
-            eye.Look(true, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + Aside);
+            eye.Look(true, walker.Position.z > HallPlan.Front(cabinet).z ? 0 : Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + Aside);
             Open(HallPanel.Cabinet);
         }
 

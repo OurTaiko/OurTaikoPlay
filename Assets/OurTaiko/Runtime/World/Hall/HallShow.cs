@@ -65,6 +65,7 @@ namespace OurTaiko.World
         {
             session = world; people = crowd; eye = seenFrom; walker = player;
             places = cabinets.OrderBy(cabinet => cabinet.id).Select(cabinet => new Place { Model = cabinet, Screen = CabinetScreen.Create(cabinet.screen) }).ToArray();
+            foreach (var place in places) place.Screen.IsBlocked = session.IsBlocked;
             byDistance = (Place[])places.Clone();
             session.Watch.Refused += Refuse;
         }

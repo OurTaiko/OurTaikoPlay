@@ -18,7 +18,7 @@ namespace OurTaiko.World
         static readonly int BaseMap = Shader.PropertyToID("_BaseMap"), BaseColor = Shader.PropertyToID("_BaseColor"), Glow = Shader.PropertyToID("_Glow"),
             Cutoff = Shader.PropertyToID("_Cutoff"), Cull = Shader.PropertyToID("_Cull"), Unlit = Shader.PropertyToID("_Unlit");
 
-        /// <summary>One for each of the content's materials, and one more, plain, for a mesh that names none.</summary>
+        /// <summary>One for each of the content's materials that is used, and one more, plain, for a mesh that names none.</summary>
         public readonly Material[] Materials;
         readonly Texture2D[] textures;
 
@@ -49,11 +49,14 @@ namespace OurTaiko.World
                     }
                     image.Pixels = default;
                 }
-                assets.MakeMaterials(content);
+                for (int i = 0; i < assets.Materials.Length; i++) assets.MakeMaterial(content, i);
                 return assets;
             }
             catch { assets.Dispose(); throw; }
         }
+
+        /// <summary>How many materials are made in a frame.</summary>
+        const int MaterialsAtOnce = 32;
 
         /// <summary>A texture a frame, so that nobody walks into a halt when a person comes.</summary>
         public static async Task<GlbAssets> MakeAsync(GlbContent content, CancellationToken cancel)
@@ -72,7 +75,13 @@ namespace OurTaiko.World
                     await Task.Yield();
                     cancel.ThrowIfCancellationRequested();
                 }
-                assets.MakeMaterials(content);
+                for (int i = 0; i < assets.Materials.Length; i++)
+                {
+                    assets.MakeMaterial(content, i);
+                    if (i % MaterialsAtOnce != MaterialsAtOnce - 1) continue;
+                    await Task.Yield();
+                    cancel.ThrowIfCancellationRequested();
+                }
                 return assets;
             }
             catch { assets.Dispose(); throw; }
@@ -92,21 +101,19 @@ namespace OurTaiko.World
             return texture;
         }
 
-        void MakeMaterials(GlbContent content)
+        void MakeMaterial(GlbContent content, int i)
         {
-            for (int i = 0; i < Materials.Length; i++)
-            {
-                var source = i < content.Materials.Count ? content.Materials[i] : new GlbContent.Material();
-                string from = source.Blending switch { GlbContent.Blending.Cutout => Cutout, GlbContent.Blending.Transparent => Transparent, _ => Opaque };
-                var material = new Material(Resources.Load<Material>(from)) { name = source.Name, hideFlags = HideFlags.DontSave };
-                if (source.Image >= 0) material.SetTexture(BaseMap, textures[source.Image]);
-                material.SetColor(BaseColor, source.Color);
-                material.SetColor(Glow, source.Glow);
-                material.SetFloat(Cutoff, source.Cutoff);
-                material.SetFloat(Unlit, source.Unlit ? 1 : 0);
-                material.SetFloat(Cull, (float)(source.TwoSided ? UnityEngine.Rendering.CullMode.Off : UnityEngine.Rendering.CullMode.Back));
-                Materials[i] = material;
-            }
+            var source = i < content.Materials.Count ? content.Materials[i] : new GlbContent.Material();
+            if (source == null) return;
+            string from = source.Blending switch { GlbContent.Blending.Cutout => Cutout, GlbContent.Blending.Transparent => Transparent, _ => Opaque };
+            var material = new Material(Resources.Load<Material>(from)) { name = source.Name, hideFlags = HideFlags.DontSave };
+            if (source.Image >= 0) material.SetTexture(BaseMap, textures[source.Image]);
+            material.SetColor(BaseColor, source.Color);
+            material.SetColor(Glow, source.Glow);
+            material.SetFloat(Cutoff, source.Cutoff);
+            material.SetFloat(Unlit, source.Unlit ? 1 : 0);
+            material.SetFloat(Cull, (float)(source.TwoSided ? UnityEngine.Rendering.CullMode.Off : UnityEngine.Rendering.CullMode.Back));
+            Materials[i] = material;
         }
 
         public void Dispose()

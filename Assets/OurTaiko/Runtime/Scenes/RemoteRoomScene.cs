@@ -120,7 +120,7 @@ namespace OurTaiko
         void Update()
         {
             TakeEnd();
-            if (ViewNow != Shown || StatusLine() != shownStatus || (director.Partner?.Version ?? -1) != shownPartner) dirty = true;
+            if (ViewNow != Shown || Status != shownStatus || (director.Partner?.Version ?? -1) != shownPartner) dirty = true;
             if (dirty) Rebuild();
             Meet();
             Animate();

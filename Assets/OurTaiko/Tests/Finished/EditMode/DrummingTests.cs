@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,7 @@ using NUnit.Framework;
 using OurTaiko.World;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
@@ -392,6 +394,53 @@ namespace OurTaiko.Tests
                 Compare(said);
             }
             finally { UnityEngine.Object.DestroyImmediate(person.gameObject); }
+        }
+
+        /// <summary>
+        /// The site takes a model with several nodes of one name, or of none (hair, a skirt): the first is meant, and
+        /// what hangs on another hangs on the bone above that one.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SomeoneWithBonesOfOneNameDrumsToo()
+        {
+            var model = PersonModel.Read(new PersonGlb
+            {
+                Change = json =>
+                {
+                    var nodes = (JArray)json["nodes"];
+                    int Of(string name) => nodes.IndexOf(nodes.First(node => (string)node["name"] == name));
+                    // Two locks and two of no name on the head, each a small body; and the hand hangs on a third "hair".
+                    var children = new JArray();
+                    foreach (string name in new[] { "hair", "hair", "", "" })
+                    {
+                        children.Add(nodes.Count);
+                        nodes.Add(new JObject { ["name"] = name, ["mesh"] = 0, ["scale"] = new JArray(0.05f, 0.05f, 0.05f) });
+                    }
+                    nodes[Of("head")]["children"] = children;
+                    int wrist = Of("wrist_R");
+                    nodes[Of("lowerarm02_R")]["children"] = new JArray(nodes.Count);
+                    nodes.Add(new JObject { ["name"] = "hair", ["children"] = new JArray(wrist) });
+                },
+            }.Make(), 64);
+            var person = WorldPerson.Create(null, model);
+            try
+            {
+                using var poser = new DrumPoser(person, 1, Geometry);
+                Assert.That(model.BoneNames, Is.Unique);
+                Assert.That(model.ParentOf("wrist_R"), Is.EqualTo("lowerarm02_R"));
+                yield return Waits.Until(() => poser.Pose != null, "They were not measured.");
+                var play = new DrumPerformance(Geometry);
+                play.Play(Presses);
+                play.Pose(1000, poser.Pose);
+                poser.Apply(poser.Pose);
+                Assert.That(person.PoseByHand, Is.True);
+            }
+            finally
+            {
+                person.SetModel(PersonModel.Default);
+                UnityEngine.Object.DestroyImmediate(person.gameObject);
+                model.Dispose();
+            }
         }
 
         static readonly TestCaseData[] People =

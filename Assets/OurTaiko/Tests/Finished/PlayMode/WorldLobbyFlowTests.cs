@@ -286,7 +286,13 @@ namespace OurTaiko.Tests
             Assert.That(hall.Got(message => message.Sit)[0].CabinetId, Is.EqualTo(near));
             hall.Say(new ServerMessage { Notice = new Notice { Code = "CABINET_BUSY" } });
             yield return Waits.Until(() => RemoteDirector.Instance != null && RemoteDirector.Instance.ToastText == Text("notice.CABINET_BUSY"), "The refusal was not said");
-            yield return Press(Key.Escape);
+            // A seat whose ticket is not taken: the player stays in the hall and is let go from the drum.
+            Lobby.Press("solo");
+            hall.Say(new ServerMessage { SeatTicket = new SeatTicket { CabinetId = (uint)near, Seat = Remote.Proto.Seat._1P, Ticket = "ticket" } });
+            yield return Waits.Until(() => hall.Got(message => message.Stand).Count == 1, "They are held at the drum");
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.WorldScene));
+            yield return Shows(HallPanel.None);
+            Assert.That((RemoteSession.Current, SceneSwitcher.Instance.CabinetTurn), Is.EqualTo(((RemoteSession)null, (ICabinetTurn)null)));
             yield return Shows(HallPanel.None);
 
             hall.Sit("ka2", "カッちゃん", 4, 1);
@@ -450,6 +456,7 @@ namespace OurTaiko.Tests
                 if (i == 0) lobby.WatchCabinet(2); else lobby.Press("view:" + i);
                 yield return Run(1.2f);
                 yield return Shoot("Watch" + i);
+                foreach (int seat in new[] { 1, 2 }) Assert.That(lobby.people.At(lobby.Cabinet, seat).Plate.HasRoom, Is.False, "A nameplate before the watched screen");
             }
             Assert.That(Heard(), Is.EqualTo(new[] { WatchHearing.Nothing, WatchHearing.Focus, WatchHearing.Nothing, WatchHearing.Nothing }));
             lobby.Press("leave");

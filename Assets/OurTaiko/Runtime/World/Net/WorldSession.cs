@@ -766,8 +766,8 @@ namespace OurTaiko.World
 
         void TakeTicket(SeatTicket given)
         {
-            // Given again after a lost connection.
-            if (given.Ticket == ticket) return;
+            // Given again after a lost connection, or to somebody who has stood up in the meantime and is about to say so.
+            if (given.Ticket == ticket || stands) return;
             ticket = given.Ticket;
             answer = null;
             seatShownBy = Now + SeatShownSeconds;
