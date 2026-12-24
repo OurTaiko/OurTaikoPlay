@@ -133,6 +133,7 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 | `LinuxAlsaAudioTests` | 只在 Linux 上运行，独占输出那条还要用 `OURTAIKO_TEST_ALSA_DEVICE` 指定空闲的 ALSA 硬件 |
 | `MultiLiveServerTests` | 要本地的房间服务器（`OURTAIKO_MULTIPLAY_URL`、`OURTAIKO_MULTIPLAY_TOKEN`），没有时跳过 |
 | `RemoteLiveServerTests` | 要本地的远程双人服务（`OURTAIKO_DUO_URL`、`OURTAIKO_DUO_TOKENS`、`OURTAIKO_DUO_SONG`），没有时跳过 |
+| `WorldLiveServerTests` | 要本地的世界服务（`OURTAIKO_WORLD_URL`、`OURTAIKO_WORLD_TOKENS`、`OURTAIKO_WORLD_SONG`），没有时跳过 |
 
 - **新增测试前先评估必要性，不是每个改动都要加测试。** 值得加的是：这处以后容易被别的改动碰坏、坏了不容易看出来、或者后果严重（判定、计分、存档、联网契约等）。读代码就能确认、不太会再坏的改动，以及已有测试已经覆盖到的行为，可以不加。PlayMode 测试慢，能并进同一场景已有流程测试的就并进去，不为每个可见的行为各写一条。
 - 修 bug 时同样先评估：值得留一条回归测试的，先写出能复现它的测试，确认它在修复前失败、修复后通过；不值得的，用别的办法确认修好了（在 Editor 或真机里复现一遍、读日志等）。

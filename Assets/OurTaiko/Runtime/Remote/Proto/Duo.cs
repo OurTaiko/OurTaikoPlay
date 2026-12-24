@@ -1193,8 +1193,8 @@ namespace OurTaiko.Remote.Proto {
     /// <summary>
     /// World mode's Seat stream only (ourtaiko.world.v1): the seat at a cabinet that World.Connect gave the
     /// ticket for. A cabinet's room may have one seat: `members` has one, nobody's `inputs` come and there
-    /// is no `partner_finish`; `loaded` needs that seat's digest alone. The service Duo refuses it
-    /// (PROTOCOL_ERROR).
+    /// is no `partner_finish`; `loaded` needs that seat's digest alone. A ticket that is not good, was
+    /// used or is too old: `closed` ROOM_NOT_FOUND. The service Duo refuses it (PROTOCOL_ERROR).
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]

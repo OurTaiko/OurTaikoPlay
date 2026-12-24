@@ -120,6 +120,8 @@ namespace OurTaiko.World
         internal WorldPlayer(WorldSession session, string userId) { this.session = session; UserId = userId; }
 
         public string UserId { get; }
+        /// <summary>What the frames of the hall call them, while they are in it.</summary>
+        internal uint Number { get; private set; }
         public string Nickname { get; private set; } = "";
         /// <summary>Their account picture (MultiAvatars.DownloadAsync); empty without one.</summary>
         public string AvatarUrl { get; private set; } = "";
@@ -146,6 +148,7 @@ namespace OurTaiko.World
             int seat = player.Seat == Remote.Proto.Seat._2P ? 1 : 0;
             if (anew) Track.Jump(ms, pose, player.Gait);
             else if (IsAway != player.Away || CabinetId != player.CabinetId || Seat != seat) Track.Add(ms, pose, player.Gait, shownMs);
+            Number = player.Number;
             Nickname = player.Nickname;
             AvatarUrl = player.AvatarUrl;
             IsAway = player.Away;
