@@ -100,22 +100,21 @@ namespace OurTaiko.World
         /// <summary>Moves the view on by a frame. The seats are judged up to their TimeAt by whoever draws them.</summary>
         public double Advance()
         {
-            // No more of a play that is over will come: a seat that finished is whole, with nothing left to wait for.
-            if (play.Ended)
-                foreach (var seat in Seats)
-                    if (play.Seats[seat.Seat] == SeatStatus.Types.State.Finished) play.Inputs[seat.Seat].End(play.Inputs[seat.Seat].LastBatch, play.SyncMs);
             double sync = play.CatchingUp && !Clock.Started ? double.NegativeInfinity : play.Ended ? double.PositiveInfinity : play.SyncMs / 1000;
             Clock.Advance((play.ServerMsNow - play.StartServerMs - play.DelayMs) / 1000, sync);
             if (play.Ended && !compared && Seats.All(seat => play.Stats[seat.Seat] == null || seat.Recounted != null)) Compare();
             return Clock.Time;
         }
 
-        /// <summary>The chart time the play is over at: the song's end for whoever played to it, where the last of them stopped if nobody did.</summary>
+        /// <summary>
+        /// Once the play has ended, the chart time it is over at: the song's end if anybody played to it, else as far as it
+        /// came (all left, or it broke off).
+        /// </summary>
         public double EndsAt
         {
             get
             {
-                var through = Seats.Where(seat => play.Seats[seat.Seat] != SeatStatus.Types.State.Left).ToList();
+                var through = Seats.Where(seat => play.Seats[seat.Seat] == SeatStatus.Types.State.Finished).ToList();
                 return through.Count > 0 ? through.Max(seat => SongEnd.Of(seat.Session.Chart)) : play.SyncMs / 1000;
             }
         }

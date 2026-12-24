@@ -96,7 +96,9 @@ namespace OurTaiko.World
             CatchingUp = false;
             if (end == null) return;
             foreach (var stats in end.Stats) Stats[SeatIndex(stats.Seat)] = stats;
-            foreach (var inputs in Inputs) inputs?.End(inputs.LastBatch, SyncMs);
+            // A seat that left stands where its strikes stopped: what is missing of it is not known to be nothing.
+            for (int seat = 0; seat < 2; seat++)
+                if (Seats[seat] == SeatStatus.Types.State.Finished) Inputs[seat].End(Inputs[seat].LastBatch, SyncMs);
         }
 
         void Fault(string what)

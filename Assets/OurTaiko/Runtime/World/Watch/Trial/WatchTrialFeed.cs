@@ -46,21 +46,22 @@ namespace OurTaiko.World.Trial
         /// <param name="lagMs">How long what the server says is on its way to the watcher.</param>
         /// <param name="joinMs">When the watcher comes; before it nothing reaches them.</param>
         public WatchTrialFeed(Room room, TaikoChart[] charts, RemoteTrialOptions[] lines, double startMs, double delayMs = 1000, double lagMs = 40,
-            double joinMs = double.NegativeInfinity)
+            double joinMs = double.NegativeInfinity, int rules = RemoteSession.Rules)
         {
             this.lagMs = lagMs; this.joinMs = joinMs;
             now = ticked = startMs - 4000;
-            Play = new WatchedPlay(() => now) { Room = room, MatchId = room.MatchId, StartServerMs = startMs, DelayMs = delayMs, Rules = RemoteSession.Rules };
+            var begin = new WatchBegin { Room = room, StartServerMs = startMs, DelayMs = (uint)delayMs, Rules = rules };
             for (int i = 0; i < 2; i++)
             {
                 if (charts[i] == null) continue;
                 var strikes = RemoteTrialPartner.Play(charts[i], lines[i].seed);
                 double final = SongEnd.Of(charts[i]) * 1000;
                 lanes[i] = new Lane { Chart = charts[i], Strikes = strikes, FinalMs = final, GrewAt = now, Network = new RemoteTrialNetwork(strikes, -2500, final, lines[i]) };
-                Play.Digests[i] = ChartDigest.Of(charts[i]);
-                Play.Inputs[i] = new RemoteInputs();
-                Play.Seats[i] = SeatStatus.Types.State.Live;
+                string digest = ChartDigest.Of(charts[i]);
+                if (i == 0) begin.Digest1P = digest; else begin.Digest2P = digest;
             }
+            // A hall nobody is connected to, for its clock.
+            Play = new WatchedPlay(new WorldSession(new WorldServices { Now = () => now / 1000 }), begin);
         }
 
         /// <summary>What a seat's own game counts.</summary>
@@ -71,13 +72,15 @@ namespace OurTaiko.World.Trial
         {
             for (; ticked + FrameMs <= ms; ticked += FrameMs) { now = ticked + FrameMs; Tick(); }
             now = ms;
-            Play.CatchingUp = false;
             for (int taken = 0; now >= joinMs && messages.Count > 0 && messages.Peek().At <= now; taken++)
             {
-                if (messages.Peek().At < joinMs && taken == CatchUpMessages) { Play.CatchingUp = true; return; }
+                if (messages.Peek().At < joinMs && taken == CatchUpMessages) return;
                 messages.Dequeue().Take();
             }
         }
+
+        /// <summary>The play ends without a word on how it came out: the watcher's way to the server is lost for good.</summary>
+        public void BreakOff() { ended = true; messages.Clear(); Play.End(null); }
 
         void Say(Action take) => messages.Enqueue((now + lagMs, take));
 
@@ -108,7 +111,7 @@ namespace OurTaiko.World.Trial
         void Become(int seat, SeatStatus.Types.State state)
         {
             lanes[seat].State = state;
-            Say(() => Play.Seats[seat] = state);
+            Say(() => Play.Take(new SeatStatus { MatchId = Play.MatchId, Seat = SeatOf(seat), State = state }));
         }
 
         void Release()
@@ -128,20 +131,20 @@ namespace OurTaiko.World.Trial
             var (release, covers) = Shown(counted);
             if (double.IsPositiveInfinity(covers)) covers = counted.Max(lane => lane.FinalMs);
             sync = Math.Max(sync, covers);
-            double to = sync;
-            var sent = new List<(int Seat, uint Batch, List<(double, int)> Items, double Progress)>();
+            var frame = new WatchFrame { MatchId = Play.MatchId, SyncMs = sync, CatchingUp = now + lagMs < joinMs };
             foreach (var (lane, count) in release)
-            {
-                int seat = Array.IndexOf(lanes, lane);
                 for (; lane.Released < count; lane.Released++)
-                    sent.Add((seat, (uint)lane.Released + 1, lane.Batches[lane.Released].Items, lane.Batches[lane.Released].Progress));
-            }
-            Say(() =>
-            {
-                foreach (var (seat, batch, items, progress) in sent) Play.Inputs[seat].Add(batch, items, progress);
-                Play.SyncMs = to;
-            });
+                {
+                    var (items, progress) = lane.Batches[lane.Released];
+                    var batch = new InputBatch { MatchId = Play.MatchId, Batch = (uint)lane.Released + 1, ProgressMs = progress };
+                    batch.TimesMs.AddRange(items.Select(item => item.Item1));
+                    batch.Types_ = Google.Protobuf.ByteString.CopyFrom(items.Select(item => (byte)item.Item2).ToArray());
+                    frame.Batches.Add(new SeatBatch { Seat = SeatOf(Array.IndexOf(lanes, lane)), Batch = batch });
+                }
+            Say(() => Play.Take(frame));
         }
+
+        static Seat SeatOf(int seat) => seat == 0 ? Seat._1P : Seat._2P;
 
         static (List<(Lane, int)> Release, double Covers) Shown(List<Lane> counted)
         {
@@ -153,12 +156,10 @@ namespace OurTaiko.World.Trial
         void End()
         {
             ended = true;
-            Say(() =>
-            {
-                for (int i = 0; i < 2; i++)
-                    if (lanes[i]?.Done == true) Play.Stats[i] = new SeatStats { Seat = i == 0 ? Remote.Proto.Seat._1P : Remote.Proto.Seat._2P, Stats = Carried(Expected(i)) };
-                Play.Ended = true;
-            });
+            var end = new WatchEnd { MatchId = Play.MatchId };
+            for (int i = 0; i < 2; i++)
+                if (lanes[i]?.Done == true) end.Stats.Add(new SeatStats { Seat = SeatOf(i), Stats = Carried(Expected(i)) });
+            Say(() => Play.End(end));
         }
 
         static PlayStats Carried(RemoteStats stats) => new PlayStats

@@ -159,6 +159,18 @@ namespace OurTaiko.Tests
             Assert.That(RemoteStats.Differences(feed.Expected(0), match.Seats[0].Recounted), Is.Empty);
         }
 
+        [Test] public void APlayThatBreaksOffIsOverWhereItCameTo()
+        {
+            var (room, charts) = Table(Player(0, "Oni"), Player(1, "Oni"));
+            var feed = new WatchTrialFeed(room, charts, new[] { Line(o => { }), Line(o => { }) }, 0);
+            bool broken = false;
+            var match = Watch(feed, 0, 1000 / 30.0, (now, _, _) => { if (now > 8000 && !broken) { broken = true; feed.BreakOff(); } });
+            Assert.That(match.EndsAt, Is.EqualTo(feed.Play.SyncMs / 1000));
+            Assert.That(match.EndsAt, Is.InRange(7.0, 8.0));
+            Assert.That(match.Clock.Time, Is.GreaterThan(match.EndsAt));
+            Assert.That(match.Seats.Select(seat => seat.Recounted), Is.All.Null);
+        }
+
         [Test] public void AChartThatIsNotTheirsAndOtherRulesAreRefused()
         {
             var (room, charts) = Table(Player(0, "Oni"));
@@ -166,7 +178,7 @@ namespace OurTaiko.Tests
             var play = new WatchTrialFeed(room, charts, lines, 0).Play;
             Assert.That(WatchMatch.Of(play, (_, _) => TjaParser.Parse(Tja.Replace("1212121211221122", "1212121211221121")), out string refusal), Is.Null);
             Assert.That(refusal, Does.StartWith("1P's chart is d1:"));
-            play.Rules = RemoteSession.Rules + 1;
+            play = new WatchTrialFeed(room, charts, lines, 0, rules: RemoteSession.Rules + 1).Play;
             Assert.That(WatchMatch.Of(play, Parse, out refusal), Is.Null);
             Assert.That(refusal, Does.StartWith("rules"));
         }
