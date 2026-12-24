@@ -17,7 +17,7 @@ namespace OurTaiko.World
         /// <summary>How a stick lies in the palm: from straight across it to along the hand (OTView's grip.ts, LEAN).</summary>
         const float StickLean = 0.66f;
         /// <summary>A limb is stretched to at most this much of its length.</summary>
-        const float Stretch = 0.995f;
+        const float Stretch = 0.998f;
         static readonly Vector3 Forward = Vector3.forward, Up = Vector3.up;
 
         /// <summary>
@@ -291,7 +291,7 @@ namespace OurTaiko.World
 
         public void Solve(in BodyPose pose, Posed to)
         {
-            float standing = 1 - pose.LegsAtRest;
+            float standing = 1 - pose.HipsAtRest;
             // Trunk.
             var bend = Quaternion.identity;
             for (int i = 0; i < trunk.Length; i++)
@@ -312,8 +312,8 @@ namespace OurTaiko.World
             SolveArm(pose, pose.Left, pose.Sticks.Left, 0, to);
             SolveArm(pose, pose.Right, pose.Sticks.Right, 1, to);
             if (!HasLegs) return;
-            SolveLeg(pose.LeftFoot, 0, standing, to);
-            SolveLeg(pose.RightFoot, 1, standing, to);
+            SolveLeg(pose.LeftFoot, 0, to);
+            SolveLeg(pose.RightFoot, 1, to);
         }
 
         void SolveArm(in BodyPose whole, in ArmPose pose, in StickHold stick, int side, Posed to)
@@ -325,7 +325,7 @@ namespace OurTaiko.World
             Vector3 Mine(Vector3 v) => new Vector3(v.x * outward, v.y, v.z);
 
             // The shoulder goes up with a hand that is held high.
-            float raise = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-0.15f, 1f, pose.Wrist.y)) * 22 * (1 - whole.Holding);
+            float raise = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 1f, pose.Wrist.y)) * 13 * (1 - whole.Holding);
             for (int i = 0; i < arm.Path.Length - 1; i++)
                 if (i == 0) Set(to, arm.Path[i], chestTurn * Quaternion.AngleAxis(raise * outward, Forward));
                 else Stand(to, arm.Path[i]);
@@ -381,8 +381,9 @@ namespace OurTaiko.World
             to.Sleeves[side * 2 + 1] = Quaternion.Inverse(first) * (elbow - place);
         }
 
-        void SolveLeg(in FootPose pose, int side, float standing, Posed to)
+        void SolveLeg(in FootPose pose, int side, Posed to)
         {
+            float standing = 1 - pose.AtRest;
             ref var leg = ref legs[side];
             float outward = side == 0 ? -1 : 1;
             for (int i = 0; i < leg.Path.Length; i++) Stand(to, leg.Path[i]);
@@ -392,15 +393,15 @@ namespace OurTaiko.World
             var tipped = turn * Quaternion.Euler(pose.Roll * standing, 0, 0);
             // The flat foot, then its ankle over the ball or the heel it stands on.
             var about = pose.Roll > 0 ? feet[side].Ball : feet[side].Heel;
-            var ankle = new Vector3(pose.At.x * outward * hipHalf, rest.y + pose.At.y * LegLength, rest.z + pose.At.z * LegLength) + turn * about - tipped * about;
-            ankle = Vector3.Lerp(rest, ankle, standing);
+            var ankle = new Vector3(pose.At.x * outward * hipHalf, rest.y, rest.z + pose.At.z * LegLength) + turn * about - tipped * about;
+            ankle = Vector3.Lerp(rest, ankle, standing) + new Vector3(0, pose.At.y * LegLength, 0);
             var (upper, lower) = Reach(ref leg, hip, ref ankle, turn * Forward);
             var axis = Vector3.Cross(ankle - hip, -(turn * Forward));
             var upperTurn = Quaternion.LookRotation(upper, axis) * leg.UndoUpper;
             var lowerTurn = Quaternion.LookRotation(lower, axis) * leg.UndoLower;
-            if (standing < 1)
+            if (standing < 1 && pose.At.y <= 0)
             {
-                // At rest exactly as the model has them, though a solved leg would differ by the bend it lacks.
+                // At rest exactly as the model has it, though a solved leg would differ by the bend it lacks.
                 upperTurn = Quaternion.Slerp(Quaternion.identity, upperTurn, standing);
                 lowerTurn = Quaternion.Slerp(Quaternion.identity, lowerTurn, standing);
             }

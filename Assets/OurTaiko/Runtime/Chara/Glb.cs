@@ -164,7 +164,7 @@ namespace OurTaiko.Chara
             bool some = sparse.TryGetValue(accessor, out var s);
             var (start, stride) = a.View >= 0 ? Span(a.View, a.Offset, a.Count, size) : (-1, 0);
             // Zeros take no room in the file, so nothing there says how many there may be.
-            if (a.View < 0 && (a.Count < 0 || (long)a.Count * size > MostZeros)) throw new FormatException("glb: an accessor of " + a.Count + " zeros");
+            if (a.View < 0 && (a.Count < 1 || (long)a.Count * size > MostZeros)) throw new FormatException("glb: an accessor of " + a.Count + " zeros");
             begin(a.Count * width);
             if (start >= 0)
                 for (int i = 0; i < a.Count; i++) read(i * width, start + i * stride);

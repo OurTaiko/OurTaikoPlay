@@ -244,18 +244,13 @@ namespace OurTaiko.World
                     if (place[at] >= 0) throw new FormatException("glb: its nodes are no tree");
                     place[at] = read.Count;
                     var source = (JObject)nodes[at];
-                    var local = GlbSpace.Matrix(Glb.NodeMatrix(source));
+                    var (local, position, rotation, scale) = PlaceOf(source);
                     var node = new Node
                     {
                         Name = (string)source["name"] ?? "", Parent = parent, Mesh = (int?)source["mesh"] ?? -1, Skin = (int?)source["skin"] ?? -1,
                         World = parent < 0 ? local : read[parent].World * local, Extras = source["extras"] as JObject,
+                        Position = position, Rotation = rotation, Scale = scale,
                     };
-                    if (source["matrix"] != null) (node.Position, node.Rotation, node.Scale) = ((Vector3)local.GetColumn(3), local.rotation, local.lossyScale);
-                    else
-                    {
-                        var (t, r, s) = Glb.NodeTrs(source);
-                        (node.Position, node.Rotation, node.Scale) = (GlbSpace.Point(t), GlbSpace.Turn(r), s);
-                    }
                     read.Add(node);
                     foreach (var child in source["children"] as JArray ?? new JArray()) next.Enqueue(((int)child, read.Count - 1));
                 }
@@ -274,6 +269,23 @@ namespace OurTaiko.World
                     }
                     content.Skins.Add(made);
                 }
+            }
+
+            /// <summary>How a node lies against its parent, in Unity's space.</summary>
+            static (Matrix4x4 Local, Vector3 Position, Quaternion Rotation, Vector3 Scale) PlaceOf(JObject node)
+            {
+                if (node["matrix"] is JArray)
+                {
+                    var local = GlbSpace.Matrix(Glb.NodeMatrix(node));
+                    if (!local.ValidTRS()) throw new FormatException("glb: a node's matrix is no move, turn and scale");
+                    return (local, local.GetColumn(3), local.rotation, local.lossyScale);
+                }
+                var (t, r, s) = Glb.NodeTrs(node);
+                float turn = r.x * r.x + r.y * r.y + r.z * r.z + r.w * r.w;
+                // Written so that what is no number fails too.
+                if (!(t.sqrMagnitude < 1e8f && s.sqrMagnitude < 1e8f && turn > 1e-6f && turn < 1e6f)) throw new FormatException("glb: a node nowhere");
+                (t, r) = (GlbSpace.Point(t), GlbSpace.Turn(r.normalized));
+                return (Matrix4x4.TRS(t, r, s), t, r, s);
             }
 
             // ---- meshes ----

@@ -31,6 +31,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 1
+    - _AlphaToMask: 1
     - _Cull: 2
     - _Cutoff: 0.5
     - _DstBlend: 0

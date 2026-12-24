@@ -24,7 +24,7 @@ namespace OurTaiko.World
     sealed class PersonMotion
     {
         /// <summary>How long each thing takes to come and to go, in seconds.</summary>
-        const float StanceTime = 0.45f, EmoteIn = 0.22f, EmoteOut = 0.32f;
+        const float StanceTime = 0.55f, EmoteIn = 0.22f, EmoteOut = 0.32f;
         /// <summary>By id, from 1: wave, clap, cheer, thanks, point, bow (world.proto, Emote).</summary>
         static readonly float[] EmoteSeconds = { 0, 2.4f, 2.4f, 2.2f, 2.0f, 2.0f, 2.3f };
 
@@ -199,7 +199,7 @@ namespace OurTaiko.World
             pose.LeftFoot.Roll = 16 * left;
             pose.RightFoot.Out += 9 * way * right;
             pose.LeftFoot.Out -= 9 * way * left;
-            pose.Hips = new Vector3(0.02f * (left - right), -0.02f, 0);
+            pose.Hips = new Vector3(0.02f * (left - right), -0.01f, 0);
             pose.Head.y += 14 * way;
             pose.Spine.y += 5 * way;
             return pose;
@@ -213,7 +213,7 @@ namespace OurTaiko.World
             float eager = Smooth(0.35f, 0.9f, Mathf.Abs(look)) * Mathf.Sign(look);
             var pose = new BodyPose
             {
-                Hips = new Vector3(0.016f * sway, -0.012f - 0.002f * breath, 0),
+                Hips = new Vector3(0.016f * sway, -0.003f - 0.001f * breath, 0),
                 HipsTurn = new Vector3(0, 0, -1.2f * sway),
                 Spine = new Vector3(1.5f + 0.7f * breath, 2 * eager, 1.6f * sway),
                 Head = new Vector3(1 - 0.5f * breath, 11 * eager, -0.6f * sway),
@@ -231,7 +231,7 @@ namespace OurTaiko.World
             // One leg carries, the other hand is on the hip; now and then a look to where the other player would come from.
             float about = Mathf.Sin(clock * 0.62f + own * 9);
             float looks = Smooth(0.1f, 0.6f, Mathf.Abs(about)) * Mathf.Sign(about);
-            pose.Hips = new Vector3(0.05f, -0.022f, 0);
+            pose.Hips = new Vector3(0.05f, -0.01f, 0);
             pose.HipsTurn = new Vector3(0, 5, 4.5f);
             pose.Spine = new Vector3(1.5f + 0.7f * Mathf.Sin(clock * 1.55f), -3 + 9 * looks, -7);
             pose.Head = new Vector3(2, 26 * looks, 3);
@@ -266,7 +266,7 @@ namespace OurTaiko.World
         {
             var pose = Idle();
             float down = 1 - (left + right) / 2;
-            pose.LegsAtRest = 1;
+            pose.HipsAtRest = pose.LeftFoot.AtRest = pose.RightFoot.AtRest = 1;
             pose.Spine = new Vector3(4 * (1.7f + 0.7f * down), (left - right) * 1.6f, 0);
             pose.Head = new Vector3(2 + 2.5f * down, 0, 0);
             pose.Holding = 1;
@@ -332,8 +332,8 @@ namespace OurTaiko.World
                 case 2: // clap
                 {
                     // Together four times a second, and apart a little slower than together.
-                    float at = Mathf.Repeat(t * 3.7f, 1), open = Mathf.Sin(Mathf.PI * Mathf.Pow(at, 0.8f));
-                    var hand = new ArmPose { Wrist = new Vector3(0.075f + 0.2f * open, -0.18f, 0.56f), Middle = 1, Elbow = new Vector3(0.75f, -1, -0.2f), Bend = new Vector3(0, 0.85f, 0.25f), Palm = new Vector3(-1, 0, 0), Curl = 0.06f, Finger = 0.03f };
+                    float at = Mathf.Repeat(t * 3.7f, 1), open = Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(at, 0.8f)), 1.5f);
+                    var hand = new ArmPose { Wrist = new Vector3(0.075f + 0.2f * open, -0.18f, 0.56f), Middle = 1, Elbow = new Vector3(0.75f, -1, -0.2f), Bend = new Vector3(0.5f, 0.85f, 0.25f), Palm = new Vector3(-1, 0, 0), Curl = 0.06f, Finger = 0.03f };
                     to.Right = to.Left = hand;
                     to.Spine += new Vector3(2, 0, 0);
                     to.Head += new Vector3(-4 + 2 * open, 0, 0);
@@ -353,7 +353,7 @@ namespace OurTaiko.World
                 case 4: // thanks: the palms together before the chest, and a nod
                 {
                     float nod = Smooth(0.25f, 0.7f, t) * (1 - Smooth(1.25f, 1.7f, t));
-                    var hand = new ArmPose { Wrist = new Vector3(0.062f, -0.2f, 0.45f), Middle = 1, Elbow = new Vector3(1, -0.55f, -0.1f), Bend = new Vector3(0.35f, 1.5f, 0.1f), Palm = new Vector3(-1, 0, 0), Curl = 0, Finger = 0 };
+                    var hand = new ArmPose { Wrist = new Vector3(0.062f, -0.2f, 0.45f), Middle = 1, Elbow = new Vector3(1, -0.55f, -0.1f), Bend = new Vector3(0.85f, 1.6f, 0.35f), Palm = new Vector3(-1, 0, 0), Curl = 0, Finger = 0 };
                     to.Right = to.Left = hand;
                     to.Spine += new Vector3(11 * nod, 0, 0);
                     to.Head += new Vector3(4 + 15 * nod, 0, 0);
@@ -373,7 +373,7 @@ namespace OurTaiko.World
                     var hand = new ArmPose { Wrist = new Vector3(0.05f, -0.97f, 0.02f + 0.1f * down), Elbow = new Vector3(0.6f, 0, -1), Palm = new Vector3(-1, 0, 0.1f), Curl = 0.1f, Finger = 0.08f };
                     to.Right = to.Left = hand;
                     to.HipsTurn += new Vector3(24 * down, 0, 0);
-                    to.Hips += new Vector3(0, -0.012f * down, -0.09f * down);
+                    to.Hips += new Vector3(0, 0.014f * down, -0.06f * down);
                     to.Spine = new Vector3(2 + 17 * down, 0, 0);
                     to.Head = new Vector3(2 + 6 * down, 0, 0);
                     to.LeftFoot.At.x = to.RightFoot.At.x = Mathf.Min(1, pose.RightFoot.At.x);
@@ -383,11 +383,29 @@ namespace OurTaiko.World
             return BodyPose.Mix(pose, to, much);
         }
 
+        static FootPose Placed(in FootPose from, in FootPose to, float t)
+        {
+            var foot = FootPose.Mix(from, to, t);
+            foot.At.y += 0.05f * Mathf.Sin(Mathf.PI * t);
+            return foot;
+        }
+
         /// <summary>How the body is now.</summary>
         public BodyPose Pose(float leg)
         {
             var pose = In(stance, leg);
-            if (stanceFor < StanceTime) pose = BodyPose.Mix(In(before, leg), pose, Smooth(0, StanceTime, stanceFor));
+            if (stanceFor < StanceTime)
+            {
+                var from = In(before, leg);
+                var to = pose;
+                pose = BodyPose.Mix(from, to, Smooth(0, StanceTime, stanceFor));
+                // One foot after the other, off the floor on its way.
+                if (speed < Standing)
+                {
+                    pose.RightFoot = Placed(from.RightFoot, to.RightFoot, Smooth(0, StanceTime / 2, stanceFor));
+                    pose.LeftFoot = Placed(from.LeftFoot, to.LeftFoot, Smooth(StanceTime / 2, StanceTime, stanceFor));
+                }
+            }
             return emote > 0 ? WithEmote(pose) : pose;
         }
     }

@@ -50,12 +50,15 @@ namespace OurTaiko.World
         public float Roll;
         /// <summary>Degrees the toes look outward.</summary>
         public float Out;
+        /// <summary>1: the leg is as the model has it at rest, but for At's Y.</summary>
+        public float AtRest;
 
         public static FootPose Mix(in FootPose a, in FootPose b, float t) => new FootPose
         {
             At = Vector3.LerpUnclamped(a.At, b.At, t),
             Roll = Mathf.LerpUnclamped(a.Roll, b.Roll, t),
             Out = Mathf.LerpUnclamped(a.Out, b.Out, t),
+            AtRest = Mathf.LerpUnclamped(a.AtRest, b.AtRest, t),
         };
     }
 
@@ -72,8 +75,8 @@ namespace OurTaiko.World
         public Vector3 Spine, Head;
         public ArmPose Left, Right;
         public FootPose LeftFoot, RightFoot;
-        /// <summary>1: the legs are as the model has them at rest, hips and all, as OTView's players stand at a drum.</summary>
-        public float LegsAtRest;
+        /// <summary>1: the hips are as the model has them at rest. With the feet's AtRest it is how OTView's players stand at a drum.</summary>
+        public float HipsAtRest;
         /// <summary>1: the hands hold their sticks where Sticks says, in place of Wrist, Bend and Palm.</summary>
         public float Holding;
         public (StickHold Left, StickHold Right) Sticks;
@@ -92,7 +95,7 @@ namespace OurTaiko.World
                 Right = ArmPose.Mix(a.Right, b.Right, t),
                 LeftFoot = FootPose.Mix(a.LeftFoot, b.LeftFoot, t),
                 RightFoot = FootPose.Mix(a.RightFoot, b.RightFoot, t),
-                LegsAtRest = Mathf.LerpUnclamped(a.LegsAtRest, b.LegsAtRest, t),
+                HipsAtRest = Mathf.LerpUnclamped(a.HipsAtRest, b.HipsAtRest, t),
                 Holding = Mathf.LerpUnclamped(a.Holding, b.Holding, t),
             };
             // Of a body that holds none there is nothing to mix the sticks' places with.

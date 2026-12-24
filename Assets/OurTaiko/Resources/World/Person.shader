@@ -7,7 +7,7 @@ Shader "OurTaiko/World Person"
     {
         [MainTexture] _BaseMap ("Picture", 2D) = "white" {}
         [MainColor] _BaseColor ("Colour", Color) = (1,1,1,1)
-        [HDR] _Glow ("Glow (of the colour)", Color) = (0,0,0,0)
+        _Glow ("Glow (of the colour)", Color) = (0,0,0,0)
         _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
         [Toggle] _Unlit ("Unlit", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
@@ -15,6 +15,7 @@ Shader "OurTaiko/World Person"
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination blend", Float) = 0
         [Toggle] _ZWrite ("Depth write", Float) = 1
         [Toggle(_ALPHATEST_ON)] _AlphaClip ("Cut out", Float) = 0
+        [Toggle] _AlphaToMask ("Cut out by samples, where there are some", Float) = 0
     }
     SubShader
     {
@@ -38,6 +39,7 @@ Shader "OurTaiko/World Person"
             Cull [_Cull]
             Blend [_SrcBlend] [_DstBlend], One OneMinusSrcAlpha
             ZWrite [_ZWrite]
+            AlphaToMask [_AlphaToMask]
             HLSLPROGRAM
             #pragma vertex Vertex
             #pragma fragment Fragment
@@ -69,10 +71,7 @@ Shader "OurTaiko/World Person"
             half4 Fragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * input.color;
-                #if defined(_ALPHATEST_ON)
-                clip(color.a - _Cutoff);
-                color.a = 1;
-                #endif
+                color.a = AlphaDiscard(color.a, _Cutoff);
                 half3 normal = normalize(input.normalWS) * IS_FRONT_VFACE(face, 1, -1);
                 Light sun = GetMainLight();
                 half lit = saturate(dot(normal, sun.direction) * 0.7h + 0.3h);

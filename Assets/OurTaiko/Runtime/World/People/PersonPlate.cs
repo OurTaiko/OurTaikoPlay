@@ -71,7 +71,10 @@ namespace OurTaiko.World
 
         void OnDestroy() => gone?.Cancel();
 
-        void LateUpdate()
+        void LateUpdate() => Follow();
+
+        /// <summary>Puts it over the head and towards the eye. Every frame's own work, and PersonPreview's.</summary>
+        public void Follow()
         {
             transform.localPosition = new Vector3(0, (person.Model?.Body.Height ?? 1.7f) + OverHead, 0);
             var eye = WorldPerson.Eye;
