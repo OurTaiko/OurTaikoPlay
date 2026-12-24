@@ -68,13 +68,21 @@ namespace OurTaiko.World
             foreach (var place in places) place.Screen.IsBlocked = session.IsBlocked;
             byDistance = (Place[])places.Clone();
             session.Watch.Refused += Refuse;
+            session.PlayerEntered += Know; session.PlayerLeft += Know;
         }
 
         void OnDestroy()
         {
             if (session == null) return;
             session.Watch.Refused -= Refuse;
+            session.PlayerEntered -= Know; session.PlayerLeft -= Know;
             foreach (uint cabinet in session.Watch.Cabinets.ToList()) session.Watch.Unsubscribe(cabinet);
+        }
+
+        /// <summary>Somebody at a cabinet may have been blocked, or no longer be: it is told in the same way as their coming and going.</summary>
+        void Know(WorldPlayer player)
+        {
+            foreach (var place in places) place.Screen.KnowPlayers();
         }
 
         void Refuse(uint cabinet, string code)

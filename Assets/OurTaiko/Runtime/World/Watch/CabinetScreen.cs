@@ -54,6 +54,7 @@ namespace OurTaiko.World
         Cabinet cabinet;
         Watched watched;
         readonly RemotePartner[] partners = new RemotePartner[2];
+        /// <summary>By seat, the partner's Version that is shown; -1 for none of this partner's.</summary>
         readonly int[] worn = new int[2];
         Vector2Int size = CardSize;
         int fps = 30;
@@ -321,6 +322,9 @@ namespace OurTaiko.World
 
         // ---------------------------------------------------------------- the card
 
+        /// <summary>The player has blocked somebody, or no longer does: whoever plays here is shown accordingly at once, in the middle of a play too.</summary>
+        public void KnowPlayers() => KnowPlayers(watched != null && !watched.Done ? watched.Play.Room : cabinet?.Room);
+
         void KnowPlayers(Room room)
         {
             for (int seat = 0; seat < 2; seat++)
@@ -334,7 +338,7 @@ namespace OurTaiko.World
                     partners[seat] = null;
                 }
                 if (member == null) continue;
-                if (partners[seat] == null) { partners[seat] = new RemotePartner(member, seat); worn[seat] = partners[seat].Version; }
+                if (partners[seat] == null) { partners[seat] = new RemotePartner(member, seat); worn[seat] = -1; }
                 if (!isBlocked) Source.Dress(partners[seat], room.Phase);
             }
         }

@@ -220,8 +220,13 @@ namespace OurTaiko
             var bus = source.GetComponent<AudioBus>();
             if (bus != null) bus.Stop(); else source.Stop();
         }
-        /// <summary>Stops the source and lets go of every sound decoded for it; what is played next is decoded again.</summary>
-        public static void ReleaseAudio(this AudioSource source) { source.StopAudio(); source.GetComponent<AudioBus>()?.Release(); }
+        /// <summary>Stops the source and lets go of every sound decoded for it; what is played next is decoded again. One that is destroyed has let go already.</summary>
+        public static void ReleaseAudio(this AudioSource source)
+        {
+            if (source == null) return;
+            source.StopAudio();
+            source.GetComponent<AudioBus>()?.Release();
+        }
         public static void PauseAudio(this AudioSource source) { if (source != null) AudioBus.Get(source).Pause(); }
         public static bool IsAudioPlaying(this AudioSource source) => source != null && AudioBus.Get(source).IsPlaying;
         public static double AudioPosition(this AudioSource source) => AudioBus.Get(source).Position;

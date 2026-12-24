@@ -495,6 +495,24 @@ namespace OurTaiko.Tests
                 foreach (int seat in new[] { 1, 2 }) Assert.That(lobby.people.At(lobby.Cabinet, seat).Plate.HasRoom, Is.False, "A nameplate before the watched screen");
             }
             Assert.That(Heard(), Is.EqualTo(new[] { WatchHearing.Nothing, WatchHearing.Focus, WatchHearing.Nothing, WatchHearing.Nothing }));
+
+            // Blocked in the middle of their play: gone from the lanes, which go on, and back again.
+            string[] NamesOnLanes() => Object.FindObjectsByType<WatchScene>().SelectMany(scene => scene.GetComponentsInChildren<NameplateView>()).Select(plate => plate.playerName.text).ToArray();
+            string first = lobby.Session.Cabinet(2).Room.Members[0].UserId, name = lobby.Session.Cabinet(2).Room.Members[0].Nickname;
+            Assert.That(NamesOnLanes(), Does.Contain(name));
+            var play = lobby.Session.Watch.PlayAt(2);
+            var asked = WorldModeration.BlockAsync(first);
+            yield return Waits.Until(() => asked.IsCompletedSuccessfully, "The site did not take it");
+            yield return null;
+            yield return null;
+            Assert.That(NamesOnLanes(), Has.Length.EqualTo(3).And.None.EqualTo(name));
+            Assert.That((lobby.show.ScreenOf(2).IsLive, lobby.Session.Watch.PlayAt(2)), Is.EqualTo((true, play)));
+            yield return Shoot("WatchBlocked");
+            asked = WorldModeration.UnblockAsync(first);
+            yield return Waits.Until(() => asked.IsCompletedSuccessfully, "The site did not take it");
+            yield return null;
+            yield return null;
+            Assert.That(NamesOnLanes(), Does.Contain(name));
             lobby.Press("leave");
             hall.Say(new ServerMessage { PartyInvite = new PartyInvite { Id = 3, FromUserId = "p3", CabinetId = 1, AnswerMs = 15000 } });
             yield return Shows(HallPanel.Invite);
@@ -506,6 +524,10 @@ namespace OurTaiko.Tests
             yield return ShootAll("Emotes");
             yield return Press(Key.F);
             yield return Waits.Until(() => hall.Got(message => message.Emote).Count == 1, "No emote");
+            // Out of the hall while a play is watched and its music heard.
+            lobby.WatchCabinet(2);
+            yield return Run(1.2f);
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
         }
     }
 }
