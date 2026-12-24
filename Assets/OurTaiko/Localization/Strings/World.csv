@@ -123,6 +123,7 @@ notice.DRAIN_ENDED,The cabinets are open again.,台がまた使えるように�
 notice.NO_SUCH_CABINET,That cabinet is not in use.,その台は使えません。,这台机台不可用。,Toast
 notice.SEAT_LOST,You lost your place at the cabinet.,台から外れました。,你已离开机台。,Toast
 notice.TURN_OVER,Your turn is over. Thanks for playing!,交代の時間です。おつかれさまでした！,这一轮结束了，辛苦了！,Toast
+notice.TURN_MISSED,Your turn went to the next in line. Line up again to play!,返事がなかったので次の人に順番をゆずりました。もう一度ならんでください。,没有应答，这一轮让给了下一位。想玩请重新排队。,Toast
 notice.ENTERED_ANEW,You were away for a while and came back at the door.,時間がたったため、入口からやり直しです。,离开得有点久，已回到门口。,Toast
 error.unknown,Something went wrong ({0}).,エラーが発生しました（{0}）。,出错了（{0}）。,Unknown code; {0} = code
 error.LOBBY_FULL,This hall is full. Try again later.,満員です。あとでお試しください。,大厅已满，请稍后再来。,The session ended

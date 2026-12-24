@@ -80,7 +80,19 @@ namespace OurTaiko.Tests
         }
 
         public double NowMs => watch.Elapsed.TotalMilliseconds + 1000000;
-        public ILiveStream<ClientMessage, ServerMessage> Connect(string session, CancellationToken cancel) { lock (this) return line = new Stream(this); }
+        public ILiveStream<ClientMessage, ServerMessage> Connect(string session, CancellationToken cancel) { lock (this)
+        {
+            var stream = new Stream(this);
+            if (IsDown) stream.Put(null);
+            return line = stream;
+        } }
+        /// <summary>The way to the hall is lost, and stays so while this is true.</summary>
+        public bool IsDown
+        {
+            get => isDown;
+            set { lock (this) { isDown = value; if (value) line?.Put(null); } }
+        }
+        bool isDown;
         public ILiveStream<WatchRequest, WatchEvent> Watch(string session, CancellationToken cancel) { lock (this) return watching = new Stream(this); }
         IRemoteStream IWorldLine.Seat(string session, CancellationToken cancel) => new NoSeat();
         public void Renew(IDisposable lost) { }
