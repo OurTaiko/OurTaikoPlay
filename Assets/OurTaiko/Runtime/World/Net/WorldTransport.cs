@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Grpc.Core;
 using OurTaiko.Online;
@@ -31,10 +32,11 @@ namespace OurTaiko.World
         IRemoteStream Seat(string session, CancellationToken cancel);
         ILiveStream<WatchRequest, WatchEvent> Watch(string session, CancellationToken cancel);
         /// <summary>
-        /// A stream was lost, and the connection may be dead without knowing it: those opened from now on get a
-        /// new one, and those still open keep theirs.
+        /// One of its streams was lost, and the connection that was on may be dead without knowing it: those opened
+        /// from now on get a new one, and those still open keep theirs. The streams of one connection are lost
+        /// together and share the next one again.
         /// </summary>
-        void Renew();
+        void Renew(IDisposable lost);
     }
 
     /// <summary>
@@ -47,6 +49,8 @@ namespace OurTaiko.World
 
         readonly string address;
         readonly object sync = new object();
+        /// <summary>The connection each stream is on.</summary>
+        readonly ConditionalWeakTable<object, GrpcLine> lines = new ConditionalWeakTable<object, GrpcLine>();
         GrpcLine line;
         bool disposed;
 
@@ -65,24 +69,40 @@ namespace OurTaiko.World
         }
 
         public ILiveStream<ClientMessage, ServerMessage> Connect(string session, CancellationToken cancel)
-            => new Stream<ClientMessage, ServerMessage>(Line, "Connect", session, cancel);
-        public IRemoteStream Seat(string session, CancellationToken cancel) => RemoteTransport.OpenGrpc(Line, Service, "Seat", session, cancel);
+            => On(Line, line => new Stream<ClientMessage, ServerMessage>(line, "Connect", session, cancel));
+        public IRemoteStream Seat(string session, CancellationToken cancel)
+            => On(Line, line => RemoteTransport.OpenGrpc(line, Service, "Seat", session, cancel));
         public ILiveStream<WatchRequest, WatchEvent> Watch(string session, CancellationToken cancel)
-            => new Stream<WatchRequest, WatchEvent>(Line, "Watch", session, cancel);
+            => On(Line, line => new Stream<WatchRequest, WatchEvent>(line, "Watch", session, cancel));
 
-        public void Renew()
+        T On<T>(GrpcLine line, Func<GrpcLine, T> open) where T : class
+        {
+            var stream = open(line);
+            lines.Add(stream, line);
+            return stream;
+        }
+
+        public void Renew(IDisposable lost)
         {
             lock (sync)
             {
-                line?.Dispose();
-                line = null;
+                if (lost != null && lines.TryGetValue(lost, out var of) && of == line) LetGo();
             }
+        }
+
+        void LetGo()
+        {
+            line?.Dispose();
+            line = null;
         }
 
         public void Dispose()
         {
-            lock (sync) disposed = true;
-            Renew();
+            lock (sync)
+            {
+                disposed = true;
+                LetGo();
+            }
         }
 
         sealed class Stream<TSend, TReceive> : GrpcStream<TSend, TReceive>

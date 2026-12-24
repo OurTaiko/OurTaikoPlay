@@ -16,19 +16,15 @@ namespace OurTaiko.World
     /// </summary>
     public sealed class WatchedPlay
     {
-        readonly WorldSession session;
+        readonly Func<double> serverMsNow;
 
-        internal WatchedPlay(WorldSession session, WatchBegin begin)
+        /// <param name="serverMsNow">The server's clock (WorldSession.ServerMsNow).</param>
+        internal WatchedPlay(Func<double> serverMsNow, WatchBegin begin)
         {
-            this.session = session;
+            this.serverMsNow = serverMsNow;
             CabinetId = begin.CabinetId;
             MatchId = begin.Room.MatchId;
-            foreach (var member in begin.Room.Members)
-            {
-                int seat = SeatIndex(member.Seat);
-                Inputs[seat] = new RemoteInputs();
-                Seats[seat] = SeatStatus.Types.State.Live;
-            }
+            foreach (var member in begin.Room.Members) Inputs[SeatIndex(member.Seat)] = new RemoteInputs();
             Take(begin);
         }
 
@@ -59,7 +55,7 @@ namespace OurTaiko.World
         public int Faults { get; private set; }
 
         /// <summary>The server's clock now.</summary>
-        public double ServerMsNow => session.ServerMsNow;
+        public double ServerMsNow => serverMsNow();
 
         internal void Take(WatchBegin begin)
         {
@@ -69,6 +65,9 @@ namespace OurTaiko.World
             Rules = begin.Rules;
             Digests[0] = begin.Digest1P;
             Digests[1] = begin.Digest2P;
+            // A seat that is something else is told of after this, also when the play is taken up again.
+            for (int seat = 0; seat < Seats.Length; seat++)
+                if (Inputs[seat] != null) Seats[seat] = SeatStatus.Types.State.Live;
         }
 
         internal void Take(WatchFrame frame)
@@ -82,8 +81,9 @@ namespace OurTaiko.World
                 if (part.Batch.Batch > Inputs[seat].LastBatch)
                     Fault((seat + 1) + "P's batch " + part.Batch.Batch + " came after " + Inputs[seat].LastBatch);
             }
-            if (frame.SyncMs < SyncMs) Fault("sync went back from " + SyncMs + " to " + frame.SyncMs);
-            else SyncMs = frame.SyncMs;
+            // While catching up, the frames count only what they bring; what a stalled seat owed may be among it.
+            if (frame.SyncMs < SyncMs && !frame.CatchingUp) Fault("sync went back from " + SyncMs + " to " + frame.SyncMs);
+            SyncMs = Math.Max(SyncMs, frame.SyncMs);
             CatchingUp = frame.CatchingUp;
         }
 
@@ -96,9 +96,9 @@ namespace OurTaiko.World
             CatchingUp = false;
             if (end == null) return;
             foreach (var stats in end.Stats) Stats[SeatIndex(stats.Seat)] = stats;
-            // A seat that left stands where its strikes stopped: what is missing of it is not known to be nothing.
-            for (int seat = 0; seat < 2; seat++)
-                if (Seats[seat] == SeatStatus.Types.State.Finished) Inputs[seat].End(Inputs[seat].LastBatch, SyncMs);
+            // A seat that left stays where it was: it is not whole.
+            for (int seat = 0; seat < Seats.Length; seat++)
+                if (Seats[seat] == SeatStatus.Types.State.Finished) Inputs[seat]?.End(Inputs[seat].LastBatch, SyncMs);
         }
 
         void Fault(string what)
@@ -217,8 +217,8 @@ namespace OurTaiko.World
         {
             string code = WorldException.CodeOf(failure);
             Log.Warn("World", "Watching was interrupted (" + code + "): " + (failure?.Message ?? "the server ended the stream"));
+            if (code == "CONNECTION_LOST" && failure != null) line?.Renew(connection?.Stream);
             Drop();
-            if (code == "CONNECTION_LOST" && failure != null) line?.Renew();
             renew = code == "AUTH_REQUIRED" && !renewed;
             renewed |= renew;
             retryAt = session.Now + (renew ? 0 : RetrySeconds[Math.Min(tries, RetrySeconds.Length - 1)]);
@@ -267,7 +267,7 @@ namespace OurTaiko.World
                     if (begin.Room == null || !watched.TryGetValue(begin.CabinetId, out var before)) break;
                     if (before?.MatchId == begin.Room.MatchId) { before.Take(begin); break; }
                     if (before is { Ended: false }) End(before, null);
-                    var play = new WatchedPlay(session, begin);
+                    var play = new WatchedPlay(() => session.ServerMsNow, begin);
                     watched[begin.CabinetId] = play;
                     Began?.Invoke(play);
                     break;

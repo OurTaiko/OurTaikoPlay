@@ -60,8 +60,7 @@ namespace OurTaiko.World.Trial
                 string digest = ChartDigest.Of(charts[i]);
                 if (i == 0) begin.Digest1P = digest; else begin.Digest2P = digest;
             }
-            // A hall nobody is connected to, for its clock.
-            Play = new WatchedPlay(new WorldSession(new WorldServices { Now = () => now / 1000 }), begin);
+            Play = new WatchedPlay(() => now, begin);
         }
 
         /// <summary>What a seat's own game counts.</summary>

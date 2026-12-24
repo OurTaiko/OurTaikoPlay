@@ -168,7 +168,7 @@ namespace OurTaiko.World
         {
             get
             {
-                var opened = false;
+                IRemoteStream stream = null;
                 return new RemoteServices
                 {
                     FindServer = _ => Task.FromResult((place?.Url ?? "", RemoteSession.Protocol)),
@@ -180,18 +180,29 @@ namespace OurTaiko.World
                     OpenStream = (_, session, cancel) =>
                     {
                         // Not the first: the one before was lost, with the connection for all that is known.
-                        if (opened) line.Renew();
-                        opened = true;
-                        return line.Seat(session, cancel);
+                        if (stream != null) line.Renew(stream);
+                        return stream = line.Seat(session, cancel);
                     },
                     Now = services.Now,
                 };
             }
         }
 
-        /// <summary>A cabinet's song as one of the game's (a RemoteException when this game cannot have it); null when it has none.</summary>
+        /// <summary>
+        /// A cabinet's song as one of the game's; null when this game cannot have it, or the room does not bring its
+        /// chart. A WatchedPlay's room always does; a Cabinet's only from LOADING until the song starts, and at other
+        /// times just names the song.
+        /// </summary>
         public static SongDefinition SongOf(Remote.Proto.Room room)
-            => room?.Song == null ? null : SiteRooms.SongOf(room.Song.Source, room.Song.ChartId, room.Song.ChartJson.ToStringUtf8(), RemoteException.Of);
+        {
+            if (room?.Song == null || room.Song.ChartJson.IsEmpty) return null;
+            try { return SiteRooms.SongOf(room.Song.Source, room.Song.ChartId, room.Song.ChartJson.ToStringUtf8(), RemoteException.Of); }
+            catch (Exception error)
+            {
+                Log.Warn("World", "The song " + room.Song.Source + "/" + room.Song.ChartId + " cannot be had: " + error.Message);
+                return null;
+            }
+        }
 
         // ---------------------------------------------------------------- the time
 
@@ -332,6 +343,7 @@ namespace OurTaiko.World
         // ---------------------------------------------------------------- the hall
 
         readonly Dictionary<string, WorldPlayer> everybody = new Dictionary<string, WorldPlayer>(), players = new Dictionary<string, WorldPlayer>();
+        readonly Dictionary<uint, WorldPlayer> byNumber = new Dictionary<uint, WorldPlayer>();
         readonly HashSet<string> blocked = new HashSet<string>();
         readonly List<Cabinet> cabinets = new List<Cabinet>();
         readonly Dictionary<uint, double> cabinetAt = new Dictionary<uint, double>();
@@ -465,10 +477,11 @@ namespace OurTaiko.World
         void Lost(Exception failure, bool restarts = false)
         {
             string code = WorldException.CodeOf(failure);
+            var lost = connection?.Stream;
             Drop();
             if (IsLeaving) { Close("LEFT"); return; }
             if (code == "AUTH_REQUIRED" && !renewed) { SignIn(true); return; }
-            line.Renew();
+            line.Renew(lost);
             bool refused = code == "AUTH_REQUIRED" || code == "SIGN_IN_REQUIRED" || code == "BANNED" || code == "NOT_AVAILABLE";
             if (resumeToken.Length == 0 && !enteredAgain && (code == "CONNECTION_LOST" || code == "TIMEOUT"))
             {
@@ -603,7 +616,7 @@ namespace OurTaiko.World
                     double shown = ShownMs(Now);
                     foreach (var moved in message.Positions.Moved)
                     {
-                        if (moved.UserId == MyUserId || !everybody.TryGetValue(moved.UserId, out var player)) continue;
+                        if (!byNumber.TryGetValue(moved.Player, out var player) || player.IsMe) continue;
                         var pose = new HallPose(moved.X, moved.Z, moved.Yaw);
                         if (timed) player.Track.Add(message.Positions.ServerMs, pose, moved.Gait, shown);
                         else player.Track.Jump(ServerMs(at), pose, moved.Gait);
@@ -711,13 +724,22 @@ namespace OurTaiko.World
                 everybody.Add(player.UserId, known = new WorldPlayer(this, player.UserId));
                 anew = true;
             }
+            FreeNumber(known);
             known.Take(player, ServerMs(at), ShownMs(Now), anew);
+            byNumber[known.Number] = known;
             Show(known);
+        }
+
+        /// <summary>A server that restarted gives numbers anew: theirs may be somebody else's already.</summary>
+        void FreeNumber(WorldPlayer player)
+        {
+            if (byNumber.TryGetValue(player.Number, out var holder) && holder == player) byNumber.Remove(player.Number);
         }
 
         void Remove(string userId)
         {
             if (!everybody.Remove(userId, out var player)) return;
+            FreeNumber(player);
             if (players.Remove(userId)) PlayerLeft?.Invoke(player);
         }
 
