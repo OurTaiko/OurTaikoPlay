@@ -341,12 +341,12 @@ namespace OurTaiko.Tests
             input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             keyboard = InputSystem.AddDevice<Keyboard>("RemoteLiveKeyboard");
             keyboard.MakeCurrent();
+            TestData.Use();
             var settings = SettingManager.EnsureInstance().Settings.Clone();
             settings.general.remoteTwoPlayer = true;
             SettingManager.EnsureInstance().UseUnsaved(settings);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
-            TestData.Use();
             var online = OnlineManager.Instance;
             online.UseUnsavedSite(TestData.OnlineCache, site.Trim().TrimEnd('/'), ("Fanmade", "https://fanmade.example", "fanmade"), ("Database", "https://database.example", "official"));
             string files = site.Trim().TrimEnd('/') + "/api/v2/files/";
