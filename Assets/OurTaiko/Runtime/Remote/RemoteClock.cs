@@ -23,6 +23,7 @@ namespace OurTaiko.Remote
         readonly int kept;
         uint lastId;
         int count;
+        double offsetMs, roundTripMs;
 
         /// <param name="kept">
         /// The trips kept: few enough that the two clocks' drift over them does not show. 32 are half a minute of
@@ -46,6 +47,9 @@ namespace OurTaiko.Remote
                 trips.Enqueue(((now - at) * 1000, serverMs - (at + now) * 500));
                 if (trips.Count > kept) trips.Dequeue();
                 count++;
+                // Here and not where they are read, which is on every frame.
+                offsetMs = trips.OrderBy(trip => trip.RoundTripMs).Take(Fastest).Average(trip => trip.OffsetMs);
+                roundTripMs = trips.Min(trip => trip.RoundTripMs);
             }
         }
 
@@ -53,9 +57,9 @@ namespace OurTaiko.Remote
         public bool IsMeasured { get { lock (sync) return count > 0; } }
         public bool IsReady { get { lock (sync) return count >= Enough; } }
         /// <summary>The server's clock minus this one, in ms.</summary>
-        public double OffsetMs { get { lock (sync) return trips.Count == 0 ? 0 : trips.OrderBy(trip => trip.RoundTripMs).Take(Fastest).Average(trip => trip.OffsetMs); } }
+        public double OffsetMs { get { lock (sync) return offsetMs; } }
         /// <summary>The shortest recent round trip to the server.</summary>
-        public double RoundTripMs { get { lock (sync) return trips.Count == 0 ? 0 : trips.Min(trip => trip.RoundTripMs); } }
+        public double RoundTripMs { get { lock (sync) return roundTripMs; } }
         /// <summary>A time of the server's clock (ms) on this machine's (seconds).</summary>
         public double ToLocal(double serverMs) => (serverMs - OffsetMs) / 1000;
     }
