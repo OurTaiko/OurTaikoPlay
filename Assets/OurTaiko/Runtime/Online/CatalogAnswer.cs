@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -90,5 +91,11 @@ namespace OurTaiko.Online
             catch (JsonException error) { throw new OnlineException("API_JSON_INVALID", error); }
             return answer;
         }
+
+        /// <summary>
+        /// Parse on another thread: the built-in site's few thousand charts take a third of a second
+        /// even on a desktop, which would otherwise be one frame of the screen that asked for them.
+        /// </summary>
+        public static Task<CatalogAnswer> ParseAsync(byte[] utf8, CancellationToken cancel) => Task.Run(() => Parse(utf8, cancel), cancel);
     }
 }

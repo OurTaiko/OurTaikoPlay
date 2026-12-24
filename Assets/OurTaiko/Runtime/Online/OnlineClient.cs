@@ -263,7 +263,7 @@ namespace OurTaiko.Online
                 try
                 {
                     foreach (var e in site) SetStatus(e.Config.DisplayName + ": loading catalog");
-                    answer = CatalogAnswer.Parse(await site[0].SiteRequestBytesAsync("/api/v2/game/sources?parts=catalog,dans", cancel), cancel);
+                    answer = await CatalogAnswer.ParseAsync(await site[0].SiteRequestBytesAsync("/api/v2/game/sources?parts=catalog,dans", cancel), cancel);
                 }
                 catch (Exception error)
                 {
@@ -451,7 +451,7 @@ namespace OurTaiko.Online
             try
             {
                 SetStatus(e.Config.DisplayName + ": loading catalog");
-                var answer = CatalogAnswer.Parse(await e.RequestBytesAsync("/api/v2/game/catalog", cancel: cancel), cancel);
+                var answer = await CatalogAnswer.ParseAsync(await e.RequestBytesAsync("/api/v2/game/catalog", cancel: cancel), cancel);
                 if (ApplyCatalog(e, answer.Root, answer.ChartsOf(answer.Root), cancel)) await LoadDansAsync(e, cancel);
                 else lock (sync) danLists.Remove(e.Id);
             }
