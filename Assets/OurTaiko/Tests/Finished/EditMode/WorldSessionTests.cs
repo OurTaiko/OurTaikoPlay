@@ -544,6 +544,8 @@ namespace OurTaiko.Tests
             Sent(1, m => m.Stand);
             Say(new ServerMessage { SeatTicket = new SeatTicket { CabinetId = 1, Seat = Seat._1P, Ticket = "ticket" } });
             Assert.That(events, Is.EqualTo(new[] { "seat ticket" }), "The same one, said again.");
+            Say(new ServerMessage { SeatTicket = new SeatTicket { CabinetId = 1, Seat = Seat._1P, Ticket = "another" } });
+            Assert.That(events, Is.EqualTo(new[] { "seat ticket" }), "They have stood up.");
             Tell(new Player { UserId = "me" });
             Assert.That(session.Turn, Is.Null);
         }

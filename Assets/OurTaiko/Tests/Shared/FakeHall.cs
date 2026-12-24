@@ -41,6 +41,20 @@ namespace OurTaiko.Tests
             public void Dispose() { }
         }
 
+        /// <summary>No ticket is good here.</summary>
+        sealed class NoSeat : IRemoteStream
+        {
+            bool said;
+            public Task SendAsync(OurTaiko.Remote.Proto.ClientMessage message) => Task.CompletedTask;
+            public Task<OurTaiko.Remote.Proto.ServerMessage> ReceiveAsync(CancellationToken cancel)
+            {
+                var answer = said ? null : new OurTaiko.Remote.Proto.ServerMessage { Closed = new OurTaiko.Remote.Proto.Closed { Code = "ROOM_NOT_FOUND" } };
+                said = true;
+                return Task.FromResult(answer);
+            }
+            public void Dispose() { }
+        }
+
         readonly Stopwatch watch = Stopwatch.StartNew();
         readonly List<ClientMessage> received = new List<ClientMessage>();
         readonly HashSet<uint> watched = new HashSet<uint>();
@@ -68,7 +82,7 @@ namespace OurTaiko.Tests
         public double NowMs => watch.Elapsed.TotalMilliseconds + 1000000;
         public ILiveStream<ClientMessage, ServerMessage> Connect(string session, CancellationToken cancel) { lock (this) return line = new Stream(this); }
         public ILiveStream<WatchRequest, WatchEvent> Watch(string session, CancellationToken cancel) { lock (this) return watching = new Stream(this); }
-        IRemoteStream IWorldLine.Seat(string session, CancellationToken cancel) => throw new NotSupportedException();
+        IRemoteStream IWorldLine.Seat(string session, CancellationToken cancel) => new NoSeat();
         public void Renew(IDisposable lost) { }
         public void Dispose() { }
 

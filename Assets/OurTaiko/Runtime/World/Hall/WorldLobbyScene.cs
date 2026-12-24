@@ -257,7 +257,11 @@ namespace OurTaiko.World
         {
             Close();
             sound.Play(HallSound.Cue.Seat);
-            switcher.PlayAtCabinet(RemoteSession.SeatAt(Session.SeatServices, ticket.Ticket), Session.Turn);
+            var hall = Session;
+            var seat = RemoteSession.SeatAt(hall.SeatServices, ticket.Ticket);
+            // The hall may still take the player for seated, and holds them at the drum.
+            seat.Closed += _ => { if (seat.NeverSat) hall.Stand(); };
+            switcher.PlayAtCabinet(seat, hall.Turn);
         }
 
         void OnNoticed(WorldNotice notice) => Say(WorldText.Describe(notice));
