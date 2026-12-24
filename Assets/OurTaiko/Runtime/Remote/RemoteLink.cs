@@ -269,18 +269,26 @@ namespace OurTaiko.Remote
         /// <summary>The own connection is lost; the first snapshot after it (Follow) says that it is back.</summary>
         internal void Disconnected() => lineSince = double.PositiveInfinity;
 
+        /// <summary>What a batch holds as RemoteInputs takes it; null (and logged) for one that is none.</summary>
+        internal static (double Ms, int Type)[] InputsOf(InputBatch batch)
+        {
+            if (batch.TimesMs.Count != batch.Types_.Length || batch.Types_.Any(type => type > 3) || double.IsNaN(batch.ProgressMs))
+            {
+                Log.Warn("Remote", "Batch " + batch.Batch + " is not one");
+                return null;
+            }
+            var inputs = new (double Ms, int Type)[batch.TimesMs.Count];
+            for (int i = 0; i < inputs.Length; i++) inputs[i] = (batch.TimesMs[i], batch.Types_[i]);
+            return inputs;
+        }
+
         /// <summary>A batch of the partner's; one that is already here changes nothing.</summary>
         internal void Received(InputBatch batch, double at)
         {
             if (batch.MatchId != matchId) return;
-            if (batch.TimesMs.Count != batch.Types_.Length || batch.Types_.Any(type => type > 3) || double.IsNaN(batch.ProgressMs))
-            {
-                Log.Warn("Remote", "Batch " + batch.Batch + " is not one");
-                return;
-            }
+            var inputs = InputsOf(batch);
+            if (inputs == null) return;
             bool news = batch.Batch > Partner.LastBatch;
-            var inputs = new (double Ms, int Type)[batch.TimesMs.Count];
-            for (int i = 0; i < inputs.Length; i++) inputs[i] = (batch.TimesMs[i], batch.Types_[i]);
             Partner.Add(batch.Batch, inputs, batch.ProgressMs);
             if (!news || double.IsNegativeInfinity(progress)) return;
             double own = OwnAt(at);
@@ -300,13 +308,7 @@ namespace OurTaiko.Remote
             if (finish.MatchId != matchId || partnerFinished) return;
             partnerFinished = true;
             Partner.End(finish.LastBatch, finish.FinalMs);
-            var stats = finish.Stats ?? new PlayStats();
-            PartnerStats = new RemoteStats
-            {
-                Score = stats.Score, Good = stats.Good, Ok = stats.Ok, Bad = stats.Bad, MaxCombo = stats.MaxCombo, Rolls = stats.Rolls,
-                AdLibGood = stats.AdLibGood, AdLibOk = stats.AdLibOk, Mines = stats.Mines,
-                GaugePoints = stats.Gauge, IsClear = stats.Cleared, Crown = (Crown)stats.Crown,
-            };
+            PartnerStats = RemoteStats.Of(finish.Stats ?? new PlayStats());
         }
 
         internal void FinishAcknowledged(string id) { if (id == matchId) finishAcknowledged = true; }

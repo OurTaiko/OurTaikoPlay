@@ -23,8 +23,8 @@ namespace OurTaiko.Online
     ///   - the client has no timeout of its own: a request is bounded by the caller's, through
     ///     SendAsync/GetAsync with a timeout here, or by the caller's own token.
     /// </code>
-    /// The gRPC streams (マルチ演奏, remote two-player play) are HTTP/2, which this client does not speak
-    /// (GrpcStream has its own handler); they say the same User-Agent through UserAgentHandler.
+    /// The gRPC streams (マルチ演奏, remote two-player play, world mode) are HTTP/2, which this client does not
+    /// speak (GrpcLine has its own handler); they say the same User-Agent through UserAgentHandler.
     /// </summary>
     public static class OurTaikoHttpClient
     {

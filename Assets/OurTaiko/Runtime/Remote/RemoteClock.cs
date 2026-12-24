@@ -12,16 +12,23 @@ namespace OurTaiko.Remote
     /// </summary>
     public sealed class RemoteClock
     {
-        /// <summary>The trips kept (half a minute of them, so the two clocks' drift does not show), and how many of the fastest count.</summary>
-        const int Kept = 32, Fastest = 4;
+        /// <summary>How many of the fastest trips count.</summary>
+        const int Fastest = 4;
         /// <summary>From this many trips on the difference is used.</summary>
         const int Enough = 5;
 
         readonly object sync = new object();
         readonly Dictionary<uint, double> sent = new Dictionary<uint, double>();
         readonly Queue<(double RoundTripMs, double OffsetMs)> trips = new Queue<(double, double)>();
+        readonly int kept;
         uint lastId;
         int count;
+
+        /// <param name="kept">
+        /// The trips kept: few enough that the two clocks' drift over them does not show. 32 are half a minute of
+        /// a ping every second.
+        /// </param>
+        public RemoteClock(int kept = 32) => this.kept = kept;
 
         /// <summary>The id of a new ping; ids are never used twice, over every connection of a session.</summary>
         public uint NextId() { lock (sync) return ++lastId; }
@@ -37,11 +44,13 @@ namespace OurTaiko.Remote
             {
                 if (!sent.Remove(id, out double at) || double.IsNaN(serverMs) || double.IsInfinity(serverMs)) return;
                 trips.Enqueue(((now - at) * 1000, serverMs - (at + now) * 500));
-                if (trips.Count > Kept) trips.Dequeue();
+                if (trips.Count > kept) trips.Dequeue();
                 count++;
             }
         }
 
+        /// <summary>There is one trip at least: OffsetMs is right by half of it.</summary>
+        public bool IsMeasured { get { lock (sync) return count > 0; } }
         public bool IsReady { get { lock (sync) return count >= Enough; } }
         /// <summary>The server's clock minus this one, in ms.</summary>
         public double OffsetMs { get { lock (sync) return trips.Count == 0 ? 0 : trips.OrderBy(trip => trip.RoundTripMs).Take(Fastest).Average(trip => trip.OffsetMs); } }

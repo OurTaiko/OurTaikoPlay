@@ -54,6 +54,8 @@ namespace OurTaiko
         internal virtual void StageJudged(int seat, bool missed, double bpm) { }
         /// <summary>A drumroll of this seat was hit (the backdrop throws its drumroll effect).</summary>
         internal virtual void DrumrollHit(int seat) { }
+        /// <summary>This seat's drum was struck and shows it, whoever struck it (a watched play passes it on to its cabinet).</summary>
+        internal virtual void DrumStruck(int seat, bool ka, bool right) { }
 
         /// <summary>
         /// The song's lyrics over the screen (its LYRICS files; Settings > Display > Lyrics), made

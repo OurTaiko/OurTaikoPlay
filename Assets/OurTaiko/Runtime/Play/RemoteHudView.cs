@@ -13,21 +13,15 @@ namespace OurTaiko
     /// </summary>
     public sealed class RemoteHudView
     {
-        /// <summary>Where the notes scroll and their text under them, inside the black frame of Play.Double's two lanes.</summary>
-        static readonly float[] LaneTop = { 288, 552 };
-        const float LaneX = 498, LaneWidth = 1422, LaneHeight = 240;
-        const float LaneDark = 0.75f, NoticeSize = 72;
-
         /// <summary>Over the lanes' HUD (100) and the kusudama (130).</summary>
         const int SortingOrder = 140;
 
-        readonly Image waiting, confirm, dark;
-        readonly TextMeshProUGUI notice;
-        string written;
+        readonly Image waiting, confirm;
+        readonly LaneNotice notice;
 
         public Button Leave { get; }
         /// <summary>What stands on the partner's darkened lane; empty while both connections are well, and without a partner.</summary>
-        public string Notice => dark != null && dark.gameObject.activeSelf ? notice.text : "";
+        public string Notice => notice?.Shown ?? "";
         public bool IsWaiting => waiting.gameObject.activeSelf;
 
         public RemoteHudView(RectTransform viewport, RemoteMatch match)
@@ -40,20 +34,7 @@ namespace OurTaiko
             canvas.sortingOrder = SortingOrder;
             root.gameObject.AddComponent<GraphicRaycaster>();
 
-            if (!match.IsAlone)
-            {
-                dark = SkinUi.Image("PartnerLaneDark", root, null, LaneWidth, LaneHeight);
-                dark.color = new Color(0, 0, 0, LaneDark);
-                dark.rectTransform.TopLeft(LaneX, LaneTop[match.PartnerSeat]);
-                notice = SkinUi.Text("Text", dark.transform, NoticeSize);
-                notice.rectTransform.anchorMin = notice.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                notice.rectTransform.anchoredPosition = Vector2.zero;
-                // Resource Han in every language, as the lyrics.
-                notice.font = UiFonts.Subtitles.font;
-                notice.fontSharedMaterial = UiFonts.Subtitles.outline;
-                UiFonts.Pin(notice);
-                dark.gameObject.SetActive(false);
-            }
+            if (!match.IsAlone) notice = new LaneNotice(root, match.PartnerSeat);
 
             waiting = Plate("Waiting", root, art.panel, 980, 110, Color.white, L10n.Get("Play", match.IsAlone ? "remote.starting" : "remote.waiting"), 44, Color.white);
             waiting.rectTransform.Center(960, 540);
@@ -91,13 +72,9 @@ namespace OurTaiko
         /// </summary>
         public void ShowConnection(RemoteLine own, RemotePartnerState partner)
         {
-            string key = own == RemoteLine.Lost ? "remote.lost"
+            notice.Show(own == RemoteLine.Lost ? "remote.lost"
                 : own == RemoteLine.Reconnecting || partner == RemotePartnerState.Reconnecting ? "remote.reconnecting"
-                : partner == RemotePartnerState.Left ? "remote.left" : null;
-            if (key == written) return;
-            written = key;
-            dark.gameObject.SetActive(key != null);
-            if (key != null) notice.text = L10n.Get("Play", key);
+                : partner == RemotePartnerState.Left ? "remote.left" : null);
         }
     }
 }

@@ -251,7 +251,51 @@ MonoBehaviour:
     m_Key: remote.lost
     m_Metadata:
       m_Items: []
-  - m_Id: 15643363792379904
+  - m_Id: 15649629839286272
+    m_Key: watch.idle.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674880
+    m_Key: watch.idle.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674881
+    m_Key: watch.state.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674882
+    m_Key: watch.state.choosing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674883
+    m_Key: watch.state.preparing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674884
+    m_Key: watch.state.playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674885
+    m_Key: watch.state.handover
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674886
+    m_Key: watch.state.result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674887
+    m_Key: watch.cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674888
+    m_Key: watch.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15649629847674889
+    m_Key: watch.left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15654952377507840
     m_Key: remote.starting
     m_Metadata:
       m_Items: []

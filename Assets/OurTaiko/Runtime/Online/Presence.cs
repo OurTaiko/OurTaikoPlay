@@ -17,7 +17,7 @@ namespace OurTaiko.Online
     {
         /// <summary>The site's activities. One it does not know (a later game's) it shows as Menu.</summary>
         public const string Menu = "menu", SongSelect = "song_select", Playing = "playing", Result = "result", Dan = "dan",
-            Battle = "battle", Story = "story", MultiRoom = "multi_room", RemoteRoom = "remote_room";
+            Battle = "battle", Story = "story", MultiRoom = "multi_room", RemoteRoom = "remote_room", WorldLobby = "world_lobby";
         /// <summary>How a song is played, with Playing and Result.</summary>
         public const string Single = "single", Double = "double", Practice = "practice", Ghost = "ghost", Multi = "multi", Remote = "remote";
 
