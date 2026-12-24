@@ -9406,7 +9406,9 @@ namespace OurTaiko.World.Proto {
   }
 
   /// <summary>
-  /// Opens the Seat stream: duo.v1.Join{seat_ticket}. Good once, for 30 s. Also sent after `welcome` to a
+  /// Opens the Seat stream: duo.v1.Join{seat_ticket}. Good for 30 s, until the next one or the seat is
+  /// gone. A game the answer to its join did not reach may come with it again in that time: it takes the
+  /// seat up anew, and the stream before ends with REPLACED. Also sent after `welcome` to a
   /// player who still has a seat: one that entered without resume_token, as a game that was started again
   /// does, goes back to the seat with it; one that came back with it gets a new ticket only when its Seat
   /// stream had not come yet, and otherwise takes the stream it had up again with duo.v1.Resume.
@@ -11911,8 +11913,9 @@ namespace OurTaiko.World.Proto {
   /// Answered with `begin` when a play is on, also each time the next one starts, for as long as the
   /// cabinet is subscribed. `have` names what the watcher holds of a match already (a stream made anew);
   /// when that match is no longer the cabinet's, its `end` comes first, without stats. Without match_id
-  /// nothing comes of a cabinet that is subscribed already. What a play has had so far is sent on one
-  /// stream once in 2 s: asked for sooner it comes when they are over, and nothing of the play before it.
+  /// nothing comes of a cabinet that is subscribed already. A player is sent what a cabinet's play has had
+  /// so far 5 times in a row, on however many streams, and then once in 5 s: asked for more often it comes
+  /// late, and nothing of the play before it.
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class Subscribe : pb::IMessage<Subscribe>
