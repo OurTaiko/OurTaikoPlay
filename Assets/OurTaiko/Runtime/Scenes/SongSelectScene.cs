@@ -217,7 +217,7 @@ namespace OurTaiko
         /// moved. Picking for a room is never settled: the room's clock runs.
         /// </summary>
         public bool IsSettled => Manager != null && Manager.Phase == State.Browsing && (view.search == null || !view.search.BlocksInput)
-            && Now - movedAt >= SettleMs && !(SceneSwitcher.Instance?.MultiPick ?? false);
+            && Now - movedAt >= SettleMs && !(SceneSwitcher.Instance?.RoomPick ?? false);
 
         /// <summary>
         /// The open boards' gaps this frame (row, 0..1), and the room the focused board keeps for
@@ -280,6 +280,7 @@ namespace OurTaiko
             backgroundPositions = backgroundTiles.Select(tile => tile.rectTransform.anchoredPosition).ToArray();
             currentGenre = previousGenre = Manager.FocusedItem.Genre;
             BindCoursePanel();
+            SaveSides();
             Coins = new CoinOverlayView(view.overlays, overlay);
             if (gameObject.scene.name == SceneSwitcher.RpgSelectScene && PlayfieldMask.FindViewport(gameObject.scene) is RectTransform viewport)
                 BindRpgView(viewport);
@@ -353,8 +354,7 @@ namespace OurTaiko
         {
             // The battle select has placed its one Don, behind the partner (BindRpgView).
             if (rpgWheel != null) return;
-            if (view.nameplate != null)
-                don1P = Chara.DonStage.Place(view.nameplate, "Don1P", Chara.DonStage.SongSelect1P, 0, false, Chara.DonAnim.SelectLoop);
+            PlaceSides();
             if (view.nameplate2P != null)
             {
                 don2P = Chara.DonStage.Place(view.nameplate2P, "Don2P", Chara.DonStage.SongSelect2P, 1, true, Chara.DonAnim.SelectLoop);
@@ -427,8 +427,8 @@ namespace OurTaiko
             for (int i = 0; i < items.Count; i++) DrawBoard(BoardOf(items[i]), i == Manager.Focused, now);
             if (restackBoards) RestackBoards();
             if (rpgWheel == null && Manager.Phase != State.Browsing) DrawCoursePanel(now);
-            if (optionPanel.Draw(now)) Manager.OptionsHidden(0);
-            if (optionPanel2P != null && optionPanel2P.Draw(now)) Manager.OptionsHidden(1);
+            PlaceSides();
+            DrawOptionPanels(now);
             DrawSecondPlayer(now);
             DrawJacket(now);
             DrawScoreTable(now);
@@ -546,17 +546,17 @@ namespace OurTaiko
             uraChangedAt = Now; uraChangeToUraSide = Manager.Cursor.IsUra;
         }
 
-        OptionPanel PanelOf(int seat) => seat == 1 ? optionPanel2P : optionPanel;
-
         void OnOptionsOpened(int seat, OptionMenu menu)
         {
-            PanelOf(seat)?.Open(menu, Now);
+            openPanels[seat] = PanelFor(seat);
+            if (openPanels[seat] == optionPanel2P && optionPanel2P != null) view.options2P.outside.enabled = seat == 0; // A tap beside it closes seat 0's.
+            openPanels[seat]?.Open(menu, Now);
             DonOf(seat)?.Chara?.SetAnim(Chara.DonAnim.SelectPanelUp);
         }
 
         void OnOptionChanged(int seat, int direction)
         {
-            PanelOf(seat)?.Changed(direction, Now);
+            openPanels[seat]?.Changed(direction, Now);
             // OneShot prepares and caches only the dons actually previewed. 無音 plays nothing.
             var menu = Manager.OptionMenuOf(seat);
             if (menu.Current == OptionRow.Neiro && optionArt.hitSounds != null
@@ -566,7 +566,7 @@ namespace OurTaiko
 
         void OnOptionsClosing(int seat)
         {
-            PanelOf(seat)?.Close(Now);
+            openPanels[seat]?.Close(Now);
             DonOf(seat)?.Chara?.SetAnim(Chara.DonAnim.SelectPanelDown);
         }
 
@@ -590,7 +590,7 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// The focused song's jacket stands where a second player would: only while one player
+        /// The focused song's jacket stands where the other player would: only while one player
         /// chooses (a room's roster and 2P's Don, plate and option board take that side). Like the
         /// preview it waits for the board to finish opening, so a wheel that is only passing by
         /// asks for nothing; once up it stays through the song's course select and back.
@@ -612,7 +612,7 @@ namespace OurTaiko
         /// counted whatever folder is open (SongSelectManager.RootFolder), so the board stays as
         /// it is while they go in and out of folders. It counts the leading player's bests on the
         /// courses chosen in the settings, again whenever a score store changes, and comes up once
-        /// the folder is counted. 1P's option board takes its place.
+        /// the folder is counted. The player's option board takes its place.
         /// While a search that asks for a level shows, it is the level board: the charts of that
         /// level in the folder counted (of a search, its results), on the difficulty the search
         /// asks for or else on the settings' courses, by the crown each has.

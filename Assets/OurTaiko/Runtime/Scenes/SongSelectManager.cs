@@ -201,7 +201,7 @@ namespace OurTaiko
         }
 
         /// <summary>Entry: the next song select starts with every folder closed.</summary>
-        public void Reset() { OpenFolderKey = null; openIndex.Clear(); ClearSearchState(); }
+        public void Reset() { OpenFolderKey = null; openIndex.Clear(); remotePicked = null; ClearSearchState(); }
 
         // ---------------------------------------------------------------- loading
 
@@ -232,12 +232,12 @@ namespace OurTaiko
                 foreach (var sub in folder.Folders) AddFolder(sub, index);
             }
             // A room's song is one every player can download: the Local folder is not offered.
-            foreach (var source in Sources(library, online, !Switcher.MultiPick)) AddFolder(source, -1);
+            foreach (var source in Sources(library, online, !Switcher.RoomPick)) AddFolder(source, -1);
             folders = all.ToArray();
             parents = holders.ToArray();
             items.Clear();
             open.Clear();
-            var selected = Switcher.Request?.Song;
+            var selected = Switcher.RemotePick && remotePicked != null ? remotePicked : Switcher.Request?.Song;
             int remembered = -1;
             int reopen = Array.FindIndex(folders, f => f.Key == OpenFolderKey);
             if (reopen >= 0) for (int f = reopen; f >= 0; f = parents[f]) open.Insert(0, f);
@@ -345,7 +345,7 @@ namespace OurTaiko
         /// SongSelect2PScreen: 2P joins with its don while 1P is choosing (not in practice). A lone
         /// 2P already holds the 2P side; 1P joins it on Entry.
         /// </summary>
-        public bool CanJoinSecond => !Switcher.IsSeated(Side.P2) && !Switcher.PracticeMode && !Switcher.MultiPick && !Switcher.BattlePick && !Switcher.IsInputBlocked && !SearchDialogOpen && Phase != State.Decided;
+        public bool CanJoinSecond => !Switcher.IsSeated(Side.P2) && !Switcher.PracticeMode && !Switcher.RoomPick && !Switcher.BattlePick && !Switcher.IsInputBlocked && !SearchDialogOpen && Phase != State.Decided;
 
         public void JoinSecond()
         {
@@ -356,7 +356,7 @@ namespace OurTaiko
 
         void EnterSecond()
         {
-            if (this == null || Switcher.IsSeated(Side.P2) || Switcher.PracticeMode || Switcher.MultiPick || Phase == State.Decided) return;
+            if (this == null || Switcher.IsSeated(Side.P2) || Switcher.PracticeMode || Switcher.RoomPick || Phase == State.Decided) return;
             Switcher.Seat(Side.P2);
             if (Phase == State.CourseSelect) cursors[1] = NewCursor(1);
             VoiceRequested?.Invoke(Voice.SecondJoined);
@@ -382,16 +382,16 @@ namespace OurTaiko
         {
             if (SearchDialogOpen) return;
             // In a room the back key closes what is open on the way, then asks to leave the room.
-            if (Switcher.MultiPick && (RoomWaiting || RoomCourse && !IsOptionPanelOpen || Phase == State.Browsing && open.Count == 0 && !SearchActive))
+            if (Switcher.RoomPick && (RoomWaiting || RoomCourse && !IsOptionPanelOpen || Phase == State.Browsing && open.Count == 0 && !SearchActive))
             {
-                Multi.MultiDirector.Ensure().AskLeave();
+                AskLeaveRoom();
                 return;
             }
             if (Phase == State.Browsing && SearchActive && open.Count == 0) { ClearSearch(); return; }
             if (IsOptionPanelOpen) CloseOptions();
             else if (Phase == State.CourseSelect && Switcher.Seated.Count == 2 && IsOptionPanelOpenFor(1)) CloseOptions(1);
             else if (Phase == State.Browsing && open.Count > 0) { if (AcceptsInput()) { Play(Sound.Don); CloseFolder(); } }
-            else if (Switcher.MultiPick) Multi.MultiDirector.Ensure().AskLeave();
+            else if (Switcher.RoomPick) AskLeaveRoom();
             else Switcher.SwitchScene(Switcher.SongSelectExit);
         }
 
@@ -455,13 +455,14 @@ namespace OurTaiko
                 else if (focused.Kind == ItemKind.Random) DrawSong(focused);
                 else if (focused.Kind == ItemKind.Folder) OpenFolderAt(Focused);
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && SearchActive) ClearSearch();
-                else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && Switcher.MultiPick) Multi.MultiDirector.Ensure().AskLeave();
+                else if (focused.Kind == ItemKind.Back && focused.Folder < 0 && Switcher.RoomPick) AskLeaveRoom();
                 else if (focused.Kind == ItemKind.Back && focused.Folder < 0) Switcher.SwitchScene(Switcher.SongSelectExit);
                 else if (focused.Kind == ItemKind.Back) CloseFolder();
                 // A room's song is one every player can download: a song of the site's sources.
                 else if (Switcher.MultiPick && !Multi.MultiDirector.CanShare(FocusedSong)) Multi.MultiDirector.Ensure().Toast(Multi.MultiText.Get("pick.notShareable"));
                 // For a room only the song is picked: its courses open once the room has drawn it.
                 else if (Switcher.MultiPick) PickForRoom();
+                else if (Switcher.RemotePick) PickForRemote();
                 else EnterCourseSelect();
                 return;
             }
@@ -626,7 +627,9 @@ namespace OurTaiko
         void EndDraw()
         {
             IsDrawing = false;
-            if (Phase == State.Browsing && items[Focused].Kind == ItemKind.Song) EnterCourseSelect();
+            if (Phase != State.Browsing || items[Focused].Kind != ItemKind.Song) return;
+            if (Switcher.RemotePick) PickForRemote();
+            else EnterCourseSelect();
         }
 
         // ---------------------------------------------------------------- folders

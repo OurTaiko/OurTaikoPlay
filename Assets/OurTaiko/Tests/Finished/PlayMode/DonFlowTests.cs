@@ -36,6 +36,43 @@ namespace OurTaiko.Tests
             while (SceneSwitcher.Instance.IsSwitching || SceneManager.GetActiveScene().name != SceneSwitcher.GameScene);
         }
 
+        /// <summary>
+        /// A lone 2P plays in the one lane there is, but as 2P: their Don and settings, there and on the result.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ALone2PsDonIsTheirOwn()
+        {
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset(Chart);
+            try
+            {
+                SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
+                yield return null;
+                SceneSwitcher.EnsureInstance().SetSeats(Side.P2);
+                yield return TestPlay.Open(song, "Oni", true);
+                yield return Waits.Until(() => !SceneSwitcher.Instance.IsSwitching && SceneManager.GetActiveScene().name == SceneSwitcher.GameScene
+                    && Object.FindAnyObjectByType<PlayScene>()?.Session != null, seconds: 20);
+                var play = Object.FindAnyObjectByType<PlayScene>();
+                var lane = play.Lane1;
+                Assert.That((lane.Account, lane.DrumSeat, lane.Place), Is.EqualTo((1, 1, 0)));
+                Assert.That((lane.DonChara.View.Seat, lane.DonChara.View.Side), Is.EqualTo((1, 1)));
+
+                SceneSwitcher.Instance.ShowResult(song, new SeatResult(new PlayResult { Good = 1 }, null));
+                yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.ResultScene, seconds: 20);
+                yield return null;
+                var don = Object.FindObjectsByType<DonView>(FindObjectsInactive.Include).Single(view => view.gameObject.scene.name == SceneSwitcher.ResultScene);
+                Assert.That(don.Seat, Is.EqualTo(1));
+            }
+            finally
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                Object.Destroy(song.chart); Object.Destroy(song);
+            }
+        }
+
         [UnityTest]
         public IEnumerator TheDonFollowsThePlay()
         {

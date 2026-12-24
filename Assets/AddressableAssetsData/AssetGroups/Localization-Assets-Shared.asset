@@ -30,6 +30,11 @@ MonoBehaviour:
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4427af89f69dc4b7f8e80dba2a2da9d7
+    m_Address: Assets/OurTaiko/Localization/Tables/Remote/Remote Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 55385085153b94140be5642210ebe85c
     m_Address: Assets/OurTaiko/Localization/Tables/Menu/Menu Shared Data.asset
     m_ReadOnly: 1

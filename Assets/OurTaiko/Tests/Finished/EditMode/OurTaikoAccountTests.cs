@@ -527,6 +527,54 @@ namespace OurTaiko.Tests
             Assert.That(e.TakesScoreMatches, Is.True);
         }
 
+        /// <summary>
+        /// A remote play's score never goes up as a play alone or as one at this machine. It waits for a
+        /// server that takes it, through whatever that server says meanwhile, and holds up no other score.
+        /// </summary>
+        [Test]
+        public void ARemotePlaysScoreWaitsForAServerThatTakesItAndHoldsUpNoOther()
+        {
+            fixture.Protocol.Remove("remoteScoreMatchVersion");
+            var e = Catalog();
+            SignIn(e, 0, "don", "katsu");
+            var listed = client.Chart(e.Id, chart.Id);
+            string account = e.AccountIdOf(0);
+            var play = new ScoreMatch(new string('a', 32), 2, remote: true);
+            void Reload() => Run(() => client.LoadCatalogAsync(e));
+
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 4, MaxCombo = 4 }, seat: 0, side: "single", match: play);
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 3, Ok = 1, MaxCombo = 4 }, seat: 0, side: "single", match: ScoreMatch.New().First);
+            Run(() => client.WaitForUploadsAsync());
+            Assert.That(fixture.AcceptedScores.TryDequeue(out var local), Is.True, "The one after it goes up.");
+            Assert.That(((long)local["good"], local["match"]["remote"] == null), Is.EqualTo((3L, true)));
+            Assert.That(fixture.ScoreTexts, Has.Count.EqualTo(1), "The remote one is not even tried.");
+            var queued = client.UploadQueue.Pending(account).Single();
+            Assert.That((queued.MatchId, queued.MatchSeat, queued.MatchRemote, queued.Body.Contains("match")), Is.EqualTo((play.Id, 2, true, false)));
+
+            // A server put back to the version without the field while the game still has the catalog that named it.
+            fixture.Protocol["remoteScoreMatchVersion"] = 1;
+            Reload();
+            fixture.Protocol.Remove("remoteScoreMatchVersion");
+            Drain();
+            Assert.That(fixture.ScoreTexts, Has.Count.EqualTo(2));
+            Drain();
+            Assert.That(fixture.ScoreTexts, Has.Count.EqualTo(2), "Not again to the same catalog.");
+            Assert.That((client.UploadQueue.Pending(account).Length, client.UploadQueue.RejectedCount(account), e.TakesScoreMatches), Is.EqualTo((1, 0, true)));
+
+            fixture.Protocol["remoteScoreMatchVersion"] = 1;
+            Reload();
+            Drain();
+            Assert.That(fixture.ScoreTexts.Last(), Is.EqualTo(queued.Body.Substring(0, queued.Body.Length - 1) + ",\"match\":{\"id\":\"" + play.Id + "\",\"seat\":2,\"remote\":true}}"));
+            Assert.That(fixture.AcceptedScores, Has.Count.EqualTo(1));
+            Assert.That((client.UploadQueue.Pending(account).Length, client.UploadQueue.RejectedCount(account)), Is.EqualTo((0, 0)));
+
+            // What the server refuses for the score itself is kept aside as any other.
+            fixture.ScoreFailures.Enqueue(409);
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 1, MaxCombo = 1 }, seat: 0, side: "single", match: play);
+            Run(() => client.WaitForUploadsAsync());
+            Assert.That((client.UploadQueue.Pending(account).Length, client.UploadQueue.RejectedCount(account)), Is.EqualTo((0, 1)));
+        }
+
         [Test]
         public void AnExpiredSessionIsTradedAgainAndTheScoreStillGoesUp()
         {

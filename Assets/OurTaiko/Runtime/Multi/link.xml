@@ -1,4 +1,4 @@
-<!-- gRPC and protobuf use reflection that IL2CPP's managed stripping can remove. -->
+<!-- For マルチ演奏 and remote two-player play (Runtime/Remote): gRPC and protobuf use reflection that IL2CPP's managed stripping can remove. -->
 <linker>
 	<assembly fullname="Google.Protobuf" preserve="all" />
 	<assembly fullname="Grpc.Core.Api" preserve="all" />

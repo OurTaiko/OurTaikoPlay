@@ -64,9 +64,18 @@ namespace OurTaiko
         public IReadOnlyList<int> LongHits => longHits;
         readonly bool[] resolved, missed, skipped, exploded;
         readonly int[] longHits;
-        /// <summary>Each kusudama note's ball: its own, or shared with the other seat (Kusudama.Share).</summary>
+        /// <summary>
+        /// Each kusudama note's ball: its own, or shared with the other seat (Kusudama.Share); none where the
+        /// seats share nothing (Kusudama.Separate).
+        /// </summary>
         readonly Kusudama[] kusudamas;
         public Kusudama KusudamaOf(int index) => kusudamas[index];
+        /// <summary>What a note is to the eye and the ear: its Kind, but a balloon for a kusudama without a ball.</summary>
+        public NoteKind KindOf(int index)
+        {
+            var kind = Chart.Notes[index].Kind;
+            return kind == NoteKind.Kusudama && kusudamas[index] == null ? NoteKind.Balloon : kind;
+        }
         /// <summary>Each partner note's partners on the other seat (PartnerNotes.Link); null where it has none.</summary>
         readonly int[][] handPartners;
         PlaySession handSeat;

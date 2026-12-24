@@ -567,7 +567,89 @@ namespace OurTaiko.Tests
             select.Manager.JoinSecond();
             Assert.That(SceneSwitcher.Instance.Seated.Count, Is.EqualTo(2));
             yield return Waits.Until(() => select.Jacket.Shown == null, "The jacket did not give its side up to the second player.");
+
+            // 2P alone: the plate, the Don, the bests and the option board on 2P's side, the jacket opposite.
+            PlayerInfoController.Instance.SetSecond(new PlayerInfo { name = "Katsu" });
+            Assert.That(select.Mirrored, Is.False);
+            SceneSwitcher.Instance.SetSeats(Side.P2);
+            yield return WaitUntil(() => select.Jacket.Alpha >= 1 && select.ScoreTable.Shown != null, 10);
+            Assert.That(select.Jacket.Shown, Is.SameAs(shown));
+            Assert.That(StageRect(select.Jacket.Root).center.x, Is.LessThan(400));
+            Standing(1, right: true);
+            Assert.That(StageRect(select.ScoreTable.Root).xMin, Is.GreaterThan(1500));
+            Assert.That(StageRect((RectTransform)select.view.bestScore.transform).center.x, Is.GreaterThan(1500));
+            yield return new WaitForSecondsRealtime(.5f);
+            TestCapture.Capture("SongSelectLone2P.png");
+            TestCapture.Capture("SongSelectLone2PTablet.png", 2048, 1536);
+            TestCapture.Capture("SongSelectLone2PPhone.png", 2622, 1206);
+
+            select.Manager.Confirm();
+            yield return Waits.Until(() => select.Manager.Phase == SongSelectManager.State.CourseSelect && select.Manager.AcceptsInput() && select.CourseFade >= 1, "The course panel did not come in.");
+            for (int i = 0; i < 6 && select.Manager.Cursor.Selected < Difficulty.Easy; i++) select.Manager.Right();
+            yield return null;
+            Assert.That((select.view.balloon.enabled, select.view.frame.enabled, select.view.balloon2P.enabled, select.view.frame2P.enabled), Is.EqualTo((false, false, true, true)), "2P's cursor.");
+            Assert.That(StageRect(select.view.mark.rectTransform).center.x, Is.GreaterThan(1500));
+            Assert.That(select.Jacket.Alpha, Is.EqualTo(1));
+            TestCapture.Capture("SongSelectLone2PCourse.png");
+
+            while (select.Manager.Cursor.Selected != Difficulty.Modifier) select.Manager.Left();
+            select.Manager.Confirm();
+            Assert.That(select.Manager.IsOptionPanelOpen, Is.True);
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That((select.view.options.gameObject.activeSelf, select.view.options2P.gameObject.activeSelf), Is.EqualTo((false, true)));
+            TestCapture.Capture("SongSelectLone2POptions.png");
+            // It is the lone player's: their taps are heard, as 1P's are on 1P's.
+            var options = PlayOptions.ForSeat(1);
+            int speed = options.speed;
+            select.view.options2P.rows[1].next.Clicked();
+            Assert.That(options.speed, Is.Not.EqualTo(speed));
+            select.view.options2P.outsideClick.Clicked();
+            yield return Waits.Until(() => !select.Manager.IsOptionPanelOpen, "The option board did not close.");
+            select.Manager.SelectCourse(Difficulty.Back);
+            yield return AtRest(select);
+
+            // Two players again, then 1P alone: each as before.
+            SceneSwitcher.Instance.SetSeats(Side.P1, Side.P2);
+            yield return Waits.Until(() => select.Jacket.Shown == null, "The jacket did not go.");
+            Assert.That(select.view.nameplateGroup2P.alpha, Is.EqualTo(1));
+            Standing(0, right: false);
+            SceneSwitcher.Instance.SetSeats(Side.P1);
+            yield return WaitUntil(() => select.Jacket.Alpha >= 1, 10);
+            Standing(0, right: false);
+            Assert.That(StageRect(select.Jacket.Root).center.x, Is.GreaterThan(1500));
+            Assert.That(StageRect(select.ScoreTable.Root).xMin, Is.LessThan(100));
+
+            // What a search found is said on the side the bests are not on, clear of the jacket.
+            SceneSwitcher.Instance.SetSeats(Side.P2);
+            select.Manager.Search(new SongSearchQuery("Fixture"));
+            yield return WaitUntil(() => select.Jacket.Alpha >= 1 && select.ScoreTable.Shown != null, 10);
+            yield return null;
+            var summary = StageRect(select.view.search.summary.rectTransform);
+            Assert.That(select.view.search.summary.text, Is.Not.Empty);
+            Assert.That(summary.Overlaps(StageRect(select.Jacket.Root)) || summary.Overlaps(StageRect(select.ScoreTable.Root)), Is.False);
+            TestCapture.Capture("SongSelectLone2PSearch.png");
             SongJackets.Forget();
+
+            void Standing(int player, bool right)
+            {
+                var plate = select.view.nameplate;
+                var controller = PlayerInfoController.Instance;
+                Assert.That(plate.Info, Is.SameAs(player == 0 ? controller.Info : controller.SecondInfo));
+                Assert.That(StageRect(plate.RectTransform).center.x > 960, Is.EqualTo(right));
+                var don = select.wheel.parent.GetComponentsInChildren<Chara.DonView>().Single(view => view.name == "Don1P");
+                Assert.That((don.Seat, don.Side), Is.EqualTo((player, player)));
+                Assert.That(StageRect((RectTransform)don.transform).center.x > 960, Is.EqualTo(right));
+            }
+        }
+
+        /// <summary>Where a part of song select is on its 1920x1080 stage, from the top left.</summary>
+        static Rect StageRect(RectTransform part)
+        {
+            var stage = Chara.DonStage.LayoutOf(part);
+            var corners = new Vector3[4];
+            part.GetWorldCorners(corners);
+            var low = stage.InverseTransformPoint(corners[0]); var high = stage.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(low.x - stage.rect.xMin, stage.rect.yMax - high.y, high.x - stage.rect.xMin, stage.rect.yMax - low.y);
         }
 
         /// <summary>ESE lists ~3000 charts: the wheel binds pooled board views only while boards are on screen.</summary>

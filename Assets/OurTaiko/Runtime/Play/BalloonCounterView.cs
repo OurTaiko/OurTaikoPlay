@@ -41,7 +41,8 @@ namespace OurTaiko
         /// Shows the balloon of note `index` after `hits` of its `total`: the body's frame, the number
         /// remaining, popped once the hits reach the total. `endsAt` is when an unpopped one goes away.
         /// </summary>
-        public void RecordHit(int index, int total, int hits, double endsAt, double time)
+        /// <param name="judgedTo">See ShowTime; the hit's own time where the judgments run behind the chart.</param>
+        public void RecordHit(int index, int total, int hits, double endsAt, double time, double? judgedTo = null)
         {
             NoteIndex = index;
             endTime = endsAt;
@@ -52,7 +53,7 @@ namespace OurTaiko
             body.sprite = bodyFrames[IsPopped ? 7 : InflationFrames[step]];
             SetNumber(Remaining);
             gameObject.SetActive(true);
-            ShowTime(time);
+            ShowTime(time, judgedTo);
         }
 
         void SetNumber(int remaining)
@@ -84,11 +85,15 @@ namespace OurTaiko
         /// Draws the counter at a time: the number's stretch since the last hit; gone once an unpopped
         /// balloon's time is over or a popped one has faded (PopFadeSeconds).
         /// </summary>
-        public void ShowTime(double time)
+        /// <param name="judgedTo">
+        /// How far the lane is judged where that runs behind the chart (a remote partner's): the number
+        /// stays until the balloon's tail is judged, while its body leaves with the chart.
+        /// </param>
+        public void ShowTime(double time, double? judgedTo = null)
         {
             if (!IsVisible) return;
             double elapsed = Math.Max(0, time - lastHitTime);
-            if ((!IsPopped && time > endTime) || (IsPopped && elapsed >= PopFadeSeconds))
+            if ((!IsPopped && (judgedTo ?? time) > endTime) || (IsPopped && elapsed >= PopFadeSeconds))
             {
                 ResetDisplay();
                 return;
@@ -96,6 +101,7 @@ namespace OurTaiko
             // TextStretchAnimation id 6: 50 ms rise, then 116 ms of stepped return; a popped balloon
             // also fades out over 166 ms.
             if (!IsPopped) visuals.alpha = 1;
+            body.enabled = !judgedTo.HasValue || time <= endTime;
             var sampler = GetComponent<ClipSampler>();
             sampler.clip = IsPopped ? popClip : stretchClip;
             sampler.SampleOnce(elapsed);

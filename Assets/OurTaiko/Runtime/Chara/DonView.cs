@@ -234,6 +234,8 @@ namespace OurTaiko.Chara
             }
         }
         int seat = -1;
+        /// <summary>The side the seat's Don stands at (DonLooks.For), where that is not the seat's own; -1: it is.</summary>
+        public int Side { get; set; } = -1;
         SettingManager settings;
         DonLook shownLook;
         bool shownSkinPose;
@@ -246,7 +248,7 @@ namespace OurTaiko.Chara
         void OnLookChanged(int changed)
         {
             if (this == null || changed != seat || Chara == null) return;
-            var look = DonLooks.For(seat);
+            var look = DonLooks.For(seat, Side < 0 ? seat : Side);
             if (look.Equals(shownLook)) return;
             var anim = Chara.Requested;
             bool mirror = Chara.Mirrored;

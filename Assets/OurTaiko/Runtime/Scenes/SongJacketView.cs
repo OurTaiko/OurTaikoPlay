@@ -5,7 +5,8 @@ namespace OurTaiko
 {
     /// <summary>
     /// Song select's jacket: the focused song's cover picture in a white frame, on the side of
-    /// the screen the lone player's plate and Don are not on (the right), above the 2P invite.
+    /// the screen the lone player's plate and Don are not on: the right, above the 2P invite, or
+    /// beside a lone 2P the left, under the control guide.
     /// Drawn in code on the 1920x1080 stage; SongSelectScene says each frame which picture, if
     /// any, it should show, and the frame fades between them.
     /// </summary>
@@ -16,6 +17,8 @@ namespace OurTaiko
         /// below) the frame around it: a white border inside a black edge, like the boards'.
         /// </summary>
         public const float CentreX = 1740, CentreY = 430, Size = 288;
+        /// <summary>The frame's middle beside a lone 2P.</summary>
+        public const float LeftCentreX = 1920 - CentreX, LeftCentreY = 460;
         const float Border = 8, Edge = 6, Radius = 18;
         public const double FadeMs = 150;
 
@@ -46,6 +49,9 @@ namespace OurTaiko
             group.alpha = 0;
             root.gameObject.SetActive(false);
         }
+
+        /// <summary>Puts the frame on the left of the stage or on the right.</summary>
+        public void Place(bool left) => root.Center(left ? LeftCentreX : CentreX, left ? LeftCentreY : CentreY);
 
         /// <summary>
         /// Shows `jacket` (null: nothing) at time `now` in ms: the frame fades out, takes the new

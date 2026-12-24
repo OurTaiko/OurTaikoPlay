@@ -3,6 +3,6 @@
   "references": ["OurTaiko.Runtime", "OurTaiko.Core", "OurTaiko.TjaParser", "OurTaiko.Offset", "OurTaiko.TestSupport", "OurTaiko.Editor", "Unity.InputSystem", "Unity.TextMeshPro", "Unity.ugui", "Gilzoide.SqliteNet", "Unity.Localization", "Unity.ResourceManager"],
   "includePlatforms": ["Editor"],
   "overrideReferences": true,
-  "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"],
+  "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll", "Google.Protobuf.dll"],
   "optionalUnityReferences": ["TestAssemblies"]
 }

@@ -94,7 +94,7 @@ namespace OurTaiko.Tests
         {
             ["chartSlotVersion"] = 1, ["resourceDownloadVersion"] = 1,
             ["scoreReplayVersion"] = 1, ["audioPreviewVersion"] = 1,
-            ["scoreMatchVersion"] = 1,
+            ["scoreMatchVersion"] = 1, ["remoteScoreMatchVersion"] = 1,
         };
         /// <summary>
         /// The catalog's "sso": this fixture is the account center and "fixture" the service. False:
@@ -630,6 +630,7 @@ namespace OurTaiko.Tests
             if (body.ContainsKey("versionId")) { Reply(context, 400, new JObject()); return; }
             // A server that does not name it refuses the field, as any it does not know.
             if (body.ContainsKey("match") && !Protocol.ContainsKey("scoreMatchVersion")) { Reply(context, 400, new JObject()); return; }
+            if (body["match"]?["remote"] != null && !Protocol.ContainsKey("remoteScoreMatchVersion")) { Reply(context, 400, new JObject()); return; }
             if (idempotent.TryGetValue(key, out var kept))
             {
                 if (JToken.DeepEquals(kept.Sent, Compared(text))) Reply(context, 200, kept.Answer);

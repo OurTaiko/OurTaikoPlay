@@ -70,14 +70,35 @@ namespace OurTaiko.Online
             _ = FetchOneAsync(hash, from.cacheRoot, from.site);
         }
 
-        /// <summary>Downloads one picture into the object cache; the plates are drawn again when it has come.</summary>
+        /// <summary>Downloads one picture into the object cache.</summary>
+        static async Task DownloadAsync(string hash, string cacheRoot, string site, CancellationToken cancel)
+        {
+            var root = await Distribution.RootAsync(site, cancel);
+            var data = await Distribution.FetchAsync(root.Locate(PathOf(hash)), url => ObjectCache.FetchAsync(url, hash, MostBytes, null, cancel), cancel);
+            await Task.Run(() => ObjectCache.Store(ObjectCache.PathOf(cacheRoot, hash), data), cancel);
+        }
+
+        /// <summary>
+        /// Downloads the pictures a title is told by (TitleParts' hashes) that the cache lacks, before a plate wears
+        /// it. Throws when one cannot be had. Main thread.
+        /// </summary>
+        public static async Task HaveAsync(TitleParts parts, CancellationToken cancel)
+        {
+            var (cacheRoot, site) = from;
+            if (cacheRoot == null) return; // Plates draw no picture by its hash then.
+            foreach (var slot in new[] { NameplateSlot.Band, NameplateSlot.Effect, NameplateSlot.Icon })
+            {
+                string hash = parts.HashIn(slot);
+                if (hash != null && !File.Exists(ObjectCache.PathOf(cacheRoot, hash))) await DownloadAsync(hash, cacheRoot, site, cancel);
+            }
+        }
+
+        /// <summary>Downloads one picture; the plates are drawn again when it has come.</summary>
         static async Task FetchOneAsync(string hash, string cacheRoot, string site)
         {
             try
             {
-                var root = await Distribution.RootAsync(site);
-                var data = await Distribution.FetchAsync(root.Locate(PathOf(hash)), url => ObjectCache.FetchAsync(url, hash, MostBytes, null, default), default);
-                await Task.Run(() => ObjectCache.Store(ObjectCache.PathOf(cacheRoot, hash), data));
+                await DownloadAsync(hash, cacheRoot, site, default);
                 if (from.cacheRoot == cacheRoot) NameplateItems.Redraw();
             }
             catch (Exception error) { Log.Warn("Nameplate", $"The nameplate picture {hash} could not be downloaded: {error.Message}"); }

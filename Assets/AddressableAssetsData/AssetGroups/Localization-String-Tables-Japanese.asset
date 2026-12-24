@@ -64,6 +64,13 @@ MonoBehaviour:
     - Locale-ja
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cf90ef5e731824ebb8106484e473b9e7
+    m_Address: Remote_ja
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ja
+    - Preload
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e0b70e04c5db94facb68e9c618603c65
     m_Address: Multi_ja
     m_ReadOnly: 1

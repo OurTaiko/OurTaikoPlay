@@ -602,6 +602,18 @@ MonoBehaviour:
     m_Localized: "\u672C\u9879\u76EE\u4EE5 GNU GPL v3 \u534F\u8BAE\u5F00\u6E90\u3002\n\u6B22\u8FCE\u4EFB\u4F55\u6709\u60F3\u6CD5\u7684\u540C\u597D\u53C2\u4E0E\u5F00\u53D1\u3001\u8D21\u732E\u529B\u91CF\uFF0C\n\u4E00\u8D77\u5EFA\u9020 OurTaiko Community\uFF01\n\ngithub.com/OurTaiko"
     m_Metadata:
       m_Items: []
+  - m_Id: 15413873292075008
+    m_Localized: "\u8FDC\u7A0B\u53CC\u4EBA"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15413873296269312
+    m_Localized: "\u548C\u8FDC\u65B9\u7684\u670B\u53CB"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15413873296269313
+    m_Localized: "\u4E00\u8D77\u6F14\u594F\u540C\u4E00\u9996\u6B4C\u5427\uFF01"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

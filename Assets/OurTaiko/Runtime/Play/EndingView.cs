@@ -68,7 +68,8 @@ namespace OurTaiko
         /// <summary>
         /// Plays the clip and sound of the result's crown, and the voice of a full combo or better.
         /// </summary>
-        public void Begin(PlayResult result)
+        /// <param name="silent">The clip alone: another player's ending is seen, not heard.</param>
+        public void Begin(PlayResult result, bool silent = false)
         {
             dan = false;
             foreach (var layer in hiddenLayers) if (layer != null) layer.enabled = true;
@@ -79,6 +80,7 @@ namespace OurTaiko
             var crown = result.ResultCrown;
             sampler.Play(crown == Crown.DonderfulCombo ? donderful : crown == Crown.FullCombo ? fullCombo
                 : crown == Crown.Clear ? clear : fail, 0);
+            if (silent) return;
             var sound = crown == Crown.DonderfulCombo ? donderfulSound : crown == Crown.FullCombo ? fullComboSound
                 : crown == Crown.Clear ? clearSound : failSound;
             if (audioSource != null && sound != null) audioSource.PlayAudioOneShot(sound);

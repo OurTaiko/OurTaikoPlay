@@ -8,7 +8,7 @@ namespace OurTaiko
     /// nothing. A mode is chosen once per scene (PlayScene.ChooseMode) and drives the scene through
     /// PlayScene's internal operations (HaltPlayback, ResumePlayback, OpenPauseMenu, LeavePlay, ...).
     /// The modes: PracticeMode, ReplayMode (a practice that watches a record), GhostMode, MultiMode,
-    /// BattleMode.
+    /// BattleMode, RemoteMode.
     /// </summary>
     public class PlayMode
     {
@@ -50,6 +50,13 @@ namespace OurTaiko
         internal virtual PlayOptions Options(int seat, int side) => PlayOptions.ForSeat(side);
         internal virtual TaikoChart Chart(SongDefinition song, string course, string side, TaikoChart prepared) => prepared;
         internal virtual ReplayFeed ReplayOf(int seat) => null;
+        /// <summary>The remote partner's drum striking a seat's lane as it arrives; like a record, judged as they played it.</summary>
+        internal virtual RemotePlayout RemoteOf(int seat) => null;
+        /// <summary>
+        /// Whether two seats hit one kusudama together (Kusudama.Share) and hold hands on partner notes;
+        /// otherwise each pops its own as a balloon (Kusudama.Separate).
+        /// </summary>
+        internal virtual bool JoinsSeats => true;
 
         /// <summary>The lanes exist but are not prepared yet, so add-ons warm up behind the loading cover.</summary>
         internal virtual void Attach() { }
@@ -63,6 +70,8 @@ namespace OurTaiko
         /// </summary>
         internal virtual IEnumerator Ready() => null;
         internal virtual bool Abandoned => false;
+        /// <summary>Seconds from now until song time 0; `needed` is what the chart and the offsets need at least.</summary>
+        internal virtual double Countdown(double needed) => needed;
         /// <summary>The countdown has started; false lets the music start as usual.</summary>
         internal virtual bool Begin() => false;
         /// <summary>Every frame, before the scene's own checks (the play may not have started yet).</summary>
@@ -88,8 +97,14 @@ namespace OurTaiko
         /// endings and ShowResult.
         /// </summary>
         internal virtual bool OwnEnding => false;
+        /// <summary>Whether a lane plays an ending over itself as the play ends.</summary>
+        internal virtual bool PlaysEnding(PlayerLane lane) => true;
+        /// <summary>A frame of the ending, before it is drawn at `time`.</summary>
+        internal virtual void Ending(double time) { }
         /// <summary>The ending is over; true has shown the results its own way.</summary>
         internal virtual bool ShowResult() => false;
+        /// <summary>The system stopped the app for a while (a phone's home screen): no frame ran and no press came meanwhile.</summary>
+        internal virtual void Suspended() { }
         /// <summary>The scene is going away.</summary>
         internal virtual void Release() { }
     }

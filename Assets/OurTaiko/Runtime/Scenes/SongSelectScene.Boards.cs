@@ -218,8 +218,11 @@ namespace OurTaiko
             optionPanel = new OptionPanel(view.options, optionArt);
             optionPanel.RowTapped += Manager.TapOptionRow;
             optionPanel.OutsideTapped += Manager.CloseOptions;
-            // 2P's panel follows 2P's drum only; touch belongs to 1P.
-            if (view.options2P != null) optionPanel2P = new OptionPanel(view.options2P, optionArt);
+            if (view.options2P == null) return;
+            // Touch belongs to the manager's seat 0: 2P's panel follows 2P's drum only, unless it is a lone 2P's.
+            optionPanel2P = new OptionPanel(view.options2P, optionArt);
+            optionPanel2P.RowTapped += (row, direction) => { if (openPanels[0] == optionPanel2P) Manager.TapOptionRow(row, direction); };
+            optionPanel2P.OutsideTapped += () => { if (openPanels[0] == optionPanel2P) Manager.CloseOptions(); };
         }
 
         void DrawOverlays(double now)
@@ -229,9 +232,9 @@ namespace OurTaiko
             battleSelect?.Draw((float)(now / 1000));
             // coin_overlay: the invite shows while 2P can still join; practice, a room and 演奏バトル have
             // one player of this game.
-            Coins.ShowInvite(!switcher.IsSeated(Side.P2) && !switcher.PracticeMode && !switcher.MultiPick && !switcher.BattlePick, now);
+            Coins.ShowInvite(!switcher.IsSeated(Side.P2) && !switcher.PracticeMode && !switcher.RoomPick && !switcher.BattlePick, now);
             // The guide loops on the scene's clock. A room draws its own members and hints over this screen.
-            Guide?.Show(now, switcher.MultiPick ? 0 : GuideFade);
+            Guide?.Show(now, switcher.RoomPick ? 0 : GuideFade);
             // The course panel's own comes up as that one goes, in a room too: its drawn song's courses are chosen here.
             CourseGuide?.Show(now, 1 - GuideFade);
         }

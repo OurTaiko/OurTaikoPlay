@@ -13,18 +13,18 @@ namespace OurTaiko
         public static bool InLane(double x, double min, double max, double width) => x + max >= 0 && x + min <= width;
 
         /// <summary>Horizontal extent of a note's sprites relative to its centre.</summary>
-        public static void NoteReach(ChartNote note, double width, double height, double length, double tailAspect,
+        public static void NoteReach(NoteKind kind, double width, double height, double length, double tailAspect,
             double balloonFace, out double min, out double max)
         {
             double half = width / 2;
-            if (note.Kind == NoteKind.Balloon)
+            if (kind == NoteKind.Balloon)
             {
                 // The face shifts left by balloonFace of the width; notes/10 follows it.
                 double face = width * balloonFace;
                 min = -half - face; max = half + width - face; return;
             }
             min = -half; max = half;
-            if (!note.IsLong || note.IsBalloon) return;
+            if (kind != NoteKind.Roll && kind != NoteKind.BigRoll) return;
             double tail = height * tailAspect;
             if (length >= 0) max = Math.Max(half, length + tail);
             else min = Math.Min(-half, length - tail);

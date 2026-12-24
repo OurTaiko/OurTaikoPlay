@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+
+namespace OurTaiko.Remote
+{
+    /// <summary>Where the partner stands in the play.</summary>
+    public enum RemotePartnerState { Playing, Reconnecting, Finished, Left }
+
+    /// <summary>This machine's own connection to the room: being made again, or gone for good without the partner having left.</summary>
+    public enum RemoteLine { Up, Reconnecting, Lost }
+
+    /// <summary>What a seat plays: its block and the options it is prepared with, as both machines agreed.</summary>
+    public sealed class RemoteSeat
+    {
+        public string Course = "Oni", Side = "single";
+        /// <summary>
+        /// Only the options are used (Speed, Inverse, Display, Random, Flipped): ChartModifiers.Apply(chart, Options).
+        /// Flipped is filled once the seat's player has prepared their chart.
+        /// </summary>
+        public Online.PlayRecord Options = new Online.PlayRecord();
+        public PlayerInfo Player;
+        /// <summary>The Don of a player who is not at this machine (RemotePartner); null: the seat's plain one.</summary>
+        public Chara.DonLook? Don;
+    }
+
+    /// <summary>
+    /// One song of remote two-player play, as PlayRequest.Remote carries it. The seats are the server's: 0 is 1P,
+    /// drawn above on both machines, 1 is 2P, drawn below.
+    /// </summary>
+    public sealed class RemoteMatch
+    {
+        public RemoteSeat[] Seats = { new RemoteSeat(), new RemoteSeat() };
+        /// <summary>The seat of this machine's player; the other is the partner's.</summary>
+        public int LocalSeat;
+        public int PartnerSeat => 1 - LocalSeat;
+        public IRemoteLink Link;
+    }
+
+    /// <summary>
+    /// The play's side of the connection. Everything is called and answered on the main thread, and nothing
+    /// waits: the play never depends on the network for its own drum.
+    /// </summary>
+    public interface IRemoteLink
+    {
+        /// <summary>The id both scores carry (ScoreMatch.Id); null until this player has agreed to the start, and again when the start is taken back.</summary>
+        string MatchId { get; }
+
+        /// <summary>The song is here and the own seat's chart is made: the audio's hash and the notes ランダム flipped.</summary>
+        void Prepared(string audioHash, IReadOnlyList<int> flipped);
+        /// <summary>The notes flipped in the partner's chart; null until they are known.</summary>
+        IReadOnlyList<int> PartnerFlipped { get; }
+        /// <summary>Both charts are made and the audio is ready (ChartDigest of 1P's and 2P's); leadSeconds is what the start needs.</summary>
+        void Loaded(string digest1P, string digest2P, double leadSeconds);
+        /// <summary>The song could not be loaded.</summary>
+        void LoadFailed(string error);
+        /// <summary>GameTimeline.AudioNow at which song time 0 falls; null until agreed.</summary>
+        double? SongZeroAt { get; }
+        /// <summary>Whether the play can still be in time for SongZeroAt; asked for once it is known.</summary>
+        void AnswerStart(bool ok);
+        /// <summary>The round was given up before the play began (a load failed, the start was voided, the partner left).</summary>
+        bool Abandoned { get; }
+        /// <summary>
+        /// The server said itself that the match will not be: there is nothing to go on playing, even where the
+        /// music has begun. An abandoned round that is not voided lost the connection without a word on it.
+        /// </summary>
+        bool Voided { get; }
+
+        /// <summary>
+        /// The own drum so far: the whole of PlayRecord.Inputs (only what is new is sent) and the chart time in ms,
+        /// judge offset taken off, up to which it is complete. Every played frame.
+        /// </summary>
+        void Report(List<(double Ms, int Type)> inputs, double progressMs);
+        /// <summary>The own play reached its end.</summary>
+        void Finish(PlayResult result, double finalMs);
+        /// <summary>The player left the play before its end.</summary>
+        void Leave();
+
+        /// <summary>The partner's drum as it has arrived.</summary>
+        RemoteInputs Partner { get; }
+        /// <summary>As last heard: what the partner does while the own connection is lost is not known (Line).</summary>
+        RemotePartnerState PartnerState { get; }
+        RemoteLine Line { get; }
+        /// <summary>What the partner's own game counted; null until it said so.</summary>
+        RemoteStats PartnerStats { get; }
+        /// <summary>
+        /// How far behind the drawn chart the partner's strikes are shown, in seconds. It may change until song
+        /// time 0, as the lead-in's arrivals are measured; from then on it is constant.
+        /// </summary>
+        double FeedbackDelay { get; }
+    }
+
+    /// <summary>A finished play's counts as its own machine reported them.</summary>
+    public sealed class RemoteStats
+    {
+        public int Score, Good, Ok, Bad, MaxCombo, Rolls, AdLibGood, AdLibOk, Mines;
+        public double GaugePoints;
+        public bool IsClear;
+        public Crown Crown;
+    }
+}

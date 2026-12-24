@@ -134,6 +134,7 @@ namespace OurTaiko
                 else view.secondAnalysis.detailPage.gameObject.SetActive(false);
             }
             switcher.SceneChanging += OnSceneChanging;
+            BuildRemote();
         }
 
         /// <summary>The player's plate on their side and the recording's player on the other.</summary>
@@ -165,6 +166,12 @@ namespace OurTaiko
                 if (played != null) SaveScore(song, played, RecordOf(below ? 1 : 0), switcher.Lead.Index());
                 return song;
             }
+            // Remote two-player play keeps the player's own half; the lane is 1P's whichever seat the room gave them.
+            if (switcher.RemoteOutcome is { } remote)
+            {
+                SaveRemoteScore(song, Result, RecordOf(0), switcher.Lead.Index(), remote.MatchId, remote.Match.LocalSeat);
+                return song;
+            }
             // A lone player's score is their side's account's (SceneSwitcher.Lead; 1P's with two players).
             var second = switcher.ResultOf(1);
             var match = second != null ? MatchOf(song, Result, second) : default;
@@ -172,6 +179,17 @@ namespace OurTaiko
             if (second != null) SaveScore(song, second, RecordOf(1), 1, match: match.Second);
             return song;
         }
+
+        /// <summary>
+        /// Saves a remote two-player play's own half: the partner's game sends theirs. Both name the match the
+        /// remote service gave, each with the seat it gave too, which is not the seat of the account here.
+        /// </summary>
+        /// <param name="own">The result of the lane this player played, not the partner's as shown here.</param>
+        /// <param name="account">The seat whose account it is (SceneSwitcher.Lead).</param>
+        /// <param name="matchId">IRemoteLink.MatchId.</param>
+        /// <param name="seat">RemoteMatch.LocalSeat: 0 is 1P, 1 is 2P.</param>
+        internal static void SaveRemoteScore(SongDefinition song, PlayResult own, Online.PlayRecord record, int account, string matchId, int seat)
+            => SaveScore(song, own, record, account, match: new Online.ScoreMatch(matchId, seat + 1, remote: true));
 
         /// <summary>
         /// The two scores of a two-player play as one play, new for every play; none unless both go up,
@@ -198,7 +216,7 @@ namespace OurTaiko
         /// A 段位 song's: a server that takes an attempt's scores with it, for which the score is
         /// returned instead of going up alone.
         /// </param>
-        /// <param name="match">The two-player play it is one of the two scores of (MatchOf).</param>
+        /// <param name="match">The two-player play it is one of the two scores of (MatchOf, SaveRemoteScore).</param>
         /// <returns>The score for the 段位 attempt; null when it was saved or queued here, or is not a result to keep.</returns>
         internal static Newtonsoft.Json.Linq.JObject SaveScore(SongDefinition song, PlayResult result, Online.PlayRecord record, int seat,
             string danServer = null, Online.ScoreMatch match = null)
@@ -261,7 +279,8 @@ namespace OurTaiko
         {
             double clock = Clock;
             // The reveal clock starts once the global cover has opened, like the play scene.
-            if (revealStart < 0 && !switcher.IsInputBlocked) revealStart = clock;
+            // A remote play's two results come first (ResultScene.Remote): the own one is counted out when it is asked for.
+            if (revealStart < 0 && !switcher.IsInputBlocked && !RemoteShown) revealStart = clock;
             // The sky clears with whichever board cleared first.
             float clear = 0;
             foreach (var board in boards)
@@ -271,11 +290,12 @@ namespace OurTaiko
                 clear = Math.Max(clear, own);
             }
             background.Draw(clock - sceneStart, clear);
+            UpdateRemote();
             if (revealStart < 0) { fadeIn.Group.alpha = 1; fadeIn.Draw(clock - sceneStart, 0); return; }
 
             double now = Reveal;
             foreach (var board in boards) board.Advance(now, clock);
-            HandleInput();
+            if (!RemoteShown) HandleInput();
             if (view.analysis != null) view.analysis.SetReady(CanAdvance);
             if (boards.Count > 1 && view.secondAnalysis != null) view.secondAnalysis.SetReady(CanAdvance);
 
@@ -291,9 +311,10 @@ namespace OurTaiko
         bool RevealEnded => boards.All(board => board.Sequence.RevealEndMs > 0);
         /// <summary>
         /// Everything has come in and the screen is not asking how the chart was, nor leaving. The
-        /// result of a room's round is never settled: the room goes on without the player meanwhile.
+        /// result of a room's round, or of a song played with a remote partner, is never settled: the room goes on
+        /// without the player meanwhile.
         /// </summary>
-        public bool IsSettled => RevealEnded && !IsLeaving && !(Rating?.IsOpen ?? false) && !switcher.PlaysMulti;
+        public bool IsSettled => RevealEnded && !IsLeaving && !(Rating?.IsOpen ?? false) && !switcher.PlaysMulti && !switcher.PlaysRemote;
         bool CanAdvance => boards.All(board => board.Sequence.CanAdvance);
 
         /// <summary>
@@ -387,7 +408,7 @@ namespace OurTaiko
 
         void Leave()
         {
-            if (IsLeaving || AskRating()) return;
+            if (LeaveToRemote() || IsLeaving || AskRating()) return;
             IsLeaving = true;
             switcher.ReturnToMenu();
         }

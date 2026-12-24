@@ -531,6 +531,15 @@ namespace OurTaiko.Online
             return plate;
         }
 
+        /// <summary>Puts the title and the 段位 on a player's plate; their name stays.</summary>
+        public void WearOn(PlayerInfo info)
+        {
+            info.title = Title.Length > 0 ? Title : PlayerInfo.DefaultTitle;
+            info.profileBand = BandStyle;
+            info.SetProfileLayers(Layers);
+            info.dan = Dan; info.gold = Gold; info.danCombo = Combo;
+        }
+
         /// <summary>
         /// A title's parts, read from {band, effect, icon, effectOverflow} as the site gives a
         /// title's layers: each an item of its

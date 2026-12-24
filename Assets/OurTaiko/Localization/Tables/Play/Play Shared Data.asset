@@ -223,6 +223,34 @@ MonoBehaviour:
     m_Key: practice.scrollSpeed
     m_Metadata:
       m_Items: []
+  - m_Id: 15404631436812288
+    m_Key: remote.partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812289
+    m_Key: remote.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812290
+    m_Key: remote.reconnecting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812291
+    m_Key: remote.left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812292
+    m_Key: remote.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15404631436812293
+    m_Key: remote.leaveConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15454254742364160
+    m_Key: remote.lost
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -40,8 +40,9 @@ namespace OurTaiko.Chara
         /// or after the layout child that holds it. In the seat's look; null with the 3D Don turned
         /// off or no layout.
         /// </summary>
+        /// <param name="side">The side it stands at as (DonLooks.For), where that is not the seat's own; -1: it is.</param>
         public static DonView Place(Component above, string name, Vector2 spot, int seat, bool mirror, DonAnim anim,
-            float drawScale = 1, bool useSkinPose = false, bool beside = false)
+            float drawScale = 1, bool useSkinPose = false, bool beside = false, int side = -1)
         {
             if (!Enabled || above == null) return null;
             var layout = LayoutOf(above);
@@ -59,7 +60,8 @@ namespace OurTaiko.Chara
                 while (child != null && child.parent != layout) child = child.parent;
                 if (child != null) view.transform.SetSiblingIndex(child.GetSiblingIndex() + 1);
             }
-            view.Show(DonLooks.For(seat), mirror, useSkinPose).SetAnim(anim);
+            view.Side = side;
+            view.Show(DonLooks.For(seat, side < 0 ? seat : side), mirror, useSkinPose).SetAnim(anim);
             view.Seat = seat;
             return view;
         }

@@ -35,6 +35,8 @@ namespace OurTaiko
         /// <summary>A ghost battle in Play.Double, a room's round in Play.Single; null otherwise.</summary>
         public GhostMode Ghost { get; private set; }
         public MultiMode Multi { get; private set; }
+        /// <summary>Remote two-player play in Play.Double; null otherwise.</summary>
+        public RemoteMode Remote { get; private set; }
         /// <summary>演奏バトル in Play.RPG; null otherwise.</summary>
         public BattleMode Battle { get; private set; }
         public bool IsBattle => Battle != null;
@@ -188,7 +190,8 @@ namespace OurTaiko
                 if (secondLane != null) sessions.Add(AddLane(1, mode.Views(1, secondLane)));
                 // Both seats' kusudama at the same time are one ball; a lone one is a balloon.
                 // Partner notes (A, B) at the same time on both seats hold hands.
-                if (sessions.Count > 1) { Kusudama.Share(sessions[0], sessions[1]); PartnerNotes.Link(sessions[0], sessions[1]); }
+                if (sessions.Count > 1 && mode.JoinsSeats) { Kusudama.Share(sessions[0], sessions[1]); PartnerNotes.Link(sessions[0], sessions[1]); }
+                else if (sessions.Count > 1) sessions.ForEach(Kusudama.Separate);
                 mode.Attach();
                 for (int i = 0; i < lanes.Count; i++) lanes[i].Prepare(sessions[i]);
                 // The single-player scenes' don/ka are 1P's neiro (tests read them).
@@ -238,10 +241,13 @@ namespace OurTaiko
             }
             // The full countdown starts only after the global cover has opened. Both seats play the same
             // file, so one OFFSET leads the song in.
-            double countdown = Math.Max(2, Session.Chart.Offset + 2 - audioOffset - Math.Min(0, judgeOffset));
+            double countdown = mode.Countdown(LeadIn);
             songClock.Start(GameTimeline.AudioNow, countdown);
             if (!mode.Begin()) LeadInMusic(countdown);
         }
+
+        /// <summary>The seconds before song time 0 the play has to start: two on the lane before the first note could be struck.</summary>
+        internal double LeadIn => Math.Max(2, Session.Chart.Offset + 2 - audioOffset - Math.Min(0, judgeOffset));
 
         /// <summary>
         /// Whether the song's background movie and picture show: as the pause menu turned them for
@@ -309,6 +315,7 @@ namespace OurTaiko
                 ? new ReplayMode(this, practiceView, switcher, request.Replay)
                 : new PracticeMode(this, practiceView, switcher);
             else if (secondLane != null && switcher.PlaysGhost) mode = Ghost = new GhostMode(this, switcher, request.Ghost);
+            else if (secondLane != null && switcher.PlaysRemote) mode = Remote = new RemoteMode(this, switcher, request.Remote);
             else if (secondLane == null && switcher.PlaysMulti) mode = Multi = new MultiMode(this, switcher, request.Multi);
             else if (gameObject.scene.name == SceneSwitcher.RpgPlayScene) mode = Battle = new BattleMode(this, switcher, request?.Battle);
         }
@@ -331,7 +338,8 @@ namespace OurTaiko
                 ?? PrepareChart(song, course, part.Side, side);
             // A record striking the drum instead of the seat's input.
             var recording = mode.ReplayOf(seat);
-            bool recorded = recording != null;
+            var remote = mode.RemoteOf(seat);
+            bool recorded = recording != null || remote != null;
             var lane = new PlayerLane(this, seat, views, options, seat == 0 ? autoPlay : !recorded && part.AutoPlay, new Online.PlayRecord
             {
                 // Replay v1 stores already corrected judgment time. Keep its two-offset convention:
@@ -341,7 +349,8 @@ namespace OurTaiko
             });
             lane.Record.SetOptions(options, chart);
             lane.Replay = recording;
-            lane.DrumSeat = side;
+            lane.Remote = remote;
+            lane.DrumSeat = lane.Account = lane.Side = side;
             lanes.Add(lane);
             // The recording's times are judged as played, without the player's offset.
             var session = new PlaySession(chart, recorded ? 0 : judgeOffset, mode.ForcedBranch, 1, judgeWindows);
@@ -591,6 +600,11 @@ namespace OurTaiko
                 pad.enabled = false;
             }
         }
+        /// <summary>A phone put the game away (or brought it back); a desktop only loses its focus.</summary>
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused && songClock.Started && !IsFinished) mode.Suspended();
+        }
         void OnApplicationFocus(bool focused)
         {
             if (focused) return;
@@ -608,23 +622,27 @@ namespace OurTaiko
             if (mode.Finish()) return;
             if (IsFinished) return;
             IsFinished = true;
-            foreach (var lane in lanes)
-            {
-                lane.Result = PlayResult.From(lane.Session, song.ScoreKey, lane.AutoPlay, playedAudioOffsetMs, lane.Options);
-                lane.Result.Side = request.Seats[lane.Seat].Side;
-                lane.Result.Title = displayInfo.Title;
-                lane.Result.Subtitle = displayInfo.Subtitle;
-            }
+            foreach (var lane in lanes) lane.Result = ResultOf(lane);
             DisableDrumPads();
             pauseButton.interactable = false;
             mode.Finished();
             if (mode.OwnEnding) return;
-            endings = lanes.Where(lane => lane.Views.ending != null).ToList();
-            foreach (var lane in endings) lane.Views.ending.Begin(lane.Result);
-            foreach (var lane in lanes) lane.DonChara?.OnEnding(lane.Result.IsClear, lane.Result.Bad);
+            endings = lanes.Where(lane => lane.Views.ending != null && mode.PlaysEnding(lane)).ToList();
+            foreach (var lane in endings) lane.Views.ending.Begin(lane.Result, lane.Muted);
+            foreach (var lane in lanes) if (mode.PlaysEnding(lane)) lane.DonChara?.OnEnding(lane.Result.IsClear, lane.Result.Bad);
             endingDuration = endings.Count > 0 ? endings.Max(lane => lane.Views.ending.Duration) : 0;
             endingStartedAt = GameTimeline.FrameTime;
             endedAt = ChartTime;
+        }
+
+        /// <summary>A lane's play as it stands, as the result screen and the scores take it.</summary>
+        PlayResult ResultOf(PlayerLane lane)
+        {
+            var result = PlayResult.From(lane.Session, song.ScoreKey, lane.AutoPlay, playedAudioOffsetMs, lane.Options);
+            result.Side = request.Seats[lane.Seat].Side;
+            result.Title = displayInfo.Title;
+            result.Subtitle = displayInfo.Subtitle;
+            return result;
         }
 
         /// <summary>
@@ -640,6 +658,7 @@ namespace OurTaiko
             TickSong();
             double elapsed = GameTimeline.FrameTime - endingStartedAt;
             double time = Math.Max(ChartTime, endedAt + elapsed);
+            mode.Ending(time);
             UpdatePlayVisuals(time);
             foreach (var lane in lanes) lane.ShowBranchTime(time);
             foreach (var lane in endings) lane.Views.ending.ShowTime(Math.Min(elapsed, endingDuration));
@@ -757,9 +776,13 @@ namespace OurTaiko
             foreach (var lane in lanes) lane.RenderNotes(time, preview, hideSkipped);
         }
 
+        /// <summary>The stage's players: 1P above and 2P below, whichever lane is this machine's.</summary>
+        List<PlayerLane> stageLanes;
         internal void SampleStage(double time)
         {
-            if (stage != null) stage.Show(time, lanes);
+            if (stage == null) return;
+            stageLanes ??= lanes.OrderBy(lane => lane.Place).ToList();
+            stage.Show(time, stageLanes);
         }
 
         internal override void StageJudged(int seat, bool missed, double bpm) => stage?.Judged(seat, missed, bpm);

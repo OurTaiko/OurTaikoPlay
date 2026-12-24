@@ -112,6 +112,17 @@ namespace OurTaiko
             }
         }
 
+        /// <summary>
+        /// Two seats that share nothing (remote two-player play): a session's kusudama have no ball, so each is
+        /// popped on its own count and shown as a balloon (PlaySession.KindOf). The notes stay kusudama: the
+        /// chart, its hash and what branch conditions count are the same, and so is the play, hit for hit, as
+        /// alone with a ball of its own.
+        /// </summary>
+        public static void Separate(PlaySession session)
+        {
+            for (int i = 0; i < session.Chart.Notes.Count; i++) session.SetKusudama(i, null);
+        }
+
         /// <summary>Both seats' kusudama notes in time order.</summary>
         static IEnumerable<(PlaySession, int)> Candidates(PlaySession first, PlaySession second)
         {

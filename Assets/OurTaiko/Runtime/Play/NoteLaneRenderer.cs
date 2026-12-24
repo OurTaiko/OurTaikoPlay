@@ -38,6 +38,33 @@ namespace OurTaiko
         readonly List<INoteLaneOverlay> overlays = new List<INoteLaneOverlay>();
         public double RenderedTime { get; private set; }
         /// <summary>
+        /// The partner's lane in remote two-player play: how far from the judge circle, in lane units, a note (with
+        /// its text) begins to fade; 0 for every other lane. By distance and not by time, as in the arcade's own
+        /// online play: a fast note fades in fewer frames. The notes scroll with this machine's music while
+        /// the partner's strikes arrive later, so a note is gone as it reaches the judge circle, whatever
+        /// becomes of it, and does not come back: only a strike shown before then takes it away sooner.
+        /// Rolls stay as they are and leave by themselves; a balloon waits on the circle and
+        /// goes at its tail. Notes and bars of a branch not decided yet are left out, not guessed.
+        /// </summary>
+        public double PartnerFade
+        {
+            get => partnerFade;
+            set { partnerFade = value; rendered = false; }
+        }
+        double partnerFade;
+        bool IsPartnerLane => partnerFade > 0;
+
+        /// <summary>
+        /// A share of the way to full as an alpha that looks like it: the lanes are blended in linear light, where
+        /// half an alpha over the dark lane is much more than half as bright.
+        /// </summary>
+        const double LinearBlend = 1.8;
+
+        /// <summary>A note's opacity on the partner's lane where it is now; 1 on any other and for rolls and balloons.</summary>
+        float Fade(ChartNote note, double time, Vector2 pos)
+            => !IsPartnerLane || note.IsLong ? 1 : time >= note.Time ? 0 : PartnerAlpha((pos - judge).magnitude, partnerFade);
+        public static float PartnerAlpha(double distance, double fade) => (float)Math.Pow(Math.Min(1, distance / fade), LinearBlend);
+        /// <summary>
         /// The root of a note's view; MojiRoot and BarRoot below are its text's and a bar line's.
         /// Views come from pools while a note is on the lane; null when it is not drawn.
         /// </summary>
@@ -72,13 +99,15 @@ namespace OurTaiko
             public float TailAspect;
             /// <summary>A plain note's two arms, made the first time it holds hands.</summary>
             public LaneSprite[] Arms;
+            /// <summary>The opacity its head was last drawn with; the pools hold opaque views only.</summary>
+            public float Alpha = 1;
         }
         sealed class MojiView
         {
             public int Shape;
             public RectTransform Root, Mid, Tail;
             public LaneSprite Head;
-            public float MidAspect;
+            public float MidAspect, Alpha = 1;
         }
 
         /// <summary>
@@ -137,8 +166,8 @@ namespace OurTaiko
             image.Initialize(r.GetComponentInParent<LaneSpriteLayer>(), sprite, r.GetSiblingIndex());
             return image;
         }
-        static int ShapeOf(ChartNote note) => note.Kind == NoteKind.Balloon ? BalloonShape : note.IsDrumroll ? RollShape : PlainShape;
-        static int MojiShapeOf(ChartNote note) => ShapeOf(note) == RollShape ? RollShape - 1 : PlainShape;
+        static int ShapeOf(NoteKind kind) => kind == NoteKind.Balloon ? BalloonShape : kind is NoteKind.Roll or NoteKind.BigRoll ? RollShape : PlainShape;
+        static int MojiShapeOf(ChartNote note) => note.IsDrumroll ? RollShape - 1 : PlainShape;
 
         /// <summary>
         /// Puts a session's chart on the lane.
@@ -262,10 +291,11 @@ namespace OurTaiko
 
         NoteView AcquireNote(int index, ChartNote note)
         {
-            int shape = ShapeOf(note);
+            var kind = Session.KindOf(index);
+            int shape = ShapeOf(kind);
             var view = notePool[shape].Count > 0 ? notePool[shape].Pop() : NewNote(shape);
-            view.Root.name = names[note.Kind].Note;
-            view.Head.sprite = noteSprites[(int)note.Kind];
+            view.Root.name = names[kind].Note;
+            view.Head.sprite = noteSprites[(int)kind];
             if (shape == RollShape)
             {
                 int size = note.Kind == NoteKind.BigRoll ? 1 : 0;
@@ -280,6 +310,7 @@ namespace OurTaiko
         void ReleaseNote(int index)
         {
             var view = shownNotes[index];
+            SetAlpha(view, 1);
             view.Root.gameObject.SetActive(false);
             notePool[view.Shape].Push(view);
             shownNotes[index] = null;
@@ -289,8 +320,9 @@ namespace OurTaiko
         {
             int shape = MojiShapeOf(note);
             var view = mojiPool[shape].Count > 0 ? mojiPool[shape].Pop() : NewMoji(shape);
-            view.Root.name = names[note.Kind].Moji;
-            view.Head.sprite = mojiSprites[note.Moji];
+            var kind = Session.KindOf(index);
+            view.Root.name = names[kind].Moji;
+            view.Head.sprite = mojiSprites[kind == note.Kind ? note.Moji : NoteMoji.Balloon];
             shownMoji[index] = view;
             view.Root.gameObject.SetActive(true);
             return view;
@@ -298,9 +330,25 @@ namespace OurTaiko
         void ReleaseMoji(int index)
         {
             var view = shownMoji[index];
+            SetAlpha(view, 1);
             view.Root.gameObject.SetActive(false);
             mojiPool[view.Shape].Push(view);
             shownMoji[index] = null;
+        }
+        /// <summary>
+        /// The face carries a note's rim and shadow; a roll's body and tail and a balloon's tail are not faded.
+        /// </summary>
+        static void SetAlpha(NoteView view, float alpha)
+        {
+            if (view.Alpha == alpha) return;
+            view.Alpha = alpha;
+            view.Head.color = new Color(1, 1, 1, alpha);
+        }
+        static void SetAlpha(MojiView view, float alpha)
+        {
+            if (view.Alpha == alpha) return;
+            view.Alpha = alpha;
+            view.Head.color = new Color(1, 1, 1, alpha);
         }
         float RollTailAspect(ChartNote note)
         {
@@ -426,13 +474,15 @@ namespace OurTaiko
                 // missed by timeout and a mine left alone keep scrolling until they leave the lane.
                 bool scrollsOn = note.IsDrumroll || note.IsMine && !Session.Exploded[i];
                 // #SUDDEN hides a note and its text until it appears; it is still judged.
-                bool alive = note.Display && NoteScroll.Appeared(note, time) && !(hideSkipped && Session.Skipped[i]) && (preview ? Session.IsPracticePreviewActive(note) : Session.IsShown(note)) && (scrollsOn || Session.Missed[i] || !Session.Resolved[i])
+                bool alive = note.Display && NoteScroll.Appeared(note, time) && !(hideSkipped && Session.Skipped[i]) && Reads(note, preview) && (scrollsOn || Session.Missed[i] || !Session.Resolved[i])
                     && !Struck(i);
+                float fade = Fade(note, time, pos);
+                alive &= fade > 0 && !(IsPartnerLane && note.IsBalloon && time > note.EndTime);
                 // Roots have coincident anchors. sizeDelta tracks live resizing without
                 // resolving the dirty RectTransform hierarchy for every candidate.
                 var size = view != null ? view.Root.sizeDelta : new Vector2(NoteSize, NoteSize);
-                bool visible = alive && InLane(pos.x, Reach(note, view, size, length));
-                if (mojiLayer != null) mojiEntered |= RenderMoji(i, note, pos, length, rise, alive);
+                bool visible = alive && InLane(pos.x, Reach(i, note, view, size, length));
+                if (mojiLayer != null) mojiEntered |= RenderMoji(i, note, pos, length, rise, alive, fade);
                 if (!visible)
                 {
                     if (view != null) ReleaseNote(i);
@@ -441,8 +491,9 @@ namespace OurTaiko
                 if (view == null) { view = AcquireNote(i, note); notesEntered = true; }
                 else if (!view.Root.gameObject.activeSelf) view.Root.gameObject.SetActive(true);
                 bool hands = HoldsHands(i, note);
-                view.Head.sprite = hands ? PartnerSprite(i, note, time, expression) : HeadSprite(note.Kind, expression);
+                view.Head.sprite = hands ? PartnerSprite(i, note, time, expression) : HeadSprite(Session.KindOf(i), expression);
                 ShowArms(view, hands, i, note, time);
+                SetAlpha(view, fade);
                 view.Root.anchoredPosition = pos;
                 for (int o = 0; o < overlays.Count; o++) overlays[o].ShowNote(i, note, view.Root);
                 if (view.BalloonTail != null) view.BalloonTail.enabled = balloonCounter.NoteIndex != i;
@@ -475,7 +526,7 @@ namespace OurTaiko
                 var bar = Session.Chart.Bars[i];
                 var pos = Position(bar, time); pos.y -= 4;
                 float half = (bar.IsBranchStart ? 6 : 3) / 2f;
-                bool visible = bar.Display && (preview ? Session.IsPracticePreviewActive(bar) : Session.IsShown(bar)) && InLane(pos.x, new Vector2(-half, half));
+                bool visible = bar.Display && Reads(bar, preview) && InLane(pos.x, new Vector2(-half, half));
                 var root = shownBars[i];
                 if (!visible)
                 {
@@ -588,6 +639,10 @@ namespace OurTaiko
             if (!arm.gameObject.activeSelf) arm.gameObject.SetActive(true);
         }
 
+        /// <summary>Whether a note or bar is on the route the lane shows.</summary>
+        bool Reads(ChartNote note, bool preview) => preview ? Session.IsPracticePreviewActive(note)
+            : IsPartnerLane ? Session.IsActive(note) : Session.IsShown(note);
+
         /// <summary>skip_note: a kusudama whose ball is up (hit by either seat) draws neither the note nor its text.</summary>
         bool Struck(int index) => Session.KusudamaOf(index) is Kusudama ball && ball.Hits > 0;
 
@@ -596,7 +651,7 @@ namespace OurTaiko
         /// The text follows its note's lifetime and is culled by its own extent.
         /// </summary>
         /// <returns>Whether a pooled view was taken for it this frame.</returns>
-        bool RenderMoji(int index, ChartNote note, Vector2 pos, float length, float rise, bool alive)
+        bool RenderMoji(int index, ChartNote note, Vector2 pos, float length, float rise, bool alive, float fade)
         {
             // skip_note: a balloon whose counter is up draws neither the note nor its text.
             // A note without text (a mine) has none to draw.
@@ -616,6 +671,7 @@ namespace OurTaiko
             bool entered = view == null;
             if (entered) view = AcquireMoji(index, note);
             else if (!view.Root.gameObject.activeSelf) view.Root.gameObject.SetActive(true);
+            SetAlpha(view, fade);
             view.Root.anchoredPosition = at;
             if (!roll) return entered;
             // The strip is drawn native width + length wide from the head, like t_moji_drumroll_mid's x2.
@@ -660,10 +716,10 @@ namespace OurTaiko
         /// Horizontal extent of a note's sprites relative to its centre, from the current
         /// size of its view, or the design size while it has none.
         /// </summary>
-        Vector2 Reach(ChartNote note, NoteView view, Vector2 size, float length)
+        Vector2 Reach(int index, ChartNote note, NoteView view, Vector2 size, float length)
         {
             float aspect = note.IsDrumroll ? view?.TailAspect ?? RollTailAspect(note) : 0;
-            LaneCull.NoteReach(note, size.x, size.y, length, aspect, BalloonFace, out double min, out double max);
+            LaneCull.NoteReach(Session.KindOf(index), size.x, size.y, length, aspect, BalloonFace, out double min, out double max);
             return new Vector2((float)min, (float)max);
         }
     }

@@ -28,8 +28,8 @@ namespace OurTaiko.Chara
         sealed class Seat
         {
             public string UserId = "";
-            public DonLook Look;
-            public bool Chosen; // false: the seat wears the default look
+            /// <summary>The site's look (LookFrom); null: the seat wears the default one.</summary>
+            public JObject Look;
         }
 
         static readonly Seat[] seats = { new Seat(), new Seat() };
@@ -57,19 +57,17 @@ namespace OurTaiko.Chara
         public static long Expected { get; private set; }
         public static bool Downloading => Expected > 0;
 
-        /// <summary>What the seat wears: the look its account chose, else the plain Don in the seat's colours.</summary>
-        public static DonLook For(int seat)
-        {
-            seat = Math.Clamp(seat, 0, 1);
-            var s = seats[seat];
-            return s.Chosen ? s.Look : DonLook.Default(seat);
-        }
+        /// <summary>
+        /// What the seat's player wears standing at `side`: the look their account chose, else the plain Don; in
+        /// the side's colours where the account has chosen none.
+        /// </summary>
+        public static DonLook For(int seat, int side) => LookFrom(seats[Math.Clamp(seat, 0, 1)].Look, Math.Clamp(side, 0, 1));
 
         /// <summary>The seat signed out (or was never in): the plain Don.</summary>
         public static void Forget(int seat)
         {
             seat = Math.Clamp(seat, 0, 1);
-            if (!seats[seat].Chosen && seats[seat].UserId.Length == 0) return;
+            if (seats[seat].Look == null && seats[seat].UserId.Length == 0) return;
             seats[seat] = new Seat();
             Changed?.Invoke(seat);
         }
@@ -82,44 +80,52 @@ namespace OurTaiko.Chara
         public static async Task FetchAsync(int seat, string userId, string siteBase, string cacheRoot, CancellationToken cancel = default)
         {
             seat = Math.Clamp(seat, 0, 1);
-            JObject answer = null;
             try
             {
-                using var response = await Online.OurTaikoHttpClient.GetAsync(Online.SiteLines.Address(siteBase.TrimEnd('/') + "/api/v2/users/" + Uri.EscapeDataString(userId) + "/don"),
-                    TimeSpan.FromSeconds(30), cancel);
+                var answer = await AnswerAsync(userId, siteBase, cacheRoot, (received, expected) => { Received = received; Expected = expected; }, cancel);
+                Remember(cacheRoot, userId, answer);
+                Wear(seat, userId, (JObject)answer["look"]);
+                return;
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw; }
+            catch (Exception error) { Log.Warn("Don", "Could not fetch the Don of " + userId + ": " + error.Message); }
+            finally { Received = 0; Expected = 0; }
+            // Offline, or the download failed: the last look this account had, if its files are here.
+            var remembered = Recall(cacheRoot, userId);
+            Wear(seat, userId, remembered != null && TryUseCached(remembered, cacheRoot) ? (JObject)remembered["look"] : null);
+        }
+
+        /// <summary>
+        /// The look of an account that need not be anybody's here (the partner of a remote room), as it is worn at
+        /// `side`, its files downloaded and given to the library: a Don may be dressed in it at once. No seat wears
+        /// it by this, and nothing of it is remembered. Throws when it cannot be had whole.
+        /// </summary>
+        public static async Task<DonLook> LookOfAsync(string userId, int side, string siteBase, string cacheRoot, CancellationToken cancel = default)
+            => LookFrom((JObject)(await AnswerAsync(userId, siteBase, cacheRoot, null, cancel))["look"], side);
+
+        /// <summary>What the site says an account wears, once every file it needs is in the cache and the library has it.</summary>
+        /// <param name="progress">Told of the bytes received and expected while files are downloaded; may be null.</param>
+        static async Task<JObject> AnswerAsync(string userId, string siteBase, string cacheRoot, Action<long, long> progress, CancellationToken cancel)
+        {
+            JObject answer;
+            using (var response = await Online.OurTaikoHttpClient.GetAsync(Online.SiteLines.Address(siteBase.TrimEnd('/') + "/api/v2/users/" + Uri.EscapeDataString(userId) + "/don"),
+                TimeSpan.FromSeconds(30), cancel))
+            {
                 if (!response.IsSuccessStatusCode) throw new HttpRequestException("HTTP " + (int)response.StatusCode);
                 answer = JObject.Parse(await response.Content.ReadAsStringAsync());
             }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw; }
-            catch (Exception error) { Log.Warn("Don", "Could not read the Don of " + userId + ": " + error.Message); }
-
-            if (answer != null)
-            {
-                try
-                {
-                    var look = LookFrom((JObject)answer["look"], seat);
-                    var files = new List<(string kind, int id, string path, long size, string hash)>();
-                    foreach (JObject f in (JArray)answer["files"] ?? new JArray())
-                        files.Add(((string)f["kind"], (int)f["id"], (string)f["3dCharaPath"], (long)f["size"], (string)f["sha256"]));
-                    await DownloadAsync(files, siteBase, cacheRoot, cancel);
-                    foreach (var f in files) DonLibrary.UseFile(f.kind, f.id, Online.ObjectCache.PathOf(cacheRoot, f.hash));
-                    Remember(cacheRoot, userId, answer);
-                    Wear(seat, userId, look);
-                    return;
-                }
-                catch (OperationCanceledException) when (cancel.IsCancellationRequested) { throw; }
-                catch (Exception error) { Log.Warn("Don", "Could not download the Don of " + userId + ": " + error.Message); }
-            }
-            // Offline, or the download failed: the last look this account had, if its files are here.
-            var remembered = Recall(cacheRoot, userId);
-            if (remembered != null && TryUseCached(remembered, cacheRoot))
-                Wear(seat, userId, LookFrom((JObject)remembered["look"], seat));
-            else Wear(seat, userId, DonLook.Default(seat), chosen: false);
+            LookFrom((JObject)answer["look"], 0); // One that cannot be read is none, whatever its files.
+            var files = new List<(string kind, int id, string path, long size, string hash)>();
+            foreach (JObject f in (JArray)answer["files"] ?? new JArray())
+                files.Add(((string)f["kind"], (int)f["id"], (string)f["3dCharaPath"], (long)f["size"], (string)f["sha256"]));
+            await DownloadAsync(files, siteBase, cacheRoot, progress, cancel);
+            foreach (var f in files) DonLibrary.UseFile(f.kind, f.id, Online.ObjectCache.PathOf(cacheRoot, f.hash));
+            return answer;
         }
 
-        static void Wear(int seat, string userId, DonLook look, bool chosen = true)
+        static void Wear(int seat, string userId, JObject look)
         {
-            seats[seat] = new Seat { UserId = userId, Look = look, Chosen = chosen };
+            seats[seat] = new Seat { UserId = userId, Look = look };
             Changed?.Invoke(seat);
         }
 
@@ -149,7 +155,7 @@ namespace OurTaiko.Chara
         }
 
         /// <summary>The files the cache lacks, from the root the site names (asked only when one is missing).</summary>
-        static async Task DownloadAsync(List<(string kind, int id, string path, long size, string hash)> files, string siteBase, string cacheRoot, CancellationToken cancel)
+        static async Task DownloadAsync(List<(string kind, int id, string path, long size, string hash)> files, string siteBase, string cacheRoot, Action<long, long> progress, CancellationToken cancel)
         {
             var lacking = new List<(string path, long size, string hash)>();
             foreach (var f in files)
@@ -162,20 +168,17 @@ namespace OurTaiko.Chara
             if (lacking.Count == 0) return;
             var root = await Online.Distribution.RootAsync(siteBase, cancel);
             var missing = lacking.Select(f => (address: root.Locate(f.path), f.size, f.hash)).ToList();
-            long total = 0;
+            long total = 0, received = 0;
             foreach (var m in missing) total += m.size;
-            Received = 0; Expected = total;
-            try
+            progress?.Invoke(0, total);
+            foreach (var (address, size, hash) in missing)
             {
-                foreach (var (address, size, hash) in missing)
-                {
-                    long before = Received;
-                    var data = await Online.Distribution.FetchAsync(address, url => Online.ObjectCache.FetchAsync(url, size, hash, got => Received = before + got, cancel), cancel);
-                    await Task.Run(() => Online.ObjectCache.Store(Online.ObjectCache.PathOf(cacheRoot, hash), data), cancel);
-                    Received = before + size;
-                }
+                long before = received;
+                var data = await Online.Distribution.FetchAsync(address, url => Online.ObjectCache.FetchAsync(url, size, hash, got => progress?.Invoke(before + got, total), cancel), cancel);
+                await Task.Run(() => Online.ObjectCache.Store(Online.ObjectCache.PathOf(cacheRoot, hash), data), cancel);
+                received = before + size;
+                progress?.Invoke(received, total);
             }
-            finally { Received = 0; Expected = 0; }
         }
 
         // ---- the remembered looks: {userId: <the site's answer>} ----

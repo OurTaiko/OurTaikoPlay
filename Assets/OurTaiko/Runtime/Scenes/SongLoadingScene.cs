@@ -25,6 +25,10 @@ namespace OurTaiko
         /// <summary>Set when an online download failed or was cancelled; the scene then returns instead of playing.</summary>
         public string Error { get; private set; }
         CancellationTokenSource downloadCancellation;
+        /// <summary>A remote play's line to the room; null for any other play.</summary>
+        Remote.IRemoteLink remote;
+        /// <summary>The remote round came to nothing while this loads: whatever is under way is dropped and no failure is shown.</summary>
+        bool GivenUp => remote != null && remote.Abandoned;
         void OnDisable() => downloadCancellation?.Cancel();
 
         IEnumerator Start()
@@ -50,13 +54,16 @@ namespace OurTaiko
             Log.Info("Loading", song.name + (string.IsNullOrEmpty(course) ? "" : " " + course) + (switcher.PracticeMode ? " (practice)" : ""));
 
             var online = OnlineManager.EnsureInstance();
+            if (switcher.PlaysRemote) remote = request.Remote.Link;
             if (online.IsOnline(song))
             {
                 yield return Download(switcher, online, song);
+                if (GivenUp) { yield return LeaveLoading(switcher, 0); yield break; }
                 if (Error != null)
                 {
                     // A room's round goes on without this player.
                     if (switcher.PlaysMulti) Multi.MultiSession.Loaded(false, Error);
+                    if (switcher.PlaysRemote) request.Remote.Link.LoadFailed(Error);
                     switcher.SetCoverStatus(Shown(Error), new Color(1, 0.35f, 0.35f));
                     double failedAt = GameTimeline.FrameTime;
                     while (GameTimeline.FrameTime - failedAt < errorSeconds || switcher.IsSwitching) yield return null;
@@ -64,6 +71,8 @@ namespace OurTaiko
                     yield break;
                 }
             }
+
+            if (switcher.PlaysRemote) { yield return LoadRemote(switcher, online, request, started); yield break; }
 
             // GameScreen::init_tja, moved behind the curtain: the parse and Player::reset_chart's options.
             try
@@ -99,6 +108,74 @@ namespace OurTaiko
             switcher.SwitchScene(switcher.SelectedPlayScene);
         }
 
+        /// <summary>
+        /// Remote two-player play, once the song is here: the own seat's chart with its options, whose flipped notes
+        /// (ランダム) only this machine knows; then, with the partner's, the other seat's. The round given
+        /// up meanwhile, or Back, returns to where the song was picked. The play scene says when it is loaded:
+        /// how long opening it takes is known only there (RemoteMode.Ready).
+        /// </summary>
+        IEnumerator LoadRemote(SceneSwitcher switcher, OnlineManager online, PlayRequest request, double started)
+        {
+            var song = request.Song;
+            var match = request.Remote;
+            var own = match.Seats[match.LocalSeat];
+            var partner = match.Seats[match.PartnerSeat];
+            TaikoChart chart = null;
+            try
+            {
+                chart = song.ParseBlock(own.Course, own.Side);
+                ChartModifiers.Apply(chart, RemoteMode.OptionsOf(own), new System.Random());
+            }
+            catch (Exception error) { Error = "CHART_LOAD_FAILED"; Log.Exception("Loading", error, this); }
+            if (Error == null) yield return DecodeAudio(song);
+            if (GivenUp) { yield return LeaveLoading(switcher, 0); yield break; }
+            if (Error == null)
+            {
+                own.Options.Flipped.Clear();
+                own.Options.Flipped.AddRange(ChartModifiers.FlippedIn(chart));
+                switcher.SetPreparedChart(song, own.Course, chart);
+                match.Link.Prepared(online.ChartOf(song)?.AudioHash, own.Options.Flipped);
+                yield return PrepareStage(switcher, online, request);
+                bool left = false;
+                while (match.Link.PartnerFlipped == null && !match.Link.Abandoned && !left)
+                {
+                    left = InputManager.GetKeyDown(InputKey.Back);
+                    yield return null;
+                }
+                if (left) match.Link.Leave();
+                if (left || match.Link.Abandoned) { yield return LeaveLoading(switcher, 0); yield break; }
+                try
+                {
+                    partner.Options.Flipped.Clear();
+                    partner.Options.Flipped.AddRange(match.Link.PartnerFlipped);
+                    var theirs = song.ParseBlock(partner.Course, partner.Side);
+                    ChartModifiers.Apply(theirs, partner.Options);
+                    switcher.SetPreparedChart(song, partner.Course, theirs, 1);
+                }
+                catch (Exception error) { Error = "CHART_LOAD_FAILED"; Log.Exception("Loading", error, this); }
+            }
+            if (Error != null)
+            {
+                match.Link.LoadFailed(Error);
+                switcher.SetCoverStatus(Shown(Error), new Color(1, 0.35f, 0.35f));
+                yield return LeaveLoading(switcher, errorSeconds);
+                yield break;
+            }
+            IsLoaded = true;
+            while (!GivenUp && GameTimeline.FrameTime - started < minimumSeconds || switcher.IsSwitching) yield return null;
+            if (GivenUp) { yield return LeaveLoading(switcher, 0); yield break; }
+            switcher.SetCoverStatus("", Color.white);
+            switcher.SwitchScene(switcher.SelectedPlayScene);
+        }
+
+        static IEnumerator LeaveLoading(SceneSwitcher switcher, float after)
+        {
+            double from = GameTimeline.FrameTime;
+            while (GameTimeline.FrameTime - from < after || switcher.IsSwitching) yield return null;
+            switcher.SetCoverStatus("", Color.white);
+            switcher.SwitchScene(switcher.ReturnScene);
+        }
+
         [Tooltip("The most a play waits for its backdrop's files; past it, it plays on one that is already here.")]
         [Min(0)] public float stageSeconds = 20;
 
@@ -114,13 +191,13 @@ namespace OurTaiko
             try { presets = request.ScenePresets(song.ReadDisplayInfo().ScenePreset); }
             catch (Exception error) { Log.Warn("Loading", "The chart's backdrop could not be read: " + error.Message); yield break; }
             using var cancel = new CancellationTokenSource();
-            var task = StageDownloads.ResolveAsync(presets, switcher.SelectedStageMode, Math.Max(1, switcher.Seated.Count), new System.Random(),
+            var task = StageDownloads.ResolveAsync(presets, switcher.SelectedStageMode, switcher.PlaysRemote ? 2 : Math.Max(1, switcher.Seated.Count), new System.Random(),
                 ServerConfig.Site, cancel.Token);
             double started = GameTimeline.FrameTime;
             bool shown = false;
             while (!task.IsCompleted)
             {
-                if (GameTimeline.FrameTime - started > stageSeconds || InputManager.GetKeyDown(InputKey.Back)) cancel.Cancel();
+                if (GivenUp || GameTimeline.FrameTime - started > stageSeconds || InputManager.GetKeyDown(InputKey.Back)) cancel.Cancel();
                 long expected = StageDownloads.Expected, received = StageDownloads.Received;
                 if (expected > 0)
                 {
@@ -151,7 +228,8 @@ namespace OurTaiko
             // A cancelled scene still releases a completed native decode.
             using (var decode = new BackgroundAudioDecode(() => encoded ?? System.IO.File.ReadAllBytes(path), engine, true, onsets: chartText != null))
             {
-                while (!decode.IsDone) yield return null;
+                while (!decode.IsDone && !GivenUp) yield return null;
+                if (GivenUp) yield break;
                 if (decode.Succeeded)
                 {
                     var audio = decode.Take();
@@ -167,10 +245,11 @@ namespace OurTaiko
         /// Measures the song's offset correction (song.measuredOffsetMs) from the audio's onsets, with
         /// AutoOffset off the main thread; a chart it cannot read keeps its own OFFSET.
         /// </summary>
-        static IEnumerator MeasureOffset(SongDefinition song, Offset.OnsetEnvelope onsets, string chartText)
+        IEnumerator MeasureOffset(SongDefinition song, Offset.OnsetEnvelope onsets, string chartText)
         {
             var task = Task.Run(() => AutoOffset.Measure(onsets, chartText));
-            while (!task.IsCompleted) yield return null;
+            while (!task.IsCompleted && !GivenUp) yield return null;
+            if (GivenUp) yield break;
             if (!task.IsCompletedSuccessfully)
             {
                 Log.Warn("AutoOffset", song.name + ": not measured: " + task.Exception?.GetBaseException().Message);
@@ -256,13 +335,14 @@ namespace OurTaiko
             while (!task.IsCompleted)
             {
                 // The parked curtain blocks scene input, so Back is read directly.
-                if (InputManager.GetKeyDown(InputKey.Back)) cancel.Cancel();
+                if (GivenUp || InputManager.GetKeyDown(InputKey.Back)) cancel.Cancel();
                 var progress = Volatile.Read(ref latest);
                 if (progress != null) switcher.SetCoverStatus(Describe(progress), Color.white);
                 yield return null;
             }
             downloadCancellation = null;
             cancel.Dispose();
+            if (GivenUp) yield break;
             if (!task.IsCompletedSuccessfully)
             {
                 var error = task.Exception?.GetBaseException();

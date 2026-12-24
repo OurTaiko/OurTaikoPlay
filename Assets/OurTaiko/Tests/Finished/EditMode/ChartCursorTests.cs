@@ -198,7 +198,7 @@ namespace OurTaiko.Tests
             if (note.IsBalloon && time >= note.Time) x = judge;
             double length = note.IsDrumroll ? NoteScroll.TailDistance(note, time, clocks, travel).X - (x - judge) : 0;
             double aspect = note.Kind == NoteKind.BigRoll ? 120 / 192.0 : 80 / 192.0;
-            LaneCull.NoteReach(note, NoteSize, NoteSize, length, aspect, BalloonFace, out double min, out double max);
+            LaneCull.NoteReach(note.Kind, NoteSize, NoteSize, length, aspect, BalloonFace, out double min, out double max);
             if (LaneCull.InLane(x, min, max, width)) return true;
             bool roll = note.IsLong && !note.IsBalloon;
             LaneCull.MojiReach(roll, MojiWidth, length, out min, out max);

@@ -51,3 +51,10 @@ ghostSelect.next,Next,つぎへ,下一页,Ghost Battle: next page of plays
 ghostResult.heading,Battle Result,対戦結果,对战结果,Ghost Battle: heading of the result of a battle
 ghostResult.win,WIN,WIN,WIN,Ghost Battle result ribbon: the higher score
 ghostResult.draw,DRAW,DRAW,DRAW,Ghost Battle result ribbon: equal scores
+remote.partner,Partner,あいて,同伴,Remote two-player play: nameplate of a partner without a nickname
+remote.waiting,Waiting for your partner…,あいてを待っています…,正在等待同伴…,Remote two-player play: loaded and waiting for the start
+remote.reconnecting,Waiting to reconnect,再接続待ち,等待重连,"Remote two-player play: in the middle of the partner's darkened lane while either connection is lost"
+remote.left,Partner left,退出しました,对方已离开,Remote two-player play: in the middle of the partner's darkened lane once they are gone
+remote.lost,Disconnected,接続切れ,连接中断,Remote two-player play: in the middle of the partner's darkened lane once the own connection to the room is lost for good
+remote.leave,Leave,退出,离开,Remote two-player play: button that leaves the play
+remote.leaveConfirm,Press again to leave this play.,もう一度押すと演奏をやめます。,再按一次离开本局。,Remote two-player play: after the first press of Back

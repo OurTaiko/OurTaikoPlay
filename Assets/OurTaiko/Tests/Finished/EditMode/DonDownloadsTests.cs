@@ -149,6 +149,36 @@ namespace OurTaiko.Tests
             finally { DonDownloads.Changed -= Count; }
         }
 
+        /// <summary>
+        /// The look of a player who is not at this machine (a remote room's partner) comes the same way, and is
+        /// nobody's here: no seat wears it, nothing remembers it. Uncoloured, it has the colours of the side asked for.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AnotherPlayersLookIsNobodysHere()
+        {
+            int changes = 0;
+            void Count(int seat) => changes++;
+            look["colors"] = null;
+            DonDownloads.Changed += Count;
+            try
+            {
+                var asked = DonDownloads.LookOfAsync(Player, 1, site.BaseUrl, cache);
+                yield return Wait(asked);
+                Assert.That((asked.Result.cos, asked.Result.color1), Is.EqualTo((77, DonLook.Default(1).color1)));
+                Assert.That(DonLibrary.HasFile("cos", 77), Is.True, "Dressed in it at once.");
+                Assert.That((DonLooks.For(0).cos, DonLooks.For(1).cos, changes), Is.EqualTo((0, 0, 0)));
+                Assert.That(File.Exists(Path.Combine(cache, DonDownloads.StateFile)), Is.False);
+
+                hash = new string('0', 64);
+                Exception refused = null;
+                asked = DonDownloads.LookOfAsync(Player, 1, site.BaseUrl, cache);
+                while (!asked.IsCompleted) yield return null;
+                refused = asked.Exception?.GetBaseException();
+                Assert.That(refused, Is.Not.Null, "A file that is not what the site said is no look.");
+            }
+            finally { DonDownloads.Changed -= Count; }
+        }
+
         [UnityTest]
         public IEnumerator AFileThatDoesNotMatchItsHashIsRefused()
         {

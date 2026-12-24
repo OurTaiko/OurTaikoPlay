@@ -6,14 +6,20 @@ namespace OurTaiko.Online
 {
     /// <summary>
     /// Which two scores are one two-player play: both carry the play's random id, each its seat (1 is
-    /// 1P, 2 is 2P). A server that takes it (OnlineEndpoint.TakesScoreMatches) then shows them together.
+    /// 1P, 2 is 2P). A server that takes it (OnlineEndpoint.TakesScoreMatches, or
+    /// TakesRemoteScoreMatches for a remote play's) then shows them together.
     /// </summary>
     public sealed class ScoreMatch
     {
         /// <summary>32 lower-case hex digits.</summary>
         public readonly string Id;
         public readonly int Seat;
-        public ScoreMatch(string id, int seat) { Id = id; Seat = seat; }
+        /// <summary>
+        /// Played by two at a machine each: the id and the seat are the remote service's, and each game sends
+        /// its own player's score only. Else both sat at this machine.
+        /// </summary>
+        public readonly bool Remote;
+        public ScoreMatch(string id, int seat, bool remote = false) { Id = id; Seat = seat; Remote = remote; }
 
         /// <summary>A new play's, for 1P's score and 2P's.</summary>
         public static (ScoreMatch First, ScoreMatch Second) New()
@@ -23,7 +29,13 @@ namespace OurTaiko.Online
         }
 
         /// <summary>The "match" of POST /game/scores.</summary>
-        public JObject ToJson() => new JObject { ["id"] = Id, ["seat"] = Seat };
+        public JObject ToJson()
+        {
+            var match = new JObject { ["id"] = Id, ["seat"] = Seat };
+            // Left out of a play at one machine: a server from before remote plays drops a match with a field it does not know.
+            if (Remote) match["remote"] = true;
+            return match;
+        }
     }
 
     /// <summary>
@@ -38,7 +50,7 @@ namespace OurTaiko.Online
         public PendingScoreQueue(GameDatabase database) => this.database = database;
         public void Enqueue(string endpoint, string key, string body, string chartHash = null, string audioHash = null, string song = null, ScoreMatch match = null)
         {
-            lock (sync) { using var db = database.Open(); db.Insert(new PendingScoreUpload { Endpoint = endpoint, Key = key, Body = body, ChartHash = chartHash, AudioHash = audioHash, Song = song, Created = DateTime.UtcNow.Ticks, MatchId = match?.Id, MatchSeat = match?.Seat ?? 0 }); }
+            lock (sync) { using var db = database.Open(); db.Insert(new PendingScoreUpload { Endpoint = endpoint, Key = key, Body = body, ChartHash = chartHash, AudioHash = audioHash, Song = song, Created = DateTime.UtcNow.Ticks, MatchId = match?.Id, MatchSeat = match?.Seat ?? 0, MatchRemote = match?.Remote ?? false }); }
         }
         public PendingScoreUpload[] Pending(string endpoint)
         {

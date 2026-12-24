@@ -148,6 +148,8 @@ namespace OurTaiko
 
         /// <summary>The language when the overlay opened; closing it in another language reloads the scene.</summary>
         string openedLanguage;
+        /// <summary>Whether Entry had remote two-player play's board then; closing it otherwise reloads Entry.</summary>
+        bool openedRemote;
 
         void Show()
         {
@@ -156,6 +158,8 @@ namespace OurTaiko
 #endif
             Navigator = new SettingsNavigator(SettingsCatalog.Pages(SoundSettings.Platform), SettingManager.EnsureInstance().Settings);
             openedLanguage = L10n.Language;
+            openedRemote = Navigator.Settings.general.remoteTwoPlayer;
+            code.Reset();
             status = "";
             openFrame = Time.frameCount;
             held = null;
@@ -230,6 +234,7 @@ namespace OurTaiko
                 return;
             }
 
+            if (EnterCode()) return;
             if (Down(InputKey.LeftDon) || Down(InputKey.RightDon) || Down(InputKey.Confirm)) Confirm();
             else if (Down(InputKey.Back)) Back();
             else if (Press(InputKey.LeftKa) || Press(InputKey.MenuUp)) Move(-1, repeating);
@@ -237,6 +242,31 @@ namespace OurTaiko
             else if (Press(InputKey.MenuLeft)) Side(-1, repeating);
             else if (Press(InputKey.MenuRight)) Side(1, repeating);
             if (held is InputKey key0 && !InputManager.GetKey(key0)) held = null;
+        }
+
+        readonly SecretCode code = new SecretCode();
+
+        /// <summary>
+        /// Feeds the sidebar's arrows and the A and B keys to the SecretCode, which shows or hides remote
+        /// two-player play. The arrows move through the sidebar all the same.
+        /// </summary>
+        /// <returns>Whether the press was the code's alone.</returns>
+        bool EnterCode()
+        {
+            if (Navigator.Zone != SettingsZone.Rail) { code.Reset(); return false; }
+            SecretCode.Press? press = Down(InputKey.MenuUp) ? SecretCode.Press.Up : Down(InputKey.MenuDown) ? SecretCode.Press.Down
+                : Down(InputKey.MenuLeft) ? SecretCode.Press.Left : Down(InputKey.MenuRight) ? SecretCode.Press.Right
+                : Keyboard.current?.aKey.wasPressedThisFrame == true ? SecretCode.Press.A
+                : Keyboard.current?.bKey.wasPressedThisFrame == true ? SecretCode.Press.B : (SecretCode.Press?)null;
+            if (press == null) return false;
+            bool letter = code.TakesLetters && press is SecretCode.Press.A or SecretCode.Press.B;
+            if (!code.Enter(press.Value)) return letter;
+            Navigator.Edit(settings => settings.general.remoteTwoPlayer = !settings.general.remoteTwoPlayer);
+            Save(continuous: false);
+            Play(don);
+            status = T(Navigator.Settings.general.remoteTwoPlayer ? "status.remoteShown" : "status.remoteHidden");
+            Refresh();
+            return true;
         }
 
         /// <summary>
@@ -338,11 +368,12 @@ namespace OurTaiko
 
         /// <summary>
         /// Closes: writes the settings, cancels the running action, hides the view, then applies
-        /// pending audio device changes or reloads the scene for a new language.
+        /// pending audio device changes or reloads the scene for a new language or Entry's boards.
         /// </summary>
         void Dismiss()
         {
             SettingManager.EnsureInstance().Set(Navigator.Settings);
+            bool boardsChanged = Navigator.Settings.general.remoteTwoPlayer != openedRemote && SceneSwitcher.CurrentScene == SceneSwitcher.EntryScene;
             writePending = false;
             // The cancelled action is over as far as the overlay is concerned: a reopened overlay may
             // run the next one at once, and the old task leaves everything alone when it returns.
@@ -355,16 +386,16 @@ namespace OurTaiko
             View.Close();
             var engine = AudioEngine.Instance;
             if (engine != null && engine.HasPendingDeviceChanges) ApplyAudio(engine);
-            else if (L10n.Language != openedLanguage) ReloadForLanguage();
+            else if (L10n.Language != openedLanguage || boardsChanged) ReloadScene();
             Closed?.Invoke();
         }
 
         /// <summary>
         /// Screens built in code read their text once, so a new language reloads the scene underneath, as
-        /// a new audio device does. A switch that is already under way (it closed the overlay) loads the
+        /// a new audio device does; Entry makes its boards once, too. A switch that is already under way (it closed the overlay) loads the
         /// next scene in the new language anyway.
         /// </summary>
-        async void ReloadForLanguage()
+        async void ReloadScene()
         {
             var switcher = SceneSwitcher.EnsureInstance();
             if (switcher == null || switcher.IsSwitching) return;

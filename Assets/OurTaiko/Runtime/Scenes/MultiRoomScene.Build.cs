@@ -101,12 +101,7 @@ namespace OurTaiko
         /// <summary>One board of the menu; text is the MultiText key its title and two lines of information hang from.</summary>
         void MenuBoard(string key, float x, Color color, Sprite icon, string text, Action press)
         {
-            var root = Button(key, content, 520, 340, x, 500, color, press, !IsBusy);
-            Picture(root, art.inset, 464, 132, 260, 258, new Color(1, 1, 1, 0.5f));
-            Picture(root, icon, 100, 100, 260, 70);
-            Label(root, MultiText.Get(text + ".title"), 44, 260, 148, 470, true);
-            Label(root, MultiText.Get(text + ".info0"), 26, 260, 236, 440, true);
-            Label(root, MultiText.Get(text + ".info1"), 26, 260, 278, 440, true);
+            ui.Board(key, content, x, 500, color, icon, MultiText.Get(text + ".title"), MultiText.Get(text + ".info0"), MultiText.Get(text + ".info1"), press, !IsBusy);
         }
 
         // ---------------------------------------------------------------- room number
@@ -114,28 +109,7 @@ namespace OurTaiko
         /// <summary>The room number's entry: the five digits typed so far, the keypad, paste.</summary>
         void BuildCode()
         {
-            Picture(content, art.panel, 760, 780, 960, 530);
-            Label(content, MultiText.Get("code.heading"), 44, 960, 196, 700);
-            for (int i = 0; i < 5; i++)
-            {
-                float x = 960 + (i - 2) * 120;
-                Picture(content, art.plate, 108, 128, x, 306, Paper);
-                Label(content, i < Code.Length ? Code[i].ToString() : "", 72, x, 300, 0, true);
-            }
-            string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "ok" };
-            for (int i = 0; i < keys.Length; i++)
-            {
-                string key = keys[i];
-                float x = 960 + (i % 3 - 1) * 186, y = 452 + i / 3 * 110;
-                if (key == "<") TextButton("key:delete", content, 170, 96, x, y, Slate, "<", 48, DeleteDigit, !IsBusy);
-                else if (key == "ok") TextButton("key:ok", content, 170, 96, x, y, Orange, L10n.Get("Common", "ok"), 40, JoinTyped, !IsBusy);
-                else
-                {
-                    int digit = key[0] - '0';
-                    TextButton("key:" + key, content, 170, 96, x, y, Paper, key, 52, () => TypeDigit(digit), !IsBusy);
-                }
-            }
-            TextButton("paste", content, 356, 76, 960, 874, Teal, MultiText.Get("code.paste"), 34, Paste, !IsBusy);
+            pad.Draw(ui, MultiText.Get("code.heading"), MultiText.Get("code.paste"), JoinTyped, !IsBusy);
             TextButton("back", content, 300, 92, 210, 950, Slate, L10n.Get("Common", "back"), 38, Back, !IsBusy);
             if (Message.Length > 0) Label(content, Message, 34, 960, 968, 1100);
         }

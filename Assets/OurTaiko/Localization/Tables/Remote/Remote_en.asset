@@ -1,0 +1,495 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: Remote_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 4427af89f69dc4b7f8e80dba2a2da9d7, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 359653376
+    m_Localized: Remote Duo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653377
+    m_Localized: "Ka: Select\u3000\u3000Don: Confirm\u3000\u3000Esc: Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653379
+    m_Localized: Player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653380
+    m_Localized: Find a Partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653381
+    m_Localized: Play with someone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653382
+    m_Localized: who is waiting now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653383
+    m_Localized: Open a Room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653384
+    m_Localized: Get a number and
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653385
+    m_Localized: give it to a friend.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653386
+    m_Localized: Enter Number
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653387
+    m_Localized: Join a friend's room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653388
+    m_Localized: with its 5-digit number.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653389
+    m_Localized: Enter the room number
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653390
+    m_Localized: Paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653391
+    m_Localized: There is no room number on the clipboard.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653392
+    m_Localized: "Connecting\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653393
+    m_Localized: "Waiting for your friend\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653394
+    m_Localized: Give your friend this number.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653395
+    m_Localized: "Looking for a partner\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653396
+    m_Localized: You will be paired with the next player who comes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653397
+    m_Localized: Copy Number
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653398
+    m_Localized: Room number {0} copied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653399
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653400
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653401
+    m_Localized: "Leaving\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653402
+    m_Localized: Press again to leave the room.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653403
+    m_Localized: Nice to meet you!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653404
+    m_Localized: Let's have fun!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653405
+    m_Localized: Thanks for playing together!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653406
+    m_Localized: You are paired up!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653407
+    m_Localized: You pick the song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653408
+    m_Localized: "To song select\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653409
+    m_Localized: Your partner is picking a song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653410
+    m_Localized: You can set your difficulty once it is picked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653411
+    m_Localized: "Sending your pick\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653412
+    m_Localized: Only songs both of you can download can be played together.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653414
+    m_Localized: The room closes in {0} s if nobody does anything.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653415
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653416
+    m_Localized: Inverse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653417
+    m_Localized: Hidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653418
+    m_Localized: Random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653419
+    m_Localized: Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653420
+    m_Localized: On
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653421
+    m_Localized: Some
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653422
+    m_Localized: Many
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653423
+    m_Localized: Ready!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653424
+    m_Localized: Not Ready Yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653425
+    m_Localized: Another Song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653426
+    m_Localized: "Waiting for your partner to get ready\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653427
+    m_Localized: Your partner is ready.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653428
+    m_Localized: Pick your difficulty and options.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653429
+    m_Localized: This song cannot be played in this version of the game. Ask your partner to pick another.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653430
+    m_Localized: This song cannot be played here. Pick another.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653431
+    m_Localized: "Choosing\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653432
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653433
+    m_Localized: "Reconnecting\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653434
+    m_Localized: Downloading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653435
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653436
+    m_Localized: Waiting for partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653437
+    m_Localized: "Getting the song ready\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653438
+    m_Localized: You left this song. Your partner is still playing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653439
+    m_Localized: You can go on together once they finish.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653440
+    m_Localized: The song is over.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653441
+    m_Localized: One More Song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653442
+    m_Localized: Cancel Waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653443
+    m_Localized: "Waiting for your partner's answer\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653444
+    m_Localized: Your partner wants one more song!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653445
+    m_Localized: You pick the next song.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653446
+    m_Localized: Your partner picks the next song.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653447
+    m_Localized: Results
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653448
+    m_Localized: Waiting for your partner's result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653449
+    m_Localized: Your partner left before the end
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653450
+    m_Localized: Your partner's result did not arrive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653451
+    m_Localized: Your score of this song is kept.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653452
+    m_Localized: Not cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653453
+    m_Localized: My Result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653454
+    m_Localized: Find Someone Else
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653455
+    m_Localized: Room Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653456
+    m_Localized: Back to Entry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653457
+    m_Localized: The room has ended
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653458
+    m_Localized: "Connection lost. Reconnecting\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653459
+    m_Localized: "Your partner's connection was lost. Waiting for them\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653460
+    m_Localized: Reconnected.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653461
+    m_Localized: 'The server is about to be updated: no new song can begin.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653462
+    m_Localized: You
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653463
+    m_Localized: Your partner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653464
+    m_Localized: '{0} could not load the song. Try again or pick another.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653465
+    m_Localized: The song could not be loaded. Try again or pick another.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653466
+    m_Localized: The two games have different audio files. Pick another song.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653467
+    m_Localized: The two games read the chart differently. Pick another song.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653468
+    m_Localized: '{0} took too long to load the song. Try again.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653469
+    m_Localized: Loading took too long. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653470
+    m_Localized: The start did not reach both in time. Get ready again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653471
+    m_Localized: That song cannot be played together. Pick another.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653472
+    m_Localized: It is your partner's turn to pick.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653473
+    m_Localized: Something went wrong ({0}).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653474
+    m_Localized: Your partner left.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653475
+    m_Localized: No room has that number. Check it and try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653476
+    m_Localized: A room number has 5 digits.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653477
+    m_Localized: That room already has two players.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653478
+    m_Localized: You cannot play together with the same account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653479
+    m_Localized: That player has another version of the game. Both need the newest one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653480
+    m_Localized: Update the game to play remotely.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653481
+    m_Localized: You were away too long and are out of the room.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653482
+    m_Localized: This account joined a room from somewhere else.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653483
+    m_Localized: The room was closed because nobody did anything for a while.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653484
+    m_Localized: The server is being updated. Try again in a few minutes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653485
+    m_Localized: The connection had a problem. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653486
+    m_Localized: Remote Duo is not open right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653487
+    m_Localized: Remote Duo needs an OurTaiko account. Choose again to sign in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653488
+    m_Localized: Your sign-in has expired. Choose again to sign in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653489
+    m_Localized: The account center cannot be reached. Try again later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653490
+    m_Localized: This account cannot use Remote Duo.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653491
+    m_Localized: The server cannot be reached.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653492
+    m_Localized: The server did not answer in time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653493
+    m_Localized: The server is full. Try again later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653494
+    m_Localized: The connection to the room was lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 359653495
+    m_Localized: 'Disconnected: too many requests.'
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

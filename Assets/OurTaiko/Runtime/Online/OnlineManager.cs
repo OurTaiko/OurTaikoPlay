@@ -691,13 +691,32 @@ namespace OurTaiko.Online
         /// </summary>
         async Task<ProfileNameplate> NameplateAsync(OurTaikoAccount account, CancellationToken cancel)
         {
-            try { return await Profiles.NameplateAsync(account.UserId, SettingManager.EnsureInstance().Settings.general.Language, cancel); }
+            try { return await ReadNameplateAsync(account.UserId, cancel); }
             catch (Exception error)
             {
                 Log.Warn("Online", "Nameplate unavailable: " + error.Message);
                 return null;
             }
         }
+
+        Task<ProfileNameplate> ReadNameplateAsync(string userId, CancellationToken cancel)
+            => Profiles.NameplateAsync(userId, SettingManager.EnsureInstance().Settings.general.Language, cancel);
+
+        /// <summary>
+        /// The nameplate of a player who need not be anybody's here (the partner of a remote room), its title's
+        /// pictures in the cache: a plate that wears it is drawn whole at once. Nobody's account here changes.
+        /// Throws when it cannot be had.
+        /// </summary>
+        public async Task<ProfileNameplate> NameplateOfAsync(string userId, CancellationToken cancel)
+        {
+            var plate = await ReadNameplateAsync(userId, cancel);
+            if (plate.Layers is TitleParts parts) await NameplateDownloads.HaveAsync(parts, cancel);
+            return plate;
+        }
+
+        /// <summary>The same player's 3D Don as it is worn at `side` (0 1P, 1 2P), its files here (DonDownloads.LookOfAsync).</summary>
+        public Task<Chara.DonLook> DonOfAsync(string userId, int side, CancellationToken cancel)
+            => Chara.DonDownloads.LookOfAsync(userId, side, Profiles?.Base ?? ProfileCenter.DefaultBase, Client.CacheRoot, cancel);
 
         /// <summary>Reads a seat's nameplate from Profile again, e.g. after a 段位 gave it something new.</summary>
         public async Task RefreshNameplateAsync(int seat, CancellationToken cancel = default)
@@ -721,13 +740,7 @@ namespace OurTaiko.Online
             if (account.IsSignedIn)
             {
                 if (account.Nickname.Length > 0) info.name = account.Nickname;
-                if (plate != null)
-                {
-                    info.title = plate.Title.Length > 0 ? plate.Title : PlayerInfo.DefaultTitle;
-                    info.profileBand = plate.BandStyle;
-                    info.SetProfileLayers(plate.Layers);
-                    info.dan = plate.Dan; info.gold = plate.Gold; info.danCombo = plate.Combo;
-                }
+                plate?.WearOn(info);
             }
             if (seat == 1) player.SetSecond(info);
             else if (player.Info.ToJson() != info.ToJson()) player.Set(info);

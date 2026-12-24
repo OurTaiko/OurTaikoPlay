@@ -72,9 +72,14 @@ namespace OurTaiko
             return chart;
         }
 
-        /// <summary>Each lane's plate: the player's own on their lane, the recording's player on the other.</summary>
+        /// <summary>
+        /// Each lane's plate and Don: the player's own on their lane, the recording's player on the other, as whom
+        /// nobody sits here.
+        /// </summary>
         internal override void Attach()
         {
+            scene.Lanes[0].Place = Match.PlayerLane;
+            scene.Lanes[1].Place = scene.Lanes[1].Account = scene.Lanes[1].Side = Match.GhostLane;
             var controller = PlayerInfoController.EnsureInstance();
             var own = switcher.Lead == Side.P1 ? controller.Info : controller.SecondInfo;
             var rival = new PlayerInfo { name = string.IsNullOrEmpty(Match.Nickname) ? L10n.Get("Play", "ghost.defaultName") : Match.Nickname };

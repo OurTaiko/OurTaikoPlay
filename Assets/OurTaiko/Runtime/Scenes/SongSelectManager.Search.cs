@@ -65,7 +65,7 @@ namespace OurTaiko
             var library = LocalSongLibrary.EnsureInstance();
             string scope = SearchScope, server = scope != null && scope != LocalKey ? scope.Substring(ServerKey("").Length) : null;
             // Picking for a room, the local songs are not searched either.
-            var found = (scope == null || scope == LocalKey) && !Switcher.MultiPick
+            var found = (scope == null || scope == LocalKey) && !Switcher.RoomPick
                 ? library.Songs.Concat(library.Folders.SelectMany(f => f.AllSongs())).Distinct().Where(query.MatchesLocal).ToList()
                 : new List<SongDefinition>();
             if (scope != LocalKey)
