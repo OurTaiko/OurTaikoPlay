@@ -189,16 +189,19 @@ namespace OurTaiko.Tests
                 Lobby.eye.Follow(Lobby.walker.transform, across);
                 yield return Shoot("Corner" + i);
                 int own = eye.cullingMask;
+                // The first picture of a frame may have somebody as they were drawn the frame before (seen with software
+                // rendering: their skin is worked out as a camera first draws them), so it is not one of the two.
+                Seen(eye);
                 var seen = Seen(eye);
                 eye.cullingMask = ~0;
                 var all = Seen(eye);
                 eye.cullingMask = own;
                 string unlike = Unlike(seen, all);
-                // Whether it is the layers at all: the same picture again, and what of the boards' layer the eye could see.
+                // Whether it is the layers at all: the same picture again.
                 if (unlike.Length > 0)
                 {
                     string again = Unlike(seen, Seen(eye));
-                    unlike += ". The eye's own picture taken again: " + (again.Length == 0 ? "alike" : again) + ". On the boards' layer before the eye: " + OnTheBoardsLayer(eye);
+                    unlike += ". The eye's own picture taken again: " + (again.Length == 0 ? "alike" : again);
                 }
                 Assert.That(unlike, Is.Empty, "From corner " + i);
                 Assert.That(seen.Select(color => (color.r >> 4, color.g >> 4, color.b >> 4)).Distinct().Count(), Is.GreaterThan(100), "All one colour.");
@@ -213,16 +216,6 @@ namespace OurTaiko.Tests
             string At(int k) => "(" + k % 320 + ", " + k / 320 + ") #" + ColorUtility.ToHtmlStringRGB(seen[k]) + " with all layers #" + ColorUtility.ToHtmlStringRGB(all[k]);
             return off.Length + " pixels of 320 x 180, from the bottom left, across " + off.Min(k => k % 320) + " to " + off.Max(k => k % 320) + " and up " + off.Min(k => k / 320) + " to " + off.Max(k => k / 320)
                 + ": " + string.Join("; ", off.Take(6).Select(At));
-        }
-
-        static string OnTheBoardsLayer(Camera eye)
-        {
-            var planes = GeometryUtility.CalculateFrustumPlanes(eye);
-            var drawn = Object.FindObjectsByType<Renderer>().Where(part => part.gameObject.layer == HallBoards.Layer && part.enabled && GeometryUtility.TestPlanesAABB(planes, part.bounds))
-                .Select(part => part.name + " of " + part.transform.root.name + " at " + part.bounds.center);
-            var canvases = Object.FindObjectsByType<Canvas>().Where(canvas => canvas.isRootCanvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay && canvas.gameObject.layer == HallBoards.Layer)
-                .Select(canvas => "canvas " + canvas.name + " of " + canvas.transform.root.name + " at " + canvas.transform.position);
-            return string.Join("; ", drawn.Concat(canvases).DefaultIfEmpty("nothing"));
         }
 
         static Color32[] Seen(Camera eye)

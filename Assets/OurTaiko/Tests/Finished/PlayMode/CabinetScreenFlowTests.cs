@@ -104,8 +104,10 @@ namespace OurTaiko.Tests
                 yield return null;
                 Assert.That(closely.music.AudioPosition(), Is.EqualTo(two.Screen.ViewTime).Within(0.3));
             }
-            yield return Waits.Until(() => Said(closely).Length > 0, "2P was not said to be cut off.", 20);
-            Assert.That(Said(closely), Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
+            // Read in the frame it is seen in: a frame later 2P may be back, where frames are long.
+            string said = "";
+            yield return Waits.Until(() => (said = Said(closely)).Length > 0, "2P was not said to be cut off.", 20);
+            Assert.That(said, Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
             Capture(two.Screen, "WatchStalled.png");
             yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
             double back = two.Screen.ViewTime;
