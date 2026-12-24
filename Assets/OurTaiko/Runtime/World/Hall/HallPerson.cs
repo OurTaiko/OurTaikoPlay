@@ -18,6 +18,8 @@ namespace OurTaiko.World
 
         public string UserId { get; private set; }
         public WorldPerson Figure { get; private set; }
+        /// <summary>Null for the player themselves.</summary>
+        public PersonPlate Plate { get; private set; }
         /// <summary>1 or 2 at a cabinet, 0 elsewhere.</summary>
         public int Seat { get; private set; }
         public int Cabinet { get; private set; }
@@ -36,7 +38,7 @@ namespace OurTaiko.World
             var figure = WorldPerson.Create(parent, PersonModel.DefaultLow);
             var person = figure.gameObject.AddComponent<HallPerson>();
             person.Figure = figure; person.UserId = userId; person.gone = new CancellationTokenSource();
-            if (plate) PersonPlate.Create(figure, userId, nickname);
+            if (plate) person.Plate = PersonPlate.Create(figure, userId, nickname);
             return person;
         }
 

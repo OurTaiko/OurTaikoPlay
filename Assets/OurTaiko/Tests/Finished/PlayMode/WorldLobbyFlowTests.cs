@@ -181,6 +181,45 @@ namespace OurTaiko.Tests
             yield return null;
         }
 
+        /// <summary>
+        /// The hall from its four corners. Nothing that is drawn for the screens, the boards or the panels stands in
+        /// it, which a camera that sees all layers would show.
+        /// </summary>
+        static IEnumerator LookFromTheCorners()
+        {
+            var eye = Camera.main;
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = new Vector3(i % 2 == 0 ? -6.5f : 6.5f, 0, i < 2 ? -4.5f : 3.4f);
+                float across = Mathf.Atan2(-corner.x, -corner.z) * Mathf.Rad2Deg;
+                Lobby.walker.Place(corner, across);
+                Lobby.eye.Follow(Lobby.walker.transform, across);
+                yield return Shoot("Corner" + i);
+                int own = eye.cullingMask;
+                var seen = Seen(eye);
+                eye.cullingMask = ~0;
+                var all = Seen(eye);
+                eye.cullingMask = own;
+                Assert.That(seen.Zip(all, (a, b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b)).Count(off => off > 12), Is.Zero, "From corner " + i);
+                Assert.That(seen.Select(color => (color.r >> 4, color.g >> 4, color.b >> 4)).Distinct().Count(), Is.GreaterThan(100), "All one colour.");
+            }
+        }
+
+        static Color32[] Seen(Camera eye)
+        {
+            var target = RenderTexture.GetTemporary(320, 180, 24, RenderTextureFormat.ARGB32);
+            var picture = new Texture2D(320, 180, TextureFormat.RGB24, false);
+            var active = RenderTexture.active;
+            eye.targetTexture = target; eye.Render(); eye.targetTexture = null;
+            RenderTexture.active = target;
+            picture.ReadPixels(new Rect(0, 0, 320, 180), 0, 0);
+            RenderTexture.active = active;
+            RenderTexture.ReleaseTemporary(target);
+            var colors = picture.GetPixels32();
+            Object.Destroy(picture);
+            return colors;
+        }
+
         static IEnumerator ShootAll(string name)
         {
             yield return Shoot(name);
@@ -323,6 +362,7 @@ namespace OurTaiko.Tests
             yield return null;
             Assert.That(People, Is.EqualTo(1), "Their nameplate is a part of them.");
             yield return Waits.Until(() => hall.Got(message => message.BlocksChanged).Count == 1, "The hall was not told");
+            yield return LookFromTheCorners();
             // They go on walking and waving for the others.
             hall.Say(new ServerMessage { Emote = new EmoteShown { UserId = "ka", Id = 2 } });
             hall.Frame(player => { player.X += 0.2f; return true; });
@@ -363,6 +403,8 @@ namespace OurTaiko.Tests
             yield return Shoot("Cabinets");
             Assert.That(lobby.Session.Watch.Cabinets, Is.EquivalentTo(new uint[] { 1, 2 }));
             Assert.That(lobby.show.ScreenOf(1).IsLive && lobby.show.ScreenOf(2).IsLive, Is.True, "Both screens show their plays.");
+            WatchHearing[] Heard() => Enumerable.Range(1, 4).Select(i => lobby.show.ScreenOf(i).Hearing).ToArray();
+            Assert.That(Heard(), Is.EqualTo(new[] { WatchHearing.Nothing, WatchHearing.Nearby, WatchHearing.Nothing, WatchHearing.Nothing }), "The drums of the nearest alone.");
             Assert.That(lobby.people.At(2, 1).Figure.PoseByHand, Is.True, "Drums by the strikes.");
             Assert.That(lobby.people.At(4, 1).Figure.PoseByHand, Is.False);
             lobby.Go(2);
@@ -375,6 +417,7 @@ namespace OurTaiko.Tests
                 yield return Run(1.2f);
                 yield return Shoot("Watch" + i);
             }
+            Assert.That(Heard(), Is.EqualTo(new[] { WatchHearing.Nothing, WatchHearing.Focus, WatchHearing.Nothing, WatchHearing.Nothing }));
             lobby.Press("leave");
             hall.Say(new ServerMessage { PartyInvite = new PartyInvite { Id = 3, FromUserId = "p3", CabinetId = 1, AnswerMs = 15000 } });
             yield return Shows(HallPanel.Invite);

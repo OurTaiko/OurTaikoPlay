@@ -13,11 +13,14 @@ namespace OurTaiko.World
         public const int Renderer = 1;
         public const float FieldOfView = 56;
         const float Lowest = -12, Highest = 60, Nearest = 1.2f, Farthest = 5.5f, Usual = 3.1f, LookHeight = 1.42f, LookOver = 0.45f, Skin = 0.18f;
+        /// <summary>How far down it looks across the hall, and before a cabinet, whose board is to be seen; and how it turns of itself, degrees a second.</summary>
+        const float Across = 10, Before = 1.5f, Itself = 70;
         /// <summary>What the eye takes to get to a view and back.</summary>
         const float Seconds = 0.55f;
 
         Transform followed, view;
-        float yaw, pitch = 10, wanted = Usual, distance = Usual, moved = 1;
+        float? toYaw, toPitch;
+        float yaw, pitch = Across, wanted = Usual, distance = Usual, moved = 1;
         Vector3 fromPlace;
         Quaternion fromTurn;
 
@@ -32,15 +35,24 @@ namespace OurTaiko.World
         /// <summary>Follows somebody, from behind them.</summary>
         public void Follow(Transform who, float facing)
         {
-            followed = who; yaw = facing; pitch = 10; view = null; moved = 1; distance = wanted;
+            followed = who; yaw = facing; pitch = Across; toYaw = toPitch = null; view = null; moved = 1; distance = wanted;
             Now();
         }
 
         /// <summary>Degrees to the right and up.</summary>
         public void Turn(float right, float up)
         {
+            if (right == 0 && up == 0) return;
+            toYaw = toPitch = null;
             yaw = Mathf.Repeat(yaw + right, 360);
             pitch = Mathf.Clamp(pitch - up, Lowest, Highest);
+        }
+
+        /// <summary>Looks up at the boards before a cabinet, or across the hall again, until it is turned by hand; to a side as well, if one is given.</summary>
+        public void Look(bool atCabinet, float? towards = null)
+        {
+            toPitch = atCabinet ? Before : Across;
+            toYaw = towards;
         }
 
         /// <summary>Nearer (below 1) or farther.</summary>
@@ -60,6 +72,9 @@ namespace OurTaiko.World
         void LateUpdate()
         {
             if (followed == null) return;
+            float step = Itself * Time.unscaledDeltaTime;
+            if (toYaw is { } side) yaw = Mathf.Repeat(Mathf.MoveTowardsAngle(yaw, side, step * Mathf.Clamp(Mathf.Abs(Mathf.DeltaAngle(yaw, side)) / 15, 0.1f, 2)), 360);
+            if (toPitch is { } down) pitch = Mathf.MoveTowards(pitch, down, step * Mathf.Clamp(Mathf.Abs(pitch - down) / 15, 0.1f, 1));
             var turn = Quaternion.Euler(pitch, yaw, 0);
             var look = followed.position + Vector3.up * LookHeight;
             // In at once when something is between, out again gently.

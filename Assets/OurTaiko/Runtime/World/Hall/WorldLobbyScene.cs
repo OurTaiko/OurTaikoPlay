@@ -45,6 +45,8 @@ namespace OurTaiko.World
         const float DragTurn = 0.16f, StickTurn = 150;
         /// <summary>How near somebody is to be spoken of with E.</summary>
         const float PersonReach = 1.8f;
+        /// <summary>Degrees beside a cabinet the eye looks while its panel is open.</summary>
+        const float Aside = 13;
 
         public HallPanel Shown { get; private set; } = HallPanel.Connect;
         public IReadOnlyList<PlateUi.Control> Controls => ui.Controls;
@@ -354,7 +356,11 @@ namespace OurTaiko.World
                 float away = Vector3.Distance(at, HallPlan.Front(i));
                 if (away <= nearest) (near, nearest) = (i, away);
             }
-            if (near != Near) { Near = near; dirty = true; }
+            if (near != Near)
+            {
+                if (near == 0 || Near == 0) eye.Look(near != 0);
+                Near = near; dirty = true;
+            }
             // The cabinet's panel is about one that is in reach; the server would refuse anything else.
             if (opened == HallPanel.Cabinet && Cabinet != Near) Close();
             if ((opened is HallPanel.Person or HallPanel.Block or HallPanel.Report) && !Session.Players.ContainsKey(person)) Close();
@@ -492,6 +498,9 @@ namespace OurTaiko.World
         {
             walker.Halt();
             Cabinet = cabinet;
+            // To the left of the panel.
+            var to = HallPlan.Cabinet(cabinet) - walker.Position;
+            eye.Look(true, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + Aside);
             Open(HallPanel.Cabinet);
         }
 

@@ -15,6 +15,9 @@ namespace OurTaiko.World
         /// <summary>How many besides the player are drawn finely, and how often that is settled anew.</summary>
         const int Fine = 8;
         const float SettleSeconds = 0.5f;
+        /// <summary>The most nameplates at once, how much of one may be behind a nearer one's, and how often that is seen to.</summary>
+        const int Plates = 10;
+        const float Covered = 0.15f, PlateSeconds = 0.15f;
         /// <summary>Metres one that is fine already counts as nearer, so that two do not take turns.</summary>
         const float Stay = 1;
         /// <summary>How quickly somebody gets from where the server has them to their drum, metres a second.</summary>
@@ -23,14 +26,16 @@ namespace OurTaiko.World
         readonly Dictionary<string, HallPerson> people = new Dictionary<string, HallPerson>();
         WorldSession session;
         Transform eye;
-        float settleIn;
+        Camera sight;
+        float settleIn, platesIn;
+        readonly List<Rect> taken = new List<Rect>();
 
         /// <summary>The player's own figure, under their HallWalker.</summary>
         public HallPerson Me { get; private set; }
 
         public void Open(WorldSession world, Transform seenFrom, Transform walker)
         {
-            session = world; eye = seenFrom;
+            session = world; eye = seenFrom; sight = seenFrom.GetComponent<Camera>();
             WorldPerson.Eye = seenFrom;
             Me = HallPerson.Create(walker, world.MyUserId, "", false);
             Me.SetFine(true);
@@ -100,6 +105,8 @@ namespace OurTaiko.World
             }
             settleIn -= Time.unscaledDeltaTime;
             if (settleIn <= 0) Settle();
+            platesIn -= Time.unscaledDeltaTime;
+            if (platesIn <= 0) SettlePlates();
         }
 
         void Settle()
@@ -110,6 +117,21 @@ namespace OurTaiko.World
             int place = 0;
             foreach (var person in people.Values.OrderBy(Away).ToList()) person.SetFine(place++ < Fine);
         }
+
+        /// <summary>The nearest ones' nameplates are shown, and none that a nearer one would cover.</summary>
+        void SettlePlates()
+        {
+            platesIn = PlateSeconds;
+            taken.Clear();
+            foreach (var person in people.Values.OrderBy(person => (person.transform.position - eye.position).sqrMagnitude))
+            {
+                var place = taken.Count < Plates ? person.Plate.PlaceIn(sight) : null;
+                person.Plate.HasRoom = place is { } mine && taken.All(other => Shared(mine, other) < Covered * mine.width * mine.height);
+                if (person.Plate.HasRoom) taken.Add(place.Value);
+            }
+        }
+
+        static float Shared(Rect a, Rect b) => Mathf.Max(0, Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin)) * Mathf.Max(0, Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin));
 
         /// <summary>Whom a line from the eye meets first, within a distance; null for nobody. The player's own figure does not count.</summary>
         public HallPerson Pick(Ray ray, float within)

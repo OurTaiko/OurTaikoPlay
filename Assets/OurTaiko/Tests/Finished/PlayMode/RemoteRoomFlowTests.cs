@@ -1025,8 +1025,6 @@ namespace OurTaiko.Tests
         }
 
         Turn turn;
-        /// <summary>Where a turn ends: the hall, or Entry in a build without it.</summary>
-        static string Hall => Application.CanStreamedLevelBeLoaded(SceneSwitcher.WorldScene) ? SceneSwitcher.WorldScene : SceneSwitcher.EntryScene;
 
         /// <summary>In the hall (an empty scene of its name, which is all this asks of it) at a cabinet by its ticket. 远程双人 itself is off.</summary>
         IEnumerator SitAtCabinet()
@@ -1052,7 +1050,7 @@ namespace OurTaiko.Tests
 
         static IEnumerator BackInTheHall()
         {
-            yield return WaitForScene(Hall);
+            yield return WaitForScene(SceneSwitcher.WorldScene);
             yield return Waits.Until(() => RemoteSession.Current == null, "The session was not let go of.", 5);
             Assert.That(SceneSwitcher.Instance.CabinetTurn, Is.Null);
         }
