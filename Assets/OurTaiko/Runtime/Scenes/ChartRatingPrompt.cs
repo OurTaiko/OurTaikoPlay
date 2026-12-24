@@ -6,8 +6,8 @@ namespace OurTaiko
 {
     /// <summary>
     /// The result screen's question before it is left: "how was this chart?", over everything else
-    /// on the stage. Three plates from left to right, each under its face: liked it (where the
-    /// focus starts), not now, did not like it. Ka moves the focus, don presses the focused plate,
+    /// on the stage. Three plates from left to right, each under its face: upvote (where the
+    /// focus starts), no rating, 何意味 ("what?", OurTaikoNet's name for the -1 vote). Ka moves the focus, don presses the focused plate,
     /// a tap or click presses a plate directly (PlateUi). The answer goes to `chosen` once.
     /// </summary>
     public sealed class ChartRatingPrompt
