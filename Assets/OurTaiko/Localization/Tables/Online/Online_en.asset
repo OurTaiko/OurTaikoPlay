@@ -162,6 +162,22 @@ MonoBehaviour:
     m_Localized: "Choosing the server line\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 15592327908155392
+    m_Localized: is now online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15592327916544000
+    m_Localized: is now playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15592327916544001
+    m_Localized: '{0} friends are online'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15592327916544002
+    m_Localized: '{0} and others'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

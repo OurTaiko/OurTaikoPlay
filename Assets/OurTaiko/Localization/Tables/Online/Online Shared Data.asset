@@ -159,6 +159,22 @@ MonoBehaviour:
     m_Key: activity.choosingLine
     m_Metadata:
       m_Items: []
+  - m_Id: 15592327908155392
+    m_Key: presence.cameOnline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15592327916544000
+    m_Key: presence.startedGame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15592327916544001
+    m_Key: presence.friendsOnline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15592327916544002
+    m_Key: presence.andOthers
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

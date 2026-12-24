@@ -343,6 +343,7 @@ namespace OurTaiko.Tests
                 if (auth.StartsWith("Bearer ", StringComparison.Ordinal) && !tokens.TryGetValue(auth.Substring(7), out user))
                 { Reply(context, 401, new JObject { ["error"] = "SESSION" }); return; }
                 if (Rewards(context, path, user, body)) return;
+                if (Presence(context, path, user, body)) return;
                 if (Battle(context, path, user, body)) return;
                 var parts = path.Trim('/').Split('/');
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/catalog") { Bootstrap(context); return; }
@@ -733,6 +734,40 @@ namespace OurTaiko.Tests
             Interlocked.Increment(ref BattleWrites);
             Reply(context, 200, new JObject { ["revision"] = current + 1 });
             return true;
+        }
+
+        /// <summary>
+        /// OurTaikoNet's presence (internal/presence), when on: PUT /api/v2/game/presence takes a
+        /// report (PresenceReports: who, and the body) and answers with the friends in CameOnline,
+        /// each once, and PresenceInterval; DELETE with ?session= ends a session (PresenceLeaves).
+        /// Off, the routes are not there (404), as on a site from before presence.
+        /// </summary>
+        public bool PresenceOn;
+        public int PresenceInterval = 30;
+        public readonly ConcurrentQueue<(string User, JObject Body)> PresenceReports = new ConcurrentQueue<(string, JObject)>();
+        public readonly ConcurrentQueue<(string User, string Session)> PresenceLeaves = new ConcurrentQueue<(string, string)>();
+        public readonly ConcurrentQueue<JObject> CameOnline = new ConcurrentQueue<JObject>();
+
+        /// <summary>The presence routes; false for any other request, and for all while presence is off.</summary>
+        bool Presence(HttpListenerContext context, string path, string user, string body)
+        {
+            if (!PresenceOn || path != "/api/v2/game/presence") return false;
+            if (user == null) { Reply(context, 401, new JObject()); return true; }
+            if (context.Request.HttpMethod == "PUT")
+            {
+                PresenceReports.Enqueue((user, JObject.Parse(body)));
+                var came = new JArray();
+                while (CameOnline.TryDequeue(out var friend)) came.Add(friend);
+                Reply(context, 200, new JObject { ["cameOnline"] = came, ["interval"] = PresenceInterval });
+                return true;
+            }
+            if (context.Request.HttpMethod == "DELETE")
+            {
+                PresenceLeaves.Enqueue((user, context.Request.QueryString["session"] ?? ""));
+                Reply(context, 200, new JObject { ["ok"] = true });
+                return true;
+            }
+            return false;
         }
 
         /// <summary>The rewards' routes; false for any other request.</summary>
