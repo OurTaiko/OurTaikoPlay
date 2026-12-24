@@ -84,7 +84,6 @@ namespace OurTaiko.Tests
             Assert.That(Scenes, Has.Length.EqualTo(2));
             Assert.That(alone.Screen.ViewTime, Is.EqualTo(two.Screen.ViewTime).Within(0.05));
             Assert.That((two.Screen.Texture.width, two.Screen.Texture.height), Is.EqualTo((1280, 720)));
-            Assert.That(strikes, Is.GreaterThan(0));
             Capture(alone.Screen, "WatchAlone.png");
             Capture(two.Screen, "WatchTwo.png");
 
@@ -109,6 +108,8 @@ namespace OurTaiko.Tests
 
             trial.Watch(null);
             yield return Waits.Until(() => two.Screen.ViewTime > SongEnd.Of(song.ParseBlock("Oni", "single")) + 1, "The play did not end.", 30);
+            // Not asked as the view begins: on a slow machine it begins past the first notes, and what it began past is not struck.
+            Assert.That(strikes, Is.GreaterThan(0), "No strike of 2P was passed on.");
             Capture(two.Screen, "WatchEnding.png");
             yield return Waits.Until(() => !two.Screen.IsLive && !alone.Screen.IsLive, "The endings did not end.", 30);
             yield return null;
