@@ -7,10 +7,9 @@ using UnityEngine.UI;
 namespace OurTaiko
 {
     /// <summary>
-    /// What remote two-player play adds to Play.Double: the partner's lane darkened
-    /// with the reason in its middle while nothing of theirs arrives, the wait for the start, and the way out for a
-    /// player without a Back key where other plays have their pause button. Built in code under the scene's
-    /// 1920x1080 viewport.
+    /// What a remote play adds to the play scene: the wait for the start, the way out for a player without a Back
+    /// key where other plays have their pause button and, with a partner, their lane of Play.Double darkened with
+    /// the reason in its middle while nothing of theirs arrives. Built in code under the scene's 1920x1080 viewport.
     /// </summary>
     public sealed class RemoteHudView
     {
@@ -21,11 +20,11 @@ namespace OurTaiko
         readonly LaneNotice notice;
 
         public Button Leave { get; }
-        /// <summary>What stands on the partner's darkened lane; empty while both connections are well.</summary>
-        public string Notice => notice.Shown;
+        /// <summary>What stands on the partner's darkened lane; empty while both connections are well, and without a partner.</summary>
+        public string Notice => notice?.Shown ?? "";
         public bool IsWaiting => waiting.gameObject.activeSelf;
 
-        public RemoteHudView(RectTransform viewport, int localSeat)
+        public RemoteHudView(RectTransform viewport, RemoteMatch match)
         {
             var art = MultiArt.Load();
             var root = SkinUi.Rect("RemoteHud", viewport, 1920, 1080);
@@ -35,9 +34,9 @@ namespace OurTaiko
             canvas.sortingOrder = SortingOrder;
             root.gameObject.AddComponent<GraphicRaycaster>();
 
-            notice = new LaneNotice(root, 1 - localSeat);
+            if (!match.IsAlone) notice = new LaneNotice(root, match.PartnerSeat);
 
-            waiting = Plate("Waiting", root, art.panel, 980, 110, Color.white, L10n.Get("Play", "remote.waiting"), 44, Color.white);
+            waiting = Plate("Waiting", root, art.panel, 980, 110, Color.white, L10n.Get("Play", match.IsAlone ? "remote.starting" : "remote.waiting"), 44, Color.white);
             waiting.rectTransform.Center(960, 540);
             waiting.gameObject.SetActive(false);
             confirm = Plate("LeaveConfirm", root, art.panel, 980, 90, Color.white, L10n.Get("Play", "remote.leaveConfirm"), 34, Color.white);
@@ -69,7 +68,7 @@ namespace OurTaiko
 
         /// <summary>
         /// Darkens the partner's lane while nothing of theirs can arrive, whichever of the two is cut off, and says
-        /// what of it; the player's own line first, as theirs is not known without it.
+        /// what of it; the player's own line first, as theirs is not known without it. Only with a partner.
         /// </summary>
         public void ShowConnection(RemoteLine own, RemotePartnerState partner)
         {

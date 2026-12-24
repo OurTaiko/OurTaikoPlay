@@ -61,7 +61,7 @@ namespace OurTaiko
         void Rebuild()
         {
             dirty = false;
-            Shown = RemoteFlow.ViewOf(Session, enteringCode);
+            Shown = ViewNow;
             if (Shown == RemoteView.Setup) TakeSetup();
             ui.Begin();
             emptySeat = null;
@@ -87,7 +87,9 @@ namespace OurTaiko
                 case RemoteView.Setup: preferred = BuildSetup(); break;
                 case RemoteView.Starting: Heading(RemoteText.Get("room.starting"), ""); LeaveButton(960); break;
                 case RemoteView.PartnerPlaying:
-                    Heading(RemoteText.Get("room.partnerPlaying"), RemoteText.Get("room.partnerPlayingInfo"));
+                    // Alone at a cabinet there is nobody to wait for: the room is about to say that the song is over.
+                    if (Session.Partner == null) Heading(RemoteText.Get("room.over"), "");
+                    else Heading(RemoteText.Get("room.partnerPlaying"), RemoteText.Get("room.partnerPlayingInfo"));
                     LeaveButton(960);
                     break;
                 case RemoteView.Over: preferred = BuildOver(); break;
@@ -100,12 +102,14 @@ namespace OurTaiko
             ui.Settle(Shown + "/" + (Session?.Room?.Round ?? 0), preferred);
         }
 
-        /// <summary>What holds for the room whatever it is doing: it is about to close for want of anything happening, or takes no new song.</summary>
+        /// <summary>What holds for the room whatever it is doing: the time a cabinet leaves, or that it is about to close for want of anything happening, or takes no new song.</summary>
         string StatusLine()
         {
             if (Session == null || Session.Status == RemoteStatus.Closed) return "";
-            if (director.IdleSeconds >= 0) return RemoteText.Format("idle", director.IdleSeconds.ToString(CultureInfo.InvariantCulture));
-            return director.Draining ? RemoteText.Get("notice.draining") : "";
+            string time = director.TimeText;
+            // A cabinet's time is always told, and would keep the other from being so.
+            if (!director.Draining || time.Length > 0 && switcher.CabinetTurn == null) return time;
+            return time.Length == 0 ? RemoteText.Get("notice.draining") : time + "　" + RemoteText.Get("notice.draining");
         }
 
         // ---------------------------------------------------------------- the two players
@@ -248,7 +252,7 @@ namespace OurTaiko
 
             string line = chart == null ? RemoteText.Get(Session.IsChooser ? "setup.noSongMine" : "setup.noSong")
                 : director.Failure.Length > 0 && !ready ? director.Failure
-                : RemoteText.Get(ready ? "setup.waiting" : partner?.Ready == true ? "setup.partnerReady" : "setup.choose");
+                : RemoteText.Get(ready ? partner == null ? "room.starting" : "setup.waiting" : partner?.Ready == true ? "setup.partnerReady" : "setup.choose");
             var said = ui.Label(content, line, 30, 960, 372, CentreWidth);
             if (chart == null || director.Failure.Length > 0 && !ready) said.color = Gold;
 
@@ -271,11 +275,11 @@ namespace OurTaiko
 
         void Courses(OnlineChart chart, bool enabled)
         {
-            var courses = RemoteFlow.CoursesFor(chart, Session.LocalSeat);
+            var courses = CoursesOf(chart);
             for (int i = 0; i < courses.Count; i++)
             {
                 int course = courses[i];
-                var block = chart.Block(course, SeatBlocks.Seats[Session.LocalSeat], together: true);
+                var block = Session.BlockOf(chart, course);
                 bool chosen = course == Course;
                 float x = 960 + (i - (courses.Count - 1) / 2f) * 162;
                 var root = ui.Button("course:" + block.Course, content, 150, 132, x, 480, chosen ? Gold : Slate, () => ChooseCourse(course), enabled);
@@ -345,11 +349,17 @@ namespace OurTaiko
             return string.Join(" / ", parts);
         }
 
-        /// <summary>The song has ended and this player is here, not on its result: they left it, or have looked at it.</summary>
+        /// <summary>The song has ended and this player is here, not on its result: they left it, or have looked at it. A cabinet's turn may be over with it.</summary>
         string BuildOver()
         {
             bool mine = Session.Me?.Again ?? false, theirs = Session.Partner?.Again ?? false;
-            Heading(RemoteText.Get("room.over"), RemoteText.Get(mine ? "again.waiting" : theirs ? "again.partner" : Session.IsChooser ? "again.nextYours" : "again.nextTheirs"));
+            if (switcher.CabinetTurn is { MayPlayAgain: false })
+            {
+                Heading(RemoteText.Get("room.over"), RemoteText.Get("cabinet.nextPlayer"));
+                LeaveButton(960, 700);
+                return "leave";
+            }
+            Heading(RemoteText.Get("room.over"), RemoteText.Get(mine && Session.Partner != null ? "again.waiting" : theirs ? "again.partner" : Session.IsChooser ? "again.nextYours" : "again.nextTheirs"));
             ui.TextButton("again", content, 400, 104, 740, 700, mine ? Slate : Orange, RemoteText.Get(mine ? "again.cancel" : "again"), 42,
                 () => Session.Again(!mine), mine || !director.Draining);
             LeaveButton(1180, 700);

@@ -255,7 +255,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15649629839286272
-    m_Localized: Free to play
+    m_Localized: Ready to play
     m_Metadata:
       m_Items: []
   - m_Id: 15649629847674880
@@ -296,6 +296,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15649629847674889
     m_Localized: Left during the song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15654952377507840
+    m_Localized: "Starting\u2026"
     m_Metadata:
       m_Items: []
   references:

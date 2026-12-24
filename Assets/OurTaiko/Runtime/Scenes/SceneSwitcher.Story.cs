@@ -12,14 +12,15 @@ namespace OurTaiko
         /// Whether the game has this scene to go to.
         /// The battle mode's scenes are there only while the game has a battle series: its content
         /// may not be installed (BattleSeriesCatalog). Remote two-player play's room is there once the
-        /// player has turned it on (GeneralSettings.remoteTwoPlayer, worldMode). Entry has no board for a scene not offered, and
+        /// player has turned it on (GeneralSettings.remoteTwoPlayer), the hall of world mode likewise (worldMode), and both
+        /// for a turn at a cabinet of the hall. Entry has no board for a scene not offered, and
         /// no switch goes to one.
         /// </summary>
         public static bool Offers(string scene) => scene switch
         {
             StoryRoomScene or RpgSelectScene or RpgPlayScene or RpgResultScene => BattleSeriesCatalog.Any,
-            RemoteRoomScene => SettingManager.EnsureInstance().Settings.general.remoteTwoPlayer,
-            WorldScene => SettingManager.EnsureInstance().Settings.general.worldMode,
+            RemoteRoomScene => Instance != null && Instance.CabinetTurn != null || SettingManager.EnsureInstance().Settings.general.remoteTwoPlayer,
+            WorldScene => Instance != null && Instance.CabinetTurn != null || SettingManager.EnsureInstance().Settings.general.worldMode,
             _ => true,
         };
 

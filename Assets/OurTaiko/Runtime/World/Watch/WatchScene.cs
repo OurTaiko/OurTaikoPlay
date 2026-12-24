@@ -4,6 +4,7 @@ using System.Linq;
 using OurTaiko.Remote;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace OurTaiko.World
 {
@@ -28,6 +29,7 @@ namespace OurTaiko.World
         public const string ResourceName = "World/WatchScreen";
         /// <summary>Over the lanes' HUD (100), as remote two-player play's notice.</summary>
         const int NoticeOrder = 140;
+        const float JacketSide = 420;
         /// <summary>How far apart the scenes stand, below the hall and everything else.</summary>
         static readonly Vector3 Apart = new Vector3(100, 0, 0), Below = new Vector3(0, -1000, 0);
         static readonly HashSet<int> places = new HashSet<int>();
@@ -105,14 +107,32 @@ namespace OurTaiko.World
                 shown.Add(new Shown { Seat = seat, Lane = lane, Notice = new LaneNotice(notices, i), Plate = plates.First(plate => plate.seat == i) });
                 Wear(partner);
             }
-            if (shown.Count == 1) HideSecondLane();
+            if (shown.Count == 1) ShowJacketBelow();
             Hearing = hearing;
         }
 
-        void HideSecondLane()
+        Image jacket;
+
+        /// <summary>Under a lone lane, where the play screen has its dancers: the song's picture.</summary>
+        void ShowJacketBelow()
         {
             secondLane.gameObject.SetActive(false);
             secondLane.hud.gameObject.SetActive(false);
+            jacket = SkinUi.Image("Jacket", stage, null, JacketSide, JacketSide);
+            jacket.rectTransform.Center(960, 840);
+            jacket.preserveAspect = true;
+            jacket.enabled = false;
+        }
+
+        /// <summary>The song's picture once it is here; two lanes leave no room for it.</summary>
+        public Sprite Jacket
+        {
+            set
+            {
+                if (jacket == null || jacket.sprite == value) return;
+                jacket.sprite = value;
+                jacket.enabled = value != null;
+            }
         }
 
         public WatchHearing Hearing

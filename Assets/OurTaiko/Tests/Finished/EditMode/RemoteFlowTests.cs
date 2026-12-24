@@ -37,6 +37,29 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void ACabinetIsEnteredFromTheHallAndLeftForIt()
+        {
+            const string Hall = SceneSwitcher.WorldScene;
+            string Next(string scene, Phase phase, bool closed = false, bool leaving = false, bool chooser = true, bool met = true)
+                => RemoteFlow.CabinetSceneFor(scene, closed ? RemoteStatus.Closed : RemoteStatus.Connected, leaving, phase, chooser, met);
+            Assert.That(Next(Hall, Phase.Unspecified), Is.Null, "Not before the seat is taken.");
+            Assert.That(Next(Hall, Phase.Select), Is.EqualTo(Select));
+            Assert.That(Next(Hall, Phase.Select, met: false), Is.EqualTo(Room), "The two greet each other first.");
+            Assert.That(Next(Hall, Phase.Select, chooser: false), Is.EqualTo(Room));
+            Assert.That(Next(Hall, Phase.Waiting), Is.EqualTo(Room));
+            Assert.That(Next(Select, Phase.Setup), Is.EqualTo(Room));
+            Assert.That(Next(Result, Phase.Result), Is.Null);
+            Assert.That((Next(Hall, Phase.Select, closed: true), Next(Hall, Phase.Select, leaving: true)), Is.EqualTo(((string)null, (string)null)));
+            foreach (string scene in new[] { Room, Select })
+            {
+                Assert.That(Next(scene, Phase.Select, closed: true), Is.EqualTo(Hall), scene);
+                Assert.That(Next(scene, Phase.Setup, leaving: true), Is.Null, "The leaving is waited for.");
+            }
+            foreach (string scene in new[] { SceneSwitcher.GameScene, SceneSwitcher.DoublePlayScene, SceneSwitcher.SongLoadingScene, Result })
+                Assert.That(Next(scene, Phase.Playing, closed: true), Is.Null, "It ends by itself: " + scene);
+        }
+
+        [Test]
         public void TheRoomScreenShowsWhatTheRoomIsDoing()
         {
             RemoteView View(Phase phase, RemoteStatus status = RemoteStatus.Connected, bool met = true, bool leaving = false, bool plays = true, bool code = false)
@@ -79,7 +102,7 @@ namespace OurTaiko.Tests
             Assert.That(RemoteFlow.RowOf(RemotePartnerState.Playing, false, "CONNECTION_LOST"), Is.EqualTo(RemoteRow.Lost));
         }
 
-        static OnlineChart Chart()
+        internal static OnlineChart Chart()
         {
             var chart = new OnlineChart();
             void Add(int course, string name, string side, long id) => chart.Blocks.Add(new OnlineDifficulty { Course = name, Side = side, Id = id, Level = 5 });
@@ -94,11 +117,12 @@ namespace OurTaiko.Tests
         public void ACourseIsStartedOnAndRememberedByTheBlockTheSeatReads()
         {
             var chart = Chart();
-            Assert.That(RemoteFlow.CoursesFor(chart, 0), Is.EqualTo(new[] { 1, 3 }));
-            Assert.That(RemoteFlow.CourseOf(chart, 0, new Setup { DifficultyId = 13 }), Is.EqualTo(3), "Two play: 1P's own block.");
-            Assert.That(RemoteFlow.CourseOf(chart, 1, new Setup { DifficultyId = 13 }), Is.EqualTo(-1), "Not what 2P reads.");
-            Assert.That(RemoteFlow.CourseOf(chart, 1, new Setup { DifficultyId = 99 }), Is.EqualTo(-1), "Another song's.");
-            Assert.That(RemoteFlow.CourseOf(chart, 1, null), Is.EqualTo(-1));
+            Assert.That(RemoteFlow.CoursesFor(chart, 0, true), Is.EqualTo(new[] { 1, 3 }));
+            Assert.That(RemoteFlow.CourseOf(chart, 0, true, new Setup { DifficultyId = 13 }), Is.EqualTo(3), "Two play: 1P's own block.");
+            Assert.That(RemoteFlow.CourseOf(chart, 1, true, new Setup { DifficultyId = 13 }), Is.EqualTo(-1), "Not what 2P reads.");
+            Assert.That(RemoteFlow.CourseOf(chart, 1, true, new Setup { DifficultyId = 99 }), Is.EqualTo(-1), "Another song's.");
+            Assert.That(RemoteFlow.CourseOf(chart, 1, true, null), Is.EqualTo(-1));
+            Assert.That((RemoteFlow.CourseOf(chart, 1, false, new Setup { DifficultyId = 12 }), RemoteFlow.CourseOf(chart, 1, false, new Setup { DifficultyId = 14 })), Is.EqualTo((3, -1)), "Alone at 2P's drum: the course as one plays it.");
             Assert.That(RemoteFlow.StartCourse(new[] { 1, 3 }, 3), Is.EqualTo(3));
             Assert.That(RemoteFlow.StartCourse(new[] { 1, 3 }, 2), Is.EqualTo(3));
             Assert.That(RemoteFlow.StartCourse(new[] { 0, 1 }, -1), Is.EqualTo(1), "Oni without a last one, else the nearest.");
@@ -113,6 +137,10 @@ namespace OurTaiko.Tests
             string[] ends = { "PARTNER_LEFT", "ROOM_NOT_FOUND", "ROOM_FULL", "SAME_ACCOUNT", "RULES_MISMATCH", "UPDATE_REQUIRED", "RESUME_REFUSED", "REPLACED", "IDLE", "DRAINING",
                 "PROTOCOL_ERROR", "NOT_AVAILABLE", "SIGN_IN_REQUIRED", "AUTH_REQUIRED", "AUTH_UNAVAILABLE", "BANNED", "SERVER_UNREACHABLE", "TIMEOUT", "SERVER_FULL",
                 "CONNECTION_LOST", "TOO_MANY_MESSAGES" };
+            // A cabinet's words stand in for the room's of the same name, except for what only a cabinet has to say.
+            string[] own = { "cabinet.songs", "cabinet.partnerLeft", "cabinet.nextPlayer", "cabinet.error.TURN_OVER", "cabinet.error.REMOVED" };
+            Assert.That(own.Except(rows), Is.Empty);
+            Assert.That(rows.Where(key => key.StartsWith("cabinet.") && !own.Contains(key) && !rows.Contains(key.Substring("cabinet.".Length))), Is.Empty);
             Assert.That(ends.Where(code => !rows.Contains("error." + code)), Is.Empty);
             Assert.That(new[] { "NOT_CHOOSER", "SONG_UNAVAILABLE", "LOAD_FAILED", "AUDIO_MISMATCH", "CHART_MISMATCH", "LOAD_TIMEOUT", "START_VOIDED" }.Where(code => !rows.Contains("failed." + code)), Is.Empty);
             Assert.That(RemoteText.Describe("LEFT"), Is.Empty);

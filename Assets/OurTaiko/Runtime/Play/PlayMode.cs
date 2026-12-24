@@ -8,7 +8,7 @@ namespace OurTaiko
     /// nothing. A mode is chosen once per scene (PlayScene.ChooseMode) and drives the scene through
     /// PlayScene's internal operations (HaltPlayback, ResumePlayback, OpenPauseMenu, LeavePlay, ...).
     /// The modes: PracticeMode, ReplayMode (a practice that watches a record), GhostMode, MultiMode,
-    /// BattleMode, RemoteMode.
+    /// BattleMode, RemoteMode (RemotePairMode with a partner).
     /// </summary>
     public class PlayMode
     {

@@ -53,12 +53,13 @@ ghostResult.win,WIN,WIN,WIN,Ghost Battle result ribbon: the higher score
 ghostResult.draw,DRAW,DRAW,DRAW,Ghost Battle result ribbon: equal scores
 remote.partner,Partner,あいて,同伴,Remote two-player play: nameplate of a partner without a nickname
 remote.waiting,Waiting for your partner…,あいてを待っています…,正在等待同伴…,Remote two-player play: loaded and waiting for the start
+remote.starting,Starting…,まもなく始まります…,即将开始…,World mode alone at a cabinet: loaded and waiting for the start
 remote.reconnecting,Waiting to reconnect,再接続待ち,等待重连,"Remote two-player play: in the middle of the partner's darkened lane while either connection is lost"
 remote.left,Partner left,退出しました,对方已离开,Remote two-player play: in the middle of the partner's darkened lane once they are gone
 remote.lost,Disconnected,接続切れ,连接中断,Remote two-player play: in the middle of the partner's darkened lane once the own connection to the room is lost for good
 remote.leave,Leave,退出,离开,Remote two-player play: button that leaves the play
 remote.leaveConfirm,Press again to leave this play.,もう一度押すと演奏をやめます。,再按一次离开本局。,Remote two-player play: after the first press of Back
-watch.idle.title,Free to play,だれでもあそべます,空闲中，欢迎来玩,Screen of a cabinet nobody sits at
+watch.idle.title,Ready to play,だれでもあそべます,空闲中，欢迎来玩,Screen of a cabinet nobody sits at
 watch.idle.hint,Step up to the drum and take a seat,太鼓の前に立って参加しよう,走到鼓前即可上机,Screen of a cabinet nobody sits at: under the title
 watch.state.waiting,Waiting for 2P,2Pを待っています,正在等待 2P,Screen of a cabinet: one player waits for another
 watch.state.choosing,Choosing a song,曲をえらんでいます,正在选曲,Screen of a cabinet

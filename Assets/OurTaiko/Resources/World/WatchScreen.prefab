@@ -178,7 +178,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcf20f1cdd89f42f1924a77d70600fbc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.World.WatchScene
-  firstLane: {fileID: 907312099624520073}
+  firstLane: {fileID: 3789017426123269671}
   music: {fileID: 4499973703988877985}
   hitAudio: {fileID: 4610466463607359862}
   don: {fileID: 8300000, guid: 9a0f28655cff14d18b91e1f38cf50211, type: 3}
@@ -289,7 +289,7 @@ MonoBehaviour:
   kusudama: {fileID: 0}
   view: {fileID: 2496384136701794801}
   stage: {fileID: 2183865330066127360}
-  secondLane: {fileID: 2053513411081667750}
+  secondLane: {fileID: 4415865579808734235}
   title: {fileID: 9140695607313552001}
   subtitle: {fileID: 7164047992743481677}
   faintDrum: {fileID: 3534276093015249742}
@@ -913,8 +913,8 @@ RectTransform:
   - {fileID: 3522331139189250148}
   - {fileID: 3807934777263930264}
   - {fileID: 9061820391345541129}
-  - {fileID: 4485061024452111885}
-  - {fileID: 3375099514072621858}
+  - {fileID: 449238422812737955}
+  - {fileID: 4415865579808734234}
   - {fileID: 7935455265854410858}
   m_Father: {fileID: 3738430711599471920}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -982,14 +982,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.64705884, g: 0.17254902, b: 0.14117648, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: 25e9e0b17bc9c4cd693a3854a2f62cdf, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1338,7 +1338,7 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 2572531626979295799, guid: 472d703c8282249b7879486733fc8845, type: 3}
   m_PrefabInstance: {fileID: 824418457355447603}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &3441315785796912579
+--- !u!1001 &1711406012356995693
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1439,10 +1439,15 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
---- !u!114 &907312099624520073 stripped
+--- !u!224 &449238422812737955 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1295947369962302414, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
+  m_PrefabInstance: {fileID: 1711406012356995693}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3789017426123269671 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2546057666591329354, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
-  m_PrefabInstance: {fileID: 3441315785796912579}
+  m_PrefabInstance: {fileID: 1711406012356995693}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1450,11 +1455,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cb9c9f5d9ef94876b02ae2676273e14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.LaneViews
---- !u!224 &4485061024452111885 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 1295947369962302414, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
-  m_PrefabInstance: {fileID: 3441315785796912579}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3800495086414260716
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1466,7 +1466,7 @@ PrefabInstance:
     - target: {fileID: 1744382936900919469, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: lane
       value: 
-      objectReference: {fileID: 4485061024452111885}
+      objectReference: {fileID: 449238422812737955}
     - target: {fileID: 3138447774558189432, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: m_Name
       value: LaneHud
@@ -1554,7 +1554,7 @@ PrefabInstance:
     - target: {fileID: 7919386547638276958, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: lane
       value: 
-      objectReference: {fileID: 4485061024452111885}
+      objectReference: {fileID: 449238422812737955}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1576,7 +1576,7 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 6087604164460579055, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
   m_PrefabInstance: {fileID: 3800495086414260716}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &4551699292734097644
+--- !u!1001 &4415865579808734233
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1733,10 +1733,15 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
---- !u!114 &2053513411081667750 stripped
+--- !u!224 &4415865579808734234 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1295947369962302414, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
+  m_PrefabInstance: {fileID: 4415865579808734233}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4415865579808734235 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2546057666591329354, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
-  m_PrefabInstance: {fileID: 4551699292734097644}
+  m_PrefabInstance: {fileID: 4415865579808734233}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1744,11 +1749,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cb9c9f5d9ef94876b02ae2676273e14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OurTaiko.Runtime::OurTaiko.LaneViews
---- !u!224 &3375099514072621858 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 1295947369962302414, guid: e8bc5912fdcb44e658e72455c68bdae9, type: 3}
-  m_PrefabInstance: {fileID: 4551699292734097644}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4901912836291944644
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1816,7 +1816,7 @@ PrefabInstance:
     - target: {fileID: 1744382936900919469, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: lane
       value: 
-      objectReference: {fileID: 3375099514072621858}
+      objectReference: {fileID: 4415865579808734234}
     - target: {fileID: 1744382936900919469, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: seat
       value: 1
@@ -2232,7 +2232,7 @@ PrefabInstance:
     - target: {fileID: 7919386547638276958, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: lane
       value: 
-      objectReference: {fileID: 3375099514072621858}
+      objectReference: {fileID: 4415865579808734234}
     - target: {fileID: 7919386547638276958, guid: bd6088a00b51d47db95ad4453ce38c5b, type: 3}
       propertyPath: seat
       value: 1

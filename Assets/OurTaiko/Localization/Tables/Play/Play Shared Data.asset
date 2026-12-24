@@ -295,6 +295,10 @@ MonoBehaviour:
     m_Key: watch.left
     m_Metadata:
       m_Items: []
+  - m_Id: 15654952377507840
+    m_Key: remote.starting
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

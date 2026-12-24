@@ -18,7 +18,8 @@ namespace OurTaiko
     ///
     /// From here the player asks for another song, looks at their own result as after any play (the screen
     /// underneath, which leads back here), or leaves the room; without a room any more, looks for another partner or
-    /// goes back to Entry. When both have asked for another song RemoteDirector takes them on.
+    /// goes back to Entry. At a cabinet of the hall another song is there to ask for while the turn lasts, and the way
+    /// out leads to the hall. When both have asked for another song RemoteDirector takes them on.
     /// </remarks>
     public sealed partial class ResultScene
     {
@@ -88,7 +89,7 @@ namespace OurTaiko
         {
             var room = RemoteRoom;
             return string.Join("/", RowOfPartner(), RemoteClosed, room?.Phase, room?.Me?.Again, room?.Partner?.Again, room?.IsChooser, room?.IsLeaving,
-                RemoteDirector.Instance?.Draining, L10n.Language);
+                RemoteDirector.Instance?.Draining, switcher.CabinetTurn?.MayPlayAgain, L10n.Language);
         }
 
         RemoteRow RowOfPartner() => RemoteFlow.RowOf(outcome.PartnerState, outcome.Partner != null, RemoteClosed);
@@ -182,20 +183,21 @@ namespace OurTaiko
             {
                 // A play without a room (RemoteTrial) has nobody to say goodbye to.
                 Line(room == null ? Say("greet.thanks") : RemoteText.Describe(closed), room == null ? "" : Say("result.saved"));
-                ui.TextButton("find", content, 440, 104, 480, 940, PlateUi.Orange, Say("over.find"), 40, () => GoRemote(FindRemote));
+                bool atCabinet = switcher.CabinetTurn != null;
+                if (!atCabinet) ui.TextButton("find", content, 440, 104, 480, 940, PlateUi.Orange, Say("over.find"), 40, () => GoRemote(FindRemote));
                 ui.TextButton("details", content, 440, 104, 960, 940, PlateUi.Teal, Say("result.details"), 38, ShowOwnResult);
                 ui.TextButton("exit", content, 440, 104, 1440, 940, PlateUi.Slate, Say("over.exit"), 38, () => GoRemote(ExitRemote));
-                return "find";
+                return atCabinet ? "exit" : "find";
             }
             bool over = room.Phase == Phase.Result, mine = room.Me?.Again ?? false, theirs = room.Partner?.Again ?? false;
-            bool draining = RemoteDirector.Instance != null && RemoteDirector.Instance.Draining;
-            Line(Say(mine ? "again.waiting" : theirs ? "again.partner" : "greet.thanks"),
-                draining ? Say("notice.draining") : over ? Say(room.IsChooser ? "again.nextYours" : "again.nextTheirs") : "");
-            ui.TextButton("again", content, 440, 104, 480, 940, mine ? PlateUi.Slate : PlateUi.Orange, Say(mine ? "again.cancel" : "again"), 42,
+            bool draining = RemoteDirector.Instance != null && RemoteDirector.Instance.Draining, turnOver = switcher.CabinetTurn is { MayPlayAgain: false };
+            Line(Say(turnOver ? "greet.thanks" : mine ? "again.waiting" : theirs ? "again.partner" : "greet.thanks"),
+                turnOver ? Say("cabinet.nextPlayer") : draining ? Say("notice.draining") : over ? Say(room.IsChooser ? "again.nextYours" : "again.nextTheirs") : "");
+            if (!turnOver) ui.TextButton("again", content, 440, 104, 480, 940, mine ? PlateUi.Slate : PlateUi.Orange, Say(mine ? "again.cancel" : "again"), 42,
                 () => { if (mine) room.Again(false); else GoRemote(() => room.Again(true)); }, over && !room.IsLeaving && (mine || !draining));
             ui.TextButton("details", content, 440, 104, 960, 940, PlateUi.Teal, Say("result.details"), 38, ShowOwnResult);
             ui.TextButton("leave", content, 440, 104, 1440, 940, PlateUi.Rose, Say("leave"), 38, LeaveRemote);
-            return over ? "again" : "details";
+            return !over ? "details" : turnOver ? "leave" : "again";
         }
 
         // ---------------------------------------------------------------- what the plates do
@@ -244,7 +246,7 @@ namespace OurTaiko
             return next != null;
         }
 
-        /// <summary>Leaves the room, asked twice, and goes back to Entry.</summary>
+        /// <summary>Leaves the room (AskLeave) and goes back to Entry, or to the hall.</summary>
         void LeaveRemote()
         {
             if (RemoteDirector.Ensure().AskLeave()) GoRemote(ExitRemote);
@@ -253,6 +255,7 @@ namespace OurTaiko
         void ExitRemote()
         {
             IsLeaving = true;
+            if (switcher.CabinetTurn != null) { switcher.LeaveCabinet(); return; }
             RemoteSession.Forget();
             switcher.SwitchScene(SceneSwitcher.MenuScene);
         }

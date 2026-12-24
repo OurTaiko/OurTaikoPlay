@@ -26,7 +26,8 @@ namespace OurTaiko.Tests
     /// <summary>
     /// 远程双人 from Entry's board through the room, the song's picking, the setup, the loading, the play and the
     /// result to the next song, as 1P and as 2P, against a server that lives in the test and plays the partner; and
-    /// the ways it can go wrong. The songs and scores are OnlineFixture's.
+    /// the ways it can go wrong; and the same screens as a cabinet of the hall has them, alone and with a partner who
+    /// goes. The songs and scores are OnlineFixture's.
     /// </summary>
     public sealed class RemoteRoomFlowTests
     {
@@ -65,6 +66,8 @@ namespace OurTaiko.Tests
             /// <summary>What a join is refused with; null lets the player in.</summary>
             public string Refusal;
             public bool Mute, Unavailable;
+            /// <summary>At a cabinet the other seat is offered to whoever comes, and waited for.</summary>
+            public bool SeatIsOpen;
             /// <summary>The partner gets the song as soon as this player has; else the test says when (PartnerPrepares).</summary>
             public bool PartnerKeepsUp = true;
             /// <summary>The partner's yes to the start does not come, so that nothing is agreed on.</summary>
@@ -134,7 +137,7 @@ namespace OurTaiko.Tests
 
             void Begin()
             {
-                if (Room.Phase != Phase.Setup || !Me.Ready || !Other.Ready) return;
+                if (Room.Phase != Phase.Setup || Room.Members.Any(m => !m.Ready)) return;
                 Room.Phase = Phase.Loading;
             }
 
@@ -142,16 +145,32 @@ namespace OurTaiko.Tests
             {
                 if (Room.Phase != Phase.Playing || Room.Members.Any(m => !m.Finished && !m.LeftPlay)) return;
                 Room.Phase = Phase.Result;
-                if (Room.Members.All(m => m.Finished)) { Room.Completed++; Room.Chooser = Room.Chooser == Seat._1P ? Seat._2P : Seat._1P; }
+                if (Room.Members.All(m => m.Finished)) { Room.Completed++; if (Other != null) Room.Chooser = Room.Chooser == Seat._1P ? Seat._2P : Seat._1P; }
             }
 
             void Next()
             {
-                if (!Me.Again || !Other.Again) return;
+                if (Room.Members.Any(m => !m.Again && !Gone(m))) return;
+                Select();
+            }
+
+            /// <summary>To the next song, without whoever has left the cabinet.</summary>
+            void Select()
+            {
+                foreach (var member in Room.Members.Where(Gone).ToList()) Room.Members.Remove(member);
+                if (Other == null) Room.Chooser = Me.Seat;
                 Room.Phase = Phase.Select; Room.Song = null; Room.MatchId = "";
                 foreach (var member in Room.Members) member.Setup = null;
                 Clear();
             }
+
+            static bool Gone(Member member) => member.LeftPlay && !member.Connected;
+            /// <summary>At a cabinet the partner may go and the room stays: after a song their place is kept until the next one.</summary>
+            public void PartnerGoes() => Change(room =>
+            {
+                Other.Connected = false; Other.LeftPlay = true;
+                if (room.Phase != Phase.Playing && room.Phase != Phase.Result) Select();
+            });
 
             void Take(Line from, ClientMessage message)
             {
@@ -167,8 +186,11 @@ namespace OurTaiko.Tests
                 {
                     case ClientMessage.KindOneofCase.Join:
                         if (Refusal != null) { Say(new ServerMessage { Closed = new Closed { Code = Refusal } }); from.Put(null); return; }
-                        if (message.Join.TargetCase != Join.TargetOneofCase.QuickMatch) Room.Code = Code;
+                        bool cabinet = message.Join.TargetCase == Join.TargetOneofCase.SeatTicket;
+                        if (!cabinet && message.Join.TargetCase != Join.TargetOneofCase.QuickMatch) Room.Code = Code;
                         if (Me == null) Sit(seat, "don", "don");
+                        // Nobody else sits there: the song is this player's to choose at once.
+                        if (cabinet && Other == null && !SeatIsOpen) { Room.Phase = Phase.Select; Room.Chooser = Me.Seat; }
                         Say(new ServerMessage { Welcome = new Welcome { UserId = "don", Seat = Me.Seat, ResumeToken = "token", Protocol = 1, ReconnectMs = 15000 } });
                         Show();
                         return;
@@ -182,10 +204,10 @@ namespace OurTaiko.Tests
                     case ClientMessage.KindOneofCase.Prepared:
                         if (!message.Prepared.Ok) { FallBack("LOAD_FAILED", seat); return; }
                         Me.Prepared = true; Me.Flipped.Add(message.Prepared.Flipped);
-                        if (PartnerKeepsUp) Other.Prepared = true;
+                        if (PartnerKeepsUp && Other != null) Other.Prepared = true;
                         break;
                     case ClientMessage.KindOneofCase.Loaded:
-                        Me.Loaded = Other.Loaded = true;
+                        foreach (var member in Room.Members) member.Loaded = true;
                         Room.MatchId = Guid.NewGuid().ToString("N");
                         Room.Phase = Phase.Starting;
                         Say(new ServerMessage { StartPlay = new StartPlay { Round = Room.Round, MatchId = Room.MatchId, StartServerMs = NowMs + message.Loaded.LeadMs + 400 } });
@@ -555,7 +577,7 @@ namespace OurTaiko.Tests
             duo.PartnerKeepsUp = true;
             var match = RemoteSession.Current.Match;
             Assert.That((match.LocalSeat, match.Seats[seat].Course, match.Seats[1 - seat].Course), Is.EqualTo((seat, "Oni", "Normal")));
-            var lanes = Object.FindAnyObjectByType<PlayScene>().Remote;
+            var lanes = Object.FindAnyObjectByType<PlayScene>().RemotePair;
             Assert.That((lanes.Partner.Look?.cos, lanes.Own.Look, match.Seats[1 - seat].Player.title), Is.EqualTo(((int?)77, (Chara.DonLook?)null, "虹の達人")));
             yield return null;
             TestCapture.Capture("RemoteUi" + viewpoint + "Play.png");
@@ -655,8 +677,9 @@ namespace OurTaiko.Tests
         /// <summary>Whatever the room says over song select, in any language, covers none of its boards, nor the score table, the jacket or a plate.</summary>
         IEnumerator LinesAreClearOf(SongSelectScene select)
         {
-            string language = L10n.Language;
-            duo.Change(room => { room.DeadlineMs = room.ServerTimeMs + 50000; room.Members[0].Connected = room.Members[0].UserId == "don"; room.Members[1].Connected = room.Members[1].UserId == "don"; });
+            string language = L10n.Language, banner = Director.BannerText;
+            bool alone = duo.Room.Members.Count == 1;
+            duo.Change(room => { room.DeadlineMs = room.ServerTimeMs + 50000; foreach (var member in room.Members) member.Connected = member.UserId == "don"; });
             yield return Waits.Until(() => Director.IdleSeconds > 0);
             foreach (string spoken in new[] { "zh", "ja", "en" })
             {
@@ -666,7 +689,7 @@ namespace OurTaiko.Tests
                     if (said.Length > 0) Director.Toast(Text(said));
                     yield return null; yield return null;
                     Assert.That((Director.BannerText.Length > 0, Director.ToastText), Is.EqualTo((true, said.Length > 0 ? Text(said) : "")));
-                    if (said.Length == 0) Assert.That(Director.NoticeText, Is.EqualTo(Text("notice.partnerAway")));
+                    if (said.Length == 0) Assert.That(Director.NoticeText, Is.EqualTo(alone ? "" : Text("notice.partnerAway")));
                     var parts = select.wheel.GetComponentsInChildren<SongBoardView>().Select(board => board.panel.rectTransform)
                         .Concat(select.wheel.GetComponentsInChildren<FolderBoardView>().Select(board => board.panelOpen.rectTransform))
                         .Select(panel => Of(panel, 18))
@@ -684,8 +707,8 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => Director.ToastText == "");
             }
             L10n.SetLanguage(language);
-            duo.Change(room => { room.DeadlineMs = 0; room.Members[0].Connected = room.Members[1].Connected = true; });
-            yield return Waits.Until(() => Director.BannerText == Text("pick.yours") && Director.NoticeText == "" && Director.ToastText == "");
+            duo.Change(room => { room.DeadlineMs = 0; foreach (var member in room.Members) member.Connected = true; });
+            yield return Waits.Until(() => Director.BannerText == banner && Director.NoticeText == "" && Director.ToastText == "");
 
             // On the 1920x1080 stage it is on, from the top left; `shadow` px of a board's picture are its shadow.
             Rect Of(RectTransform part, float shadow)
@@ -988,6 +1011,216 @@ namespace OurTaiko.Tests
             duo.PartnerAgain();
             yield return Shows(RemoteView.Choosing);
             Assert.That(Room.AllText, Does.Contain(Text("pick.theirs")));
+        }
+
+        // ---------------------------------------------------------------- at a cabinet of the hall
+
+        /// <summary>The turn as the hall's connection tells it; the test sets it.</summary>
+        sealed class Turn : ICabinetTurn
+        {
+            public double RemainingMs { get; set; } = 90000;
+            public int SongsThisTurn { get; set; }
+            public int SongsPerTurn { get; set; } = 2;
+            public bool MayPlayAgain { get; set; } = true;
+        }
+
+        Turn turn;
+        /// <summary>Where a turn ends: the hall, or Entry in a build without it.</summary>
+        static string Hall => Application.CanStreamedLevelBeLoaded(SceneSwitcher.WorldScene) ? SceneSwitcher.WorldScene : SceneSwitcher.EntryScene;
+
+        /// <summary>In the hall (an empty scene of its name, which is all this asks of it) at a cabinet by its ticket. 远程双人 itself is off.</summary>
+        IEnumerator SitAtCabinet()
+        {
+            SettingManager.Instance.Settings.general.remoteTwoPlayer = false;
+            // Not from the test runner's own scene, which it does not outlive.
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
+            var before = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene(SceneSwitcher.WorldScene));
+            yield return SceneManager.UnloadSceneAsync(before);
+            turn = new Turn();
+            SceneSwitcher.EnsureInstance().PlayAtCabinet(RemoteSession.SeatAt(RemoteSession.Services, "ticket"), turn);
+        }
+
+        /// <summary>Song select at a cabinet: the time and the songs of the turn are told; the first online song is taken.</summary>
+        IEnumerator PickAtCabinet()
+        {
+            yield return WaitForScene(SceneSwitcher.SongSelectScene);
+            string told = Text("pick.yours") + "\n" + Text("idle", (int)(turn.RemainingMs / 1000)) + "　" + Text("cabinet.songs", turn.SongsThisTurn, turn.SongsPerTurn);
+            yield return Waits.Until(() => Director.BannerText == told, () => "Song select says " + Director.BannerText, 5);
+            yield return FocusOnlineSong();
+        }
+
+        static IEnumerator BackInTheHall()
+        {
+            yield return WaitForScene(Hall);
+            yield return Waits.Until(() => RemoteSession.Current == null, "The session was not let go of.", 5);
+            Assert.That(SceneSwitcher.Instance.CabinetTurn, Is.Null);
+        }
+
+        /// <summary>
+        /// Alone at a cabinet, at either drum: single play, its ordinary result and score, and another song. The
+        /// second one ends the turn: left in the middle as 1P; as 2P the seat is lost and the song played on.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ACabinetIsPlayedAloneFromTheHallAndBack([Values(0, 1)] int seat)
+        {
+            yield return Connect(seat);
+            viewpoint = "Cabinet" + viewpoint;
+            yield return SitAtCabinet();
+            yield return PickAtCabinet();
+            Assert.That(duo.Got(m => m.Join).Single().SeatTicket, Is.EqualTo("ticket"));
+            var select = Object.FindAnyObjectByType<SongSelectScene>();
+            Assert.That(select.Mirrored, Is.EqualTo(seat == 1));
+            yield return Waits.Until(() => select.Jacket.Alpha >= 1, "The song's jacket did not come up.");
+            yield return LinesAreClearOf(select);
+            Shoot("Pick");
+            SongSelectManager.Instance.Confirm();
+            yield return WaitForScene(SceneSwitcher.RemoteRoomScene);
+            yield return Shows(RemoteView.Setup);
+            Assert.That((Room.NameAt(seat), Room.NameAt(1 - seat)), Is.EqualTo((RemoteDirector.OwnPlayer().name, "")));
+            Assert.That(Room.AllText, Does.Contain(Text("cabinet.leave")).And.Contain(Text("cabinet.idle", 90)));
+            yield return null;
+            Shoot("Setup");
+
+            Room.Press("ready");
+            yield return WaitForScene(SceneSwitcher.GameScene, 40);
+            var play = Object.FindAnyObjectByType<PlayScene>();
+            Assert.That((play.Remote != null, play.RemotePair, play.Lanes.Count, play.Remote.Own.Side), Is.EqualTo((true, (RemotePairMode)null, 1, seat)));
+            Assert.That(play.pauseButton.gameObject.activeInHierarchy, Is.False);
+            Assert.That(play.Remote.Hud.Notice, Is.Empty);
+            yield return Waits.Until(() => duo.Room.Phase == Phase.Playing, "The play did not start.");
+            yield return null;
+            TestCapture.Capture("RemoteUi" + viewpoint + "Play.png");
+            yield return PlayToTheEnd();
+            var result = Result;
+            Assert.That((result.RemoteShown, SceneSwitcher.Instance.RemoteOutcome), Is.EqualTo((false, (RemoteOutcome)null)));
+            Assert.That(Object.FindObjectsByType<Chara.DonView>().Select(don => don.Side), Is.EqualTo(new[] { seat }), "At their seat here too.");
+            yield return Waits.Until(() => fixture.AcceptedScores.Count > 0, "The score did not go up.");
+            Assert.That(fixture.AcceptedScores.Single()["match"], Is.Null, "A play alone.");
+            Assert.That((int)fixture.AcceptedScores.Single()["good"] + (int)fixture.AcceptedScores.Single()["ok"], Is.Positive, "The drum was not heard.");
+            turn.SongsThisTurn = 1; turn.RemainingMs = 30000;
+            yield return new WaitForSecondsRealtime(1);
+            TestCapture.Capture("RemoteUi" + viewpoint + "Result.png", 1920, 1080, null, null, Director.GetComponent<Canvas>());
+            yield return LeaveOwnResult(result);
+
+            // Another song, or the way out; the wheel is where it was.
+            yield return WaitForScene(SceneSwitcher.RemoteRoomScene);
+            yield return Shows(RemoteView.Over);
+            Assert.That(Room.Controls.Select(c => c.Key), Is.EqualTo(new[] { "again", "leave" }));
+            Shoot("Over");
+            Room.Press("again");
+            yield return PickAtCabinet();
+            SongSelectManager.Instance.Confirm();
+            yield return WaitForScene(SceneSwitcher.RemoteRoomScene);
+            yield return Shows(RemoteView.Setup);
+            Room.Press("ready");
+            yield return WaitForScene(SceneSwitcher.GameScene, 40);
+            yield return Waits.Until(() => duo.Room.Phase == Phase.Playing, "The play did not start.");
+            turn.SongsThisTurn = 2; turn.MayPlayAgain = false;
+            if (seat == 0)
+            {
+                yield return Press(Key.Escape);
+                Assert.That(duo.Got(m => m.Abandon), Is.Empty, "Asked twice.");
+                yield return Press(Key.Escape);
+                yield return WaitForScene(SceneSwitcher.RemoteRoomScene);
+                yield return Shows(RemoteView.Over);
+                Assert.That((duo.Got(m => m.Abandon).Count, fixture.AcceptedScores.Count), Is.EqualTo((1, 1)));
+                Assert.That(Room.Controls.Select(c => c.Key), Is.EqualTo(new[] { "leave" }), "Somebody else is next.");
+                Assert.That(Room.AllText, Does.Contain(Text("cabinet.nextPlayer")));
+                Shoot("TurnOver");
+                Room.Press("leave");
+                yield return BackInTheHall();
+                Assert.That(duo.Got(m => m.Leave), Has.Count.EqualTo(1), "There is nothing to be sure of.");
+            }
+            else
+            {
+                string lost = Text("cabinet.error.RESUME_REFUSED");
+                duo.Close("RESUME_REFUSED");
+                yield return Waits.Until(() => Director.ToastText == lost, "It is not said.", 5);
+                yield return PlayToTheEnd();
+                yield return Waits.Until(() => fixture.AcceptedScores.Count == 2, "What was played to its end is not kept.");
+                yield return LeaveOwnResult(Result);
+                yield return BackInTheHall();
+            }
+        }
+
+        /// <summary>Out of the usual result, past what they thought of the chart.</summary>
+        static IEnumerator LeaveOwnResult(ResultScene result)
+        {
+            yield return Waits.Until(() =>
+            {
+                if (result.Rating != null && result.Rating.IsOpen) result.Rating.Choose(ChartRatingPrompt.Skip);
+                else result.Don();
+                return result.IsLeaving;
+            }, "The result was not left.", 15);
+        }
+
+        /// <summary>
+        /// The other seat is waited for, then two at a cabinet: as 远程双人 until one goes, when the other goes on
+        /// alone; then time is up in song select. Another time nobody is waited for to the end.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ACabinetsPartnerGoesAndThePlayerGoesOnAlone()
+        {
+            yield return Connect(1);
+            viewpoint = "CabinetPair";
+            duo.SeatIsOpen = true;
+            yield return SitAtCabinet();
+            turn.RemainingMs = 20000;
+            yield return WaitsForASecondPlayer();
+            Assert.That((Room.NameAt(0), Room.NameAt(1)), Is.EqualTo(("", RemoteDirector.OwnPlayer().name)));
+            yield return new WaitForSecondsRealtime(.7f);
+            Shoot("Waiting");
+            duo.PartnerEnters();
+            yield return Shows(RemoteView.Choosing);
+            Assert.That(Room.AllText, Does.Contain(Text("greet.first")));
+            Room.Confirm();
+            duo.PartnerPicks(chart.Id);
+            yield return Shows(RemoteView.Setup);
+            yield return BothReady(chart);
+            Assert.That(Object.FindAnyObjectByType<PlayScene>().RemotePair, Is.Not.Null);
+            yield return PlayToTheEnd();
+            duo.PartnerFinishes(Stats);
+            var result = Result;
+            yield return Waits.Until(() => result.RemoteControls.Select(c => c.Key).SequenceEqual(new[] { "again", "details", "leave" }), () => string.Join(" ", result.RemoteControls.Select(c => c.Key)));
+            yield return Waits.Until(() => fixture.AcceptedScores.Count > 0, "The score did not go up.");
+            Assert.That((bool)fixture.AcceptedScores.Single()["match"]["remote"], Is.True);
+            turn.MayPlayAgain = false;
+            yield return Waits.Until(() => result.RemoteControls.Select(c => c.Key).SequenceEqual(new[] { "details", "leave" }), "Another song is offered in the next player's time.");
+            Assert.That(result.RemoteAllText, Does.Contain(Text("cabinet.nextPlayer")));
+            TestCapture.Capture("RemoteUi" + viewpoint + "ResultTurnOver.png", 1920, 1080, null, null, Director.GetComponent<Canvas>());
+            turn.MayPlayAgain = true;
+
+            duo.PartnerGoes();
+            yield return Waits.Until(() => Director.NoticeText == Text("cabinet.partnerLeft") + "　" + Director.TimeText, "They are waited for.", 5);
+            yield return Waits.Until(() => result.RemoteControls.Any(c => c.Key == "again"));
+            TestCapture.Capture("RemoteUi" + viewpoint + "ResultPartnerLeft.png", 1920, 1080, null, null, Director.GetComponent<Canvas>());
+            result.PressRemote("again");
+            yield return Waits.Until(() => result.Rating != null && result.Rating.IsOpen, seconds: 5);
+            result.Rating.Choose(ChartRatingPrompt.Skip);
+            yield return PickAtCabinet();
+            Assert.That(RemoteSession.Current.Partner, Is.Null);
+            string over = Text("cabinet.error.IDLE");
+            duo.Close("IDLE");
+            yield return BackInTheHall();
+            Assert.That(Director.ToastText, Is.EqualTo(over));
+
+            duo = new FakeDuo(1) { SongOf = duo.SongOf, SeatIsOpen = true };
+            yield return SitAtCabinet();
+            yield return WaitsForASecondPlayer();
+            Room.Press("cancel");
+            yield return BackInTheHall();
+            Assert.That(duo.Got(m => m.Leave), Has.Count.EqualTo(1));
+        }
+
+        /// <summary>The room screen while the other seat is open: whom it waits for, for how long, and the way out; no number to give to a friend.</summary>
+        IEnumerator WaitsForASecondPlayer()
+        {
+            yield return WaitForScene(SceneSwitcher.RemoteRoomScene);
+            yield return Shows(RemoteView.Waiting);
+            Assert.That(Room.Controls.Select(c => c.Key), Is.EqualTo(new[] { "cancel" }));
+            foreach (string text in new[] { Text("cabinet.wait.anyone"), Text("cabinet.wait.anyoneInfo"), Text("cabinet.wait.cancel"), Text("cabinet.idle", (int)(turn.RemainingMs / 1000)) })
+                Assert.That(Room.AllText, Does.Contain(text));
         }
     }
 }

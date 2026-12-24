@@ -103,10 +103,12 @@ namespace OurTaiko.Tests
             Assert.That(Said(closely), Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
             Capture(two.Screen, "WatchStalled.png");
             yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
+            double back = two.Screen.ViewTime;
+            yield return Waits.Until(() => two.Screen.ViewTime > back + 0.1, "The view stopped.", 5);
             Capture(two.Screen, "WatchBack.png");
 
             trial.Watch(null);
-            yield return Waits.Until(() => two.Screen.ViewTime > SongEnd.Of(two.Feed.Play.Room.Members.Count > 0 ? song.ParseBlock("Oni", "single") : null) + 1, "The play did not end.", 30);
+            yield return Waits.Until(() => two.Screen.ViewTime > SongEnd.Of(song.ParseBlock("Oni", "single")) + 1, "The play did not end.", 30);
             Capture(two.Screen, "WatchEnding.png");
             yield return Waits.Until(() => !two.Screen.IsLive && !alone.Screen.IsLive, "The endings did not end.", 30);
             yield return null;

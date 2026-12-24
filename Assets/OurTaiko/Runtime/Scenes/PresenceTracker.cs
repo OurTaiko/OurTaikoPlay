@@ -181,7 +181,7 @@ namespace OurTaiko
             if (difficulty.HasValue && difficulty.Value >= Difficulty.Easy && difficulty.Value <= Difficulty.Ura)
                 play.Course = SongInfo.CourseName(difficulty.Value);
             play.Mode = switcher.PracticeMode ? PresenceActivity.Practice : switcher.PlaysGhost ? PresenceActivity.Ghost
-                : switcher.PlaysMulti ? PresenceActivity.Multi : switcher.PlaysRemote ? PresenceActivity.Remote
+                : switcher.PlaysMulti ? PresenceActivity.Multi : switcher.PlaysRemotePair ? PresenceActivity.Remote
                 : switcher.Seated.Count == 2 ? PresenceActivity.Double : PresenceActivity.Single;
             if (request.Song.music != null) play.SongSeconds = Mathf.CeilToInt(request.Song.music.length);
             return play;

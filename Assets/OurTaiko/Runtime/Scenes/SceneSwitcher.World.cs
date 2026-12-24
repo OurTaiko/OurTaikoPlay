@@ -29,6 +29,18 @@ namespace OurTaiko
             var director = RemoteDirector.Ensure();
             director.Follow();
             director.BeginVisit();
+            // It may have closed before there was a turn to speak of.
+            if (session.Status == RemoteStatus.Closed) director.TurnEnded();
+        }
+
+        /// <summary>The turn is over: a play or a result still up leads to the hall.</summary>
+        internal void EndCabinetTurn() => ReturnScene = WorldScene;
+
+        /// <summary>From the cabinet back to the hall.</summary>
+        internal void LeaveCabinet()
+        {
+            EndCabinetTurn();
+            ReturnToMenu();
         }
     }
 }

@@ -16,10 +16,10 @@ namespace OurTaiko.Remote
         Connecting,
         /// <summary>In a room alone.</summary>
         Waiting,
-        /// <summary>The two are there and one of them picks the song.</summary>
+        /// <summary>Everybody is there and one of them picks the song.</summary>
         Choosing,
         Setup,
-        /// <summary>A round is on its way to being played, by both.</summary>
+        /// <summary>A round is on its way to being played.</summary>
         Starting,
         /// <summary>The partner plays on and this player does not: they left the play, or came back into the room without it.</summary>
         PartnerPlaying,
@@ -37,7 +37,7 @@ namespace OurTaiko.Remote
     public enum RemoteRow { Confirmed, Waiting, Reconnecting, Left, Lost }
 
     /// <summary>
-    /// The rules of remote two-player play's screens: which screen a state of the room asks for and what it says,
+    /// The rules of a remote room's screens: which screen a state of the room asks for and what it says,
     /// from the state alone. RemoteDirector, RemoteRoomScene, RemoteLoadView and the result do what is said here.
     /// </summary>
     public static class RemoteFlow
@@ -63,9 +63,27 @@ namespace OurTaiko.Remote
             }
         }
 
+        /// <summary>
+        /// The same for a seat at a cabinet of the hall: from the hall into the room as soon as the seat is taken, and
+        /// back there once the session has closed. A play, its loading and its result end by themselves.
+        /// </summary>
+        public static string CabinetSceneFor(string scene, RemoteStatus status, bool isLeaving, Phase phase, bool isChooser, bool met)
+        {
+            if (status == RemoteStatus.Closed) return scene == SceneSwitcher.RemoteRoomScene || scene == SceneSwitcher.SongSelectScene ? SceneSwitcher.WorldScene : null;
+            if (isLeaving) return null;
+            if (scene != SceneSwitcher.WorldScene) return SceneFor(scene, true, phase, isChooser, picking: true, met);
+            return phase == Phase.Unspecified ? null : phase == Phase.Select && isChooser && met ? SceneSwitcher.SongSelectScene : SceneSwitcher.RemoteRoomScene;
+        }
+
+        /// <summary>Whether a scene is one of those a room's songs are played through.</summary>
+        public static bool IsOfARoom(string scene) => SceneSwitcher.IsPlayScene(scene) || scene == SceneSwitcher.RemoteRoomScene || scene == SceneSwitcher.SongSelectScene
+            || scene == SceneSwitcher.SongLoadingScene || scene == SceneSwitcher.ResultScene;
+
         /// <summary>What the room screen shows; without a session (null) the menu or the number entry.</summary>
-        public static RemoteView ViewOf(RemoteSession session, bool enteringCode)
+        /// <param name="atCabinet">The room is a cabinet's: once it has closed the player is on their way to the hall.</param>
+        public static RemoteView ViewOf(RemoteSession session, bool enteringCode, bool atCabinet = false)
             => session == null ? enteringCode ? RemoteView.Code : RemoteView.Menu
+                : atCabinet && session.Status == RemoteStatus.Closed ? RemoteView.Leaving
                 : ViewOf(session.Status, session.Phase, session.HasMet, session.IsLeaving,
                     session.Link != null && !(session.Me?.LeftPlay ?? false), enteringCode);
 
@@ -108,9 +126,9 @@ namespace OurTaiko.Remote
                 : closedCode != null ? RemoteRow.Lost
                 : state == RemotePartnerState.Reconnecting ? RemoteRow.Reconnecting : RemoteRow.Waiting;
 
-        /// <summary>The courses of a song a seat can play when two do, Easy to Ura.</summary>
-        public static IReadOnlyList<int> CoursesFor(OnlineChart chart, int seat)
-            => Enumerable.Range(0, chart.Difficulties.Length).Where(course => chart.Block(course, SeatBlocks.Seats[seat], together: true) != null).ToArray();
+        /// <summary>The courses of a song a seat can play, Easy to Ura; together is whether two play.</summary>
+        public static IReadOnlyList<int> CoursesFor(OnlineChart chart, int seat, bool together)
+            => Enumerable.Range(0, chart.Difficulties.Length).Where(course => chart.Block(course, SeatBlocks.Seats[seat], together) != null).ToArray();
 
         /// <summary>The course a seat starts on: the one last played (Oni before any), else the nearest there is, the harder of two; -1 without any.</summary>
         public static int StartCourse(IReadOnlyList<int> courses, int last)
@@ -120,11 +138,11 @@ namespace OurTaiko.Remote
         }
 
         /// <summary>The course a setup is for, when it is one of this song's; -1 for a setup of another song, or none.</summary>
-        public static int CourseOf(OnlineChart chart, int seat, Setup setup)
+        public static int CourseOf(OnlineChart chart, int seat, bool together, Setup setup)
         {
             if (setup == null || setup.DifficultyId == 0) return -1;
-            foreach (int course in CoursesFor(chart, seat))
-                if (chart.Block(course, SeatBlocks.Seats[seat], together: true).Id == setup.DifficultyId) return course;
+            foreach (int course in CoursesFor(chart, seat, together))
+                if (chart.Block(course, SeatBlocks.Seats[seat], together).Id == setup.DifficultyId) return course;
             return -1;
         }
     }

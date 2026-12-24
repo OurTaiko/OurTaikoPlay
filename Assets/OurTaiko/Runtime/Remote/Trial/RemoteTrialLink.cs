@@ -55,7 +55,7 @@ namespace OurTaiko.Remote
         public double FeedbackDelay => options.delayMs / 1000.0;
 
         /// <summary>The trial's fade, and its overlay: the notes' numbers and, along the bottom, the times.</summary>
-        internal void Attach(PlayScene scene, RemoteMode mode)
+        internal void Attach(PlayScene scene, RemotePairMode mode)
         {
             mode.Fade = options.fadeDistance;
             if (!options.overlay) return;
@@ -70,7 +70,7 @@ namespace OurTaiko.Remote
             text.gameObject.AddComponent<RemoteTrialTimes>().Show = () => text.text = Times(scene, mode);
         }
 
-        string Times(PlayScene scene, RemoteMode mode)
+        string Times(PlayScene scene, RemotePairMode mode)
         {
             static string Ms(double seconds) => double.IsInfinity(seconds) ? "—" : (seconds * 1000).ToString("0", CultureInfo.InvariantCulture);
             return $"T {Ms(scene.ChartTimeNow)}   W {Ms(Partner.CompleteMs / 1000)}   J {Ms(mode.Playout.JudgedTo)}   "
