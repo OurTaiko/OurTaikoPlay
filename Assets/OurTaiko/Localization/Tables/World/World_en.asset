@@ -594,6 +594,10 @@ MonoBehaviour:
     m_Localized: That did not work. Try again later.
     m_Metadata:
       m_Items: []
+  - m_Id: 17986411814912
+    m_Localized: Your turn went to the next in line. Line up again to play!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -594,6 +594,10 @@ MonoBehaviour:
     m_Localized: "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002"
     m_Metadata:
       m_Items: []
+  - m_Id: 17986411814912
+    m_Localized: "\u6CA1\u6709\u5E94\u7B54\uFF0C\u8FD9\u4E00\u8F6E\u8BA9\u7ED9\u4E86\u4E0B\u4E00\u4F4D\u3002\u60F3\u73A9\u8BF7\u91CD\u65B0\u6392\u961F\u3002"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

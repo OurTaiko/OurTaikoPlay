@@ -148,8 +148,9 @@ namespace OurTaiko.World
             if (said.Length > 0)
             {
                 float y = Session.QueuedAt != 0 ? 190 : 76;
-                hud.Picture(top, art.bar, 760, 72, Wide / 2, y, new Color(1, 1, 1, 0.92f));
-                hud.Label(top, said, 30, Wide / 2, y - 2, 700);
+                // Between the hall's name and the buttons, on the narrowest screen too.
+                hud.Picture(top, art.bar, 660, 72, Wide / 2, y, new Color(1, 1, 1, 0.92f));
+                hud.Label(top, said, 30, Wide / 2, y - 2, 610);
             }
             if (Shown != HallPanel.None || IsTakingSeat) return;
             if (Near != 0) BuildPrompt(top);

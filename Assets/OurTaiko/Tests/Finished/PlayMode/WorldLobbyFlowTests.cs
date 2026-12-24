@@ -230,6 +230,7 @@ namespace OurTaiko.Tests
         {
             yield return SignIn("ja");
             hall.Come(FakeHall.Somebody("ka", "Katsu", 1.4f, -1.2f, 200));
+            hall.Welcome.Players[0].X = 0.2f;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
             var entry = Object.FindAnyObjectByType<EntryScene>();
@@ -263,7 +264,7 @@ namespace OurTaiko.Tests
 
             // On foot: ahead from the door to the cabinets, and not through them.
             var walker = Lobby.walker;
-            Assert.That(Vector3.Distance(walker.Position, HallPlan.Entrance), Is.LessThan(0.01f));
+            Assert.That(Vector3.Distance(walker.Position, HallPlan.Entrance + Vector3.right * 0.2f), Is.LessThan(0.01f), "Not where the hall put them");
             Hold(Key.W, Key.LeftShift);
             yield return Waits.Until(() => Lobby.Near != 0, "Never got to a cabinet", 15);
             Hold();
@@ -293,6 +294,12 @@ namespace OurTaiko.Tests
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneSwitcher.WorldScene));
             yield return Shows(HallPanel.None);
             Assert.That((RemoteSession.Current, SceneSwitcher.Instance.CabinetTurn), Is.EqualTo(((RemoteSession)null, (ICabinetTurn)null)));
+
+            hall.IsDown = true;
+            yield return Waits.Until(() => Lobby.Session.Status == WorldStatus.Reconnecting && Lobby.AllText.Contains(Text("connect.lost")), "The lost connection was not said");
+            yield return ShootAll("Lost");
+            hall.IsDown = false;
+            yield return Waits.Until(() => Lobby.Session.Status == WorldStatus.Connected, "Never came back", 15);
             yield return Shows(HallPanel.None);
 
             hall.Sit("ka2", "カッちゃん", 4, 1);
