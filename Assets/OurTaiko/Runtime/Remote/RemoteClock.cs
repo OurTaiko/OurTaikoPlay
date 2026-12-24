@@ -49,6 +49,8 @@ namespace OurTaiko.Remote
             }
         }
 
+        /// <summary>There is one trip at least: OffsetMs is right by half of it.</summary>
+        public bool IsMeasured { get { lock (sync) return count > 0; } }
         public bool IsReady { get { lock (sync) return count >= Enough; } }
         /// <summary>The server's clock minus this one, in ms.</summary>
         public double OffsetMs { get { lock (sync) return trips.Count == 0 ? 0 : trips.OrderBy(trip => trip.RoundTripMs).Take(Fastest).Average(trip => trip.OffsetMs); } }

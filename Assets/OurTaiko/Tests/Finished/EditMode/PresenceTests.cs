@@ -339,12 +339,15 @@ namespace OurTaiko.Tests
             Assert.That(Of(SceneSwitcher.StoryRoomScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Story)));
             Assert.That(Of(SceneSwitcher.MultiRoomScene), Is.EqualTo(new PresenceActivity(PresenceActivity.MultiRoom)));
             Assert.That(Of(SceneSwitcher.RemoteRoomScene), Is.EqualTo(new PresenceActivity(PresenceActivity.RemoteRoom)));
+            Assert.That(Of(SceneSwitcher.WorldScene), Is.EqualTo(new PresenceActivity(PresenceActivity.WorldLobby)));
 
             // Picking a song for a room is still being in the room.
             play.MultiPick = true;
             Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.MultiRoom)));
             play.MultiPick = false; play.RemotePick = true;
             Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.RemoteRoom)));
+            play.InHall = true;
+            Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.WorldLobby)), "At a cabinet the seat is a remote session too.");
 
             foreach (string busy in new[] { SceneSwitcher.GameScene, SceneSwitcher.DoublePlayScene, SceneSwitcher.PracticeScene, SceneSwitcher.RpgPlayScene,
                 SceneSwitcher.DanPlayScene, SceneSwitcher.SongLoadingScene, SceneSwitcher.ResultScene, SceneSwitcher.DanResultScene, SceneSwitcher.RpgResultScene })
