@@ -1059,6 +1059,14 @@ MonoBehaviour:
     m_Key: status.remoteHidden
     m_Metadata:
       m_Items: []
+  - m_Id: 15652062191673344
+    m_Key: status.worldShown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15652062191673345
+    m_Key: status.worldHidden
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

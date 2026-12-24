@@ -1062,6 +1062,14 @@ MonoBehaviour:
     m_Localized: Remote Duo is hidden again.
     m_Metadata:
       m_Items: []
+  - m_Id: 15652062191673344
+    m_Localized: The World is now on the title screen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15652062191673345
+    m_Localized: The World is hidden again.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

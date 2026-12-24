@@ -1,0 +1,604 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: World Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: World
+  m_TableCollectionNameGuidString: 65716aa77b9064dc19f4d11e2add617f
+  m_Entries:
+  - m_Id: 443539456
+    m_Key: seconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 443539457
+    m_Key: queue.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 443539458
+    m_Key: do.retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 443539459
+    m_Key: do.login
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733760
+    m_Key: hud.list
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733761
+    m_Key: hud.emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733762
+    m_Key: hud.menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733763
+    m_Key: menu.blocks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733764
+    m_Key: blocks.loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733765
+    m_Key: blocks.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733766
+    m_Key: blocks.undo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733767
+    m_Key: title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733768
+    m_Key: hall.arcade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733769
+    m_Key: hall.people
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733770
+    m_Key: player.unnamed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733771
+    m_Key: who.two
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733772
+    m_Key: cabinet.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733773
+    m_Key: state.idle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733774
+    m_Key: state.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733775
+    m_Key: state.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733776
+    m_Key: state.choosing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733777
+    m_Key: state.playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733778
+    m_Key: state.result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733779
+    m_Key: state.restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733780
+    m_Key: board.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733781
+    m_Key: board.queue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733782
+    m_Key: board.queue.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733783
+    m_Key: panel.now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733784
+    m_Key: panel.nobody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733785
+    m_Key: panel.song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733786
+    m_Key: panel.nosong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733787
+    m_Key: panel.turn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733788
+    m_Key: panel.turn.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733789
+    m_Key: panel.queue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733790
+    m_Key: panel.queue.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733791
+    m_Key: panel.queue.more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733792
+    m_Key: panel.ahead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733793
+    m_Key: panel.ahead.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733794
+    m_Key: do.solo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733795
+    m_Key: do.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733796
+    m_Key: do.join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733797
+    m_Key: do.queue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733798
+    m_Key: do.unqueue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733799
+    m_Key: do.party
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733800
+    m_Key: do.watch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733801
+    m_Key: do.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 447733802
+    m_Key: do.accept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928064
+    m_Key: do.accept.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928065
+    m_Key: do.accept.two
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928066
+    m_Key: do.decline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928067
+    m_Key: do.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928068
+    m_Key: list.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928069
+    m_Key: list.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928070
+    m_Key: list.queue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928071
+    m_Key: hint.here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928072
+    m_Key: hint.keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928073
+    m_Key: hint.pad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928074
+    m_Key: hint.drum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928075
+    m_Key: queue.at
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928076
+    m_Key: queue.ahead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928077
+    m_Key: queue.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928078
+    m_Key: turn.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928079
+    m_Key: turn.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928080
+    m_Key: turn.together
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928081
+    m_Key: second.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928082
+    m_Key: second.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928083
+    m_Key: party.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928084
+    m_Key: party.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928085
+    m_Key: party.sent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928086
+    m_Key: person.party
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928087
+    m_Key: person.block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928088
+    m_Key: person.block.sure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928089
+    m_Key: person.blocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928090
+    m_Key: person.report
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928091
+    m_Key: report.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928092
+    m_Key: report.behavior
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928093
+    m_Key: report.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928094
+    m_Key: report.appearance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928095
+    m_Key: report.cheating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928096
+    m_Key: report.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928097
+    m_Key: report.sent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928098
+    m_Key: emote.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928099
+    m_Key: emote.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928100
+    m_Key: emote.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928101
+    m_Key: emote.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928102
+    m_Key: emote.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928103
+    m_Key: emote.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928104
+    m_Key: emote.6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928105
+    m_Key: watch.behind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928106
+    m_Key: watch.side
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928107
+    m_Key: watch.screen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928108
+    m_Key: watch.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928109
+    m_Key: watch.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928110
+    m_Key: watch.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928111
+    m_Key: watch.between
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928112
+    m_Key: menu.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928113
+    m_Key: menu.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928114
+    m_Key: menu.saver.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928115
+    m_Key: menu.saver.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928116
+    m_Key: intro.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928117
+    m_Key: intro.body0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928118
+    m_Key: intro.body1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928119
+    m_Key: intro.body2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928120
+    m_Key: intro.ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928121
+    m_Key: seat.taking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928122
+    m_Key: seat.away
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928123
+    m_Key: connect.entering
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928124
+    m_Key: connect.lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928125
+    m_Key: connect.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928126
+    m_Key: connect.draining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928127
+    m_Key: notice.CABINET_BUSY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928128
+    m_Key: notice.QUEUE_FIRST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928129
+    m_Key: notice.ALREADY_SEATED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928130
+    m_Key: notice.NOT_OPEN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928131
+    m_Key: notice.RULES_MISMATCH
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928132
+    m_Key: notice.BLOCKED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928133
+    m_Key: notice.QUEUE_FULL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928134
+    m_Key: notice.PARTY_REFUSED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928135
+    m_Key: notice.PARTY_UNAVAILABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928136
+    m_Key: notice.DRAINING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928137
+    m_Key: notice.DRAIN_ENDED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928138
+    m_Key: notice.NO_SUCH_CABINET
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928139
+    m_Key: notice.SEAT_LOST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928140
+    m_Key: notice.TURN_OVER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928141
+    m_Key: notice.ENTERED_ANEW
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928142
+    m_Key: error.unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928143
+    m_Key: error.LOBBY_FULL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928144
+    m_Key: error.UPDATE_REQUIRED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928145
+    m_Key: error.REPLACED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928146
+    m_Key: error.REMOVED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928147
+    m_Key: error.DRAINING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928148
+    m_Key: error.PROTOCOL_ERROR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928149
+    m_Key: error.NOT_AVAILABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928150
+    m_Key: error.WORLD_UNAVAILABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 451928151
+    m_Key: error.SIGN_IN_REQUIRED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122368
+    m_Key: error.AUTH_REQUIRED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122369
+    m_Key: error.AUTH_UNAVAILABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122370
+    m_Key: error.BANNED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122371
+    m_Key: error.SERVER_UNREACHABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122372
+    m_Key: error.TIMEOUT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122373
+    m_Key: error.SERVER_FULL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122374
+    m_Key: error.CONNECTION_LOST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122375
+    m_Key: error.TOO_MANY_MESSAGES
+    m_Metadata:
+      m_Items: []
+  - m_Id: 456122376
+    m_Key: error.request
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 4075111703980277760
+  references:
+    version: 2
+    RefIds:
+    - rid: 4075111703980277760
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1798110321999
