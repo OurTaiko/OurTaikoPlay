@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using UnityEngine;
 
 namespace OurTaiko.World
@@ -20,8 +21,20 @@ namespace OurTaiko.World
         /// </summary>
         public static Transform Eye;
 
+        /// <summary>
+        /// Up to so many bones are made as the model is put on, which takes a person's of 200 under a millisecond;
+        /// of more, as many a frame as can be in BuildTime milliseconds.
+        /// </summary>
+        const int BonesAtOnce = 512;
+        const double BuildTime = 2;
+
         static int count;
         int number;
+        // Who they are about to be, whose bones are being made.
+        PersonModel coming;
+        GameObject comingBody;
+        Transform[] comingBones;
+        int built;
         PersonModel model;
         PersonMotion motion;
         PersonBody.Posed posed;
@@ -54,26 +67,59 @@ namespace OurTaiko.World
             return person;
         }
 
-        /// <summary>Changes who it is, where it stands and in the middle of what it does.</summary>
+        /// <summary>
+        /// Changes who it is, where it stands and in the middle of what it does. One with very many bones takes
+        /// some frames, in which they are who they were: Model says who.
+        /// </summary>
         public void SetModel(PersonModel next)
         {
+            if (next == (coming ?? model)) return;
+            NoLongerComing();
             if (next == model) return;
             next.PutOn();
-            Undress();
-            model = next;
-            posed = new PersonBody.Posed(model.Body);
-            body = new GameObject("Body");
-            body.transform.SetParent(transform, false);
-            bones = new Transform[model.Bones.Length];
-            for (int i = 0; i < bones.Length; i++)
+            coming = next;
+            comingBody = new GameObject("Coming") { layer = gameObject.layer };
+            comingBody.transform.SetParent(transform, false);
+            comingBody.SetActive(false);
+            comingBones = new Transform[next.Bones.Length];
+            built = 0;
+            Build(model == null || comingBones.Length <= BonesAtOnce ? double.PositiveInfinity : BuildTime);
+        }
+
+        /// <summary>Makes bones of who is coming until `milliseconds` are over, and has them come when all are made.</summary>
+        void Build(double milliseconds)
+        {
+            var since = Stopwatch.StartNew();
+            for (; built < comingBones.Length; built++)
             {
-                ref var bone = ref model.Bones[i];
-                bones[i] = new GameObject(bone.Name).transform;
-                bones[i].SetParent(bone.Parent < 0 ? body.transform : bones[bone.Parent], false);
-                bones[i].SetLocalPositionAndRotation(bone.LocalPosition, bone.LocalRotation);
-                bones[i].localScale = bone.LocalScale;
-                named.TryAdd(bone.Name, bones[i]);
+                if (since.Elapsed.TotalMilliseconds > milliseconds) return;
+                ref var bone = ref coming.Bones[built];
+                var made = comingBones[built] = new GameObject(bone.Name) { layer = comingBody.layer }.transform;
+                made.SetParent(bone.Parent < 0 ? comingBody.transform : comingBones[bone.Parent], false);
+                made.SetLocalPositionAndRotation(bone.LocalPosition, bone.LocalRotation);
+                made.localScale = bone.LocalScale;
             }
+            Undress();
+            (model, body, bones) = (coming, comingBody, comingBones);
+            (coming, comingBody, comingBones) = (null, null, null);
+            body.name = "Body";
+            body.SetActive(true);
+            Dress();
+        }
+
+        void NoLongerComing()
+        {
+            if (coming == null) return;
+            GlbAssets.Discard(comingBody);
+            coming.TakeOff();
+            (coming, comingBody, comingBones) = (null, null, null);
+        }
+
+        /// <summary>The model's mesh on its bones, and the sticks in its hands.</summary>
+        void Dress()
+        {
+            posed = new PersonBody.Posed(model.Body);
+            for (int i = 0; i < bones.Length; i++) named.TryAdd(model.Bones[i].Name, bones[i]);
             var joints = new Transform[model.Joints.Length];
             for (int i = 0; i < joints.Length; i++) joints[i] = bones[model.Joints[i]];
             skin = body.AddComponent<SkinnedMeshRenderer>();
@@ -92,7 +138,6 @@ namespace OurTaiko.World
             skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             skin.receiveShadows = false;
             skin.skinnedMotionVectors = false;
-            foreach (var each in body.GetComponentsInChildren<Transform>(true)) each.gameObject.layer = gameObject.layer;
             sticks = new[] { PersonProps.Stick(bones[model.Body.Wrist(0)], model.Body.StickIn(0)), PersonProps.Stick(bones[model.Body.Wrist(1)], model.Body.StickIn(1)) };
             fresh = true;
         }
@@ -110,7 +155,11 @@ namespace OurTaiko.World
             model = null;
         }
 
-        void OnDestroy() => Undress();
+        void OnDestroy()
+        {
+            NoLongerComing();
+            Undress();
+        }
 
         // ---- its bones ----
 
@@ -188,6 +237,7 @@ namespace OurTaiko.World
         /// </summary>
         public void Tick(float seconds)
         {
+            if (coming != null) Build(BuildTime);
             float now = transform.eulerAngles.y;
             float turned = fresh ? 0 : Mathf.DeltaAngle(yaw, now);
             yaw = now;

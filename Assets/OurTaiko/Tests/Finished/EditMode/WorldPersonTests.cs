@@ -44,6 +44,31 @@ namespace OurTaiko.Tests
             for (float t = 0; t < seconds; t += 1f / 60) person.Tick(1f / 60);
         }
 
+        /// <summary>One of very many bones is made over some frames, and until then they are who they were.</summary>
+        [Test]
+        public void SomeoneOfVeryManyBonesComesLater()
+        {
+            var many = PersonModel.Read(new PersonGlb { Change = json => PersonGlb.Hang(json, "head", Vector3.zero, between: 3000) }.Make(), 64);
+            var other = PersonModel.Read(new PersonGlb().Make(), 64);
+            models.Add(many);
+            models.Add(other);
+            var person = Wearing(PersonModel.DefaultLow);
+            person.SetModel(many);
+            Assert.That(person.Model, Is.SameAs(PersonModel.DefaultLow));
+            Go(person, 0.05f);
+            // Someone else after all: nothing is left of who was coming.
+            person.SetModel(other);
+            Assert.That(person.Model, Is.SameAs(other));
+            Assert.That(person.GetComponentsInChildren<Transform>(true).Length, Is.LessThan(200));
+            person.SetModel(many);
+            for (int i = 0; i < 10000 && person.Model != many; i++) person.Tick(1f / 60);
+            Assert.That(person.Model, Is.SameAs(many));
+            Assert.That(person.GetComponentsInChildren<Transform>(true).Length, Is.GreaterThan(3000));
+            Assert.That(person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, Is.EqualTo(1));
+            Go(person, 0.1f);
+            person.SetModel(PersonModel.DefaultLow);
+        }
+
         /// <summary>Hands come to the same sticks, and hang and wave alike, however the arms of the model rest.</summary>
         [Test]
         public void ArmsThatRestOtherwiseDoTheSame()

@@ -111,8 +111,7 @@ namespace OurTaiko.World
                 // An arm that rests straight does not say which way its elbow bends: forward, as elbows do.
                 Measure(ref arm, At(arm.Upper), At(arm.Lower), At(arm.End), Forward);
                 arms[side] = arm;
-                driven.AddRange(arm.Path);
-                driven.AddRange(new[] { arm.Upper2, arm.Lower, arm.Lower2, arm.End });
+                driven.AddRange(new[] { arm.Path[0], arm.Upper, arm.Upper2, arm.Lower, arm.Lower2, arm.End });
                 hands[side] = HandOf(model, side, mark, At(arm.End), At(arm.Upper), At(arm.Lower), out arms[side].UndoEnd);
                 driven.AddRange(hands[side].Fingers);
                 driven.Add(hands[side].Sleeve);
@@ -137,7 +136,7 @@ namespace OurTaiko.World
             }
             LegLength = HasLegs ? (legs[0].Length + legs[1].Length) / 2 : Height * 0.48f;
             hipHalf = HasLegs ? Mathf.Max((At(legs[1].Upper).x - At(legs[0].Upper).x) / 2, 0.03f) : Height * 0.06f;
-            if (HasLegs) foreach (var leg in legs) { driven.AddRange(leg.Path); driven.AddRange(new[] { leg.Upper2, leg.Lower, leg.Lower2, leg.End }); }
+            if (HasLegs) foreach (var leg in legs) driven.AddRange(new[] { leg.Upper, leg.Upper2, leg.Lower, leg.Lower2, leg.End });
             drum = new Vector3(0, DrumHeight, model.Away ?? DrumAway);
             driven.RemoveAll(b => b < 0);
             Driven = new List<int>(new HashSet<int>(driven)).ToArray();

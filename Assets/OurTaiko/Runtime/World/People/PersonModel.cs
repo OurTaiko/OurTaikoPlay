@@ -63,16 +63,20 @@ namespace OurTaiko.World
         /// <summary>Whether the model has a bone of that name (MakeHuman's, "upperarm01_L").</summary>
         public bool Has(string bone) => places.ContainsKey(bone);
 
-        /// <summary>All bones and what holds them, a parent before its children.</summary>
-        public IEnumerable<string> BoneNames { get { foreach (var bone in Bones) yield return bone.Name; } }
+        /// <summary>
+        /// All bones and what holds them by name, a parent before its children. Of several with one name (hair,
+        /// or none at all) the first has it, here and wherever a bone is asked for; the others are not known.
+        /// </summary>
+        public IEnumerable<string> BoneNames { get { for (int i = 0; i < Bones.Length; i++) if (places[Bones[i].Name] == i) yield return Bones[i].Name; } }
 
         /// <summary>Where a bone is at rest, in the model's space; its rotation there is none.</summary>
         public Vector3 RestPosition(string bone) => Bones[places[bone]].Position;
 
-        /// <summary>The bone, or other node, a bone hangs on; null at the top.</summary>
+        /// <summary>The nearest bone, or other node, of BoneNames that a bone hangs on; null at the top.</summary>
         public string ParentOf(string bone)
         {
             int parent = Bones[places[bone]].Parent;
+            while (parent >= 0 && places[Bones[parent].Name] != parent) parent = Bones[parent].Parent;
             return parent < 0 ? null : Bones[parent].Name;
         }
 
@@ -194,14 +198,16 @@ namespace OurTaiko.World
                 if (!kept[i]) continue;
                 var node = content.Nodes[i];
                 place[i] = bones.Count;
-                model.places.TryAdd(node.Name, bones.Count);
+                bool first = model.places.TryAdd(node.Name, bones.Count);
                 bones.Add(new Bone
                 {
                     Name = node.Name, Parent = node.Parent < 0 ? -1 : place[node.Parent],
                     LocalPosition = node.Position, LocalRotation = node.Rotation, LocalScale = node.Scale,
                     Position = node.World.GetColumn(3), Rotation = node.World.rotation,
                 });
-                if (node.Extras?["tail"] is JArray t && t.Count == 3) model.tails[node.Name] = GlbSpace.Point(new Vector3((float)t[0], (float)t[1], (float)t[2]));
+                if (!first || !(node.Extras?["tail"] is JArray t) || t.Count != 3) continue;
+                var tail = GlbSpace.Point(new Vector3((float)t[0], (float)t[1], (float)t[2]));
+                if (tail.magnitude < LongestTail) model.tails[node.Name] = tail;
             }
             model.Bones = bones.ToArray();
             foreach (string name in Needed)
@@ -213,12 +219,37 @@ namespace OurTaiko.World
             float head = model.RestPosition("head").y;
             if (!(head >= 0.3f && head <= 2.5f)) throw new FormatException("person: the head is " + head + " m up");
             if (model.RestPosition("wrist_R").x <= model.RestPosition("wrist_L").x) throw new FormatException("person: it looks the wrong way");
-            model.Away = (float?)content.Extras?["away"];
-            model.Eyes = (float?)content.Extras?["eyes"];
+            model.Away = Said(content, "away", 0.2f, 1.5f);
+            model.Eyes = Said(content, "eyes", 0.2f, Tallest);
 
             model.Gather(content, place);
             model.Body = new PersonBody(model);
+            model.Fit();
             return model;
+        }
+
+        /// <summary>
+        /// How large a person may be, in metres: up from the floor, below it, and to every side from the middle.
+        /// One smaller than Ordinary is held to it as if they were as tall, so that a tiny skeleton is not the way
+        /// round it.
+        /// </summary>
+        const float Tallest = 3, Deepest = 0.5f, Broadest = 1.5f, Ordinary = 1.64f;
+        /// <summary>A finger's end is not further from its last joint.</summary>
+        const float LongestTail = 0.2f;
+
+        /// <summary>A number the scene says of the person; null when it says none, or one that cannot be.</summary>
+        static float? Said(GlbContent content, string what, float least, float most)
+            => (float?)content.Extras?[what] is float said && said >= least && said <= most ? said : (float?)null;
+
+        /// <summary>Refuses who would hide the others: nothing of them may be far from where they stand, nor what it turns about.</summary>
+        void Fit()
+        {
+            var all = Bounds;
+            foreach (int bone in Body.Driven) all.Encapsulate(Bones[bone].Position);
+            float scale = Mathf.Max(1, Ordinary / Body.Height);
+            Vector3 low = all.min * scale, high = all.max * scale;
+            if (!(high.y <= Tallest && low.y >= -Deepest && low.x >= -Broadest && high.x <= Broadest && low.z >= -Broadest && high.z <= Broadest))
+                throw new FormatException("person: reaches from " + low + " to " + high);
         }
 
         /// <summary>All parts of the model in its space, and what each vertex hangs on.</summary>
@@ -243,7 +274,7 @@ namespace OurTaiko.World
                 return known[(bone, bind)] = joints.Count - 1;
             }
             var bound = new List<BoneWeight>();
-            var hands = new Dictionary<string, List<Vector3>>();
+            var hands = new Dictionary<int, List<Vector3>>();
             int triangles = 0;
             bool first = true;
             void Reaches(Vector3 point)
@@ -252,6 +283,21 @@ namespace OurTaiko.World
                 if (first) Bounds = new Bounds(point, Vector3.zero);
                 else Bounds.Encapsulate(point);
                 first = false;
+            }
+            // By skin: its joints as the mesh counts them, once a vertex hangs on them (-1 before); and from where
+            // the file has a vertex to where that joint has it at rest: a compressed file's are not in metres.
+            var skins = new Dictionary<int, (int[] Map, Matrix4x4[] Stands)>();
+            (int[] Map, Matrix4x4[] Stands) Of(int which)
+            {
+                if (skins.TryGetValue(which, out var known)) return known;
+                var source = content.Skins[which];
+                var made = (Map: new int[source.Joints.Length], Stands: new Matrix4x4[source.Joints.Length]);
+                for (int i = 0; i < made.Map.Length; i++)
+                {
+                    made.Map[i] = -1;
+                    made.Stands[i] = content.Nodes[source.Joints[i]].World * source.InverseBind[i];
+                }
+                return skins[which] = made;
             }
             for (int n = 0; n < content.Nodes.Length; n++)
             {
@@ -266,37 +312,40 @@ namespace OurTaiko.World
                     if (skinned == null || part.Joints == null)
                     {
                         int only = Joint(place[n], Matrix4x4.identity);
-                        foreach (var position in part.Positions)
+                        for (int i = 0; i < part.Positions.Length; i++)
                         {
                             bound.Add(new BoneWeight { boneIndex0 = only, weight0 = 1 });
-                            Reaches(node.World.MultiplyPoint3x4(position));
+                            Reaches(node.World.MultiplyPoint3x4(part.Positions[i]));
+                            if (part.Blink != null) Reaches(node.World.MultiplyPoint3x4(part.Positions[i] + part.Blink[i]));
                         }
                         continue;
                     }
-                    var map = new int[skinned.Joints.Length];
-                    // From where the file has a vertex to where it is at rest: a compressed file's are not in metres.
-                    var stands = new Matrix4x4[skinned.Joints.Length];
-                    for (int i = 0; i < map.Length; i++)
-                    {
-                        map[i] = Joint(place[skinned.Joints[i]], skinned.InverseBind[i]);
-                        stands[i] = content.Nodes[skinned.Joints[i]].World * skinned.InverseBind[i];
-                    }
+                    var (map, stands) = Of(node.Skin);
                     for (int i = 0; i < part.Positions.Length; i++)
                     {
                         int at = i * 4, most = at;
+                        // Every joint's own opinion of where the vertex is counts: once they turn, each has its way a little.
+                        for (int k = at; k < at + 4; k++)
+                        {
+                            if (part.Weights[k] <= 0) continue;
+                            int joint = part.Joints[k];
+                            if (map[joint] < 0) map[joint] = Joint(place[skinned.Joints[joint]], skinned.InverseBind[joint]);
+                            Reaches(stands[joint].MultiplyPoint3x4(part.Positions[i]));
+                            if (part.Blink != null) Reaches(stands[joint].MultiplyPoint3x4(part.Positions[i] + part.Blink[i]));
+                            if (part.Weights[k] > part.Weights[most]) most = k;
+                        }
+                        int With(int k) => part.Weights[k] > 0 ? map[part.Joints[k]] : 0;
                         bound.Add(new BoneWeight
                         {
-                            boneIndex0 = map[part.Joints[at]], boneIndex1 = map[part.Joints[at + 1]], boneIndex2 = map[part.Joints[at + 2]], boneIndex3 = map[part.Joints[at + 3]],
+                            boneIndex0 = With(at), boneIndex1 = With(at + 1), boneIndex2 = With(at + 2), boneIndex3 = With(at + 3),
                             weight0 = part.Weights[at], weight1 = part.Weights[at + 1], weight2 = part.Weights[at + 2], weight3 = part.Weights[at + 3],
                         });
-                        for (int k = 1; k < 4; k++) if (part.Weights[at + k] > part.Weights[most]) most = at + k;
-                        var point = stands[part.Joints[most]].MultiplyPoint3x4(part.Positions[i]);
-                        Reaches(point);
-                        string name = Bones[place[skinned.Joints[part.Joints[most]]]].Name;
+                        int bone = place[skinned.Joints[part.Joints[most]]];
+                        string name = Bones[bone].Name;
                         if (!name.StartsWith("wrist_", StringComparison.Ordinal) && !name.StartsWith("metacarpal", StringComparison.Ordinal)
                             && !name.StartsWith("finger", StringComparison.Ordinal) && !name.StartsWith("foot_", StringComparison.Ordinal)) continue;
-                        if (!hands.TryGetValue(name, out var points)) hands[name] = points = new List<Vector3>();
-                        points.Add(point);
+                        if (!hands.TryGetValue(bone, out var points)) hands[bone] = points = new List<Vector3>();
+                        points.Add(stands[part.Joints[most]].MultiplyPoint3x4(part.Positions[i]));
                     }
                 }
             }
@@ -304,7 +353,7 @@ namespace OurTaiko.World
             weights = bound.ToArray();
             Joints = joints.ToArray();
             binds = bindings.ToArray();
-            foreach (var each in hands) skin[each.Key] = each.Value.ToArray();
+            foreach (var each in hands) if (places[Bones[each.Key].Name] == each.Key) skin[Bones[each.Key].Name] = each.Value.ToArray();
         }
 
         static PersonModel Make(GlbContent content, PersonModel model, GlbAssets assets)
