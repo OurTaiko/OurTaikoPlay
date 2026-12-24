@@ -45,8 +45,8 @@ namespace OurTaiko.Tests
         RemoteMatch match;
         PlaySession session;
         List<(double Ms, int Type)> plan;
-        int struck, picks;
-        bool answered, submitted, saidAgain;
+        int struck;
+        bool answered, submitted, saidAgain, picked;
         Task loading;
 
         OnlineEndpoint Site => Client.Endpoints[0];
@@ -95,7 +95,7 @@ namespace OurTaiko.Tests
                 (struck, answered, submitted) = (0, false, false);
                 loading = LoadAsync(begun, Seat.Room.Song.ChartId);
             };
-            picks = 0;
+            picked = false;
         }
 
         async Task LoadAsync(RemoteMatch round, string chartId)
@@ -154,9 +154,10 @@ namespace OurTaiko.Tests
             {
                 case Phase.Select:
                     saidAgain = false;
-                    if (Seat.IsChooser && Pick != null && picks == SongsDone) { picks++; Seat.PickSong("fanmade", Pick); }
+                    if (Seat.IsChooser && Pick != null && !picked) { picked = true; Seat.PickSong("fanmade", Pick); }
                     break;
                 case Phase.Setup:
+                    picked = false;
                     if (Seat.Me is { Ready: false })
                     {
                         var setup = Seat.SetupFor(Chart(Seat.Room.Song.ChartId), (int)SongInfo.DifficultyOf(Course).Value, new PlayOptions { random = Random });

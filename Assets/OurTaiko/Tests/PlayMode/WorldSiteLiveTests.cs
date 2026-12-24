@@ -36,7 +36,7 @@ namespace OurTaiko.Tests
     ///   OURTAIKO_E2E_STACK     a program that is told "start world", "stop world", "sim PLAYERS SECONDS", "stop sim",
     ///                          and "scores", which prints the site's scores, newest first, a JSON object a line
     /// </code>
-    /// All of it on loopback addresses. Tools/world-e2e of this repository makes such a stack.
+    /// All of it on loopback addresses. Tools/world-e2e/stack.sh makes such a stack and prints these variables.
     ///
     /// Not in Finished/: it needs those servers; without them the test is skipped.
     /// </summary>
@@ -169,6 +169,11 @@ namespace OurTaiko.Tests
         public IEnumerator TearDown()
         {
             if (keyboard == null) yield break;
+            // A word to the server: who only vanishes keeps their seat for a while.
+            var leaving = companions.Select(companion => companion.Hall).Append(Hall).Where(hall => hall is { Status: WorldStatus.Connected }).ToList();
+            foreach (var hall in leaving) hall.Leave();
+            double deadline = Time.realtimeSinceStartupAsDouble + 3;
+            while (leaving.Any(hall => hall.Status != WorldStatus.Closed) && Time.realtimeSinceStartupAsDouble < deadline) { foreach (var hall in leaving) hall.Update(); yield return null; }
             WorldSession.Current?.Dispose(); WorldSession.Forget();
             RemoteSession.Current?.Dispose(); RemoteSession.Forget();
             WorldSession.Services = new WorldServices();
@@ -520,7 +525,7 @@ namespace OurTaiko.Tests
             }
             // The music comes from the site too, and goes with the lanes.
             var scene = Object.FindAnyObjectByType<WatchScene>();
-            yield return Until(() => scene.music.isPlaying, "There is no music", 15);
+            yield return Until(() => scene.music.IsAudioPlaying(), "There is no music", 15);
             yield return Until(() => first.HasUploaded && second.HasUploaded, "They do not finish", 90);
             yield return Until(() => play.Ended, "The play does not end for who watches", 10);
             Assert.That((play.Faults, play.Inputs[0].Inputs.Count, play.Inputs[1].Inputs.Count), Is.EqualTo((0, first.Record.Inputs.Count, second.Record.Inputs.Count)));
@@ -577,8 +582,7 @@ namespace OurTaiko.Tests
             Say("A turn nobody answered went on after " + asked.Elapsed.TotalSeconds.ToString("0.0") + " s");
             yield return Shows(HallPanel.None);
             Assert.That(Hall.QueuedAt, Is.Zero, "Who does not answer is not in the queue any more.");
-            yield return null;
-            Shoot("Missed");
+            yield return ShootHall("Missed");
             second.Hall.Answer(true);
             yield return Until(() => second.Seat?.Phase == Phase.Select && Hall.Cabinet(cabinet).State == CabinetState.Choosing, "The next one does not sit");
 
