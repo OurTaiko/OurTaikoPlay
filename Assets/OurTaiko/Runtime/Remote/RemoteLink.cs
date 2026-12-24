@@ -305,13 +305,7 @@ namespace OurTaiko.Remote
             if (finish.MatchId != matchId || partnerFinished) return;
             partnerFinished = true;
             Partner.End(finish.LastBatch, finish.FinalMs);
-            var stats = finish.Stats ?? new PlayStats();
-            PartnerStats = new RemoteStats
-            {
-                Score = stats.Score, Good = stats.Good, Ok = stats.Ok, Bad = stats.Bad, MaxCombo = stats.MaxCombo, Rolls = stats.Rolls,
-                AdLibGood = stats.AdLibGood, AdLibOk = stats.AdLibOk, Mines = stats.Mines,
-                GaugePoints = stats.Gauge, IsClear = stats.Cleared, Crown = (Crown)stats.Crown,
-            };
+            PartnerStats = RemoteStats.Of(finish.Stats ?? new PlayStats());
         }
 
         internal void FinishAcknowledged(string id) { if (id == matchId) finishAcknowledged = true; }

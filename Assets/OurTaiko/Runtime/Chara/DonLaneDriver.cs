@@ -72,9 +72,18 @@ namespace OurTaiko
             balloonSpot = lowerLane ? SpotBalloon + new Vector2(0, Balloon2PDrop) : SpotBalloon;
             View = DonView.Create(laneRoot, "Don", home.x, home.y, sortingOrder: SortingOrder);
             View.transform.SetAsFirstSibling();
-            View.Show(lane.Account >= 0 ? DonLooks.For(lane.Account, lane.Side) : lane.Look ?? DonLook.Default(lane.Side), false, useSkinPose: true).Prepare(PlayAnims);
+            Dress(lane.Account >= 0 ? DonLooks.For(lane.Account, lane.Side) : lane.Look ?? DonLook.Default(lane.Side));
             View.Side = lane.Side;
             View.Seat = lane.Account;
+        }
+
+        void Dress(DonLook look) => View.Show(look, false, useSkinPose: true).Prepare(PlayAnims);
+
+        /// <summary>Another look while it plays; it goes on from rest.</summary>
+        internal void Wear(DonLook look)
+        {
+            Dress(look);
+            Reset();
         }
 
         /// <summary>The loop the Don goes back to: GOGO's, the cleared gauge's, or the plain one.</summary>
