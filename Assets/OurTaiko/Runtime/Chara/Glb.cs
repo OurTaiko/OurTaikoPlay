@@ -9,9 +9,10 @@ using UnityEngine;
 namespace OurTaiko.Chara
 {
     /// <summary>
-    /// The parts of glTF 2.0 binary (.glb) the Don models use: the JSON chunk, the BIN chunk, and
-    /// accessors read out as floats or ints. Everything stays in glTF's own space (right-handed,
-    /// +Y up, UV origin at the top left); Chara3D draws in that space, as YataiDON does.
+    /// The parts of glTF 2.0 binary (.glb) the Don models and the people of the world mode use: the
+    /// JSON chunk, the BIN chunk, and accessors (sparse ones too) read out as floats or ints.
+    /// Everything stays in glTF's own space (right-handed, +Y up, UV origin at the top left); Chara3D
+    /// draws in that space, as YataiDON does, and World.GlbSpace turns it into Unity's.
     /// The JSON's long arrays (accessors, bufferViews, animations: animations.glb has some half a
     /// million values in them) are read an item at a time into what is used of them (JsonItems),
     /// not kept as JSON.
@@ -34,9 +35,15 @@ namespace OurTaiko.Chara
         /// <summary>The "animations", in the file's order; none when it has none.</summary>
         public IReadOnlyList<Animation> Animations => animations;
         readonly List<Animation> animations = new List<Animation>();
-        /// <summary>An accessor; View -1 when it names no buffer view.</summary>
+        /// <summary>An accessor; View -1 when it names no buffer view (all zero, but for its Sparse).</summary>
         readonly List<(int View, int Offset, int ComponentType, int Count, string Type, bool Normalized)> accessors
             = new List<(int, int, int, int, string, bool)>();
+        /// <summary>
+        /// What sparse accessors have in place of some of their elements, by accessor: which (an
+        /// unsigned integer each) and what (packed, of the accessor's own type).
+        /// </summary>
+        readonly Dictionary<int, (int Count, int IndexView, int IndexOffset, int IndexType, int ValueView, int ValueOffset)> sparse
+            = new Dictionary<int, (int, int, int, int, int, int)>();
         /// <summary>A buffer view; Stride 0 when it gives none (the elements are packed).</summary>
         readonly List<(int Offset, int Length, int Stride)> views = new List<(int, int, int)>();
         readonly byte[] data;
@@ -59,8 +66,15 @@ namespace OurTaiko.Chara
             switch (path)
             {
                 case "accessors":
-                    return a => accessors.Add(((int?)a["bufferView"] ?? -1, (int?)a["byteOffset"] ?? 0, (int?)a["componentType"] ?? 0,
-                        (int?)a["count"] ?? 0, (string)a["type"], (bool?)a["normalized"] ?? false));
+                    return a =>
+                    {
+                        if (a["sparse"] is JObject s)
+                            sparse[accessors.Count] = ((int?)s["count"] ?? 0,
+                                (int?)s["indices"]?["bufferView"] ?? -1, (int?)s["indices"]?["byteOffset"] ?? 0, (int?)s["indices"]?["componentType"] ?? 0,
+                                (int?)s["values"]?["bufferView"] ?? -1, (int?)s["values"]?["byteOffset"] ?? 0);
+                        accessors.Add(((int?)a["bufferView"] ?? -1, (int?)a["byteOffset"] ?? 0, (int?)a["componentType"] ?? 0,
+                            (int?)a["count"] ?? 0, (string)a["type"], (bool?)a["normalized"] ?? false));
+                    };
                 case "bufferViews":
                     return v => views.Add(((int?)v["byteOffset"] ?? 0, (int?)v["byteLength"] ?? 0, (int?)v["byteStride"] ?? 0));
                 case "animations":
@@ -123,76 +137,111 @@ namespace OurTaiko.Chara
             _ => throw new FormatException("glb: component type " + componentType),
         };
 
-        /// <summary>Where an accessor's elements are and what they are: first byte, stride, count, components per element, component type, whether normalized.</summary>
-        (int start, int stride, int count, int width, int componentType, bool normalized) Layout(int accessor)
+        /// <summary>
+        /// Where `count` elements of `size` bytes are: the first byte and the stride. Elements that are not
+        /// within the file are refused here, before anything is made for them.
+        /// </summary>
+        (int start, int stride) Span(int viewIndex, int offset, int count, int size)
         {
             if (binStart < 0) throw new FormatException("glb: no BIN chunk");
-            var a = accessors[accessor];
-            if (a.View < 0) throw new FormatException("glb: accessor without a buffer view");
-            int width = Components(a.Type);
-            var view = views[a.View];
-            int start = binStart + view.Offset + a.Offset;
-            int stride = view.Stride > 0 ? view.Stride : width * ComponentSize(a.ComponentType);
-            return (start, stride, a.Count, width, a.ComponentType, a.Normalized);
+            if (viewIndex < 0 || viewIndex >= views.Count) throw new FormatException("glb: no buffer view " + viewIndex);
+            var view = views[viewIndex];
+            int stride = view.Stride > 0 ? view.Stride : size;
+            long start = (long)binStart + view.Offset + offset;
+            if (view.Offset < 0 || offset < 0 || count < 0 || stride < size || start + (count - 1L) * stride + size > data.Length && count > 0)
+                throw new FormatException("glb: an accessor reaches out of the file");
+            return ((int)start, stride);
         }
 
+        /// <summary>
+        /// The elements of an accessor one at a time: `read` is given the element's first component's index in
+        /// the result and its first byte. What a sparse accessor has instead of some comes after them, over them.
+        /// </summary>
+        void Each(int accessor, Action<int> begin, Action<int, int> read)
+        {
+            var a = accessors[accessor];
+            int width = Components(a.Type), size = width * ComponentSize(a.ComponentType);
+            bool some = sparse.TryGetValue(accessor, out var s);
+            var (start, stride) = a.View >= 0 ? Span(a.View, a.Offset, a.Count, size) : (-1, 0);
+            // Zeros take no room in the file, so nothing there says how many there may be.
+            if (a.View < 0 && (a.Count < 1 || (long)a.Count * size > MostZeros)) throw new FormatException("glb: an accessor of " + a.Count + " zeros");
+            begin(a.Count * width);
+            if (start >= 0)
+                for (int i = 0; i < a.Count; i++) read(i * width, start + i * stride);
+            if (!some) return;
+            var (indices, indexStride) = Span(s.IndexView, s.IndexOffset, s.Count, ComponentSize(s.IndexType));
+            var (values, valueStride) = Span(s.ValueView, s.ValueOffset, s.Count, size);
+            for (int i = 0; i < s.Count; i++)
+            {
+                int element = Int(indices + i * indexStride, s.IndexType);
+                if (element < 0 || element >= a.Count) throw new FormatException("glb: a sparse element out of its accessor");
+                read(element * width, values + i * valueStride);
+            }
+        }
+
+        /// <summary>The most bytes an accessor without a buffer view may stand for.</summary>
+        const long MostZeros = 32 << 20;
+
         public int Count(int accessor) => accessors[accessor].Count;
+
+        /// <summary>How many components an element of an accessor has.</summary>
+        public int Width(int accessor) => Components(accessors[accessor].Type);
 
         /// <summary>Every component as a float; normalized integers come out in [0, 1] (or [-1, 1]).</summary>
         public float[] Floats(int accessor)
         {
-            var (start, stride, count, width, type, normalized) = Layout(accessor);
-            var result = new float[count * width];
-            int size = ComponentSize(type);
-            for (int i = 0; i < count; i++)
-            for (int c = 0; c < width; c++)
+            var (_, _, type, _, elements, normalized) = accessors[accessor];
+            int width = Components(elements), size = ComponentSize(type);
+            float[] result = null;
+            Each(accessor, count => result = new float[count], (to, at) =>
             {
-                int at = start + i * stride + c * size;
-                float value = type switch
-                {
-                    5126 => BitConverter.ToSingle(data, at),
-                    5121 => normalized ? data[at] / 255f : data[at],
-                    5120 => normalized ? Math.Max((sbyte)data[at] / 127f, -1f) : (sbyte)data[at],
-                    5123 => normalized ? BitConverter.ToUInt16(data, at) / 65535f : BitConverter.ToUInt16(data, at),
-                    5122 => normalized ? Math.Max(BitConverter.ToInt16(data, at) / 32767f, -1f) : BitConverter.ToInt16(data, at),
-                    _ => BitConverter.ToUInt32(data, at),
-                };
-                result[i * width + c] = value;
-            }
+                for (int c = 0; c < width; c++, at += size)
+                    result[to + c] = type switch
+                    {
+                        5126 => BitConverter.ToSingle(data, at),
+                        5121 => normalized ? data[at] / 255f : data[at],
+                        5120 => normalized ? Math.Max((sbyte)data[at] / 127f, -1f) : (sbyte)data[at],
+                        5123 => normalized ? BitConverter.ToUInt16(data, at) / 65535f : BitConverter.ToUInt16(data, at),
+                        5122 => normalized ? Math.Max(BitConverter.ToInt16(data, at) / 32767f, -1f) : BitConverter.ToInt16(data, at),
+                        _ => BitConverter.ToUInt32(data, at),
+                    };
+            });
             return result;
         }
+
+        int Int(int at, int type) => type switch
+        {
+            5121 => data[at],
+            5120 => (sbyte)data[at],
+            5123 => BitConverter.ToUInt16(data, at),
+            5122 => BitConverter.ToInt16(data, at),
+            5125 => (int)BitConverter.ToUInt32(data, at),
+            _ => (int)BitConverter.ToSingle(data, at),
+        };
 
         /// <summary>Every component as an int (indices, joints); normalization is not applied.</summary>
         public int[] Ints(int accessor)
         {
-            var (start, stride, count, width, type, _) = Layout(accessor);
-            var result = new int[count * width];
-            int size = ComponentSize(type);
-            for (int i = 0; i < count; i++)
-            for (int c = 0; c < width; c++)
+            var (_, _, type, _, elements, _) = accessors[accessor];
+            int width = Components(elements), size = ComponentSize(type);
+            int[] result = null;
+            Each(accessor, count => result = new int[count], (to, at) =>
             {
-                int at = start + i * stride + c * size;
-                result[i * width + c] = type switch
-                {
-                    5121 => data[at],
-                    5120 => (sbyte)data[at],
-                    5123 => BitConverter.ToUInt16(data, at),
-                    5122 => BitConverter.ToInt16(data, at),
-                    5125 => (int)BitConverter.ToUInt32(data, at),
-                    _ => (int)BitConverter.ToSingle(data, at),
-                };
-            }
+                for (int c = 0; c < width; c++) result[to + c] = Int(at + c * size, type);
+            });
             return result;
         }
 
-        /// <summary>An image's encoded bytes (PNG/JPEG) from its buffer view.</summary>
+        /// <summary>An image's encoded bytes (PNG, JPEG, WebP) from its buffer view.</summary>
         public byte[] ImageBytes(int image)
         {
             var img = (JObject)Array("images")[image];
             if (img["bufferView"] == null || binStart < 0) return null;
-            var view = views[(int)img["bufferView"]];
-            var bytes = new byte[view.Length];
-            Buffer.BlockCopy(data, binStart + view.Offset, bytes, 0, view.Length);
+            int at = (int)img["bufferView"];
+            if (at < 0 || at >= views.Count) throw new FormatException("glb: no buffer view " + at);
+            var (start, _) = Span(at, 0, views[at].Length, 1);
+            var bytes = new byte[views[at].Length];
+            Buffer.BlockCopy(data, start, bytes, 0, bytes.Length);
             return bytes;
         }
 

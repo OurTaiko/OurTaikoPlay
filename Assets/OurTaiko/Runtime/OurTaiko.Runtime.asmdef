@@ -23,7 +23,9 @@
     "Cysharp.Net.Http.YetAnotherHttpHandler",
     "unity.webp",
     "Unity.Burst",
-    "Unity.Mathematics"
+    "Unity.Mathematics",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
   ],
   "allowUnsafeCode": true
 }

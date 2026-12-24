@@ -25,7 +25,7 @@ namespace OurTaiko.World
         /// <summary>How long the result of a watched play stays.</summary>
         public const double ResultSeconds = 10;
 
-        static readonly int BaseMap = Shader.PropertyToID("_BaseMap"), MainTex = Shader.PropertyToID("_MainTex");
+        static readonly int BaseMap = Shader.PropertyToID("_BaseMap"), MainTex = Shader.PropertyToID("_MainTex"), BaseColor = Shader.PropertyToID("_BaseColor");
 
         /// <summary>Where the songs and the players' looks come from; tests and the trial have their own.</summary>
         public static IWatchSource Source { get; set; } = new SiteWatchSource();
@@ -374,6 +374,8 @@ namespace OurTaiko.World
             target.GetPropertyBlock(block);
             block.SetTexture(BaseMap, Texture);
             block.SetTexture(MainTex, Texture);
+            // Lit: a screen that is off is dark.
+            block.SetColor(BaseColor, Color.white);
             target.SetPropertyBlock(block);
             return Texture;
         }

@@ -611,6 +611,18 @@ MonoBehaviour:
     m_Key: entry.remote.info1
     m_Metadata:
       m_Items: []
+  - m_Id: 15652064666312704
+    m_Key: entry.world.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15652064674701312
+    m_Key: entry.world.info0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15652064674701313
+    m_Key: entry.world.info1
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

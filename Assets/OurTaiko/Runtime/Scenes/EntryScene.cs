@@ -345,7 +345,8 @@ namespace OurTaiko
         /// player of this game in an online room), 远程双人 (one at each machine) and ストーリー (one account's stories) take one player.
         /// </summary>
         public bool IsSinglePlayerOnly(int mode) => Modes[mode].Scene == SceneSwitcher.DanSelectScene || Modes[mode].Scene == SceneSwitcher.GhostSelectScene
-            || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || Modes[mode].Scene == SceneSwitcher.RemoteRoomScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene || Modes[mode].Practice;
+            || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || Modes[mode].Scene == SceneSwitcher.RemoteRoomScene || Modes[mode].Scene == SceneSwitcher.WorldScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene
+            || Modes[mode].Practice;
 
         /// <summary>Darkens a board's plates and title to 0.45, or restores them; their alpha is kept.</summary>
         static void Grey(EntryView.BoardView board, bool grey)

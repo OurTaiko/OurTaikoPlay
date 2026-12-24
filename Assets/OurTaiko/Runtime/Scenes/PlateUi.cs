@@ -143,7 +143,15 @@ namespace OurTaiko
         void ShowFocus()
         {
             for (int i = 0; i < controls.Count; i++)
-                if (controls[i].Ring != null) controls[i].Ring.enabled = i == focus;
+                if (controls[i].Ring != null) controls[i].Ring.enabled = i == focus && marksFocus;
+        }
+
+        bool marksFocus = true;
+        /// <summary>Whether the focus shows. A screen turns it off while its keys do something else and only taps count.</summary>
+        public bool MarksFocus
+        {
+            get => marksFocus;
+            set { if (marksFocus == value) return; marksFocus = value; ShowFocus(); }
         }
 
         // ---------------------------------------------------------------- pieces

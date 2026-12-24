@@ -120,6 +120,10 @@ namespace OurTaiko
         /// settings overlay's SecretCode turns it on and off.
         /// </summary>
         public bool remoteTwoPlayer;
+        /// <summary>The same of world mode, by another SecretCode.</summary>
+        public bool worldMode;
+        /// <summary>The player has read what the others in world mode see of them.</summary>
+        public bool worldTold;
         /// <summary>
         /// The language in use: the saved one, zh for an older save's zh_tw and en for its ko, else
         /// the system's.
@@ -235,6 +239,8 @@ namespace OurTaiko
         /// </summary>
         public WindowMode windowMode = WindowMode.Windowed;
         public int windowWidth = 1920, windowHeight = 1080;
+        /// <summary>World mode's hall is drawn at 30 frames a second and a little coarser; its own menu has it.</summary>
+        public bool worldSaver;
 
         /// <summary>The mode in use: an unknown mode in settings.json is a window.</summary>
         public WindowMode WindowMode => Enum.IsDefined(typeof(WindowMode), windowMode) ? windowMode : WindowMode.Windowed;
