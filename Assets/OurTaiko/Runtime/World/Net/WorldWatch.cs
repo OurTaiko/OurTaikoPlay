@@ -265,8 +265,12 @@ namespace OurTaiko.World
                 case WatchEvent.KindOneofCase.Begin:
                     var begin = message.Begin;
                     if (begin.Room == null || !watched.TryGetValue(begin.CabinetId, out var before)) break;
-                    if (before?.MatchId == begin.Room.MatchId) { before.Take(begin); break; }
-                    if (before is { Ended: false }) End(before, null);
+                    if (before is { Ended: false })
+                    {
+                        if (before.MatchId == begin.Room.MatchId) { before.Take(begin); break; }
+                        End(before, null);
+                    }
+                    // Also the one that broke off here and is still on there (Forget): it comes from its beginning.
                     var play = new WatchedPlay(() => session.ServerMsNow, begin);
                     watched[begin.CabinetId] = play;
                     Began?.Invoke(play);
