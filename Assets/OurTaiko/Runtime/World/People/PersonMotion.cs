@@ -332,7 +332,7 @@ namespace OurTaiko.World
                 case 2: // clap
                 {
                     // Together four times a second, and apart a little slower than together.
-                    float at = Mathf.Repeat(t * 3.7f, 1), open = Mathf.Sin(Mathf.PI * Mathf.Pow(at, 0.8f));
+                    float at = Mathf.Repeat(t * 3.7f, 1), open = Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(at, 0.8f)), 1.5f);
                     var hand = new ArmPose { Wrist = new Vector3(0.075f + 0.2f * open, -0.18f, 0.56f), Middle = 1, Elbow = new Vector3(0.75f, -1, -0.2f), Bend = new Vector3(0.5f, 0.85f, 0.25f), Palm = new Vector3(-1, 0, 0), Curl = 0.06f, Finger = 0.03f };
                     to.Right = to.Left = hand;
                     to.Spine += new Vector3(2, 0, 0);
@@ -373,7 +373,7 @@ namespace OurTaiko.World
                     var hand = new ArmPose { Wrist = new Vector3(0.05f, -0.97f, 0.02f + 0.1f * down), Elbow = new Vector3(0.6f, 0, -1), Palm = new Vector3(-1, 0, 0.1f), Curl = 0.1f, Finger = 0.08f };
                     to.Right = to.Left = hand;
                     to.HipsTurn += new Vector3(24 * down, 0, 0);
-                    to.Hips += new Vector3(0, -0.004f * down, -0.08f * down);
+                    to.Hips += new Vector3(0, 0.014f * down, -0.06f * down);
                     to.Spine = new Vector3(2 + 17 * down, 0, 0);
                     to.Head = new Vector3(2 + 6 * down, 0, 0);
                     to.LeftFoot.At.x = to.RightFoot.At.x = Mathf.Min(1, pose.RightFoot.At.x);

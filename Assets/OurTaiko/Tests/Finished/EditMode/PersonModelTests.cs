@@ -82,6 +82,8 @@ namespace OurTaiko.Tests
         {
             var person = WorldPerson.Create(null, model);
             var texture = person.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial.GetTexture("_BaseMap");
+            // Off with it: OnDestroy, which would do so, does not come without a game running.
+            person.SetModel(PersonModel.Default);
             UnityEngine.Object.DestroyImmediate(person.gameObject);
             return texture;
         }

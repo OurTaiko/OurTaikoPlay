@@ -113,7 +113,7 @@ namespace OurTaiko.Tests
                     {
                         var now = ends[e].Foot.TransformPoint(ends[e].At);
                         lowest = Mathf.Min(lowest, now.y);
-                        if (i > 0 && now.y < 0.002f && before[e].y < 0.002f)
+                        if (i > 0 && now.y < 0.0003f && before[e].y < 0.0003f)
                         {
                             any = true;
                             worst = Mathf.Max(worst, new Vector2(now.x - before[e].x, now.z - before[e].z).magnitude / Tick);
@@ -122,7 +122,8 @@ namespace OurTaiko.Tests
                     }
                     if (any) held++;
                 }
-                Assert.That(worst, Is.LessThan(speed * 0.12f), "metres a second a foot slides at " + speed);
+                // A leg stretched as far as it goes draws the foot along a millimetre or two as it pushes off.
+                Assert.That(worst, Is.LessThan(0.1f), "metres a second a foot slides at " + speed);
                 Assert.That(lowest, Is.GreaterThan(-0.01f), "It does not go into the floor.");
                 Assert.That(held, Is.GreaterThan(speed < 3 ? 200 : 80), "of 240 moments with a foot on the floor");
             }

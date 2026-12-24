@@ -7,7 +7,7 @@ Shader "OurTaiko/World Person"
     {
         [MainTexture] _BaseMap ("Picture", 2D) = "white" {}
         [MainColor] _BaseColor ("Colour", Color) = (1,1,1,1)
-        [HDR] _Glow ("Glow (of the colour)", Color) = (0,0,0,0)
+        _Glow ("Glow (of the colour)", Color) = (0,0,0,0)
         _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
         [Toggle] _Unlit ("Unlit", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2

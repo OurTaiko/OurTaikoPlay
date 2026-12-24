@@ -119,15 +119,15 @@ namespace OurTaiko.Tests
                 PersonModels.Unload();
                 Assert.That(worn.Result.Alive, Is.True);
                 Assert.That(others[3].Alive, Is.False);
-                UnityEngine.Object.DestroyImmediate(person.gameObject);
-                Assert.That(worn.Result.Alive, Is.False, "It goes with the last who wore it.");
+                person.SetModel(PersonModel.Default);
+                Assert.That(worn.Result.Alive, Is.False, "It goes as the last who wore it takes it off.");
 
                 var again = Of("p1");
                 yield return Until(again);
                 Assert.That(again.Result.Alive, Is.True);
                 Assert.That(served, Is.EqualTo(5), "Its file was still on disk.");
             }
-            finally { if (person != null) UnityEngine.Object.DestroyImmediate(person.gameObject); }
+            finally { UnityEngine.Object.DestroyImmediate(person.gameObject); }
         }
     }
 }

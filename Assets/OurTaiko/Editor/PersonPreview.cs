@@ -43,6 +43,7 @@ namespace OurTaiko.Editor
             yield return new Strip { Name = "waiting", From = p => p.Stance = PersonStance.Waiting, Every = 1.3f };
             yield return new Strip { Name = "to-the-drum", Begin = p => p.Stance = PersonStance.Ready, Every = 0.07f };
             yield return new Strip { Name = "drumming", From = p => p.DrumLoop(true, 140), Every = 0.055f };
+            yield return new Strip { Name = "plate", From = p => PersonPlate.Create(p, "", "どんちゃん"), Every = 0.5f };
             string[] emotes = { "wave", "clap", "cheer", "thanks", "point", "bow" };
             for (int i = 0; i < emotes.Length; i++)
             {
@@ -63,6 +64,7 @@ namespace OurTaiko.Editor
             var model = string.IsNullOrEmpty(other) ? PersonModel.Default : PersonModel.Read(File.ReadAllBytes(other), PersonModel.HallTexture);
             var pipeline = GraphicsSettings.defaultRenderPipeline;
             var quality = QualitySettings.renderPipeline;
+            int samples = QualitySettings.antiAliasing;
             var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
             ResourceReloader.ReloadAllNullIn(renderer, UniversalRenderPipelineAsset.packagePath);
             var asset = UniversalRenderPipelineAsset.Create(renderer);
@@ -83,6 +85,7 @@ namespace OurTaiko.Editor
             {
                 GraphicsSettings.defaultRenderPipeline = pipeline;
                 QualitySettings.renderPipeline = quality;
+                QualitySettings.antiAliasing = samples;
                 UnityEngine.Object.DestroyImmediate(asset);
                 UnityEngine.Object.DestroyImmediate(renderer);
                 PersonModels.Unload();
@@ -134,7 +137,11 @@ namespace OurTaiko.Editor
                 {
                     camera.transform.position = at + from;
                     camera.transform.LookAt(at);
+                    WorldPerson.Eye = camera.transform;
+                    foreach (var plate in person.GetComponentsInChildren<PersonPlate>()) plate.Follow();
+                    Canvas.ForceUpdateCanvases();
                     camera.Render();
+                    WorldPerson.Eye = null;
                     RenderTexture.active = target;
                     sheet.ReadPixels(new Rect(0, 0, Width, Height), i * Width, row * Height);
                     RenderTexture.active = null;

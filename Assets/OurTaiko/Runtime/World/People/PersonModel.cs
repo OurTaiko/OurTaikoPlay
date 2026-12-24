@@ -172,6 +172,14 @@ namespace OurTaiko.World
         /// <summary>The model without anything of Unity's: any thread.</summary>
         static PersonModel Skeleton(GlbContent content)
         {
+            try { return Known(content); }
+            catch (FormatException) { throw; }
+            // As in GlbContent.Read: a vertex on a joint that is not there, a text for a number.
+            catch (Exception error) { throw new FormatException("person: " + error.Message, error); }
+        }
+
+        static PersonModel Known(GlbContent content)
+        {
             var model = new PersonModel();
             // Kept are the joints, what they hang on, and the nodes of meshes that no joint moves (glasses
             // that hang on the head).
@@ -240,6 +248,7 @@ namespace OurTaiko.World
             bool first = true;
             void Reaches(Vector3 point)
             {
+                if (!(point.sqrMagnitude < 900)) throw new FormatException("person: a part of them is at " + point);
                 if (first) Bounds = new Bounds(point, Vector3.zero);
                 else Bounds.Encapsulate(point);
                 first = false;
