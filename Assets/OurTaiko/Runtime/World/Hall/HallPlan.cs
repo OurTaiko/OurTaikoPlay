@@ -29,7 +29,7 @@ namespace OurTaiko.World
         public static float StandYaw(int seat) => seat == 1 ? 10 : -10;
         /// <summary>The middle of the two places, from which the reach is measured.</summary>
         public static Vector3 Front(int cabinet) => new Vector3(CabinetX(cabinet), 0, StandZ);
-        /// <summary>Where somebody is after leaving the drum.</summary>
+        /// <summary>A step back from a cabinet, where the list of cabinets sends somebody. Who leaves a drum is a step behind their own (the server says where).</summary>
         public static Vector3 Off(int cabinet) => new Vector3(CabinetX(cabinet), 0, 3.4f);
         /// <summary>The middle of the face of the board over a cabinet, which says who plays and who queues.</summary>
         public static Vector3 Board(int cabinet) => new Vector3(CabinetX(cabinet), 2.62f, 5.25f);

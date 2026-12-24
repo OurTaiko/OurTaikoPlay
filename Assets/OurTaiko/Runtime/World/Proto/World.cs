@@ -5020,7 +5020,7 @@ namespace OurTaiko.World.Proto {
         = pb::FieldCodec.ForMessage(50, global::OurTaiko.World.Proto.Player.Parser);
     private readonly pbc::RepeatedField<global::OurTaiko.World.Proto.Player> players_ = new pbc::RepeatedField<global::OurTaiko.World.Proto.Player>();
     /// <summary>
-    /// Everybody in the hall, the player too.
+    /// Everybody in the hall, the player too: where the game puts its own player is there.
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -5524,6 +5524,9 @@ namespace OurTaiko.World.Proto {
     /// <summary>Field number for the "spawn_x" field.</summary>
     public const int SpawnXFieldNumber = 9;
     private float spawnX_;
+    /// <summary>
+    /// Where players come in. Who comes in while others stand there is put beside them (Welcome.players).
+    /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public float SpawnX {
@@ -11084,7 +11087,8 @@ namespace OurTaiko.World.Proto {
   /// The stream stays open. The game shows `code` in the player's language; `message` is for logs. Codes:
   /// those named at the requests above, DRAINING (the server is about to be replaced: what is played goes
   /// on, nobody sits down) and DRAIN_ENDED, SEAT_LOST (the player's seat is gone: `reason` in message),
-  /// TURN_OVER (somebody waits and the turn's songs are played).
+  /// TURN_OVER (somebody waits and the turn's songs are played), TURN_MISSED (an Offer.TURN was not answered
+  /// in time: the player is out of the queue).
   /// </summary>
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
   public sealed partial class Notice : pb::IMessage<Notice>
