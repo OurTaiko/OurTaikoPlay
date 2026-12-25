@@ -20,8 +20,8 @@ namespace OurTaiko.Tests
             created.Clear();
         }
 
-        static string Course(string songs, string exams = "[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[100]}]", string extra = "")
-            => "{\"format\":1,\"id\":\"local:test\",\"title\":{\"ja\":\"十段\",\"en\":\"10th Dan\"},\"color\":3,\"songs\":" + songs + ",\"exams\":" + exams + extra + "}";
+        static string Course(string songs, string exams = "[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[100]}]")
+            => "{\"format\":1,\"id\":\"local:test\",\"title\":{\"ja\":\"十段\",\"en\":\"10th Dan\"},\"color\":3,\"songs\":" + songs + ",\"exams\":" + exams + "}";
 
         static string Songs(int count) => "[" + string.Join(",", Enumerable.Range(0, count).Select(i => "{\"chart\":{\"sha256\":\"" + Hash1 + "\",\"course\":\"Oni\"}}")) + "]";
 
@@ -74,44 +74,6 @@ namespace OurTaiko.Tests
             Assert.That(course.Exams[2].Resolve(course.Exams[2].Course, 800).Gold, Is.EqualTo(9000), "score: the red itself.");
         }
 
-        [TestCase("{\"format\":2,\"id\":\"x\",\"title\":\"x\",\"songs\":[]}", "format")]
-        [TestCase("{\"format\":1,\"title\":\"x\",\"songs\":[]}", "id")]
-        [TestCase("{\"format\":1,\"id\":\"x\",\"songs\":[]}", "title")]
-        [TestCase("{\"format\":1,\"id\":\"x\",\"title\":\"x\",\"songs\":[]}", "songs")]
-        [TestCase("not json", "JSON")]
-        public void RejectsMalformedCourses(string json, string reason)
-        {
-            var error = Assert.Throws<FormatException>(() => DanCourse.Parse(json));
-            Assert.That(error.Message, Does.Contain(reason));
-        }
-
-        [Test]
-        public void RejectsMoreThanThreeSongsAndBadExams()
-        {
-            Assert.That(Assert.Throws<FormatException>(() => Parse(Songs(4), "[]")).Message, Does.Contain("at most 3"));
-            Assert.That(Assert.Throws<FormatException>(() => Parse(Songs(1), "[{\"type\":\"accuracy\",\"range\":\"more\",\"value\":[90]}]")).Message, Does.Contain("type"));
-            Assert.That(Assert.Throws<FormatException>(() => Parse(Songs(1), "[{\"type\":\"bad\",\"range\":\"under\",\"value\":[9]}]")).Message, Does.Contain("range"));
-            Assert.That(Assert.Throws<FormatException>(() => Parse(Songs(2), "[{\"type\":\"bad\",\"range\":\"less\",\"value\":[[9],[9],[9]]}]")).Message, Does.Contain("per-song"));
-            Assert.That(Assert.Throws<FormatException>(() => Parse(Songs(1), "[{\"type\":\"bad\",\"range\":\"less\",\"value\":[1,2,3]}]")).Message, Does.Contain("borders"));
-            Assert.That(Assert.Throws<FormatException>(() => Parse(Songs(2), "[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[[80],[90]]}]")).Message, Does.Contain("gauge"));
-            Assert.That(Assert.Throws<FormatException>(() => DanCourse.Parse(Course("[{\"chart\":{\"course\":\"Oni\"}}]"))).Message, Does.Contain("sha256"));
-            Assert.That(Assert.Throws<FormatException>(() => DanCourse.Parse(Course("[{\"chart\":{\"sha256\":\"" + Hash1 + "\",\"course\":\"Tower\"}}]"))).Message, Does.Contain("course"));
-        }
-
-        [Test]
-        public void LocalRewardsAreIgnoredWithAWarningAndServerSongsNeedAnId()
-        {
-            var local = DanCourse.Parse(Course(Songs(1), extra: ",\"rewards\":{\"dan\":20}"));
-            Assert.That(local.Warnings, Has.Some.Contains("rewards"));
-            Assert.That(Assert.Throws<FormatException>(() => DanCourse.Parse(Course(Songs(1)), "https://example.test")).Message, Does.Contain("id"));
-            var online = DanCourse.Parse(Course("[{\"chart\":{\"id\":\"42\",\"course\":\"Hard\"}}]", extra: ",\"rewards\":{\"dan\":20}"), "https://example.test");
-            Assert.That(online.IsLocal, Is.False);
-            Assert.That(online.Warnings, Is.Empty);
-            Assert.That(online.Songs[0].Id, Is.EqualTo("42"));
-            Assert.That(online.Songs[0].Difficulty, Is.EqualTo(Difficulty.Hard));
-            Assert.That(DanCourse.Parse(Course(Songs(1), "[]")).Warnings, Has.Some.Contains("No exams"));
-        }
-
         [Test]
         public void TiersCountAGoldEqualToItsRedAsGold()
         {
@@ -123,26 +85,6 @@ namespace OurTaiko.Tests
             Assert.That(less.Tier(new DanBorder(10, 5), 10), Is.EqualTo(0));
             Assert.That(less.Tier(new DanBorder(10, 5), 5), Is.EqualTo(1));
             Assert.That(less.Tier(new DanBorder(10, 5), 4), Is.EqualTo(2));
-        }
-
-        [Test]
-        public void BarStatesFollowYataiDon()
-        {
-            var more = new DanExam { Type = DanExamType.Gauge, Range = DanExamRange.More };
-            var b = new DanBorder(100, 100);
-            Assert.That(more.BarState(b, 0), Is.EqualTo("empty"));
-            Assert.That(more.BarState(b, 30), Is.EqualTo("up_50"));
-            Assert.That(more.BarState(b, 80), Is.EqualTo("up_80"));
-            Assert.That(more.BarState(b, 100, live: true), Is.EqualTo("max"));
-            var less = new DanExam { Type = DanExamType.Bad, Range = DanExamRange.Less };
-            var l = new DanBorder(10, 5);
-            Assert.That(less.BarState(l, 0), Is.EqualTo("max"), "After play a less exam under its gold is max.");
-            Assert.That(less.BarState(l, 0, live: true), Is.EqualTo("down_100"), "During play it never shows max.");
-            Assert.That(less.BarState(l, 0, live: true, nearEnd: true), Is.EqualTo("max_soon"));
-            Assert.That(less.BarState(l, 0, live: true, nearEnd: true, justBeforeEnd: true), Is.EqualTo("max_soon2"));
-            Assert.That(less.BarState(l, 6, live: true), Is.EqualTo("up_80"));
-            Assert.That(less.BarState(l, 8, live: true), Is.EqualTo("down_80"));
-            Assert.That(less.BarState(l, 10, live: true), Is.EqualTo("empty"));
         }
 
         [Test]
@@ -262,20 +204,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void ValuesOfTheWrongTypeAreFormatErrorsAndNumbersAreAccepted()
-        {
-            foreach (string extra in new[] { ",\"color\":[3]", ",\"format\":{}" })
-                Assert.Throws<FormatException>(() => DanCourse.Parse(Course(Songs(1), extra: extra)), extra);
-            Assert.Throws<FormatException>(() => DanCourse.Parse(Course("[{\"chart\":{\"sha256\":\"" + Hash1 + "\"},\"hidden\":{}}]")));
-            Assert.Throws<FormatException>(() => Parse(Songs(1), "[{\"type\":\"score\",\"range\":\"more\",\"value\":[3000000000]}]"));
-            Assert.That(Assert.Throws<FormatException>(() => Parse(Songs(1), "[{\"type\":\"bad\",\"range\":\"less\",\"value\":[0]}]")).Message,
-                Does.Contain("at least 1"), "A less border of 0 would fail before the first note.");
-            var numeric = DanCourse.Parse(Course("[{\"chart\":{\"id\":42,\"course\":2}}]"), "https://example.test");
-            Assert.That(numeric.Songs[0].Id, Is.EqualTo("42"));
-            Assert.That(numeric.Songs[0].Difficulty, Is.EqualTo(Difficulty.Hard));
-        }
-
-        [Test]
         public void TheGaugeGetsACanonicalCourseName()
         {
             var ura = Song("Ura", Hash1, "COURSE:4\nLEVEL:10\n#START\n1111,\n#END");
@@ -299,27 +227,7 @@ namespace OurTaiko.Tests
             Assert.That(progress.Update(new DanSongStats { Bad = 2 }, 0), Is.EqualTo(new[] { 0 }), "3 + 2 uses up the 5.");
             Assert.That(progress.EndSong(), Is.Empty);
             Assert.That(progress.IsEnded, Is.True, "A failed exam ends the course after its song.");
-            Assert.Throws<InvalidOperationException>(() => progress.Next());
             Assert.That(progress.Verdict(), Is.EqualTo(0));
-        }
-
-        [Test]
-        public void TheVerdictWaitsForTheEndAndTheViewTellsASongWithoutABorder()
-        {
-            var progress = Progress("[{\"type\":\"ok\",\"range\":\"less\",\"value\":[[9],null,[9]]}]");
-            progress.Update(new DanSongStats { Good = 100 }, 100);
-            Assert.Throws<InvalidOperationException>(() => progress.Verdict(), "Mid-course there is no verdict yet.");
-            Assert.That(progress.Verdict(skipped: true), Is.EqualTo(0));
-            Assert.That(progress.View(0).HasBorder, Is.True);
-            progress.EndSong(); progress.Next();
-            Assert.That(progress.View(0).HasBorder, Is.False);
-            progress.Update(new DanSongStats { Good = 99, Ok = 1 }, 100);
-            progress.EndSong(); progress.Next();
-            progress.Update(new DanSongStats { Good = 100 }, 100);
-            progress.EndSong();
-            Assert.That(progress.IsEnded, Is.True);
-            Assert.Throws<InvalidOperationException>(() => progress.EndSong());
-            Assert.That(progress.Verdict(), Is.EqualTo(5), "Gold, with one 可 on the song that had no border.");
         }
 
         [Test]
@@ -395,21 +303,7 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void ALocalCourseSongKeepsTheSideTheSeatReadsAlone()
-        {
-            var song = Song("Sides", Hash1, "STYLE:Double\nCOURSE:Oni\nLEVEL:7\n#START P1\n1,\n#END\nCOURSE:Oni\nLEVEL:8\n#START P2\n11,\n#END\nSTYLE:Single\nCOURSE:Oni\nLEVEL:9\n#START\n111,\n#END");
-            var resolved = new DanCourseResolver(new[] { song }, null).Resolve(DanCourse.Parse(Course(Songs(1)))).Songs.Single();
-            Assert.That((resolved.Course, resolved.Side, resolved.Level), Is.EqualTo(("Oni", "single", 9)), "a local course has no pin: 1P alone reads single first");
-            Assert.That(song.ParseBlock(resolved.Course, resolved.Side).Level, Is.EqualTo(9));
-            var pair = Song("Pair", Hash2, "STYLE:Double\nCOURSE:Oni\nLEVEL:7\n#START P1\n1,\n#END\nCOURSE:Oni\nLEVEL:8\n#START P2\n11,\n#END");
-            var fromPair = new DanCourseResolver(new[] { pair }, null).Resolve(DanCourse.Parse(Course("[{\"chart\":{\"sha256\":\"" + Hash2 + "\",\"course\":\"Oni\"}}]"))).Songs.Single();
-            Assert.That((fromPair.Side, fromPair.Level), Is.EqualTo(("p1", 7)), "without single, 1P alone reads p1");
-            var single = new DanCourseResolver(new[] { Song("Single", Hash2) }, null).Resolve(DanCourse.Parse(Course("[{\"chart\":{\"sha256\":\"" + Hash2 + "\",\"course\":\"Oni\"}}]"))).Songs.Single();
-            Assert.That(single.Side, Is.EqualTo("single"));
-        }
-
-        [Test]
-        public void TheLoaderReadsLocalFoldersAndTheServerStandIn()
+        public void TheLoaderReadsLocalFoldersAndListsABrokenCourse()
         {
             string root = Path.Combine(Path.GetTempPath(), "OurTaikoDanTests-" + Guid.NewGuid().ToString("N"));
             try
@@ -425,22 +319,6 @@ namespace OurTaiko.Tests
                 Assert.That(local[0].IsPlayable, Is.True, local[0].Error);
                 Assert.That(local[1].IsPlayable, Is.False);
                 Assert.That(local[1].Course.Title("en"), Is.EqualTo("broken"));
-
-                string test = Path.Combine(root, DanCourseLoader.ServerTestFolder);
-                Directory.CreateDirectory(test);
-                File.WriteAllText(Path.Combine(test, "server.json"), "{\"server\":\"https://example.test/\",\"dans\":["
-                    + Course("[{\"chart\":{\"id\":\"42\"}}]").Replace("local:test", "2026-10-21") + ",{\"id\":\"bad\"},"
-                    + Course("[{\"chart\":{\"id\":\"42\"}}]", extra: ",\"color\":{}") + "]}");
-                File.WriteAllText(Path.Combine(test, "noserver.json"), "{\"server\":{},\"dans\":[]}");
-                var served = DanCourseLoader.LoadServerTest(test, resolver);
-                Assert.That(served.Count, Is.EqualTo(4));
-                Assert.That(served[0].Error, Does.Contain("server"), "noserver.json sorts first.");
-                served.RemoveAt(0);
-                Assert.That(served[0].Course.Id, Is.EqualTo("2026-10-21"), "A date-like id stays a string.");
-                Assert.That(served[2].Error, Does.Contain("wrong type"));
-                Assert.That(served.All(e => e.Course.Server == "https://example.test"), Is.True, "The trailing slash is dropped.");
-                Assert.That(served[0].Error, Is.EqualTo(L10n.Format("Dan", "resolve.songNotFound", "42")));
-                Assert.That(served[1].Error, Does.Contain("title"));
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }

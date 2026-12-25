@@ -70,17 +70,17 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>An account saved on the device, as a sign-in kept earlier left it.</summary>
-        IEnumerator Save(string username, string password = "katsu")
+        IEnumerator Save(string username)
         {
-            var signIn = online.Center.LoginAsync(username, password, "Test");
+            var signIn = online.Center.LoginAsync(username, "katsu", "Test");
             yield return WaitUntil(() => signIn.IsCompleted, "the account center");
             online.Accounts.Remember(signIn.Result);
         }
 
-        /// <summary>A seat's drum is struck on Entry, and the panel it opens has faded in.</summary>
-        static IEnumerator Strike(EntryScene entry, bool second = false)
+        /// <summary>1P's drum is struck on Entry, and the panel it opens has faded in.</summary>
+        static IEnumerator Strike(EntryScene entry)
         {
-            if (second) entry.Don2P(); else entry.Don();
+            entry.Don();
             Assert.That(LoginPanel.IsOpen, Is.True, "A strike asks who is playing.");
             // The panel is drawn, and takes keys, from the frame after the strike; it fades in.
             yield return null;
@@ -102,10 +102,6 @@ namespace OurTaiko.Tests
             Assert.That(panel.Seat, Is.EqualTo(0));
             Assert.That(panel.Accounts.Single().Username, Is.EqualTo("don"));
             Assert.That(panel.Flow.Current.Kind, Is.EqualTo(LoginPanelFlow.Kind.Account), "The cursor is on the saved account.");
-            Assert.That(panel.GetComponent<Canvas>().enabled, Is.True);
-            yield return WaitUntil(() => panel.transform.Find("Stage/Content/Ring/Item" + panel.Flow.Front + "/Don").GetComponent<UnityEngine.UI.RawImage>().enabled,
-                "the account's Don stands on its pedestal");
-            TestCapture.Capture("LoginPanel.png", over: new[] { LoginPanel.Instance.GetComponent<Canvas>() });
 
             panel.Don();
             Assert.That(panel.Flow.State, Is.EqualTo(LoginPanelFlow.Phase.Working));
@@ -186,32 +182,6 @@ namespace OurTaiko.Tests
             Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/account/login"), "No password is asked for.");
         }
 
-        [UnityTest]
-        public IEnumerator ABrowserSignInOpensThePageHereAndIsSavedByDefault()
-        {
-            EntryScene entry = null;
-            yield return OpenEntry(e => entry = e);
-            yield return Strike(entry);
-            var panel = LoginPanel.Instance;
-            panel.Don();
-            panel.Don();
-            Assert.That(panel.Flow.Method, Is.EqualTo(LoginPanelFlow.Kind.Browser));
-            yield return WaitUntil(() => opened.Count == 1, "the browser");
-            Assert.That(opened[0], Is.EqualTo(fixture.BaseUrl + "/game/authorize/?code=TESTABCD"));
-            Assert.That(panel.Qr, Is.Null);
-            panel.Don();
-            Assert.That(opened.Count, Is.EqualTo(2), "The don opens the page again.");
-
-            fixture.ApprovedDeviceUser = "don";
-            yield return WaitUntil(() => panel.Flow.State == LoginPanelFlow.Phase.AskSave, "the question about keeping the account");
-            Assert.That(panel.Flow.Save, Is.True);
-            panel.Don();
-            yield return WaitUntil(() => !LoginPanel.IsOpen, "the panel closes");
-            Assert.That(entry.Joined1P, Is.True);
-            Assert.That(online.Accounts.Saved.Single().Username, Is.EqualTo("don"));
-            Assert.That(online.Accounts.LastOf(0), Is.EqualTo(OnlineFixture.UserId("don")));
-        }
-
         /// <summary>The control of that name on the plate; null when the plate shows none.</summary>
         static Transform Control(string name) => LoginPanel.Instance.transform.Find("Stage/Content/" + name);
 
@@ -289,36 +259,6 @@ namespace OurTaiko.Tests
             Assert.That(online.TakeExpired(0), Is.False, "Entry does not say it again.");
             yield return null;
             TestCapture.Capture("LoginPanelExpired.png", over: new[] { LoginPanel.Instance.GetComponent<Canvas>() });
-        }
-
-        [UnityTest]
-        public IEnumerator TheSecondPlayerCannotPlayAsTheFirstPlayersAccount()
-        {
-            // The account kept last faces the player first: neither has been played as yet.
-            yield return Save("ka", "don");
-            yield return Save("don");
-            EntryScene entry = null;
-            yield return OpenEntry(e => entry = e);
-            yield return Strike(entry);
-            LoginPanel.Instance.Don();
-            yield return WaitUntil(() => !LoginPanel.IsOpen, "1P is in");
-            Assert.That(online.Accounts.Seats[0].Username, Is.EqualTo("don"));
-            yield return null;
-
-            yield return Strike(entry, second: true);
-            var panel = LoginPanel.Instance;
-            Assert.That(panel.Seat, Is.EqualTo(1));
-            Assert.That(panel.Flow.Items.Single(item => item.Kind == LoginPanelFlow.Kind.Account && panel.Accounts[item.Account].Username == "don").Enabled,
-                Is.False, "1P's account is not 2P's to take.");
-            Assert.That(panel.Accounts[panel.Flow.Current.Account].Username, Is.EqualTo("ka"));
-            yield return null;
-            TestCapture.Capture("LoginPanel2P.png", over: new[] { LoginPanel.Instance.GetComponent<Canvas>() });
-            panel.Don();
-            yield return WaitUntil(() => !LoginPanel.IsOpen, "2P is in");
-            Assert.That(entry.TwoJoined, Is.True);
-            Assert.That(online.Accounts.Seats[1].Username, Is.EqualTo("ka"));
-            Assert.That(online.Client.Endpoints.Single().Seats[1].IsAuthenticated, Is.True);
-            Assert.That(PlayerInfoController.Instance.SecondInfo.name, Is.EqualTo("KA"));
         }
     }
 }

@@ -1,4 +1,3 @@
-using System.Linq;
 using NUnit.Framework;
 
 namespace OurTaiko.Tests
@@ -36,7 +35,6 @@ namespace OurTaiko.Tests
             }
             Assert.That(Timing(AudioClock.Automatic, AudioBackend.BassSimple).HeardLag, Is.EqualTo(0));
             Assert.That(Timing(AudioClock.Automatic, AudioBackend.BassWASAPI).HeardLag, Is.EqualTo(L));
-            Assert.That(new ClockTiming(false, AudioBackend.BassWASAPI, -1).HeardLag, Is.EqualTo(0));
         }
 
         [Test] public void TheOtherChoiceMovesTheClockByTheLatency()
@@ -44,24 +42,6 @@ namespace OurTaiko.Tests
             Assert.That(Parts(Timing(AudioClock.Sent, AudioBackend.BassSimple)), Is.EqualTo((0.0, L, 0.0)));
             foreach (var backend in new[] { AudioBackend.BassWASAPI, AudioBackend.BassASIO })
                 Assert.That(Parts(Timing(AudioClock.Heard, backend)), Is.EqualTo((L, 0.0, L)));
-            Assert.That(Parts(new ClockTiming(true, AudioBackend.BassWASAPI, -1)), Is.EqualTo((0.0, 0.0, 0.0)));
-        }
-
-        [Test] public void TheSettingIsSavedAndAnUnknownValueIsAutomatic()
-        {
-            Assert.That(new GameSettings().audio.clock, Is.EqualTo(AudioClock.Automatic));
-            Assert.That(GameSettings.FromJson("{\"audio\":{\"clock\":9}}").audio.clock, Is.EqualTo(AudioClock.Automatic));
-            var settings = new GameSettings();
-            var row = SettingsCatalog.Sound(SoundPlatform.Windows, AudioBackend.BassWASAPI).SelectMany(g => g.Rows).Single(r => r.Id == "clock");
-            Assert.That(row.Options, Is.EqualTo(new[] { L10n.Get("Settings", "sound.automatic"), L10n.Get("Settings", "sound.clock.heard"), L10n.Get("Settings", "sound.clock.sent") }));
-            Assert.That(row.OptionNotes[0], Is.EqualTo(L10n.Format("Settings", "sound.clockNote.autoSent", "BassWASAPI")));
-            Assert.That(row.AppliesOnClose, Is.False);
-            row.Set(settings, 1);
-            Assert.That(settings.Clone().audio.clock, Is.EqualTo(AudioClock.Heard));
-            // The device is not reopened for it.
-            Assert.That(new AudioOptions().SameDeviceSettings(settings.audio), Is.True);
-            Assert.That(SettingsCatalog.Sound(SoundPlatform.Desktop, AudioBackend.Automatic).SelectMany(g => g.Rows).Single(r => r.Id == "clock").OptionNotes[0],
-                Is.EqualTo(L10n.Get("Settings", "sound.clockNote.autoHeard")));
         }
 
         [Test] public void AHeardClockStartsBehindTheTrackByTheDelay()

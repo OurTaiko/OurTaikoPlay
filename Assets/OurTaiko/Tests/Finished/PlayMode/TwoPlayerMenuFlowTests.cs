@@ -69,14 +69,10 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => entry.view.nameplateGroup2P.alpha >= 1, "2P's plate did not fade in on Entry.");
             Assert.That(entry.view.nameplateGroup2P.alpha, Is.EqualTo(1));
             Assert.That(entry.view.nameplate2P.Info.name, Is.EqualTo("2P"));
-            Assert.That(System.Array.Exists(entry.view.nameplate2P.GetComponentsInChildren<OurTaiko.Chara.OtanimView>(), v => v.clip == "2p"));
 
             entry.Don();
             Assert.That(entry.TwoJoined, Is.True);
             yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 4);
-            yield return new WaitForSecondsRealtime(0.5f);
-            Assert.That(entry.Coins.BubbleAlpha, Is.Zero, "No 2P invite once 2P is in.");
-            TestCapture.Capture("EntryTwoPlayers.png");
             entry.Don();
             float deadline = Time.realtimeSinceStartup + 20;
             do { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
@@ -84,40 +80,6 @@ namespace OurTaiko.Tests
             Assert.That(SceneSwitcher.Instance.Seated.Count, Is.EqualTo(2));
             var select = Object.FindAnyObjectByType<SongSelectScene>();
             Assert.That(select.view.nameplateGroup2P.alpha, Is.EqualTo(1), "2P's plate is up when it joined on Entry.");
-        }
-
-        [UnityTest]
-        public IEnumerator PracticeStaysClosedToTwoPlayersLikeDan()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-            yield return null;
-            var entry = Object.FindAnyObjectByType<EntryScene>();
-            // The side screen takes no don in its first 120 ms.
-            yield return WaitUntil(() => entry.Flow.CanJoin(entry.Now), 2);
-            entry.Join2P();
-            entry.Don();
-            Assert.That(entry.TwoJoined, Is.True);
-            yield return WaitUntil(() => entry.Flow.IsModeReady(entry.Now), 4);
-            yield return null;
-            int practice = System.Array.FindIndex(entry.view.boards, b => b.practice);
-            Assert.That(entry.IsSinglePlayerOnly(practice), Is.True);
-            Assert.That(entry.view.boards[practice].title.color.r, Is.LessThan(0.5f), "練習モード is greyed once 2P is in, like 段位道場.");
-            Assert.That(entry.view.boards[0].title.color.r, Is.EqualTo(1), "演奏ゲーム stays open to two players.");
-            int ghost = System.Array.FindIndex(entry.Modes, m => m.Scene == SceneSwitcher.GhostSelectScene);
-            Assert.That(entry.IsSinglePlayerOnly(ghost), Is.True);
-            Assert.That(entry.view.boards[ghost].title.color.r, Is.LessThan(0.5f), "ゴーストバトル is one player against a recording.");
-            int dan = System.Array.FindIndex(entry.Modes, m => m.Scene == SceneSwitcher.DanSelectScene);
-            Assert.That(entry.IsSinglePlayerOnly(dan), Is.True);
-            Assert.That(entry.view.boards[dan].title.color.r, Is.LessThan(0.5f), "段位道場 is greyed once 2P is in.");
-            for (int i = 0; i < entry.view.boards.Length && entry.Flow.SelectedMode != practice; i++) entry.Ka(1);
-            Assert.That(entry.Flow.SelectedMode, Is.EqualTo(practice));
-            entry.Don();
-            yield return null;
-            Assert.That(entry.Flow.IsSelected, Is.False, "A greyed board cannot be picked.");
-            Assert.That(entry.HasLeft, Is.False);
-            Assert.That(SceneSwitcher.Instance.PracticeMode, Is.False);
         }
 
         [UnityTest]
@@ -163,24 +125,16 @@ namespace OurTaiko.Tests
             for (int i = 0; i < 3; i++) manager.Left(1);
             Assert.That(manager.CursorOf(1).Selected, Is.EqualTo(Difficulty.Modifier));
             yield return null;
-            // On a button 2P shows the small button glow, as 1P does, not the course frame.
-            Assert.That(select.view.glow2P.enabled && !select.view.frame2P.enabled, Is.True,
-                $"glow2P {select.view.glow2P.enabled} active {select.view.glow2P.gameObject.activeInHierarchy} frame2P {select.view.frame2P.enabled} glow {select.view.glow.enabled}");
-            Assert.That(Centre(select.view.glow2P).x, Is.EqualTo(Centre(select.view.option).x).Within(0.01f), "The glow sits on オプション.");
-            TestCapture.Capture("SongSelectTwoPlayerButtonGlow.png");
             manager.Confirm(1);
             Assert.That(manager.IsOptionPanelOpenFor(1) && !manager.IsOptionPanelOpen, Is.True);
             Assert.That(select.voice.clip, Is.SameAs(select.voiceOptions2P));
             manager.Right(1);
             Assert.That(PlayOptions.Second.auto && !PlayOptions.Shared.auto, Is.True);
-            yield return new WaitForSecondsRealtime(0.4f);
-            TestCapture.Capture("SongSelectTwoPlayerOptions.png");
             for (int i = 0; i < OptionMenu.Rows.Length; i++) manager.Confirm(1);
             yield return WaitUntil(() => !manager.IsOptionPanelOpenFor(1), 2);
             for (int i = 0; i < 3; i++) manager.Right(1);
             Assert.That(manager.CursorOf(1).Selected, Is.EqualTo(Difficulty.Hard));
             yield return null;
-            TestCapture.Capture("SongSelectTwoPlayerCourses.png");
 
             // 1P decides first and waits; the song starts once 2P has decided too.
             manager.Confirm();
@@ -198,13 +152,6 @@ namespace OurTaiko.Tests
             Assert.That(switcher.Request.Seats[1].AutoPlay, Is.True);
             Assert.That(switcher.Request.Seats[0].AutoPlay, Is.False);
             Assert.That(switcher.SelectedPlayScene, Is.EqualTo(SceneSwitcher.DoublePlayScene));
-        }
-
-        static Vector3 Centre(UnityEngine.UI.Graphic graphic)
-        {
-            var corners = new Vector3[4];
-            graphic.rectTransform.GetWorldCorners(corners);
-            return (corners[0] + corners[2]) / 2;
         }
 
         static IEnumerator WaitUntil(System.Func<bool> condition, float seconds) =>

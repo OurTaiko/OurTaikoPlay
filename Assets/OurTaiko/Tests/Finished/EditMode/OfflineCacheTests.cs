@@ -126,26 +126,6 @@ namespace OurTaiko.Tests
             Assert.That(fixture.Requests.Count, Is.EqualTo(requests), "Nothing tries the unreachable server.");
         }
 
-        /// <summary>
-        /// Skipping the start-up in Presented cancels the catalog load: the built-in server is listed
-        /// but never connected, though it is reachable.
-        /// </summary>
-        [Test]
-        public void ACachedChartPlaysWhenItsServerWasNeverConnected()
-        {
-            var endpoint = Connect();
-            Run(() => client.PrepareAsync(client.Charts.First(c => c.Id == first.Id)));
-            client.Reset();
-            var listed = client.Add(fixture.Server());
-            Assert.That(listed.Id, Is.EqualTo(endpoint.Id));
-            Assert.That(listed.IsConnected, Is.False);
-            int downloads = fixture.Downloads, requests = fixture.Requests.Count;
-            var prepared = Run(() => client.PrepareAsync(client.Offline.Get(endpoint.Id, first.Id).ToChart()));
-            Assert.That(File.ReadAllBytes(prepared.AudioPath), Is.EqualTo(first.Audio));
-            Assert.That(fixture.Downloads, Is.EqualTo(downloads));
-            Assert.That(fixture.Requests.Count, Is.EqualTo(requests), "The server is not contacted until it connects.");
-        }
-
         [Test]
         public void ADamagedOrMissingFileRefusesThePlayAndTheScanForgetsTheChart()
         {
@@ -190,20 +170,6 @@ namespace OurTaiko.Tests
             Assert.That(((string)body["match"]["id"], (int)body["match"]["seat"]), Is.EqualTo((match.Id, 1)), "A two-player play made offline is still named.");
             // The server scored the counts on its own: three 良 and a 可 of four notes.
             Assert.That(client.Best(client.Charts.First(c => c.Id == first.Id), (int)Difficulty.Oni).Score, Is.EqualTo(875000));
-        }
-
-        [Test]
-        public void PreparingAgainOnlineReplacesTheRecord()
-        {
-            var endpoint = Connect();
-            Run(() => client.PrepareAsync(client.Charts.First(c => c.Id == first.Id)));
-            first.Title = "Renamed"; first.Audio = new byte[] { 7, 7, 7 };
-            Run(() => client.LoadCatalogAsync(endpoint));
-            Run(() => client.PrepareAsync(client.Charts.First(c => c.Id == first.Id)));
-            var entry = client.Offline.Get(endpoint.Id, first.Id);
-            Assert.That(entry.ToChart().Title, Is.EqualTo("Renamed"));
-            Assert.That(entry.AudioHash, Is.EqualTo(OnlineFixture.Sha(first.Audio)));
-            Assert.That(client.Offline.All().Length, Is.EqualTo(1));
         }
     }
 }

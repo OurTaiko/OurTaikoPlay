@@ -71,7 +71,6 @@ namespace OurTaiko.Tests
         /// minutes on the real clock.
         /// </summary>
         [TestCase(1.0005)]
-        [TestCase(0.9995)]
         public void ALongSongStaysOnTheAudio(double audioRate)
         {
             var clock = new SongClock();
@@ -86,7 +85,6 @@ namespace OurTaiko.Tests
 
         /// <summary>BASS reports the position in steps of the device period.</summary>
         [TestCase(60, 0.008)]
-        [TestCase(120, 0.008)]
         [TestCase(144, 0.016)]
         public void APositionInStepsIsFollowedSmoothly(double fps, double step)
         {

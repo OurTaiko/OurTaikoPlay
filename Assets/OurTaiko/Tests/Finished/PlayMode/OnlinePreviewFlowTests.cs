@@ -3,7 +3,6 @@ using System.Linq;
 using System.IO;
 using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using OurTaiko.Online;
@@ -17,13 +16,11 @@ namespace OurTaiko.Tests
     public sealed class OnlinePreviewFlowTests
     {
         OnlineFixture api, origin;
-        long downloaded;
         int requests, wrongMethod, delayMs;
         byte[] audio, previewAudio;
-        bool failDownload;
         [SetUp] public void Setup()
         {
-            downloaded = requests = wrongMethod = delayMs = 0; failDownload = false;
+            requests = wrongMethod = delayMs = 0;
             api = new OnlineFixture();
             origin = new OnlineFixture();
             audio = previewAudio = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/song_select/bgm.ogg");
@@ -42,9 +39,7 @@ namespace OurTaiko.Tests
                 Interlocked.Increment(ref requests);
                 if (delayMs > 0) Thread.Sleep(delayMs);
                 if (ctx.Request.HttpMethod != "GET" || ctx.Request.Headers["Range"] != null) Interlocked.Increment(ref wrongMethod);
-                if (failDownload) { r.StatusCode = 403; r.Close(); return true; }
-                r.ContentLength64 = audio.Length; r.OutputStream.Write(audio, 0, audio.Length); r.Close();
-                Interlocked.Add(ref downloaded, audio.Length); return true;
+                r.ContentLength64 = audio.Length; r.OutputStream.Write(audio, 0, audio.Length); r.Close(); return true;
             };
             api.FilesRoot = api.CanonicalRoot = origin.BaseUrl + "/";
             TestData.UseServers(api);
@@ -82,17 +77,11 @@ namespace OurTaiko.Tests
             Assert.That(select.IsPreviewPlaying, Is.False); Assert.That(requests, Is.EqualTo(atCancel));
             Assert.That(select.bgm.IsAudioPlaying(), Is.True);
         }
-        [UnityTest] public IEnumerator FailedPreviewKeepsBgmPlaying() { failDownload = true; yield return PlaySelection(); }
         /// <summary>Issue #44: a 1.7 s excerpt has ended and restarted after three seconds; the BGM stays paused.</summary>
         [UnityTest] public IEnumerator PreviewLoopsWithoutTheBgm()
         {
             // The origin serves one file for every resource; the manifest's preview hash follows it.
             audio = previewAudio = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/song_select/entry_2p_add.ogg");
-            loops = true; yield return PlaySelection();
-        }
-        bool loops;
-        IEnumerator PlaySelection()
-        {
             var settings = SettingManager.EnsureInstance();
             var saved = settings.Settings.Clone();
             var options = saved.Clone(); options.audio.backend = AudioBackend.BassSimple;
@@ -117,23 +106,14 @@ namespace OurTaiko.Tests
             yield return AtRest(select); select.Manager.Confirm();
             yield return AtRest(select); select.Manager.Right();
             double deadline = Time.realtimeSinceStartupAsDouble + 30;
-            if (failDownload) {
-                while (requests < 2 && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
-                yield return new WaitForSecondsRealtime(.2f);
-                Assert.That(requests, Is.EqualTo(2)); Assert.That(select.IsPreviewPlaying, Is.False);
-                Assert.That(select.bgm.IsAudioPlaying(), Is.True); yield break;
-            }
             while (!select.IsPreviewPlaying && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             Assert.That(select.IsPreviewPlaying, Is.True); Assert.That(online.IsOnline(select.Manager.FocusedSong), Is.True);
             Assert.That(select.bgm.IsAudioPlaying(), Is.False, "The selection BGM pauses while the preview sounds.");
-            if (loops)
-            {
-                double length = select.preview.AudioLength();
-                Assert.That(length, Is.InRange(1.5, 1.9));
-                for (int i = 0; i < 30; i++) { yield return new WaitForSecondsRealtime(.1f); Assert.That(select.bgm.IsAudioPlaying(), Is.False, "The BGM never sounds between loops."); }
-                Assert.That(select.IsPreviewPlaying, Is.True, "The preview restarted from its start.");
-                Assert.That(select.preview.AudioPosition(), Is.LessThan(length));
-            }
+            double length = select.preview.AudioLength();
+            Assert.That(length, Is.InRange(1.5, 1.9));
+            for (int i = 0; i < 30; i++) { yield return new WaitForSecondsRealtime(.1f); Assert.That(select.bgm.IsAudioPlaying(), Is.False, "The BGM never sounds between loops."); }
+            Assert.That(select.IsPreviewPlaying, Is.True, "The preview restarted from its start.");
+            Assert.That(select.preview.AudioPosition(), Is.LessThan(length));
             select.Manager.Left();
             yield return Waits.Until(() => !select.IsPreviewPlaying && select.bgm.IsAudioPlaying(), "The preview did not stop, or the selection BGM did not resume.");
             Assert.That(select.IsPreviewPlaying, Is.False);

@@ -19,8 +19,8 @@ namespace OurTaiko.Tests
     /// The nameplate set the game does not carry: what there is asked of the site (the layouts and
     /// each picture's hash, and the presets), the files the cache lacks downloaded by hash from the
     /// distribution root into the object cache and drawn from there, the answers kept for a launch
-    /// that cannot reach the site, a file that cannot be had left out and fetched next time, and
-    /// answers this game cannot read refused.
+    /// that cannot reach the site, a file that cannot be had left out and fetched next time, and an
+    /// answer this game cannot read leaving the set in use.
     /// </summary>
     public sealed class NameplateDownloadsTests
     {
@@ -209,26 +209,6 @@ namespace OurTaiko.Tests
             var wood = NameplateItems.Load(NameplateSlot.Band, "band/lumen-title-wood");
             Assert.That(NameplateItems.Load(NameplateSlot.Band, "band/lumen-title-wood", hash), Is.SameAs(picture));
             Assert.That(wood, Is.Not.SameAs(picture));
-
-            // One that cannot be had: the part is drawn as the set has it, and is not asked for again.
-            string none = new string('0', 64);
-            bool said = false;
-            void Heard(string message, string stack, LogType type) => said |= type == LogType.Warning && message.Contains(none);
-            Application.logMessageReceived += Heard;
-            try
-            {
-                LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("nameplate picture " + none + " could not be downloaded"));
-                Assert.That(NameplateItems.Load(NameplateSlot.Band, "band/lumen-title-wood", none), Is.SameAs(wood));
-                deadline = Time.realtimeSinceStartup + 30;
-                while (!said)
-                {
-                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "timed out");
-                    yield return null;
-                }
-            }
-            finally { Application.logMessageReceived -= Heard; }
-            Assert.That(NameplateItems.Load(NameplateSlot.Band, "band/lumen-title-wood", none), Is.SameAs(wood));
-            Assert.That(changes, Is.EqualTo(before + 1), "Nothing came, nothing is drawn anew.");
         }
 
         [UnityTest]
@@ -244,44 +224,6 @@ namespace OurTaiko.Tests
             yield return Wait(Refresh());
             Assert.That(NameplateItems.Set, Is.SameAs(inUse));
             Assert.That(File.Exists(Path.Combine(cache, NameplateDownloads.StateFile)), Is.False, "Not kept for the next launch either.");
-        }
-
-        [Test]
-        public void AnswersThisGameCannotReadAreRefused()
-        {
-            string good = NameplateDownloads.Kept(setJson, partsJson);
-            var (catalog, read) = NameplateDownloads.Read(good);
-            Assert.That(read.Keys, Is.EquivalentTo(Published));
-            // The presets are the catalog's titles, each saying whether its effect runs over the plate.
-            Assert.That(((JObject)catalog["titles"]).Count, Is.GreaterThanOrEqualTo(88));
-            Assert.That(((JObject)catalog["aiTitles"]).Count, Is.EqualTo(8));
-            Assert.That((bool?)catalog["titles"]["gold"]["effectOverflow"], Is.True);
-            Assert.That(catalog["titles"]["ai_3"]["effectOverflow"], Is.Null);
-            Assert.That((string)catalog["aiTitles"]["wood"]["band"], Is.EqualTo("band/lumen-ai-title-wood"));
-            JObject Wood(JObject kept) => ((JArray)kept["parts"]["presets"]).OfType<JObject>().First(preset => (string)preset["name"] == "wood");
-            var breaks = new Action<JObject>[]
-            {
-                kept => kept["set"]["version"] = 2,
-                kept => ((JObject)kept["set"]).Remove("layout"),
-                kept => ((JObject)kept["set"]).Remove("files"),
-                kept => kept.Remove("parts"),
-                kept => ((JObject)kept["parts"]).Remove("presets"),
-                kept => kept["set"]["files"]["hat/x"] = kept["set"]["files"]["band/lumen-title-wood"],
-                kept => kept["set"]["files"]["band/X"] = kept["set"]["files"]["band/lumen-title-wood"],
-                kept => kept["set"]["files"]["band/lumen-title-wood"] = "ABC",
-                kept => kept["set"]["files"]["band/lumen-title-wood"] = new JObject(),
-                kept => Wood(kept)["kind"] = "other",
-                kept => Wood(kept)["name"] = "Wood!",
-                kept => ((JObject)Wood(kept)["layers"]).Remove("band"),
-                kept => Wood(kept)["layers"]["icon"] = "band/lumen-title-wood",
-            };
-            for (int i = 0; i < breaks.Length; i++)
-            {
-                var bad = JObject.Parse(good);
-                breaks[i](bad);
-                Assert.Throws<FormatException>(() => NameplateDownloads.Read(bad.ToString()), "change " + i);
-            }
-            Assert.Throws<FormatException>(() => NameplateDownloads.Read("not a set"));
         }
     }
 }

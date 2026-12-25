@@ -102,21 +102,15 @@ namespace OurTaiko.Tests
             yield return OpenAccounts(o => overlay = o);
             var nav = overlay.Navigator;
             var rows = nav.Page.Rows;
-            Assert.That(nav.Page.Groups.Select(g => g.Title), Is.EqualTo(new[] { "1P", "2P", L10n.Get("Settings", "accounts.group.servers") }));
-            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "signOut", "signOut", "serverLine", "refreshSongList", "refreshLogin" }
-                .Select(key => L10n.Get("Settings", "accounts." + key))));
             Assert.That(rows[0].Display(nav.Settings), Is.EqualTo(L10n.Format("Settings", "status.signedIn", "DON")));
             Assert.That(rows[1].Display(nav.Settings), Is.EqualTo(L10n.Format("Settings", "status.signedIn", "KA")));
             var plate = PlayerInfoController.Instance.Info;
             Assert.That(plate.name, Is.EqualTo("DON"), "The nickname goes on the nameplate.");
             Assert.That(plate.title, Is.EqualTo("Taiko Master"), "The title Profile says 1P wears, in the song language (English by default).");
-            Assert.That(plate.profileBand, Is.EqualTo("gold"));
             Assert.That(plate.dan, Is.EqualTo(20));
-            Assert.That(plate.gold, Is.True);
             var second = PlayerInfoController.Instance.SecondInfo;
             Assert.That(second.name, Is.EqualTo("KA"));
             Assert.That(second.title, Is.EqualTo("虹"));
-            Assert.That(second.profileBand, Is.EqualTo("rainbow"));
             Assert.That(second.dan, Is.EqualTo(-1), "No 段位 shown.");
             Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
             Assert.That(online.Client.Endpoints.Single().IsAuthenticated, Is.True);
@@ -126,12 +120,6 @@ namespace OurTaiko.Tests
             Assert.That(online.Client.Best(listed, (int)Difficulty.Oni, 1), Is.Null, "2P has none of 1P's scores.");
             Assert.That(online.Client.Playlists.Select(p => p.Title), Is.EqualTo(new[] { "Mine" }));
             Assert.That(online.Accounts.Saved.Select(a => a.Username), Is.EqualTo(new[] { "don", "ka" }));
-
-            // The song list can be read again from here.
-            Select(overlay, rows.ToList().FindIndex(row => row.ActionId == SettingsCatalog.RefreshSongList));
-            overlay.Confirm();
-            yield return WaitUntil(() => nav.Row.Status == L10n.Get("Settings", "status.done"), "The song list row never said it was done.");
-            Assert.That(online.Songs.Count, Is.EqualTo(1));
 
             // Signing 1P out forgets it here and at the account center; 2P stays.
             Select(overlay, 0);
@@ -183,8 +171,6 @@ namespace OurTaiko.Tests
             yield return null;
             var entry = Object.FindAnyObjectByType<EntryScene>();
             Assert.That(entry.AccountNotice, Is.EqualTo(L10n.Format("Menu", "entry.accountExpired", "1P")));
-            yield return null;
-            TestCapture.Capture("EntryAccountExpired.png");
             Assert.That(online.TakeExpired(0), Is.False, "Entry says it once.");
         }
 

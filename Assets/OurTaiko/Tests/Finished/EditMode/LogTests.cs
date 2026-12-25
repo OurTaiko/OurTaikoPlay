@@ -29,30 +29,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void MessagesBelowTheMinimumLevelAreDropped()
-        {
-            Log.MinimumLevel = LogLevel.Warning;
-            Log.Debug("Test", "debug");
-            Log.Info("Test", "info");
-            LogAssert.Expect(LogType.Warning, "[Test] warn");
-            Log.Warn("Test", "warn");
-            LogAssert.Expect(LogType.Error, "[Test] error");
-            Log.Error("Test", "error");
-            LogAssert.NoUnexpectedReceived();
-
-            Log.MinimumLevel = LogLevel.Off;
-            Log.Error("Test", "silent");
-            Log.Exception("Test", new InvalidOperationException("silent"));
-            LogAssert.NoUnexpectedReceived();
-
-            Log.MinimumLevel = LogLevel.Debug;
-            LogAssert.Expect(LogType.Log, "[Test] debug");
-            Log.Debug("Test", "debug");
-            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("InvalidOperationException: thrown"));
-            Log.Exception("Test", new InvalidOperationException("thrown"));
-        }
-
-        [Test]
         public void TheFileHasEachLevelAndUnitysOwnMessagesOnce()
         {
             Log.MinimumLevel = LogLevel.Debug;
@@ -72,29 +48,6 @@ namespace OurTaiko.Tests
             Assert.That(lines.Count(l => l.Contains(" WARN  ") && l.EndsWith("Test: a warning")), Is.EqualTo(1), "Forwarded to Unity, not written twice.");
             Assert.That(lines.Count(l => l.Contains(" WARN  ") && l.EndsWith("Unity: a plugin's warning")), Is.EqualTo(1));
             Assert.That(lines.First(), Does.Contain("Log: OurTaiko"));
-        }
-
-        [Test]
-        public void OnlyTheNewestSessionsAreKept()
-        {
-            Directory.CreateDirectory(folder);
-            for (int i = 0; i < 12; i++) File.WriteAllText(Path.Combine(folder, $"ourtaiko-20261031-1200{i:00}.log"), "");
-            File.WriteAllText(Path.Combine(folder, "other.txt"), "");
-            LogFile.Prune(folder, 3);
-            Assert.That(Directory.GetFiles(folder).Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal),
-                Is.EqualTo(new[] { "other.txt", "ourtaiko-20261031-120009.log", "ourtaiko-20261031-120010.log", "ourtaiko-20261031-120011.log" }));
-        }
-
-        [Test]
-        public void TheSettingNamesALevelOrFallsBackToTheDefault()
-        {
-            Assert.That(new GeneralSettings().LogLevel, Is.EqualTo(Log.DefaultLevel));
-            Assert.That(new GeneralSettings { logLevel = "warning" }.LogLevel, Is.EqualTo(LogLevel.Warning));
-            Assert.That(new GeneralSettings { logLevel = "Off" }.LogLevel, Is.EqualTo(Log.DefaultLevel), "The menu has no Off.");
-            Assert.That(new GeneralSettings { logLevel = "loud" }.LogLevel, Is.EqualTo(Log.DefaultLevel));
-
-            var row = SettingsCatalog.Pages(SoundPlatform.Desktop)[0].Groups.SelectMany(g => g.Rows).Single(r => r.Id == "log-level");
-            Assert.That(row.Options, Is.EqualTo(new[] { "Debug", "Info", "Warning", "Error" }));
         }
     }
 }

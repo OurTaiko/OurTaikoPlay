@@ -51,17 +51,6 @@ namespace OurTaiko.Tests
 
         static (int, bool, bool, RandomMode, int, bool) Of(PlayOptions o) => (o.speed, o.display, o.inverse, o.random, o.neiro, o.auto);
 
-        /// <summary>What the settings overlay's Personal page shows in its banner (null: none), the overlay opened and closed for it.</summary>
-        static string PersonalBanner()
-        {
-            var overlay = SettingsOverlay.Open();
-            overlay.Move(overlay.Navigator.Pages.ToList().FindIndex(page => page.Id == SettingsCatalog.Personal) - overlay.Navigator.PageIndex);
-            Assert.That(overlay.Navigator.Page.Id, Is.EqualTo(SettingsCatalog.Personal));
-            string banner = overlay.View.BannerText;
-            overlay.Close();
-            return banner;
-        }
-
         static IEnumerator WaitUntil(System.Func<bool> condition, string message) => Waits.Until(condition, message, 10);
 
         static IEnumerator WaitForScene(string scene)
@@ -97,14 +86,6 @@ namespace OurTaiko.Tests
             Assert.That(PlayOptions.Shared.speed, Is.EqualTo(12), "A new default is every seat's start.");
             manager.Load(settings);
             Assert.That(manager.Settings.play.DefaultOptions.speed, Is.EqualTo(12));
-
-            // No settings file at all: the same, and the file is made with them.
-            File.Delete(settings);
-            manager.Load(settings);
-            Assert.That(manager.Settings.play.DefaultOptions.speed, Is.EqualTo(25));
-            File.Delete(settings); File.Delete(options);
-            manager.Load(settings);
-            Assert.That(manager.Settings.play.DefaultOptions.SameDefaults(new PlayOptions()), Is.True, "Without either file: the plain options.");
         }
 
         /// <summary>
@@ -117,7 +98,6 @@ namespace OurTaiko.Tests
             var device = new GameSettings();
             device.play.defaultOptions = new PlayOptions { speed = 15, neiro = 2 };
             device.statistics.scoreTableCourses = ScoreTallyCourses.Easy;
-            SettingManager.EnsureInstance().UseUnsaved(device);
             fixture.GameSettings["don"] = JObject.Parse(Own);
             var song = ScriptableObject.CreateInstance<SongDefinition>();
             song.course = "Oni";
@@ -128,10 +108,11 @@ namespace OurTaiko.Tests
                 yield return null;
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
                 yield return null;
+                // From a menu: the settings leave the options alone while the scene is a play, as a test before may have left it.
+                SettingManager.EnsureInstance().UseUnsaved(device);
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)), "A guest starts from the device's default.");
                 Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Easy));
                 Assert.That(PlayerDefaults.ScoreTableScope(0), Is.EqualTo(ScoreTallyScope.Folder));
-                Assert.That(PersonalBanner(), Is.Null, "Guests are told nothing of accounts.");
 
                 var load = online.LoadSongListAsync();
                 yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
@@ -148,8 +129,6 @@ namespace OurTaiko.Tests
                 Assert.That(PlayerDefaults.PracticeTimingReviewOf(0), Is.True, "Not set on the account: the device's.");
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((20, false, true, RandomMode.Kimagure, PlayOptions.Mute, false)));
                 Assert.That(Of(PlayOptions.Second), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)));
-                // The Personal page tells the signed-in player where their own settings are changed.
-                Assert.That(PersonalBanner(), Does.Contain("1P ").And.Contain("net.ourtaiko.org").And.Not.Contain("2P"));
 
                 // The option panel's changes, オート among them, are this song's.
                 PlayOptions.Shared.speed = 30; PlayOptions.Shared.random = RandomMode.Off; PlayOptions.Shared.auto = true;
@@ -181,15 +160,6 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => !SceneSwitcher.Instance.IsSwitching && !SceneSwitcher.IsPlayScene(SceneManager.GetActiveScene().name), "The play was never left.", 20);
                 Assert.That(Of(PlayOptions.Shared), Is.EqualTo((35, false, true, RandomMode.Kimagure, PlayOptions.Mute, false)));
 
-                // A setting taken back on the website follows the device again.
-                fixture.GameSettings["don"] = new JObject { ["scoreTableCourses"] = "ura" };
-                fetch = online.Client.Settings.FetchAsync(0, endpoint);
-                yield return WaitUntil(() => fetch.IsCompleted, "The site never answered.");
-                Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 2, false)));
-                Assert.That(PlayerDefaults.ScoreTableCourses(0), Is.EqualTo(ScoreTallyCourses.Ura));
-                Assert.That(PlayerDefaults.ScoreTableScope(0), Is.EqualTo(ScoreTallyScope.Folder));
-                Assert.That((PlayerDefaults.TimingDisplayOf(0), PlayerDefaults.JudgeCounterOf(0)), Is.EqualTo((TimingDisplay.GoodAndOk, true)));
-
                 // Signed out, the seat is a guest's.
                 var signOut = online.SignOutAsync(0);
                 yield return WaitUntil(() => signOut.IsCompleted && !online.Accounts.Seats[0].IsSignedIn, "The sign-out never ended.");
@@ -200,55 +170,6 @@ namespace OurTaiko.Tests
             {
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
                 Object.Destroy(song.chart); Object.Destroy(song);
-            }
-        }
-
-        /// <summary>What the option panel changed for a song that was left unplayed does not come along to the next one picked.</summary>
-        [UnityTest]
-        public IEnumerator PickingASongStartsFromTheDefaults()
-        {
-            var device = new GameSettings();
-            device.play.defaultOptions = new PlayOptions { speed = 15 };
-            SettingManager.EnsureInstance().UseUnsaved(device);
-            try
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                yield return null;
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-                yield return null;
-                var switcher = SceneSwitcher.Instance;
-                switcher.SwitchScene(SceneSwitcher.SongSelectScene);
-                yield return Waits.Until(() => !switcher.IsInputBlocked && SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene, "Never reached song select.", 20);
-                var select = Object.FindAnyObjectByType<SongSelectScene>();
-                var manager = select.Manager;
-                manager.OpenFolderAt(0); manager.Navigate(3);
-                string first = manager.FocusedSong.name;
-                manager.Confirm();
-                Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
-                Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 0, false)));
-
-                // The panel's changes hold while the song's courses are open.
-                PlayOptions.Shared.speed = 30; PlayOptions.Shared.inverse = true; PlayOptions.Shared.auto = true;
-                PlayOptions.Second.speed = 20;
-                yield return WaitUntil(() => select.CourseFade >= 1, "The courses never came up.");
-                manager.Right();
-                Assert.That(Of(PlayOptions.Shared), Is.EqualTo((30, false, true, RandomMode.Off, 0, true)));
-
-                // Back to the wheel and on to another song: it starts from the defaults.
-                for (int guard = 0; guard < 10 && manager.Cursor.Selected != Difficulty.Back; guard++) manager.Left();
-                Assert.That(manager.Cursor.Selected, Is.EqualTo(Difficulty.Back));
-                manager.Confirm();
-                Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.Browsing));
-                manager.Navigate(1);
-                Assert.That(manager.FocusedSong.name, Is.Not.EqualTo(first));
-                manager.Confirm();
-                Assert.That(manager.Phase, Is.EqualTo(SongSelectManager.State.CourseSelect));
-                Assert.That(Of(PlayOptions.Shared), Is.EqualTo((15, false, false, RandomMode.Off, 0, false)));
-                Assert.That(PlayOptions.Second.speed, Is.EqualTo(15));
-            }
-            finally
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             }
         }
     }

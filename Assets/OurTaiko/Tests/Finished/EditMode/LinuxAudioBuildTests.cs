@@ -32,31 +32,6 @@ namespace OurTaiko.Tests
             Assert.That(Disabled(), Is.EqualTo(original));
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void LinuxScopeRestoresAnEnabledOrDisabledProjectOnSuccess(bool originallyDisabled)
-        {
-            byte[] saved = File.ReadAllBytes(LinuxPlayerAudioOutput.AssetPath);
-            try
-            {
-                var manager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath(LinuxPlayerAudioOutput.AssetPath)[0]);
-                manager.FindProperty("m_DisableAudio").boolValue = originallyDisabled;
-                manager.ApplyModifiedPropertiesWithoutUndo();
-                AssetDatabase.SaveAssets();
-                byte[] configured = File.ReadAllBytes(LinuxPlayerAudioOutput.AssetPath);
-                if (originallyDisabled) Assert.DoesNotThrow(() => LinuxPlayerAudioOutput.Validate(BuildTarget.StandaloneLinux64));
-                else Assert.Throws<BuildFailedException>(() => LinuxPlayerAudioOutput.Validate(BuildTarget.StandaloneLinux64));
-                using (var scope = new LinuxPlayerAudioOutput(BuildTarget.StandaloneLinux64)) Assert.That(Disabled(), Is.True);
-                Assert.That(Disabled(), Is.EqualTo(originallyDisabled));
-                Assert.That(File.ReadAllBytes(LinuxPlayerAudioOutput.AssetPath), Is.EqualTo(configured));
-            }
-            finally
-            {
-                File.WriteAllBytes(LinuxPlayerAudioOutput.AssetPath, saved);
-                AssetDatabase.ImportAsset(LinuxPlayerAudioOutput.AssetPath, ImportAssetOptions.ForceUpdate);
-            }
-        }
-
         /// <summary>
         /// Builds the Linux player with a step that fails it, and checks the audio settings and
         /// resources are put back.

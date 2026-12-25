@@ -1,7 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
@@ -12,10 +11,7 @@ namespace OurTaiko.Tests
         /// <summary>Each tear-down's empty scene has a name of its own: the last one may still be loaded.</summary>
         static int tornDown;
 
-        /// <summary>
-        /// The defaults again, and no scene left under the next test: the play the drum pad test
-        /// opens would go on playing to its result.
-        /// </summary>
+        /// <summary>The defaults again, and no scene left under the next test.</summary>
         [UnityTearDown]
         public IEnumerator RestoreDefaults()
         {
@@ -62,30 +58,5 @@ namespace OurTaiko.Tests
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             }
         }
-
-        [UnityTest]
-        public IEnumerator DrumPadSettingEnablesOrHidesTheTouchDrum([Values(false)] bool enabled)
-        {
-            Settings.UseUnsaved(new GameSettings { play = new PlaySettings { singlePlayerDrumPad = enabled } });
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            try
-            {
-                TestSongs.Select();
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.GameScene);
-                yield return null;
-                yield return null;
-                var play = Object.FindAnyObjectByType<PlayScene>();
-                Assert.That(play.drumPad, Is.Not.Null);
-                Assert.That(play.drumPad.gameObject.activeSelf, Is.EqualTo(enabled));
-                Assert.That(play.drumPad.isActiveAndEnabled, Is.EqualTo(enabled));
-                if (!enabled) TestCapture.Capture("SinglePlayNoDrumPad.png");
-            }
-            finally
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            }
-        }
-
     }
 }

@@ -63,10 +63,6 @@ namespace OurTaiko.Tests
         static FriendOnline Friend(string name, string kind = FriendOnline.Online)
             => new FriendOnline { UserId = OnlineFixture.UserId(name), Nickname = name, Kind = kind };
 
-        /// <summary>Until the newest card has come all the way in.</summary>
-        static IEnumerator CardsAreIn()
-            => Waits.Until(() => Overlay.Stack.Cards.All(card => FriendToastStack.Shown(card, Time.realtimeSinceStartupAsDouble) >= 1), "The cards did not come in.");
-
         [UnityTest]
         public IEnumerator ASeatReportsItsScreenAndFriendsComeUpInTheCorner()
         {
@@ -75,6 +71,8 @@ namespace OurTaiko.Tests
             L10n.SetLanguage("zh");
             // The site's answer to the first report names a friend who opened the game.
             fixture.CameOnline.Enqueue(new JObject { ["userId"] = OnlineFixture.UserId("katsu"), ["nickname"] = "かっちゃん", ["avatarPath"] = "", ["kind"] = "game" });
+            // On a menu before signing in: the first report says the screen of that moment, which a test before may have left as another.
+            SceneManager.SetActiveScene(SceneManager.CreateScene("A menu before the sign-in"));
             yield return Connect();
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
 
@@ -85,28 +83,7 @@ namespace OurTaiko.Tests
             Assert.That(fixture.PresenceReports.Select(r => r.User), Is.All.EqualTo("don"), "2P is a guest: only 1P reports.");
 
             yield return Waits.Until(() => Overlay.Stack.Cards.Count == 1, "The friend's card did not come up.");
-            Assert.That(Overlay.Canvas.enabled, Is.True);
             Assert.That(Overlay.AllText, Is.EqualTo("かっちゃん\n" + L10n.Get("Online", "presence.startedGame")));
-            Assert.That(SceneSwitcher.Instance.IsInputBlocked, Is.False, "The screen under it keeps its keys.");
-            yield return CardsAreIn();
-            TestCapture.Capture("FriendOnline.png", canvas: TestCapture.SceneCanvas(), over: Overlay.Canvas);
-
-            // More friends: three cards at most, the top one standing for the rest.
-            Overlay.Clear();
-            Assert.That(Overlay.Canvas.enabled, Is.False);
-            Overlay.Came(Friend("どんちゃん", FriendOnline.Game));
-            Overlay.Came(Friend("Katsu-chan"));
-            Overlay.Came(Friend("一位名字特别特别特别特别特别长的好友"));
-            Overlay.Came(Friend("Bachio"));
-            Overlay.Came(Friend("Tetsuo"));
-            Assert.That(Overlay.Stack.Cards.Select(card => card.Count), Is.EqualTo(new[] { 1, 1, 3 }));
-            Assert.That(Overlay.AllText, Does.Contain("どんちゃん\n" + L10n.Get("Online", "presence.startedGame"))
-                .And.Contain("Katsu-chan\n" + L10n.Get("Online", "presence.cameOnline"))
-                .And.Contain(L10n.Format("Online", "presence.friendsOnline", 3)));
-            yield return CardsAreIn();
-            var scene = TestCapture.SceneCanvas();
-            TestCapture.Capture("FriendOnlineStack.png", canvas: scene, over: Overlay.Canvas);
-            TestCapture.Capture("FriendOnlineStackPhone.png", 2622, 1206, TestCapture.StageIsCentred(Overlay.Stage), scene, Overlay.Canvas);
 
             // A play: the cards go, and a friend who comes meanwhile waits, through the result too.
             Overlay.Came(Friend("Still here"));

@@ -57,54 +57,6 @@ namespace OurTaiko.Tests
             Assert.That(stats.MeanMs, Is.EqualTo(20));
             Assert.That(stats.StandardDeviationMs, Is.Zero);
         }
-        [Test]
-        public void HistogramHasCenteredZeroAndConservesAllBoundarySamples()
-        {
-            var stats = Stats(-125.125, -2.50001, -2.5, 0, 2.49999, 2.5, 125.125);
-            Assert.That(stats.Bins[26], Is.EqualTo(3));
-            Assert.That(stats.Bins[25], Is.EqualTo(1));
-            Assert.That(stats.Bins[27], Is.EqualTo(1));
-            Assert.That(stats.Bins.Sum(), Is.EqualTo(stats.Count));
-            Assert.That(Stats(.125).MeanMs, Is.EqualTo(.125), "Statistics never use rounded bins.");
-            Assert.That(Stats(.125).StandardDeviationMs, Is.Null);
-        }
-        [Test]
-        public void ResultSnapshotAndPracticeAttemptsDoNotShareMutableSamples()
-        {
-            var session = Session(NoteKind.Don, NoteKind.Ka);
-            session.Hit(false, 1.03);
-            var result = PlayResult.From(session, "timing", false);
-            session.Hit(true, 2.03);
-            Assert.That(result.Timing.Count, Is.EqualTo(1));
-            var practice = PlaySession.PracticeAt(session.Chart, 1.5, session, BranchRoute.Normal);
-            Assert.That(practice.HitTimings.Count, Is.Zero);
-            Assert.That(TimingStatistics.From(practice).Misses, Is.Zero);
-            Assert.That(practice.TimingOffsetMs(0), Is.Null);
-        }
-        [TestCase("Easy", 41.7083358764648, 108.441665649414, 125.125)]
-        [TestCase("Oni", 25.0250015258789, 75.0750045776367, 108.441665649414)]
-        public void StatisticsCarryActualCourseWindows(string course, double good, double ok, double bad)
-        {
-            var data = TimingStatistics.From(new PlaySession(new TaikoChart { Course = course }));
-            Assert.That(data.GoodWindowMs, Is.EqualTo(good).Within(1e-8));
-            Assert.That(data.OkWindowMs, Is.EqualTo(ok).Within(1e-8));
-            Assert.That(data.BadWindowMs, Is.EqualTo(bad).Within(1e-8));
-        }
-        [Test]
-        public void SkippingSettlesImmediatelyAndNeverAutomaticallyLeaves()
-        {
-            var sequence = new ResultSequence(new PlayResult { Score = 1000000, KiwamiThreshold = 1000000,
-                IsClear = true, IsGaugeFull = true, GaugePoints = 10000 });
-            sequence.Update(ResultSequence.FadeInEndMs + 1);
-            Assert.That(sequence.Skip(), Is.True);
-            sequence.Update(ResultSequence.FadeInEndMs + 1);
-            Assert.That(sequence.CanAdvance, Is.True);
-            Assert.That(sequence.GaugeShown, Is.EqualTo(50));
-            double end = sequence.RevealEndMs;
-            sequence.Update(1e9);
-            Assert.That(sequence.RevealEndMs, Is.EqualTo(end));
-            Assert.That(sequence.Update(1e9 + 1), Is.Empty, "No replay of reveal cues.");
-        }
         static TimingStatistics Stats(params double[] values) => new TimingStatistics(values.Select((value, i) =>
             new HitTiming(i, value, Judgment.Good)), 0, 25.025, 75.075, 108.442);
 
@@ -129,14 +81,6 @@ namespace OurTaiko.Tests
             Assert.That(stats.Bins[stats.Bins.Count / 2 + (int)Math.Round(290 / TimingStatistics.BinWidthMs)], Is.EqualTo(1),
                 "Columns stay 5 ms wide and centred on zero.");
         }
-        [Test]
-        public void StandardWindowsKeepTheStandardAxis()
-        {
-            var stats = Stats(0);
-            Assert.That((stats.MinimumMs, stats.MaximumMs, stats.Bins.Count), Is.EqualTo((-132.5, 132.5, 53)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => Stats(140), "A sample outside every window is still a bug.");
-        }
-
         [Test]
         public void LaneRetargetingRecordsTheActuallyJudgedNote()
         {

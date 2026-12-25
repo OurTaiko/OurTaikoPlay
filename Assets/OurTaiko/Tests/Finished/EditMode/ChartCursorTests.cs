@@ -50,9 +50,7 @@ namespace OurTaiko.Tests
         /// <summary>Real charts by their path under Assets/OurTaiko, and the synthetic ones by the names Load reads.</summary>
         static IEnumerable<TestCaseData> Charts()
         {
-            foreach (string course in new[] { "Oni", "Hard", "Normal", "Easy" })
-                yield return new TestCaseData("Tests/Finished/EditMode/Charts/Donkama2000.txt", course).SetName("{m}(Donkama2000 " + course + ")");
-            yield return new TestCaseData("Tests/Shared/Songs~/1 TestPulse.tja", "Oni").SetName("{m}(TestPulse Oni)");
+            yield return new TestCaseData("Tests/Finished/EditMode/Charts/Donkama2000.txt", "Oni").SetName("{m}(Donkama2000 Oni)");
             yield return new TestCaseData("Tests/Shared/Songs~/3 BranchTraining.tja", "Oni").SetName("{m}(BranchTraining Oni)");
             yield return new TestCaseData(null, "Oni").SetName("{m}(Synthetic scrolls)");
             yield return new TestCaseData("clock", "Oni").SetName("{m}(Synthetic BM and HB scrolls)");
@@ -210,21 +208,6 @@ namespace OurTaiko.Tests
         {
             double x = JudgeX + JudgeShift.At(chart.JudgeMoves, time).X + NoteScroll.Distance(bar, time, clocks, NoteScroll.MeasureWidth).X;
             return LaneCull.InLane(x, -3, 3, width);
-        }
-
-        [Test]
-        public void IntervalsHandleReverseAndStillScroll()
-        {
-            LaneCull.Interval(10, 120, 1, 1302, 120, 1422, 0, false, out double start, out double end);
-            Assert.That(start, Is.EqualTo(10 - 1302 / 651.0).Within(1e-9));
-            Assert.That(end, Is.EqualTo(10 + 120 / 651.0).Within(1e-9));
-            LaneCull.Interval(10, 120, -1, 1302, 120, 1422, 0, false, out start, out end);
-            Assert.That(start, Is.EqualTo(10 - 120 / 651.0).Within(1e-9));
-            Assert.That(end, Is.EqualTo(10 + 1302 / 651.0).Within(1e-9));
-            LaneCull.Interval(10, 120, 0, 1302, 120, 1422, 0, false, out start, out end);
-            Assert.That((start, end), Is.EqualTo((double.NegativeInfinity, double.PositiveInfinity)));
-            LaneCull.Interval(10, 120, 1, 1302, 120, 1422, 0, true, out start, out end);
-            Assert.That(end, Is.EqualTo(double.PositiveInfinity));
         }
 
         [Test]

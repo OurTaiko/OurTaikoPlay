@@ -25,14 +25,5 @@ namespace OurTaiko.Tests
         /// <summary>A troupe's first dancer stands for its set.</summary>
         static string SetNamed(string part, string file) =>
             part == StageCatalog.DancerFolder && file.EndsWith("_0", System.StringComparison.Ordinal) ? file.Substring(0, file.Length - 2) : file;
-
-        /// <summary>The file's asset ("header/toho"), or the test is ignored on a machine that has not got it.</summary>
-        public static OtanimAsset Asset(string file)
-        {
-            int slash = file.IndexOf('/');
-            var asset = StageLibrary.Load(file.Substring(0, slash), file.Substring(slash + 1), quiet: true);
-            if (asset == null) Assert.Ignore($"The backdrop file {file} is not on this machine (the published ones are fetched as they are played).");
-            return asset;
-        }
     }
 }

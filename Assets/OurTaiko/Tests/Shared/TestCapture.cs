@@ -14,7 +14,7 @@ namespace OurTaiko.Tests
     {
         /// <summary>
         /// False in a run started with -noTestCaptures (the Test workflow, which keeps no pictures):
-        /// a capture is then only rendered when something looks at it (a verify, or Pixels), and
+        /// a capture is then only rendered when something looks at it (a verify), and
         /// nothing is written. Software rendering makes each picture cost about a second there.
         /// </summary>
         public static readonly bool Enabled = !System.Environment.GetCommandLineArgs().Contains("-noTestCaptures");
@@ -22,24 +22,6 @@ namespace OurTaiko.Tests
         public static Canvas SceneCanvas() => Object.FindObjectsByType<Canvas>()
             .Single(canvas => canvas.isRootCanvas && canvas.gameObject.scene == SceneManager.GetActiveScene()
                 && !canvas.TryGetComponent<PlayfieldMask>(out _));
-
-        /// <summary>
-        /// For Capture's verify, with a capture of another shape than 16:9 (a tablet's, a phone's):
-        /// the scene's 1920x1080 stage is whole and in the middle of the screen, as large as fits.
-        /// Throws otherwise (this assembly has no NUnit).
-        /// </summary>
-        public static System.Action<Camera> StageIsCentred(RectTransform stage) => camera =>
-        {
-            var corners = new Vector3[4];
-            stage.GetWorldCorners(corners);
-            Vector2 low = camera.WorldToViewportPoint(corners[0]), high = camera.WorldToViewportPoint(corners[2]);
-            Vector2 centre = (low + high) / 2, size = high - low;
-            bool centred = Mathf.Abs(centre.x - 0.5f) < 0.002f && Mathf.Abs(centre.y - 0.5f) < 0.002f;
-            bool fits = Mathf.Abs(Mathf.Max(size.x, size.y) - 1) < 0.002f && Mathf.Min(size.x, size.y) <= 1.002f;
-            if (!centred || !fits)
-                throw new System.InvalidOperationException("The stage is not whole in the middle of a " + camera.pixelWidth + "x" + camera.pixelHeight
-                    + " screen: it covers " + low.ToString("F3") + " to " + high.ToString("F3") + " of it");
-        };
 
         /// <summary>
         /// Renders `canvas` (null: the scene's) through the main camera at the given size into
@@ -52,14 +34,10 @@ namespace OurTaiko.Tests
         public static void Capture(string name, int width = 1920, int height = 1080, System.Action<Camera> verify = null, Canvas canvas = null,
             params Canvas[] over)
         {
-            if (Enabled || verify != null) Render(name, width, height, verify, canvas, over, false);
+            if (Enabled || verify != null) Render(name, width, height, verify, canvas, over);
         }
 
-        /// <summary>Captures like Capture, always, and returns the picture's pixels.</summary>
-        public static Color32[] Pixels(string name, int width = 1920, int height = 1080, Canvas canvas = null) =>
-            Render(name, width, height, null, canvas, System.Array.Empty<Canvas>(), true);
-
-        static Color32[] Render(string name, int width, int height, System.Action<Camera> verify, Canvas canvas, Canvas[] over, bool pixels)
+        static void Render(string name, int width, int height, System.Action<Camera> verify, Canvas canvas, Canvas[] over)
         {
             canvas ??= SceneCanvas();
             var camera = Camera.main;
@@ -87,7 +65,6 @@ namespace OurTaiko.Tests
                 RenderTexture.active = target;
                 texture.ReadPixels(new Rect(0, 0, width, height), 0, 0); texture.Apply();
                 if (Enabled) { Directory.CreateDirectory("TestResults"); File.WriteAllBytes("TestResults/" + name, texture.EncodeToPNG()); }
-                return pixels ? texture.GetPixels32() : null;
             }
             finally
             {

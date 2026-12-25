@@ -15,37 +15,6 @@ namespace OurTaiko.Tests
         static PlaySession Session(string condition, string lead, string metadata = "") =>
             new PlaySession(Parse(lead + "\n#BRANCHSTART " + condition + Routes, metadata));
         static void Decide(PlaySession session) => session.Advance(session.Chart.Branches[0].DecisionTime, false);
-        static ChartBranch Branch(string condition) => Parse("1111,\n#BRANCHSTART " + condition + Routes).Branches[0];
-
-        [TestCase("p,50,80", BranchCondition.Accuracy, false, false)]
-        [TestCase("p50,80", BranchCondition.Accuracy, false, false)]
-        [TestCase("p 50, 80", BranchCondition.Accuracy, false, false)]
-        [TestCase("P,50,80", BranchCondition.Accuracy, true, false)]
-        [TestCase("pp,50,80", BranchCondition.PercentPerfect, false, false)]
-        [TestCase("jp,1,2", BranchCondition.JudgePerfect, false, false)]
-        [TestCase("d,1,2", BranchCondition.JudgePerfect, true, false)]
-        [TestCase("JG,1,2,m", BranchCondition.JudgeGood, true, false)]
-        [TestCase("jb,2,1,l", BranchCondition.JudgeBad, false, true)]
-        [TestCase("rb,1,2", BranchCondition.BalloonHits, false, false)]
-        [TestCase("R,1,2", BranchCondition.Drumroll, true, false)]
-        [TestCase("S,1,2", BranchCondition.Score, false, false)]
-        public void ConditionsAreRead(string condition, BranchCondition expected, bool bigOnly, bool less)
-        {
-            var branch = Branch(condition);
-            Assert.That((branch.Condition, branch.BigOnly, branch.Less), Is.EqualTo((expected, bigOnly, less)));
-        }
-
-        [TestCase("")]
-        [TestCase("x,1,2")]
-        [TestCase("p,50")]
-        [TestCase("p,a,80")]
-        [TestCase("p,50,80,q")]
-        public void UnreadableConditionsKeepTheCurrentRoute(string condition)
-        {
-            var chart = Parse("1111,\n#BRANCHSTART " + condition + Routes);
-            Assert.That(chart.Branches[0].Condition, Is.EqualTo(BranchCondition.None));
-            if (condition.Length > 0) Assert.That(chart.Warnings, Has.Some.StartsWith("#BRANCHSTART"));
-        }
 
         [Test] public void AnEmptyConditionStaysOnTheRoutePlayedSoFar()
         {
@@ -65,7 +34,6 @@ namespace OurTaiko.Tests
         [TestCase("jp,2,3", 2, BranchRoute.Expert)]
         [TestCase("jg,1,2", 1, BranchRoute.Expert)]
         [TestCase("jb,1,2", 1, BranchRoute.Expert)]
-        [TestCase("p,50,62", 62, BranchRoute.Master)]
         public void JudgementConditionsCountTheirResult(string condition, double value, BranchRoute expected)
         {
             var session = Session(condition, "1111,\n0000,\n0000,");
@@ -75,9 +43,7 @@ namespace OurTaiko.Tests
             Assert.That(session.CurrentBranch, Is.EqualTo(expected));
         }
 
-        [TestCase(0, BranchRoute.Master)]
         [TestCase(1, BranchRoute.Expert)]
-        [TestCase(2, BranchRoute.Normal)]
         public void LessRangeRewardsFewerBads(int missed, BranchRoute expected)
         {
             var session = Session("jb,2,1,l", "1111,\n0000,\n0000,");

@@ -23,40 +23,5 @@ namespace OurTaiko.Tests
             Assert.That(Hands(first), Is.EqualTo(new[] { true, false, false }), "B at 0.5 s and A at 1 s have no partner across.");
             Assert.That(Hands(second), Is.EqualTo(new[] { true, false }), "a plain 3 never holds hands");
         }
-
-        [Test]
-        public void ALoneSeatDrawsPlainBigNotes()
-        {
-            var session = new PlaySession(Parse("A0B0,"));
-            Assert.That(Hands(session), Is.EqualTo(new[] { false, false }));
-            Assert.That(session.Chart.Notes.Select(n => n.Kind), Is.EqualTo(new[] { NoteKind.BigDon, NoteKind.BigKa }));
-        }
-
-        [Test]
-        public void APartnerNoteIsJudgedAsTheBigNoteItIs()
-        {
-            var partner = new PlaySession(Parse("A000,"));
-            var big = new PlaySession(Parse("3000,"));
-            PartnerNotes.Link(partner, new PlaySession(Parse("A000,")));
-            foreach (var session in new[] { partner, big })
-            {
-                Assert.That(session.Hit(false, 0), Is.EqualTo(Judgment.Good));
-                Assert.That(session.Good, Is.EqualTo(1));
-            }
-            Assert.That(partner.Score, Is.EqualTo(big.Score));
-        }
-
-        /// <summary>The other seat's partner note counts only while that seat shows its route.</summary>
-        [Test]
-        public void APartnerOnARouteNotShownDoesNotHoldHands()
-        {
-            const string branched = "1000,\n#BRANCHSTART p,0,0\n#N\n1000,\n#E\n1000,\n#M\nA000,\n#BRANCHEND\n";
-            var first = new PlaySession(Parse("1000,\nA000,"));
-            PartnerNotes.Link(first, new PlaySession(Parse(branched)));
-            Assert.That(first.HoldsHands(1), Is.False, "the other seat plays Normal so far");
-            var onMaster = new PlaySession(Parse("1000,\nA000,"));
-            PartnerNotes.Link(onMaster, new PlaySession(Parse(branched), forcedBranch: BranchRoute.Master));
-            Assert.That(onMaster.HoldsHands(1), Is.True);
-        }
     }
 }

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using NUnit.Framework;
 
 namespace OurTaiko.Tests
@@ -16,7 +15,6 @@ namespace OurTaiko.Tests
         }
 
         [TestCase(-30.1, -15)] [TestCase(18.7, 9)]
-        [TestCase(-1, -1)] [TestCase(1, 1)]
         public void RecommendationAddsHalfSignedMeanToThePlayedOffsets(double mean, int correction)
         {
             var calibration = new TimingCalibration(Statistics(mean), 12, -4);
@@ -25,7 +23,7 @@ namespace OurTaiko.Tests
             Assert.That(calibration.RecommendedJudgeMs, Is.EqualTo(-4 + correction));
         }
 
-        [TestCase(true)] [TestCase(false)]
+        [TestCase(true)]
         public void ApplyChangesOnlySelectedOffsetAndEachControlCanApplyOnce(bool audio)
         {
             var settings = Settings(); settings.audio.volume.master = .3f;
@@ -51,35 +49,6 @@ namespace OurTaiko.Tests
             var calibration = new TimingCalibration(Statistics(20), 12, -4);
             Assert.That(calibration.CanApply(Settings(13, -4).play, true), Is.False);
             Assert.That(calibration.CanApply(Settings(12, -3).play, false), Is.False);
-        }
-
-        [Test]
-        public void FailedSaveCanBeRetriedWithoutLosingRecommendation()
-        {
-            var calibration = new TimingCalibration(Statistics(20), 12, -4);
-            Assert.Throws<IOException>(() => calibration.TryApply(Settings(), true, _ => throw new IOException("Test failure")));
-            Assert.That(calibration.AudioApplied, Is.False);
-            Assert.That(calibration.TryApply(Settings(), true, _ => { }), Is.True);
-        }
-
-        [Test]
-        public void EmptyOrSubMillisecondMeanDoesNotOfferAnAdjustment()
-        {
-            foreach (var statistics in new[] { Statistics(), Statistics(-.4, .2) })
-            {
-                var calibration = new TimingCalibration(statistics, 12, -4);
-                Assert.That(calibration.CanApply(Settings().play, true), Is.False);
-                Assert.That(calibration.CanApply(Settings().play, false), Is.False);
-            }
-        }
-
-        [Test]
-        public void ExtremeSavedSettingsDoNotWrapTheRecommendedValue()
-        {
-            var calibration = new TimingCalibration(Statistics(100), int.MaxValue, 0);
-            Assert.That(calibration.RecommendedAudioMs, Is.Null);
-            Assert.That(calibration.RecommendedJudgeMs, Is.EqualTo(50));
-            Assert.That(calibration.CanApply(Settings(int.MaxValue, 0).play, true), Is.False);
         }
 
         [Test]

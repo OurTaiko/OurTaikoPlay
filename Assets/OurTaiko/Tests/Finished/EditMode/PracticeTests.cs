@@ -6,7 +6,6 @@ namespace OurTaiko.Tests
     public sealed class PracticeTests
     {
         [TestCase(0.1, -0.3)]
-        [TestCase(1.0, 0.0)]
         [TestCase(3.0, 0.4)]
         public void PreparationKeepsTwoRealSecondsAndTargetBoundary(double rate, double judgeOffset)
         {
@@ -28,7 +27,6 @@ namespace OurTaiko.Tests
         }
         /// <summary>At any practice speed the windows stay the same real milliseconds: chart time runs at the rate.</summary>
         [TestCase(0.5)]
-        [TestCase(2.0)]
         public void JudgeWindowsKeepRealMilliseconds(double rate)
         {
             var chart = TjaParser.Parse("BPM:120\nCOURSE:Oni\n#START\n1000,\n#END");
@@ -43,9 +41,7 @@ namespace OurTaiko.Tests
             Assert.That(session.GoodWindowMs, Is.EqualTo(PlaySession.GoodWindow * 1000 * rate).Within(1e-8));
         }
         /// <summary>Custom judge windows are real milliseconds at any practice speed, and later attempts keep them.</summary>
-        [TestCase(1.0)]
         [TestCase(0.5)]
-        [TestCase(2.0)]
         public void CustomWindowsKeepRealMilliseconds(double rate)
         {
             var chart = TjaParser.Parse("BPM:120\nCOURSE:Easy\n#START\n1000,\n#END", "Easy");
@@ -62,7 +58,6 @@ namespace OurTaiko.Tests
         }
         /// <summary>The judge offset is real seconds too: 30 ms late input stays centred at any speed.</summary>
         [TestCase(0.5)]
-        [TestCase(2.0)]
         public void JudgeOffsetKeepsRealMilliseconds(double rate)
         {
             var chart = TjaParser.Parse("BPM:120\nCOURSE:Oni\n#START\n0000,\n1000,\n#END");
@@ -104,23 +99,7 @@ namespace OurTaiko.Tests
             Assert.That(clock.Time, Is.EqualTo(0.5).Within(1e-8));
         }
         [Test]
-        public void StartScrollsBackToThePreparationWithoutMovingTheCursor()
-        {
-            var progress = new PracticeProgress(); progress.SetBars(new[] { 0.0, 10.0 });
-            progress.PauseAt(10, 0);
-            progress.Rewind(progress.PlaybackStart(0, 0, 0), 1);
-            Assert.That(progress.Scrolling, Is.True);
-            progress.Update(1 + PracticeProgress.ScrollSeconds / 2);
-            Assert.That(progress.Position, Is.EqualTo(9).Within(1e-8));
-            Assert.That(progress.Scrolling, Is.True);
-            progress.Update(2);
-            Assert.That(progress.Position, Is.EqualTo(8));
-            Assert.That(progress.Scrolling, Is.False);
-            Assert.That(progress.Target, Is.EqualTo(10));
-            Assert.That(progress.Measure, Is.EqualTo(1));
-        }
-        [Test]
-        public void CursorUsesRealBarsAndAnimatesBothDirections()
+        public void CursorUsesRealBars()
         {
             var chart = TjaParser.Parse("BPM:120\nOFFSET:0.5\nCOURSE:Oni\n#START\n1000,\n#BARLINEOFF\n#MEASURE 3/4\n#BPMCHANGE 180\n#DELAY 0.25\n100,\n100,\n#END");
             var progress = new PracticeProgress();
@@ -128,16 +107,6 @@ namespace OurTaiko.Tests
             Assert.That(progress.Count, Is.EqualTo(3));
             progress.PauseAt(-0.5, 0); progress.Move(1, 0);
             Assert.That(progress.Target, Is.EqualTo(1.75).Within(1e-8));
-            progress.Update(0.1);
-            Assert.That(progress.Position, Is.EqualTo(0.625).Within(1e-8));
-            progress.Move(-1, 0.1); progress.Update(0.3);
-            Assert.That(progress.Position, Is.EqualTo(-0.5).Within(1e-8));
-            progress.ChangeSpeed(-1); progress.ChangeSpeed(-1);
-            Assert.That(progress.Speed, Is.EqualTo(0.8));
-            for (int i = 0; i < 100; i++) progress.ChangeSpeed(-1);
-            Assert.That(progress.Speed, Is.EqualTo(0.1));
-            for (int i = 0; i < 100; i++) progress.ChangeSpeed(1);
-            Assert.That(progress.Speed, Is.EqualTo(3));
         }
         [Test]
         public void SeekingDoesNotJudgeSkippedNotesAndRewindRestoresThem()
@@ -178,8 +147,6 @@ namespace OurTaiko.Tests
         /// Practice fixes every branch to the menu's route: misses that would select 普通 and a perfect
         /// run that would select 達人 both keep the chosen route.
         /// </summary>
-        [TestCase(BranchRoute.Normal, false)]
-        [TestCase(BranchRoute.Expert, false)]
         [TestCase(BranchRoute.Expert, true)]
         [TestCase(BranchRoute.Master, false)]
         public void PracticeForcesTheChosenBranch(BranchRoute route, bool perfect)

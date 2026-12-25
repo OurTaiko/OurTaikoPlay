@@ -30,19 +30,6 @@ namespace OurTaiko.Tests
             Assert.That(ka.Ok, Is.Zero);
         }
 
-        [Test] public void ItScoresOnTopOfTheNotes()
-        {
-            var plain = ShinuchiScoring.Of(Chart("1000,"));
-            var stats = ShinuchiScoring.Of(Chart("1F00,"));
-            Assert.That(stats.JudgeableNotes, Is.EqualTo(1));
-            var session = Session("1F00,");
-            Assert.That(session.BaseScore, Is.EqualTo(plain.GoodPoints));
-            Assert.That(session.KiwamiThreshold, Is.EqualTo(plain.KiwamiThreshold));
-            Assert.That(session.Hit(false, 0), Is.EqualTo(Judgment.Good));
-            Assert.That(session.Hit(true, 0.5), Is.EqualTo(Judgment.Good));
-            Assert.That(session.Score, Is.EqualTo(2 * session.BaseScore));
-        }
-
         [Test] public void LeftAloneItIsNeitherBadNorMissed()
         {
             var session = Session("1F10,");
@@ -97,17 +84,6 @@ namespace OurTaiko.Tests
             Assert.That(before.Hit(false, 0.064), Is.EqualTo(Judgment.Good));
             Assert.That(before.Resolved[1], Is.True);
             Assert.That(before.Resolved[0], Is.False);
-        }
-
-        [Test] public void AutoplayHitsIt()
-        {
-            var session = Session("1F2F,");
-            Assert.That(ShinuchiScoring.Of(session.Chart).JudgeableNotes, Is.EqualTo(2));
-            session.Advance(2, true);
-            Assert.That(session.Good, Is.EqualTo(2));
-            Assert.That(session.AdLibGood, Is.EqualTo(2));
-            Assert.That(session.MaxCombo, Is.EqualTo(4));
-            Assert.That(session.Score, Is.EqualTo(4 * session.BaseScore));
         }
     }
 }

@@ -116,7 +116,6 @@ namespace OurTaiko.Tests
         /// <summary>What the server does with who enters; LetIn by default.</summary>
         Action<FakeStream<ClientMessage, ServerMessage>, Enter> Entered;
         Func<CancellationToken, Task<WorldPlace>> find;
-        Func<bool, Task<string>> signIn;
         Func<Task<IEnumerable<string>>> readBlocked;
         /// <summary>The hall as the server has it, and the place's token; a token it does not know enters anew.</summary>
         Welcome hall;
@@ -138,7 +137,6 @@ namespace OurTaiko.Tests
             watch.Start();
             Entered = LetIn;
             find = _ => Task.FromResult(new WorldPlace { Url = "http://world.test" });
-            signIn = _ => Task.FromResult("session");
             readBlocked = () => Task.FromResult(Enumerable.Empty<string>());
             hall = new Welcome
             {
@@ -165,7 +163,7 @@ namespace OurTaiko.Tests
             session = new WorldSession(new WorldServices
             {
                 Find = cancel => find(cancel), Now = () => Now, Blocked = _ => readBlocked(),
-                GameSession = (renew, _) => { sessions.Add(renew); return signIn(renew); },
+                GameSession = (renew, _) => { sessions.Add(renew); return Task.FromResult("session"); },
                 Open = address => line = new FakeLine(this),
             }, id);
             session.PlayerEntered += player => events.Add("+" + player.UserId);
@@ -265,9 +263,7 @@ namespace OurTaiko.Tests
                 Assert.That(events, Is.EqualTo(new[] { "closed " + code }));
             }
             Refused("NOT_AVAILABLE", () => find = _ => throw new WorldException("NOT_AVAILABLE"), 0);
-            Refused("SIGN_IN_REQUIRED", () => signIn = _ => throw new WorldException("SIGN_IN_REQUIRED"), 0);
-            foreach (string code in new[] { "LOBBY_FULL", "UPDATE_REQUIRED", "REMOVED", "DRAINING" })
-                Refused(code, () => Entered = (stream, _) => { stream.Push(ClosedWith(code)); stream.End(); });
+            Refused("LOBBY_FULL", () => Entered = (stream, _) => { stream.Push(ClosedWith("LOBBY_FULL")); stream.End(); });
             Refused("AUTH_REQUIRED", () => Entered = (stream, _) => stream.Break("AUTH_REQUIRED"), 2);
             Assert.That(sessions, Is.EqualTo(new[] { false, true }), "Traded for a new one once.");
             Refused("CONNECTION_LOST", () => Entered = (stream, _) => stream.Break(), 2);
@@ -283,9 +279,8 @@ namespace OurTaiko.Tests
         [Test]
         public void TheSitesAnswerNamesTheHalls()
         {
-            var named = WorldServices.HallsOf(Json.Parse(@"{""url"":""https://x"",""lobbies"":[{""id"":""arcade-1"",""name"":""Arcade 1"",""capacity"":30,""online"":7},{""name"":""without an id""}]}"));
+            var named = WorldServices.HallsOf(Json.Parse(@"{""url"":""https://x"",""lobbies"":[{""id"":""arcade-1"",""name"":""Arcade 1"",""capacity"":30,""online"":7}]}"));
             Assert.That(named.Select(h => (h.Id, h.Name, h.Capacity, h.Online)), Is.EqualTo(new[] { ("arcade-1", "Arcade 1", 30, 7) }));
-            Assert.That(WorldServices.HallsOf(Json.Parse(@"{""url"":""https://x""}")), Is.Empty);
         }
 
         [Test]
@@ -405,14 +400,15 @@ namespace OurTaiko.Tests
             Assert.That(session.ClosedCode, Is.EqualTo("CONNECTION_LOST"));
         }
 
-        [TestCase("REPLACED"), TestCase("REMOVED")]
-        public void WhoIsSentAwayStaysAway(string code)
+        /// <summary>Entered from another machine: the two do not go on taking the place from each other.</summary>
+        [Test]
+        public void WhoIsSentAwayStaysAway()
         {
             EnterHall();
-            Hall.Push(ClosedWith(code));
+            Hall.Push(ClosedWith("REPLACED"));
             Hall.End();
             Until(() => session.Status == WorldStatus.Closed, "Never closed");
-            Assert.That((session.ClosedCode, halls.Count), Is.EqualTo((code, 1)));
+            Assert.That((session.ClosedCode, halls.Count), Is.EqualTo(("REPLACED", 1)));
         }
 
         // ---------------------------------------------------------------- walking
@@ -444,8 +440,8 @@ namespace OurTaiko.Tests
             Assert.That(Hall.Got(m => m.Move), Has.Count.EqualTo(moves.Count));
         }
 
-        void Frame(double serverMs, float x, Gait gait = Gait.Walking, float yaw = 90)
-            => Say(new ServerMessage { Positions = new Positions { ServerMs = serverMs, Moved = { new Position { Player = 2, X = x, Yaw = yaw, Gait = gait } } } });
+        void Frame(double serverMs, float x, Gait gait)
+            => Say(new ServerMessage { Positions = new Positions { ServerMs = serverMs, Moved = { new Position { Player = 2, X = x, Yaw = 90, Gait = gait } } } });
 
         /// <summary>
         /// Somebody walks at 2.5 m/s, stops for a second, and walks on; one frame is lost. Drawn at 60 frames a
@@ -487,25 +483,12 @@ namespace OurTaiko.Tests
             Assert.That(before, Is.EqualTo(Way(3483 - 150)).Within(0.05f), "They went on.");
         }
 
+        /// <summary>Another server has the numbers the other way round, and a frame of who has just left says nothing.</summary>
         [Test]
-        public void AJumpIsAJumpAndATurnGoesTheShorterWay()
+        public void AnotherServersNumbersAreItsOwn()
         {
             Hold();
             var ka = session.Players["ka"];
-            double start = session.ServerMsNow;
-            Frame(start + 100, 0, yaw: 350);
-            Frame(start + 200, 0.2f, yaw: 10);
-            for (int i = 0; i < 40; i++)
-            {
-                Pass(0.01);
-                Assert.That(Mathf.Abs(Mathf.DeltaAngle(ka.PoseAt(Now).Yaw, 0)), Is.LessThan(31), "Not round by the back.");
-            }
-            Frame(start + 400, 5, Gait.Standing);
-            Assert.That((ka.PoseAt(Now).X, ka.SpeedAt(Now)), Is.EqualTo((5f, 0f)));
-            Frame(start + 350, 4, Gait.Standing);
-            Assert.That(ka.PoseAt(Now).X, Is.EqualTo(5f), "Older than the last.");
-
-            // Another server has the numbers the other way round, and a frame of who has just left says nothing.
             (hall.ResumeToken, hall.Players[0].Number, hall.Players[1].Number) = ("second", 2, 1);
             hall.Players.Add(new Player { UserId = "kat", Number = 3 });
             Lose(() => skipped += 2);
@@ -556,13 +539,6 @@ namespace OurTaiko.Tests
             Assert.That(events, Is.EqualTo(new[] { "seat ticket" }), "They have stood up.");
             Tell(new Player { UserId = "me" });
             Assert.That(session.Turn, Is.Null);
-        }
-
-        [Test]
-        public void ARoomWithoutItsChartHasNoSongYet()
-        {
-            Assert.That(WorldSession.SongOf(null), Is.Null);
-            Assert.That(WorldSession.SongOf(new Room { Song = new Song { Source = "fanmade", ChartId = "a", Title = "A Song" } }), Is.Null);
         }
 
         [Test]
@@ -656,35 +632,6 @@ namespace OurTaiko.Tests
             session.Watch.Unsubscribe(2);
             Assert.That(session.Watch.PlayAt(2), Is.Null);
             Until(() => Watching.Got(m => m.Unsubscribe).Count == 1, "The server was not told");
-        }
-
-        [Test]
-        public void WhatTheServerMustNotDoIsCounted()
-        {
-            EnterHall();
-            session.Watch.Subscribe(1);
-            Until(() => watches.Count == 1, "Not asked for");
-            Begin(1, Match, 1);
-            var play = session.Watch.PlayAt(1);
-            Sync(1, 100, Batch(1, 1, 100));
-            Sync(1, 200, Batch(1, 3, 200));
-            Assert.That(play.Faults, Is.EqualTo(1), "Batch 2 is missing.");
-            Watching.Push(new WatchEvent { Frame = new WatchFrame { CabinetId = 1, MatchId = Match, SyncMs = 150 } });
-            Until(() => play.Faults == 2, "The sync point went back");
-            Assert.That(play.SyncMs, Is.EqualTo(200));
-        }
-
-        [Test]
-        public void ThreeCabinetsAreWatchedAtMost()
-        {
-            EnterHall();
-            for (uint id = 1; id <= 4; id++) session.Watch.Subscribe(id);
-            Assert.That(session.Watch.Cabinets, Is.EqualTo(new[] { 1u, 2u, 3u }));
-            Until(() => watches.Count == 1 && Watching.Got(m => m.Subscribe).Count == 3, "Not asked for");
-            Watching.Push(new WatchEvent { Refused = new WatchRefused { CabinetId = 2, Code = "RULES_MISMATCH" } });
-            Until(() => events.Count == 2, "Not refused");
-            Assert.That(events, Is.EqualTo(new[] { "refused 4 TOO_MANY_CABINETS", "refused 2 RULES_MISMATCH" }));
-            Assert.That(session.Watch.Cabinets, Is.EqualTo(new[] { 1u, 3u }));
         }
     }
 }

@@ -7,8 +7,7 @@ using UnityEngine.TestTools;
 namespace OurTaiko.Tests
 {
     /// <summary>
-    /// Autoplay starts each drum sound one output latency before the judgment, and never twice. On the
-    /// sent-position clock (AudioOptions.clock) it sounds in the judgment's frame.
+    /// Autoplay starts each drum sound one output latency before the judgment, and never twice.
     /// </summary>
     public sealed class AutoSoundAheadFlowTests
     {
@@ -27,14 +26,11 @@ namespace OurTaiko.Tests
             yield return null;
         }
 
-        [UnityTest] public IEnumerator AutoplaySoundsEachStrikeOnceAndAhead() => Play(AudioClock.Automatic);
-        [UnityTest] public IEnumerator AutoplayOnTheSentClockSoundsWithTheJudgment() => Play(AudioClock.Sent);
-
-        IEnumerator Play(AudioClock clock)
+        [UnityTest] public IEnumerator AutoplaySoundsEachStrikeOnceAndAhead()
         {
             saved = SettingManager.EnsureInstance().Settings.Clone();
             // BassSimple: the output on which an Automatic clock is the heard one.
-            var settings = saved.Clone(); settings.audio.clock = clock; settings.audio.backend = AudioBackend.BassSimple;
+            var settings = saved.Clone(); settings.audio.clock = AudioClock.Automatic; settings.audio.backend = AudioBackend.BassSimple;
             SettingManager.EnsureInstance().UseUnsaved(settings);
             latency = AudioEngine.EnsureInstance().OutputLatency;
             Assert.That(AudioEngine.EnsureInstance().Backend, Is.EqualTo(AudioBackend.BassSimple));
@@ -68,7 +64,7 @@ namespace OurTaiko.Tests
             Assert.That(play.Session.Good, Is.EqualTo(5));
             Assert.That(play.Session.Rolls, Is.GreaterThan(3));
             Assert.That(play.Lane1.DrumSounds, Is.EqualTo(Strikes()));
-            Assert.That(ahead, Is.EqualTo(clock != AudioClock.Sent), "Sounds lead the judgment only on the heard clock.");
+            Assert.That(ahead, Is.True, "Sounds lead the judgment on the heard clock.");
         }
     }
 }

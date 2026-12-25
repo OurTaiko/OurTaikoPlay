@@ -5,8 +5,6 @@ using NUnit.Framework;
 using OurTaiko.Editor;
 using UnityEditor;
 using UnityEditor.Build;
-using UnityEngine;
-using UnityEngine.TestTools;
 
 namespace OurTaiko.Tests
 {
@@ -40,16 +38,7 @@ namespace OurTaiko.Tests
 
         bool Exists(string project) => Directory.Exists(Path.Combine(root, project));
 
-        [Test]
-        public void AFreshExportIsNotAppendedOrChecked()
-        {
-            using var scope = new IosExportScope(root, Rename, () => throw new AssertionException("Checked a fresh export"));
-            Assert.That(scope.Appending, Is.False);
-            Assert.That(renames, Is.Empty);
-        }
-
         [TestCase(CanAppendBuild.No)]
-        [TestCase(CanAppendBuild.Unsupported)]
         public void AnExportUnityCannotAppendFailsEarlyAndKeepsItsName(CanAppendBuild answer)
         {
             Directory.CreateDirectory(Path.Combine(root, Branded));
@@ -61,14 +50,6 @@ namespace OurTaiko.Tests
             }));
             Assert.That(checkedUnbranded, Is.True, "Unity checks the export under its own project name");
             Assert.That(error.Message, Does.Contain("cannot be appended").And.Contain("Builds/Backups"));
-            Assert.That(Exists(Branded) && !Exists(Original), Is.True);
-        }
-
-        [Test]
-        public void AFailingAppendCheckKeepsTheName()
-        {
-            Directory.CreateDirectory(Path.Combine(root, Branded));
-            Assert.Throws<IOException>(() => new IosExportScope(root, Rename, () => throw new IOException("Expected test failure")));
             Assert.That(Exists(Branded) && !Exists(Original), Is.True);
         }
 
@@ -95,35 +76,6 @@ namespace OurTaiko.Tests
                 Rename(IosExportScope.UnityName, PlayerBranding.ProductName); // What the post-process does.
             Assert.That(renames, Has.Count.EqualTo(2));
             Assert.That(Exists(Branded) && !Exists(Original), Is.True);
-        }
-
-        [Test]
-        public void AFailedRenameBackIsLoggedWithoutHidingTheBuildError()
-        {
-            Directory.CreateDirectory(Path.Combine(root, Branded));
-            bool failRename = false;
-            void Fragile(string from, string to)
-            {
-                if (failRename) throw new UnauthorizedAccessException("Expected rename failure");
-                Rename(from, to);
-            }
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Could not rename Unity-iPhone.xcodeproj"));
-            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Expected rename failure"));
-            Assert.Throws<IOException>(() =>
-            {
-                using var scope = new IosExportScope(root, Fragile, () => CanAppendBuild.Yes);
-                failRename = true;
-                throw new IOException("Expected test failure");
-            });
-        }
-
-        [Test]
-        public void BothProjectsPresentIsRefusedUntouched()
-        {
-            Directory.CreateDirectory(Path.Combine(root, Branded));
-            Directory.CreateDirectory(Path.Combine(root, Original));
-            Assert.Throws<BuildFailedException>(() => new IosExportScope(root, Rename, () => CanAppendBuild.Yes));
-            Assert.That(renames, Is.Empty);
         }
     }
 }

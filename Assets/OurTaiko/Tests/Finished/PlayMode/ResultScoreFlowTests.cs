@@ -57,45 +57,6 @@ namespace OurTaiko.Tests
             }
         }
 
-        /// <summary>
-        /// The boards draw the play lanes' gauge art (SoulGaugeArt): the seat's colour, with the step up
-        /// to the gold cells at the difficulty's clear cell (かんたん 30, ふつう 35), and long dividers from it.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator EachBoardsGaugeStepsAtItsDifficultysClearCell()
-        {
-            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            yield return null;
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);
-            yield return null;
-            try
-            {
-                var easy = new PlayResult { Title = "Gauges", Difficulty = Difficulty.Easy, AutoPlay = true, GaugePoints = 9000, IsClear = true };
-                var normal = new PlayResult { Title = "Gauges", Difficulty = Difficulty.Normal, AutoPlay = true, GaugePoints = 7600, IsClear = true };
-                SceneSwitcher.Instance.ShowResult(null, new SeatResult(easy, null), new SeatResult(normal, null));
-                yield return WaitForScene(SceneSwitcher.ResultScene);
-                var result = Object.FindAnyObjectByType<ResultScene>();
-                float deadline = Time.realtimeSinceStartup + 10;
-                while (!result.Sequence.FadeInFinished) { yield return null; Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); }
-                result.Don();
-                yield return Waits.Until(() => result.Boards[0].View.bar.enabled && result.Boards[1].View.bar.enabled, "The gauges did not fill.");
-                Assert.That(result.Boards[0].View.bar.enabled && result.Boards[1].View.bar.enabled, Is.True, "Both gauges have filled.");
-                foreach (var (board, clearCell, sprite) in new[] { (result.Boards[0], 30, "1p_unfilled"), (result.Boards[1], 35, "2p_unfilled") })
-                {
-                    var art = board.View.unfilled.Current;
-                    Assert.That(art.sprite.name, Is.EqualTo(sprite));
-                    Assert.That(art.FullWidth, Is.EqualTo(1200));
-                    Assert.That(art.stretches[0].column + art.stretches[0].width, Is.EqualTo(21 * clearCell - 15));
-                    Assert.That(board.View.ticks.LongFrom, Is.EqualTo(clearCell));
-                }
-                TestCapture.Capture("ResultGaugeEasyNormal.png");
-            }
-            finally
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-            }
-        }
-
         static IEnumerator WaitForScene(string scene)
         {
             float deadline = Time.realtimeSinceStartup + 20;

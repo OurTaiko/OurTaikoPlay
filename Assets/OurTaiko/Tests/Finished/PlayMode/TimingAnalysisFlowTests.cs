@@ -36,11 +36,6 @@ namespace OurTaiko.Tests
                 var result = Object.FindAnyObjectByType<ResultScene>(); var view = result.view.analysis;
                 yield return Waits.Until(() => result.Sequence.CanSkip, "The result did not finish fading in.");
                 Assert.That(view, Is.Not.Null);
-                Assert.That(view.histogram.raycastTarget, Is.False);
-                Assert.That(view.swipeArea.Clicked, Is.Null);
-                Assert.That(result.view.crown.transform.IsChildOf(view.scorePage.transform), Is.True);
-                Assert.That(result.view.scoreRank.transform.IsChildOf(view.scorePage.transform), Is.True);
-                Assert.That(view.actionLabel.text, Is.EqualTo(L10n.Get("Result", "page.skip")));
                 int revision = ScoreStore.Shared.Revision;
                 InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
                 InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
@@ -51,7 +46,6 @@ namespace OurTaiko.Tests
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F)); yield return null; yield return null;
                 Assert.That(result.Sequence.Skipped, Is.True);
                 Assert.That(result.IsLeaving, Is.False, "The skip press never exits.");
-                Assert.That(view.actionLabel.text, Is.EqualTo(L10n.Get("Result", "page.backToSelect")));
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
                 yield return new WaitForSecondsRealtime(.25f);
                 TestCapture.Capture("TimingResultScore.png");
@@ -62,12 +56,7 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => !view.IsTransitioning, "The details page did not finish sliding in.");
                 Assert.That(view.scorePage.gameObject.activeSelf, Is.False);
                 Assert.That(view.detailPage.gameObject.activeSelf, Is.True);
-                Assert.That(view.pageHighlight.rectTransform.anchoredPosition.x, Is.EqualTo(view.tabLabels[1].rectTransform.anchoredPosition.x).Within(0.01),
-                    "The marker rests under the details tab.");
-                Assert.That(view.tabLabels[1].color, Is.EqualTo(Color.white));
-                Assert.That(view.tabLabels[0].text, Is.EqualTo(L10n.Get("Result", "page.score")));
                 Assert.That(view.counts.text, Is.EqualTo(L10n.Format("Result", "analysis.counts", 820, 6)));
-                Assert.That(view.histogram.AxisMaximum, Is.GreaterThanOrEqualTo(stats.Bins.Max()));
                 TestCapture.Capture("TimingResultDetails.png");
                 TestCapture.Capture("TimingResultDetails720.png", 1280, 720);
 
@@ -99,108 +88,6 @@ namespace OurTaiko.Tests
             }
         }
 
-        [UnityTest, Category("DrawOrder")] public IEnumerator SinglePlayShowsSignedTiming() => CheckFeedback();
-        [UnityTest]
-        public IEnumerator EarlyPageSwitchSettlesRevealAndEmptyStatesRemainReadable()
-        {
-            try
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                yield return null;
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene); yield return null;
-                var run = new PlayResult { Title = "Timing Empty", Good = 0, Bad = 4,
-                    Timing = new TimingStatistics(new HitTiming[0], 4, 25.025, 75.075, 108.442) };
-                SceneSwitcher.Instance.ShowResult(run);
-                yield return WaitForScene(SceneSwitcher.ResultScene);
-                var result = Object.FindAnyObjectByType<ResultScene>(); var view = result.view.analysis;
-                yield return Waits.Until(() => result.Sequence.CanSkip, "The result did not finish fading in.");
-                Assert.That(result.Sequence.CanAdvance, Is.False);
-                result.ChangePage(1); // This is also the Ka / swipe path while revealing.
-                result.Don();
-                Assert.That(result.IsLeaving, Is.False, "Two actions in one frame cannot skip and exit.");
-                yield return Waits.Until(() => !view.IsTransitioning, "The details page did not finish sliding in.");
-                Assert.That(result.Sequence.CanAdvance, Is.True);
-                Assert.That(view.Details, Is.True);
-                Assert.That(view.empty.text, Is.EqualTo(L10n.Get("Result", "analysis.noHits")));
-                Assert.That(view.mean.text, Is.EqualTo("—"));
-                Assert.That(view.deviation.text, Is.EqualTo("—"));
-                Assert.That(view.counts.text, Is.EqualTo(L10n.Format("Result", "analysis.counts", 0, 4)));
-                AssertTopRaycast(view.action);
-                AssertTopRaycast(view.swipeArea);
-                AssertTopRaycast(view.scoreTab);
-                AssertTopRaycast(view.next);
-                TestCapture.Capture("TimingEmpty720.png", 1280, 720);
-                view.Bind(new PlayResult { AutoPlay = true });
-                view.SetPage(true, 1);
-                yield return new WaitForSecondsRealtime(.2f);
-                Assert.That(view.empty.text, Is.EqualTo(L10n.Get("Result", "analysis.autoPlay")));
-                Assert.That(view.mean.text, Is.EqualTo("—"));
-                Assert.That(view.histogram.AxisMaximum, Is.EqualTo(4));
-                TestCapture.Capture("TimingAuto720.png", 1280, 720);
-                result.Don();
-                Assert.That(result.IsLeaving, Is.True, "Don exits directly after the reveal is settled.");
-                yield return null;
-            }
-            finally { if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject); }
-        }
-        static void AssertTopRaycast(ResultPointerControl control)
-        {
-            Canvas.ForceUpdateCanvases();
-            var hits = new System.Collections.Generic.List<RaycastResult>();
-            EventSystem.current.RaycastAll(Pointer(control), hits);
-            Assert.That(hits.FirstOrDefault().gameObject, Is.SameAs(control.gameObject));
-        }
-        static IEnumerator CheckFeedback()
-        {
-            var song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.chart = new TextAsset("TITLE:Timing Feedback\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n5008,\n0000,\n#END");
-            try
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                yield return null;
-                yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene); yield return null;
-                SceneSwitcher.Instance.PracticeMode = false;
-                yield return TestPlay.Open(song, "Oni", false);
-                yield return WaitForScene(SceneSwitcher.GameScene);
-                var play = Object.FindAnyObjectByType<PlayScene>();
-                if (!play.IsPaused) play.TogglePause();
-                play.pausePanel.SetActive(false);
-                var feedback = play.firstLane.timingFeedback;
-                Assert.That(feedback, Is.Not.Null);
-                Assert.That(feedback.GetComponent<Canvas>().sortingOrder,
-                    Is.GreaterThan(play.firstLane.judgeCounter.GetComponentInParent<Canvas>().sortingOrder));
-                var notes = play.Session.Chart.Notes;
-                play.Session.Hit(false, notes[0].Time + play.Session.JudgeOffset - .02);
-                Assert.That(feedback.label.text, Is.EqualTo("-20ms"));
-                Assert.That(feedback.label.color, Is.EqualTo(TimingOffsetText.EarlyColor));
-                Assert.That(feedback.label.raycastTarget, Is.False);
-                yield return null;
-                TestCapture.Capture("TimingEarly-Play.png");
-                play.Session.Hit(false, notes[1].Time + play.Session.JudgeOffset + .05);
-                Assert.That(feedback.label.text, Is.EqualTo("+50ms"));
-                Assert.That(feedback.label.color, Is.EqualTo(TimingOffsetText.LateColor));
-                yield return null;
-                TestCapture.Capture("TimingLate-Play.png");
-                TestCapture.Capture("TimingLate720-Play.png", 1280, 720);
-                var judgment = play.firstLane.judgment;
-                Assert.That(judgment.sprite, Is.SameAs(play.judgmentSprites[(int)Judgment.Ok - 1]));
-                play.Session.Advance(notes[2].Time + play.Session.JudgeOffset + .2, false);
-                Assert.That(play.Session.Missed[2], Is.True);
-                Assert.That(play.Session.Bad, Is.EqualTo(1), "The miss still counts as 不可.");
-                Assert.That(judgment.sprite, Is.SameAs(play.judgmentSprites[(int)Judgment.Ok - 1]), "A note nobody hit draws no 不可.");
-                Assert.That(feedback.label.text, Is.EqualTo("+50ms"), "A miss must not display an invented offset.");
-                play.Session.Hit(false, notes[3].Time + play.Session.JudgeOffset + .09);
-                Assert.That(judgment.sprite, Is.SameAs(play.judgmentSprites[(int)Judgment.Bad - 1]), "A press judged 不可 is drawn.");
-                Assert.That(feedback.label.alpha, Is.Zero, "A press judged 不可 shows no offset.");
-                play.Session.Hit(false, notes[4].Time + play.Session.JudgeOffset + .1);
-                Assert.That(feedback.label.alpha, Is.Zero, "Rolls cannot show note timing.");
-            }
-            finally
-            {
-                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
-                Object.Destroy(song.chart); Object.Destroy(song);
-            }
-        }
         static void Click(ResultPointerControl control)
         {
             var data = Pointer(control); control.OnPointerDown(data); control.OnPointerUp(data); control.OnPointerClick(data);

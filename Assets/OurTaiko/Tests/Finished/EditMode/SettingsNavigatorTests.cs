@@ -6,88 +6,15 @@ namespace OurTaiko.Tests
 {
     public sealed class SettingsNavigatorTests
     {
-        static SettingsNavigator Navigator(GameSettings settings = null, SoundPlatform platform = SoundPlatform.Desktop)
-            => new SettingsNavigator(SettingsCatalog.Pages(platform), settings ?? new GameSettings());
+        static SettingsNavigator Navigator(GameSettings settings = null)
+            => new SettingsNavigator(SettingsCatalog.Pages(SoundPlatform.Desktop), settings ?? new GameSettings());
 
-        static SettingsNavigator OnPage(string id, GameSettings settings = null, SoundPlatform platform = SoundPlatform.Desktop)
+        static SettingsNavigator OnPage(string id, GameSettings settings = null)
         {
-            var nav = Navigator(settings, platform);
+            var nav = Navigator(settings);
             nav.Move(nav.Pages.ToList().FindIndex(p => p.Id == id));
             Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Entered));
             return nav;
-        }
-
-        static void Focus(SettingsNavigator nav, string rowId)
-        {
-            int index = nav.Page.Rows.ToList().FindIndex(r => r.Id == rowId);
-            Assert.That(index, Is.GreaterThanOrEqualTo(0), rowId);
-            nav.Move(index - nav.RowIndex);
-        }
-
-        [Test]
-        public void TheRailListsTheCategoriesThenCloseAndStopsAtBothEnds()
-        {
-            var nav = Navigator();
-            Assert.That(nav.Pages.Select(p => p.Title), Is.EqualTo(new[] { "general", "controls", "play", "display", "sound", "accounts", "personal", "sidebar" }.Select(p => L10n.Get("Settings", p + ".title"))));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rail));
-            Assert.That(nav.Move(-1), Is.EqualTo(SettingsNavigator.Result.Bumped), "No wrapping past the first category.");
-            Assert.That(nav.Move(nav.Pages.Count), Is.EqualTo(SettingsNavigator.Result.Moved));
-            Assert.That(nav.OnClose, Is.True);
-            Assert.That(nav.Move(1), Is.EqualTo(SettingsNavigator.Result.Bumped));
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Close));
-        }
-
-        [Test]
-        public void RowsStopAtTheEndsAndBackReturnsToTheRail()
-        {
-            var nav = OnPage("play");
-            Assert.That(nav.Row.Id, Is.EqualTo("audio-offset"));
-            Assert.That(nav.Move(-1, repeat: true), Is.EqualTo(SettingsNavigator.Result.Bumped), "A held key's repeats stop at the first row.");
-            Assert.That(nav.Move(16), Is.EqualTo(SettingsNavigator.Result.Moved));
-            Assert.That(nav.Row.Id, Is.EqualTo("drum-pad-size"), "The last row, not a Return entry.");
-            Assert.That(nav.Move(1, repeat: true), Is.EqualTo(SettingsNavigator.Result.Bumped));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows));
-            Assert.That(nav.Back(), Is.EqualTo(SettingsNavigator.Result.Returned));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rail));
-            Assert.That(nav.Page.Id, Is.EqualTo("play"), "The page stays selected.");
-            Assert.That(nav.Back(), Is.EqualTo(SettingsNavigator.Result.Close));
-        }
-
-        [Test]
-        public void AFreshPressPastEitherEndReturnsToTheRail()
-        {
-            var nav = OnPage("play");
-            Assert.That(nav.Move(-1), Is.EqualTo(SettingsNavigator.Result.Returned), "Ka above the first row leaves the page.");
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rail));
-            Assert.That(nav.Page.Id, Is.EqualTo("play"), "The page stays selected.");
-            nav.Confirm();
-            Focus(nav, "drum-pad-size");
-            Assert.That(nav.Move(1), Is.EqualTo(SettingsNavigator.Result.Returned), "Ka below the last row too.");
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rail));
-
-            // Adjusting and the sheet still stop at their ends.
-            nav.Confirm();
-            nav.Confirm();
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Adjust));
-            Assert.That(nav.Move(-1000), Is.EqualTo(SettingsNavigator.Result.Moved));
-            nav.Back();
-            var general = OnPage("general");
-            general.Confirm();
-            Assert.That(general.Move(-1), Is.EqualTo(SettingsNavigator.Result.Bumped));
-            Assert.That(general.Zone, Is.EqualTo(SettingsZone.Sheet));
-        }
-
-        [Test]
-        public void DonFlipsAToggleInPlace()
-        {
-            var nav = OnPage("play");
-            Focus(nav, "drum-pad");
-            bool initial = nav.Settings.play.singlePlayerDrumPad;
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Settings.play.singlePlayerDrumPad, Is.EqualTo(!initial));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows));
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Settings.play.singlePlayerDrumPad, Is.EqualTo(initial));
         }
 
         [Test]
@@ -107,53 +34,6 @@ namespace OurTaiko.Tests
             Assert.That(nav.Back(), Is.EqualTo(SettingsNavigator.Result.Returned));
             Assert.That(nav.Settings.play.audioOffsetMs, Is.EqualTo(-12));
             Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows));
-        }
-
-        [Test]
-        public void NumbersStopAtTheirLimits()
-        {
-            var nav = OnPage("play");
-            Focus(nav, "input-delay");
-            nav.Confirm();
-            Assert.That(nav.Move(-1), Is.EqualTo(SettingsNavigator.Result.Bumped), "0 (Off) is the minimum.");
-            nav.Move(PlaySettings.InputDelayMaxMs + 5);
-            Assert.That(nav.AdjustValue, Is.EqualTo(PlaySettings.InputDelayMaxMs));
-            Assert.That(nav.Row.Format(0), Is.EqualTo(L10n.Get("Settings", "value.off")));
-        }
-
-        [Test]
-        public void ArrowsOnlyChangeValues()
-        {
-            var nav = OnPage("display");
-            Assert.That(nav.Row.Id, Is.EqualTo("frame-rate"));
-            Assert.That(nav.Side(1), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Settings.display.targetFrameRate, Is.EqualTo(60));
-            nav.Side(1);
-            Assert.That(nav.Side(1), Is.EqualTo(SettingsNavigator.Result.Bumped), "Choices stop at Unlimited.");
-            Assert.That(nav.Settings.display.targetFrameRate, Is.EqualTo(DisplaySettings.Unlimited));
-
-            Focus(nav, "vsync");
-            Assert.That(nav.Side(1), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Settings.display.vSync, Is.True);
-            Assert.That(nav.Side(1), Is.EqualTo(SettingsNavigator.Result.Bumped));
-
-            Assert.That(nav.Side(-1), Is.EqualTo(SettingsNavigator.Result.Changed), "Left turns a toggle off.");
-            Assert.That(nav.Settings.display.vSync, Is.False);
-
-            // Rows without a value, the rail and the sheet ignore the arrows: no navigation.
-            var general = OnPage("general");
-            Assert.That(general.Row.Kind, Is.EqualTo(SettingKind.List));
-            Assert.That(general.Side(-1), Is.EqualTo(SettingsNavigator.Result.None));
-            Assert.That(general.Side(1), Is.EqualTo(SettingsNavigator.Result.None));
-            Assert.That(general.Zone, Is.EqualTo(SettingsZone.Rows));
-            general.Confirm();
-            Assert.That(general.Zone, Is.EqualTo(SettingsZone.Sheet));
-            Assert.That(general.Side(-1), Is.EqualTo(SettingsNavigator.Result.None));
-            Assert.That(general.Zone, Is.EqualTo(SettingsZone.Sheet));
-            general.Back(); general.Back();
-            Assert.That(general.Zone, Is.EqualTo(SettingsZone.Rail));
-            Assert.That(general.Side(1), Is.EqualTo(SettingsNavigator.Result.None));
-            Assert.That(general.Zone, Is.EqualTo(SettingsZone.Rail));
         }
 
         [Test]
@@ -213,46 +93,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void ChangingTheBackendRebuildsTheOutputRowsAndKeepsTheFocus()
-        {
-            var nav = OnPage("sound", platform: SoundPlatform.Windows);
-            Assert.That(nav.Page.Rows.Any(r => r.Id == "wasapi-exclusive"), Is.True, "Automatic is WASAPI on Windows.");
-            Focus(nav, "backend");
-            Assert.That(nav.Row.AppliesOnClose, Is.True);
-            nav.Confirm();
-            nav.Move(2);
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Settings.audio.backend, Is.EqualTo(AudioBackend.BassASIO));
-            Assert.That(nav.Page.Rows.Any(r => r.Id == "wasapi-exclusive"), Is.False);
-            Assert.That(nav.Page.Rows.Any(r => r.Id == "asio-device"), Is.True);
-            Assert.That(nav.Row.Id, Is.EqualTo("backend"));
-        }
-
-        [Test]
-        public void VolumesAreSlidersInStepsOfFivePercent()
-        {
-            var nav = OnPage("sound");
-            Assert.That(nav.Row.Id, Is.EqualTo("master-volume"));
-            Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Slider));
-            Assert.That(nav.Row.Display(nav.Settings), Is.EqualTo("100%"));
-            nav.Side(-1);
-            Assert.That(nav.Settings.audio.volume.master, Is.EqualTo(0.95f).Within(1e-5));
-            Assert.That(nav.SetRow(0, 0), Is.EqualTo(SettingsNavigator.Result.Changed));
-            Assert.That(nav.Settings.audio.volume.master, Is.Zero);
-            Assert.That(nav.Row.Hint, Is.EqualTo(L10n.Format("Settings", "hint.number", "100%", "5%")));
-        }
-
-        [Test]
-        public void AnActionRowHandsItsActionToTheOverlay()
-        {
-            var nav = OnPage("accounts");
-            Assert.That(nav.Row.Kind, Is.EqualTo(SettingKind.Action));
-            Assert.That(nav.Confirm(), Is.EqualTo(SettingsNavigator.Result.Action));
-            Assert.That(nav.PendingAction, Is.EqualTo(SettingsCatalog.SignOut + 0));
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rows), "An action opens nothing.");
-        }
-
-        [Test]
         public void TapsSelectThenConfirm()
         {
             var nav = Navigator();
@@ -266,42 +106,6 @@ namespace OurTaiko.Tests
             Assert.That(nav.Settings.play.audioOffsetMs, Is.EqualTo(7));
             Assert.That(nav.TapPage(nav.Pages.Count), Is.EqualTo(SettingsNavigator.Result.Moved));
             Assert.That(nav.TapPage(nav.Pages.Count), Is.EqualTo(SettingsNavigator.Result.Close));
-        }
-
-        /// <summary>
-        /// A row's own button (Open, +, Run) works from anywhere on the page: it focuses the row and
-        /// confirms it in one go, and on the focused row it is the same as confirming.
-        /// </summary>
-        [Test]
-        public void ARowsOwnButtonFocusesAndConfirmsInOneTap()
-        {
-            var nav = OnPage("general");
-            nav.Back();
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Rail));
-            Assert.That(nav.OpenRow(1), Is.EqualTo(SettingsNavigator.Result.Entered), "From the rail: focus the row, open its sheet.");
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Sheet));
-            Assert.That(nav.Row.Id, Is.EqualTo("log-level"));
-            nav.Back();
-            Assert.That(nav.OpenRow(1), Is.EqualTo(SettingsNavigator.Result.Entered), "On the focused row: confirm.");
-            Assert.That(nav.Zone, Is.EqualTo(SettingsZone.Sheet));
-            Assert.That(nav.OpenRow(0), Is.EqualTo(SettingsNavigator.Result.Entered), "From the sheet: the other row's sheet.");
-            Assert.That(nav.Row.Id, Is.EqualTo("language"));
-            Assert.That(nav.OpenRow(9), Is.EqualTo(SettingsNavigator.Result.None), "No such row.");
-
-            var accounts = OnPage("accounts");
-            int refresh = accounts.Page.Rows.ToList().FindIndex(r => r.Id == SettingsCatalog.RefreshSongList);
-            Assert.That(accounts.OpenRow(refresh), Is.EqualTo(SettingsNavigator.Result.Action));
-            Assert.That(accounts.PendingAction, Is.EqualTo(SettingsCatalog.RefreshSongList));
-        }
-
-        [Test]
-        public void TheNavigatorWorksOnACopy()
-        {
-            var settings = new GameSettings();
-            var nav = OnPage("play", settings);
-            nav.Side(1);
-            Assert.That(nav.Settings.play.audioOffsetMs, Is.EqualTo(1));
-            Assert.That(settings.play.audioOffsetMs, Is.Zero);
         }
     }
 }

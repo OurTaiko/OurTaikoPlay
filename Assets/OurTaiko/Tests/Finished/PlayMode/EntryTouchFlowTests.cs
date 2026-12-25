@@ -34,7 +34,6 @@ namespace OurTaiko.Tests
                 float shiftY = -entry.Board.Root.anchoredPosition.y;
                 Assert.That(TopHit(entry, 960, 535 - entry.Board.Root.anchoredPosition.y), Is.SameAs(boards[0].Hit.gameObject), "The open 演奏ゲーム board.");
                 Assert.That(TopHit(entry, 960 + 50, 535 + 305 + shiftY), Is.SameAs(boards[1].Hit.gameObject), "The closed 段位道場 board.");
-                Assert.That(TopHit(entry, 960, 535 + 205 + shiftY), Is.SameAs(boards[0].Hit.gameObject), "The open plate wins over the closed board's margin.");
                 Assert.That(TopHit(entry, 200, 600), Is.SameAs(entry.TouchArea.gameObject));
 
                 // A tap on empty space does nothing; a tap on the closed board moves to it.

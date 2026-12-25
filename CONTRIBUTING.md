@@ -92,7 +92,7 @@ cd OurTaikoPlay
 测试分三档，越往后越慢，跑的次数也越少：
 
 1. **改的时候**：每次改动后只跑覆盖这次改动的测试类（`-testFilter "ClassA|ClassB"`，或 Editor 的 Test Runner 里选中它们），不为每次改动跑全量。
-2. **开 PR 或推 `main` 之前**：按下表跑完并全部通过。EditMode 全量只要约 1.5 分钟，跑一次；PlayMode 全量约 20 分钟，本机只跑与改动相关的类。**如果你是 AI Agent，这一步必须自己完成**，不能把测试留给审批者。
+2. **开 PR 或推 `main` 之前**：按下表跑完并全部通过。EditMode 全量只要约 1.5 分钟，跑一次；PlayMode 全量约 13 分钟，本机只跑与改动相关的类。**如果你是 AI Agent，这一步必须自己完成**，不能把测试留给审批者。
 3. **推上去之后**：`Test` 工作流自动跑全量。PR 上跑 EditMode 的 `OurTaiko.FinishedTests`（只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过）；推 `main` 时 EditMode 和 PlayMode 的两个必过套件都跑（约 25 分钟），这是 PlayMode 全量唯一固定会跑的地方。两处都排除 `AudioDevice` 类别，只改文档时不跑。它是信号，不是合并或构建的必要条件，构建不等测试；所以推 `main` 之后要回来看这次 `Test` 的结论，红了当作自己的事修掉，下一次开工前也先看 `main` 上最近一次 `Test` 是不是绿的。
 
 | 改动范围 | 必须运行 |
@@ -113,7 +113,7 @@ Unity -batchmode -projectPath . -runTests -testPlatform EditMode \
 
 PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.FinishedPlayModeTests`（不要加 `-quit`）。分类 `AudioDevice` 的测试需要真实的音频设备，只能在本机跑。测试截的图写在 `TestResults/`；`Test` 工作流加了 `-noTestCaptures`，只渲染测试要检查的那几张，不写文件（软件渲染下每张约 1 秒，CI 也不保留这些图）。batchmode 结束后执行 `git checkout -- Assets/OurTaiko/Resources/UiFonts`，它会清空动态字体图集。也可以在 GitHub 上手动运行 `Test` 工作流，选择套件和模式；同一 PR 或 `main` 推了新的提交时，还在跑的那次会被取消，手动运行不受影响。
 
-音符渲染的性能回归可以用同一台 120 Hz 设备、相同分辨率和同一段密集谱面自动演奏，对比改动前后的 Player。预热后记录帧间隔的第 99 百分位和超过 8.33 ms 的帧数，再用 Profiler 检查音符进出轨道时的 GC 分配和布局耗时。`SpriteLaneFlowTests` 检查音符和文字根节点的固定锚点，以及复用后精灵与渲染器的一致性，不能据此判断帧率。
+音符渲染的性能回归可以用同一台 120 Hz 设备、相同分辨率和同一段密集谱面自动演奏，对比改动前后的 Player。预热后记录帧间隔的第 99 百分位和超过 8.33 ms 的帧数，再用 Profiler 检查音符进出轨道时的 GC 分配和布局耗时。
 
 随魂量变化的开销（舞台背景、舞者、咚酱、魂量表）用 `Tools/frame-probe` 量：带探针的 Development Player 把魂量表钉在各档位上逐帧记录，脚本汇总成分档的表，也能抓 Profiler 帧；用法见该目录的 README。
 
@@ -122,10 +122,10 @@ PlayMode 把 `-testPlatform` 换成 `PlayMode`、程序集换成 `OurTaiko.Finis
 演奏バトル（对战模式的系列 `Packages/org.ourtaiko.series.ensobattle`）的内容是单独的仓库（[OurTaiko/OurTaikoSeries-EnsoBattle](https://github.com/OurTaiko/OurTaikoSeries-EnsoBattle)），以 submodule 挂在 `Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/`；`git clone --recurse-submodules` 或 `git submodule update --init --recursive` 会取它。没有取 submodule 时这个文件夹是空的，这也是受支持的状态（见该包的 `README.md`）：
 
 - 游戏照常构建和运行，只是没有对战模式：Entry 上没有「ストーリー」的牌子，其余牌子依次接上；启动日志里有一行 Info 说这个系列没有装上，没有错误。
-- 要用这个系列的测试报告为忽略（Ignored），原因写着 `The 演奏バトル content is not installed (its submodule was not fetched)`（`Tests/Shared/EnsoBattleContent.cs` 的 `[RequiresEnsoBattle]` 和 `EnsoBattleContent.Require()`）。EditMode 里是 `EnsoBattleTests` 中用到这个系列的 11 条和 `StoryScriptTests` 检查全部剧情的一条；`OurTaiko.FinishedPlayModeTests` 里是 `AudioLoopTests` 读这个系列音乐的 7 个用例。只用测试自己的系列（`LittleSeries`）的测试照常运行，忽略的不算通过。
+- 要用这个系列的测试报告为忽略（Ignored），原因写着 `The 演奏バトル content is not installed (its submodule was not fetched)`（`Tests/Shared/EnsoBattleContent.cs` 的 `[RequiresEnsoBattle]`）：都在 EditMode，是 `EnsoBattleTests` 中用到这个系列的几条和 `StoryScriptTests` 检查全部剧情的一条。只用测试自己的系列（`LittleSeries`）的测试照常运行，忽略的不算通过。
 - 改到对战、剧情或系列的代码时，没有内容就测不到这个系列本身；先取 submodule 再跑。
 
-两个必过套件在本机（Apple Silicon，batchmode）的规模：`OurTaiko.FinishedTests` 约 1000 条、1.5 分钟，`OurTaiko.FinishedPlayModeTests` 约 240 条、20 分钟。
+两个必过套件在本机（Apple Silicon，batchmode）的规模：`OurTaiko.FinishedTests` 约 610 条、1.5 分钟，`OurTaiko.FinishedPlayModeTests` 约 120 条、13 分钟。
 
 新测试直接写进 `Finished/`。EditMode 没有「未完成」的程序集；PlayMode 的 `OurTaiko.PlayModeTests` 只留下面这些，每个类开头写着原因，原因消除后搬进 `Finished/PlayMode`（连同 `.meta`）：
 

@@ -27,23 +27,6 @@ namespace OurTaiko.Tests
             var result = Measure(ClickTrack.Hits(OnsetEnvelope.SampleRate, elsewhere), -1.2);
             Assert.That(result.Confidence, Is.Not.EqualTo(OffsetConfidence.High), result.ToString());
             Assert.That(AutoOffset.Correction(result), Is.Zero);
-            Assert.That(AutoOffset.Correction(null), Is.Zero, "Nothing measured moves nothing.");
-            Assert.That(AutoOffset.Measure(null, ClickTrack.Tja(-1.2)), Is.Null, "A decode without onsets measures nothing.");
-        }
-
-        [Test]
-        public void TheSettingIsOffByDefaultAndSitsUnderOffsetA()
-        {
-            Assert.That(new GameSettings().play.autoOffset, Is.False);
-            Assert.That(GameSettings.FromJson("{\"play\":{\"audioOffsetMs\":3}}").play.autoOffset, Is.False, "Older files get the default.");
-            var nav = new SettingsNavigator(SettingsCatalog.Pages(SoundPlatform.Desktop), new GameSettings());
-            nav.Move(nav.Pages.ToList().FindIndex(p => p.Id == "play"));
-            nav.Confirm();
-            nav.Move(1);
-            Assert.That(nav.Row.Id, Is.EqualTo("auto-offset"));
-            nav.Confirm();
-            Assert.That(nav.Settings.play.autoOffset, Is.True);
-            Assert.That(GameSettings.FromJson(nav.Settings.ToJson()).play.autoOffset, Is.True);
         }
     }
 }

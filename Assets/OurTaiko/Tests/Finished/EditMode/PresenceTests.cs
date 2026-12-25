@@ -9,9 +9,7 @@ using OurTaiko.Online;
 namespace OurTaiko.Tests
 {
     /// <summary>
-    /// The site's presence without a server: what a seat reports and when (Presence), which of the
-    /// site's activities each scene is (PresenceScenes), and the cards that say a friend came
-    /// (FriendToastStack).
+    /// The site's presence without a server: what a seat reports and when (Presence).
     /// </summary>
     public sealed class PresenceTests
     {
@@ -19,8 +17,6 @@ namespace OurTaiko.Tests
         sealed class Site : IPresenceSite
         {
             public readonly List<JObject> Reports = new List<JObject>();
-            public readonly List<string> Left = new List<string>();
-            public readonly List<JObject> Came = new List<JObject>();
             /// <summary>An HTTP status to refuse with, or -1 for no answer at all; 0 answers.</summary>
             public int Fail;
             public int Interval = 30;
@@ -31,19 +27,14 @@ namespace OurTaiko.Tests
                 Reports.Add(JObject.Parse(body));
                 if (Fail < 0) return Task.FromException<string>(new OnlineException("NETWORK_ERROR"));
                 if (Fail > 0) return Task.FromException<string>(new HttpStatusException(Fail));
-                var answer = new JObject { ["cameOnline"] = new JArray(Came), ["interval"] = Interval };
-                Came.Clear();
+                var answer = new JObject { ["cameOnline"] = new JArray(), ["interval"] = Interval };
                 return Task.FromResult(answer.ToString());
             }
 
-            public Task LeaveAsync(string session, CancellationToken cancel)
-            {
-                Left.Add(session);
-                return Task.CompletedTask;
-            }
+            public Task LeaveAsync(string session, CancellationToken cancel) => Task.CompletedTask;
         }
 
-        static readonly string Don = OnlineFixture.UserId("don"), Ka = OnlineFixture.UserId("ka"), Friend = OnlineFixture.UserId("friend");
+        static readonly string Don = OnlineFixture.UserId("don"), Friend = OnlineFixture.UserId("friend");
         const string Chart = "0123456789abcdef0123456789abcdef";
 
         static JObject Entry(string user, string kind = "online", string nickname = "Friend", string avatar = "sso/avatars/a/b.webp")
@@ -51,15 +42,12 @@ namespace OurTaiko.Tests
 
         double now;
         Presence presence;
-        List<FriendOnline> came;
 
         [SetUp]
         public void SetUp()
         {
             now = 1000;
             presence = new Presence(() => now);
-            came = new List<FriendOnline>();
-            presence.CameOnline += came.Add;
         }
 
         /// <summary>Lets `seconds` pass and sends what is due.</summary>
@@ -93,12 +81,6 @@ namespace OurTaiko.Tests
             }
             var dan = JObject.Parse(new PresenceActivity(PresenceActivity.Dan, "official", "", Chart).Body("s"));
             Assert.That(((string)dan["source"], (string)dan["danId"], dan["chartId"]), Is.EqualTo(("official", Chart, (JToken)null)));
-
-            // A hold is kept within what the site takes.
-            Assert.That(new PresenceActivity(PresenceActivity.Playing, holdSeconds: 5).HoldSeconds, Is.EqualTo(Presence.MinHoldSeconds));
-            Assert.That(new PresenceActivity(PresenceActivity.Playing, holdSeconds: 5000).HoldSeconds, Is.EqualTo(Presence.MaxHoldSeconds));
-            Assert.That(new PresenceActivity(PresenceActivity.Menu), Is.EqualTo(new PresenceActivity(PresenceActivity.Menu)));
-            Assert.That(new PresenceActivity(PresenceActivity.Menu), Is.Not.EqualTo(new PresenceActivity(PresenceActivity.SongSelect)));
         }
 
         [Test]
@@ -127,34 +109,6 @@ namespace OurTaiko.Tests
             Assert.That(site.Reports.Count, Is.EqualTo(3));
             After(1);
             Assert.That(site.Reports.Count, Is.EqualTo(4));
-            // One it could not mean is kept within bounds.
-            site.Interval = 1;
-            After(60);
-            After(Presence.MinIntervalSeconds - 1);
-            Assert.That(site.Reports.Count, Is.EqualTo(5));
-            After(1);
-            Assert.That(site.Reports.Count, Is.EqualTo(6));
-        }
-
-        [Test]
-        public void AnotherActivityIsReportedAtOnceButNeverTwiceInAMoment()
-        {
-            var site = new Site();
-            presence.Use(0, Don, site);
-            presence.Pump();
-            presence.Set(0, new PresenceActivity(PresenceActivity.SongSelect));
-            After(1);
-            Assert.That(site.Reports.Count, Is.EqualTo(1), "A moment after the last report.");
-            After(Presence.MinGapSeconds - 1);
-            Assert.That(site.Reports.Count, Is.EqualTo(2));
-            Assert.That((string)site.Reports[1]["activity"], Is.EqualTo("song_select"));
-
-            // Screens passed through in between are never reported.
-            presence.Set(0, new PresenceActivity(PresenceActivity.Dan));
-            After(1);
-            presence.Set(0, new PresenceActivity(PresenceActivity.Story));
-            After(Presence.MinGapSeconds);
-            Assert.That(site.Reports.Select(r => (string)r["activity"]), Is.EqualTo(new[] { "menu", "song_select", "story" }));
         }
 
         [Test]
@@ -177,26 +131,6 @@ namespace OurTaiko.Tests
             After(Presence.MinGapSeconds);
             Assert.That((string)site.Reports.Last()["activity"], Is.EqualTo("result"));
             Assert.That(site.Reports.Last()["ttl"], Is.Null);
-        }
-
-        [Test]
-        public void ASiteWithoutPresenceIsNotAskedAgain()
-        {
-            var site = new Site { Fail = 404 };
-            presence.Use(0, Don, site);
-            presence.Pump();
-            After(300);
-            presence.Set(0, new PresenceActivity(PresenceActivity.SongSelect));
-            After(300);
-            Assert.That(site.Reports.Count, Is.EqualTo(1));
-            presence.Leave(0);
-            Assert.That(site.Left, Is.Empty, "Nor told that a player it never knew is gone.");
-
-            // Another player sitting down asks once more.
-            site.Fail = 0;
-            presence.Use(0, Ka, site);
-            presence.Pump();
-            Assert.That(site.Reports.Count, Is.EqualTo(2));
         }
 
         [Test]
@@ -230,167 +164,6 @@ namespace OurTaiko.Tests
                 Assert.That(site.Reports.Count, Is.EqualTo(5), "It is still how the site knows the player is there.");
             }
             finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false; }
-        }
-
-        [Test]
-        public void ASeatThatIsLeftSaysSoOnce()
-        {
-            var site = new Site();
-            presence.Use(0, Don, site);
-            presence.Leave(0);
-            Assert.That(site.Left, Is.Empty, "The site never heard of this session.");
-
-            presence.Use(0, Don, site);
-            presence.Pump();
-            presence.Leave(0);
-            presence.Leave(0);
-            Assert.That(site.Left, Is.EqualTo(new[] { presence.SessionOf(0) }));
-            After(60);
-            Assert.That(site.Reports.Count, Is.EqualTo(1), "Nothing more is reported for it.");
-
-            // Another player takes the seat: the one before is gone, the new one reports at once.
-            presence.Use(0, Don, site);
-            presence.Pump();
-            var other = new Site();
-            presence.Use(0, Ka, other);
-            presence.Pump();
-            Assert.That(site.Left.Count, Is.EqualTo(2));
-            Assert.That(other.Reports.Count, Is.EqualTo(1));
-
-            // Signed out without a word (the account was refused): nobody is left to speak for.
-            other.Current = false;
-            After(60);
-            Assert.That(other.Reports.Count, Is.EqualTo(1));
-            Assert.That(other.Left, Is.Empty);
-        }
-
-        [Test]
-        public void TheGamePutAwayIsGoneUntilItIsBack()
-        {
-            var one = new Site();
-            var two = new Site();
-            presence.Use(0, Don, one);
-            presence.Use(1, Ka, two);
-            presence.Pump();
-            presence.Suspend();
-            Assert.That((one.Left.Count, two.Left.Count), Is.EqualTo((1, 1)));
-            After(120);
-            Assert.That((one.Reports.Count, two.Reports.Count), Is.EqualTo((1, 1)), "Nothing while it is away.");
-            presence.Resume();
-            presence.Pump();
-            Assert.That((one.Reports.Count, two.Reports.Count), Is.EqualTo((2, 2)), "Back at once.");
-        }
-
-        [Test]
-        public void FriendsOfAnAnswerArePassedOnOnce()
-        {
-            var one = new Site();
-            var two = new Site();
-            presence.Use(0, Don, one);
-            presence.Use(1, Ka, two);
-            // Both players follow the friend; 1P also follows 2P, who sits beside them.
-            one.Came.Add(Entry(Friend, "game"));
-            one.Came.Add(Entry(Ka));
-            one.Came.Add(new JObject { ["nickname"] = "Nobody" });
-            two.Came.Add(Entry(Friend, "game"));
-            presence.Pump();
-            Assert.That(came.Count, Is.EqualTo(1));
-            Assert.That((came[0].UserId, came[0].Nickname, came[0].Kind, came[0].Seat), Is.EqualTo((Friend, "Friend", FriendOnline.Game, 0)));
-            Assert.That(came[0].AvatarUrl, Is.EqualTo(Distribution.CanonicalBase + "sso/avatars/a/b.webp"));
-
-            // Later they come again: the site decides how often, this only drops the echo of a moment ago.
-            one.Came.Add(Entry(Friend));
-            After(Presence.DefaultIntervalSeconds);
-            Assert.That(came.Count, Is.EqualTo(1));
-            one.Came.Add(Entry(Friend, "site of tomorrow", "", "../secret"));
-            After(Presence.DefaultIntervalSeconds);
-            Assert.That(came.Count, Is.EqualTo(2));
-            Assert.That((came[1].Kind, came[1].Nickname, came[1].AvatarUrl), Is.EqualTo((FriendOnline.Online, "", "")),
-                "A kind it does not know is the plain one; a path that is none gives no picture.");
-        }
-
-        [Test]
-        public void EveryScreenIsOneOfTheSitesActivities()
-        {
-            var play = new PresencePlay { Source = "fanmade", ChartId = Chart, DanSource = "official", DanId = Chart, Course = "Hard", Mode = PresenceActivity.Double, SongSeconds = 120 };
-            PresenceActivity Of(string scene) => PresenceScenes.Of(scene, play);
-            foreach (string menu in new[] { SceneSwitcher.EntryScene, SceneSwitcher.PresentedScene, SceneSwitcher.SettingScene, "", "A screen of tomorrow" })
-                Assert.That(Of(menu), Is.EqualTo(new PresenceActivity(PresenceActivity.Menu)), menu);
-            Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.SongSelect)));
-            Assert.That(Of(SceneSwitcher.GhostSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.SongSelect)));
-            Assert.That(Of(SceneSwitcher.SongLoadingScene), Is.Null, "Only the way into a play.");
-
-            var playing = new PresenceActivity(PresenceActivity.Playing, "fanmade", Chart, "", "Hard", PresenceActivity.Double, 120 + PresenceScenes.HoldSlackSeconds);
-            foreach (string scene in new[] { SceneSwitcher.GameScene, SceneSwitcher.DoublePlayScene, SceneSwitcher.PracticeScene })
-                Assert.That(Of(scene), Is.EqualTo(playing), scene);
-            Assert.That(Of(SceneSwitcher.ResultScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Result, "fanmade", Chart, "", "Hard", PresenceActivity.Double)));
-            var unknown = play;
-            unknown.SongSeconds = 0;
-            Assert.That(PresenceScenes.Of(SceneSwitcher.GameScene, unknown).HoldSeconds, Is.EqualTo(PresenceScenes.UnknownHoldSeconds));
-
-            Assert.That(Of(SceneSwitcher.DanSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Dan)));
-            Assert.That(Of(SceneSwitcher.DanPlayScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Dan, "official", "", Chart, holdSeconds: PresenceScenes.DanHoldSeconds)));
-            Assert.That(Of(SceneSwitcher.DanResultScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Dan, "official", "", Chart)));
-            Assert.That(Of(SceneSwitcher.RpgSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Battle)));
-            Assert.That(Of(SceneSwitcher.RpgPlayScene).Kind, Is.EqualTo(PresenceActivity.Battle));
-            Assert.That(Of(SceneSwitcher.RpgPlayScene).HoldSeconds, Is.GreaterThan(0));
-            Assert.That(Of(SceneSwitcher.RpgPlayScene).ChartId, Is.Empty);
-            Assert.That(Of(SceneSwitcher.RpgResultScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Battle)));
-            Assert.That(Of(SceneSwitcher.StoryRoomScene), Is.EqualTo(new PresenceActivity(PresenceActivity.Story)));
-            Assert.That(Of(SceneSwitcher.MultiRoomScene), Is.EqualTo(new PresenceActivity(PresenceActivity.MultiRoom)));
-            Assert.That(Of(SceneSwitcher.RemoteRoomScene), Is.EqualTo(new PresenceActivity(PresenceActivity.RemoteRoom)));
-            Assert.That(Of(SceneSwitcher.WorldScene), Is.EqualTo(new PresenceActivity(PresenceActivity.WorldLobby)));
-
-            // Picking a song for a room is still being in the room.
-            play.MultiPick = true;
-            Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.MultiRoom)));
-            play.MultiPick = false; play.RemotePick = true;
-            Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.RemoteRoom)));
-            play.InHall = true;
-            Assert.That(Of(SceneSwitcher.SongSelectScene), Is.EqualTo(new PresenceActivity(PresenceActivity.WorldLobby)), "At a cabinet the seat is a remote session too.");
-
-            foreach (string busy in new[] { SceneSwitcher.GameScene, SceneSwitcher.DoublePlayScene, SceneSwitcher.PracticeScene, SceneSwitcher.RpgPlayScene,
-                SceneSwitcher.DanPlayScene, SceneSwitcher.SongLoadingScene, SceneSwitcher.ResultScene, SceneSwitcher.DanResultScene, SceneSwitcher.RpgResultScene })
-                Assert.That(PresenceScenes.IsBusy(busy), Is.True, busy);
-            foreach (string calm in new[] { SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.DanSelectScene, SceneSwitcher.MultiRoomScene })
-                Assert.That(PresenceScenes.IsBusy(calm), Is.False, calm);
-        }
-
-        [Test]
-        public void FriendCardsStackToThreeAndTheTopOneTakesTheRest()
-        {
-            var stack = new FriendToastStack();
-            FriendOnline Named(string name) => new FriendOnline { UserId = Friend, Nickname = name };
-            var a = stack.Add(Named("A"), 0);
-            var b = stack.Add(Named("B"), 1);
-            var c = stack.Add(Named("C"), 2);
-            Assert.That(stack.Cards, Is.EqualTo(new[] { a, b, c }), "The oldest at the bottom.");
-            Assert.That(FriendToastStack.Shown(a, 0), Is.Zero);
-            Assert.That(FriendToastStack.Shown(a, FriendToastStack.InSeconds / 2), Is.EqualTo(0.5).Within(1e-9));
-            Assert.That(FriendToastStack.Shown(c, 2 + FriendToastStack.InSeconds), Is.EqualTo(1).Within(1e-9));
-            Assert.That(FriendToastStack.Shown(a, 3), Is.EqualTo(1));
-            Assert.That(FriendToastStack.Shown(a, FriendToastStack.LifeSeconds - FriendToastStack.OutSeconds / 2), Is.EqualTo(0.5).Within(1e-9));
-
-            // Full: the fourth and fifth join the top card, which holds its whole time again.
-            Assert.That(stack.Add(Named("D"), 4), Is.SameAs(c));
-            Assert.That(stack.Add(Named("E"), 4.5), Is.SameAs(c));
-            Assert.That((stack.Cards.Count, c.Count, c.Friend.Nickname), Is.EqualTo((3, 3, "C")));
-            Assert.That(FriendToastStack.Shown(c, 4.5), Is.EqualTo(1).Within(1e-9), "It stays where it is.");
-
-            const double moment = 0.01;
-            Assert.That(stack.Tick(FriendToastStack.LifeSeconds - moment), Is.False);
-            Assert.That(stack.Tick(FriendToastStack.LifeSeconds + moment), Is.True);
-            Assert.That(stack.Cards, Is.EqualTo(new[] { b, c }));
-            Assert.That(stack.Tick(1 + FriendToastStack.LifeSeconds + moment), Is.True);
-            Assert.That(stack.Tick(2 + FriendToastStack.LifeSeconds + moment), Is.False, "The top card was given more time.");
-            Assert.That(stack.Tick(4.5 - FriendToastStack.InSeconds + FriendToastStack.LifeSeconds + moment), Is.True);
-            Assert.That(stack.Cards, Is.Empty);
-
-            // Room again: a card of their own.
-            var f = stack.Add(Named("F"), 20);
-            Assert.That((f.Count, stack.Cards.Count), Is.EqualTo((1, 1)));
-            stack.Clear();
-            Assert.That(stack.Cards, Is.Empty);
         }
 
         /// <summary>

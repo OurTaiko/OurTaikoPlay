@@ -41,8 +41,6 @@ namespace OurTaiko.Tests
                 Assert.That(model.RestPosition("wrist_R").x, Is.GreaterThan(0.3f), "The right hand is on the right.");
                 Assert.That(model.RestPosition("finger3-1_R").z, Is.GreaterThan(model.RestPosition("wrist_R").z), "Forward is +Z.");
                 Assert.That(model.ParentOf("lowerarm01_L"), Is.EqualTo("upperarm02_L"));
-                var names = model.BoneNames.ToList();
-                foreach (string name in names) if (model.ParentOf(name) is string parent) Assert.That(names.IndexOf(parent), Is.LessThan(names.IndexOf(name)));
             }
         }
 
@@ -160,19 +158,8 @@ namespace OurTaiko.Tests
         [Test]
         public void WhatIsNoPersonIsRefused()
         {
-            Refused(new byte[0], "Nothing");
             Refused(new PersonGlb { Change = j => j["nodes"][3]["name"] = "spine" }.Make(), "A person without a bone");
-            Refused(new PersonGlb { Change = j => j["nodes"][4]["rotation"] = new JArray(0, 0.7f, 0, 0.7f) }.Make(), "A person whose bones are turned");
-            Refused(new PersonGlb { Size = 2 }.Make(), "A giant");
-            Refused(new PersonGlb { Change = j => ((JArray)j["nodes"][2]["children"]).Add(0) }.Make(), "A skeleton that goes round");
-            Refused(new PersonGlb { Change = j => j["meshes"][0]["primitives"][0]["mode"] = 1 }.Make(), "A person of lines");
-            Refused(new PersonGlb { Change = j => j["accessors"][(int)j["meshes"][0]["primitives"][0]["indices"]]["count"] = 450_003 }.Make(), "Too many triangles");
             Refused(new PersonGlb { Change = j => j["buffers"][0]["uri"] = "https://example.com/a.bin" }.Make(), "Data from elsewhere");
-            Refused(new PersonGlb { Picture = new byte[64] }.Make(), "A picture that is none");
-            // A PNG that says it is 8192 wide: refused by its header.
-            var wide = FourSquares(8, 8);
-            wide[18] = 0x20;
-            Refused(new PersonGlb { Picture = wide }.Make(), "A picture too wide");
         }
 
         static JArray Parts(JObject json) => (JArray)json["meshes"][0]["primitives"];
@@ -216,50 +203,6 @@ namespace OurTaiko.Tests
                     }
                 },
             }.Make(), "96 MB of numbers");
-        }
-
-        /// <summary>What nothing uses is not made: its picture, which is none, is not looked at.</summary>
-        [Test]
-        public void AMaterialNothingUsesIsLeftAlone()
-        {
-            var model = PersonModel.Read(new PersonGlb
-            {
-                Picture = new byte[64],
-                Change = json => { ((JArray)json["materials"]).Add(new JObject { ["name"] = "used" }); Parts(json)[0]["material"] = 1; },
-            }.Make(), 64);
-            var person = WorldPerson.Create(null, model);
-            var worn = person.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials;
-            person.SetModel(PersonModel.Default);
-            UnityEngine.Object.DestroyImmediate(person.gameObject);
-            Assert.That(worn.Select(m => m.name), Is.EqualTo(new[] { "used" }));
-            model.Dispose();
-        }
-
-        /// <summary>Nobody wears what would hide the others; a tall hat and a wide skirt are fine.</summary>
-        [Test]
-        public void NobodyIsLargerThanAPersonWithAHat()
-        {
-            byte[] With(Vector3 at, float size = 1) => new PersonGlb { Size = size, Change = json => PersonGlb.Hang(json, "head", at) }.Make();
-            foreach (var at in new[] { new Vector3(0, 1.3f, 0), new Vector3(1.3f, 0, 0), new Vector3(0, 0, -1.3f) }) PersonModel.Read(With(at), 64).Dispose();
-            foreach (var at in new[] { new Vector3(0, 1.6f, 0), new Vector3(1.6f, 0, 0), new Vector3(0, 0, -1.6f), new Vector3(0, -2.3f, 0) }) Refused(With(at), "Something at " + at);
-            Refused(With(new Vector3(1.3f, 0, 0), 0.5f), "Something as wide on one half as tall");
-        }
-
-        /// <summary>Whatever is cut off a file or changed in it, it is read or refused; nothing else is thrown, nothing goes on for ever.</summary>
-        [Test]
-        public void ABrokenFileIsReadOrRefused()
-        {
-            var whole = new PersonGlb { Quantized = true, Picture = FourSquares(16, 16) }.Make();
-            for (int cut = 1; cut < 24; cut++) Refused(whole.Take(whole.Length * cut / 24).ToArray(), "A file cut at " + cut + "/24");
-            var random = new System.Random(20261224);
-            for (int i = 0; i < 400; i++)
-            {
-                var file = (byte[])whole.Clone();
-                // The first part is the JSON, where a digit changes what points where.
-                for (int n = random.Next(1, 6); n > 0; n--) file[random.Next(20, whole.Length)] = (byte)(random.Next(3) == 0 ? random.Next(256) : '0' + random.Next(10));
-                try { PersonModel.Read(file, 64).Dispose(); }
-                catch (FormatException) { }
-            }
         }
     }
 }

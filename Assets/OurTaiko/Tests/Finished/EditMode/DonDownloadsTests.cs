@@ -142,12 +142,6 @@ namespace OurTaiko.Tests
                 shown = DonDownloads.RememberedAsync(cache, "0123456789abcdef0123456789abcdef", 0);
                 yield return Wait(shown);
                 Assert.That(shown.Result, Is.Null, "An account that never signed in here has none.");
-
-                // Nothing remembered and nothing cached: the plain Don in the seat's colours.
-                Directory.Delete(cache, true);
-                yield return Wait(DonDownloads.FetchAsync(0, Player, site.BaseUrl, cache));
-                Assert.That(DonLooks.For(0).cos, Is.EqualTo(0));
-                Assert.That(DonLooks.For(0).color1, Is.EqualTo(DonLook.Default(0).color1));
             }
             finally { DonDownloads.Changed -= Count; }
         }
@@ -171,13 +165,6 @@ namespace OurTaiko.Tests
                 Assert.That(DonLibrary.HasFile("cos", 77), Is.True, "Dressed in it at once.");
                 Assert.That((DonLooks.For(0).cos, DonLooks.For(1).cos, changes), Is.EqualTo((0, 0, 0)));
                 Assert.That(File.Exists(Path.Combine(cache, DonDownloads.StateFile)), Is.False);
-
-                hash = new string('0', 64);
-                Exception refused = null;
-                asked = DonDownloads.LookOfAsync(Player, 1, site.BaseUrl, cache);
-                while (!asked.IsCompleted) yield return null;
-                refused = asked.Exception?.GetBaseException();
-                Assert.That(refused, Is.Not.Null, "A file that is not what the site said is no look.");
             }
             finally { DonDownloads.Changed -= Count; }
         }

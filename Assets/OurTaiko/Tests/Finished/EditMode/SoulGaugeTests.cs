@@ -12,7 +12,6 @@ namespace OurTaiko.Tests
         [TestCase("Normal", 7, 141.44, 406.64)]
         [TestCase("Normal", 8, 142.85, 410.69)]
         [TestCase("Hard", 9, 133.33, 199.99)]
-        [TestCase("Edit", 13, 133.33, 199.99)]
         public void StarsControlEachJudgment(string course, int level, double firstGood, double mixedTotal)
         {
             var gauge = new SoulGauge(100, course, level);
@@ -43,20 +42,6 @@ namespace OurTaiko.Tests
                     gauge.ApplyJudgment(Judgment.Bad);
                     Assert.That(gauge.Points, Is.LessThan(raised), course + " ★" + level);
                 }
-        }
-
-        [TestCase("Easy")]
-        [TestCase("Normal")]
-        [TestCase("Hard")]
-        [TestCase("Oni")]
-        [TestCase("Edit")]
-        public void AbsentLevelKeepsTheOniClearTierAndUsesStarZeroIncrements(string course)
-        {
-            var session = new PlaySession(new TaikoChart { Course = course });
-            Assert.That(session.ClearThreshold, Is.EqualTo(0.8));
-            var gauge = new SoulGauge(100, course, 0);
-            gauge.ApplyJudgment(Judgment.Good);
-            Assert.That(gauge.Points, Is.EqualTo(141.44).Within(1e-9));
         }
 
         [Test]

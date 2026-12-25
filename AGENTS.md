@@ -31,7 +31,7 @@ PR 描述中必须写明本次工作所使用的 AI 模型名称（尽量写到�
 - **新增测试前先评估必要性**，不是每个改动、每个 bug 都要加测试。值得加的是以后容易被碰坏、坏了不容易看出来或后果严重的地方；读代码就能确认、不太会再坏的，以及已有测试覆盖到的，可以不加。PlayMode 测试慢，能并进已有流程测试的就并进去。修 bug 时决定要留回归测试的，先写出能复现它的测试，确认修前失败、修后通过。决定不加时，在回复和 PR 的「测试」一栏说明没有新增测试、理由和改动是怎么验证的。
 - **开 PR 或推 `main` 之前**按改动范围跑完并通过：
   - 改了 `Runtime/` 或 `Editor/` 的代码：EditMode `OurTaiko.FinishedTests` 全量，一次（约 1.5 分钟）；
-  - 改了场景、预制体、画面流程、音频或输入：再加 `OurTaiko.FinishedPlayModeTests` 里覆盖这次改动的测试类。全量约 20 分钟，本机不必跑；拿不准覆盖范围、或改的是多个场景共用的部分时才跑全量；
+  - 改了场景、预制体、画面流程、音频或输入：再加 `OurTaiko.FinishedPlayModeTests` 里覆盖这次改动的测试类。全量约 13 分钟，本机不必跑；拿不准覆盖范围、或改的是多个场景共用的部分时才跑全量；
   - 改了构建脚本、`Packages/`、`ProjectSettings/` 或平台相关代码：至少在本机构建一个受影响的平台。
 - **推上去之后**由 `Test` 工作流跑全量：PR 上是 EditMode 的 `OurTaiko.FinishedTests`（只对本仓库的分支，fork 来的 PR 拿不到 Unity 许可），推 `main` 时是 EditMode 和 PlayMode 两个必过套件（约 25 分钟）；都排除 `AudioDevice` 类别，只改文档时不跑。它是信号，不挡合并，构建也不等它。所以推 `main` 之后要看这次 `Test` 的结论，红了就修；每次开工前先看 `main` 上最近一次 `Test`（`gh run list --workflow Test --branch main --limit 1`），红着的话先告诉用户。
 

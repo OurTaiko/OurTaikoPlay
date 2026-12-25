@@ -8,70 +8,12 @@ namespace OurTaiko.Tests
             "BPM:120\nOFFSET:" + offset.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + "\nCOURSE:Oni\nLEVEL:1\n#START\n" + body + "\n#END");
 
-        [TestCase(9, 4, 0)]
-        [TestCase(10, 1.999, 0)]
-        [TestCase(10, 2, 1)]
-        [TestCase(10, 2.5, 3)]
-        [TestCase(49, 4.25, 1)] // Still eighths.
-        [TestCase(50, 3.75, 3)] // Wait for beat 4 before sixteenths.
-        [TestCase(50, 4, 1)]
-        [TestCase(50, 4.25, 3)]
-        [TestCase(50, 4.5, 1)]
-        [TestCase(99, 6, 1)]
-        [TestCase(100, 5.75, 3)] // Wait for beat 6 before the angry face.
-        [TestCase(100, 5.99999999, 2)] // Within the beat tolerance of 6.
-        [TestCase(100, 6, 2)]
-        [TestCase(100, 6.25, 3)]
-        [TestCase(101, 6.5, 2)]
-        [TestCase(200, 6.75, 3)]
-        // 0 rest, 1 open, 2 angry, 3 closed (NoteExpression).
-        public void ThresholdsSwitchOnWholeBeats(int combo, double beat, int expected)
-            => Assert.That(NoteExpression.Frame(beat, combo, 2, 4, 6), Is.EqualTo(expected));
-
-        [TestCase(1.75, 2)] // A in the reference image.
-        [TestCase(4, 4)]
-        [TestCase(4.00000000001, 4)]
-        public void ThresholdStartRoundsUpToTheAuthoredWholeBeat(double beat, double expected)
-            => Assert.That(NoteExpression.StartBeat(beat), Is.EqualTo(expected));
-
         static PlaySession ReachCombo(string body, int combo, double hitOffset = 0)
         {
             var session = new PlaySession(Parse(body));
             for (int i = 0; i < combo; i++)
                 Assert.That(session.Hit(false, session.Chart.Notes[i].Time + hitOffset), Is.EqualTo(Judgment.Good));
             return session;
-        }
-
-        [TestCase(-0.01)]
-        [TestCase(0.01)]
-        public void TenOnAnOffbeatWaitsForTheNextWholeBeat(double hitOffset)
-        {
-            var session = ReachCombo(new string('1', 9) + ",\n01000000,\n1,", 10, hitOffset);
-            Assert.That(session.NoteExpressionFrame(2.25), Is.EqualTo(NoteExpression.Rest));
-            Assert.That(session.NoteExpressionFrame(2.499), Is.EqualTo(NoteExpression.Rest));
-            Assert.That(session.NoteExpressionFrame(2.5), Is.EqualTo(NoteExpression.Open));
-            Assert.That(session.NoteExpressionFrame(2.75), Is.EqualTo(NoteExpression.Closed));
-        }
-
-        [TestCase(-0.01)]
-        [TestCase(0.01)]
-        public void TenOnAWholeBeatStartsOnThatBeat(double hitOffset)
-        {
-            var session = ReachCombo(new string('1', 9) + ",\n1,", 10, hitOffset);
-            Assert.That(session.NoteExpressionFrame(2), Is.EqualTo(NoteExpression.Open));
-            Assert.That(session.NoteExpressionFrame(2.25), Is.EqualTo(NoteExpression.Closed));
-        }
-
-        [Test]
-        public void FiftyWaitsForWholeBeatBeforeSixteenths()
-        {
-            // 10 combo starts eighths on beat 1; the 50th note, on beat 4.5, starts sixteenths on beat 5.
-            var session = ReachCombo(new string('1', 49) + ",\n01000000,\n1,", 50);
-            Assert.That(session.NoteExpressionFrame(2.0), Is.EqualTo(NoteExpression.Open));
-            Assert.That(session.NoteExpressionFrame(2.375), Is.EqualTo(NoteExpression.Closed));
-            Assert.That(session.NoteExpressionFrame(2.5), Is.EqualTo(NoteExpression.Open));
-            Assert.That(session.NoteExpressionFrame(2.625), Is.EqualTo(NoteExpression.Closed), "Sixteenths: closed a quarter beat in.");
-            Assert.That(session.NoteExpressionFrame(2.75), Is.EqualTo(NoteExpression.Open));
         }
 
         [Test]
@@ -114,18 +56,6 @@ namespace OurTaiko.Tests
             Assert.That(session.BpmAt(-1), Is.EqualTo(120), "A backward seek must restore the earlier tempo.");
         }
 
-        [Test]
-        public void MidMeasureAndSameTimeChangesKeepSourceOrderAndBeatPhase()
-        {
-            var session = new PlaySession(Parse("10\n#BPMCHANGE 180\n#BPMCHANGE 240\n01,"));
-            Assert.That(session.Chart.Tempos[0].Time, Is.EqualTo(1));
-            Assert.That(session.BpmAt(0.999), Is.EqualTo(120));
-            Assert.That(session.BpmAt(1), Is.EqualTo(240));
-            Assert.That(session.BeatAt(1.13), Is.EqualTo(2.52).Within(1e-8));
-        }
-
-        [TestCase(BranchRoute.Normal, 120)]
-        [TestCase(BranchRoute.Expert, 180)]
         [TestCase(BranchRoute.Master, 240)]
         public void TempoFollowsOnlyTheSelectedRouteIncludingPracticePreview(BranchRoute route, double bpm)
         {

@@ -65,7 +65,7 @@ python3 Tools/nameplate-samples/lumen/bake.py ~/Downloads/name_plate_decoded Too
 (cd Tools/nameplate-samples && go test ./...)
 ```
 
-Go 测试用参考解码器和软件渲染器检查全部称号的部件（各在自己的文件夹、没有闲置的文件、底条不出带、角标在右端、`unclipped` 与几何一致）、布局引用、扫光裁剪、段位组合及升段片段衔接。Unity 的 `NameplateLayerTests` 另外通过实际预览入口检查布局切换、片段触发，以及恢复普通名牌。
+Go 测试用参考解码器和软件渲染器检查全部称号的部件（各在自己的文件夹、没有闲置的文件、底条不出带、角标在右端、`unclipped` 与几何一致）、布局引用、扫光裁剪、段位组合及升段片段衔接。Unity 的 `NameplateLayerTests` 另外检查部件编号与文件的对应、穿戴的保存与旧存档，以及没有素材时只画文字。
 
 ## 玩家拿到的是什么
 

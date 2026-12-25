@@ -169,8 +169,6 @@ namespace OurTaiko.Tests
         /// plays, and in ReplayRecords their recordings by score id.
         /// </summary>
         public readonly List<JObject> Replays = new List<JObject>();
-        /// <summary>How many of the next replay list requests fail with a 500.</summary>
-        public int FailReplays;
         public readonly ConcurrentDictionary<string, JToken> ReplayRecords = new ConcurrentDictionary<string, JToken>();
 
         /// <summary>
@@ -411,7 +409,6 @@ namespace OurTaiko.Tests
                 }
                 if (request.HttpMethod == "GET" && path == "/api/v2/replays")
                 {
-                    if (FailReplays > 0) { FailReplays--; Reply(context, 500, new JObject { ["code"] = "INTERNAL" }); return; }
                     // categoryId: the songs of one catalog category; an unknown one is 400.
                     string category = request.QueryString["categoryId"];
                     if (!string.IsNullOrEmpty(category) && !Categories.Any(c => c.Id == category)) { Reply(context, 400, new JObject { ["code"] = "QUERY_INVALID" }); return; }

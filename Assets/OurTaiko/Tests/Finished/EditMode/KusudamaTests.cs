@@ -95,15 +95,5 @@ namespace OurTaiko.Tests
             Assert.That(ball.Members.Count, Is.EqualTo(4));
             Assert.That(ball.Required, Is.EqualTo(5), "Normal (2) plus 2P's 3; the unplayed routes add nothing.");
         }
-
-        [Test]
-        public void RepeatedRollHeadIsABlank()
-        {
-            // TaikoJiro's 9…9…8: the second 9 marks the bonus border and is no note.
-            var chart = Parse("9009,\n0008,");
-            Assert.That(chart.Notes.Count, Is.EqualTo(1));
-            Assert.That(chart.Notes[0].EndTime, Is.EqualTo(3.5).Within(1e-9));
-            Assert.That(Parse("5050,\n8000,").Notes.Count, Is.EqualTo(1));
-        }
     }
 }

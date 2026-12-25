@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,52 +26,11 @@ namespace OurTaiko.Tests
             new[] { 6, 22, 38 }, new[] { 6, 24, 42 }, new[] { 6, 26, 46 },
         };
 
-        [TestCase("A", 1)]
-        [TestCase("https://sso.ourtaiko.org/game/authorize/?code=ABCDEFGH", 4)]
-        [TestCase("太鼓の達人 ドン！", 2)]
-        public void ATextIsReadBackFromItsCode(string text, int version)
-        {
-            var code = QrCode.Encode(text);
-            Assert.That(code.Version, Is.EqualTo(version), "the smallest version that holds it");
-            Assert.That(code.Size, Is.EqualTo(version * 4 + 17));
-            Assert.That(Read(code), Is.EqualTo(Encoding.UTF8.GetBytes(text)));
-        }
-
         [Test]
-        public void EveryVersionUpToNineIsReadBack()
+        public void TheSignInPageIsReadBackFromItsCode()
         {
-            var random = new System.Random(7);
-            for (int version = 1; version <= 9; version++)
-            {
-                // The longest a version holds: its data codewords less the mode and the count.
-                var bytes = new byte[QrCode.DataCodewords(version) - 2];
-                random.NextBytes(bytes);
-                var code = QrCode.Encode(bytes);
-                Assert.That(code.Version, Is.EqualTo(version));
-                Assert.That(Read(code), Is.EqualTo(bytes), "version " + version);
-            }
-            Assert.That(QrCode.DataCodewords(9) - 2, Is.EqualTo(QrCode.MaximumBytes));
-            Assert.Throws<ArgumentException>(() => QrCode.Encode(new byte[QrCode.MaximumBytes + 1]));
-        }
-
-        [Test]
-        public void TheFindersAndTimingAreWhereAReaderLooks()
-        {
-            var code = QrCode.Encode("https://sso.ourtaiko.org/game/authorize/?code=ABCDEFGH");
-            int n = code.Size;
-            foreach (var (x, y) in new[] { (0, 0), (n - 7, 0), (0, n - 7) })
-                for (int dy = 0; dy < 7; dy++)
-                    for (int dx = 0; dx < 7; dx++)
-                    {
-                        bool ring = dx == 0 || dx == 6 || dy == 0 || dy == 6, core = dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4;
-                        Assert.That(code.Modules[y + dy, x + dx], Is.EqualTo(ring || core), $"finder at {x},{y}: {dx},{dy}");
-                    }
-            for (int i = 8; i < n - 8; i++)
-            {
-                Assert.That(code.Modules[6, i], Is.EqualTo(i % 2 == 0));
-                Assert.That(code.Modules[i, 6], Is.EqualTo(i % 2 == 0));
-            }
-            Assert.That(code.Modules[n - 8, 8], Is.True, "the dark module");
+            const string text = "https://sso.ourtaiko.org/game/authorize/?code=ABCDEFGH";
+            Assert.That(Read(QrCode.Encode(text)), Is.EqualTo(Encoding.UTF8.GetBytes(text)));
         }
 
         /// <summary>

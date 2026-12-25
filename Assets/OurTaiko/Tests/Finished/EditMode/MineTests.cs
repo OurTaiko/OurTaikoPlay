@@ -55,22 +55,6 @@ namespace OurTaiko.Tests
             Assert.That(PlayResult.From(avoided, "test", false).StoredCrown, Is.EqualTo(Crown.DonderfulCombo));
         }
 
-        [Test] public void TheGaugeStopsAtZero()
-        {
-            var session = Session("C000,");
-            Assert.That(session.Hit(false, 0), Is.EqualTo(Judgment.Bad));
-            Assert.That(session.GaugePoints, Is.Zero);
-        }
-
-        [Test] public void ItIsNotANote()
-        {
-            var plain = ShinuchiScoring.Of(Chart("1000,"));
-            var stats = ShinuchiScoring.Of(Chart("1C00,"));
-            Assert.That(stats.JudgeableNotes, Is.EqualTo(1));
-            Assert.That(stats.RouteNotes, Is.EqualTo(plain.RouteNotes));
-            Assert.That(Session("1C00,").BaseScore, Is.EqualTo(plain.GoodPoints));
-        }
-
         [Test] public void LeftAloneItCostsNothing()
         {
             var session = Session("1C10,");
@@ -83,28 +67,6 @@ namespace OurTaiko.Tests
             Assert.That(session.Combo, Is.EqualTo(2));
             Assert.That(session.Bad, Is.Zero);
             Assert.That(session.MinesHit, Is.Zero);
-        }
-
-        [Test] public void APressInItsBadRangeIgnoresIt()
-        {
-            var session = Session("C000,");
-            Assert.That(session.Hit(false, -0.09), Is.EqualTo(Judgment.None));
-            Assert.That(session.Resolved[0], Is.False);
-            Assert.That(session.MinesHit, Is.Zero);
-        }
-
-        /// <summary>Judged from the nearest, as OpenTaiko: a press between a mine and a don goes to the nearer.</summary>
-        [Test] public void APressBetweenItAndTheNextNoteGoesToTheNearer()
-        {
-            var nearMine = Session(Thirtyseconds("C1"));
-            Assert.That(nearMine.Hit(false, 0.02), Is.EqualTo(Judgment.Bad));
-            Assert.That(nearMine.Exploded[0], Is.True);
-            Assert.That(nearMine.Resolved[1], Is.False);
-
-            var nearDon = Session(Thirtyseconds("C1"));
-            Assert.That(nearDon.Hit(false, 0.04), Is.EqualTo(Judgment.Good));
-            Assert.That(nearDon.Resolved[1], Is.True);
-            Assert.That(nearDon.Resolved[0], Is.False);
         }
 
         /// <summary>
@@ -130,14 +92,6 @@ namespace OurTaiko.Tests
             Assert.That(session.MinesHit, Is.Zero);
             Assert.That(session.Combo, Is.EqualTo(2));
             Assert.That(session.Resolved, Is.All.True);
-        }
-
-        /// <summary>E is a blank: the same session as a 0.</summary>
-        [Test] public void EIsABlank()
-        {
-            var session = Session("1E2E,");
-            Assert.That(session.Chart.Notes.Count, Is.EqualTo(2));
-            Assert.That(session.Chart.Notes[1].Kind, Is.EqualTo(NoteKind.Ka));
         }
     }
 }

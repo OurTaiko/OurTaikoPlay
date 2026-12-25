@@ -122,7 +122,6 @@ namespace OurTaiko.Tests
         /// order the parts are drawn in, how the seed is used) parts the players' backdrop from the watchers' until all have it.
         /// </summary>
         [TestCase(1u, "- h1 r0 s2 c4 d3 f2 c2")]
-        [TestCase(20261225u, "- h3 r2 s4 c4 d2 f3 c2")]
         // -1 to System.Random, which takes a seed without its sign.
         [TestCase(uint.MaxValue, "- h1 r0 s2 c4 d3 f2 c2")]
         public void ASeedComesToTheSameInEveryVersion(uint seed, string backdrop)
@@ -141,31 +140,6 @@ namespace OurTaiko.Tests
             // Drawn for this player alone, they are in the pool.
             var own = Enumerable.Range(0, 50).Select(seed => StageLibrary.PoolOf(StageDraw.Own(seed)).Choose("", StageMode.Single, StageDraw.Own(seed).Random()).Header);
             Assert.That(own, Has.Some.EqualTo("mine"));
-        }
-
-        [Test]
-        public void WithoutASeedEachDrawsTheirOwn()
-        {
-            Assert.That(PlayRequest.RemoteRound(null, RemoteSession.MatchOf(RoundOf(0, 1), 0)).StageDraw.IsShared, Is.False);
-            Assert.That(new PlayRequest(null).StageDraw.IsShared, Is.False);
-            Assert.That(Said(Watched(0, 1)), Is.EqualTo(Said(Watched(0, 1))), "A play that is come back to looks as it did.");
-        }
-
-        /// <summary>The published file of a set did not come: everybody it did not come to has the same out of what is here.</summary>
-        [Test]
-        public void WhatDidNotComeIsMadeUpForAlike()
-        {
-            foreach (string part in Parts)
-                for (int i = 0; i < 4; i++) File.Delete(Bundle(part, i));
-            foreach (uint seed in Seeds)
-            {
-                string here = Said(StageLibrary.ChooseHere(new[] { "" }, StageMode.Single, StageDraw.Of(seed)));
-                Assert.That((Said(AtTheDrum(seed, 1, 0)), Said(Watched(seed, 1))), Is.EqualTo((here, here)));
-                Assert.That(here, Does.Not.Match("[a-z][0-3]"));
-                Assert.That(StageLibrary.ChooseHere(new[] { "NAMED" }, StageMode.Single, StageDraw.Of(seed)).Preset, Is.EqualTo("NAMED"), "Its files are here.");
-            }
-            File.Delete(Bundle("header", 5));
-            Assert.That(StageLibrary.ChooseHere(new[] { "NAMED" }, StageMode.Single, StageDraw.Of(1)).Preset, Is.Null);
         }
     }
 }

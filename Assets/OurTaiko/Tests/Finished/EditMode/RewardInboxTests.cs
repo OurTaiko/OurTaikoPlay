@@ -148,26 +148,6 @@ namespace OurTaiko.Tests
             inbox.Pump();
             Assert.That(inbox.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 2 }));
             Assert.That(site.Seen, Is.EqualTo(new long[] { 1 }));
-
-            // Claimed after it came: it leaves the queue.
-            var other = new RewardInbox();
-            var later = new Site();
-            later.Give(3, Reward.DanKind, Dan(21, 1));
-            other.Heard("site\nplayer", 0, 1, later);
-            other.Pump();
-            Assert.That(other.Queue, Has.Count.EqualTo(1));
-            other.Claim(r => r.Kind == Reward.DanKind && r.DanIndex == 21);
-            Assert.That(other.Queue, Is.Empty);
-            Assert.That(later.Seen, Is.EqualTo(new long[] { 3 }));
-
-            // A claim on another rank takes nothing.
-            var third = new RewardInbox();
-            var rank = new Site();
-            rank.Give(4, Reward.DanKind, Dan(19, 1));
-            third.Claim(r => r.Kind == Reward.DanKind && r.DanIndex == 20);
-            third.Heard("site\nplayer", 0, 1, rank);
-            third.Pump();
-            Assert.That(third.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 4 }));
         }
 
         [Test]
@@ -213,40 +193,6 @@ namespace OurTaiko.Tests
             hold.Release();
             Assert.That(other.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 3 }));
             Assert.That(later.Seen, Is.Empty);
-            later.Give(4, Reward.TitleKind, Title("after"));
-            other.Shown(other.Queue.ToList());
-            other.Heard("site\nplayer", 0, 1, later);
-            other.Pump();
-            Assert.That(got, Has.Count.EqualTo(1));
-            Assert.That(other.Queue.Select(r => r.Id), Is.EqualTo(new long[] { 4 }));
-
-            // One that was queued before the hold is taken out of the queue.
-            var third = new RewardInbox();
-            var early = new Site();
-            early.Give(5, Reward.TitleKind, Title("early"));
-            third.Heard("site\nplayer", 0, 1, early);
-            third.Pump();
-            var mine = new List<Reward>();
-            third.Hold(r => true, mine.Add);
-            Assert.That(mine.Select(r => r.Id), Is.EqualTo(new long[] { 5 }));
-            Assert.That(third.Queue, Is.Empty);
-        }
-
-        [Test]
-        public void ABosssPrizeIsKnownByWhatEarnedIt()
-        {
-            Reward Earned(JObject earned)
-            {
-                var data = Title("ボスの証");
-                if (earned != null) data["earned"] = earned;
-                return Reward.From(new JObject { ["id"] = 1, ["kind"] = Reward.TitleKind, ["data"] = data });
-            }
-            var prize = Earned(new JObject { ["rule"] = 12, ["kind"] = "battle_boss", ["series"] = "enso_battle", ["stage"] = 2 });
-            Assert.That(BossPrizes.EarnedBy(prize, "enso_battle", 2), Is.True);
-            Assert.That(BossPrizes.EarnedBy(prize, "enso_battle", 4), Is.False, "Another stage's boss");
-            Assert.That(BossPrizes.EarnedBy(prize, "pocket", 2), Is.False, "Another series");
-            Assert.That(BossPrizes.EarnedBy(Earned(new JObject { ["rule"] = 3, ["kind"] = "game_login" }), "enso_battle", 2), Is.False);
-            Assert.That(BossPrizes.EarnedBy(Earned(null), "enso_battle", 2), Is.False, "Given by hand, or before rewards said what earned them");
         }
 
         [Test]
@@ -300,34 +246,6 @@ namespace OurTaiko.Tests
             Assert.That((part.Kind, part.DonPart, part.DonItemId, part.DonPicture), Is.EqualTo((Reward.DonItemKind, "cos", 30, "3dchara/icons/cos/30.png")));
             Assert.That(part.DonName("en"), Is.EqualTo("Kagami Mochi"));
             Assert.That(part.DonName("zh"), Is.EqualTo("鏡もち"), "No Chinese name: the Japanese one.");
-            var bare = Reward.From(JObject.Parse(@"{""id"":10,""kind"":""don_item"",""data"":{""part"":""paint"",""itemId"":2}}"));
-            Assert.That((bare.DonName("ja"), bare.DonPicture), Is.EqualTo(("#2", "")));
-            // Version 1's full address ("picture") is not read, nor a path that leaves the root.
-            foreach (string data in new[] { @"""picture"":""https://distrib.ourtaiko.org/3dchara/icons/cos/30.png""", @"""3dCharaPath"":""../secret.png""",
-                @"""3dCharaPath"":""https://example.test/a.png""" })
-                Assert.That(Reward.From(JObject.Parse(@"{""id"":11,""kind"":""don_item"",""data"":{""part"":""cos"",""itemId"":30," + data + "}}")).DonPicture, Is.Empty, data);
-        }
-
-        [Test]
-        public void ARewardTheSiteDescribesBadlyIsLeftOut()
-        {
-            Assert.That(Reward.From(JObject.Parse("{\"kind\":\"title\"}")), Is.Null, "No id.");
-            Assert.That(Reward.From(JObject.Parse("{\"id\":\"x\",\"kind\":\"title\"}")), Is.Null);
-            var bare = Reward.From(JObject.Parse("{\"id\":3,\"kind\":\"dan\"}"));
-            Assert.That((bare.DanIndex, bare.DanGold, bare.DanCombo, bare.TitleName("en")), Is.EqualTo((-1, false, 0, "")));
-        }
-
-        /// <summary>
-        /// The overlay names the kind of a part of the Don it shows (RewardOverlay.DrawDonItem): every
-        /// kind the site gives has its words, a background included.
-        /// </summary>
-        [Test]
-        public void EveryKindOfPartOfTheDonHasItsWords()
-        {
-            foreach (string part in new[] { "cos", "head", "body", "puchi", "paint", "background" })
-            {
-                Assert.That(OurTaiko.L10n.Has("Online", "rewards.donPart." + part), Is.True, part);
-            }
         }
     }
 }

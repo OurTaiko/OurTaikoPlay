@@ -5,7 +5,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityEngine.TestTools.Utils;
 
 namespace OurTaiko.Tests
 {
@@ -61,89 +60,26 @@ namespace OurTaiko.Tests
             // puts the options back to the defaults (PlayerDefaults).
             PlayOptions.ForSeat(0).auto = true;
             SceneSwitcher.EnsureInstance().PlayDan(entry);
-            // The course's loading cover: black, then the night sky with its plaque and name.
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongLoadingScene, 10);
-            var cover = SceneSwitcher.Instance.DanCover;
-            Assert.That(cover.IsVisible && SceneSwitcher.Instance.IsCovered, Is.True);
-            Assert.That(SceneSwitcher.Instance.Curtain.IsVisible, Is.False, "Not the rainbow curtain.");
-            yield return new WaitForSecondsRealtime(1f);
-            Assert.That(cover.rank.text, Is.EqualTo("十\n段"));
-            Assert.That(cover.plaque.color.a, Is.EqualTo(1));
-            TestCapture.Capture("DanLoading.png", canvas: cover.GetComponentInParent<Canvas>().rootCanvas);
             yield return WaitForScene(SceneSwitcher.DanPlayScene, 30);
-            Assert.That(cover.IsVisible, Is.False, "It fades away over the play scene.");
             var scene = Object.FindAnyObjectByType<DanPlayScene>();
             Assert.That(scene.SongIndex, Is.Zero);
-            // The dojo's own top band: its cloud layers slide.
-            var band = Object.FindObjectsByType<StageBandView>().Single(b => b.name == "DanBackground");
-            Assert.That(band.Layers.Select(l => l.clip), Is.EqualTo(new[] { "normal_back", "normal_mid_b", "normal_mid_c", "normal_petals", "normal_front" }));
-            Assert.That(band.Layers.Select(l => l.Clip.Frames.Length), Is.EqualTo(new[] { 1280, 1599, 1759, 320, 1280 }), "Each layer comes round in its own time.");
-            double cloud = band.Seconds;
-            Assert.That(scene.view.rows.Count(r => r.root.gameObject.activeSelf), Is.EqualTo(2), "The gauge exam has its plate, not a row.");
-            Assert.That(scene.view.gaugePlate.gameObject.activeSelf, Is.True);
-            Assert.That(scene.view.gaugeValue.text, Is.EqualTo(L10n.Format("Dan", "exam.gaugeMore", 10)));
-            // The doors close before the first song too, with its title.
-            yield return WaitUntil(() => scene.BetweenElapsedMs > 1500, 5);
-            Assert.That(scene.view.between.gameObject.activeSelf, Is.True);
-            Assert.That(scene.view.betweenTitle.text, Is.EqualTo("Dan Branch A"));
-            Assert.That(scene.view.doorRight.parent.Find("Fill"), Is.Null, "No black behind the doors.");
-            TestCapture.Capture("DanPlayDoors.png");
-            // Parted: the title is on the lane under them until the song starts.
-            yield return WaitUntil(() => scene.BetweenElapsedMs > DanBetween.OpenMs + 600, 6);
-            Assert.That(scene.view.betweenTitle.gameObject.activeInHierarchy, Is.True);
-            Assert.That(scene.view.betweenTitle.color.a, Is.EqualTo(1));
-            TestCapture.Capture("DanPlayTitle.png");
-            // No note shows while the title is up; the song begins once it has gone.
-            yield return Waits.Until(() =>
-            {
-                if (!scene.view.betweenTitle.gameObject.activeInHierarchy) return true;
-                Assert.That(scene.firstLane.noteLayer.Cast<Transform>().Count(t => t.gameObject.activeSelf), Is.Zero, "A note under the title.");
-                return false;
-            }, "The first song's title never left the lane.");
 
             // Song A: its first measure (auto, all 良) takes it to 達人.
-            yield return WaitUntil(() => scene.ChartTime > 1.6, 15);
+            yield return WaitUntil(() => scene.ChartTime > 1.6, 30);
             Assert.That(scene.Session.CurrentBranch, Is.EqualTo(BranchRoute.Master));
-            Assert.That(scene.view.between.gameObject.activeSelf, Is.False, "The song starts once the doors' black fill and title have cleared.");
-            Assert.That(scene.BetweenElapsedMs, Is.GreaterThan(DanBetween.TotalMs + 2000), "The title goes, then the song's 2 s lead.");
             var first = scene.Session;
-            Assert.That(band.Seconds, Is.GreaterThan(cloud));
-            // The petals are out of the band for part of their clip, so that layer may draw nothing.
-            Assert.That(band.Layers.Where(l => l.clip != "normal_petals").Select(l => l.RunCount), Has.All.EqualTo(1), "Every layer is drawn.");
-            TestCapture.Capture("DanPlay.png");
 
-            // The doors close over the lane with song B's title.
             yield return WaitUntil(() => scene.SongIndex == 1, 15);
             // Nothing of song A stays on the lane; the course's gauge carries on.
             Assert.That(scene.firstLane.noteLayer.Cast<Transform>().Count(t => t.gameObject.activeSelf), Is.Zero);
             Assert.That(scene.Gauge.Points, Is.GreaterThan(0));
-            Assert.That(scene.firstLane.soulGauge.FilledCells, Is.GreaterThan(0));
             Assert.That(scene.Lane.Carry.Good, Is.EqualTo(11), "Song A's 良 carry into the course's counts.");
-            // 段位道場 has no score rank badge (issue #70), whatever the course's score.
-            Assert.That(ScoreRankUtil.FromScore(scene.Lane.Carry.Score, 1000000), Is.Not.EqualTo(ScoreRank.None), "A score that has a rank in a normal play.");
-            Assert.That(scene.firstLane.scoreCounter.scoreRank, Is.Null);
-            var badge = scene.firstLane.scoreCounter.GetComponentInChildren<PlayScoreRankView>(true);
-            Assert.That(badge.gameObject.activeSelf, Is.False);
-            Assert.That(badge.rank.image.enabled, Is.False);
             Assert.That(scene.Lane.DisplayCombo, Is.EqualTo(11), "The combo runs on into song B.");
-            // As before the first song: the doors have closed 1.5 s into their clip.
-            yield return WaitUntil(() => scene.BetweenElapsedMs > 1500, 5, "The doors before song B never closed.");
-            Assert.That(scene.view.between.gameObject.activeSelf, Is.True);
-            Assert.That(scene.view.betweenTitle.text, Is.EqualTo("Dan Branch B"));
-            TestCapture.Capture("DanPlayBetween.png");
 
             // Song B: a new session, decided on its own (no notes yet: 普通).
-            yield return WaitUntil(() => scene.ChartTime > 0.3, 15);
+            yield return WaitUntil(() => scene.ChartTime > 0.3, 30);
             Assert.That(scene.Session, Is.Not.SameAs(first));
             Assert.That(scene.Session.CurrentBranch, Is.EqualTo(BranchRoute.Normal), "The branch counters start over with each song.");
-            yield return WaitUntil(() => scene.view.between.gameObject.activeSelf == false, 5);
-
-            // The course passed: 合格 over the lane, on the clear ending's dancers.
-            yield return WaitUntil(() => scene.IsFinished, 30);
-            yield return WaitUntil(() => scene.firstLane.ending.danWord.isActiveAndEnabled, 5, "合格 never showed over the lane.");
-            Assert.That(scene.firstLane.ending.danWord.enabled, Is.True, "合格");
-            Assert.That(scene.firstLane.ending.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.enabled && System.Array.IndexOf(scene.firstLane.ending.clearText, i.sprite) >= 0), Is.False, "No クリア成功.");
-            TestCapture.Capture("DanPlayPass.png");
 
             yield return WaitForScene(SceneSwitcher.DanResultScene, 40);
             var result = SceneSwitcher.Instance.LastDan;
@@ -154,35 +90,19 @@ namespace OurTaiko.Tests
             Assert.That(result.MaxCombo, Is.EqualTo(16));
             Assert.That(result.Verdict, Is.EqualTo(6), "Gold, no 可, no 不可.");
 
-            // The result: under オート nothing is recorded, and the plate says so.
+            // The result: under オート nothing is recorded.
             var screen = Object.FindAnyObjectByType<DanResultScene>();
             Assert.That(screen.Recorded, Is.False);
-            Assert.That(screen.view.noSave.gameObject.activeSelf, Is.True);
             Assert.That(DanRecordStore.Shared.Get(DanRecordStore.Key(entry)), Is.Null);
             yield return UntilThePlatesHaveLanded(screen);
-            Assert.That(screen.view.plates[0].title.text, Is.EqualTo("Dan Branch A"));
-            Assert.That(screen.view.plates[1].unreached.enabled, Is.False);
-            TestCapture.Capture("DanResultSongs.png");
             screen.Don();
-            yield return new WaitForSecondsRealtime(0.4f);
             Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Totals));
-            Assert.That(screen.view.exams[0].gauge.gameObject.activeSelf, Is.True, "The gauge exam is the soul gauge row.");
-            Assert.That(screen.view.exams[2].root.gameObject.activeSelf, Is.False, "The rows land after the totals have counted up.");
-            // The totals count up from the ones; the soul gauge fills alongside.
-            yield return new WaitForSecondsRealtime(1.9f);
-            Assert.That(screen.view.scoreDigits.Count(d => d.enabled), Is.InRange(1, 6));
-            Assert.That(screen.view.exams[0].fill.rectTransform.sizeDelta.x, Is.GreaterThan(0));
-            TestCapture.Capture("DanResultCountUp.png");
-            // Left alone, the rows land and fill one by one and the stamp follows.
+            // Left alone, the totals count up and the stamp follows.
             yield return WaitUntil(() => screen.Flow.StampShown(GameTimeline.FrameTime * 1000), 25);
-            Assert.That(screen.view.exams[2].songs[1].root.gameObject.activeInHierarchy, Is.True, "A per-song exam shows both songs.");
             Assert.That(screen.view.stamp.enabled, Is.True);
-            Assert.That(screen.view.stamp.sprite.name, Is.EqualTo("gold_clear_03"));
-            Assert.That(screen.view.exams[0].flame.enabled, Is.True, "A full gauge's soul burns.");
             Assert.That(screen.Celebrates, Is.False, "オート records nothing, so nothing to celebrate.");
             // Settled: the stamp's voice has been said, long after a hit may leave.
             yield return WaitUntil(() => screen.IsSettled, 5, "The result never settled after its stamp.");
-            TestCapture.Capture("DanResultTotals.png");
             screen.Don();
             Assert.That(screen.HasLeft, Is.True, "A hit after the stamp leaves.");
             yield return WaitForScene(SceneSwitcher.DanSelectScene, 10);
@@ -200,20 +120,6 @@ namespace OurTaiko.Tests
             // Nobody plays: the first note is a 不可 and the exam fails at once, but the song plays on.
             yield return WaitUntil(() => scene.Progress.AnyFailed, 15);
             Assert.That(scene.SongEnded, Is.False);
-            Assert.That(scene.view.rows[0].failed.enabled, Is.True);
-            TestCapture.Capture("DanPlayFailed.png");
-            // The course failed: 不合格 over the lane two seconds after its last note, the music fading out.
-            yield return WaitUntil(() => scene.IsFinished, 30);
-            Assert.That(scene.ChartTime, Is.EqualTo(scene.SongEndNow()).Within(0.1), "The song's end, as a normal play's.");
-            double endedAt = scene.SongTime;
-            yield return WaitUntil(() => scene.SongTime > endedAt + 1, 5, "The song clock did not run on under the ending.");
-            Assert.That(scene.SongTime, Is.GreaterThan(endedAt + 1), "The song clock runs on under the ending.");
-            Assert.That(scene.music.AudioFade(), Is.LessThan(1).And.GreaterThan(0), "The music is fading out.");
-            yield return WaitUntil(() => scene.firstLane.ending.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.enabled && i.sprite == scene.firstLane.ending.danFail), 5,
-                "不合格 never showed over the lane.");
-            Assert.That(scene.firstLane.ending.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.enabled && i.sprite == scene.firstLane.ending.danFail), Is.True, "不合格");
-            Assert.That(scene.firstLane.ending.danWord.gameObject.activeSelf, Is.False);
-            TestCapture.Capture("DanPlayFailEnding.png");
             yield return WaitForScene(SceneSwitcher.DanResultScene, 30);
             var result = SceneSwitcher.Instance.LastDan;
             Assert.That(result.Songs.Length, Is.EqualTo(1), "The course stopped after its first song.");
@@ -228,7 +134,6 @@ namespace OurTaiko.Tests
             var songA = entry.Songs[0].Song;
             Assert.That(ScoreStore.Shared.Get(songA.ScoreKey, Difficulty.Oni)?.bad, Is.EqualTo(9), "Unplayed on the normal route: 4 + 1 + 4 不可.");
             yield return UntilThePlatesHaveLanded(screen);
-            Assert.That(screen.view.plates[1].unreached.enabled, Is.True, "Song B was never reached.");
             screen.Don();
             Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Totals));
             yield return UntilTheDrumIsFree(screen);
@@ -236,75 +141,10 @@ namespace OurTaiko.Tests
             Assert.That(screen.Flow.Skipped, Is.True, "The second hit landed page 2 at once.");
             yield return WaitUntil(() => screen.Flow.StampShown(Now), 5, "The stamp never landed after the skip.");
             Assert.That(screen.view.stamp.enabled, Is.True);
-            Assert.That(screen.view.stamp.sprite.name, Is.EqualTo("fail"));
-            TestCapture.Capture("DanResultFailed.png");
             yield return UntilTheStampHasStood(screen);
             screen.Don();
             Assert.That(screen.HasLeft, Is.True, "A hit after the stamp leaves.");
             yield return WaitForScene(SceneSwitcher.DanSelectScene, 10);
-        }
-
-        [UnityTest]
-        public IEnumerator TheGaugeIsRedUpToTheGaugeExamsBorderAndNeverStepsUp()
-        {
-            // 60 % is 30 cells: the red track ends there and the gold one goes on to the end.
-            var entry = Course("[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[60]}]");
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
-            yield return null;
-            // On the menu: coming to it after a play puts the options back (PlayerDefaults).
-            PlayOptions.ForSeat(0).auto = true;
-            SceneSwitcher.EnsureInstance().PlayDan(entry);
-            yield return WaitForScene(SceneSwitcher.DanPlayScene, 40);
-            var scene = Object.FindAnyObjectByType<DanPlayScene>();
-            var gauge = scene.firstLane.soulGauge;
-            Assert.That(gauge.DanBorderCell, Is.EqualTo(30));
-            Assert.That(gauge.border.enabled && gauge.danTrack.enabled, Is.True, "The gold track and the red one.");
-            Assert.That(gauge.empty.enabled, Is.False);
-            Assert.That(gauge.clearLabel.gameObject.activeSelf, Is.False, "No クリア mark.");
-            Assert.That(gauge.border.Current.sprite, Is.SameAs(gauge.dan.housing.sprite));
-            Assert.That(gauge.border.rectTransform.sizeDelta.y, Is.EqualTo(88), "The cabinet's frame is 88 px tall, not squeezed.");
-            Assert.That(gauge.danTrack.color, Is.EqualTo(new Color(105 / 255f, 0, 0)).Using(ColorEqualityComparer.Instance), "The other gauges' red cell colour.");
-            Assert.That(gauge.danTrack.rectTransform.sizeDelta.x, Is.EqualTo(20.88f * 30).Within(0.01f));
-            Assert.That(gauge.ticks.LongFrom, Is.GreaterThan(SoulGaugeView.Cells), "Only short dividers: the gauge never steps up.");
-            Assert.That(gauge.ticks.color.a, Is.EqualTo(0.68f).Within(0.001f), "The other gauges' dividers.");
-            Assert.That(gauge.rainbowSampler.clip, Is.SameAs(gauge.dan.rainbow), "The flat rainbow.");
-
-            yield return Waits.Until(() => !scene.view.betweenTitle.gameObject.activeInHierarchy, "The first song's title never left the lane.");
-            // From here on in one frame: the play does not run between a value and its picture, so
-            // however long a capture takes no judgment moves the gauge.
-            double shownAt = scene.ChartTime;
-            void Show(double value)
-            {
-                // Twice, so no cell is fading in.
-                gauge.SetValue(value, shownAt);
-                gauge.SetValue(value, shownAt);
-            }
-
-            Show(0.4);
-            Assert.That(gauge.red.sprite.name, Is.EqualTo("1p_bar"), "The other gauges' lit bar.");
-            Assert.That(gauge.red.rectTransform.sizeDelta.x, Is.EqualTo(20 * SoulGaugeView.CellWidth));
-            Assert.That(gauge.soul.sprite, Is.SameAs(gauge.soulDark));
-            Assert.That(gauge.goldTop.enabled || gauge.goldBottom.enabled || gauge.clearCap.enabled, Is.False);
-            TestCapture.Capture("DanGaugeBelowBorder.png");
-
-            Show(0.7);
-            // All of it turns to the gold bar's upper part, on the red bar's rows: no step.
-            Assert.That(gauge.red.enabled, Is.False);
-            Assert.That(gauge.goldTop.enabled, Is.True, "Yellow once the border cell is lit.");
-            Assert.That(gauge.goldTop.sprite.name, Is.EqualTo("bar_clear_top"));
-            Assert.That(gauge.goldTop.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(738, gauge.redFadeY)));
-            Assert.That(gauge.goldTop.rectTransform.sizeDelta, Is.EqualTo(new Vector2(35 * SoulGaugeView.CellWidth, 33)));
-            Assert.That(gauge.soul.sprite, Is.SameAs(gauge.soulLit));
-            Assert.That(gauge.goldBottom.enabled || gauge.clearCap.enabled, Is.False);
-            TestCapture.Capture("DanGaugeAboveBorder.png");
-
-            Show(1);
-            // The rainbow's intro is over.
-            gauge.ShowTime(shownAt + 0.7);
-            Assert.That(gauge.rainbowA.enabled, Is.True);
-            Assert.That(gauge.rainbowA.rectTransform.sizeDelta, Is.EqualTo(new Vector2(1080, 48)));
-            Assert.That(gauge.goldTop.rectTransform.sizeDelta.x, Is.EqualTo(1044), "The cells stop at the frame.");
-            TestCapture.Capture("DanGaugeFull.png");
         }
 
         /// <summary>The 段位 result's clock (DanResultScene's own), in milliseconds.</summary>

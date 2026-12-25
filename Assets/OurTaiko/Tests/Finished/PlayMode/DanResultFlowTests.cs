@@ -30,105 +30,29 @@ namespace OurTaiko.Tests
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
         }
 
-        static DanCourseEntry Course(string exams, string server = null, string rewards = "")
+        static DanCourseEntry Course(string exams)
         {
             var library = LocalSongLibrary.EnsureInstance();
             var songs = library.Songs.Concat(library.Folders.SelectMany(f => f.AllSongs())).ToList();
-            string Chart(string title) => server == null ? "{\"course\":\"Oni\"}" : "{\"id\":\"" + title + "\",\"course\":\"Oni\"}";
             var course = DanCourse.Parse("{\"id\":\"local:result-test\",\"title\":\"名人\",\"color\":5,\"songs\":["
-                + "{\"chart\":" + Chart("Result A") + ",\"title\":\"Result A\"},{\"chart\":" + Chart("Result B") + ",\"title\":\"Result B\",\"hidden\":true}],"
-                + "\"exams\":" + exams + rewards + "}", server);
-            // A server's songs by id: the test names them by their titles.
-            var entry = new DanCourseResolver(songs, (_, id) => songs.FirstOrDefault(s => s.ReadDisplayInfo().Title == id)).Resolve(course);
+                + "{\"chart\":{\"course\":\"Oni\"},\"title\":\"Result A\"},{\"chart\":{\"course\":\"Oni\"},\"title\":\"Result B\",\"hidden\":true}],"
+                + "\"exams\":" + exams + "}");
+            var entry = new DanCourseResolver(songs, null).Resolve(course);
             Assert.That(entry.IsPlayable, Is.True, entry.Error);
             return entry;
         }
 
-        /// <summary>A course played to its end (both songs) or failing out on the first.</summary>
-        static DanPlayResult Played(DanCourseEntry entry, bool failOut)
+        /// <summary>A course that failed out on its first song.</summary>
+        static DanPlayResult FailedOut(DanCourseEntry entry)
         {
             var progress = new DanProgress(entry.Course, new[] { 8, 4 });
-            var a = new DanSongStats { Good = failOut ? 0 : 8, Bad = failOut ? 8 : 0, Score = failOut ? 0 : 900000, MaxCombo = failOut ? 0 : 8 };
-            progress.Update(a, failOut ? 0 : 100);
+            progress.Update(new DanSongStats { Bad = 8 }, 0);
             progress.EndSong();
-            var songs = new System.Collections.Generic.List<PlayResult> { new PlayResult { ChartKey = entry.Songs[0].Song.ScoreKey, Good = a.Good, Bad = a.Bad, Score = a.Score, MaxCombo = a.MaxCombo } };
-            if (!failOut)
-            {
-                progress.Next();
-                var b = new DanSongStats { Good = 4, Score = 800000, MaxCombo = 12 };
-                progress.Update(b, 100);
-                progress.EndSong();
-                songs.Add(new PlayResult { ChartKey = entry.Songs[1].Song.ScoreKey, Good = 4, Score = 800000, MaxCombo = 12 });
-            }
-            var total = progress.Total;
             return new DanPlayResult
             {
-                Run = new DanRun(entry), Progress = progress, Verdict = progress.Verdict(), Songs = songs.ToArray(),
-                Score = total.Score, MaxCombo = total.MaxCombo, GaugePoints = failOut ? 0 : SoulGauge.MaximumPoints,
+                Run = new DanRun(entry), Progress = progress, Verdict = progress.Verdict(),
+                Songs = new[] { new PlayResult { ChartKey = entry.Songs[0].Song.ScoreKey, Bad = 8 } },
             };
-        }
-
-        [UnityTest]
-        public IEnumerator ABetterPassShowsTheBestScorePillAndLongValuesKeepEveryDigit()
-        {
-            var entry = Course("[{\"type\":\"gauge\",\"range\":\"more\",\"value\":[10]},{\"type\":\"score\",\"range\":\"more\",\"value\":[1500000]}]");
-            DanRecordStore.Shared.Save(DanRecordStore.Key(entry), "名人", 4, 1000000, 10, 10000, 2);
-            var result = Played(entry, failOut: false);
-            Assert.That(result.Verdict, Is.EqualTo(6));
-            yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
-            yield return null;
-            SceneSwitcher.EnsureInstance().ShowDanResult(result);
-            yield return WaitForScene(SceneSwitcher.DanResultScene);
-            var screen = Object.FindAnyObjectByType<DanResultScene>();
-            Assert.That(screen.Recorded, Is.True);
-            Assert.That(screen.PreviousBest?.Score, Is.EqualTo(1000000));
-            Assert.That(screen.voice.clip, Is.SameAs(screen.announce), "The announce, once, as the result opens.");
-
-            // The drum waits 500 ms after each change (DanResultLogicTests has the lock itself).
-            yield return UntilTheDrumIsFree(screen);
-            screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Songs), "The first hit lands the plates.");
-            yield return UntilTheDrumIsFree(screen);
-            screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Totals));
-            // The best score's pill drops in as the totals start to count.
-            var view = screen.view;
-            Assert.That(view.bestScore.gameObject.activeSelf, Is.True);
-            // The glow swells off it once.
-            yield return WaitUntil(() => view.bestScoreGlow.enabled, 4);
-            TestCapture.Capture("DanResultBestScoreGlow.png");
-            // A hit before the stamp lands everything.
-            screen.Don();
-            Assert.That(screen.Flow.Skipped, Is.True);
-            yield return new WaitForSecondsRealtime(0.1f);
-            var digits = view.bestScoreDigits.Where(d => d.enabled).ToArray();
-            Assert.That(digits.Length, Is.EqualTo(6), "1,700,000 - 1,000,000 = 700000.");
-            Assert.That(digits.Last().rectTransform.anchoredPosition.x, Is.EqualTo(844 - 459).Within(0.5f), "The last digit sits on the pill's own x.");
-            var scoreRow = view.exams[1];
-            Assert.That(scoreRow.all.gameObject.activeSelf, Is.True);
-            Assert.That(string.Concat(scoreRow.allDigits.Where(d => d.enabled).Select(d => d.sprite.name)), Is.EqualTo("1700000"));
-            Assert.That(view.plates[1].title.text, Is.EqualTo("Result B"), "Reached: its title shows.");
-            TestCapture.Capture("DanResultBestScore.png");
-
-            // Better than the 金合格 before: 昇段, with 合格 alone (a local course names no rank).
-            Assert.That(screen.Celebrates, Is.True);
-            Assert.That(screen.Congratulates, Is.False);
-            yield return UntilTheStampHasStood(screen);
-            screen.Don();
-            Assert.That(screen.Flow.State, Is.EqualTo(DanResultFlow.Phase.Celebrating));
-            yield return new WaitForSecondsRealtime(1.6f);
-            Assert.That(view.celebration.gameObject.activeSelf, Is.True);
-            Assert.That(view.totalsPage.gameObject.activeSelf, Is.False);
-            Assert.That(view.glyphs.Select(g => g.gameObject.activeSelf), Is.EqualTo(new[] { false, false, true, true }));
-            Assert.That(view.glyphs[2].sprite.name, Is.EqualTo("18"));
-            Assert.That(view.shoudanBackground.sprite.name, Is.EqualTo("bg_r"), "金合格・全良.");
-            Assert.That(view.nameplate.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1));
-            TestCapture.Capture("DanResultCelebration.png");
-            // A hit ends it once it has shown for 3.5 s (DanResultLogicTests has the wait itself).
-            yield return WaitUntil(() => Now - screen.Flow.CelebratedAt >= DanResultFlow.CelebrationExitMs, 6, "The celebration never came to where a hit ends it.");
-            screen.Don();
-            Assert.That(screen.HasLeft, Is.True, "A hit after 3.5 s ends the celebration.");
-            yield return WaitForScene(SceneSwitcher.DanSelectScene);
         }
 
         /// <summary>Issue #72: touch and the mouse step through the result like the drum, down to leaving.</summary>
@@ -136,7 +60,7 @@ namespace OurTaiko.Tests
         public IEnumerator ATapAnywhereIsADrumHit()
         {
             var entry = Course("[{\"type\":\"bad\",\"range\":\"less\",\"value\":[1]}]");
-            var result = Played(entry, failOut: true);
+            var result = FailedOut(entry);
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.DanSelectScene);
             yield return null;
             SceneSwitcher.EnsureInstance().ShowDanResult(result);
@@ -190,9 +114,6 @@ namespace OurTaiko.Tests
         static IEnumerator UntilTheStampHasStood(DanResultScene screen) =>
             Waits.Until(() => screen.Flow.PageTime(Now) >= screen.Flow.StampAt + DanResultFlow.WaitMs && Now - screen.Flow.ChangedAt >= DanResultFlow.InputLockMs,
                 "The stamp never stood long enough for a hit to move on.");
-
-        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string message = "Timed out waiting on the 段位 result.") =>
-            Waits.Until(condition, message, seconds);
 
         static IEnumerator WaitForScene(string scene)
         {

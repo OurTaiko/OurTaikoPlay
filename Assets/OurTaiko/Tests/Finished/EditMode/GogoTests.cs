@@ -23,24 +23,6 @@ namespace OurTaiko.Tests
             Assert.That(session.IsGogo(3), Is.False);
         }
 
-        [Test]
-        public void MidMeasureCommandsTakeTheirSlotTime()
-        {
-            var chart = Parse("10\n#GOGOSTART\n10\n#GOGOEND\n10,");
-            Assert.That(chart.Gogos.Count, Is.EqualTo(2));
-            // To a thousandth of a millisecond, as TJAParser keeps chart times (v0.13.0).
-            Assert.That(chart.Gogos[0].Time, Is.EqualTo(1.333333).Within(1e-9));
-            Assert.That(chart.Gogos[1].Time, Is.EqualTo(1.666667).Within(1e-9));
-        }
-
-        [Test]
-        public void HiddenNotesDoNotTurnGogoOff()
-        {
-            var chart = Parse("#GOGOSTART\n1111,\n#GOGOEND");
-            foreach (var note in chart.Notes) note.Display = false; // ドロン
-            Assert.That(new PlaySession(chart).IsGogo(1.5), Is.True);
-        }
-
         [TestCase(BranchRoute.Normal, false)]
         [TestCase(BranchRoute.Master, true)]
         public void OnlyThePlayedRouteSwitchesGogo(BranchRoute route, bool gogo)

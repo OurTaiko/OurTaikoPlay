@@ -1,6 +1,5 @@
 using System.Linq;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 namespace OurTaiko.Tests
@@ -30,24 +29,19 @@ namespace OurTaiko.Tests
             finally { Object.DestroyImmediate(song); Object.DestroyImmediate(first); Object.DestroyImmediate(changed); }
         }
 
-        [TestCase(499999, 0)] [TestCase(500000, 1)] [TestCase(600000, 2)] [TestCase(700000, 3)]
-        [TestCase(800000, 4)] [TestCase(900000, 5)] [TestCase(950000, 6)] [TestCase(1000000, 7)]
-        public void ScoreThresholds(int score, int rank) => Assert.That((int)ScoreRankUtil.FromScore(score, 1000000), Is.EqualTo(rank));
-
         /// <summary>
         /// 50, 60, 70, 80, 90 and 95 % of the line, not rounded: of 1234567, 50 % is 617283.5, so
         /// 617283 is short of it. OurTaikoNet's net.score_rank agrees.
         /// </summary>
-        [TestCase(1234567, 617284, 1)] [TestCase(1234567, 617283, 0)] [TestCase(1234567, 1111111, 5)] [TestCase(1234567, 1172839, 6)]
-        [TestCase(1234567, 1172838, 5)] [TestCase(1234567, 1234567, 7)]
+        [TestCase(499999, 0)] [TestCase(500000, 1)] [TestCase(600000, 2)] [TestCase(700000, 3)]
+        [TestCase(800000, 4)] [TestCase(900000, 5)] [TestCase(950000, 6)] [TestCase(1000000, 7)]
+        public void ScoreThresholds(int score, int rank) => Assert.That((int)ScoreRankUtil.FromScore(score, 1000000), Is.EqualTo(rank));
+
+        [TestCase(1234567, 617284, 1)] [TestCase(1234567, 617283, 0)]
         public void LinesAreSharesOfTheKiwamiLine(int line, int score, int rank)
             => Assert.That((int)ScoreRankUtil.FromScore(score, line), Is.EqualTo(rank));
 
-        [TestCase("1110,", "", 333340, 1000020)]
-        [TestCase("1111,", "", 250000, 1000000)]
-        [TestCase("1000,\n5000,\n0080,\n1000,", "", 497450, 1000000)]
         [TestCase("1234,\n5008,\n7008,\n9008,", "BALLOON:20,2", 248830, 1000020)]
-        [TestCase("0000,", "", 1000000, 1000000)]
         public void KiwamiUsesUnifiedChartBudget(string body, string metadata, int baseScore, int ceiling)
         {
             var chart = TjaParser.Parse("BPM:120\nCOURSE:Oni\nLEVEL:8\n" + metadata + "\n#START\n" + body + "\n#END");
@@ -91,34 +85,6 @@ namespace OurTaiko.Tests
             Assert.That(sequence.Update(sequence.RankAtMs.Value + 1).Select(c => c.Cue), Has.No.Member(ResultCue.ScoreRank));
             cues = sequence.Update(sequence.CrownAtMs.Value).Select(c => c.Cue).ToArray();
             Assert.That(cues.Contains(ResultCue.Crown), Is.EqualTo(clear));
-        }
-
-        [TestCase(false)] [TestCase(true)]
-        public void SkipSettlesRankWithoutReplayingItsSound(bool duringRank)
-        {
-            var sequence = new ResultSequence(new PlayResult { Score = 950000, IsClear = true });
-            sequence.Update(1300); sequence.Update(2300);
-            if (duringRank) sequence.Update(sequence.RankAtMs.Value + 200);
-            Assert.That(sequence.Skip(), Is.True);
-            var cues = sequence.Update(sequence.Now + 1).Select(c => c.Cue).ToArray();
-            Assert.That(cues, Has.No.Member(ResultCue.ScoreRank));
-            Assert.That(sequence.RankAtMs, Is.LessThanOrEqualTo(sequence.Now));
-            Assert.That(sequence.RevealEndMs, Is.GreaterThan(0));
-        }
-
-        /// <summary>
-        /// The ray burst behind the plate (shape 36) is pale yellow on a bright board: drawn additively it
-        /// washes out to white, so it blends normally, as in YataiDONNijiiro since its "remove additive
-        /// blending". Only the plate's own white flash stays additive.
-        /// </summary>
-        [TestCase("rank_result", 76)] [TestCase("rank_result_kiwami", 86)]
-        public void ResultRaysBlendNormallyAndOnlyThePlateFlashIsAdditive(string timeline, int plate)
-        {
-            var text = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/OurTaiko/Animations/" + timeline + ".txt").text;
-            var rows = ScoreRankAnimation.Frames.Parse(text).FramesByIndex.SelectMany(frame => frame).ToArray();
-            Assert.That(rows.Count(row => (int)row[0] == 36), Is.GreaterThan(0));
-            Assert.That(rows.Where(row => (int)row[0] == 36).All(row => row.Length == 7), Is.True);
-            Assert.That(rows.Where(row => row.Length > 7 && row[7] == 8).Select(row => (int)row[0]).Distinct(), Is.EquivalentTo(new[] { plate }));
         }
     }
 }

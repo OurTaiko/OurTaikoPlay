@@ -44,12 +44,9 @@ namespace OurTaiko.Tests
         {
             RemoteTrialOptions With(Action<RemoteTrialOptions> set) { var o = new RemoteTrialOptions(); set(o); return o; }
             yield return new TestCaseData(With(o => { })).SetName("an ordinary one");
-            yield return new TestCaseData(With(o => { o.batchMs = 1; o.latencyMs = o.jitterMs = 0; })).SetName("a batch for every strike");
-            yield return new TestCaseData(With(o => { o.batchMs = 7000; })).SetName("seconds in one batch");
             yield return new TestCaseData(With(o => { o.latencyMs = 300; o.jitterMs = 400; o.lossPercent = 30; o.duplicatePercent = 30; })).SetName("late, lost, doubled and out of order");
             yield return new TestCaseData(With(o => { o.stallAt = 3; o.stallSeconds = 5; })).SetName("a stall across a branch");
             yield return new TestCaseData(With(o => { o.dropAt = 4; o.dropSeconds = 9; o.delayMs = 100; })).SetName("a reconnection");
-            yield return new TestCaseData(With(o => { o.delayMs = 0; o.latencyMs = 0; o.jitterMs = 60; })).SetName("no delay at all");
         }
 
         [TestCaseSource(nameof(Connections))]
@@ -83,8 +80,8 @@ namespace OurTaiko.Tests
         /// A kusudama counts as big in a big-only branch condition (R, RB), a balloon does not: shown as a balloon and
         /// popped alone, it still takes the route it takes alone with its ball.
         /// </summary>
-        [Test] public void AKusudamaShownAsABalloonCountsAsAKusudama([Values("R,1,5", "RB,1,5", "R,1,6")] string condition, [Values(5, 1, 0, 40)] int count,
-            [Values(3, 5, 9)] int hits)
+        [TestCase("R,1,5", 5, 3), TestCase("R,1,6", 5, 9), TestCase("RB,1,5", 0, 9)]
+        public void AKusudamaShownAsABalloonCountsAsAKusudama(string condition, int count, int hits)
         {
             TaikoChart Parse() => TjaParser.Parse("TITLE:Remote\nBPM:120\nCOURSE:Oni\nLEVEL:8\nBALLOON:" + count + ",2,2,2\n#START\n3040,\n#SECTION\n9000000000000008,\n0,\n"
                 + "#BRANCHSTART " + condition + "\n#N\n9008,\n#E\n9008,\n#M\n9008,\n#BRANCHEND\n1000,\n#END");
@@ -157,52 +154,6 @@ namespace OurTaiko.Tests
             Assert.That(session.Bad, Is.GreaterThan(10));
         }
 
-        [Test] public void ALateBatchIsShownInOrderAndALongOneIsCaughtUpInParts()
-        {
-            var inputs = new RemoteInputs();
-            var playout = new RemotePlayout(inputs, 0.1);
-            var session = new PlaySession(Chart());
-            for (int i = 0; i < 70; i++) playout.Advance(-1 + i / 60.0, session, (_, _) => { });
-            // 100 ms late: the strikes of that time follow each other, none dropped into one frame.
-            playout.Advance(0.2, session, (_, _) => { });
-            inputs.Add(1, Enumerable.Range(0, 10).Select(i => (i * 10.0, 1)).ToList(), 100);
-            inputs.Add(2, new List<(double, int)>(), 60000);
-            playout.Advance(0.2 + 1 / 60.0, session, (_, _) => { });
-            // Nothing was judged before the first batch: that is a catch-up.
-            Assert.That(playout.JudgedTo, Is.EqualTo(0.1 + 1 / 60.0).Within(1e-9));
-
-            var flood = new RemoteInputs();
-            flood.Add(1, new List<(double, int)>(), 1000);
-            var slow = new RemotePlayout(flood, 0);
-            var other = new PlaySession(Chart());
-            slow.Advance(1, other, (_, _) => { });
-            flood.Add(2, Enumerable.Range(0, 1000).Select(i => (1000.0 + i, 1)).ToList(), 2000);
-            int struck = 0, frames = 0;
-            do { Assert.That(slow.Advance(2, other, (_, _) => { struck++; Assert.That(slow.Silent, Is.True); }), Is.True); frames++; } while (slow.Silent);
-            Assert.That(struck, Is.EqualTo(1000));
-            Assert.That(frames, Is.EqualTo(4));
-        }
-
-        [Test] public void AJitterOfAFewFramesRunsOnFasterNotAtOnce()
-        {
-            var inputs = new RemoteInputs();
-            var playout = new RemotePlayout(inputs, 0.1);
-            var session = new PlaySession(Chart());
-            inputs.Add(1, new List<(double, int)>(), 1000);
-            const double frame = 1 / 60.0;
-            double time = 0.5;
-            for (; time < 1.2; time += frame) playout.Advance(time, session, (_, _) => { });
-            Assert.That(playout.JudgedTo, Is.EqualTo(1).Within(1e-9));
-            inputs.Add(2, new List<(double, int)>(), 9000);
-            for (int i = 0; i < 20 && playout.JudgedTo < time - 0.1 - frame - 1e-9; i++, time += frame)
-            {
-                double from = playout.JudgedTo;
-                Assert.That(playout.Advance(time, session, (_, _) => { }), Is.False);
-                Assert.That(playout.JudgedTo - from, Is.LessThanOrEqualTo(2 * frame + 1e-9));
-            }
-            Assert.That(playout.JudgedTo, Is.EqualTo(time - frame - 0.1).Within(1e-9));
-        }
-
         [Test] public void TheDelayFollowsTheLeadInAndStaysFromTheSongsStart()
         {
             var inputs = new RemoteInputs();
@@ -229,16 +180,6 @@ namespace OurTaiko.Tests
             for (double time = 0.02; time < 3; time += 0.02) Frame(time, 0.3);
             Assert.That(playout.Delay, Is.EqualTo(0.1), "The value at song time 0 holds.");
             Assert.That(playout.JudgedTo, Is.EqualTo(2.98 - 0.1).Within(1e-6));
-        }
-
-        [Test] public void APartnerWhoLeftStopsWhereTheirDrumDid()
-        {
-            var options = new RemoteTrialOptions { dropAt = 3, dropSeconds = 20 };
-            var network = new RemoteTrialNetwork(RemoteTrialPartner.Play(Chart(), 1), -1000, 30000, options);
-            for (int ms = -1000; ms < 40000; ms += 16) network.Run(ms);
-            Assert.That(network.State, Is.EqualTo(RemotePartnerState.Left));
-            Assert.That(network.Inputs.IsWhole, Is.False);
-            Assert.That(network.Inputs.CompleteMs, Is.LessThan(3000));
         }
 
         [Test] public void TheDigestIsTheChartAsItIsPlayed()

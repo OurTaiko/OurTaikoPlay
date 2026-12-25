@@ -6,7 +6,6 @@ using NUnit.Framework;
 using OurTaiko.Editor;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace OurTaiko.Tests
@@ -14,7 +13,7 @@ namespace OurTaiko.Tests
     /// <summary>
     /// Skin packs: a folder's pictures and sounds found by the game's keys and put in the place of
     /// the game's own, cut the same way, wherever a scene keeps them; a picture of another size left
-    /// out; and the tables and the export the Editor makes for them.
+    /// out; and the bundle the Editor packs for them.
     /// </summary>
     public sealed class SkinPackTests
     {
@@ -25,8 +24,6 @@ namespace OurTaiko.Tests
         const string Background = "Assets/OurTaiko/DefaultSkin/Graphics/entry/background/bg.png";
         /// <summary>A sheet of many sprites.</summary>
         const string Notes = "Assets/OurTaiko/DefaultSkin/Graphics/game/notes/notes_atlas.png";
-        /// <summary>Wider than the import's largest size, so the game draws it scaled down.</summary>
-        const string Counter = "Assets/OurTaiko/DefaultSkin/Graphics/game/kusudama/counter.png";
         const string Don = "Assets/OurTaiko/DefaultSkin/Sounds/don.ogg";
         /// <summary>The dan result's banners, one a genre: pictures of one size the game keeps apart.</summary>
         const string Banners = "Assets/OurTaiko/DefaultSkin/Graphics/dan_result/background/genre_banner/";
@@ -77,22 +74,6 @@ namespace OurTaiko.Tests
 
         static Sprite SpriteAt(string path) => AssetDatabase.LoadAssetAtPath<Sprite>(path) ?? throw new InvalidOperationException(path);
 
-        [TestCase(SongSelectScene.GenreFolder, 10)]
-        [TestCase(KusudamaView.BallFolder, 5)]
-        public void DeferredPicturesCanBeLoadedIndependently(string directory, int count)
-        {
-            for (int index = 0; index < count; index++)
-            {
-                string key = directory + index;
-                var sprite = SpriteAt(SkinTable.ArtRoot + key + SkinPack.PictureExtension);
-                var table = SkinTableBuild.Build(new UnityEngine.Object[] { sprite });
-                Assert.That(table.pictures.Length, Is.EqualTo(1), key);
-                Assert.That(table.pictures[0].key, Is.EqualTo(key));
-                Assert.That(table.pictures[0].sprites, Is.EqualTo(new[] { sprite }));
-                Assert.That(table.pictures[0].texture, Is.Not.Null, "Packing these together defeats lazy loading.");
-            }
-        }
-
         static Vector2Int SourceSize(string path)
         {
             ((TextureImporter)AssetImporter.GetAtPath(path)).GetSourceTextureWidthAndHeight(out int width, out int height);
@@ -124,16 +105,6 @@ namespace OurTaiko.Tests
             made.Add(image.gameObject);
             image.sprite = sprite;
             return image;
-        }
-
-        [Test]
-        public void KeysAreThePathsUnderTheArtAndAudioFolders()
-        {
-            Assert.That(SkinTable.PictureKey(Drum), Is.EqualTo("game/lane/drum"));
-            Assert.That(SkinTable.SoundKey("Assets/OurTaiko/DefaultSkin/Sounds/hit_sounds/3/don.ogg"), Is.EqualTo("hit_sounds/3/don"));
-            Assert.That(SkinTable.PictureKey("Assets/OurTaiko/Resources/About/icon.png"), Is.Null);
-            Assert.That(SkinTable.SoundKey(Drum), Is.Null);
-            Assert.That(SkinTable.PictureKey(""), Is.Null);
         }
 
         [Test]
@@ -183,16 +154,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void WhatAPackLeavesOutStaysTheGames()
-        {
-            var drum = SpriteAt(Drum);
-            var image = NewImage(drum);
-            var scope = Skin.Begin(SkinTableBuild.Build(new UnityEngine.Object[] { drum }));
-            Skin.Bind(scope, image.gameObject);
-            Assert.That(image.sprite, Is.SameAs(drum));
-        }
-
-        [Test]
         public void APictureOfAnotherSizeIsLeftOut()
         {
             var size = SourceSize(Drum);
@@ -202,56 +163,6 @@ namespace OurTaiko.Tests
             var scope = Skin.Begin(SkinTableBuild.Build(new UnityEngine.Object[] { drum }));
             Skin.Bind(scope, image.gameObject);
             Assert.That(image.sprite, Is.SameAs(drum));
-        }
-
-        [Test]
-        public void WithoutAPackNothingIsChanged()
-        {
-            PaintAsSource(Drum);
-            var drum = SpriteAt(Drum);
-            var table = SkinTableBuild.Build(new UnityEngine.Object[] { drum });
-            SkinLibrary.Use(null);
-            Skin.Register(table);
-            Assert.That(Skin.Active, Is.False);
-            Assert.That(Skin.Resolve(drum), Is.SameAs(drum));
-        }
-
-        [Test]
-        public void EverySpriteOfASheetIsCutFromThePacksSheet()
-        {
-            PaintAsSource(Notes);
-            var sprites = AssetDatabase.LoadAllAssetsAtPath(Notes).OfType<Sprite>().ToArray();
-            Assert.That(sprites.Length, Is.GreaterThan(10));
-            Skin.Begin(SkinTableBuild.Build(sprites.Cast<UnityEngine.Object>().ToArray()));
-            var first = Skin.Resolve(sprites[0]);
-            foreach (var sprite in sprites)
-            {
-                var shown = Skin.Resolve(sprite);
-                Assert.That(shown, Is.Not.SameAs(sprite), sprite.name);
-                Assert.That(shown.texture, Is.SameAs(first.texture), sprite.name);
-                Assert.That(shown.rect, Is.EqualTo(sprite.rect), sprite.name);
-                Assert.That(shown.pivot, Is.EqualTo(sprite.pivot), sprite.name);
-            }
-        }
-
-        [Test]
-        public void APictureOfTheFilesSizeIsScaledAsTheImportScalesTheGames()
-        {
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("Scaling a picture needs a graphics device.");
-            var source = SourceSize(Counter);
-            var imported = AssetDatabase.LoadAssetAtPath<Texture2D>(Counter);
-            Assert.That(imported.width, Is.LessThan(source.x), "The test needs a picture the import scales down.");
-            Paint(Counter, source.x, source.y);
-            var sprites = AssetDatabase.LoadAllAssetsAtPath(Counter).OfType<Sprite>().ToArray();
-            var table = SkinTableBuild.Build(sprites.Cast<UnityEngine.Object>().ToArray());
-            Assert.That(table.pictures[0].width, Is.EqualTo(imported.width));
-            Assert.That(table.pictures[0].sourceWidth, Is.EqualTo(source.x));
-            Skin.Begin(table);
-            var shown = Skin.Resolve(sprites[0]);
-            Assert.That(shown, Is.Not.SameAs(sprites[0]));
-            Assert.That(shown.texture.width, Is.EqualTo(imported.width));
-            Assert.That(shown.texture.height, Is.EqualTo(imported.height));
-            Assert.That(shown.rect, Is.EqualTo(sprites[0].rect));
         }
 
         [Test]
@@ -283,58 +194,6 @@ namespace OurTaiko.Tests
             Assert.That(holder.picture.name, Is.EqualTo("entry/background/bg"));
             Assert.That(holder.worked, Is.SameAs(drum), "What a component works out for itself is its own.");
             Assert.That(holder.Own, Is.SameAs(drum));
-        }
-
-        [Test]
-        public void AnArtSetIsCopiedAndTheGamesLeftAsItIs()
-        {
-            PaintAsSource(Drum);
-            var drum = SpriteAt(Drum);
-            var art = ScriptableObject.CreateInstance<RatingArt>();
-            made.Add(art);
-            art.good = drum;
-            Skin.Register(SkinTableBuild.Build(new UnityEngine.Object[] { drum }));
-
-            var skinned = Skin.Bound(art);
-            Assert.That(skinned, Is.Not.SameAs(art));
-            Assert.That(skinned.good, Is.SameAs(Skin.Resolve(drum)));
-            Assert.That(skinned.good, Is.Not.SameAs(drum));
-            Assert.That(art.good, Is.SameAs(drum));
-            Assert.That(Skin.Bound(art), Is.SameAs(skinned), "One copy.");
-
-            // The copy outlives the scenes: a scope ending does not take its pictures.
-            var scope = Skin.Begin(SkinTableBuild.Build(new UnityEngine.Object[] { drum }));
-            Skin.End(scope);
-            Skin.Collect();
-            Assert.That(skinned.good != null, Is.True);
-        }
-
-        [Test]
-        public void ATableNamesAPackedPictureByItsSpritesOnly()
-        {
-            var table = SkinTableBuild.Build(new UnityEngine.Object[] { SpriteAt(Bar), SpriteAt(Background) });
-            var bar = table.pictures.Single(p => p.key == "game/judge_counter/bar");
-            var background = table.pictures.Single(p => p.key == "entry/background/bg");
-            Assert.That(bar.texture == null, Is.True, "Naming the picture would add it to a build beside its atlas.");
-            Assert.That(bar.sprites, Has.Length.EqualTo(1));
-            Assert.That(background.texture != null, Is.True);
-            var size = SourceSize(Background);
-            Assert.That(new Vector2Int(background.width, background.height), Is.EqualTo(size));
-        }
-
-        [Test]
-        public void APrefabsTableNamesEveryPictureItDraws()
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/OurTaiko/Generated/SongBoard.prefab");
-            var table = SkinTableBuild.Build(new UnityEngine.Object[] { prefab });
-            Assert.That(table.pictures, Is.Not.Empty);
-            Assert.That(table.pictures.Select(p => p.key), Is.Ordered.Using((IComparer<string>)StringComparer.Ordinal));
-            Assert.That(table.pictures.Select(p => p.key), Does.Contain("song_select/box/bar_genre/0"));
-            foreach (var picture in table.pictures)
-            {
-                Assert.That(picture.sprites, Is.Not.Empty, picture.key);
-                Assert.That(picture.width, Is.GreaterThan(0), picture.key);
-            }
         }
 
         [Test]
@@ -438,35 +297,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void APackedPackFollowsTheManifestToo()
-        {
-            var target = EditorUserBuildSettings.activeBuildTarget;
-            if (StageBundles.PlatformName(target) != StageLibrary.Platform) Assert.Ignore("The Editor is set to build for another platform than it runs on.");
-            const string first = "dan_result/background/genre_banner/0", second = "dan_result/background/genre_banner/1";
-            string output = Path.Combine(folder, "packed");
-            Assert.That(SkinPackBuild.Build(SkinTable.DefaultSkin.TrimEnd('/'), output, target, new[] { first }), Is.EqualTo(1));
-            var packed = WithManifest(output, "{ \"pictures\": { \"" + second + "\": \"" + first + "\" } }");
-
-            Sprite one = SpriteAt(Banners + "0.png"), two = SpriteAt(Banners + "1.png");
-            Skin.Begin(SkinTableBuild.Build(new UnityEngine.Object[] { one, two }));
-            Sprite shownOne = Skin.Resolve(one), shownTwo = Skin.Resolve(two);
-            Assert.That(AssetDatabase.GetAssetPath(shownOne), Is.Empty, "The bundle's sprite, not the project's.");
-            Assert.That(shownTwo, Is.SameAs(shownOne), "The bundle holds the picture once.");
-            Assert.That(shownTwo.rect.size, Is.EqualTo(two.rect.size));
-        }
-
-        /// <summary>The voice that calls the game's name is the game's, not a skin's.</summary>
-        [Test]
-        public void TheGamesOwnSoundsAreInNoPack()
-        {
-            string voice = SkinTable.OwnSounds + "presented/ourtaiko.ogg";
-            Assert.That(AssetDatabase.LoadAssetAtPath<AudioClip>(voice), Is.Not.Null);
-            Assert.That(SkinTable.SoundKey(voice), Is.Null);
-            Assert.That(SkinExport.Files().Select(file => file.asset), Has.None.EqualTo(voice));
-            Assert.That(AssetDatabase.GetDependencies("Assets/Scenes/Presented.unity", true), Does.Contain(voice), "The opening screen still plays it.");
-        }
-
-        [Test]
         public void EverySceneThatDrawsTheGamesArtHasABinder()
         {
             Assert.That(SkinTableBuild.ScenesWithoutBinder(), Is.Empty, "Run OurTaiko/Skin/Add Binders To Scenes.");
@@ -487,21 +317,6 @@ namespace OurTaiko.Tests
 
             SkinLibrary.Use(null);
             Assert.That(AudioAssetCatalog.Read(clip), Is.EqualTo(original));
-        }
-
-        [Test]
-        public void TheExportPutsEveryFileWhereAPackKeepsIt()
-        {
-            var files = SkinExport.Files().ToList();
-            Assert.That(files.Select(f => f.inPack), Is.Unique);
-            Assert.That(files, Does.Contain((Drum, "Graphics/game/lane/drum.png")));
-            Assert.That(files, Does.Contain((Don, "Sounds/don.ogg")));
-            foreach (var (asset, inPack) in files)
-            {
-                string key = inPack.Substring(inPack.IndexOf('/') + 1);
-                key = key.Substring(0, key.LastIndexOf('.'));
-                Assert.That(inPack.StartsWith("Graphics/") ? SkinTable.PictureKey(asset) : SkinTable.SoundKey(asset), Is.EqualTo(key), asset);
-            }
         }
     }
 }

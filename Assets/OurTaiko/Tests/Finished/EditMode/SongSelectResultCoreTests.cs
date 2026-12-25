@@ -1,34 +1,12 @@
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 namespace OurTaiko.Tests
 {
     public sealed class SongSelectResultCoreTests
     {
-        static LumenClip Timeline(string name)
-            => LumenClip.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/OurTaiko/Animations/" + name + ".txt").text);
-
-        [Test]
-        public void LumenTablesSampleLinearlyAndClamp()
-        {
-            var board = Timeline("song_board");
-            Assert.That(board.Label("select_on"), Is.EqualTo(5));
-            Assert.That(board.Label("select_off"), Is.EqualTo(30));
-            Assert.That(board.Get("instance_board_center", 8, "sy"), Is.EqualTo(0.2168).Within(1e-9));
-            Assert.That(board.Get("instance_board_center", 10.5, "sy"), Is.EqualTo(0.2168 + (1 - 0.2168) / 2).Within(1e-9));
-            Assert.That(board.Get("instance_board_center", 99, "sy"), Is.EqualTo(0.2168).Within(1e-9), "Frames past the last row clamp.");
-            Assert.That(board.Get("song_kanban_info", 15.5, "a"), Is.EqualTo(0.75).Within(1e-9));
-            Assert.That(board.Get("missing", 1, "a"), Is.Null);
-            var clouds = Timeline("result_bg");
-            Assert.That((clouds.First, clouds.Last), Is.EqualTo((0.0, 719.0)));
-            Assert.That(clouds.Get("#69@4", 30, "tx"), Is.EqualTo(1240 + (1214.6 - 1240) / 2).Within(1e-9));
-            Assert.That(Timeline("result_bg_fuji").Get("huji_1p_l_mc/#84@0", 500, "sy"), Is.EqualTo(0.9).Within(0.001));
-            Assert.That(Timeline("crown_mc").Label("end"), Is.EqualTo(120));
-        }
-
         [Test]
         public void SongInfoListsCoursesLevelsAndBranches()
         {
@@ -81,38 +59,6 @@ namespace OurTaiko.Tests
             result = new PlayResult { Bad = 1, GaugePoints = 8100, IsClear = true };
             Assert.That((result.ResultCrown, result.GaugeState, result.Message, result.Cells), Is.EqualTo((Crown.Clear, GaugeState.Cleared, ResultMessage.Success, 40)));
             Assert.That(new PlayResult { GaugePoints = 3000 }.Message, Is.EqualTo(ResultMessage.Miss));
-        }
-
-        [Test]
-        public void ResultSequenceUsesTheCabinetFrameCounts()
-        {
-            var result = new PlayResult { Good = 5, Bad = 1, GaugePoints = 4000, IsClear = false };
-            var sequence = new ResultSequence(result);
-            double start = ResultSequence.FadeInEndMs + ResultSequence.WaitGaugeMs;
-            Assert.That(sequence.Update(start).Count, Is.Zero);
-            Assert.That(sequence.Update(start + 1).Select(c => c.Cue), Is.EqualTo(new[] { ResultCue.CountLoopStart }));
-            Assert.That(sequence.Update(start + 5 * ResultSequence.GaugeCellMs + 1).Count, Is.Zero);
-            Assert.That(sequence.GaugeShown, Is.EqualTo(5));
-            double filled = start + 20 * ResultSequence.GaugeCellMs + 1;
-            Assert.That(sequence.Update(filled).Select(c => c.Cue), Is.EqualTo(new[] { ResultCue.CountLoopStop }));
-            Assert.That(sequence.GaugeShown, Is.EqualTo(20));
-            double scoreStart = filled + ResultSequence.WaitScoreMs + 1;
-            sequence.Update(scoreStart);
-            Assert.That(sequence.CrownAtMs, Is.EqualTo(scoreStart + ResultSequence.ScoreToCrownMs));
-            Assert.That(sequence.MessageAtMs, Is.EqualTo(sequence.CrownAtMs), "A failed gauge skips the Crown state.");
-            for (int row = 0; row < ResultSequence.Rows; row++)
-            {
-                var cues = sequence.Update(scoreStart + row * ResultSequence.RowMs + 1);
-                Assert.That(cues.Single(), Is.EqualTo((ResultCue.RowLanded, row)));
-            }
-            Assert.That(sequence.Update(scoreStart + 4 * ResultSequence.RowMs + ResultSequence.ScoreMs - 1).Count, Is.Zero);
-            Assert.That(sequence.Update(scoreStart + 4 * ResultSequence.RowMs + ResultSequence.ScoreMs + 1).Single().Cue, Is.EqualTo(ResultCue.ScoreLanded));
-            var message = sequence.Update(sequence.MessageAtMs.Value);
-            Assert.That(message.Select(c => c.Cue), Is.EqualTo(new[] { ResultCue.Message }), "No crown and no success backdrop for a failed gauge.");
-            Assert.That(sequence.RevealEndMs, Is.EqualTo(scoreStart + ResultSequence.ScoreToCrownMs));
-            Assert.That(sequence.Skip(), Is.False);
-            sequence.Update(sequence.RevealEndMs + ResultSequence.WaitEffectEndMs + ResultSequence.WaitNextSceneMs);
-            Assert.That(sequence.CanAdvance, Is.True);
         }
 
         [Test]

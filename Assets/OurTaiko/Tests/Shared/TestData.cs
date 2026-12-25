@@ -74,8 +74,7 @@ namespace OurTaiko.Tests
         /// <summary>
         /// Entry's star count gets no answer, as on a machine that cannot reach GitHub: every test
         /// that loads Entry would otherwise ask the real api.github.com, and the pill would change
-        /// its width when the answer came. EntryAboutFlowTests gives its own answer and puts this
-        /// one back.
+        /// its width when the answer came.
         /// </summary>
         public static void NoGitHub()
         {

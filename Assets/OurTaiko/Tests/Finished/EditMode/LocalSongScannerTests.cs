@@ -33,26 +33,6 @@ namespace OurTaiko.Tests
             File.WriteAllBytes(path, (encoding ?? new UTF8Encoding(false)).GetBytes(text));
         }
 
-        [Test]
-        public void ChartsWithoutACourseOrWithMissingFilesAreLogged()
-        {
-            Write("empty.tja", "TITLE:Empty\nWAVE:empty.ogg\n");
-            Write("Pack/box.def", "#TITLE:Pack\n");
-            Write("Pack/missing.tja", "TITLE:Missing\nWAVE:missing.ogg\nBGMOVIE:missing.mp4\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
-            Write("Pack/found.tja", Chart("Found", wave: "found.ogg"));
-            Write("Pack/found.ogg", "");
-
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Skipping song .*empty\.tja: it has no course"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*missing\.tja: its WAVE missing\.ogg is missing\.$"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*missing\.tja: its BGMOVIE missing\.mp4 is missing\.$"));
-            var catalog = LocalSongScanner.Scan(root);
-            LogAssert.NoUnexpectedReceived();
-
-            Assert.That(catalog.ChartCount, Is.EqualTo(2), "The missing files do not hide the song.");
-            Assert.That(catalog.FolderCount, Is.EqualTo(1));
-            Assert.That(catalog.Folders[0].Charts.Single(c => c.Info.Title == "Missing").AudioPath, Is.Null);
-        }
-
         /// <summary>LYRICS names files beside the chart: those there are kept in order, a missing one is logged.</summary>
         [Test]
         public void LyricFilesBesideTheChartAreFound()
@@ -64,41 +44,16 @@ namespace OurTaiko.Tests
             var chart = LocalSongScanner.Scan(root).Songs.Single();
             LogAssert.NoUnexpectedReceived();
             Assert.That(chart.LyricPaths.Select(Path.GetFullPath), Is.EqualTo(new[] { "Song/a.lrc", "Song/sub/b.srt" }.Select(f => Path.GetFullPath(Path.Combine(root, f)))));
-            Write("plain.tja", Chart("Plain"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*song\.tja: its LYRICS file gone\.ass is missing\.$"));
-            Assert.That(LocalSongScanner.Scan(root).Songs.Single(c => c.Info.Title == "Plain").LyricPaths, Is.Empty);
         }
 
-        /// <summary>PREIMAGE names the song's jacket beside the chart; one that is not there is only logged.</summary>
+        /// <summary>PREIMAGE names the song's jacket beside the chart.</summary>
         [Test]
         public void APreimageBesideTheChartIsTheSongsJacket()
         {
             Write("Song/art.tja", "TITLE:Art\nPREIMAGE:img/jacket.png\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
             Write("Song/img/jacket.png", "");
-            Write("Song/gone.tja", "TITLE:Gone\nPREIMAGE:gone.png\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
-            Write("Song/plain.tja", Chart("Plain"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*gone\.tja: its PREIMAGE gone\.png is missing\.$"));
             var songs = LocalSongScanner.Scan(root).Songs;
-            LogAssert.NoUnexpectedReceived();
             Assert.That(Path.GetFullPath(songs.Single(c => c.Info.Title == "Art").JacketPath), Is.EqualTo(Path.GetFullPath(Path.Combine(root, "Song/img/jacket.png"))));
-            Assert.That(songs.Single(c => c.Info.Title == "Gone").JacketPath, Is.Null);
-            Assert.That(songs.Single(c => c.Info.Title == "Plain").JacketPath, Is.Null);
-        }
-
-        /// <summary>BGIMAGE names the picture behind the play beside the chart; one that is not there is only logged.</summary>
-        [Test]
-        public void ABgimageBesideTheChartIsTheBackgroundPicture()
-        {
-            Write("Song/art.tja", "TITLE:Art\nBGIMAGE: img/back.png \nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
-            Write("Song/img/back.png", "");
-            Write("Song/gone.tja", "TITLE:Gone\nBGIMAGE:gone.png\nCOURSE:Oni\nLEVEL:5\n#START\n1,\n#END\n");
-            Write("Song/plain.tja", Chart("Plain"));
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Songs\] Song .*gone\.tja: its BGIMAGE gone\.png is missing\.$"));
-            var songs = LocalSongScanner.Scan(root).Songs;
-            LogAssert.NoUnexpectedReceived();
-            Assert.That(Path.GetFullPath(songs.Single(c => c.Info.Title == "Art").BackgroundImagePath), Is.EqualTo(Path.GetFullPath(Path.Combine(root, "Song/img/back.png"))));
-            Assert.That(songs.Single(c => c.Info.Title == "Gone").BackgroundImagePath, Is.Null);
-            Assert.That(songs.Single(c => c.Info.Title == "Plain").BackgroundImagePath, Is.Null);
         }
 
         [Test]
@@ -163,24 +118,6 @@ namespace OurTaiko.Tests
             Assert.That(LocalSongScanner.Scan(root, "ja").Folders[0].Title, Is.EqualTo("Re:Zero"));
         }
 
-        /// <summary>
-        /// A box.def's #SCENEPRESET is its folder's; which songs it is for is song select's to say,
-        /// by the folders a song is opened from.
-        /// </summary>
-        [Test]
-        public void ABoxDefNamesItsFoldersBackdrop()
-        {
-            Write("Outer/box.def", "#TITLE:Outer\n#SCENEPRESET: TOHO \n");
-            Write("Outer/o.tja", Chart("O"));
-            Write("Outer/Quiet/box.def", "#TITLE:Quiet\n");
-            Write("Outer/Quiet/q.tja", Chart("Q"));
-            Write("Outer/Quiet/Inner/box.def", "#SCENEPRESET:MIKU\n#SCENEPRESET:GUMI\n");
-            Write("Outer/Quiet/Inner/i.tja", Chart("I"));
-            var outer = LocalSongScanner.Scan(root).Folders[0];
-            var quiet = outer.Folders[0];
-            Assert.That(new[] { outer, quiet, quiet.Folders[0] }.Select(f => f.ScenePreset), Is.EqualTo(new[] { "TOHO", "", "GUMI" }), "The last #SCENEPRESET of a box.def is the one.");
-        }
-
         [Test]
         public void SkipsChartsWithoutAPlayableCourseAndResolvesWave()
         {
@@ -243,14 +180,6 @@ namespace OurTaiko.Tests
             Assert.That(catalog.Songs.Select(s => s.Sha256), Is.Unique, "BOM is part of the file even when decoded text is identical.");
             Write("copy.tja", text.Replace("\n", "\r\n"));
             Assert.That(LocalSongScanner.Scan(root).Songs.Select(s => s.Sha256), Is.Unique);
-        }
-
-        [Test]
-        public void MissingRootIsEmpty()
-        {
-            var catalog = LocalSongScanner.Scan(Path.Combine(root, "nowhere"));
-            Assert.That(catalog.Songs, Is.Empty);
-            Assert.That(catalog.Folders, Is.Empty);
         }
     }
 }

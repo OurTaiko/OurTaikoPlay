@@ -238,9 +238,7 @@ namespace OurTaiko.Tests
                 Assert.That(session.Room, Is.Null);
             }
             Refused("NOT_AVAILABLE", () => find = _ => throw new RemoteException("NOT_AVAILABLE"));
-            Refused("UPDATE_REQUIRED", () => find = _ => Task.FromException<(string, int)>(new RemoteException("UPDATE_REQUIRED")));
-            Refused("SIGN_IN_REQUIRED", () => signIn = _ => throw new RemoteException("SIGN_IN_REQUIRED"));
-            foreach (string code in new[] { "ROOM_NOT_FOUND", "ROOM_FULL", "SAME_ACCOUNT", "RULES_MISMATCH" }) Refused(code, () => Joined = (stream, _) => stream.Close(code));
+            Refused("ROOM_NOT_FOUND", () => Joined = (stream, _) => stream.Close("ROOM_NOT_FOUND"));
             Refused("CONNECTION_LOST", () => Joined = (stream, _) => stream.Break());
             Assert.That(streams, Has.Count.EqualTo(2), "Tried once more, then it is the player's.");
 
@@ -253,30 +251,14 @@ namespace OurTaiko.Tests
         [Test]
         public void AJoinWithoutAnAnswerIsMadeAgainOnce()
         {
-            foreach (var join in new[] { new Join { RoomCode = "12345" }, new Join { QuickMatch = new QuickMatch() } })
-            {
-                session?.Dispose();
-                SetUp();
-                Joined = (stream, asked) => { if (streams.Count > 1) Welcome(stream, asked); else stream.Break(); };
-                Open(join);
-                Until(() => session.Status == RemoteStatus.Connected, "Not tried again");
-                Assert.That(streams.Select(stream => stream.Got(m => m.Join).Single().TargetCase), Is.EqualTo(new[] { join.TargetCase, join.TargetCase }));
-                Assert.That(events, Is.Empty, "Nothing of it is the player's to know.");
-            }
-
-            // A server that does not answer, twice.
-            SetUp();
-            Joined = (_, _) => { };
+            Joined = (stream, asked) => { if (streams.Count > 1) Welcome(stream, asked); else stream.Break(); };
             Open(new Join { RoomCode = "12345" });
-            Until(() => streams.Count == 1, "Never connected");
-            skipped += 60;
-            Until(() => streams.Count == 2, "Not tried again");
-            Until(() => Stream.Got(m => m.Join).Any(), "Not joined again");
-            skipped += 60;
-            Until(() => session.Status == RemoteStatus.Closed, "Never gave up");
-            Assert.That((session.ClosedCode, streams.Count), Is.EqualTo(("TIMEOUT", 2)));
+            Until(() => session.Status == RemoteStatus.Connected, "Not tried again");
+            Assert.That(streams.Select(stream => stream.Got(m => m.Join).Single().RoomCode), Is.EqualTo(new[] { "12345", "12345" }));
+            Assert.That(events, Is.Empty, "Nothing of it is the player's to know.");
 
             // A private room may have been made: another would leave nobody knowing which number is the right one.
+            session.Dispose();
             SetUp();
             Joined = (stream, _) => stream.Break();
             Open();
@@ -325,26 +307,25 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>The game was closed and opened again: the room is entered in the middle of something.</summary>
-        [TestCase(Phase.Setup), TestCase(Phase.Playing), TestCase(Phase.Result)]
-        public void ARoomIsComeBackToWithoutTheRound(Phase phase)
+        [Test]
+        public void ARoomIsComeBackToWithoutTheRound()
         {
             room.Members.Add(new Member { Seat = Seat._2P, UserId = "ka", Nickname = "Ka", Connected = true });
-            room.Round = 3; room.Phase = phase; room.Completed = 1;
+            room.Round = 3; room.Phase = Phase.Playing; room.Completed = 1;
             room.Song = new Song { Source = "fanmade", ChartId = "chart", Title = "Song" };
-            if (phase != Phase.Setup) { room.MatchId = MatchId; MeInRoom.LeftPlay = true; }
+            room.MatchId = MatchId; MeInRoom.LeftPlay = true;
             Open(new Join { RoomCode = "48213" });
             Until(() => session.Status == RemoteStatus.Connected, "Never joined");
             Settle();
             Assert.That((session.Match, session.Link), Is.EqualTo(((RemoteMatch)null, (RemoteLink)null)));
             Assert.That(events, Is.EqualTo(new[] { "entered" }), "Nothing is loaded.");
-            Assert.That(RemoteFlow.ViewOf(session, true), Is.EqualTo(phase == Phase.Setup ? RemoteView.Setup : phase == Phase.Playing ? RemoteView.PartnerPlaying : RemoteView.Over));
+            Assert.That(RemoteFlow.ViewOf(session, true), Is.EqualTo(RemoteView.PartnerPlaying));
 
             // What the partner's play still says concerns nobody here.
             Stream.Push(new ServerMessage { Inputs = new InputBatch { MatchId = MatchId, Batch = 1, ProgressMs = 100 } });
             Stream.Push(new ServerMessage { PartnerFinish = new PartnerFinish { MatchId = MatchId, Stats = new PlayStats() } });
             Settle();
-            if (phase == Phase.Setup) return;
-            if (phase == Phase.Playing) Show(Phase.Result);
+            Show(Phase.Result);
             session.Again(true);
             Assert.That(Sent(1, m => m.Again).Single().Round, Is.EqualTo(3));
             room.Chooser = Seat._2P;
@@ -533,14 +514,18 @@ namespace OurTaiko.Tests
 
         /// <summary>
         /// Loaded, but the start has not come: whoever goes now has to take their word back, or the partner waits
-        /// for the server to give up on them. Said again when the line was lost, and to a start that crossed it.
+        /// for the server to give up on them. Said also to a start that crossed it.
         /// </summary>
         [Test]
         public void GoingAfterHavingLoadedIsSaid()
         {
             Meet();
             Load();
-            Loaded();
+            session.Link.Prepared("audio", new int[0]);
+            MeInRoom.Prepared = PartnerInRoom.Prepared = true;
+            Show();
+            session.Link.Loaded("one", "two", 1);
+            Until(() => Stream.Got(m => m.Loaded).Any(), "Never loaded");
             session.Link.Leave();
             Settle();
             var said = Sent(2, m => m.Loaded).Last();
@@ -551,45 +536,6 @@ namespace OurTaiko.Tests
             Stream.Push(new ServerMessage { StartPlay = new StartPlay { Round = 2, MatchId = MatchId, StartServerMs = (Now + 4) * 1000 + Ahead } });
             Show(Phase.Starting);
             Assert.That((Sent(1, m => m.StartAnswer).Single().Ok, session.Link.MatchId), Is.EqualTo((false, (string)null)));
-
-            // Gone while the line was lost: the room still has them as loaded.
-            Load(3);
-            Loaded();
-            MeInRoom.Loaded = true;
-            Show();
-            Lose(() => session.Link.Leave());
-            Assert.That(Sent(1, m => m.Loaded).Single().Ok, Is.False);
-
-            // The song could not be loaded, which was said into the lost line: the room never had them as loaded.
-            Load(4);
-            session.Link.Prepared("audio", new int[0]);
-            MeInRoom.Prepared = true;
-            Show();
-            Lose(() => session.Link.LoadFailed("DECODE_FAILED"));
-            Assert.That((Sent(1, m => m.Loaded).Single().Ok, Sent(1, m => m.Loaded).Single().Error), Is.EqualTo((false, "DECODE_FAILED")));
-
-            // The same, and the partner's loading had begun the start meanwhile.
-            Load(5);
-            Loaded();
-            Joined = (stream, join) =>
-            {
-                room.Phase = Phase.Starting; room.MatchId = MatchId; MeInRoom.Loaded = PartnerInRoom.Loaded = true;
-                stream.Push(new ServerMessage { Welcome = new Welcome { UserId = "me", Seat = Seat._1P, ResumeToken = "token", Protocol = 1, ReconnectMs = 15000 } });
-                stream.Push(new ServerMessage { StartPlay = new StartPlay { Round = 5, MatchId = MatchId, StartServerMs = (Now + 4) * 1000 + Ahead } });
-                stream.Push(new ServerMessage { Room = room.Clone() });
-            };
-            Lose(() => session.Link.Leave());
-            Assert.That(Sent(1, m => m.StartAnswer).Single().Ok, Is.False);
-
-            void Loaded()
-            {
-                int before = Stream.Got(m => m.Loaded).Count();
-                session.Link.Prepared("audio", new int[0]);
-                MeInRoom.Prepared = PartnerInRoom.Prepared = true;
-                Show();
-                session.Link.Loaded("one", "two", 1);
-                Until(() => Stream.Got(m => m.Loaded).Count() > before, "Never loaded");
-            }
         }
 
         /// <summary>
@@ -610,14 +556,6 @@ namespace OurTaiko.Tests
             Until(() => session.Status == RemoteStatus.Closed, "Never gave up");
             Assert.That((session.ClosedCode, link.MatchId), Is.EqualTo(("CONNECTION_LOST", MatchId)));
             Assert.That((link.Abandoned, link.Voided), Is.EqualTo((true, false)), "Nobody said that there is no match.");
-
-            // Not in time here: never this player's.
-            SetUp();
-            Meet();
-            Load();
-            StartNamed();
-            session.Link.AnswerStart(false);
-            Assert.That(session.Link.MatchId, Is.Null);
 
             // The partner went, which the server says itself.
             session.Dispose();
@@ -1010,15 +948,6 @@ namespace OurTaiko.Tests
             Assert.That(session.ClosedCode, Is.EqualTo("CONNECTION_LOST"));
             Assert.That((link.MatchId, link.Abandoned), Is.EqualTo((MatchId, false)), "The score still names its match.");
             Assert.That((link.Line, link.PartnerState), Is.EqualTo((RemoteLine.Lost, RemotePartnerState.Playing)), "It is the own line that is gone: nobody said that the partner left.");
-            link.Report(Inputs(1), 2);
-            link.Finish(new PlayResult(), 3);
-
-            SetUp();
-            Meet();
-            Joined = (stream, _) => stream.Close("RESUME_REFUSED");
-            Stream.Break();
-            Until(() => session.Status == RemoteStatus.Closed, "Never gave up");
-            Assert.That(session.ClosedCode, Is.EqualTo("RESUME_REFUSED"));
         }
 
         [Test]

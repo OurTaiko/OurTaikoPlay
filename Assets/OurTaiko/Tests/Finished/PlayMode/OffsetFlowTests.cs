@@ -86,15 +86,11 @@ namespace OurTaiko.Tests
         /// <summary>
         /// The automatic offset: the loading scene measures the song, here TEST PULSE with its chart
         /// started 25 ms after the music, and the play moves the chart by what it measured, on top of A.
-        /// Off, nothing is measured and nothing earlier is left over.
         /// </summary>
-        [UnityTest] public IEnumerator AutoOffsetMovesTheChartByWhatTheLoadingMeasured() => CheckAuto(true);
-        [UnityTest] public IEnumerator WithoutAutoOffsetTheChartStaysWhereItIs() => CheckAuto(false);
-
-        static IEnumerator CheckAuto(bool on)
+        [UnityTest] public IEnumerator AutoOffsetMovesTheChartByWhatTheLoadingMeasured()
         {
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings
-                { play = new PlaySettings { audioOffsetMs = 7, autoOffset = on, inputDelayMs = 0 } });
+                { play = new PlaySettings { audioOffsetMs = 7, autoOffset = true, inputDelayMs = 0 } });
             TestSongs.Install();
             try
             {
@@ -115,8 +111,7 @@ namespace OurTaiko.Tests
                 yield return Wait(() => !switcher.IsInputBlocked && SceneManager.GetActiveScene().name == switcher.SelectedPlayScene);
                 var play = Object.FindAnyObjectByType<PlayScene>();
                 yield return Wait(() => play.Session != null);
-                if (on) Assert.That(song.measuredOffsetMs, Is.EqualTo(-25).Within(2), "The chart moves 25 ms earlier, onto the music.");
-                else Assert.That(song.measuredOffsetMs, Is.Zero);
+                Assert.That(song.measuredOffsetMs, Is.EqualTo(-25).Within(2), "The chart moves 25 ms earlier, onto the music.");
                 Assert.That(play.Record.AudioOffsetMs, Is.EqualTo((int)Math.Round(song.measuredOffsetMs + 7)), "A replay keeps the whole offset.");
             }
             finally

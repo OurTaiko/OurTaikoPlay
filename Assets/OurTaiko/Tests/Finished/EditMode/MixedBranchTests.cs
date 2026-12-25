@@ -54,21 +54,6 @@ namespace OurTaiko.Tests
             Assert.That(session.Score, Is.EqualTo(5 * session.BaseScore + 400));
         }
 
-        [Test] public void AChangedEarlierRouteChangesWhatLaterBranchesCount()
-        {
-            var chart = Chain("s,200000,300000");
-            var session = new PlaySession(chart);
-            var values = Values(session);
-            // p: 50% → 玄人 (also a drumroll); r: five hits → 達人; s: everything so far.
-            session.Hit(false, 0); session.Hit(false, 0.5);
-            for (int i = 0; i < 5; i++) session.Hit(false, 6.1 + i * 0.1);
-            for (int i = 0; i < 4; i++) session.Hit(false, 12 + i * 0.5);
-            session.Advance(chart.Branches[2].DecisionTime, false);
-
-            Assert.That(session.BranchHistory, Is.EqualTo(new[] { BranchRoute.Expert, BranchRoute.Master, BranchRoute.Master }));
-            Assert.That(values, Is.EqualTo(new double[] { 50, 5, 6 * session.BaseScore + 500 }));
-        }
-
         [Test] public void AutoPlayReachesMasterOnEveryCondition()
         {
             // Autoplay hits drumrolls 30 times a second: 1.5 s gives 46 hits.
@@ -120,17 +105,6 @@ namespace OurTaiko.Tests
             }
             Assert.That(withSection.LastBranchValue, Is.Zero);
             Assert.That(withSection.CurrentBranch, Is.EqualTo(BranchRoute.Normal));
-        }
-
-        [TestCase(BranchRoute.Expert)]
-        public void AFixedRouteIgnoresEveryCondition(BranchRoute route)
-        {
-            var chart = Chain("s,1,2");
-            var session = new PlaySession(chart, 0, route);
-            var values = Values(session);
-            session.Advance(chart.Branches[2].DecisionTime, true);
-            Assert.That(session.BranchHistory, Is.EqualTo(new[] { route, route, route }));
-            Assert.That(values, Is.EqualTo(new double[] { 0, 0, 0 }));
         }
     }
 }

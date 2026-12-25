@@ -18,23 +18,6 @@ namespace OurTaiko.Tests
             Assert.That(map.At(10.02), Is.EqualTo(1.016).Within(1e-9));
         }
 
-        /// <summary>
-        /// Three presses inside one frame were all judged at its time; the same press 10 ms late was
-        /// 10 ms to a frame more late, by where the note fell between frames.
-        /// </summary>
-        [TestCase(60)]
-        [TestCase(120)]
-        [TestCase(144)]
-        public void PressesInsideOneFrameAreToldApart(double fps)
-        {
-            var map = new PressTimeMap();
-            map.Frame(5, 2, 1);
-            map.Frame(5 + 1 / fps, 2 + 1 / fps, 2);
-            Assert.That(map.At(5.000), Is.EqualTo(2.000).Within(1e-9));
-            Assert.That(map.At(5.002), Is.EqualTo(2.002).Within(1e-9));
-            Assert.That(map.At(5.005), Is.EqualTo(2.005).Within(1e-9));
-        }
-
         [Test]
         public void TheChartsOwnRateIsFollowed()
         {

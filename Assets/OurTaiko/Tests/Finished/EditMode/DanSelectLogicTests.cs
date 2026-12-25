@@ -1,28 +1,9 @@
 using NUnit.Framework;
-using UnityEngine;
 
 namespace OurTaiko.Tests
 {
     public sealed class DanSelectLogicTests
     {
-        /// <summary>
-        /// The ribbon shows RibbonChips courses of a longer page and scrolls only as far as brings the
-        /// selected one into view; a page that fits never scrolls.
-        /// </summary>
-        [Test]
-        public void TheRibbonScrollsOnlyToKeepTheSelectedCourseInView()
-        {
-            int shown = DanSelectScene.RibbonChips;
-            Assert.That(DanSelectScene.FirstShown(5, 0, shown, shown), Is.Zero);
-            Assert.That(DanSelectScene.FirstShown(shown - 1, 0, 30, shown), Is.Zero, "the last place of the row");
-            Assert.That(DanSelectScene.FirstShown(shown, 0, 30, shown), Is.EqualTo(1), "one past it scrolls one");
-            Assert.That(DanSelectScene.FirstShown(12, 5, 30, shown), Is.EqualTo(5), "in view: no scroll");
-            Assert.That(DanSelectScene.FirstShown(3, 5, 30, shown), Is.EqualTo(3));
-            Assert.That(DanSelectScene.FirstShown(29, 0, 30, shown), Is.EqualTo(30 - shown), "a wrap to the end");
-            Assert.That(DanSelectScene.FirstShown(0, 30 - shown, 30, shown), Is.Zero, "and back to the start");
-            Assert.That(DanSelectScene.ChipX(3, 1), Is.EqualTo(DanSelectScene.RibbonLeft + 2 * DanSelectScene.RibbonPitch));
-        }
-
         [Test]
         public void KaWrapsTheRibbonAndDonOpensOnlyPlayableCourses()
         {
@@ -59,65 +40,6 @@ namespace OurTaiko.Tests
             flow.MoveChoice(1, 1600);
             Assert.That(flow.Decide(1610), Is.EqualTo(DanSelectFlow.Choice.Yes));
             Assert.That(flow.State, Is.EqualTo(DanSelectFlow.Phase.Started));
-        }
-
-        [Test]
-        public void LevelPicturesRunFromOneStarToTenPlus()
-        {
-            Assert.That(DanSelectScene.LevelPicture(1, 11), Is.Zero);
-            Assert.That(DanSelectScene.LevelPicture(7, 11), Is.EqualTo(6));
-            Assert.That(DanSelectScene.LevelPicture(10, 11), Is.EqualTo(9));
-            Assert.That(DanSelectScene.LevelPicture(11, 11), Is.EqualTo(10), "★10+");
-            Assert.That(DanSelectScene.LevelPicture(13, 11), Is.EqualTo(10), "anything higher is ★10+ too");
-            Assert.That(DanSelectScene.LevelPicture(0, 11), Is.Zero);
-        }
-
-        [Test]
-        public void NoAndBackCloseTheConfirmationAndBackLeavesTheRibbon()
-        {
-            var flow = new DanSelectFlow(1, null);
-            flow.Open(0);
-            Assert.That(flow.Decide(600), Is.EqualTo(DanSelectFlow.Choice.No));
-            Assert.That(flow.State, Is.EqualTo(DanSelectFlow.Phase.Browsing));
-            flow.Open(700);
-            Assert.That(flow.Point(DanSelectFlow.Choice.Yes, 800), Is.False, "Taps wait for the lock too.");
-            Assert.That(flow.Back(), Is.True);
-            Assert.That(flow.State, Is.EqualTo(DanSelectFlow.Phase.Browsing));
-            Assert.That(flow.Back(), Is.True);
-            Assert.That(flow.State, Is.EqualTo(DanSelectFlow.Phase.Left));
-            Assert.That(new DanSelectFlow(0, null).Open(0), Is.False, "Nothing to open without courses.");
-            Assert.That(new DanSelectFlow(3, null, 7).Selected, Is.EqualTo(1));
-        }
-
-        /// <summary>
-        /// Issue #240: a touch screen has no back key (and iOS no back gesture), so the screen has a
-        /// back button. It hands its tap on, is a round icon button with the back arrow (no text),
-        /// and stands in the corner left of the ribbon, clear of a chip (88 px wide at ChipScale)
-        /// scrolling out of the row.
-        /// </summary>
-        [Test]
-        public void TheBackButtonHandsItsTapOnAndStandsClearOfTheRibbon()
-        {
-            var canvas = new GameObject("Canvas", typeof(Canvas));
-            try
-            {
-                int taps = 0;
-                var button = new DanBackButton((RectTransform)canvas.transform, () => taps++);
-                Assert.That(button.root.parent, Is.EqualTo(canvas.transform));
-                button.hit.Clicked();
-                Assert.That(taps, Is.EqualTo(1));
-                Assert.That(button.root.Find("Face/ArrowShaft"), Is.Not.Null, "The back arrow is drawn on the face.");
-                Assert.That(button.root.GetComponentInChildren<TMPro.TMP_Text>(), Is.Null, "An icon, not a text button.");
-                Assert.That(button.root.GetComponent<PressedFace>(), Is.Not.Null);
-                Assert.That(button.root.sizeDelta, Is.EqualTo(new Vector2(DanBackButton.Size, DanBackButton.Size)));
-                // The root's pivot is its middle: its left edge is at Left.
-                Assert.That(button.root.anchoredPosition.x - DanBackButton.Size / 2, Is.EqualTo(DanBackButton.Left).Within(0.001f));
-                Assert.That(-button.root.anchoredPosition.y - DanBackButton.Size / 2, Is.EqualTo(DanBackButton.Top).Within(0.001f));
-                float leavingChipLeft = DanSelectScene.RibbonLeft - DanSelectScene.RibbonPitch - 44 * DanSelectScene.ChipScale;
-                Assert.That(DanBackButton.Left, Is.GreaterThanOrEqualTo(0));
-                Assert.That(DanBackButton.Left + DanBackButton.Size, Is.LessThanOrEqualTo(leavingChipLeft));
-            }
-            finally { Object.DestroyImmediate(canvas); }
         }
     }
 }

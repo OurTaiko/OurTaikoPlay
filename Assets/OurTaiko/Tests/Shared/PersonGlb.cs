@@ -19,7 +19,6 @@ namespace OurTaiko.Tests
         public Arms Rest = Arms.A;
         /// <summary>Positions, normals and weights as small normalized integers (KHR_mesh_quantization).</summary>
         public bool Quantized;
-        public bool Legs = true;
         public float Size = 1;
         /// <summary>The picture of its one material; null for none.</summary>
         public byte[] Picture;
@@ -77,7 +76,6 @@ namespace OurTaiko.Tests
                         above = name;
                     }
                 }
-                if (!Legs) continue;
                 Bone("upperleg01" + mark, "root", side * 0.09f, 0.86f, 0);
                 Bone("upperleg02" + mark, "upperleg01" + mark, side * 0.1f, 0.78f, 0);
                 Bone("lowerleg01" + mark, "upperleg02" + mark, side * 0.12f, 0.46f, -0.01f);

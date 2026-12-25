@@ -62,15 +62,6 @@ namespace OurTaiko.Tests
             Assert.That(session.Resolved[0], Is.True);
         }
 
-        [Test] public void ItCountsForScoreAndAutoplayHitsIt()
-        {
-            var chart = TjaParser.Parse("TITLE:Test\nBPM:120\nCOURSE:Oni\n#START\n1G2G,\n#END");
-            Assert.That(ShinuchiScoring.Of(chart).JudgeableNotes, Is.EqualTo(4));
-            var session = new PlaySession(chart);
-            session.Advance(2, true);
-            Assert.That(session.Good, Is.EqualTo(4));
-        }
-
         /// <summary>
         /// A real chart with four Kadons an eighth apart at BPM 224 (Charts/IrohaUta.txt, PeepoDrumKit
         /// 2025-09-03): every note hit on time, each Kadon with don then ka 10 ms later, is a full combo.

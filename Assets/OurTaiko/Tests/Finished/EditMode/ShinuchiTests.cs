@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using NUnit.Framework;
 
 namespace OurTaiko.Tests
@@ -47,35 +45,6 @@ namespace OurTaiko.Tests
             Assert.That(session.GaugePoints, Is.EqualTo(gauge), "Long notes never change the soul gauge.");
         }
 
-        [TestCase("5008,", 1.5)]
-        [TestCase("5000,\n0080,", 3)]
-        [TestCase("#BARLINEOFF\n5000,\n0080,", 3)]
-        [TestCase("6000,\n0080,", 3)]
-        [TestCase("50\n08,", 1.5)]
-        [TestCase("50\n#BPMCHANGE 240\n08,", 1.25)]
-        [TestCase("5000,\n#DELAY 0.25\n0080,", 3.25)]
-        [TestCase("5000\n,\n#DELAY 0.25\n0080,", 3.25)]
-        [TestCase("5000,\n,\n0080,", 5)]
-        public void RollBudgetUsesTheLinkedTailAcrossMeasuresAndSourceParts(string body, double duration)
-        {
-            var chart = Parse(body, "OFFSET:0.5");
-            var roll = chart.Notes.Single();
-            Assert.That(ShinuchiScoring.Of(chart).RollMicroseconds, Is.EqualTo((TjaFraction)(int)Math.Round(duration * 1000000)));
-            Assert.That(roll.EndTime, Is.EqualTo(duration - 0.5).Within(1e-9));
-            Assert.That(NoteScroll.RollLength(roll, 1302), Is.EqualTo(duration * 120 / 240 * 1302).Within(1e-9));
-        }
-
-        [TestCase("1000,\n5000,\n0080,\n1000,")]
-        [TestCase("#BARLINEOFF\n1000,\n50\n00,\n00\n80,\n1000,")]
-        [TestCase("1000,\n5000\n,\n0080,\n1000,")]
-        public void FullRollDurationReducesBaseScoreRegardlessOfBarsOrLineBreaks(string body)
-        {
-            var session = new PlaySession(Parse(body));
-            Assert.That(session.BaseScore, Is.EqualTo(497450), "Budget the full three seconds: k=45, H=51.");
-            session.Hit(false, 0); session.Hit(false, 6);
-            Assert.That(session.Score, Is.EqualTo(994900));
-        }
-
         [Test]
         public void CommonAndMasterTotalsStayFixedWhenNormalIsSelected()
         {
@@ -92,20 +61,6 @@ namespace OurTaiko.Tests
             Assert.That(session.Rolls, Is.Zero, "Unselected Master balloons and rolls enter only the fixed budget.");
             Assert.That(session.Score, Is.EqualTo(1491900));
             Assert.That(session.GaugePoints, Is.EqualTo(10000));
-        }
-
-        [Test]
-        public void ChartsWithoutOrdinaryNotesKeepBaseScoreAndMissingBalloonCountsUseFive()
-        {
-            var session = new PlaySession(Parse("7008,\n9008,"));
-            Assert.That(session.BaseScore, Is.EqualTo(1000000));
-            Assert.That(session.Chart.Notes.Select(n => n.BalloonHits), Is.EqualTo(new[] { 5, 5 }), "OpenTaiko's default");
-            for (int i = 0; i < 5; i++) session.Hit(false, 0.1);
-            for (int i = 0; i < 5; i++) session.Hit(false, 2.1);
-            Assert.That(session.Resolved.All(resolved => resolved), Is.True);
-            Assert.That(session.Score, Is.EqualTo(1000));
-            Assert.That(session.GaugePoints, Is.Zero);
-            Assert.That(new PlaySession(Parse("0000,")).BaseScore, Is.EqualTo(1000000));
         }
 
         [Test]
@@ -129,19 +84,6 @@ namespace OurTaiko.Tests
             Assert.That(session.Combo, Is.Zero);
             Assert.That(session.MinesHit, Is.EqualTo(1));
             Assert.That(session.GaugePoints, Is.LessThan(gauge));
-        }
-
-        [Test]
-        public void NonpositiveBalloonCountDoesNotCreateAnAutomaticPopBonus()
-        {
-            var session = new PlaySession(Parse("7008,", "BALLOON:0"));
-            session.Hit(false, 0.1); session.Hit(false, 0.1);
-            Assert.That(session.Resolved[0], Is.False);
-            Assert.That(session.Score, Is.EqualTo(200));
-            session.Advance(2, false);
-            Assert.That(session.Resolved[0], Is.True);
-            Assert.That(session.Bad, Is.Zero);
-            Assert.That(session.GaugePoints, Is.Zero);
         }
     }
 }

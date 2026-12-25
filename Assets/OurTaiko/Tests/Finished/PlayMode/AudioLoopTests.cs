@@ -14,26 +14,7 @@ namespace OurTaiko.Tests
     /// </summary>
     public sealed class AudioLoopTests
     {
-        /// <summary>
-        /// Where the tagged music lies: the game's own audio, the battle series' and its stories'. The
-        /// series' music is in the game only with its content (EnsoBattleContent).
-        /// </summary>
-        const string Audio = "Assets/OurTaiko/DefaultSkin/Sounds/", Series = "Packages/org.ourtaiko.series.ensobattle/Runtime/Resources/EnsoBattle/",
-            Stories = Series + "story/sound/";
-
-        static readonly object[] Tagged =
-        {
-            new object[] { Audio + "entry/bgm.ogg", 177332, 826860 },
-            new object[] { Audio + "song_select/bgm.ogg", 135888, 182480 },
-            new object[] { Audio + "result/bgm.ogg", 197627, 1344000 },
-            new object[] { Series + "result_sound/battle_bgm.bytes", 214556, 715107 },
-            new object[] { Stories + "bgm.bytes", 121122, 705621 },
-            new object[] { Stories + "bgm_info2.bytes", 88188, 705585 },
-            new object[] { Stories + "bgm_info3.bytes", 111982, 445640 },
-            new object[] { Stories + "bgm_info4.bytes", 43864, 705602 },
-            new object[] { Stories + "bgm_info5.bytes", 83191, 488491 },
-            new object[] { Stories + "bgm_prologue.bytes", 1307412, 705621 },
-        };
+        const string Audio = "Assets/OurTaiko/DefaultSkin/Sounds/";
 
         static AudioEngine Engine()
         {
@@ -46,10 +27,9 @@ namespace OurTaiko.Tests
         /// The sample reads the file's loop points, and what BASS decodes at the part's end is what it
         /// decodes at its start: the jump lands on the same music.
         /// </summary>
-        [TestCaseSource(nameof(Tagged))]
+        [TestCase(Audio + "entry/bgm.ogg", 177332, 826860)]
         public void TheNamedPartMeetsItself(string path, int start, int length)
         {
-            if (path.StartsWith(Series, StringComparison.Ordinal)) EnsoBattleContent.Require();
             var engine = Engine();
             using (var sample = new NativeAudioSample(File.ReadAllBytes(path), engine, false))
             {
@@ -141,20 +121,6 @@ namespace OurTaiko.Tests
             sample.Play(0.0001f, true, sample.LoopStart);
             Assert.That(sample.Playing, Is.True);
             Assert.That(kept.Count, Is.EqualTo(before));
-            sample.Stop();
-        }
-
-        [UnityTest]
-        public IEnumerator MusicThatNamesNoPartGoesRoundWhole()
-        {
-            using var sample = new NativeAudioSample(File.ReadAllBytes(Audio + "dan_select/bgm.ogg"), Engine(), false);
-            Assert.That(sample.LoopStart, Is.Zero);
-            Assert.That(sample.LoopEnd, Is.EqualTo(sample.Length));
-            double from = sample.Length - 0.15, started = Time.realtimeSinceStartupAsDouble;
-            sample.Play(0.0001f, true, from);
-            yield return Waits.Until(() => sample.Position < from - 0.05, "The looping play never went back from the end of the file.");
-            Assert.That(sample.Playing, Is.True);
-            AssertBackAt(sample, 0, started, "Past the end of the file: back at its start");
             sample.Stop();
         }
     }

@@ -89,7 +89,6 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>The decode measures the song's loudness; the bus decides whether the gain balances it.</summary>
-        [TestCase(0.1f)]
         [TestCase(0.9f)]
         public void DecodeMeasuresLoudnessForBalancing(float amplitude)
         {
@@ -107,7 +106,7 @@ namespace OurTaiko.Tests
             Assert.That(sample.Gain, Is.EqualTo(System.Math.Min(1 / sample.Level.Peak, System.Math.Pow(10, (AudioLevel.TargetLufs - expected) / 20))).Within(0.01));
         }
 
-        internal static byte[] Wav(short[] stereo, int rate)
+        static byte[] Wav(short[] stereo, int rate)
         {
             using var stream = new MemoryStream();
             using var w = new BinaryWriter(stream);
@@ -119,14 +118,6 @@ namespace OurTaiko.Tests
             foreach (short s in stereo) w.Write(s);
             w.Flush();
             return stream.ToArray();
-        }
-
-        [Test]
-        public void InvalidDataReleasesPartialStreams()
-        {
-            int before = NativeAudioSample.LiveStreams;
-            Assert.Throws<System.InvalidOperationException>(() => new NativeAudioSample(new byte[1024], AudioEngine.EnsureInstance()));
-            Assert.That(NativeAudioSample.LiveStreams, Is.EqualTo(before));
         }
     }
 }

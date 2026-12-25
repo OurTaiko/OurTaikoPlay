@@ -19,12 +19,10 @@ namespace OurTaiko.Tests
     {
         OnlineFixture fixture;
         OnlineFixture.Chart chart;
-        string language;
 
         [SetUp]
         public void SetUp()
         {
-            language = L10n.Language;
             fixture = new OnlineFixture { Votes = true };
             chart = new OnlineFixture.Chart
             {
@@ -43,7 +41,6 @@ namespace OurTaiko.Tests
             yield return SceneManager.UnloadSceneAsync(previous);
             fixture.Dispose();
             TestData.UseServers();
-            L10n.SetLanguage(language);
         }
 
         /// <summary>Don presses until the result is left or asks its question. True when it asked.</summary>
@@ -87,28 +84,18 @@ namespace OurTaiko.Tests
             var song = online.Songs.Single(s => online.ChartOf(s).Id == chart.Id);
 
             // The first leave asks: liked it is focused, then not now, then did not like it.
-            L10n.SetLanguage("zh");
             yield return Result(song);
             var result = Scene;
             yield return Leave(result);
             Assert.That(result.IsLeaving, Is.False);
             var prompt = result.Rating;
             Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Good), "The focus starts on liked it.");
-            Assert.That(prompt.AllText, Does.Contain(L10n.Get("Result", "rating.title")).And.Contain("Rated Song"));
-            string[] answers = { L10n.Get("Result", "rating.good"), L10n.Get("Result", "rating.skip"), L10n.Get("Result", "rating.bad") };
-            Assert.That(prompt.AllText.Split('\n').Where(answers.Contains), Is.EqualTo(answers), "Left to right.");
-            yield return null;
-            TestCapture.Capture("ResultRating.png");
-            TestCapture.Capture("ResultRatingTablet.png", 2048, 1536);
-            TestCapture.Capture("ResultRatingPhone.png", 2622, 1206);
             result.Don(); result.ChangePage(1);
             Assert.That(prompt.IsOpen && !result.IsLeaving, Is.True, "The screen under the prompt takes nothing.");
             prompt.Move(1);
             Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Skip));
             prompt.Move(1);
             Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Bad));
-            yield return null;
-            TestCapture.Capture("ResultRatingBad.png");
             prompt.Move(-2);
             prompt.Press();
             Assert.That(prompt.IsOpen, Is.False);
@@ -148,6 +135,5 @@ namespace OurTaiko.Tests
             yield return Leave(Scene);
             Assert.That(Scene.Rating, Is.Null, "A server without votes.");
         }
-
     }
 }

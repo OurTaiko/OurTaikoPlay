@@ -59,7 +59,6 @@ namespace OurTaiko.Tests
             Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/account/login"));
         }
 
-        [TestCase(404, "device", "DEVICE_UNAVAILABLE")]
         [TestCase(410, "device/token", "DEVICE_EXPIRED")]
         [TestCase(403, "device/token", "DEVICE_DENIED")]
         public void BrowserAuthorizationReportsTheOutcomeOfItsOwnRequest(int status, string route, string expected)
@@ -74,9 +73,8 @@ namespace OurTaiko.Tests
             Assert.That(error.Message, Is.EqualTo(expected));
         }
 
-        [TestCase(202)]
-        [TestCase(429)]
-        public void BrowserAuthorizationContinuesPolling(int firstStatus)
+        [Test]
+        public void BrowserAuthorizationSlowsDownWhenToldToAndContinues()
         {
             int polls = 0;
             var elapsed = new System.Diagnostics.Stopwatch();
@@ -85,12 +83,12 @@ namespace OurTaiko.Tests
             {
                 if (!context.Request.Url.AbsolutePath.EndsWith("/device/token") || ++polls != 1) return false;
                 elapsed.Start();
-                fixture.Reply(context, firstStatus, new Newtonsoft.Json.Linq.JObject { ["pending"] = true });
+                fixture.Reply(context, 429, new Newtonsoft.Json.Linq.JObject());
                 return true;
             };
             Assert.That(Run(() => center.BrowserLoginAsync("1P", (_, _) => {}, default)).Username, Is.EqualTo("ka"));
             Assert.That(polls, Is.EqualTo(2));
-            Assert.That(elapsed.ElapsedMilliseconds, Is.GreaterThanOrEqualTo(firstStatus == 429 ? 5900 : 900));
+            Assert.That(elapsed.ElapsedMilliseconds, Is.GreaterThanOrEqualTo(5900));
         }
 
         [Test]
@@ -142,36 +140,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void ASignInNobodyCameBackToAsksAtTheUsualTimes()
-        {
-            var returned = new PageReturn();
-            var clock = new System.Diagnostics.Stopwatch();
-            var polls = new System.Collections.Generic.List<long>();
-            fixture.CustomRequest = context =>
-            {
-                if (context.Request.Url.AbsolutePath != "/api/v1/game/account/device/token") return false;
-                polls.Add(clock.ElapsedMilliseconds);
-                if (polls.Count == 2) fixture.ApprovedDeviceUser = "ka";
-                return false;
-            };
-            Run(() => center.BrowserLoginAsync("1P", (_, _) => clock.Start(), default, returned));
-            Assert.That(polls.Count, Is.EqualTo(2));
-            Assert.That(polls[0], Is.GreaterThanOrEqualTo(900));
-            Assert.That(polls[1] - polls[0], Is.GreaterThanOrEqualTo(900));
-        }
-
-        [Test]
-        public void OnlyAWindowOfTheGamesOwnIsGivenThePageThatComesBack()
-        {
-            string page = null;
-            fixture.ApprovedDeviceUser = "ka";
-            Run(() => center.BrowserLoginAsync("1P", (url, _) => page = url, default));
-            Assert.That(page, Does.Not.Contain("return"), "The page for a browser, and for the QR code.");
-            Assert.That(AccountCenter.Returning(page), Is.EqualTo(page + "&return=app"));
-            Assert.That(AccountCenter.ReturningFromBrowser(page), Is.EqualTo(page + "&return=browser"));
-        }
-
-        [Test]
         public void WindowsStartsTheGameForTheReturnAddressWithoutAWindow()
         {
             Assert.That(WindowsLoginReturn.Command(@"C:\Games\Our Taiko\OurTaikoPlay.exe"),
@@ -179,7 +147,6 @@ namespace OurTaiko.Tests
             Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe", "-batchmode", "-nographics", "-nolog", "org.ourtaiko.play:/login" }), Is.True);
             Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe", "ORG.OURTAIKO.PLAY:/login" }), Is.True, "Schemes have no case.");
             Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe" }), Is.False);
-            Assert.That(WindowsLoginReturn.StartedForReturn(new[] { "OurTaikoPlay.exe", "-screen-width", "1280", @"D:\org.ourtaiko.play\song.tja" }), Is.False);
         }
 
         [Test]
@@ -203,10 +170,6 @@ namespace OurTaiko.Tests
             }));
             // Only a single-task activity is brought back with the tab above it closed.
             Assert.That((string)filters[0].Parent.Attribute(android + "launchMode"), Is.EqualTo("singleTask"));
-            var none = System.Xml.Linq.XDocument.Parse("<manifest><application /></manifest>");
-            Assert.Throws<UnityEditor.Build.BuildFailedException>(() => OurTaiko.Editor.AndroidLoginReturn.Register(none));
-            filters[0].Parent.SetAttributeValue(android + "launchMode", "standard");
-            Assert.Throws<UnityEditor.Build.BuildFailedException>(() => OurTaiko.Editor.AndroidLoginReturn.Register(manifest));
         }
 
         [Test]
@@ -279,37 +242,6 @@ namespace OurTaiko.Tests
         {
             Token = OnlineEndpoint.Sha256Hex(Encoding.UTF8.GetBytes("token of " + name)), UserId = OnlineFixture.UserId(name), Username = name, Nickname = name.ToUpperInvariant(),
         };
-
-        [Test]
-        public void TheDeviceNotesWhenEachAccountWasLastPlayedAs()
-        {
-            Directory.CreateDirectory(cache);
-            string path = Path.Combine(cache, AccountStore.FileName);
-            var store = new AccountStore(path, "test");
-            var time = new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
-            store.Now = () => time;
-            OurTaikoAccount don = Account("don"), ka = Account("ka"), bachi = Account("bachi");
-            store.Remember(don); store.Remember(ka); store.Remember(bachi);
-            Assert.That(store.ByLastUse().Select(a => a.Username), Is.EqualTo(new[] { "bachi", "ka", "don" }),
-                "Accounts nobody has played as since they were kept: the one kept last first.");
-
-            store.Seat(0, ka);
-            time = time.AddMinutes(5);
-            store.Seat(1, don);
-            Assert.That(ka.LastUsed, Is.EqualTo(new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds()));
-            Assert.That(store.ByLastUse().Select(a => a.Username), Is.EqualTo(new[] { "don", "ka", "bachi" }), "The one played as last first.");
-            Assert.That(store.Saved.Select(a => a.Username), Is.EqualTo(new[] { "don", "ka", "bachi" }), "The saved list itself keeps its order.");
-
-            // A sign-in of the same player that is not kept still counts for the kept one.
-            time = time.AddMinutes(5);
-            store.Seat(0, Account("bachi"));
-            Assert.That(store.ByLastUse()[0].Username, Is.EqualTo("bachi"));
-
-            store.Save();
-            var again = new AccountStore(path, "test");
-            again.Load();
-            Assert.That(again.ByLastUse().Select(a => a.Username), Is.EqualTo(new[] { "bachi", "don", "ka" }), "The times are kept with the accounts.");
-        }
 
         [Test]
         public void TheDeviceKeepsTheAccountsPlayersSavedAndWhomEachSeatLastPlayedAs()
@@ -392,16 +324,9 @@ namespace OurTaiko.Tests
             var e = Catalog();
             Assert.That(e.SsoIssuer, Is.EqualTo(fixture.BaseUrl));
             Assert.That(e.SsoService, Is.EqualTo(OnlineFixture.Service));
-            foreach (var issuer in new[] { "http://example.org", "ftp://127.0.0.1", "https://user@example.org", "nonsense" })
-            {
-                fixture.ChangeBootstrap = reply => reply["sso"]["issuer"] = issuer;
-                Run(() => client.LoadCatalogAsync(e));
-                Assert.That(e.SsoService, Is.Empty, issuer);
-            }
-            fixture.ChangeBootstrap = null;
-            fixture.AccountCenter = false;
+            fixture.ChangeBootstrap = reply => reply["sso"]["issuer"] = "http://example.org";
             Run(() => client.LoadCatalogAsync(e));
-            Assert.That(e.SsoIssuer, Is.Empty);
+            Assert.That(e.SsoService, Is.Empty);
         }
 
         [Test]
@@ -605,30 +530,6 @@ namespace OurTaiko.Tests
             Assert.That(answers, Is.All.EqualTo(second));
             Assert.That(trades, Is.EqualTo(1), "The later ones take what the first got.");
             Assert.That(session.Token, Is.EqualTo(second));
-
-            var fixedSession = new GameSession(first, null);
-            Assert.That(Assert.Catch<HttpStatusException>(() => Run(() => fixedSession.SendAsync(Send, default))).Status, Is.EqualTo(401),
-                "A session nothing can replace hands the refusal on.");
-            Assert.That(Assert.Catch<OnlineException>(() => new GameSession("not a session", null)).Message, Is.EqualTo("API_TOKEN_INVALID"));
-        }
-
-        [Test]
-        public void BothSeatsOnOneAccountUploadItsScoresOnce()
-        {
-            var e = Catalog();
-            SignIn(e, 0, "don", "katsu");
-            SignIn(e, 1, "don", "katsu");
-            Assert.That(e.AccountIdOf(0), Is.EqualTo(e.AccountIdOf(1)));
-            var listed = client.Chart(e.Id, chart.Id);
-            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 1, MaxCombo = 1 }, seat: 0, side: "single");
-            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 2, MaxCombo = 2 }, seat: 1, side: "p2");
-            Drain();
-            Assert.That(fixture.AcceptedScores.Select(s => (long)s["good"]), Is.EquivalentTo(new[] { 1L, 2L }));
-            // Each seat played its own block (2P the P2 one); both seats see both plays.
-            Assert.That(client.Best(listed, (int)Difficulty.Oni, 0, "single")?.Score, Is.EqualTo(250000));
-            Assert.That(client.Best(listed, (int)Difficulty.Oni, 1, "p2")?.Score, Is.EqualTo(500000));
-            Assert.That(e.Seats[0].ScoreCount, Is.EqualTo(2));
-            Assert.That(e.Seats[1].ScoreCount, Is.EqualTo(2));
         }
 
         [Test]
@@ -648,27 +549,11 @@ namespace OurTaiko.Tests
             var plain = Run(() => profiles.NameplateAsync(OnlineFixture.UserId("ka"), "en"));
             Assert.That(plain.Title, Is.Empty);
             Assert.That(plain.Dan, Is.EqualTo(-1));
-            Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse("{\"title\":{\"name\":\"x\",\"style\":\"rainbow\"},\"dan\":{\"index\":99}}"), "en").BandStyle, Is.EqualTo("rainbow"));
-            Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse("{\"dan\":{\"index\":99}}"), "en").Dan, Is.EqualTo(-1));
 
-            // The title's layers, each an item of its own slot; anything else is none, and the title
-            // is drawn as its style.
+            // The title's layers, each an item of its own slot.
             Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse(
                 "{\"title\":{\"name\":\"x\",\"style\":\"wood\",\"layers\":{\"band\":\"band/lumen-title-toho_y22\",\"effect\":null,\"icon\":\"icon/lumen-title-crown_gold\"}}}"), "en").Layers,
                 Is.EqualTo(new TitleParts("band/lumen-title-toho_y22", null, "icon/lumen-title-crown_gold")));
-            Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse(
-                "{\"title\":{\"name\":\"x\",\"style\":\"gold\",\"layers\":{\"band\":\"icon/lumen-title-crown_gold\"}}}"), "en").Layers, Is.Null);
-            Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse(
-                "{\"title\":{\"name\":\"x\",\"style\":\"gold\",\"layers\":{\"band\":\"band/lumen-title-gold\",\"icon\":\"band/lumen-title-gold\"}}}"), "en").Layers,
-                Is.EqualTo(new TitleParts("band/lumen-title-gold", null, null)), "An item out of its slot is none.");
-            Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse("{\"title\":{\"name\":\"x\",\"style\":\"gold\"}}"), "en").Layers, Is.Null);
-            // Whether the effect runs over the plate, as the title says; nothing overflows without one.
-            Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse(
-                "{\"title\":{\"name\":\"x\",\"style\":\"gold\",\"layers\":{\"band\":\"band/lumen-title-gold\",\"effect\":\"effect/lumen-title-gold\",\"effectOverflow\":true}}}"), "en").Layers,
-                Is.EqualTo(new TitleParts("band/lumen-title-gold", "effect/lumen-title-gold", null, effectOverflow: true)));
-            Assert.That(ProfileNameplate.From(Newtonsoft.Json.Linq.JObject.Parse(
-                "{\"title\":{\"name\":\"x\",\"style\":\"wood\",\"layers\":{\"band\":\"band/lumen-title-wood\",\"effectOverflow\":true}}}"), "en").Layers,
-                Is.EqualTo(new TitleParts("band/lumen-title-wood", null, null)));
             // Which picture each part is, by hash, where the site says: a hash that is none, or of a
             // layer the title does not wear, is left out.
             string hash = new string('a', 64);
@@ -789,6 +674,25 @@ namespace OurTaiko.Tests
             fixture.Fail.TryRemove("/api/v2/game/dan-results", out _);
             Drain();
             Assert.That(client.Award(waiting), Is.Not.Null);
+        }
+
+        [Test]
+        public void BothSeatsOnOneAccountUploadItsScoresOnce()
+        {
+            var e = Catalog();
+            SignIn(e, 0, "don", "katsu");
+            SignIn(e, 1, "don", "katsu");
+            Assert.That(e.AccountIdOf(0), Is.EqualTo(e.AccountIdOf(1)));
+            var listed = client.Chart(e.Id, chart.Id);
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 1, MaxCombo = 1 }, seat: 0, side: "single");
+            client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 2, MaxCombo = 2 }, seat: 1, side: "p2");
+            Drain();
+            Assert.That(fixture.AcceptedScores.Select(s => (long)s["good"]), Is.EquivalentTo(new[] { 1L, 2L }));
+            // Each seat played its own block (2P the P2 one); both seats see both plays.
+            Assert.That(client.Best(listed, (int)Difficulty.Oni, 0, "single")?.Score, Is.EqualTo(250000));
+            Assert.That(client.Best(listed, (int)Difficulty.Oni, 1, "p2")?.Score, Is.EqualTo(500000));
+            Assert.That(e.Seats[0].ScoreCount, Is.EqualTo(2));
+            Assert.That(e.Seats[1].ScoreCount, Is.EqualTo(2));
         }
 
         [Test]

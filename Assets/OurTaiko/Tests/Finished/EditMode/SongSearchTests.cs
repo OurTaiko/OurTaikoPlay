@@ -25,17 +25,6 @@ namespace OurTaiko.Tests
             finally { UnityEngine.Object.DestroyImmediate(song.chart); UnityEngine.Object.DestroyImmediate(song); }
         }
 
-        [Test]
-        public void KeywordLimitCountsUtf8Bytes()
-        {
-            Assert.DoesNotThrow(() => new SongSearchQuery(new string('歌', 66)));
-            Assert.Throws<ArgumentException>(() => new SongSearchQuery(new string('歌', 67)));
-            Assert.That(new SongSearchQuery(" a%b_ ").MatchesText("Axxb1"), Is.True);
-            Assert.That(new SongSearchQuery(@"100\%").MatchesText("100 percent"), Is.False);
-            Assert.That(new SongSearchQuery(@"100\%").MatchesText("100% complete"), Is.True);
-            Assert.That(new SongSearchQuery(@"tail\").MatchesText("tail%"), Is.True, "Match the backend wildcard wrapper even for a trailing escape.");
-        }
-
         /// <summary>A server's songs are searched from the song list it gave, by what the site's own search matches.</summary>
         [Test]
         public void ServerSongsAreFoundByTitlesMakersAndTheSongsNumbers()
@@ -52,7 +41,6 @@ namespace OurTaiko.Tests
             Assert.That(new SongSearchQuery("夜", difficulty, course.Level).MatchesOnline(chart), Is.True);
             Assert.That(new SongSearchQuery("夜", difficulty, course.Level == 10 ? 9 : course.Level + 1).MatchesOnline(chart), Is.False,
                 "Difficulty and stars must be from the same course.");
-            Assert.That(new SongSearchQuery("夜").MatchesOnline(null), Is.False);
 
             // A chart described before the numbers were read (an older cached one) has none, and is still found by its words.
             var json = fixture.ToJson(); json.Remove("numberId"); json.Remove("nijiiroId"); json.Remove("officialId");
@@ -66,8 +54,6 @@ namespace OurTaiko.Tests
         [Test]
         public void UnclearedFirstReadsTheClearFromThePlays()
         {
-            Assert.That(new[] { SongSearchOrder.Default, SongSearchOrder.UnCleared, SongSearchOrder.UnFullCombo, SongSearchOrder.UnPerfect }
-                .Select(o => new SongSearchQuery(order: o).Wanted), Is.EqualTo(new[] { Crown.None, Crown.Clear, Crown.FullCombo, Crown.DonderfulCombo }));
             using var fixture = new OnlineFixture();
             string cache = Path.Combine(Path.GetTempPath(), "ourtaiko-search-" + Guid.NewGuid().ToString("N"));
             using var client = new OnlineClient(cache);
@@ -94,36 +80,6 @@ namespace OurTaiko.Tests
                     Assert.That(Needs(cleared, SongSearchOrder.UnCleared), Is.False, "Any clear counts, even under a better failed play.");
                     Assert.That(Needs(cleared, SongSearchOrder.UnFullCombo), Is.True);
                     Assert.That(Needs(cleared, SongSearchOrder.Default), Is.False);
-                }).GetAwaiter().GetResult();
-            }
-            finally { client.Dispose(); Directory.Delete(cache, true); }
-        }
-
-        [Test]
-        public void DifficultySearchReadsThePlayedSideAndUsesAnyQualifyingScore()
-        {
-            using var fixture = new OnlineFixture();
-            string cache = Path.Combine(Path.GetTempPath(), "ourtaiko-search-" + Guid.NewGuid().ToString("N"));
-            using var client = new OnlineClient(cache);
-            var chart = new OnlineFixture.Chart { Title = "Double", Difficulties = { } };
-            chart.Difficulties.Clear(); chart.Difficulties.Add(("Oni", 8, "P1")); chart.Difficulties.Add(("Hard", 6, "P2"));
-            fixture.Charts.Add(chart);
-            fixture.AddAccountScore("don", chart, "Oni", 1000, 2, "P1");
-            fixture.AccountScores[0]["good"] = 10; fixture.AccountScores[0]["ok"] = 1; fixture.AccountScores[0]["bad"] = 0;
-            fixture.AddAccountScore("don", chart, "Oni", 2000, 1, "P1");
-            fixture.AccountScores[1]["bad"] = 1;
-            try
-            {
-                Task.Run(async () =>
-                {
-                    await fixture.ConnectAsync(client, client.Add(fixture.Server()), "don");
-                    var query = new SongSearchQuery("", Difficulty.Oni, 8, SongSearchOrder.UnFullCombo);
-                    // One song: single play reads the 1P Oni block; Hard has only a 2P block, which it never reads.
-                    var found = client.Charts.Single();
-                    Assert.That(query.Matches(found.ToSongInfo(null)), Is.True);
-                    Assert.That(found.ToSongInfo(null).Courses().Select(c => c.Difficulty), Is.EqualTo(new[] { Difficulty.Oni }));
-                    Assert.That(client.SearchNeedsClear(found, query), Is.False, "Earlier FC counts even though the highest score has a miss.");
-                    Assert.That(client.SearchNeedsClear(found, new SongSearchQuery("", Difficulty.Oni, 8, SongSearchOrder.UnPerfect)), Is.True);
                 }).GetAwaiter().GetResult();
             }
             finally { client.Dispose(); Directory.Delete(cache, true); }

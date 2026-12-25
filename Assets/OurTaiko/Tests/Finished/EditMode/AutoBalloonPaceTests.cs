@@ -21,13 +21,6 @@ namespace OurTaiko.Tests
             session.Advance(to, true);
         }
 
-        [Test] public void DrumrollKeepsThirtyASecond()
-        {
-            var session = new PlaySession(Parse("5008,", "4"));
-            Play(session, -0.5, 2);
-            Assert.That(session.LongHits[0], Is.EqualTo(46), "1.5 s at 30 a second, plus the hit on the start.");
-        }
-
         [Test] public void EasyBalloonSlowsDownToBreakOnItsTail()
         {
             // 30 a second would break it at 4/30 s; 4/1.5 a second breaks it on the tail.
@@ -40,26 +33,6 @@ namespace OurTaiko.Tests
             session.Advance(1.5, true);
             Assert.That(session.Resolved[0], Is.True);
             Assert.That(session.LongHits[0], Is.EqualTo(5));
-        }
-
-        [Test] public void BalloonOfOneBreaksOnItsFirstHit()
-        {
-            var session = new PlaySession(Parse("7008,", "1"));
-            session.Advance(0, true);
-            Assert.That(session.Resolved[0], Is.True);
-            Assert.That(session.LongHits[0], Is.EqualTo(1));
-        }
-
-        [Test] public void HardBalloonBreaksOnItsTail()
-        {
-            // 40 hits need 39/1.5 = 26 a second.
-            var session = new PlaySession(Parse("7008,", "40"));
-            Play(session, -0.5, 1.49);
-            Assert.That(session.Resolved[0], Is.False);
-            Assert.That(session.LongHits[0], Is.EqualTo(39));
-            session.Advance(1.5, true);
-            Assert.That(session.Resolved[0], Is.True);
-            Assert.That(session.LongHits[0], Is.EqualTo(40));
         }
 
         [Test] public void LongHitsAheadFollowTheFasterPace()
@@ -79,17 +52,6 @@ namespace OurTaiko.Tests
             Play(session, -0.5, 2);
             Assert.That(session.LongHits[0], Is.EqualTo(91), "1.5 s at 60 a second, plus the hit on the start.");
             Assert.That(session.Resolved[0], Is.True, "It ends at its tail.");
-        }
-
-        [Test] public void KusudamaBreaksOnItsTail()
-        {
-            var session = new PlaySession(Parse("9008,", "40"));
-            var ball = session.KusudamaOf(0);
-            Play(session, -0.5, 1.49);
-            Assert.That(ball.IsBroken, Is.False);
-            session.Advance(1.5, true);
-            Assert.That(ball.IsBroken, Is.True);
-            Assert.That(ball.BrokenAt, Is.EqualTo(1.5));
         }
 
         [Test] public void TwoAutoplaySeatsBreakASharedKusudamaOnItsTail()

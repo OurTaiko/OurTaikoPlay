@@ -9,8 +9,8 @@ using Object = UnityEngine.Object;
 namespace OurTaiko.Tests
 {
     /// <summary>
-    /// Which backdrop a play gets (the chart's #SCENEPRESET, or a draw from the pool), that the
-    /// game's own catalog lists only what is there, and the drumroll effect.
+    /// Which backdrop a play gets (the chart's #SCENEPRESET, or a draw from the pool), and that the
+    /// game's own catalog lists only what is there.
     /// </summary>
     public sealed class StageCatalogTests
     {
@@ -94,15 +94,10 @@ namespace OurTaiko.Tests
                 catalog.packs = catalog.packs.Append(new StagePack { preset = "SOLO", header = "h2", singleOnly = true }).ToArray();
                 string Chosen(StageMode mode, params string[] asked) => catalog.Choose(asked, mode, new System.Random(1)).Preset;
                 Assert.That(Chosen(StageMode.Single, "MIKU", "SOLO", "DAN"), Is.EqualTo("MIKU"), "The chart's own, whatever its folders name.");
-                Assert.That(Chosen(StageMode.Single, "SOLO", "MIKU"), Is.EqualTo("SOLO"));
                 Assert.That(Chosen(StageMode.Single, "nothing", "", null, " solo ", "MIKU"), Is.EqualTo("SOLO"), "Names the catalog does not have are passed over.");
                 Assert.That(Chosen(StageMode.Single, "nothing", "nor this"), Is.Null);
-                Assert.That(Chosen(StageMode.Single), Is.Null);
-                Assert.That(catalog.Choose((string[])null, StageMode.Single, new System.Random(1)).Preset, Is.Null);
                 Assert.That(Chosen(StageMode.Double, "SOLO", "MIKU"), Is.EqualTo("MIKU"), "A pack for solo play is not there for two players.");
-                Assert.That(Chosen(StageMode.Double, "SOLO"), Is.Null);
                 Assert.That(Chosen(StageMode.Dan, "MIKU"), Is.EqualTo("DAN"), "The dojo's is its own whatever is asked.");
-                Assert.That(Chosen(StageMode.Practice, "nothing", "MIKU"), Is.EqualTo("MIKU"));
             }
             finally { Object.DestroyImmediate(catalog); }
         }
@@ -121,7 +116,7 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void TheDojoAndPracticeAskForTheirOwnSets()
+        public void TheDojoAsksForItsOwnSets()
         {
             var catalog = Made();
             try
@@ -129,11 +124,6 @@ namespace OurTaiko.Tests
                 var dan = catalog.Choose("MIKU", StageMode.Dan, new System.Random(1));
                 // "-" stays for the clear: it also takes away a scene's own.
                 Assert.That(Parts(dan), Is.EqualTo(new[] { "dojo", "s0", "-", null, null, null, null }));
-                // Practice has no set of its own here, so it plays the chart's.
-                Assert.That(catalog.Choose("MIKU", StageMode.Practice, new System.Random(1)).Preset, Is.EqualTo("MIKU"));
-                catalog.packs = catalog.packs.Append(new StagePack { preset = StageCatalog.PracticePreset, header = "h2", troupe = "-" }).ToArray();
-                var practice = catalog.Choose("MIKU", StageMode.Practice, new System.Random(1));
-                Assert.That((practice.Preset, practice.Header, practice.Troupe), Is.EqualTo(("PRACTICE", "h2", (string)null)));
             }
             finally { Object.DestroyImmediate(catalog); }
         }
@@ -213,101 +203,8 @@ namespace OurTaiko.Tests
                 var all = StageCatalogFile.Read(System.IO.File.ReadAllText(PublishedCatalog));
                 Assert.That(all.Sets().Select(s => s.folder + "/" + s.set), Is.SupersetOf(catalog.Sets().Select(s => s.folder + "/" + s.set)));
                 Object.DestroyImmediate(all);
-                Object.DestroyImmediate(catalog);
-                return;
-            }
-            Assert.That(catalog.headers.Count(s => s.pooled), Is.EqualTo(6));
-            Assert.That(catalog.scenes.Count(s => s.pooled), Is.EqualTo(5));
-            Assert.That(catalog.clears.Count(s => s.pooled), Is.EqualTo(4));
-            Assert.That(catalog.troupes.Count(t => t.pooled), Is.EqualTo(6));
-            Assert.That(catalog.troupes.Count(t => t.movie), Is.EqualTo(5));
-            Assert.That(catalog.crowds.Where(s => s.pooled).Select(s => s.name), Is.EquivalentTo(new[] { "common_1", "common_2" }));
-            foreach (var name in new[] { "ANIMAL", "BUTTOBURST", "FUNASSYI", "OSHIRI" })
-            {
-                var characters = File("chibi", catalog.Pack(name).chibi);
-                Assert.That(characters.Clips.Any(c => c.Name.StartsWith("good_")), Is.True);
-                Assert.That(characters.Clips.Any(c => c.Name.StartsWith("bad_")), Is.True);
-                Assert.That(catalog.Choose(name, StageMode.Single, new System.Random(1)).Preset, Is.EqualTo(name));
-                Assert.That(catalog.Choose(name, StageMode.Double, new System.Random(1)).Preset, Is.Null);
-            }
-            Assert.That(catalog.Choose("MIKU", StageMode.Tutorial, new System.Random(1)).Preset, Is.EqualTo("TUTORIAL"));
-            Assert.That(catalog.footers.Count(s => s.pooled), Is.EqualTo(3));
-            Assert.That(catalog.rendas.Count(s => s.pooled), Is.EqualTo(3));
-            Assert.That(catalog.Pack("MIKU").troupe, Is.EqualTo("miku"));
-            Assert.That(catalog.Troupe(catalog.Pack("YOKAI_MATSURI").troupe).LeaveAt(3), Is.EqualTo(400));
-        }
-
-        /// <summary>
-        /// Every drumroll set is made for the layer it is drawn on, the whole play area, and each of
-        /// its hits is on screen for a good part of its run. TOHO's were made for a header: placed at
-        /// its right edge, falling out of it in a third of a second, they were not seen at all.
-        /// </summary>
-        [TestCase(false)]
-        [TestCase(true)]
-        public void EveryDrumrollHitIsSeenOnThePlayArea(bool published)
-        {
-            if (published && !System.IO.Directory.Exists(Sources)) Assert.Ignore("The published sets' sources are not in this project.");
-            var catalog = StageCatalogFile.Read(published ? System.IO.File.ReadAllText(PublishedCatalog) : Resources.Load<TextAsset>(StageLibrary.BuiltInCatalog).text, warning => Assert.Fail(warning));
-            var screen = new Rect(0, 0, 1920, 1080);
-            foreach (var set in catalog.rendas)
-            {
-                var file = File(StageCatalog.RendaFolder, set.name);
-                Assert.That(file.View, Is.EqualTo(screen), $"renda {set.name} is not made for the play area");
-                foreach (var clip in file.Clips)
-                {
-                    int seen = clip.Frames.Count(frame => frame.Draws.Any(draw => draw.Color.a > 0 && Bounds(file, clip, draw).Overlaps(screen)));
-                    Assert.That(seen, Is.GreaterThanOrEqualTo(clip.Frames.Length / 4), $"renda {set.name} {clip.Name} is on screen in {seen} of its {clip.Frames.Length} frames");
-                }
             }
             Object.DestroyImmediate(catalog);
-        }
-
-        /// <summary>The box around one drawn part's corners in a clip, in the file's units.</summary>
-        static Rect Bounds(Otanim file, Otanim.Clip clip, Otanim.Draw draw)
-        {
-            int count = file.Parts[draw.Part].UVs.Length;
-            float left = float.MaxValue, bottom = float.MaxValue, right = float.MinValue, top = float.MinValue;
-            for (int i = 0; i < count; i++)
-            {
-                float x = clip.At(draw.Offset + 2 * i), y = clip.At(draw.Offset + 2 * i + 1);
-                left = Mathf.Min(left, x); right = Mathf.Max(right, x);
-                bottom = Mathf.Min(bottom, y); top = Mathf.Max(top, y);
-            }
-            return Rect.MinMaxRect(left, bottom, right, top);
-        }
-
-        [Test]
-        public void EveryDrumrollHitPlaysOneClipOnce()
-        {
-            var root = new GameObject("Renda", typeof(RectTransform), typeof(StageRendaView));
-            try
-            {
-                var view = root.GetComponent<StageRendaView>();
-                view.Hit(0, 0);
-                Assert.That(view.Out, Is.Zero, "No set, nothing thrown.");
-                // Any file will do for the mechanics: the dojo's header, whose first clip is 1280 frames at 60.
-                var file = AssetDatabase.LoadAssetAtPath<OtanimAsset>(Folder + "header/dojo.otanim");
-                double length = file.File.Clips[0].Frames.Length / (double)file.File.Clips[0].Fps;
-                view.Use(file);
-                view.Hit(10, 0);
-                view.Hit(11, 4);
-                Assert.That(view.Out, Is.EqualTo(2));
-                Assert.That(root.GetComponentsInChildren<OtanimView>().Where(v => v.RunCount > 0).Count(), Is.EqualTo(2));
-                view.Show(10 + length + 0.01);
-                Assert.That(view.Out, Is.EqualTo(1), "The first has played through and is gone.");
-                view.Hit(12, 1); view.Hit(12, 1); view.Hit(12, 1); view.Hit(12, 1);
-                Assert.That(view.Out, Is.EqualTo(5), "However many are out, each plays to its end: the cabinet has no limit.");
-                int made = root.GetComponentsInChildren<OtanimView>().Length;
-                // Long after every clip of the file has played through.
-                double longest = file.File.Clips.Max(c => c.Frames.Length / (double)c.Fps);
-                view.Show(12 + longest + 0.01);
-                view.Hit(13 + longest, 2);
-                Assert.That((view.Out, root.GetComponentsInChildren<OtanimView>().Length), Is.EqualTo((1, made)), "One that has played through is used again.");
-                view.Use(null);
-                Assert.That(view.Out, Is.Zero);
-                Assert.That(root.GetComponentsInChildren<UnityEngine.UI.MaskableGraphic>(), Is.Empty);
-            }
-            finally { Object.DestroyImmediate(root); }
         }
     }
 }

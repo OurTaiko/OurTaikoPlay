@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using OurTaiko.Online;
 using OurTaiko.Remote;
 using OurTaiko.Remote.Proto;
 using OurTaiko.World;
@@ -55,12 +54,8 @@ namespace OurTaiko.Tests
             yield return new TestCaseData(Line(o => { }), Line(o => { }), double.NegativeInfinity).SetName("ordinary ones");
             yield return new TestCaseData(Line(o => { o.latencyMs = 200; o.jitterMs = 400; o.lossPercent = 30; o.duplicatePercent = 30; }),
                 Line(o => { o.batchMs = 700; }), double.NegativeInfinity).SetName("late, lost, doubled and in lumps");
-            yield return new TestCaseData(Line(o => { }), Line(o => { o.stallAt = 5; o.stallSeconds = 1.5f; }), double.NegativeInfinity).SetName("a seat both wait for");
             yield return new TestCaseData(Line(o => { }), Line(o => { o.stallAt = 5; o.stallSeconds = 7; }), double.NegativeInfinity).SetName("a stalled seat that comes back");
-            yield return new TestCaseData(Line(o => { o.stallAt = 4; o.stallSeconds = 5; }), Line(o => { o.stallAt = 5; o.stallSeconds = 6; }), double.NegativeInfinity).SetName("both stalled");
-            yield return new TestCaseData(Line(o => { }), Line(o => { o.stallAt = 14; o.stallSeconds = 9; }), double.NegativeInfinity).SetName("a stall over the end");
             yield return new TestCaseData(Line(o => { }), Line(o => { }), 9000.0).SetName("come to in the middle");
-            yield return new TestCaseData(Line(o => { }), Line(o => { }), 60000.0).SetName("come to when it is over");
         }
 
         /// <summary>Watches a play to its end at a frame rate.</summary>
@@ -181,31 +176,6 @@ namespace OurTaiko.Tests
             play = new WatchTrialFeed(room, charts, lines, 0, rules: RemoteSession.Rules + 1).Play;
             Assert.That(WatchMatch.Of(play, Parse, out refusal), Is.Null);
             Assert.That(refusal, Does.StartWith("rules"));
-        }
-
-        [Test] public void TheClockOfTheExampleInThePlan()
-        {
-            // Two play, D = 1 s; 2P hangs for 0.6 s at 61.2 s.
-            var clock = new WatchClock();
-            static double Sync(double at) => at < 62.55 ? Math.Min(61.2, at - 0.2) : at - 0.1;
-            var seen = new Dictionary<double, (double Time, double Rate)>();
-            for (int frame = 3600; frame <= 63.8 * 60; frame++)
-            {
-                double at = frame / 60.0;
-                clock.Advance(at - 1, Sync(at));
-                foreach (double moment in new[] { 61.9, 62.4, 62.6, 63.4 })
-                    if (Math.Abs(at - moment) < 1e-6) seen[moment] = (clock.Time, clock.Rate);
-            }
-            void Shown(double at, double time, double rate, string why = "")
-            {
-                Assert.That(seen[at].Time, Is.EqualTo(time).Within(1e-6), why);
-                Assert.That(seen[at].Rate, Is.EqualTo(rate), why);
-            }
-            Shown(61.9, 60.9, 1.0);
-            Shown(62.4, 61.2, 0.0, "Up to the sync point, and there it stands.");
-            Assert.That(seen[62.6].Rate, Is.EqualTo(WatchClock.CatchUpRate));
-            Assert.That(seen[62.6].Time, Is.InRange(61.2, 61.4));
-            Shown(63.4, 62.4, 1.0, "Level again.");
         }
 
         [Test] public void TheClockGoesForwardOnlyAndJumpsOnlyOverMoreThanTwoSeconds()

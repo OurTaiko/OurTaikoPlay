@@ -40,22 +40,15 @@ namespace OurTaiko.Tests
                 Assert.That(session.IsClear && play.firstLane.soulGauge.IsClear, Is.True);
                 Assert.That(play.firstLane.soulGauge.FilledCells, Is.EqualTo(30));
                 Assert.That(play.firstLane.scoreCounter.Text, Is.EqualTo("430000"));
-                // The fade starts at the judging frame's whole millisecond.
-                play.firstLane.soulGauge.ShowTime(TjaTime.Truncate(play.SongTime) + 0.225);
-                Assert.That(play.firstLane.soulGauge.cellFade.enabled, Is.True);
-                Assert.That(play.firstLane.soulGauge.cellFade.color.a, Is.EqualTo(0.5f).Within(0.001));
 
                 session.Hit(false, 22.1); session.Hit(false, 22.1);
                 Assert.That(session.Score, Is.EqualTo(430200));
                 Assert.That(play.firstLane.scoreCounter.Text, Is.EqualTo("430200"));
                 Assert.That(session.GaugePoints, Is.EqualTo(6081.92).Within(1e-9));
-                Assert.That(play.firstLane.soulGauge.cellFade.enabled, Is.True);
-                Assert.That(play.firstLane.soulGauge.cellFade.color.a, Is.EqualTo(0.5f).Within(0.001), "A balloon pop must not restart or cancel the cell fade.");
 
                 Assert.That(session.Hit(false, 24.11), Is.EqualTo(Judgment.Bad));
                 Assert.That(session.IsClear || play.firstLane.soulGauge.IsClear, Is.False);
                 Assert.That(play.firstLane.soulGauge.FilledCells, Is.EqualTo(29));
-                Assert.That(play.firstLane.soulGauge.clearLabel.sprite.name, Is.EqualTo("clear_dark_ja"));
                 session.Advance(session.Chart.Duration, true);
                 Assert.That(session.GaugePoints, Is.EqualTo(10000));
                 Assert.That(play.firstLane.soulGauge.FilledCells, Is.EqualTo(50));

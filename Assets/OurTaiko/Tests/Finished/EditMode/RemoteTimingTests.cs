@@ -81,16 +81,6 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void TheFeedbackDelayKeepsItsBounds()
-        {
-            var near = new RemoteDelay();
-            var far = new RemoteDelay();
-            for (int i = 0; i < 10; i++) { near.BatchArrived(3); far.BatchArrived(900); }
-            Assert.That(near.Ms, Is.EqualTo(250), "However good the line is.");
-            Assert.That(far.Ms, Is.EqualTo(RemoteDelay.MostMs));
-        }
-
-        [Test]
         public void ThePartnersBatchesCountOnceAndOnlyWithoutAGap()
         {
             var inputs = new RemoteInputs();

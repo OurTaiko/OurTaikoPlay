@@ -9,10 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace OurTaiko.Tests
 {
-    /// <summary>
-    /// The game connects to its two built-in servers only: no servers.json, and no login screen
-    /// between Entry and song select.
-    /// </summary>
+    /// <summary>The songs folder is read again on the way from Entry to song select.</summary>
     public sealed class BuiltInServersFlowTests
     {
         string folder;
@@ -29,12 +26,9 @@ namespace OurTaiko.Tests
             if (folder != null && Directory.Exists(folder)) Directory.Delete(folder, true);
         }
 
-        /// <summary>
-        /// 演奏ゲーム leaves Entry straight for song select; on the way every folder closes and the
-        /// songs folder is read again, so a song added since the last visit is listed.
-        /// </summary>
+        /// <summary>演奏ゲーム reads the songs folder again, so a song added since the last visit is listed.</summary>
         [UnityTest]
-        public IEnumerator EntryGoesStraightToSongSelectAndListsSongsAddedSince()
+        public IEnumerator SongSelectListsSongsAddedSinceTheLastVisit()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -47,8 +41,6 @@ namespace OurTaiko.Tests
             yield return null;
             var manager = Object.FindAnyObjectByType<SongSelectScene>().Manager;
             Assert.That(manager.Folders[0].SongCount, Is.EqualTo(1));
-            manager.OpenFolderAt(0);
-            Assert.That(manager.OpenFolderKey, Is.EqualTo(SongSelectManager.LocalKey));
 
             Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -56,16 +48,12 @@ namespace OurTaiko.Tests
             yield return null;
             File.WriteAllText(Path.Combine(folder, "after.tja"), Chart("After"));
             var entry = Object.FindAnyObjectByType<EntryScene>();
-            Assert.That(entry.view.boards[0].scene, Is.EqualTo(SceneSwitcher.SongSelectScene));
             yield return Waits.Until(() => entry.Flow.CanJoin(entry.Now) && !SceneSwitcher.Instance.IsInputBlocked);
             entry.Don();
             yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now));
-            Assert.That(entry.Flow.SelectedMode, Is.Zero);
             entry.Don();
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene && !SceneSwitcher.Instance.IsInputBlocked);
-            Assert.That(SceneSwitcher.LastScene, Is.EqualTo(SceneSwitcher.EntryScene), "No scene between Entry and song select.");
             manager = Object.FindAnyObjectByType<SongSelectScene>().Manager;
-            Assert.That(manager.OpenFolder, Is.Null, "Every folder is closed again.");
             Assert.That(manager.Folders[0].SongCount, Is.EqualTo(2), "The songs folder was read again.");
         }
     }

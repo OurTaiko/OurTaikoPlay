@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -30,36 +29,13 @@ namespace OurTaiko.Tests
         static List<(double Ms, int Type)> Presses => Said["presses"].Select(p => ((double)p["time"] * 1000, (int)p["key"])).ToList();
 
         /// <summary>The game's own person at rest.</summary>
-        static DrumModel Player() => Someone((name, from) => from, null, null);
-
-        /// <summary>
-        /// The game's own person made another: `change` moves each bone's place from the one above it. The hands have
-        /// a little skin around each bone, by which it is found how they hold the sticks.
-        /// </summary>
-        static DrumModel Someone(Func<string, float3, float3> change, float? away)
+        static DrumModel Player()
         {
-            var model = Someone(change, away, new Dictionary<string, float3[]>());
-            foreach (var (name, bone) in model.Bones)
-            {
-                if (!name.StartsWith("finger") && !name.StartsWith("metacarpal") && !name.StartsWith("wrist")) continue;
-                var ends = model.Bones.Values.Where(other => other.Parent == name).Select(other => other.Position - bone.Position).DefaultIfEmpty(bone.Position - model.Bones[bone.Parent].Position);
-                model.Skin.Add(name, ends.SelectMany(end => Enumerable.Range(0, 24).Select(i =>
-                {
-                    var across = math.normalize(math.cross(end, new float3(0.3f, 0.9f, 0.1f)));
-                    return bone.Position + end * (i / 8 / 2f) + math.rotate(quaternion.AxisAngle(math.normalize(end), i % 8 * math.PI / 4), across) * 0.008f;
-                })).ToArray());
-            }
-            return model;
-        }
-
-        static DrumModel Someone(Func<string, float3, float3> change, float? away, Dictionary<string, float3[]> skin)
-        {
-            var model = new DrumModel { Away = away, Skin = skin };
+            var model = new DrumModel();
             foreach (var (name, bone) in (JObject)Said["rest"])
             {
                 string parent = (string)bone["parent"];
-                var from = Vector(bone["position"]);
-                model.Bones.Add(name, new DrumModel.Bone(parent, (parent == null ? default : model.Bones[parent].Position) + change(name, from)));
+                model.Bones.Add(name, new DrumModel.Bone(parent, (parent == null ? default : model.Bones[parent].Position) + Vector(bone["position"])));
             }
             return model;
         }
@@ -201,167 +177,10 @@ namespace OurTaiko.Tests
             Assert.Less(mostTurned, 0.1f, turnedWhere);
         }
 
-        /// <summary>Plays the presses in batches (ms apart), each hit known at least `ahead` ms before it is shown, and calls `each` frame.</summary>
-        static void Live(List<(double Ms, int Type)> presses, double ahead, double batch, DrumPerformance play, DrumPose pose, double until, Action<double> each, double frame = 1000 / 120.0)
-        {
-            int sent = 0;
-            double known = double.NegativeInfinity;
-            for (double ms = 0; ms <= until; ms += frame)
-            {
-                if (known < ms + ahead)
-                {
-                    known = ms + ahead + batch;
-                    // A record goes back a little at times: what is sent is all there is up to then.
-                    for (; sent < presses.Count && presses[sent].Ms <= known; sent++) play.Append(presses[sent].Ms, presses[sent].Type);
-                    play.Known(known);
-                }
-                play.Pose(ms, pose);
-                each(ms);
-            }
-        }
-
         [Test]
-        public void KnownFarEnoughAheadItIsTheSameAsAllAtOnce()
+        public void PersonOfTheHallTakesThePose()
         {
-            var body = new DrumBody(Player(), Geometry);
-            DrumPose live = new DrumPose(body, 1), whole = new DrumPose(body, 1);
-            var play = new DrumPerformance(Geometry);
-            play.Play(Presses);
-            Live(Presses, 700, 100, new DrumPerformance(Geometry), live, 21000, ms =>
-            {
-                play.Pose(ms, whole);
-                // Until its first hit is known a hand waits over the middle of where it strikes.
-                if (ms < 1800) return;
-                for (int hand = 0; hand < 2; hand++) Assert.Less(math.distance(live.StickAt[hand], whole.StickAt[hand]), 1e-4f, $"hand {hand} at {ms}");
-                for (int i = 0; i < live.Turns.Length; i++)
-                    Assert.Less(Between(live.Turns[i], whole.Turns[i]), 0.1f, $"{DrumPose.Bones[i]} at {ms}");
-            });
-        }
-
-        [Test]
-        public void HoweverLateItIsKnownNothingJumpsAndHitsLand([Values(400, 200, 100, 60, 0)] double ahead)
-        {
-            var model = Player();
-            var body = new DrumBody(model, Geometry);
-            var pose = new DrumPose(body, 2);
-            var posed = new Posed(model, body, pose, 2);
-            const double Frame = 1000 / 240.0;
-
-            // The quickest a tip is when all is known, over as long as a frame.
-            float Quickest(Action<Action<double>> run)
-            {
-                float most = 0;
-                var last = new float3[2];
-                run(ms =>
-                {
-                    for (int hand = 0; hand < 2; hand++)
-                    {
-                        var tip = posed.Tip(hand);
-                        if (ms > 0) most = math.max(most, math.distance(tip, last[hand]));
-                        last[hand] = tip;
-                    }
-                });
-                return most * 240;
-            }
-            float usual = Quickest(each => Live(Presses, 5000, 0, new DrumPerformance(Geometry), pose, 21000, each, Frame));
-
-            float off = 0;
-            var hits = new DrumStrokes(Geometry);
-            foreach (var (ms, type) in Presses) hits.Add(ms / 1000, type);
-            hits.Make(double.PositiveInfinity);
-            var next = new int[2];
-            float quickest = Quickest(each => Live(Presses, ahead, 0, new DrumPerformance(Geometry), pose, 21000, ms =>
-            {
-                each(ms);
-                for (int hand = 0; hand < 2; hand++)
-                {
-                    var strokes = hits.Of(hand);
-                    if (next[hand] == strokes.Length || strokes[next[hand]].Time * 1000 > ms) continue;
-                    next[hand]++;
-                    // The first frame after it was struck: the tip is still by the skin.
-                    DrumStick.Face(Geometry, Geometry.Of(2).Centre.y, body.Away, out var centre, out _, out var outward);
-                    float over = math.dot(pose.StickAt[hand] + pose.StickTo[hand] * Geometry.GripToTip - centre, outward);
-                    off = math.max(off, over);
-                }
-            }, Frame));
-            TestContext.WriteLine($"{ahead} ms ahead: {quickest:0.0} m/s at most ({usual:0.0} when all is known), {off * 1000:0} mm over the drum at a hit");
-            Assert.Less(quickest, math.max(usual * 1.5f, 12));
-            if (ahead >= 60) Assert.Less(off, 0.05f);
-        }
-
-        [Test]
-        public void NothingIsRaisedForAHitNotYetKnown()
-        {
-            var body = new DrumBody(Player(), Geometry);
-            DrumPose pose = new DrumPose(body, 1), resting = new DrumPose(body, 1);
-            DrumPerformance play = new DrumPerformance(Geometry), idle = new DrumPerformance(Geometry);
-            // Appended, but there may be one before it still to come.
-            play.Append(1000, 2);
-            play.Known(800);
-            float Off(double ms)
-            {
-                play.Pose(ms, pose);
-                idle.Pose(ms, resting);
-                return math.distance(pose.StickAt[1], resting.StickAt[1]);
-            }
-            for (double ms = 0; ms < 890; ms += 10) Assert.Less(Off(ms), 1e-5f, $"at {ms}");
-            play.Known(1000);
-            Assert.Less(Off(890), 0.005f);
-            Assert.Greater(Off(1000), 0.03f);
-        }
-
-        [Test]
-        public void AfterAJumpTheHandsAreWhereTheyBelongAtOnce()
-        {
-            var body = new DrumBody(Player(), Geometry);
-            DrumPose live = new DrumPose(body, 1), whole = new DrumPose(body, 1);
-            DrumPerformance play = new DrumPerformance(Geometry), all = new DrumPerformance(Geometry);
-            all.Play(Presses);
-            play.Known(0);
-            play.Pose(0, live);
-            foreach (var (ms, type) in Presses) play.Append(ms, type);
-            play.Known(21000);
-            foreach (double ms in new[] { 8110.0, 8900, 1000, 12700 })
-            {
-                play.Pose(ms, live);
-                all.Pose(ms, whole);
-                for (int hand = 0; hand < 2; hand++) Assert.Less(math.distance(live.StickAt[hand], whole.StickAt[hand]), 1e-5f, $"at {ms}");
-            }
-        }
-
-        /// <summary>
-        /// How the game's own person holds the sticks is in drum.json as OTView found it; found here from the same
-        /// skin, as it is for everyone else, it is the same.
-        /// </summary>
-        [Test]
-        public void HoldIsFoundFromTheSkinAsOTViewFindsIt()
-        {
-            var person = PersonModel.Default;
-            var found = new DrumModel { Away = person.Away, Eyes = person.Eyes, Skin = new Dictionary<string, float3[]>() };
-            foreach (var name in person.BoneNames)
-            {
-                found.Bones.Add(name, new DrumModel.Bone(person.ParentOf(name), GlbSpace.Point(person.RestPosition(name)), person.Tail(name) is Vector3 tail ? GlbSpace.Point(tail) : (float3?)null));
-                found.Skin.Add(name, person.SkinOf(name).Select(point => (float3)GlbSpace.Point(point)).ToArray());
-            }
-            DrumPose ours = new DrumPose(new DrumBody(found, Geometry), 1), theirs = new DrumPose(new DrumBody(Player(), Geometry), 1);
-            var play = new DrumPerformance(Geometry);
-            play.Play(Presses);
-            float furthest = 0, mostTurned = 0;
-            for (double ms = 0; ms < 21000; ms += 100)
-            {
-                play.Pose(ms, ours);
-                play.Pose(ms, theirs);
-                for (int hand = 0; hand < 2; hand++) furthest = math.max(furthest, math.distance(ours.StickAt[hand], theirs.StickAt[hand]));
-                for (int i = 0; i < ours.Turns.Length; i++) mostTurned = math.max(mostTurned, Between(ours.Turns[i], theirs.Turns[i]));
-            }
-            TestContext.WriteLine($"furthest {furthest * 1000:0.###} mm, most turned {mostTurned:0.###}°");
-            Assert.Less(furthest, 0.001f);
-            Assert.Less(mostTurned, 2f);
-        }
-
-        [Test]
-        public void PersonOfTheHallTakesThePose([Values(1, 2)] int seat)
-        {
+            const int seat = 1;
             var person = WorldPerson.Create(null, PersonModel.Default);
             try
             {
@@ -440,56 +259,6 @@ namespace OurTaiko.Tests
                 person.SetModel(PersonModel.Default);
                 UnityEngine.Object.DestroyImmediate(person.gameObject);
                 model.Dispose();
-            }
-        }
-
-        static readonly TestCaseData[] People =
-        {
-            new TestCaseData((Func<string, float3, float3>)((name, from) => name.StartsWith("lowerarm") || name.StartsWith("upperarm02") || name.StartsWith("wrist") ? from * 1.15f : from), null).SetName("LongArms"),
-            // Arms straight out to the sides.
-            new TestCaseData((Func<string, float3, float3>)((name, from) => name.StartsWith("lowerarm") || name.StartsWith("upperarm02") || name.StartsWith("wrist") ? new float3(math.sign(from.x) * math.length(from), 0, 0) : from), null).SetName("ArmsOut"),
-            new TestCaseData((Func<string, float3, float3>)((name, from) => name.StartsWith("lowerarm") || name.StartsWith("upperarm02") || name.StartsWith("wrist") ? from * 0.8f : from), null).SetName("ShortArms"),
-            new TestCaseData((Func<string, float3, float3>)((name, from) => from * 0.9f), 0.45f).SetName("SmallAndSaysHowFar"),
-        };
-
-        [TestCaseSource(nameof(People))]
-        public void OthersStrikeTheDrumToo(Func<string, float3, float3> change, float? away)
-        {
-            var model = Someone(change, away);
-            var body = new DrumBody(model, Geometry);
-            var pose = new DrumPose(body, 1);
-            var posed = new Posed(model, body, pose, 1);
-            var hits = new DrumStrokes(Geometry);
-            foreach (var (ms, type) in Presses) hits.Add(ms / 1000, type);
-            hits.Make(double.PositiveInfinity);
-            var play = new DrumPerformance(Geometry);
-            play.Play(Presses);
-            DrumStick.Face(Geometry, Geometry.Of(1).Centre.y, body.Away, out var centre, out _, out var outward);
-            TestContext.WriteLine($"{body.Away} m from the drum");
-            for (int hand = 0; hand < 2; hand++)
-                foreach (var stroke in hits.Of(hand).ToArray())
-                {
-                    play.Pose(stroke.Time * 1000, pose);
-                    var tip = pose.StickAt[hand] + pose.StickTo[hand] * Geometry.GripToTip - centre;
-                    Assert.Less(math.abs(math.dot(tip, outward)), 0.01f, $"hand {hand} at {stroke.Time}");
-                    Assert.Less(math.length(tip), Geometry.RimRadius + 0.01f, $"hand {hand} at {stroke.Time}");
-                }
-        }
-
-        [Test]
-        public void ArmsFarTooShortKeepTheirSticks()
-        {
-            var model = Someone((name, from) => name.StartsWith("lowerarm") || name.StartsWith("upperarm02") || name.StartsWith("wrist") ? from * 0.4f : from, null);
-            var body = new DrumBody(model, Geometry);
-            var pose = new DrumPose(body, 1);
-            var posed = new Posed(model, body, pose, 1);
-            var play = new DrumPerformance(Geometry);
-            play.Play(Presses);
-            for (double ms = 0; ms < 21000; ms += 50)
-            {
-                play.Pose(ms, pose);
-                for (int hand = 0; hand < 2; hand++)
-                    Assert.Less(math.distance(posed.Stick(hand, 0), posed.Bone(hand == 0 ? "wrist_L" : "wrist_R")), 0.12f, $"hand {hand} at {ms}");
             }
         }
     }

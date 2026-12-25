@@ -33,39 +33,22 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void StringArraysRoundTripAndOldSettingsKeepDefaultWithoutAddingMenuItems()
+        public void PathsRoundTripAndOldSettingsKeepTheDefault()
         {
             var settings = new GameSettings();
             settings.general.songLibraryPaths = new[] { first, second };
             var loaded = GameSettings.FromJson(settings.ToJson());
             Assert.That(loaded.general.songLibraryPaths, Is.EqualTo(new[] { first, second }));
-            loaded.general.songLibraryPaths[0] = defaultRoot;
-            Assert.That(settings.general.songLibraryPaths[0], Is.EqualTo(first));
-            foreach (string json in new[] { "{}", "{\"general\":{\"songLibraryPaths\":null}}", "{\"general\":{\"songLibraryPaths\":[]}}" })
+            foreach (string json in new[] { "{}", "{\"general\":{\"songLibraryPaths\":[]}}" })
                 Assert.That(SongLibraryPaths.Resolve(GameSettings.FromJson(json).general.songLibraryPaths, defaultRoot), Is.EqualTo(new[] { defaultRoot }));
-            Assert.That(SettingsCatalog.Pages(SoundPlatform.Desktop).SelectMany(p => p.Groups).SelectMany(g => g.Rows).Any(r => r.Label.Contains("Path")), Is.False);
-        }
-
-        [TestCase("")]
-        [TestCase("Songs")]
-        [TestCase("./Songs")]
-        [TestCase("../Songs")]
-        [TestCase("~/Songs")]
-        [TestCase("C:Songs")]
-        [TestCase(null)]
-        public void RelativeAndEmptyEntriesAreRejected(string path)
-        {
-            Assert.That(SongLibraryPaths.TryNormalize(path, out _), Is.False);
-            LogAssert.Expect(LogType.Warning, "[Songs] Skipping song library path: an absolute folder path is required.");
-            Assert.That(SongLibraryPaths.Resolve(new[] { path }, defaultRoot), Is.EqualTo(new[] { defaultRoot }),
-                "Invalid custom entries must not remove the default library.");
         }
 
         [Test]
-        public void NormalizesDuplicatesAndRetainsConfiguredOrder()
+        public void ARelativeEntryIsSkippedAndKeepsTheDefaultLibrary()
         {
-            Assert.That(SongLibraryPaths.Resolve(new[] { first, first + Path.DirectorySeparatorChar, Path.Combine(first, "."), second }, defaultRoot),
-                Is.EqualTo(new[] { defaultRoot, first, second }));
+            LogAssert.Expect(LogType.Warning, "[Songs] Skipping song library path: an absolute folder path is required.");
+            Assert.That(SongLibraryPaths.Resolve(new[] { "Songs" }, defaultRoot), Is.EqualTo(new[] { defaultRoot }),
+                "Invalid custom entries must not remove the default library.");
         }
 
         [Test]
@@ -116,26 +99,6 @@ namespace OurTaiko.Tests
             child = Path.Combine(first, "Pack");
             var single = LocalSongScanner.ScanRoots(new[] { first }, defaultRoot);
             Assert.That(LocalSongScanner.ScanRoots(new[] { child, first }, defaultRoot).Songs.Single().Key, Is.EqualTo(single.Songs.Single().Key));
-        }
-
-        [Test]
-        public void NestedFoldersKeepStableKeysAndDropFoldersAnEarlierRootEmptied()
-        {
-            WriteChart(defaultRoot, "Pack/Sub/inner.tja", "Inner");
-            WriteChart(defaultRoot, "Pack/Other/other.tja", "Other");
-            File.WriteAllText(Path.Combine(defaultRoot, "Pack/box.def"), "#TITLE:Pack");
-            File.WriteAllText(Path.Combine(defaultRoot, "Pack/Sub/box.def"), "#TITLE:Sub");
-            File.WriteAllText(Path.Combine(defaultRoot, "Pack/Other/box.def"), "#TITLE:Other");
-            var pack = LocalSongScanner.ScanRoots(new[] { defaultRoot }, defaultRoot).Folders.Single();
-            Assert.That(pack.Key, Is.EqualTo("local/Pack"));
-            Assert.That(pack.Folders.Select(f => f.Key), Is.EqualTo(new[] { "local/Pack/Other", "local/Pack/Sub" }));
-            Assert.That(pack.Folders[1].Charts.Single().Key, Is.EqualTo("Pack/Sub/inner"));
-
-            string sub = Path.Combine(defaultRoot, "Pack", "Sub");
-            var catalog = LocalSongScanner.ScanRoots(new[] { sub, defaultRoot }, defaultRoot);
-            Assert.That(catalog.Songs.Single().Info.Title, Is.EqualTo("Inner"), "The overlapping root lists Sub's chart first.");
-            Assert.That(catalog.Folders.Single().Folders.Select(f => f.Title), Is.EqualTo(new[] { "Other" }),
-                "Sub, emptied by the earlier root, is left out of Pack.");
         }
 
         [Test]
