@@ -106,8 +106,16 @@ namespace OurTaiko.Tests
             if (AudioEngine.EnsureInstance().Available)
             {
                 yield return Waits.Until(() => closely.music.IsAudioPlaying(), "No music.", 10);
-                yield return null;
-                Assert.That(closely.music.AudioPosition(), Is.EqualTo(two.Screen.ViewTime).Within(0.3));
+                // Not asked of one frame: the music takes up a change of the view's speed a moment after it (WatchMusic), and is
+                // off by what a frame is long until then. It is to stay with the view for a second.
+                double with = double.NaN, off = 0;
+                yield return Waits.Until(() =>
+                {
+                    off = closely.music.IsAudioPlaying() ? closely.music.AudioPosition() - two.Screen.ViewTime : double.NaN;
+                    if (!(System.Math.Abs(off) <= 0.3)) with = double.NaN;
+                    else if (double.IsNaN(with)) with = Time.realtimeSinceStartupAsDouble;
+                    return Time.realtimeSinceStartupAsDouble - with >= 1;
+                }, () => "The music does not stay with the view: it is " + off.ToString("0.000") + " s ahead of " + two.Screen.ViewTime.ToString("0.000") + " after a frame of " + Time.unscaledDeltaTime.ToString("0.000") + " s.", 10);
             }
             Capture(two.Screen, "WatchStalled.png");
             yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
