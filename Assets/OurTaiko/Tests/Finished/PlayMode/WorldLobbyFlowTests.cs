@@ -434,8 +434,14 @@ namespace OurTaiko.Tests
             yield return Waits.Until(Wears, "They stay in the plain one");
         }
 
-        /// <summary>A full hall, with two plays near enough to be watched: their players drum by their strikes, the others do not.</summary>
-        [UnityTest]
+        /// <summary>
+        /// A full hall, with two plays near enough to be watched: their players drum by their strikes, the others do not.
+        /// It goes on by frames (Run), so that a slow machine sees as much as a fast one, and so takes as long as
+        /// its frames do. On the workflow's machine, which draws without a graphics card, that was one to two
+        /// minutes before the screens drew their stages and is more than the three minutes a test has otherwise
+        /// since (18 s on a Mac).
+        /// </summary>
+        [UnityTest, Timeout(600000)]
         public IEnumerator AFullHall()
         {
             yield return SignIn("ja");
