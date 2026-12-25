@@ -4,7 +4,6 @@ using System.Linq;
 using OurTaiko.Remote;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace OurTaiko.World
 {
@@ -12,7 +11,7 @@ namespace OurTaiko.World
     public enum WatchHearing
     {
         Nothing,
-        /// <summary>Somebody walks by: the drums alone, faintly.</summary>
+        /// <summary>Somebody is near enough to see it: the music and the drums, as loud as they are near (WatchScene.Loudness).</summary>
         Nearby,
         /// <summary>It is watched: the music, the drums and the voices as in a play.</summary>
         Focus,
@@ -20,16 +19,15 @@ namespace OurTaiko.World
 
     /// <summary>
     /// A play at a cabinet drawn as the play screen draws one: one or two PlayerLanes, both struck by what came of their
-    /// players (WatchMatch), under a camera of its own that draws into a texture. It is a prefab made from Play.Double
-    /// (Editor.WatchSceneAsset), stands out of every other camera's sight, and reads no input: several may be there at
-    /// once.
+    /// players (WatchMatch), on the stage a play of one or of two has, under a camera of its own that draws into a
+    /// texture. It is a prefab made from the play scenes (Editor.WatchSceneAsset), stands out of every other camera's
+    /// sight, and reads no input: several may be there at once.
     /// </summary>
     public sealed class WatchScene : PlaySceneBase
     {
         public const string ResourceName = "World/WatchScreen";
         /// <summary>Over the lanes' HUD (100), as remote two-player play's notice.</summary>
         const int NoticeOrder = 140;
-        const float JacketSide = 420;
         /// <summary>How far apart the scenes stand, below the hall and everything else.</summary>
         static readonly Vector3 Apart = new Vector3(100, 0, 0), Below = new Vector3(0, -1000, 0);
         static readonly HashSet<int> places = new HashSet<int>();
@@ -38,10 +36,12 @@ namespace OurTaiko.World
         public Camera view;
         [Tooltip("The 1920x1080 stage.")]
         public RectTransform stage;
+        [Tooltip("The backdrop of one who plays alone (Play.Single's) and of two (Play.Double's); the one of the play is turned on.")]
+        public StageView soloStage, pairStage;
         [Tooltip("The lower lane, for the second of two seats.")]
         public LaneViews secondLane;
         public TMP_Text title, subtitle;
-        [Tooltip("The drums as they are heard walking by.")]
+        [Tooltip("The drums as they are heard without watching closely (Loudness).")]
         public AudioSource faintDrum;
 
         sealed class Shown
@@ -53,10 +53,14 @@ namespace OurTaiko.World
         }
 
         readonly List<Shown> shown = new List<Shown>();
+        /// <summary>The lanes, 1P's place first, for the backdrop.</summary>
+        readonly List<PlayerLane> lanes = new List<PlayerLane>();
+        StageView backdrop;
         WatchMatch match;
         int place = -1;
         double chartTime, endingAt = double.NaN, endingSeconds;
         WatchHearing hearing;
+        float loudness = 1;
 
         /// <summary>A strike as it is shown: the seat (0 or 1), its chart time and the side of the drum.</summary>
         public event Action<int, StrikeSeen> Struck;
@@ -70,25 +74,33 @@ namespace OurTaiko.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => places.Clear();
 
+        /// <summary>The backdrop a play has at the drum: one who plays alone is in Play.Single, two are in Play.Double.</summary>
+        internal static StageMode StageModeOf(WatchMatch match) => match.Seats.Count == 1 ? StageMode.Single : StageMode.Double;
+
         /// <summary>The scene of a play that is about to be shown.</summary>
+        /// <param name="backdrop">The backdrop chosen for it, in the mode of StageModeOf.</param>
         /// <param name="partners">By seat: how its player looks.</param>
-        internal static WatchScene Create(WatchMatch match, string title, string subtitle, IReadOnlyList<RemotePartner> partners, WatchHearing hearing)
+        internal static WatchScene Create(WatchMatch match, StageChoice backdrop, string title, string subtitle, IReadOnlyList<RemotePartner> partners, WatchHearing hearing)
         {
             var scene = Skin.Instantiate(Skin.Load<WatchScene>(ResourceName) ?? throw new InvalidOperationException("Missing Resources/" + ResourceName + "."));
             scene.place = Enumerable.Range(0, int.MaxValue).First(i => !places.Contains(i));
             places.Add(scene.place);
             scene.transform.position = Below + Apart * scene.place;
             scene.view.enabled = false;
-            try { scene.Prepare(match, title, subtitle, partners, hearing); }
+            try { scene.Prepare(match, backdrop, title, subtitle, partners, hearing); }
             catch { Destroy(scene.gameObject); throw; }
             return scene;
         }
 
-        void Prepare(WatchMatch match, string songTitle, string songSubtitle, IReadOnlyList<RemotePartner> partners, WatchHearing hearing)
+        void Prepare(WatchMatch match, StageChoice choice, string songTitle, string songSubtitle, IReadOnlyList<RemotePartner> partners, WatchHearing hearing)
         {
             this.match = match;
             title.text = songTitle;
             subtitle.text = songSubtitle;
+            backdrop = StageModeOf(match) == StageMode.Single ? soloStage : pairStage;
+            backdrop.gameObject.SetActive(true);
+            backdrop.Use(choice);
+            backdrop.DrawOnlyWhenAsked();
             var notices = SkinUi.Rect("Notices", stage, 1920, 1080);
             notices.TopLeft(0, 0);
             var canvas = notices.gameObject.AddComponent<Canvas>();
@@ -105,35 +117,16 @@ namespace OurTaiko.World
                     Account = -1, Side = seat.Seat, Look = partner.Don, Remote = seat.Playout, Muted = hearing != WatchHearing.Focus,
                 };
                 lane.Prepare(seat.Session);
+                lanes.Add(lane);
                 shown.Add(new Shown { Seat = seat, Lane = lane, Notice = new LaneNotice(notices, i), Plate = plates.First(plate => plate.seat == i) });
                 Wear(partner);
             }
-            if (shown.Count == 1) ShowJacketBelow();
-            Hearing = hearing;
-        }
-
-        Image jacket;
-
-        /// <summary>Under a lone lane, where the play screen has its dancers: the song's picture.</summary>
-        void ShowJacketBelow()
-        {
-            secondLane.gameObject.SetActive(false);
-            secondLane.hud.gameObject.SetActive(false);
-            jacket = SkinUi.Image("Jacket", stage, null, JacketSide, JacketSide);
-            jacket.rectTransform.Center(960, 840);
-            jacket.preserveAspect = true;
-            jacket.enabled = false;
-        }
-
-        /// <summary>The song's picture once it is here; two lanes leave no room for it.</summary>
-        public Sprite Jacket
-        {
-            set
+            if (shown.Count == 1)
             {
-                if (jacket == null || jacket.sprite == value) return;
-                jacket.sprite = value;
-                jacket.enabled = value != null;
+                secondLane.gameObject.SetActive(false);
+                secondLane.hud.gameObject.SetActive(false);
             }
+            Hearing = hearing;
         }
 
         public WatchHearing Hearing
@@ -143,7 +136,21 @@ namespace OurTaiko.World
             {
                 hearing = value;
                 foreach (var one in shown) one.Lane.Muted = value != WatchHearing.Focus;
+                SetLevels();
             }
+        }
+
+        /// <summary>How loud the music and the drums are where the play is heard Nearby: 1 is as loud as in a play.</summary>
+        public float Loudness
+        {
+            get => loudness;
+            set { loudness = value; SetLevels(); }
+        }
+
+        void SetLevels()
+        {
+            music.SetAudioLevel(hearing == WatchHearing.Focus ? 1 : loudness);
+            faintDrum.SetAudioLevel(loudness);
         }
 
         /// <summary>A player's nameplate and Don as far as they are known by now.</summary>
@@ -174,6 +181,8 @@ namespace OurTaiko.World
                 var state = one.Seat.StateAt(time);
                 one.Notice.Show(state == WatchSeatState.Reconnecting ? "remote.reconnecting" : state == WatchSeatState.Left ? "remote.left" : null);
             }
+            backdrop.Show(TjaTime.Truncate(time), lanes);
+            backdrop.Draw(GameTimeline.FrameTime);
             if (match.IsOver) ShowEnding();
         }
 
@@ -197,6 +206,10 @@ namespace OurTaiko.World
                 if (one.Lane.Result != null) one.Lane.Views.ending.ShowTime(Math.Min(elapsed, endingSeconds));
             IsOver = elapsed >= endingSeconds;
         }
+
+        internal override void StageJudged(int seat, bool missed, double bpm) => backdrop.Judged(seat, missed, bpm);
+
+        internal override void DrumrollHit(int seat) => backdrop.DrumrollHit(seat);
 
         internal override void DrumStruck(int seat, bool ka, bool right)
         {

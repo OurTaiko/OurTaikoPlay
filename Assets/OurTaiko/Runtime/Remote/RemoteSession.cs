@@ -508,7 +508,7 @@ namespace OurTaiko.Remote
             bool loads = room.Phase == Phase.Loading && Link == null && !IsLeaving;
             if (loads)
             {
-                Match = MatchOf(room);
+                Match = MatchOf(room, LocalSeat);
                 Match.Link = Link = new RemoteLink(this, room.Round, Match, measured);
             }
             Link?.Follow(room, Partner, at);
@@ -534,9 +534,10 @@ namespace OurTaiko.Remote
             Link?.Resumed(Room, me, acknowledged);
         }
 
-        RemoteMatch MatchOf(Room room)
+        /// <summary>The round a room is loading, as the seat's player plays it; still without its link.</summary>
+        public static RemoteMatch MatchOf(Room room, int localSeat)
         {
-            var match = new RemoteMatch { LocalSeat = LocalSeat, Seats = new RemoteSeat[2] };
+            var match = new RemoteMatch { LocalSeat = localSeat, StageSeed = room.StageSeed, Seats = new RemoteSeat[2] };
             foreach (var member in room.Members) match.Seats[SeatIndex(member.Seat)] = RemoteSeat.Of(member);
             return match;
         }

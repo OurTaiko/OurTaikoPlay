@@ -469,7 +469,9 @@ namespace OurTaiko.Tests
             Assert.That(lobby.Session.Watch.Cabinets, Is.EquivalentTo(new uint[] { 1, 2 }));
             Assert.That(lobby.show.ScreenOf(1).IsLive && lobby.show.ScreenOf(2).IsLive, Is.True, "Both screens show their plays.");
             WatchHearing[] Heard() => Enumerable.Range(1, 4).Select(i => lobby.show.ScreenOf(i).Hearing).ToArray();
-            Assert.That(Heard(), Is.EqualTo(new[] { WatchHearing.Nothing, WatchHearing.Nearby, WatchHearing.Nothing, WatchHearing.Nothing }), "The drums of the nearest alone.");
+            Assert.That(Heard(), Is.EqualTo(new[] { WatchHearing.Nearby, WatchHearing.Nearby, WatchHearing.Nearby, WatchHearing.Nothing }), "All that are near enough to show a play.");
+            Assert.That(lobby.show.ScreenOf(2).Loudness, Is.GreaterThan(lobby.show.ScreenOf(1).Loudness).And.EqualTo(HallShow.LoudnessAt(Vector3.Distance(lobby.walker.Position, HallPlan.Front(2)))).Within(1e-3));
+            Assert.That(lobby.show.ScreenOf(1).Loudness, Is.GreaterThan(0));
             Assert.That(lobby.people.At(2, 1).Figure.PoseByHand, Is.True, "Drums by the strikes.");
             Assert.That(lobby.people.At(4, 1).Figure.PoseByHand, Is.False);
             lobby.Go(2);

@@ -8,8 +8,8 @@ namespace OurTaiko.World
 {
     /// <summary>
     /// What goes on at the cabinets: which plays are watched as they are played (the ones near the player), what the
-    /// screens show of them, the players' drumming and the drums' light by their strikes, and the plain drumming of
-    /// those farther off.
+    /// screens show of them and how loud each is heard, the players' drumming and the drums' light by their strikes, and
+    /// the plain drumming of those farther off.
     /// </summary>
     public sealed class HallShow : MonoBehaviour
     {
@@ -17,8 +17,13 @@ namespace OurTaiko.World
         const int Live = 2, FewerLive = 1;
         /// <summary>Metres a watched cabinet may be farther than an unwatched one.</summary>
         const float Slack = 0.7f;
-        /// <summary>How often it is settled which plays are watched and which is heard.</summary>
+        /// <summary>How often it is settled which plays are watched.</summary>
         const float SettleSeconds = 0.25f;
+        /// <summary>
+        /// The loudness of a play right before its cabinet, to one in a play or watched from up close: half (6 dB less), so
+        /// that watching closely is still to hear better. Metres up to which it stays so: a step back from the drums.
+        /// </summary>
+        const float Loudest = 0.5f, Beside = 1.2f;
         /// <summary>A play's picture for those who pass by, and for who watches it from up close.</summary>
         static readonly Vector2Int Passing = new Vector2Int(960, 540), Close = new Vector2Int(1920, 1080), CloseSaving = new Vector2Int(1280, 720);
 
@@ -45,8 +50,6 @@ namespace OurTaiko.World
         Place[] places;
         /// <summary>From the nearest to the farthest, as last settled.</summary>
         Place[] byDistance;
-        /// <summary>The nearest one with a play on its screen, whose drums are heard.</summary>
-        Place heard;
         readonly List<uint> live = new List<uint>(), former = new List<uint>();
         float settleIn;
         int focused;
@@ -123,16 +126,24 @@ namespace OurTaiko.World
         float Away(Place place) => place.Model.id == Focused ? -1 : Vector3.Distance(walker.position, HallPlan.Front(place.Model.id))
             - (session.Watch.Cabinets.Contains((uint)place.Model.id) ? Slack : 0);
 
+        /// <summary>
+        /// How loud a play is heard, by the metres to its cabinet: with the square of what is left of the way to where the
+        /// screen goes dark, so that it comes from nothing there and goes to nothing without a step.
+        /// </summary>
+        public static float LoudnessAt(float metres)
+        {
+            float left = Mathf.Clamp01((HallPlan.ScreenReach - metres) / (HallPlan.ScreenReach - Beside));
+            return Loudest * left * left;
+        }
+
         void Choose()
         {
             settleIn = SettleSeconds;
             Array.Sort(byDistance, (a, b) => Away(a).CompareTo(Away(b)));
             int most = Math.Min(SavesPower ? FewerLive : Live, session.Watch.Most);
             live.Clear();
-            heard = null;
             foreach (var place in byDistance)
             {
-                if (heard == null && place.Screen.IsLive) heard = place;
                 uint id = (uint)place.Model.id;
                 if (live.Count < most && session.Cabinet(id) is { State: CabinetState.Playing or CabinetState.Result } cabinet
                     && (cabinet.Room?.MatchId ?? "") != place.Refused && Away(place) < HallPlan.ScreenReach) live.Add(id);
@@ -143,7 +154,7 @@ namespace OurTaiko.World
             foreach (uint cabinet in live) if (!former.Contains(cabinet)) session.Watch.Subscribe(cabinet);
         }
 
-        /// <summary>The play on the cabinet's screen, in the size it is looked at, and its sound: all of it for who watches, the drums alone from the nearest otherwise.</summary>
+        /// <summary>The play on the cabinet's screen, in the size it is looked at, and its sound: all of it, and of no other, for who watches; otherwise every play that is seen, as loud as it is near.</summary>
         void Show(Place place)
         {
             bool focused = place.Model.id == Focused;
@@ -154,7 +165,8 @@ namespace OurTaiko.World
             }
             // The end of a play is shown to the end, also once its players have gone on; not to somebody who walks away.
             else if (place.Screen.IsLive && Away(place) > HallPlan.ScreenReach) place.Screen.Stop();
-            place.Screen.Hearing = focused ? WatchHearing.Focus : Focused == 0 && place == heard ? WatchHearing.Nearby : WatchHearing.Nothing;
+            place.Screen.Loudness = LoudnessAt(Vector3.Distance(walker.position, HallPlan.Front(place.Model.id)));
+            place.Screen.Hearing = focused ? WatchHearing.Focus : Focused == 0 && Away(place) < HallPlan.ScreenReach ? WatchHearing.Nearby : WatchHearing.Nothing;
         }
 
         static void Begin(Place place, WatchedPlay play)

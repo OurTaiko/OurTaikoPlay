@@ -24,6 +24,11 @@ namespace OurTaiko.World
         public static readonly Vector2Int CardSize = new Vector2Int(960, 540);
         /// <summary>How long the result of a watched play stays.</summary>
         public const double ResultSeconds = 10;
+        /// <summary>
+        /// The most a play waits for its backdrop's files, on the card. Shorter than a play of the player's own waits
+        /// (SongLoadingScene.stageSeconds): this one goes on meanwhile.
+        /// </summary>
+        const double StageSeconds = 8;
 
         static readonly int BaseMap = Shader.PropertyToID("_BaseMap"), MainTex = Shader.PropertyToID("_MainTex"), BaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -38,10 +43,12 @@ namespace OurTaiko.World
         {
             public WatchedPlay Play;
             public CancellationTokenSource Gone = new CancellationTokenSource();
-            public Task<WatchMatch> Loading;
+            public Task<(WatchMatch Match, StageChoice Backdrop)> Loading;
             public WatchMatch Match;
             public WatchScene Scene;
             public Task<SongDefinition> LoadingMusic;
+            /// <summary>Nobody listens to LoadingMusic any more; the play may go on being watched.</summary>
+            public CancellationTokenSource Unheard;
             public WatchMusic Music;
             public bool NoMusic;
             /// <summary>It is over, or could not be shown: the card has the screen again.</summary>
@@ -60,6 +67,7 @@ namespace OurTaiko.World
         int fps = 30;
         double drawnAt = double.NegativeInfinity;
         WatchHearing hearing;
+        float loudness = 1;
         bool cardIsOld = true;
         Sprite jacket;
         SongDefinition song;
@@ -78,6 +86,8 @@ namespace OurTaiko.World
         public RenderTexture Texture { get; private set; }
         /// <summary>The song time shown, in seconds; NaN while no play is. It moves on every frame, whatever the screen's own rate.</summary>
         public double ViewTime => watched?.Match != null && !watched.Done ? watched.Match.Clock.Time : double.NaN;
+        /// <summary>The music as it plays; null while there is none.</summary>
+        public WatchMusic Music => watched?.Music;
         /// <summary>Whether the lanes of a play are on the screen.</summary>
         public bool IsLive => watched?.Scene != null;
         /// <summary>A strike as the lanes show it: the seat (0 is 1P) and the strike.</summary>
@@ -86,7 +96,10 @@ namespace OurTaiko.World
         /// <summary>By user id: whom the player has blocked. They play here without name, plate or Don of their own.</summary>
         public Func<string, bool> IsBlocked { get; set; } = userId => false;
 
-        /// <summary>What is heard of the play watched here. Of the screens of a hall one at most is heard at a time.</summary>
+        /// <summary>
+        /// What is heard of the play watched here; a card is silent. Several screens may be heard at once, each with its
+        /// own song. From Nearby to Focus and back the music plays on.
+        /// </summary>
         public WatchHearing Hearing
         {
             get => hearing;
@@ -95,7 +108,19 @@ namespace OurTaiko.World
                 if (hearing == value) return;
                 hearing = value;
                 if (watched?.Scene != null) watched.Scene.Hearing = value;
-                if (value != WatchHearing.Focus) StopMusic();
+                if (value == WatchHearing.Nothing) StopMusic();
+            }
+        }
+
+        /// <summary>How loud it is heard Nearby, from 0 to 1 (as in a play). Whoever knows how far off the player is says so on every frame.</summary>
+        public float Loudness
+        {
+            get => loudness;
+            set
+            {
+                if (loudness == value) return;
+                loudness = value;
+                if (watched?.Scene != null) watched.Scene.Loudness = value;
             }
         }
 
@@ -105,7 +130,7 @@ namespace OurTaiko.World
             this.cabinet = cabinet;
             cardIsOld = true;
             if (watched == null || watched.Done) KnowPlayers(cabinet.Room);
-            if (hearing == WatchHearing.Focus && cabinet.Room?.Phase == Phase.Loading) _ = FetchMusicAsync(cabinet.Room.Song);
+            if (hearing != WatchHearing.Nothing && cabinet.Room?.Phase == Phase.Loading) _ = FetchMusicAsync(cabinet.Room.Song);
         }
 
         /// <summary>
@@ -168,7 +193,7 @@ namespace OurTaiko.World
 
         // ---------------------------------------------------------------- getting ready
 
-        static async Task<WatchMatch> LoadAsync(WatchedPlay play, CancellationToken cancel)
+        static async Task<(WatchMatch, StageChoice)> LoadAsync(WatchedPlay play, CancellationToken cancel)
         {
             if (!WatchMatch.KnowsRules(play)) throw new InvalidOperationException("it is judged by rules " + play.Rules);
             var (tja, _) = await Source.LoadAsync(play.Room.Song, false, cancel);
@@ -178,7 +203,31 @@ namespace OurTaiko.World
             // Each seat changes its chart by its own options, so each has one of its own.
             int next = 0;
             var match = WatchMatch.Of(play, (_, _) => charts[next++], out string refusal);
-            return match ?? throw new InvalidOperationException(refusal);
+            if (match == null) throw new InvalidOperationException(refusal);
+            return (match, await ChooseBackdropAsync(play, match, SongInfo.Read(tja).ScenePreset, cancel));
+        }
+
+        /// <summary>
+        /// The play's backdrop, chosen as its players' own games choose it: the chart's SCENEPRESET, else a draw (a
+        /// remote play has no folder to ask for one), with the files that are not here downloaded. Where they do not
+        /// come in time it is drawn out of what is here. The draw is the players' own (Room.stage_seed); a server that
+        /// sends none leaves it to each, and the play then gets the same one when it is come back to.
+        /// </summary>
+        public static async Task<StageChoice> ChooseBackdropAsync(WatchedPlay play, WatchMatch match, string preset, CancellationToken cancel)
+        {
+            var mode = WatchScene.StageModeOf(match);
+            var presets = new[] { preset };
+            var draw = StageDraw.Of(play.Room.StageSeed);
+            // Nobody else is to come to the same, so a hash that may differ from machine to machine will do.
+            if (!draw.IsShared) draw = StageDraw.Own(play.MatchId.GetHashCode());
+            using var inTime = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            inTime.CancelAfter(TimeSpan.FromSeconds(StageSeconds));
+            try { return await StageDownloads.ResolveAsync(presets, mode, match.Seats.Count, draw, ServerConfig.Site, inTime.Token); }
+            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            {
+                Log.Info("World", "The backdrop of " + play.MatchId + " did not come in time; it is drawn out of what is here.");
+                return StageLibrary.ChooseHere(presets, mode, draw);
+            }
         }
 
         static async Task<SongDefinition> LoadMusicAsync(WatchedPlay play, CancellationToken cancel)
@@ -222,6 +271,8 @@ namespace OurTaiko.World
             watched.Music = null;
             _ = LetGoAsync(watched.LoadingMusic);
             watched.LoadingMusic = null;
+            // After LetGoAsync has it in hand: what is still on its way is given up, and does not hold up the next.
+            watched.Unheard.Cancel();
             watched.NoMusic = false;
         }
 
@@ -265,7 +316,7 @@ namespace OurTaiko.World
                     Finish();
                     return;
                 }
-                watched.Match = watched.Loading.Result;
+                watched.Match = watched.Loading.Result.Match;
             }
             var clock = watched.Match.Clock;
             watched.Match.Advance();
@@ -274,7 +325,7 @@ namespace OurTaiko.World
             if (first)
             {
                 var titles = Titles(watched.Play.Room.Song);
-                try { watched.Scene = WatchScene.Create(watched.Match, titles.Title, titles.Subtitle, partners, hearing); }
+                try { watched.Scene = WatchScene.Create(watched.Match, watched.Loading.Result.Backdrop, titles.Title, titles.Subtitle, partners, hearing); }
                 catch (Exception error)
                 {
                     // The card stays: it would go wrong again on every frame.
@@ -282,9 +333,10 @@ namespace OurTaiko.World
                     Finish();
                     return;
                 }
+                watched.Scene.Loudness = loudness;
                 watched.Scene.Struck += (seat, strike) => Struck?.Invoke(seat, strike);
             }
-            if (hearing == WatchHearing.Focus) FollowMusic(clock);
+            if (hearing != WatchHearing.Nothing) FollowMusic(clock);
             double now = GameTimeline.FrameTime;
             // Half a frame of the game early rather than one late.
             bool due = first || now - drawnAt >= 1.0 / fps - Time.unscaledDeltaTime / 2;
@@ -292,7 +344,6 @@ namespace OurTaiko.World
             if (!due) return;
             drawnAt = now;
             watched.Scene.view.targetTexture = Fit();
-            watched.Scene.Jacket = SongJackets.Get(song);
             watched.Scene.Show(clock.Time);
             if (!watched.Scene.IsOver) return;
             Finish();
@@ -301,14 +352,18 @@ namespace OurTaiko.World
 
         void FollowMusic(WatchClock clock)
         {
-            if (watched.LoadingMusic == null) watched.LoadingMusic = LoadMusicAsync(watched.Play, watched.Gone.Token);
+            if (watched.LoadingMusic == null)
+            {
+                watched.Unheard = new CancellationTokenSource();
+                watched.LoadingMusic = LoadMusicAsync(watched.Play, watched.Unheard.Token);
+            }
             if (watched.Music == null)
             {
                 if (!watched.LoadingMusic.IsCompleted) return;
                 if (!watched.LoadingMusic.IsCompletedSuccessfully)
                 {
                     if (watched.NoMusic) return;
-                    // It is asked for again when the play is next watched closely.
+                    // It is asked for again when the play is next heard.
                     watched.NoMusic = true;
                     Log.Warn("World", "The music of " + watched.Play.MatchId + " cannot be played: " + watched.LoadingMusic.Exception?.GetBaseException().Message);
                     return;

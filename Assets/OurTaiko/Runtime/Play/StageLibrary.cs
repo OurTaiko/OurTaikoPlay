@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using OurTaiko.Chara;
 using UnityEngine;
 
@@ -38,7 +39,8 @@ namespace OurTaiko
         public const string BuiltInCatalog = StageCatalog.Root + "catalog";
 
         static string folder, downloads;
-        static StageCatalog catalog;
+        /// <summary>`catalog` is the one in use, `common` the same without the player's sets: one object where they have none.</summary>
+        static StageCatalog catalog, common;
         static HashSet<string> carried;
         static DateTime catalogStamp, publishedStamp;
         static bool prepared;
@@ -46,8 +48,11 @@ namespace OurTaiko
         static readonly Dictionary<string, (OtanimAsset asset, DateTime stamp)> loaded = new Dictionary<string, (OtanimAsset, DateTime)>();
         /// <summary>The fetched bundles that are open, by path.</summary>
         static readonly Dictionary<string, (AssetBundle bundle, OtanimAsset asset, DateTime stamp)> open = new Dictionary<string, (AssetBundle, OtanimAsset, DateTime)>();
-        /// <summary>Whose files `loaded` and `open` hold now (Keep), so that only its end frees them (Release).</summary>
-        static object keeper;
+        /// <summary>
+        /// By play (Keep), the paths of the files it is drawn from. Several may be shown at once (the cabinets' screens
+        /// of the world mode's hall): a file is freed when none of them is drawn from it any more.
+        /// </summary>
+        static readonly Dictionary<object, HashSet<string>> keepers = new Dictionary<object, HashSet<string>>();
 
         /// <summary>The platform's name in the bundles' addresses; null where the game has none.</summary>
         public static string Platform
@@ -81,13 +86,19 @@ namespace OurTaiko
             foreach (var entry in open.Values)
                 if (entry.bundle != null) entry.bundle.Unload(true);
             open.Clear();
-            keeper = null;
-            if (catalog != null) Destroy(catalog);
-            catalog = null;
+            keepers.Clear();
+            DropCatalog();
             carried = null;
             folder = null;
             downloads = null;
             prepared = false;
+        }
+
+        static void DropCatalog()
+        {
+            if (common != catalog) Destroy(common);
+            Destroy(catalog);
+            catalog = common = null;
         }
 
         static void Destroy(UnityEngine.Object o)
@@ -144,7 +155,7 @@ namespace OurTaiko
                 string path = Path.Combine(Folder, CatalogFile), published = DownloadedCatalog;
                 DateTime stamp = Stamp(path), fetched = Stamp(published);
                 if (catalog != null && stamp == catalogStamp && fetched == publishedStamp) return catalog;
-                if (catalog != null) Destroy(catalog);
+                DropCatalog();
                 catalogStamp = stamp;
                 publishedStamp = fetched;
                 catalog = ReadBuiltIn();
@@ -156,14 +167,43 @@ namespace OurTaiko
                     Destroy(catalog);
                     catalog = all;
                 }
+                common = catalog;
                 if (stamp != default && Outside(path, "player's") is StageCatalog theirs)
                 {
+                    common = UnityEngine.Object.Instantiate(catalog);
                     StageCatalogFile.Merge(catalog, theirs);
                     Log.Info("Stage", $"The player's catalog adds {theirs.packs.Length} presets from {path}");
                     Destroy(theirs);
                 }
                 return catalog;
             }
+        }
+
+        /// <summary>
+        /// The catalog a draw is out of: what others draw the same leaves out the sets the player added, which the
+        /// others have not got and which would shift every draw.
+        /// </summary>
+        public static StageCatalog PoolOf(StageDraw draw)
+        {
+            var used = Catalog;
+            return draw.IsShared ? common : used;
+        }
+
+        /// <summary>
+        /// The backdrop of a play whose files cannot be waited for, out of what is here: the first of the presets whose
+        /// sets all are, else a draw.
+        /// </summary>
+        public static StageChoice ChooseHere(IReadOnlyList<string> presets, StageMode mode, StageDraw draw)
+        {
+            var (used, pool) = (Catalog, PoolOf(draw));
+            foreach (string preset in presets)
+            {
+                var asked = new[] { preset };
+                if (used.Asked(asked, mode) == null) continue;
+                var choice = used.Choose(asked, mode, draw.Random(), Has, pool);
+                if (used.SetsOf(choice).All(set => Has(set.folder, set.set))) return choice;
+            }
+            return used.Choose(Array.Empty<string>(), mode, draw.Random(), Has, pool);
         }
 
         /// <summary>A catalog outside the game; null, said in the log, when it cannot be read.</summary>
@@ -303,14 +343,23 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Frees the files from outside the game that are not among these: a play keeps only its own.
-        /// `owner` (the play's StageView) is the one whose end frees them all (Release).
+        /// Frees the files from outside the game that are neither among these nor another play's.
+        /// `owner` (the play's StageView) keeps these, and only these, until its end (Release).
         /// </summary>
         public static void Keep(IEnumerable<(string part, string name)> used, object owner = null)
         {
-            keeper = owner;
             var kept = new HashSet<string>();
             foreach (var (part, name) in used) { kept.Add(PlayerFile(part, name)); kept.Add(DownloadedFile(part, name)); }
+            if (owner != null) keepers[owner] = kept;
+            FreeAllBut(kept);
+        }
+
+        static void FreeAllBut(HashSet<string> used)
+        {
+            // Outside Play Mode (the stage preview) a view is destroyed without a word.
+            foreach (var gone in keepers.Keys.Where(owner => owner is UnityEngine.Object view && view == null).ToList()) keepers.Remove(gone);
+            var kept = new HashSet<string>(used);
+            foreach (var files in keepers.Values) kept.UnionWith(files);
             var freed = new List<string>();
             foreach (string path in loaded.Keys)
                 if (!kept.Contains(path)) freed.Add(path);
@@ -328,14 +377,13 @@ namespace OurTaiko
         /// <summary>
         /// The play that kept the files has ended: they are freed now, not when the next play keeps
         /// its own, so song select and the result do not hold the last play's backdrop (a fetched
-        /// set's pictures can be 15 MB or more on the GPU). Nothing is freed when another play has
-        /// kept its files since: a restart's new scene may begin before the old one is gone.
+        /// set's pictures can be 15 MB or more on the GPU). What another play keeps as well stays:
+        /// one shown beside it, or a restart's new scene, which may begin before the old one is gone.
         /// The next play on the same backdrop reads its files again.
         /// </summary>
         public static void Release(object owner)
         {
-            if (owner == null || !ReferenceEquals(keeper, owner)) return;
-            Keep(Array.Empty<(string, string)>());
+            if (owner != null && keepers.Remove(owner)) FreeAllBut(new HashSet<string>());
         }
 
         static void Close(string path)

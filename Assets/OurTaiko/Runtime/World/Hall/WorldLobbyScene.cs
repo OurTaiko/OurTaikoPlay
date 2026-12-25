@@ -285,7 +285,6 @@ namespace OurTaiko.World
         void OnSceneChanging(string scene)
         {
             HasLeft = true;
-            sound.Hush();
             // To a cabinet the session goes on; anywhere else it is over.
             if (switcher.CabinetTurn == null) WorldSession.Current?.Leave();
         }
@@ -370,7 +369,6 @@ namespace OurTaiko.World
             if ((opened is HallPanel.Person or HallPanel.Block or HallPanel.Report) && !Session.Players.ContainsKey(person)) Close();
             show.Focused = opened == HallPanel.Watch ? Cabinet : 0;
             people.Watched = opened == HallPanel.Watch ? cabinets[Cabinet - 1] : null;
-            sound.SetRoom(opened == HallPanel.Watch ? 0.3f : 1);
         }
 
         // ---------------------------------------------------------------- input

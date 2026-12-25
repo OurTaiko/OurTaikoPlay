@@ -240,6 +240,8 @@ namespace OurTaiko
             if (IsInputBlocked || request?.Song == null || request.Ghost is { Record: null }) return false;
             if (request.Ghost != null || request.Multi != null || request.Battle != null || request.Remote != null) { SeatLeadAlone(); PracticeMode = false; }
             if (request.Multi != null) MultiPick = false;
+            // Each round, also of the same song loaded again, is drawn with a seed of its own.
+            if (request.Remote != null) stagedSong = null;
             Select(request);
             ResetPendingPlay();
             if (request.Multi != null) ReturnScene = MultiRoomScene;

@@ -49,6 +49,7 @@ namespace OurTaiko.Tests
             var settings = new GameSettings();
             settings.play.judgeOffsetMs = 20;
             SettingManager.EnsureInstance().UseUnsaved(settings);
+            StageLibrary.UseFolder(System.IO.Path.Combine(Application.temporaryCachePath, "remote-stage-none"));
         }
 
         [UnityTearDown]
@@ -61,6 +62,7 @@ namespace OurTaiko.Tests
             SceneSwitcher.EnsureInstance().SetSeats(Side.P1);
             SettingManager.EnsureInstance().UseUnsaved(saved);
             PlayOptions.Shared = originalFirst;
+            StageLibrary.Forget();
             if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = originalBackground;
             InputSystem.settings.editorInputBehaviorInPlayMode = originalEditorBehavior;
@@ -236,7 +238,17 @@ namespace OurTaiko.Tests
             TestCapture.Capture("RemoteLeaveAsked.png");
             yield return Press(Key.Escape);
             Assert.That(link.HasLeft, Is.True);
-            yield return Waits.Until(() => SceneManager.GetActiveScene().name != SceneSwitcher.DoublePlayScene, "Did not leave.", 20);
+            var switcher = SceneSwitcher.Instance;
+            yield return Waits.Until(() => SceneManager.GetActiveScene().name != SceneSwitcher.DoublePlayScene && !switcher.IsInputBlocked, "Did not leave.", 20);
+
+            // The same song is loaded again, as after a round given up: with the new round's seed, not on the old backdrop.
+            Assert.That(switcher.PreparedStage(song), Is.Not.Null);
+            var again = RemoteTrial.Match(song, new RemoteTrialOptions { overlay = false });
+            again.StageSeed = 72;
+            Assert.That(switcher.Play(PlayRequest.RemoteRound(song, again)), Is.True);
+            Assert.That(switcher.PreparedStage(song), Is.Null);
+            yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.DoublePlayScene && !switcher.IsInputBlocked, "The next play did not open.", 40);
+            Assert.That(switcher.PreparedStage(song), Is.EqualTo(StageLibrary.ChooseHere(new string[0], StageMode.Double, StageDraw.Of(72))));
         }
     }
 }

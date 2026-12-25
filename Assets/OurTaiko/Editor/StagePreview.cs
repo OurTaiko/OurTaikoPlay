@@ -92,12 +92,7 @@ namespace OurTaiko.Editor
         IEnumerable<Transform> Parts()
         {
             if (Backdrop != null && Backdrop.picture != null) yield return Backdrop.picture.transform;
-            foreach (var header in Stage.headers) yield return header.transform;
-            if (Stage.renda != null) foreach (var view in Stage.renda) yield return view.transform;
-            if (Stage.scene != null) yield return Stage.scene.transform;
-            if (Stage.dancers != null) yield return Stage.dancers.transform;
-            if (Stage.footer != null) yield return Stage.footer.transform;
-            if (Stage.crowd != null) yield return Stage.crowd.transform;
+            foreach (var part in Stage.Parts) yield return part.transform;
         }
 
         /// <summary>

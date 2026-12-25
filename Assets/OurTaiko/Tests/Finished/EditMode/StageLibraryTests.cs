@@ -163,6 +163,26 @@ namespace OurTaiko.Tests
             Assert.That((again != null, StageLibrary.LoadedOutsideFiles), Is.EqualTo((true, 1)));
         }
 
+        /// <summary>Two cabinets' screens in the world mode's hall.</summary>
+        [Test]
+        public void PlaysShownSideBySideEachKeepTheirFiles()
+        {
+            foreach (string name in new[] { "both", "first", "second" }) Put("header/" + name + ".otanim", "header/dojo.otanim");
+            static (string, string)[] Headers(params string[] names) => names.Select(name => (StageCatalog.HeaderFolder, name)).ToArray();
+            static Chara.OtanimAsset Header(string name) => StageLibrary.Load(StageCatalog.HeaderFolder, name);
+            object first = new object(), second = new object();
+            StageLibrary.Keep(Headers("both", "first"), first);
+            var (shared, own) = (Header("both"), Header("first"));
+            StageLibrary.Keep(Headers("both", "second"), second);
+            var others = Header("second");
+            Assert.That((shared != null, own != null, others != null), Is.EqualTo((true, true, true)), "The second play takes nothing from the first.");
+
+            StageLibrary.Release(first);
+            Assert.That((shared != null, own == null, others != null), Is.EqualTo((true, true, true)), "Only what the first alone was drawn from goes with it.");
+            StageLibrary.Release(second);
+            Assert.That(StageLibrary.LoadedOutsideFiles, Is.Zero);
+        }
+
         [Test]
         public void APlayersCatalogAddsToTheGamesAndReplacesWhatItNames()
         {

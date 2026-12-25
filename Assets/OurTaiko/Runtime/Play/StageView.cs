@@ -43,14 +43,16 @@ namespace OurTaiko
         /// <summary>The characters a pack's hits bring out, over 1P's header; null until a pack has brought some.</summary>
         public StageRendaView Characters => characters;
 
-        /// <summary>Picks and loads this play's backdrop. random is given by tests; a play draws its own.</summary>
-        public void Setup(string preset, System.Random random = null) => Setup(new[] { preset }, random);
+        /// <summary>Picks and loads this play's backdrop.</summary>
+        public void Setup(string preset) => Setup(new[] { preset });
 
         /// <summary>
         /// The same, for a song asked a backdrop from several places (its chart, then its folders):
         /// the first of `presets` the catalog has for this mode is the one.
         /// </summary>
-        public void Setup(IReadOnlyList<string> presets, System.Random random = null) => Use(Catalog.Choose(presets, mode, random ?? new System.Random(), Has));
+        /// <param name="draw">What is not named is drawn with it; a draw shared with others is made as theirs is where their files did not come (StageLibrary.ChooseHere).</param>
+        public void Setup(IReadOnlyList<string> presets, StageDraw draw = default)
+            => Use(draw.IsShared && catalog == null ? StageLibrary.ChooseHere(presets, mode, draw) : Catalog.Choose(presets, mode, draw.Random(), Has));
 
         /// <summary>The game's catalog with the player's added (StageLibrary), unless the scene was given one.</summary>
         public StageCatalog Catalog => catalog != null ? catalog : StageLibrary.Catalog;
@@ -151,17 +153,47 @@ namespace OurTaiko
         }
 
         /// <summary>
+        /// From here on the parts Use has given their files are drawn by Draw alone, not on every frame by themselves:
+        /// for a picture with a rate of its own (a cabinet's screen).
+        /// </summary>
+        public void DrawOnlyWhenAsked()
+        {
+            foreach (var band in Bands) band.enabled = false;
+            if (renda != null) foreach (var view in renda) view.enabled = false;
+            if (characters != null) characters.enabled = false;
+        }
+
+        IEnumerable<StageBandView> Bands
+        {
+            get
+            {
+                foreach (var header in headers) yield return header;
+                if (scene != null) yield return scene;
+                if (footer != null) yield return footer;
+                if (crowd != null) yield return crowd;
+            }
+        }
+
+        /// <summary>What the scene draws the backdrop with: headers, scene, stand, crowd, drumroll views and dancers.</summary>
+        public IEnumerable<MonoBehaviour> Parts
+        {
+            get
+            {
+                foreach (var band in Bands) yield return band;
+                if (renda != null) foreach (var view in renda) yield return view;
+                if (dancers != null) yield return dancers;
+            }
+        }
+
+        /// <summary>
         /// Draws every part at wall-clock `now`. In a play each part's own Update does this; a
-        /// preview outside play has no Update and calls it instead.
+        /// preview outside play has no Update and calls it instead, as does what asked for DrawOnlyWhenAsked.
         /// </summary>
         public void Draw(double now)
         {
-            foreach (var header in headers) header.Show(now);
+            foreach (var band in Bands) band.Show(now);
             if (renda != null) foreach (var view in renda) view.Show(now);
             if (characters != null) characters.Show(now);
-            if (scene != null) scene.Show(now);
-            if (footer != null) footer.Show(now);
-            if (crowd != null) crowd.Show(now);
         }
 
         /// <summary>A player's note was judged: 1P's brings out one of the pack's characters.</summary>

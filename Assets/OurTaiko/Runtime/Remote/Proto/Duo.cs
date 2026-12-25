@@ -85,38 +85,39 @@ namespace OurTaiko.Remote.Proto {
             "b3NlZEgAQgYKBGtpbmQikgEKB1dlbGNvbWUSDwoHdXNlcl9pZBgBIAEoCRIj",
             "CgRzZWF0GAIgASgOMhUub3VydGFpa28uZHVvLnYxLlNlYXQSFAoMcmVzdW1l",
             "X3Rva2VuGAMgASgJEhAKCHByb3RvY29sGAQgASgFEhMKC2Fja2VkX2JhdGNo",
-            "GAUgASgNEhQKDHJlY29ubmVjdF9tcxgGIAEoBSKTAgoEUm9vbRIMCgRjb2Rl",
+            "GAUgASgNEhQKDHJlY29ubmVjdF9tcxgGIAEoBSKnAgoEUm9vbRIMCgRjb2Rl",
             "GAEgASgJEiUKBXBoYXNlGAIgASgOMhYub3VydGFpa28uZHVvLnYxLlBoYXNl",
             "Eg0KBXJvdW5kGAMgASgFEhMKC2RlYWRsaW5lX21zGAQgASgDEhYKDnNlcnZl",
             "cl90aW1lX21zGAUgASgDEiYKB2Nob29zZXIYBiABKA4yFS5vdXJ0YWlrby5k",
             "dW8udjEuU2VhdBIoCgdtZW1iZXJzGAcgAygLMhcub3VydGFpa28uZHVvLnYx",
             "Lk1lbWJlchIjCgRzb25nGAggASgLMhUub3VydGFpa28uZHVvLnYxLlNvbmcS",
-            "EAoIbWF0Y2hfaWQYCSABKAkSEQoJY29tcGxldGVkGAogASgFIpQCCgZNZW1i",
-            "ZXISIwoEc2VhdBgBIAEoDjIVLm91cnRhaWtvLmR1by52MS5TZWF0Eg8KB3Vz",
-            "ZXJfaWQYAiABKAkSEAoIbmlja25hbWUYAyABKAkSEgoKYXZhdGFyX3VybBgE",
-            "IAEoCRIRCgljb25uZWN0ZWQYBSABKAgSJQoFc2V0dXAYBiABKAsyFi5vdXJ0",
-            "YWlrby5kdW8udjEuU2V0dXASDQoFcmVhZHkYByABKAgSEAoIcHJlcGFyZWQY",
-            "CCABKAgSDwoHZmxpcHBlZBgJIAMoBRIOCgZsb2FkZWQYCiABKAgSEAoIZmlu",
-            "aXNoZWQYCyABKAgSEQoJbGVmdF9wbGF5GAwgASgIEg0KBWFnYWluGA0gASgI",
-            "Il0KBFNvbmcSDgoGc291cmNlGAEgASgJEhAKCGNoYXJ0X2lkGAIgASgJEg0K",
-            "BXRpdGxlGAMgASgJEhAKCHN1YnRpdGxlGAQgASgJEhIKCmNoYXJ0X2pzb24Y",
-            "BSABKAwiRQoJU3RhcnRQbGF5Eg0KBXJvdW5kGAEgASgFEhAKCG1hdGNoX2lk",
-            "GAIgASgJEhcKD3N0YXJ0X3NlcnZlcl9tcxgDIAEoASIrCghJbnB1dEFjaxIQ",
-            "CghtYXRjaF9pZBgBIAEoCRINCgViYXRjaBgCIAEoDSJyCg1QYXJ0bmVyRmlu",
-            "aXNoEhAKCG1hdGNoX2lkGAEgASgJEhIKCmxhc3RfYmF0Y2gYAiABKA0SEAoI",
-            "ZmluYWxfbXMYAyABKAESKQoFc3RhdHMYBCABKAsyGi5vdXJ0YWlrby5kdW8u",
-            "djEuUGxheVN0YXRzIh0KCUZpbmlzaEFjaxIQCghtYXRjaF9pZBgBIAEoCSIq",
-            "CglDbG9ja1BvbmcSCgoCaWQYASABKA0SEQoJc2VydmVyX21zGAIgASgBIkwK",
-            "Bk5vdGljZRIMCgRjb2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkSIwoEc2Vh",
-            "dBgDIAEoDjIVLm91cnRhaWtvLmR1by52MS5TZWF0IicKBkNsb3NlZBIMCgRj",
-            "b2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkqNgoEU2VhdBIUChBTRUFUX1VO",
-            "U1BFQ0lGSUVEEAASCwoHU0VBVF8xUBABEgsKB1NFQVRfMlAQAip2CgVQaGFz",
-            "ZRIVChFQSEFTRV9VTlNQRUNJRklFRBAAEgsKB1dBSVRJTkcQARIKCgZTRUxF",
-            "Q1QQAhIJCgVTRVRVUBADEgsKB0xPQURJTkcQBBIMCghTVEFSVElORxAFEgsK",
-            "B1BMQVlJTkcQBhIKCgZSRVNVTFQQBzJUCgNEdW8STQoHQ29ubmVjdBIeLm91",
-            "cnRhaWtvLmR1by52MS5DbGllbnRNZXNzYWdlGh4ub3VydGFpa28uZHVvLnYx",
-            "LlNlcnZlck1lc3NhZ2UoATABQj1aI291cnRhaWtvLmRldi9uZXQvaW50ZXJu",
-            "YWwvZHVvL2R1b3BiqgIVT3VyVGFpa28uUmVtb3RlLlByb3RvYgZwcm90bzM="));
+            "EAoIbWF0Y2hfaWQYCSABKAkSEQoJY29tcGxldGVkGAogASgFEhIKCnN0YWdl",
+            "X3NlZWQYCyABKA0ilAIKBk1lbWJlchIjCgRzZWF0GAEgASgOMhUub3VydGFp",
+            "a28uZHVvLnYxLlNlYXQSDwoHdXNlcl9pZBgCIAEoCRIQCghuaWNrbmFtZRgD",
+            "IAEoCRISCgphdmF0YXJfdXJsGAQgASgJEhEKCWNvbm5lY3RlZBgFIAEoCBIl",
+            "CgVzZXR1cBgGIAEoCzIWLm91cnRhaWtvLmR1by52MS5TZXR1cBINCgVyZWFk",
+            "eRgHIAEoCBIQCghwcmVwYXJlZBgIIAEoCBIPCgdmbGlwcGVkGAkgAygFEg4K",
+            "BmxvYWRlZBgKIAEoCBIQCghmaW5pc2hlZBgLIAEoCBIRCglsZWZ0X3BsYXkY",
+            "DCABKAgSDQoFYWdhaW4YDSABKAgiXQoEU29uZxIOCgZzb3VyY2UYASABKAkS",
+            "EAoIY2hhcnRfaWQYAiABKAkSDQoFdGl0bGUYAyABKAkSEAoIc3VidGl0bGUY",
+            "BCABKAkSEgoKY2hhcnRfanNvbhgFIAEoDCJFCglTdGFydFBsYXkSDQoFcm91",
+            "bmQYASABKAUSEAoIbWF0Y2hfaWQYAiABKAkSFwoPc3RhcnRfc2VydmVyX21z",
+            "GAMgASgBIisKCElucHV0QWNrEhAKCG1hdGNoX2lkGAEgASgJEg0KBWJhdGNo",
+            "GAIgASgNInIKDVBhcnRuZXJGaW5pc2gSEAoIbWF0Y2hfaWQYASABKAkSEgoK",
+            "bGFzdF9iYXRjaBgCIAEoDRIQCghmaW5hbF9tcxgDIAEoARIpCgVzdGF0cxgE",
+            "IAEoCzIaLm91cnRhaWtvLmR1by52MS5QbGF5U3RhdHMiHQoJRmluaXNoQWNr",
+            "EhAKCG1hdGNoX2lkGAEgASgJIioKCUNsb2NrUG9uZxIKCgJpZBgBIAEoDRIR",
+            "CglzZXJ2ZXJfbXMYAiABKAEiTAoGTm90aWNlEgwKBGNvZGUYASABKAkSDwoH",
+            "bWVzc2FnZRgCIAEoCRIjCgRzZWF0GAMgASgOMhUub3VydGFpa28uZHVvLnYx",
+            "LlNlYXQiJwoGQ2xvc2VkEgwKBGNvZGUYASABKAkSDwoHbWVzc2FnZRgCIAEo",
+            "CSo2CgRTZWF0EhQKEFNFQVRfVU5TUEVDSUZJRUQQABILCgdTRUFUXzFQEAES",
+            "CwoHU0VBVF8yUBACKnYKBVBoYXNlEhUKEVBIQVNFX1VOU1BFQ0lGSUVEEAAS",
+            "CwoHV0FJVElORxABEgoKBlNFTEVDVBACEgkKBVNFVFVQEAMSCwoHTE9BRElO",
+            "RxAEEgwKCFNUQVJUSU5HEAUSCwoHUExBWUlORxAGEgoKBlJFU1VMVBAHMlQK",
+            "A0R1bxJNCgdDb25uZWN0Eh4ub3VydGFpa28uZHVvLnYxLkNsaWVudE1lc3Nh",
+            "Z2UaHi5vdXJ0YWlrby5kdW8udjEuU2VydmVyTWVzc2FnZSgBMAFCPVojb3Vy",
+            "dGFpa28uZGV2L25ldC9pbnRlcm5hbC9kdW8vZHVvcGKqAhVPdXJUYWlrby5S",
+            "ZW1vdGUuUHJvdG9iBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::OurTaiko.Remote.Proto.Seat), typeof(global::OurTaiko.Remote.Proto.Phase), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -141,7 +142,7 @@ namespace OurTaiko.Remote.Proto {
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.ClockPing), global::OurTaiko.Remote.Proto.ClockPing.Parser, new[]{ "Id" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.ServerMessage), global::OurTaiko.Remote.Proto.ServerMessage.Parser, new[]{ "Welcome", "Room", "StartPlay", "Inputs", "InputAck", "PartnerFinish", "FinishAck", "Clock", "Notice", "Closed" }, new[]{ "Kind" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Welcome), global::OurTaiko.Remote.Proto.Welcome.Parser, new[]{ "UserId", "Seat", "ResumeToken", "Protocol", "AckedBatch", "ReconnectMs" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Room), global::OurTaiko.Remote.Proto.Room.Parser, new[]{ "Code", "Phase", "Round", "DeadlineMs", "ServerTimeMs", "Chooser", "Members", "Song", "MatchId", "Completed" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Room), global::OurTaiko.Remote.Proto.Room.Parser, new[]{ "Code", "Phase", "Round", "DeadlineMs", "ServerTimeMs", "Chooser", "Members", "Song", "MatchId", "Completed", "StageSeed" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Member), global::OurTaiko.Remote.Proto.Member.Parser, new[]{ "Seat", "UserId", "Nickname", "AvatarUrl", "Connected", "Setup", "Ready", "Prepared", "Flipped", "Loaded", "Finished", "LeftPlay", "Again" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.Song), global::OurTaiko.Remote.Proto.Song.Parser, new[]{ "Source", "ChartId", "Title", "Subtitle", "ChartJson" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::OurTaiko.Remote.Proto.StartPlay), global::OurTaiko.Remote.Proto.StartPlay.Parser, new[]{ "Round", "MatchId", "StartServerMs" }, null, null, null, null),
@@ -7725,6 +7726,7 @@ namespace OurTaiko.Remote.Proto {
       song_ = other.song_ != null ? other.song_.Clone() : null;
       matchId_ = other.matchId_;
       completed_ = other.completed_;
+      stageSeed_ = other.stageSeed_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -7872,6 +7874,24 @@ namespace OurTaiko.Remote.Proto {
       }
     }
 
+    /// <summary>Field number for the "stage_seed" field.</summary>
+    public const int StageSeedFieldNumber = 11;
+    private uint stageSeed_;
+    /// <summary>
+    /// LOADING, STARTING, PLAYING and RESULT: what everybody who shows this round draws its stage with where
+    /// the chart names none, so that the players and those who watch them see the same one. Drawn anew for
+    /// every round, never 0 there; 0 in other phases, and from a server that sends none (each then draws
+    /// its own).
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint StageSeed {
+      get { return stageSeed_; }
+      set {
+        stageSeed_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -7897,6 +7917,7 @@ namespace OurTaiko.Remote.Proto {
       if (!object.Equals(Song, other.Song)) return false;
       if (MatchId != other.MatchId) return false;
       if (Completed != other.Completed) return false;
+      if (StageSeed != other.StageSeed) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -7914,6 +7935,7 @@ namespace OurTaiko.Remote.Proto {
       if (song_ != null) hash ^= Song.GetHashCode();
       if (MatchId.Length != 0) hash ^= MatchId.GetHashCode();
       if (Completed != 0) hash ^= Completed.GetHashCode();
+      if (StageSeed != 0) hash ^= StageSeed.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -7969,6 +7991,10 @@ namespace OurTaiko.Remote.Proto {
         output.WriteRawTag(80);
         output.WriteInt32(Completed);
       }
+      if (StageSeed != 0) {
+        output.WriteRawTag(88);
+        output.WriteUInt32(StageSeed);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -8016,6 +8042,10 @@ namespace OurTaiko.Remote.Proto {
         output.WriteRawTag(80);
         output.WriteInt32(Completed);
       }
+      if (StageSeed != 0) {
+        output.WriteRawTag(88);
+        output.WriteUInt32(StageSeed);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -8053,6 +8083,9 @@ namespace OurTaiko.Remote.Proto {
       }
       if (Completed != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(Completed);
+      }
+      if (StageSeed != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(StageSeed);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -8096,6 +8129,9 @@ namespace OurTaiko.Remote.Proto {
       }
       if (other.Completed != 0) {
         Completed = other.Completed;
+      }
+      if (other.StageSeed != 0) {
+        StageSeed = other.StageSeed;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -8159,6 +8195,10 @@ namespace OurTaiko.Remote.Proto {
             Completed = input.ReadInt32();
             break;
           }
+          case 88: {
+            StageSeed = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -8219,6 +8259,10 @@ namespace OurTaiko.Remote.Proto {
           }
           case 80: {
             Completed = input.ReadInt32();
+            break;
+          }
+          case 88: {
+            StageSeed = input.ReadUInt32();
             break;
           }
         }
