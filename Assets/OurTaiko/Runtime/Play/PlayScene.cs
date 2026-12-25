@@ -209,7 +209,7 @@ namespace OurTaiko
                     // way gets one out of what is here.
                     var prepared = switcher.PreparedStage(song);
                     if (prepared.HasValue) stage.Use(prepared.Value);
-                    else stage.Setup(request.ScenePresets(displayInfo.ScenePreset));
+                    else stage.Setup(request.ScenePresets(displayInfo.ScenePreset), request.StageDraw);
                 }
                 music.SetAudioSong(song);
                 hitAudio.PrepareAudioEffects(balloonPop, kusudamaPop, adLibHit, mineHit);

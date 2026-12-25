@@ -164,6 +164,9 @@ namespace OurTaiko
             seats[1] = seats[1].On(Song != null ? Song.PlayedSide(seats[1].Course, SeatBlocks.Seats[1], true) : "p2");
         }
 
+        /// <summary>What the backdrop is drawn with where none is asked for: a remote round's is everybody's who shows it.</summary>
+        public StageDraw StageDraw => StageDraw.Of(Remote?.StageSeed ?? 0);
+
         /// <summary>
         /// The play backdrops asked for the song, the one that counts most first: the chart's own
         /// SCENEPRESET (`own`), then those of the folders it was opened from, from the nearest

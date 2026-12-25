@@ -274,15 +274,15 @@ namespace OurTaiko.Online
         /// when what is drawn at random cannot be had either, the play gets a backdrop out of what
         /// is already here. Throws only for cancellation.
         /// </summary>
-        public static async Task<StageChoice> ResolveAsync(IReadOnlyList<string> presets, StageMode mode, int players, System.Random random,
+        public static async Task<StageChoice> ResolveAsync(IReadOnlyList<string> presets, StageMode mode, int players, StageDraw draw,
             string site = ServerConfig.Site, CancellationToken cancel = default)
         {
-            var catalog = StageLibrary.Catalog;
+            var (catalog, pool) = (StageLibrary.Catalog, StageLibrary.PoolOf(draw));
             var asked = new List<string>(presets ?? Array.Empty<string>());
             while (true)
             {
                 var pack = catalog.Asked(asked, mode);
-                var choice = catalog.Choose(asked, mode, random);
+                var choice = catalog.Choose(asked, mode, draw.Random(), pool: pool);
                 if (await EnsureAsync(catalog, choice, players, site, cancel)) return choice;
                 // Whose pack it was: one the play asked for is dropped and the next one tried; the
                 // mode's own, or a draw, has nothing after it.
@@ -291,7 +291,7 @@ namespace OurTaiko.Online
                 Log.Info("Stage", $"The backdrop {pack.preset} cannot be had; trying what comes after it.");
                 asked.RemoveRange(0, at + 1);
             }
-            return catalog.Choose(Array.Empty<string>(), mode, random, StageLibrary.Has);
+            return StageLibrary.ChooseHere(Array.Empty<string>(), mode, draw);
         }
     }
 }

@@ -140,8 +140,10 @@ namespace OurTaiko
         /// When given, says which sets have their files (part folder, set name): only those are
         /// drawn at random.
         /// </param>
-        public StageChoice Choose(IReadOnlyList<string> presets, StageMode mode, System.Random random, Func<string, string, bool> has = null)
+        /// <param name="pool">The catalog whose sets are drawn at random, where it is not this one (StageLibrary.PoolOf).</param>
+        public StageChoice Choose(IReadOnlyList<string> presets, StageMode mode, System.Random random, Func<string, string, bool> has = null, StageCatalog pool = null)
         {
+            if (pool == null) pool = this;
             var pack = mode switch
             {
                 StageMode.Dan => Pack(DanPreset),
@@ -152,16 +154,16 @@ namespace OurTaiko
             var choice = new StageChoice
             {
                 Preset = pack?.preset?.Trim(),
-                Header = Pick(Names(headers), pack?.header, random, HeaderFolder, has),
-                Renda = Pick(Names(rendas), pack?.renda, random, RendaFolder, has),
+                Header = Pick(Names(headers), Names(pool.headers), pack?.header, random, HeaderFolder, has),
+                Renda = Pick(Names(rendas), Names(pool.rendas), pack?.renda, random, RendaFolder, has),
             };
             if (mode == StageMode.Double) return choice;
-            choice.Scene = Pick(Names(scenes), pack?.scene, random, SceneFolder, has);
+            choice.Scene = Pick(Names(scenes), Names(pool.scenes), pack?.scene, random, SceneFolder, has);
             // "-" is kept: it also takes away the clear a scene has of its own.
-            choice.Clear = pack?.clear?.Trim() == StagePack.None ? StagePack.None : Pick(Names(clears), pack?.clear, random, ClearFolder, has);
-            choice.Troupe = Pick(Names(troupes), pack?.troupe, random, DancerFolder, has);
-            choice.Footer = Pick(Names(footers), pack?.footer, random, FooterFolder, has);
-            choice.Crowd = Pick(Names(crowds), pack?.crowd, random, CrowdFolder, has);
+            choice.Clear = pack?.clear?.Trim() == StagePack.None ? StagePack.None : Pick(Names(clears), Names(pool.clears), pack?.clear, random, ClearFolder, has);
+            choice.Troupe = Pick(Names(troupes), Names(pool.troupes), pack?.troupe, random, DancerFolder, has);
+            choice.Footer = Pick(Names(footers), Names(pool.footers), pack?.footer, random, FooterFolder, has);
+            choice.Crowd = Pick(Names(crowds), Names(pool.crowds), pack?.crowd, random, CrowdFolder, has);
             return choice;
         }
 
@@ -186,6 +188,18 @@ namespace OurTaiko
             if (!string.IsNullOrEmpty(choice.Crowd)) yield return (CrowdFolder, choice.Crowd);
             string chibi = Pack(choice.Preset)?.chibi?.Trim();
             if (!string.IsNullOrEmpty(chibi)) yield return (ChibiFolder, chibi);
+        }
+
+        /// <summary>The sets a choice is made of, as (part folder, set name).</summary>
+        public IEnumerable<(string folder, string set)> SetsOf(StageChoice choice)
+        {
+            var parts = new[]
+            {
+                (HeaderFolder, choice.Header), (RendaFolder, choice.Renda), (SceneFolder, choice.Scene), (ClearFolder, choice.Clear), (DancerFolder, choice.Troupe),
+                (FooterFolder, choice.Footer), (CrowdFolder, choice.Crowd), (ChibiFolder, Pack(choice.Preset)?.chibi?.Trim()),
+            };
+            foreach (var part in parts)
+                if (!string.IsNullOrEmpty(part.Item2) && part.Item2 != StagePack.None) yield return part;
         }
 
         /// <summary>The file a set cannot be drawn without: a troupe's first dancer, else the set's own.</summary>
@@ -224,9 +238,9 @@ namespace OurTaiko
             return names;
         }
 
-        /// <summary>One part's set: the one asked for, else one of the pooled sets at random; null for none.</summary>
+        /// <summary>One part's set: the one asked for, else one of the pooled sets of `drawn` at random; null for none.</summary>
         /// <param name="asked">The pack's word for this part: a name, "-" for none, or nothing for any.</param>
-        static string Pick(List<(string name, bool pooled)> sets, string asked, System.Random random, string folder, Func<string, string, bool> has)
+        static string Pick(List<(string name, bool pooled)> sets, List<(string name, bool pooled)> drawn, string asked, System.Random random, string folder, Func<string, string, bool> has)
         {
             asked = asked?.Trim();
             if (asked == StagePack.None) return null;
@@ -235,7 +249,7 @@ namespace OurTaiko
                 if (sets.Exists(s => s.name == asked)) return asked;
                 Log.Warn("Stage", $"The stage catalog has no set named '{asked}'; one is drawn at random instead.");
             }
-            var pool = sets.FindAll(s => s.pooled && (has == null || has(folder, s.name)));
+            var pool = drawn.FindAll(s => s.pooled && (has == null || has(folder, s.name)));
             return pool.Count == 0 ? null : pool[random.Next(pool.Count)].name;
         }
     }

@@ -254,14 +254,9 @@ namespace OurTaiko.Editor
 
             var root = Child(null, nameof(WorldLobbyScene), typeof(WorldLobbyScene), typeof(HallSound));
             var sound = root.GetComponent<HallSound>();
-            AudioSource Source(string name)
-            {
-                var source = Child(root.transform, name, typeof(AudioSource)).GetComponent<AudioSource>();
-                source.playOnAwake = false;
-                return source;
-            }
-            sound.room = Source("Room"); sound.cues = Source("Cues");
-            (sound.ambience, sound.seat, sound.stand, sound.turn, sound.invite) = (Sound("ambience"), Sound("seat"), Sound("stand"), Sound("turn"), Sound("invite"));
+            sound.cues = Child(root.transform, "Cues", typeof(AudioSource)).GetComponent<AudioSource>();
+            sound.cues.playOnAwake = false;
+            (sound.seat, sound.stand, sound.turn, sound.invite) = (Sound("seat"), Sound("stand"), Sound("turn"), Sound("invite"));
             var screen = root.GetComponent<WorldLobbyScene>();
             screen.stage = stage; screen.pad = pad; screen.eye = follow; screen.sound = sound; screen.points = points;
             screen.walker = walker.GetComponent<HallWalker>();

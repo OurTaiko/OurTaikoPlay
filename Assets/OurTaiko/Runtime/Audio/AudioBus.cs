@@ -15,15 +15,24 @@ namespace OurTaiko
         AudioSource source;
         AudioEngine engine;
         SettingManager settings;
-        float authoredVolume, fade = 1;
+        float authoredVolume, fade = 1, level = 1;
         public AudioGroup Group { get; private set; } = AudioGroup.Effects;
         readonly Dictionary<AudioClip, AudioGroup> effectGroups = new();
         public float MainOutputVolume => main?.OutputVolume ?? 0;
-        float Volume(AudioGroup group) => source.mute ? 0 : authoredVolume * settings.Settings.audio.volume.Gain(group);
+        float Volume(AudioGroup group) => source.mute ? 0 : authoredVolume * level * settings.Settings.audio.volume.Gain(group);
         /// <summary>The main sound's own fade (a play's music under its ending), over its group's volume.</summary>
         float MainVolume => Volume(Group) * fade;
         public float Fade => fade;
         public void SetFade(float value) { fade = Math.Max(0, Math.Min(1, value)); main?.SetVolume(MainVolume); }
+        /// <summary>How loud all of this bus is, over its authored volume: the share of it that is heard from where the player is.</summary>
+        public float Level => level;
+        public void SetLevel(float value)
+        {
+            value = Math.Max(0, Math.Min(1, value));
+            if (value == level) return;
+            level = value;
+            ApplyVolumes(settings.Settings);
+        }
         public void SetGroup(AudioGroup group) { Group = group; ApplyVolumes(settings.Settings); }
         void ApplyVolumes(GameSettings unused)
         {
@@ -211,6 +220,7 @@ namespace OurTaiko
         public static void PlayAudio(this AudioSource source) => AudioBus.Get(source).Play();
         public static bool PlayAudioAfter(this AudioSource source, double seconds) => AudioBus.Get(source).PlayAfter(seconds);
         public static void SetAudioFade(this AudioSource source, float fade) => AudioBus.Get(source).SetFade(fade);
+        public static void SetAudioLevel(this AudioSource source, float level) => AudioBus.Get(source).SetLevel(level);
         public static float AudioFade(this AudioSource source) => AudioBus.Get(source).Fade;
         public static void PlayAudioScheduled(this AudioSource source, double clockTime) => AudioBus.Get(source).Play(clockTime);
         public static void PlayAudioOneShot(this AudioSource source, AudioClip clip, AudioGroup? group = null) => AudioBus.Get(source).OneShot(clip, group);

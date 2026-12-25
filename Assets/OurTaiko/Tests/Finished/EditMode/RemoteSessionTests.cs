@@ -181,6 +181,7 @@ namespace OurTaiko.Tests
             if (room.Members.Count > 1) PartnerInRoom.Setup = SetupOf("Hard", "p2");
             foreach (var member in room.Members) { member.Prepared = member.Loaded = member.Finished = member.LeftPlay = member.Again = false; member.Flipped.Clear(); }
             room.MatchId = "";
+            room.StageSeed = 70 + (uint)round;
             Show(Phase.Loading);
         }
 
@@ -448,6 +449,7 @@ namespace OurTaiko.Tests
             var match = session.Match;
             Assert.That((match.LocalSeat, match.Seats[0].Course, match.Seats[0].Side, match.Seats[1].Course, match.Seats[1].Side), Is.EqualTo((0, "Oni", "p1", "Hard", "p2")));
             Assert.That((match.Seats[1].Options.Speed, match.Seats[1].Options.Random, match.Seats[1].Player.name), Is.EqualTo((15, 1, "Ka")));
+            Assert.That(match.StageSeed, Is.EqualTo(room.StageSeed).And.Not.Zero, "What the server draws the round's stage with.");
         }
 
         [Test]
@@ -507,6 +509,7 @@ namespace OurTaiko.Tests
             Start();
             var voided = session.Link;
             Assert.That(voided.Abandoned, Is.False);
+            Assert.That(session.Match.StageSeed, Is.EqualTo(74), "The new round's seed, not that of the one given up.");
             room.Round = 5; room.MatchId = "";
             Show(Phase.Setup);
             Assert.That((voided.Abandoned, voided.MatchId), Is.EqualTo((true, (string)null)));

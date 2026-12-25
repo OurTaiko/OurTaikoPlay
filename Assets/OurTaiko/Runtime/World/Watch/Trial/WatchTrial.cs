@@ -14,7 +14,7 @@ namespace OurTaiko.World.Trial
     /// <summary>
     /// Cabinets to watch without a server or a hall: one played alone, one by two of whom one is cut off for a
     /// while, an empty one and one that shows a result, side by side. A click on a picture watches that one closely (its
-    /// music, 1920x1080, 60 frames), another click goes back. OurTaiko > World > Watch Trial in the Editor.
+    /// music alone, 1920x1080, 60 frames), another click goes back to hearing them all. OurTaiko > World > Watch Trial in the Editor.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class WatchTrial : MonoBehaviour, IWatchSource
@@ -100,7 +100,7 @@ namespace OurTaiko.World.Trial
         Room RoomOf(uint id, int players)
         {
             var info = song.ReadDisplayInfo();
-            var room = new Room { MatchId = "trial-" + id, Phase = Phase.Playing, Song = new Song { Source = "trial", ChartId = "trial", Title = info.Title, Subtitle = info.Subtitle } };
+            var room = new Room { MatchId = "trial-" + id, StageSeed = id, Phase = Phase.Playing, Song = new Song { Source = "trial", ChartId = "trial", Title = info.Title, Subtitle = info.Subtitle } };
             for (int seat = 0; seat < players; seat++)
                 room.Members.Add(new Member
                 {
@@ -129,7 +129,7 @@ namespace OurTaiko.World.Trial
             close = table;
             foreach (var one in tables)
             {
-                one.Screen.Hearing = one == table ? WatchHearing.Focus : table == null && one == tables[0] ? WatchHearing.Nearby : WatchHearing.Nothing;
+                one.Screen.Hearing = one == table ? WatchHearing.Focus : table == null ? WatchHearing.Nearby : WatchHearing.Nothing;
                 if (one.Feed != null) one.Screen.Watch(one.Feed.Play, one == table ? Close : Near, one == table ? 60 : 30);
             }
         }

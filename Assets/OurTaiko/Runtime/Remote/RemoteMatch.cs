@@ -49,6 +49,8 @@ namespace OurTaiko.Remote
         public int PartnerSeat => 1 - LocalSeat;
         /// <summary>There is no partner: the link never says anything of one.</summary>
         public bool IsAlone => Seats[PartnerSeat] == null;
+        /// <summary>What everybody who shows this round draws its stage with (Room.stage_seed); 0 from a server that sends none.</summary>
+        public uint StageSeed;
         public IRemoteLink Link;
     }
 

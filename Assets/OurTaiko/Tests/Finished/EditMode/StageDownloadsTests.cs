@@ -152,7 +152,7 @@ namespace OurTaiko.Tests
             if (task.IsFaulted) throw task.Exception.GetBaseException();
         }
 
-        Task<StageChoice> Resolve(params string[] presets) => StageDownloads.ResolveAsync(presets, StageMode.Single, 1, new System.Random(1), site.BaseUrl);
+        Task<StageChoice> Resolve(params string[] presets) => StageDownloads.ResolveAsync(presets, StageMode.Single, 1, StageDraw.Own(1), site.BaseUrl);
 
         /// <summary>As the next launch finds things: what was fetched is on disk, nothing is in memory.</summary>
         void Relaunch()

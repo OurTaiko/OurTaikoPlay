@@ -199,7 +199,7 @@ namespace OurTaiko
             try { presets = request.ScenePresets(song.ReadDisplayInfo().ScenePreset); }
             catch (Exception error) { Log.Warn("Loading", "The chart's backdrop could not be read: " + error.Message); yield break; }
             using var cancel = new CancellationTokenSource();
-            var task = StageDownloads.ResolveAsync(presets, switcher.SelectedStageMode, switcher.PlaysRemotePair ? 2 : Math.Max(1, switcher.Seated.Count), new System.Random(),
+            var task = StageDownloads.ResolveAsync(presets, switcher.SelectedStageMode, switcher.PlaysRemotePair ? 2 : Math.Max(1, switcher.Seated.Count), request.StageDraw,
                 ServerConfig.Site, cancel.Token);
             double started = GameTimeline.FrameTime;
             bool shown = false;
