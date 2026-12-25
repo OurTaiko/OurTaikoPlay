@@ -93,7 +93,7 @@ cd OurTaikoPlay
 
 1. **改的时候**：每次改动后只跑覆盖这次改动的测试类（`-testFilter "ClassA|ClassB"`，或 Editor 的 Test Runner 里选中它们），不为每次改动跑全量。
 2. **开 PR 或推 `main` 之前**：按下表跑完并全部通过。EditMode 全量只要约 1.5 分钟，跑一次；PlayMode 全量约 13 分钟，本机只跑与改动相关的类。**如果你是 AI Agent，这一步必须自己完成**，不能把测试留给审批者。
-3. **推上去之后**：`Test` 工作流自动跑全量。PR 上跑 EditMode 的 `OurTaiko.FinishedTests`（只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过）；推 `main` 时 EditMode 和 PlayMode 的两个必过套件都跑（约 25 分钟），这是 PlayMode 全量唯一固定会跑的地方。两处都排除 `AudioDevice` 类别，只改文档时不跑。它是信号，不是合并或构建的必要条件，构建不等测试；所以推 `main` 之后要回来看这次 `Test` 的结论，红了当作自己的事修掉，下一次开工前也先看 `main` 上最近一次 `Test` 是不是绿的。
+3. **推上去之后**：`Test` 工作流自动跑全量。PR 上跑 EditMode 的 `OurTaiko.FinishedTests`（只对本仓库的分支：fork 来的 PR 拿不到 Unity 许可，这项检查会被跳过）；推 `main` 时 EditMode 和 PlayMode 的两个必过套件都跑（约 20 分钟），这是 PlayMode 全量唯一固定会跑的地方。两处都排除 `AudioDevice` 类别，只改文档时不跑。它是信号，不是合并或构建的必要条件，构建不等测试；所以推 `main` 之后要回来看这次 `Test` 的结论，红了当作自己的事修掉，下一次开工前也先看 `main` 上最近一次 `Test` 是不是绿的。
 
 | 改动范围 | 必须运行 |
 |---|---|

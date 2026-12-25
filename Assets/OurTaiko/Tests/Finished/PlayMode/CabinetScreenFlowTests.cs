@@ -88,9 +88,12 @@ namespace OurTaiko.Tests
             Capture(alone.Screen, "WatchCard.png");
             Capture(idle, "WatchIdle.png");
 
-            yield return Waits.Until(() => alone.Screen.ViewTime > 2.2 && two.Screen.ViewTime > 2.2, "The plays did not begin.", 30);
-            Assert.That(Scenes, Has.Length.EqualTo(2));
+            // Compared as they begin: once 2P is cut off its cabinet's view waits for it, and a long frame may step over
+            // all there is between the first notes and that.
+            yield return Waits.Until(() => alone.Screen.IsLive && two.Screen.IsLive, "The plays did not begin.", 30);
             Assert.That(alone.Screen.ViewTime, Is.EqualTo(two.Screen.ViewTime).Within(0.05));
+            yield return Waits.Until(() => alone.Screen.ViewTime > 2.2 && two.Screen.ViewTime > 2.2, "The view stopped.", 30);
+            Assert.That(Scenes, Has.Length.EqualTo(2));
             Capture(alone.Screen, "WatchAlone.png");
             Capture(two.Screen, "WatchTwo.png");
 
