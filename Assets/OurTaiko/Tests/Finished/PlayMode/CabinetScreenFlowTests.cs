@@ -71,7 +71,7 @@ namespace OurTaiko.Tests
             trial = WatchTrial.Open(song);
             var idle = trial.Card(3, CabinetState.Idle, 0).Screen;
             var alone = trial.Play(1, new RemoteTrialOptions { seed = 3 }, null);
-            var two = trial.Play(2, new RemoteTrialOptions { seed = 1 }, new RemoteTrialOptions { seed = 4, stallAt = 3, stallSeconds = 4 });
+            var two = trial.Play(2, new RemoteTrialOptions { seed = 1 }, new RemoteTrialOptions { seed = 4, stallAt = 3, stallSeconds = 6 });
             int strikes = 0;
             two.Screen.Struck += (seat, strike) =>
             {
@@ -95,6 +95,11 @@ namespace OurTaiko.Tests
 
             // Watched closely: larger, and the music goes with the view.
             trial.Watch(two);
+            // 2P is said to be cut off from when the view goes on without it until it is back. Looked for from here on, before it
+            // can be, and read in the frame it is seen in: where frames are long there are few in that time.
+            string said = "";
+            yield return Waits.Until(() => (said = Scenes.Where(scene => scene.Hearing == WatchHearing.Focus).Select(Said).FirstOrDefault() ?? "").Length > 0, "2P was not said to be cut off.", 30);
+            Assert.That(said, Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
             yield return Waits.Until(() => two.Screen.ViewTime > 3.6, "The view stopped.", 20);
             Assert.That(two.Screen.Texture.width, Is.EqualTo(1920));
             var closely = Scenes.Single(scene => scene.Hearing == WatchHearing.Focus);
@@ -104,10 +109,6 @@ namespace OurTaiko.Tests
                 yield return null;
                 Assert.That(closely.music.AudioPosition(), Is.EqualTo(two.Screen.ViewTime).Within(0.3));
             }
-            // Read in the frame it is seen in: a frame later 2P may be back, where frames are long.
-            string said = "";
-            yield return Waits.Until(() => (said = Said(closely)).Length > 0, "2P was not said to be cut off.", 20);
-            Assert.That(said, Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
             Capture(two.Screen, "WatchStalled.png");
             yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
             double back = two.Screen.ViewTime;
