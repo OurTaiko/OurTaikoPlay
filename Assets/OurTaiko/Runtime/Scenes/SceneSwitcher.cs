@@ -455,6 +455,17 @@ namespace OurTaiko
             return await taskToRun;
         }
 
+        /// <summary>
+        /// Loads the current scene anew behind the fade, for what it reads once: its texts' language, Entry's boards.
+        /// A switch already under way stands: it loads its scene as things now are anyway.
+        /// </summary>
+        public async void Reload()
+        {
+            if (IsSwitching) return;
+            try { await SwitchSceneAsync(CurrentScene); }
+            catch (Exception error) { Log.Warn("Scene", error.Message); }
+        }
+
         /// <summary>Runs `prepare` once the cover has closed, then loads the scene.</summary>
         public Task SwitchSceneAfterFadeAsync(string sceneName, Func<Task> prepare)
             => BeginSwitch(sceneName, Task.CompletedTask, true, TransitionStyle.Fade, prepare);

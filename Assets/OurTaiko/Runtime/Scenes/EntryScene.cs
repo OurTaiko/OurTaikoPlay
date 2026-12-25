@@ -95,7 +95,7 @@ namespace OurTaiko
             Bind();
             Flow = new EntryFlow(now, Modes.Length);
             dons = new EntryDons(view);
-            About = new EntryAbout(stage, () => !switcher.IsInputBlocked && !HasLeft);
+            About = new EntryAbout(stage, () => !switcher.IsInputBlocked && !HasLeft) { Starred = ShowUnannounced };
             switcher.SceneChanging += OnSceneChanging;
             ShowExpiredAccounts(now);
             Show(now);
@@ -176,6 +176,21 @@ namespace OurTaiko
                 int index = i;
                 Board.Boards[i].View.hitRelay.Clicked = () => TapBoard(index);
             }
+        }
+
+        /// <summary>
+        /// A click on the stars pill puts remote two-player play and world mode on Entry, for good: what the settings
+        /// overlay's SecretCodes do, which take a keyboard's A and B and so are not for a touch screen. It does not hide
+        /// them again. The boards are made once, so Entry is loaded anew for them.
+        /// </summary>
+        void ShowUnannounced()
+        {
+            var manager = SettingManager.EnsureInstance();
+            if (manager.Settings.general.remoteTwoPlayer && manager.Settings.general.worldMode) return;
+            var settings = manager.Settings.Clone();
+            settings.general.remoteTwoPlayer = settings.general.worldMode = true;
+            manager.Set(settings);
+            switcher.Reload();
         }
 
         /// <summary>The full-stage tap area, under the boards so their own tap areas win.</summary>

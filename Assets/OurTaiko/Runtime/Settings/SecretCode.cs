@@ -5,7 +5,8 @@ namespace OurTaiko
 {
     /// <summary>
     /// A row of presses on the settings overlay's sidebar, where left and right do nothing else: shows or hides what
-    /// is in the game but not announced.
+    /// is in the game but not announced. A and B are a keyboard's; where there is none, a click on Entry's stars pill
+    /// shows both (EntryScene.ShowUnannounced).
     /// </summary>
     public sealed class SecretCode
     {

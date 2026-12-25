@@ -403,12 +403,10 @@ namespace OurTaiko
         /// a new audio device does; Entry makes its boards once, too. A switch that is already under way (it closed the overlay) loads the
         /// next scene in the new language anyway.
         /// </summary>
-        async void ReloadScene()
+        void ReloadScene()
         {
             var switcher = SceneSwitcher.EnsureInstance();
-            if (switcher == null || switcher.IsSwitching) return;
-            try { await switcher.SwitchSceneAsync(SceneSwitcher.CurrentScene); }
-            catch (Exception error) { Log.Warn("Scene", error.Message); }
+            if (switcher != null) switcher.Reload();
         }
 
         /// <summary>

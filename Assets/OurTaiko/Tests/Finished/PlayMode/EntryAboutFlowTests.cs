@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using OurTaiko.Online;
@@ -12,17 +14,22 @@ namespace OurTaiko.Tests
 {
     /// <summary>
     /// Entry's about pieces (EntryAbout): the version at the top left, the feedback and GitHub
-    /// buttons at the top right and the star pill below them.
+    /// buttons at the top right and the star pill below them, a click on which also shows the modes
+    /// that are not announced.
     /// </summary>
     public sealed class EntryAboutFlowTests
     {
         System.Func<Task<string>> ask;
+        string directory;
 
         [SetUp]
         public void SetUp()
         {
             ask = GitHubProject.Ask;
             GitHubProject.Forget();
+            // The pill writes the settings.
+            directory = Path.Combine(Application.temporaryCachePath, "about-" + System.Guid.NewGuid());
+            SettingManager.EnsureInstance().Load(Path.Combine(directory, "settings.json"));
         }
 
         [TearDown]
@@ -30,10 +37,12 @@ namespace OurTaiko.Tests
         {
             GitHubProject.Ask = ask;
             GitHubProject.Forget();
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
         }
 
         [UnityTest]
-        public IEnumerator ShowsTheVersionAndOpensTheProjectPages()
+        public IEnumerator ShowsTheVersionOpensTheProjectPagesAndThePillShowsWhatIsNotAnnounced()
         {
             var answer = new TaskCompletionSource<string>();
             GitHubProject.Ask = () => answer.Task;
@@ -75,8 +84,7 @@ namespace OurTaiko.Tests
                 Assert.That(TopHit(entry, 1797, 80), Is.SameAs(entry.TouchArea.gameObject), "Between the buttons.");
                 about.GitHub.Clicked();
                 about.Feedback.Clicked();
-                about.Stars.Clicked();
-                Assert.That(opened, Is.EqualTo(new[] { GitHubProject.Url, GitHubProject.IssuesUrl, GitHubProject.Url }));
+                Assert.That(opened, Is.EqualTo(new[] { GitHubProject.Url, GitHubProject.IssuesUrl }));
                 Assert.That(entry.Flow.State, Is.EqualTo(EntryFlow.Phase.SelectSide));
 
                 // They stay on the mode list.
@@ -90,6 +98,30 @@ namespace OurTaiko.Tests
                 yield return new WaitForSecondsRealtime(1f);
                 Assert.That(TopHit(entry, 1844, 80), Is.SameAs(about.GitHub.gameObject));
                 TestCapture.Capture("EntryAboutModes.png");
+
+                // A click on the pill opens the project's page and, the touch screen's way to what the settings' secret codes
+                // do, puts remote two-player play and world mode on Entry for good: it comes anew with their boards.
+                (bool, bool) Offered()
+                {
+                    var modes = Object.FindAnyObjectByType<EntryScene>().Modes;
+                    return (modes.Any(mode => mode.Scene == SceneSwitcher.RemoteRoomScene), modes.Any(mode => mode.Scene == SceneSwitcher.WorldScene));
+                }
+                Assert.That(Offered(), Is.EqualTo((false, false)));
+                about.Stars.Clicked();
+                Assert.That(opened, Is.EqualTo(new[] { GitHubProject.Url, GitHubProject.IssuesUrl, GitHubProject.Url }));
+                var written = GameSettings.FromJson(File.ReadAllText(Path.Combine(directory, "settings.json"))).general;
+                Assert.That((written.remoteTwoPlayer, written.worldMode), Is.EqualTo((true, true)));
+                yield return Waits.Until(() => entry == null && Object.FindAnyObjectByType<EntryScene>()?.Modes != null && !SceneSwitcher.Instance.IsInputBlocked, "Entry did not reload.", 20);
+                Assert.That(Offered(), Is.EqualTo((true, true)));
+                TestCapture.Capture("EntryAboutUnannounced.png");
+
+                // Again it only opens the page: they are not hidden by it, and Entry stays.
+                var again = Object.FindAnyObjectByType<EntryScene>();
+                again.About.Open = opened.Add;
+                again.About.Stars.Clicked();
+                Assert.That(opened, Has.Count.EqualTo(4));
+                Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False);
+                Assert.That(Offered(), Is.EqualTo((true, true)));
             }
             finally
             {
