@@ -189,13 +189,33 @@ namespace OurTaiko.Tests
                 Lobby.eye.Follow(Lobby.walker.transform, across);
                 yield return Shoot("Corner" + i);
                 int own = eye.cullingMask;
+                // The first picture of a frame may have somebody as they were drawn the frame before (seen with software
+                // rendering: their skin is worked out as a camera first draws them), so it is not one of the two.
+                Seen(eye);
                 var seen = Seen(eye);
                 eye.cullingMask = ~0;
                 var all = Seen(eye);
                 eye.cullingMask = own;
-                Assert.That(seen.Zip(all, (a, b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b)).Count(off => off > 12), Is.Zero, "From corner " + i);
+                string unlike = Unlike(seen, all);
+                // Whether it is the layers at all: the same picture again.
+                if (unlike.Length > 0)
+                {
+                    string again = Unlike(seen, Seen(eye));
+                    unlike += ". The eye's own picture taken again: " + (again.Length == 0 ? "alike" : again);
+                }
+                Assert.That(unlike, Is.Empty, "From corner " + i);
                 Assert.That(seen.Select(color => (color.r >> 4, color.g >> 4, color.b >> 4)).Distinct().Count(), Is.GreaterThan(100), "All one colour.");
             }
+        }
+
+        /// <summary>Where two of Seen's pictures are not alike, and how: empty when they are. It is all there is to go by where the run keeps no pictures.</summary>
+        static string Unlike(Color32[] seen, Color32[] all)
+        {
+            var off = Enumerable.Range(0, seen.Length).Where(k => Mathf.Abs(seen[k].r - all[k].r) + Mathf.Abs(seen[k].g - all[k].g) + Mathf.Abs(seen[k].b - all[k].b) > 12).ToArray();
+            if (off.Length == 0) return "";
+            string At(int k) => "(" + k % 320 + ", " + k / 320 + ") #" + ColorUtility.ToHtmlStringRGB(seen[k]) + " with all layers #" + ColorUtility.ToHtmlStringRGB(all[k]);
+            return off.Length + " pixels of 320 x 180, from the bottom left, across " + off.Min(k => k % 320) + " to " + off.Max(k => k % 320) + " and up " + off.Min(k => k / 320) + " to " + off.Max(k => k / 320)
+                + ": " + string.Join("; ", off.Take(6).Select(At));
         }
 
         static Color32[] Seen(Camera eye)

@@ -73,7 +73,13 @@ namespace OurTaiko.Tests
             var alone = trial.Play(1, new RemoteTrialOptions { seed = 3 }, null);
             var two = trial.Play(2, new RemoteTrialOptions { seed = 1 }, new RemoteTrialOptions { seed = 4, stallAt = 3, stallSeconds = 4 });
             int strikes = 0;
-            two.Screen.Struck += (seat, strike) => { if (seat == 1) strikes++; Assert.That(strike.Ms / 1000, Is.EqualTo(two.Screen.ViewTime).Within(0.3)); };
+            two.Screen.Struck += (seat, strike) =>
+            {
+                if (seat == 1) { strikes++; return; }
+                // 1P never waits, so its strikes are shown at the view's time: a frame late at most, however long the frame.
+                // 2P's are shown at the seat's own time, which stands still while its strikes are on their way.
+                Assert.That(strike.Ms / 1000, Is.EqualTo(two.Screen.ViewTime).Within(0.3 + Time.unscaledDeltaTime));
+            };
             yield return null;
             yield return null;
             Assert.That(alone.Screen.IsLive, Is.False, "The card stays until the play can be shown.");
@@ -84,7 +90,6 @@ namespace OurTaiko.Tests
             Assert.That(Scenes, Has.Length.EqualTo(2));
             Assert.That(alone.Screen.ViewTime, Is.EqualTo(two.Screen.ViewTime).Within(0.05));
             Assert.That((two.Screen.Texture.width, two.Screen.Texture.height), Is.EqualTo((1280, 720)));
-            Assert.That(strikes, Is.GreaterThan(0));
             Capture(alone.Screen, "WatchAlone.png");
             Capture(two.Screen, "WatchTwo.png");
 
@@ -99,8 +104,10 @@ namespace OurTaiko.Tests
                 yield return null;
                 Assert.That(closely.music.AudioPosition(), Is.EqualTo(two.Screen.ViewTime).Within(0.3));
             }
-            yield return Waits.Until(() => Said(closely).Length > 0, "2P was not said to be cut off.", 20);
-            Assert.That(Said(closely), Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
+            // Read in the frame it is seen in: a frame later 2P may be back, where frames are long.
+            string said = "";
+            yield return Waits.Until(() => (said = Said(closely)).Length > 0, "2P was not said to be cut off.", 20);
+            Assert.That(said, Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
             Capture(two.Screen, "WatchStalled.png");
             yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
             double back = two.Screen.ViewTime;
@@ -109,6 +116,8 @@ namespace OurTaiko.Tests
 
             trial.Watch(null);
             yield return Waits.Until(() => two.Screen.ViewTime > SongEnd.Of(song.ParseBlock("Oni", "single")) + 1, "The play did not end.", 30);
+            // Not asked as the view begins: on a slow machine it begins past the first notes, and what it began past is not struck.
+            Assert.That(strikes, Is.GreaterThan(0), "No strike of 2P was passed on.");
             Capture(two.Screen, "WatchEnding.png");
             yield return Waits.Until(() => !two.Screen.IsLive && !alone.Screen.IsLive, "The endings did not end.", 30);
             yield return null;
