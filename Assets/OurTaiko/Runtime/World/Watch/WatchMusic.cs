@@ -4,9 +4,9 @@ using UnityEngine;
 namespace OurTaiko.World
 {
     /// <summary>
-    /// The music of a watched play that is heard, on the view's clock (WatchClock): silent while the view buffers, at
-    /// the view's own speed (the pitch stays) while it catches up. The audio device keeps its own time, so a music that
-    /// has drifted off (MusicDrift) is put in its place again.
+    /// The music of a watched play that is heard, on the view's clock (WatchClock): silent while the view buffers,
+    /// and from where the view is once it goes on. The audio device keeps its own time, so a music that has drifted off
+    /// (MusicDrift) is put in its place again.
     /// </summary>
     public sealed class WatchMusic
     {

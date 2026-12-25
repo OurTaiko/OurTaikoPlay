@@ -178,27 +178,24 @@ namespace OurTaiko.Tests
             Assert.That(refusal, Does.StartWith("rules"));
         }
 
-        [Test] public void TheClockGoesForwardOnlyAndJumpsOnlyOverMoreThanTwoSeconds()
+        [Test] public void TheClockGoesForwardOnlyAndIsAtItsTimeAtOnceAfterAWait()
         {
             var clock = new WatchClock();
             clock.Advance(4, double.NegativeInfinity);
             Assert.That(clock.Started, Is.False);
             clock.Advance(5, 60);
-            Assert.That((clock.Time, clock.Jumped, clock.Rate), Is.EqualTo((5.0, true, 1.0)), "The first frame is there at once.");
+            Assert.That((clock.Time, clock.Rate), Is.EqualTo((5.0, 1.0)), "The first frame is there at once.");
             // The server's clock is measured again and lies a little back.
             clock.Advance(4.98, 60);
-            Assert.That((clock.Time, clock.Jumped), Is.EqualTo((5.0, false)));
-            clock.Advance(7, 5);
-            Assert.That((clock.Time, clock.Rate), Is.EqualTo((5.0, 0.0)));
-            clock.Advance(7.1, 60);
-            Assert.That((clock.Time, clock.Jumped), Is.EqualTo((7.1, true)), "2.1 s behind.");
-            clock.Advance(8, 7.1);
-            clock.Advance(8.1, 60);
-            Assert.That(clock.Time, Is.EqualTo(7.1 + 0.15).Within(1e-9));
-            Assert.That((clock.Jumped, clock.Rate), Is.EqualTo((false, 1.5)));
-            for (int i = 1; i <= 100; i++) clock.Advance(8.1 + i * 0.02, 60);
-            Assert.That(clock.Time, Is.EqualTo(10.1).Within(1e-9));
-            Assert.That(clock.Rate, Is.EqualTo(1));
+            Assert.That((clock.Time, clock.Rate), Is.EqualTo((5.0, 1.0)));
+            foreach (double wait in new[] { 0.5, 1.2, 5 })
+            {
+                double from = clock.Time;
+                clock.Advance(from + wait, from);
+                Assert.That((clock.Time, clock.Rate), Is.EqualTo((from, 0.0)));
+                clock.Advance(from + wait + 0.02, 60);
+                Assert.That((clock.Time, clock.Rate), Is.EqualTo((from + wait + 0.02, 1.0)), wait + " s behind.");
+            }
         }
     }
 }
