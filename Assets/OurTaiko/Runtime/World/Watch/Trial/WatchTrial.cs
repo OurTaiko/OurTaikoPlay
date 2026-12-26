@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using OurTaiko.Online;
 using OurTaiko.Remote;
 using OurTaiko.Remote.Proto;
 using OurTaiko.World.Proto;
@@ -119,8 +120,8 @@ namespace OurTaiko.World.Trial
         }
 
         SongDefinition IWatchSource.Find(Song named) => song;
-        Task<(string Tja, string AudioPath)> IWatchSource.LoadAsync(Song named, bool audio, CancellationToken cancel)
-            => Task.FromResult((song.chart.text, audio ? song.audioPath : null));
+        Task<(string Tja, string AudioPath, OnlineChart Chart)> IWatchSource.LoadAsync(Song named, bool audio, CancellationToken cancel)
+            => Task.FromResult((song.chart.text, audio ? song.audioPath : null, (OnlineChart)null));
         void IWatchSource.Dress(RemotePartner partner, Phase phase) { }
 
         /// <summary>Watches a cabinet closely, or with null all of them from near again.</summary>

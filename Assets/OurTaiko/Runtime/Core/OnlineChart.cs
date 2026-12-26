@@ -65,6 +65,13 @@ namespace OurTaiko.Online
         public LyricSource Lyrics;
         /// <summary>The cached background picture (BGIMAGE, a WebP) once PrepareAsync has downloaded it (null as MoviePath is).</summary>
         public string BackgroundImagePath;
+        /// <summary>
+        /// What the server measured, once PrepareAsync has asked it: the whole audio's level (Unmeasured
+        /// when it has not given one), and the milliseconds the chart is moved by to sit on its audio, in the
+        /// sense of SongDefinition.audioOffsetMs (0 unless the server is sure). The game measures neither itself.
+        /// </summary>
+        public AudioLevel Level = AudioLevel.Unmeasured;
+        public float MeasuredOffsetMs;
         /// <summary>The block the 1P seat reads for each of Easy..Edit; Block gives either seat's.</summary>
         public OnlineDifficulty[] Difficulties = new OnlineDifficulty[5];
         public readonly List<OnlineDifficulty> Blocks = new List<OnlineDifficulty>();

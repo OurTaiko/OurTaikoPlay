@@ -104,6 +104,11 @@ namespace OurTaiko.Tests
             Assert.That(sample.Gain, Is.EqualTo(1 / sample.Level.Peak).Within(0.001), "Balancing is off until the bus turns it on");
             sample.BalanceLoudness = true;
             Assert.That(sample.Gain, Is.EqualTo(System.Math.Min(1 / sample.Level.Peak, System.Math.Pow(10, (AudioLevel.TargetLufs - expected) / 20))).Within(0.01));
+
+            // The level a server gives for its song stands in for the measurement.
+            var served = new AudioLevel(0.5f, -30);
+            using var online = new NativeAudioSample(Wav(pcm, rate), AudioEngine.EnsureInstance(), level: served);
+            Assert.That(online.Level, Is.EqualTo(served));
         }
 
         static byte[] Wav(short[] stereo, int rate)

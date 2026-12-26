@@ -59,8 +59,9 @@ namespace OurTaiko
         public int audioOffsetMs = OffsetDefaultMs;
         public int judgeOffsetMs = OffsetDefaultMs;
         /// <summary>
-        /// Measure each song's chart against its audio while it loads and move the chart by the
-        /// result when it is sure (AutoOffset); Offset A applies on top.
+        /// Move each song's chart by how far it was measured to be from its audio, when that is sure: by
+        /// its server for an online song (OnlineChart.MeasuredOffsetMs), while it loads for a local one
+        /// (AutoOffset). Offset A applies on top.
         /// </summary>
         public bool autoOffset;
         public const int InputDelayDefaultMs = 0, InputDelayMaxMs = 100;

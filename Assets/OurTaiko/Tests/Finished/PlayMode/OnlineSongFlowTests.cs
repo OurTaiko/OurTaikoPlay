@@ -45,11 +45,15 @@ namespace OurTaiko.Tests
             yield return SceneManager.UnloadSceneAsync(previous);
             fixture.Dispose();
             TestData.UseServers();
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
         }
 
         [UnityTest]
         public IEnumerator ASignedInAccountListsOnlineChartsThenDownloadsPlaysAndUploads()
         {
+            // Nothing the short song could measure here: the play takes the correction the server gives.
+            chart.MeasuredOffset = new JObject { ["analyzerVersion"] = 1, ["deltaMs"] = 12.4, ["confidence"] = "high" };
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings { play = new PlaySettings { autoOffset = true } });
             fixture.AddAccountScore("don", chart, "Oni", 1002540, 1);
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -91,6 +95,7 @@ namespace OurTaiko.Tests
             Assert.That(song.audioPath, Is.Not.Null.And.Not.Empty);
             Assert.That(play.music.AudioLength(), Is.GreaterThan(0));
             if (AudioEngine.Instance.Available) Assert.That(song.music, Is.Null, "Online audio must bypass Unity decoding.");
+            if (AudioEngine.Instance.Available) Assert.That((song.measuredOffsetMs, play.Record.AudioOffsetMs), Is.EqualTo((12.4f, 12)));
             Assert.That(fixture.Downloads, Is.EqualTo(2));
             int pendingBeforeResult = -1;
             bool uploadedBeforeResult = true;

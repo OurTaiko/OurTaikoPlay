@@ -7,7 +7,7 @@ namespace OurTaiko
 {
     /// <summary>
     /// The player's scores.sqlite3: one SQLite file with the local best scores and 段位 attempts and,
-    /// for OurTaiko.Online, the pending uploads, the charts cached for offline play, the measured
+    /// for OurTaiko.Online, the pending uploads, the charts cached for offline play, the server songs'
     /// audio levels and the accounts' game settings as last read. This owns the file's path, how a connection is opened and the schema with every
     /// table's row model (ScoreStore.Record, DanRecordStore.Attempt and, in OnlineTables.cs, Online's);
     /// each store keeps its queries in its own layer. Table and column names are the format of
@@ -24,7 +24,7 @@ namespace OurTaiko
     public sealed class GameDatabase
     {
         public const string FileName = "scores.sqlite3";
-        public const int Version = 7;
+        public const int Version = 8;
         public static string DefaultPath => Path.Combine(GamePaths.Root, FileName);
 
         public string FilePath { get; }
@@ -43,7 +43,7 @@ namespace OurTaiko
         /// Steps[v] takes a file from version v to v + 1. A shipped step never changes; a schema change
         /// appends one for every table it touches, Online's included, since their rows are declared here.
         /// </summary>
-        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics, AddAccountSettings, AddBackgroundImage, AddScoreMatch, AddRemoteMatch };
+        static readonly Action<SQLiteConnection>[] Steps = { CreateTables, CreateTables, AddLyrics, AddAccountSettings, AddBackgroundImage, AddScoreMatch, AddRemoteMatch, AddMeasuredOffset };
 
         /// <summary>
         /// 0 → 1: what each store's constructor did before the file had a version. CreateTable makes a
@@ -101,6 +101,13 @@ namespace OurTaiko
         /// false there, as they were: plays at one machine.
         /// </summary>
         static void AddRemoteMatch(SQLiteConnection db) => db.CreateTable<PendingScoreUpload>();
+
+        /// <summary>
+        /// 7 → 8: the offline store keeps the correction of the chart's OFFSET its server measured
+        /// (CachedChart.MeasuredOffsetMs). CreateTable adds the column; the charts cached before read 0
+        /// there and keep their own OFFSET offline until they are prepared online again.
+        /// </summary>
+        static void AddMeasuredOffset(SQLiteConnection db) => db.CreateTable<CachedChart>();
 
         public static int VersionOf(SQLiteConnection db) => db.ExecuteScalar<int>("PRAGMA user_version");
 

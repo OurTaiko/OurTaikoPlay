@@ -3,7 +3,8 @@ using OurTaiko.Offset;
 namespace OurTaiko
 {
     /// <summary>
-    /// Settings play.autoOffset: how far a chart's OFFSET is from its own audio, measured by OTOffset
+    /// Settings play.autoOffset for a local song (a server measures its own, OnlineChart.MeasuredOffsetMs):
+    /// how far the chart's OFFSET is from its own audio, measured by OTOffset
     /// from the decoded track's onsets (NativeAudioSample.Onsets) and the notes of every course of
     /// the song. Only a High result moves the chart (SongDefinition.measuredOffsetMs); a Medium or
     /// Unreliable one is only logged, as is a chart that cannot be read.

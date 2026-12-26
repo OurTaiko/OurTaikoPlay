@@ -923,7 +923,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 9783110601269248
-    m_Localized: Measure each song's chart against its music while it loads, and move the chart when the measurement is sure. Offset A still applies on top.
+    m_Localized: 'Move each chart by its measured distance from the music, when the measurement is sure: the server''s for online songs, measured while loading for local ones. Offset A still applies on top.'
     m_Metadata:
       m_Items: []
   - m_Id: 10163329333977088

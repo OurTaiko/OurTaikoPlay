@@ -62,6 +62,7 @@ namespace OurTaiko.Online
                     { if (attempt == 0) continue; throw new OnlineException("CHART_UPDATING"); }
                     if (!c.IsPlayable) throw new OnlineException("CHART_NO_PLAYABLE_COURSE");
                     c.AudioName = manifest.Audio.ContentType == "audio/ogg" ? "audio.ogg" : "audio.mp3";
+                    c.MeasuredOffsetMs = manifest.MeasuredOffsetMs;
                     try
                     {
                         state.Step = DownloadProgress.Stage.Files; Publish();
@@ -94,6 +95,7 @@ namespace OurTaiko.Online
                         {
                             cancel.ThrowIfCancellationRequested();
                             string built = PlayableTja.Build(PlayableTja.ToUtf8(File.ReadAllBytes(original)), c);
+                            c.Level = manifest.Level ?? StoredLevel(c.AudioHash);
                             // Both files are verified and the TJA reads: the chart plays offline from now on.
                             if (audio) Remember(e, c, described, manifest);
                             return built;
@@ -144,10 +146,19 @@ namespace OurTaiko.Online
                     PreviewHash = manifest.Preview?.Hash, PreviewSize = manifest.Preview?.Size ?? 0,
                     LyricsHash = manifest.Lyrics?.Hash, LyricsSize = manifest.Lyrics?.Size ?? 0, LyricsFormat = manifest.Lyrics?.Format,
                     BgImageHash = manifest.BgImage?.Hash, BgImageSize = manifest.BgImage?.Size ?? 0,
+                    MeasuredOffsetMs = manifest.MeasuredOffsetMs,
                     Cached = DateTime.UtcNow.Ticks,
                 });
+                if (manifest.Level is AudioLevel level) AudioLevels.Save(manifest.Audio.Hash, level);
             }
             catch (Exception error) { Log.Warn("Online", "Could not record the cached chart: " + error.Message); }
+        }
+
+        /// <summary>The level kept for a server song's audio, for when the server is not there to give it; Unmeasured without one.</summary>
+        AudioLevel StoredLevel(string audioHash)
+        {
+            try { return AudioLevels.TryGet(audioHash, out var level) ? level : AudioLevel.Unmeasured; }
+            catch (SQLite.SQLiteException error) { Log.Warn("Online", "Audio level not read: " + error.Message); return AudioLevel.Unmeasured; }
         }
 
         /// <summary>
@@ -191,6 +202,7 @@ namespace OurTaiko.Online
             string text = await CacheWork(() =>
             {
                 cancel.ThrowIfCancellationRequested();
+                c.Level = StoredLevel(c.AudioHash);
                 return PlayableTja.Build(PlayableTja.ToUtf8(File.ReadAllBytes(original)), c);
             }, cancel);
             state.Step = DownloadProgress.Stage.Ready; Publish(); SetStatus(cached.ServerName + ": ready (offline cache)");

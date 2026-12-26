@@ -196,7 +196,7 @@ namespace OurTaiko.World
         static async Task<(WatchMatch, StageChoice)> LoadAsync(WatchedPlay play, CancellationToken cancel)
         {
             if (!WatchMatch.KnowsRules(play)) throw new InvalidOperationException("it is judged by rules " + play.Rules);
-            var (tja, _) = await Source.LoadAsync(play.Room.Song, false, cancel);
+            var (tja, _, _) = await Source.LoadAsync(play.Room.Song, false, cancel);
             var blocks = play.Room.Members.OrderBy(member => member.Seat).Select(member => (member.Setup.Course, member.Setup.Side)).ToList();
             var charts = await Task.Run(() => blocks.Select(block => TjaParser.Parse(tja, block.Course, block.Side)).ToList(), cancel);
             cancel.ThrowIfCancellationRequested();
@@ -230,38 +230,27 @@ namespace OurTaiko.World
             }
         }
 
+        /// <summary>The play's music, at the level and with the offset correction its server gives, as in a play (SongLoadingScene).</summary>
         static async Task<SongDefinition> LoadMusicAsync(WatchedPlay play, CancellationToken cancel)
         {
-            var (tja, path) = await Source.LoadAsync(play.Room.Song, true, cancel);
+            var (_, path, chart) = await Source.LoadAsync(play.Room.Song, true, cancel);
             var engine = AudioEngine.EnsureInstance();
             var music = ScriptableObject.CreateInstance<SongDefinition>();
             music.name = play.Room.Song.ChartId;
             music.audioPath = path;
+            music.onlineChart = chart;
+            if (chart != null && SettingManager.EnsureInstance().Settings.play.autoOffset) music.measuredOffsetMs = chart.MeasuredOffsetMs;
             if (!engine.Available || string.IsNullOrEmpty(path)) return music;
             try
             {
-                string measured = SettingManager.EnsureInstance().Settings.play.autoOffset ? tja : null;
-                using var decode = new BackgroundAudioDecode(() => System.IO.File.ReadAllBytes(path), engine, true, onsets: measured != null);
+                using var decode = new BackgroundAudioDecode(() => System.IO.File.ReadAllBytes(path), engine, true, level: music.ServedLevel);
                 while (!decode.IsDone && !cancel.IsCancellationRequested) await Task.Yield();
                 cancel.ThrowIfCancellationRequested();
                 if (!decode.Succeeded) throw decode.Error;
-                var audio = decode.Take();
-                music.SetPreparedAudio(audio);
-                if (measured != null) music.measuredOffsetMs = await MeasureAsync(music.name, audio.Onsets, measured);
+                music.SetPreparedAudio(decode.Take());
                 return music;
             }
             catch { LetGo(music); throw; }
-        }
-
-        /// <summary>As in a play (SongLoadingScene): a song with a chart that cannot be read keeps its own OFFSET.</summary>
-        static async Task<float> MeasureAsync(string name, Offset.OnsetEnvelope onsets, string tja)
-        {
-            try { return AutoOffset.Correction(await Task.Run(() => AutoOffset.Measure(onsets, tja))); }
-            catch (Exception error)
-            {
-                Log.Warn("AutoOffset", name + ": not measured: " + error.Message);
-                return 0;
-            }
         }
 
         void StopMusic()

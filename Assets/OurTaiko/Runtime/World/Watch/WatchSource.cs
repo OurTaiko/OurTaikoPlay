@@ -12,8 +12,11 @@ namespace OurTaiko.World
     {
         /// <summary>The song as the game knows it, for its titles and jacket; null when it cannot be had.</summary>
         SongDefinition Find(Song song);
-        /// <summary>The song's playable chart and, if asked for, the file of its music.</summary>
-        Task<(string Tja, string AudioPath)> LoadAsync(Song song, bool audio, CancellationToken cancel);
+        /// <summary>
+        /// The song's playable chart and, if asked for, the file of its music, with what its server says of it
+        /// (null for a song that is no server's).
+        /// </summary>
+        Task<(string Tja, string AudioPath, OnlineChart Chart)> LoadAsync(Song song, bool audio, CancellationToken cancel);
         /// <summary>Asks for a player's nameplate and Don.</summary>
         void Dress(RemotePartner partner, Phase phase);
     }
@@ -30,11 +33,10 @@ namespace OurTaiko.World
 
         static SongDefinition Known(Song song) => SiteRooms.SongOf(song.Source, song.ChartId, song.ChartJson.ToStringUtf8(), WorldException.Of);
 
-        public async Task<(string Tja, string AudioPath)> LoadAsync(Song song, bool audio, CancellationToken cancel)
+        public async Task<(string Tja, string AudioPath, OnlineChart Chart)> LoadAsync(Song song, bool audio, CancellationToken cancel)
         {
             var online = OnlineManager.EnsureInstance();
-            var (tja, path, _) = await online.Client.PrepareAsync(online.ChartOf(Known(song)), cancel, audio: audio);
-            return (tja, path);
+            return await online.Client.PrepareAsync(online.ChartOf(Known(song)), cancel, audio: audio);
         }
 
         public void Dress(RemotePartner partner, Phase phase) => partner.Fetch(phase);

@@ -28,7 +28,8 @@ namespace OurTaiko.Tests
                 JObject R(byte[] bytes, string type) => new JObject { ["path"] = "preview", ["sha256"] = OnlineFixture.Sha(bytes), ["size"] = bytes.Length, ["contentType"] = type };
                 var resources = new JObject { ["tja"] = R(c.Tja,"application/octet-stream"), ["audio"] = R(c.Audio,"audio/ogg") };
                 if (!missing) resources["preview"] = R(preview,"audio/ogg");
-                return new JObject { ["chartId"] = c.Id, ["resources"] = resources };
+                return new JObject { ["chartId"] = c.Id, ["resources"] = resources,
+                    ["audioLevel"] = new JObject { ["meterVersion"] = AudioLevel.MeterVersion, ["peak"] = 1, ["loudness"] = -8.5 } };
             };
             origin.CustomRequest = ctx => {
                 gets++;
@@ -43,11 +44,13 @@ namespace OurTaiko.Tests
         }
         static T Run<T>(Func<Task<T>> work) => Task.Run(work).GetAwaiter().GetResult();
         static void Run(Func<Task> work) => Task.Run(work).GetAwaiter().GetResult();
-        string Download() => Run(() => client.PreparePreviewAsync(client.Charts[0]));
+        string Download() => Prepare().Path;
+        (string Path, AudioLevel Level) Prepare() => Run(() => client.PreparePreviewAsync(client.Charts[0]));
         [TearDown] public void Cleanup() { client.Dispose(); api.Dispose(); origin.Dispose(); if (Directory.Exists(cache)) Directory.Delete(cache,true); }
         [Test] public void ManifestWithoutExpiryDownloadsOnlyPreviewAndReusesVerifiedCache() {
             string path=Download(); Assert.That(File.ReadAllBytes(path),Is.EqualTo(preview));
             Assert.That(Download(),Is.EqualTo(path)); Assert.That(gets,Is.EqualTo(1)); Assert.That(forbidden,Is.Zero);
+            Assert.That(Prepare().Level.Loudness, Is.EqualTo(-8.5), "The excerpt plays at the whole song's level.");
         }
         [Test] public void MissingPreviewDoesNotDownloadFullSong() { missing=true; Assert.That(Assert.Throws<OnlineException>(()=>Download()).Message,Is.EqualTo("PREVIEW_UNAVAILABLE")); Assert.That(gets,Is.Zero); }
     }

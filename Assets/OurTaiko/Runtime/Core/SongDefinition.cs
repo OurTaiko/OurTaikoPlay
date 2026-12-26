@@ -52,13 +52,19 @@ namespace OurTaiko
         public float audioOffsetMs;
         public float visualOffsetMs;
         /// <summary>
-        /// What the loading scene measured between this song's chart and its audio (AutoOffset), in
-        /// the sense of audioOffsetMs; 0 when the setting is off or the measurement was not sure.
+        /// How far this song's chart is moved to sit on its audio, in the sense of audioOffsetMs: what
+        /// the server measured of its own song (OnlineChart.MeasuredOffsetMs), or the loading scene of a
+        /// local one (AutoOffset). 0 when the setting is off or the measurement was not sure.
         /// </summary>
         [System.NonSerialized] public float measuredOffsetMs;
         [Tooltip("Song-select board colour: the Nijiiro genre frame (0 default ... 9).")]
         [Range(0, 9)] public int genre;
         [System.NonSerialized] public Online.OnlineChart onlineChart;
+        /// <summary>
+        /// The level a server gives for its song, which is then not measured here (Unmeasured when it
+        /// gives none); null for a local song, which its decode measures.
+        /// </summary>
+        public AudioLevel? ServedLevel => onlineChart?.Level;
         TextAsset rankChart;
         readonly System.Collections.Generic.Dictionary<string, int> rankThresholds = new System.Collections.Generic.Dictionary<string, int>();
 

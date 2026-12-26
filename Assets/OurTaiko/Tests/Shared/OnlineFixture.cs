@@ -46,6 +46,8 @@ namespace OurTaiko.Tests
             public long BlockId(string course, string player = "") => firstBlock + Difficulties.FindIndex(d => d.Course == course && d.Player == player);
             public static string Side(string player) => player == "P1" ? "p1" : player == "P2" ? "p2" : "single";
             public double Bpm = 120, DemoStart, Offset;
+            /// <summary>The manifest's audioLevel and measuredOffset; left out when null, as for a song not measured yet.</summary>
+            public JObject Level, MeasuredOffset;
             /// <summary>MOVIEOFFSET; left out of the JSON when null, as a server without movies does.</summary>
             public double? MovieOffset;
             /// <summary>Blocks (Oni, or Oni_1p / Oni_2p for a side) reported with "branching": true; the rest are false.</summary>
@@ -239,8 +241,11 @@ namespace OurTaiko.Tests
             {
                 ["path"] = "files/" + chart.Id + "/" + kind, ["sha256"] = Sha(bytes), ["size"] = bytes.Length, ["contentType"] = type,
             };
+            var measured = new JObject();
+            if (chart.Level != null) measured["audioLevel"] = chart.Level;
+            if (chart.MeasuredOffset != null) measured["measuredOffset"] = chart.MeasuredOffset;
             string audioType = chart.AudioName.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) ? "audio/mpeg" : "audio/ogg";
-            return new JObject
+            return new JObject(measured.Properties())
             {
                 ["chartId"] = IdToken(chart.Id),
                 ["resources"] = new JObject { ["tja"] = Resource("tja", chart.Tja, "application/octet-stream"), ["audio"] = Resource("audio", chart.Audio, audioType) },

@@ -22,12 +22,14 @@ namespace OurTaiko
 
         /// <summary>
         /// `read` runs on the worker too, so a file read does not block the frame. `onsets`: the
-        /// sample carries its onsets for AutoOffset (NativeAudioSample.Onsets).
+        /// sample carries its onsets for AutoOffset (NativeAudioSample.Onsets). `level`: the song's
+        /// level as its server gives it; null measures the file.
         /// </summary>
-        public BackgroundAudioDecode(Func<byte[]> read, AudioEngine engine, bool speedChange, CancellationToken cancel = default, bool onsets = false)
+        public BackgroundAudioDecode(Func<byte[]> read, AudioEngine engine, bool speedChange, CancellationToken cancel = default, bool onsets = false,
+            AudioLevel? level = null)
         {
             int generation = Generation = engine.Generation;
-            task = Task.Run(() => new NativeAudioSample(read(), engine, true, speedChange, generation, onsets), cancel);
+            task = Task.Run(() => new NativeAudioSample(read(), engine, true, speedChange, generation, onsets, level), cancel);
         }
 
         public NativeAudioSample Take()

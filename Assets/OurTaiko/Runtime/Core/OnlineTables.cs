@@ -102,12 +102,18 @@ namespace OurTaiko.Online
         /// </summary>
         public string BgImageHash { get; set; }
         public long BgImageSize { get; set; }
+        /// <summary>
+        /// OnlineChart.MeasuredOffsetMs, as the server gave it (version 8 of the file; last, where adding
+        /// it to an older file puts it). The audio's level is in AudioLevels.
+        /// </summary>
+        public float MeasuredOffsetMs { get; set; }
 
         /// <summary>The chart as the server described it when it was cached; throws OnlineException on a damaged row.</summary>
         public OnlineChart ToChart()
         {
             var chart = OnlineChart.From(Json.Parse(ChartJson ?? ""), Server);
             chart.AudioName = AudioType == "audio/ogg" ? "audio.ogg" : "audio.mp3";
+            chart.MeasuredOffsetMs = MeasuredOffsetMs;
             var categories = CategoryList();
             if (categories.Count > 0) { chart.Category = categories[0].Name.Default; chart.Genre = categories[0].Genre; }
             return chart;
@@ -132,7 +138,7 @@ namespace OurTaiko.Online
         }
     }
 
-    /// <summary>The level a server song's full audio measured (AudioLevelStore).</summary>
+    /// <summary>The level of a server song's full audio (AudioLevelStore).</summary>
     [UnityEngine.Scripting.Preserve, Table("AudioLevels")]
     public sealed class AudioLevelRecord
     {

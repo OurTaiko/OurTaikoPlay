@@ -101,18 +101,11 @@ namespace OurTaiko
             }
         }
 
-        /// <summary>The level stored for the server song's whole audio; null until that song has been played.</summary>
-        static AudioLevel? FullSongLevel(Online.OnlineManager online, SongDefinition song)
-        {
-            var chart = online.ChartOf(song);
-            try { return chart != null && online.Client.AudioLevels.TryGet(chart.AudioHash, out var level) ? level : null; }
-            catch (SQLite.SQLiteException error) { Log.Warn("Preview", "Audio level not read: " + error.Message); return null; }
-        }
-
         /// <summary>
         /// Loads the preview and plays it in a loop, unless the selection has changed by then.
         /// An online song's preview file comes from its server (cached by content) and starts at
-        /// its beginning; a local song decodes its own audio and starts at DEMOSTART.
+        /// its beginning, at the level the server gives for the whole song; a local song decodes and
+        /// measures its own audio and starts at DEMOSTART.
         /// </summary>
         IEnumerator Load(SongDefinition song, double demoStart, int generation)
         {
@@ -125,6 +118,7 @@ namespace OurTaiko
             try
             {
                 Func<byte[]> read;
+                AudioLevel? level = null;
                 if (remote)
                 {
                     var download = online.Client.PreparePreviewAsync(online.ChartOf(song), cancellation.Token);
@@ -135,7 +129,8 @@ namespace OurTaiko
                         Log.Warn("Preview", "Online preview: " + download.Exception?.GetBaseException().Message);
                         yield break;
                     }
-                    string file = download.Result;
+                    string file = download.Result.Path;
+                    level = download.Result.Level;
                     read = () => System.IO.File.ReadAllBytes(file);
                 }
                 else
@@ -149,7 +144,7 @@ namespace OurTaiko
                     read = () => bytes ?? System.IO.File.ReadAllBytes(path);
                 }
                 if (!engine.Available) yield break;
-                using (var decode = new BackgroundAudioDecode(read, engine, false, cancellation.Token))
+                using (var decode = new BackgroundAudioDecode(read, engine, false, cancellation.Token, level: level))
                 {
                     while (!decode.IsDone) yield return null;
                     if (Stale()) yield break;
@@ -168,8 +163,6 @@ namespace OurTaiko
                         onlineSong.hideFlags = HideFlags.DontSave;
                     }
                     var audio = decode.Take();
-                    // The excerpt takes its whole song's level once that song has been played.
-                    if (remote && FullSongLevel(online, song) is AudioLevel level) audio.Level = level;
                     target.SetPreparedAudio(audio);
                     source.SetAudioSong(target, false);
                     double start = remote ? 0 : Math.Clamp(demoStart, 0, Math.Max(0, source.AudioLength() - 0.1));

@@ -38,6 +38,12 @@ namespace OurTaiko.Online
         /// BgImage: the optional background picture (BGIMAGE), a WebP; null when there is none.
         /// </summary>
         public OnlineResource Tja, Audio, Preview, Movie, Lyrics, Cover, BgImage;
+        /// <summary>
+        /// What the server measured of the song, beside its files: the audio's level (null without
+        /// one of this game's version of the measurement) and OnlineChart.MeasuredOffsetMs.
+        /// </summary>
+        public AudioLevel? Level;
+        public float MeasuredOffsetMs;
         public const long MovieLimit = 128L * 1024 * 1024, LyricsLimit = 1024 * 1024, CoverLimit = 8L * 1024 * 1024,
             BgImageLimit = 8L * 1024 * 1024;
         /// <summary>
@@ -86,6 +92,13 @@ namespace OurTaiko.Online
                 catch (OnlineException) { result.BgImage = null; }
                 if (result.BgImage != null && result.BgImage.ContentType != "image/webp") result.BgImage = null;
             }
+            // Optional: a server may not have measured the song yet, or not measure at all.
+            if (value["audioLevel"] is JObject level && Json.IsNumber(level["meterVersion"]) && (double)level["meterVersion"] == AudioLevel.MeterVersion
+                && Json.IsNumber(level["peak"]))
+                result.Level = new AudioLevel((float)level["peak"], Json.IsNumber(level["loudness"]) ? (double)level["loudness"] : double.NaN);
+            // Only a sure one moves the chart, as with a local song's (AutoOffset.Correction).
+            if (value["measuredOffset"] is JObject offset && Json.Optional(offset, "confidence") == "high" && Json.IsNumber(offset["deltaMs"]))
+                result.MeasuredOffsetMs = (float)offset["deltaMs"];
             return result;
         }
     }

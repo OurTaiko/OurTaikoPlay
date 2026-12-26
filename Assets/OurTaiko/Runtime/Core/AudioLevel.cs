@@ -3,8 +3,9 @@ using System;
 namespace OurTaiko
 {
     /// <summary>
-    /// What a song's audio measured when it was decoded (NativeAudioSample, LoudnessMeter), and the
-    /// playback gain that follows. The file itself is never changed: the gain is applied as the
+    /// What a song's whole audio measured, and the playback gain that follows: a local song's is
+    /// measured when it is decoded (NativeAudioSample, LoudnessMeter), a server song's comes from its
+    /// server (OnlineChart.Level). The file itself is never changed: the gain is applied as the
     /// stream's volume, under the player's volume settings.
     /// </summary>
     public readonly struct AudioLevel
@@ -15,7 +16,10 @@ namespace OurTaiko
         /// to where it did beside the drum and voice sounds, which are not balanced.
         /// </summary>
         public const double TargetLufs = -10;
-        /// <summary>Bump when the measurement changes, so stored levels (Online.AudioLevelStore) are measured again.</summary>
+        /// <summary>
+        /// The version of the measurement, the same number as the server's (OurTaikoNet's audio.MeterVersion):
+        /// a level of another version, a server's or a stored one, does not compare with this game's and is not used.
+        /// </summary>
         public const int MeterVersion = 1;
 
         public static readonly AudioLevel Unmeasured = new AudioLevel(1, double.NaN);

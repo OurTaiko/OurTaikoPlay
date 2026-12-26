@@ -101,6 +101,29 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
+        /// What the server measured of a song comes with its chart, and plays without the server too. Only a
+        /// sure offset moves a chart, and a level of another version of the measurement is none.
+        /// </summary>
+        [Test]
+        public void TheServersMeasurementsComeWithTheChartAndAreKept()
+        {
+            first.Level = new JObject { ["meterVersion"] = AudioLevel.MeterVersion, ["peak"] = 0.5, ["loudness"] = -12.25 };
+            first.MeasuredOffset = new JObject { ["analyzerVersion"] = 1, ["deltaMs"] = -5.6, ["confidence"] = "high" };
+            second.Level = new JObject { ["meterVersion"] = AudioLevel.MeterVersion + 1, ["peak"] = 0.5, ["loudness"] = -12.25 };
+            second.MeasuredOffset = new JObject { ["analyzerVersion"] = 1, ["deltaMs"] = 7.2, ["confidence"] = "medium" };
+            string server = Connect().Id;
+            OnlineChart Prepare(string id) => Run(() => client.PrepareAsync(client.Charts.First(c => c.Id == id))).Chart;
+            var sure = Prepare(first.Id);
+            Assert.That((sure.Level.Peak, sure.Level.Loudness, sure.MeasuredOffsetMs), Is.EqualTo((0.5f, -12.25, -5.6f)));
+            var unsure = Prepare(second.Id);
+            Assert.That((unsure.Level, unsure.MeasuredOffsetMs), Is.EqualTo((AudioLevel.Unmeasured, 0f)));
+
+            client.Reset();
+            var kept = Run(() => client.PrepareAsync(client.Offline.Get(server, first.Id).ToChart())).Chart;
+            Assert.That((kept.Level.Peak, kept.Level.Loudness, kept.MeasuredOffsetMs), Is.EqualTo((0.5f, -12.25, -5.6f)));
+        }
+
+        /// <summary>
         /// A server that is listed but not connected still plays from the cache: its endpoint stays
         /// after a failed connection (an unreachable built-in server at the next start).
         /// </summary>

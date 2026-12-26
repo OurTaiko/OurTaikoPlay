@@ -45,9 +45,13 @@ namespace OurTaiko.Tests
         static readonly string[] VersionSix = VersionFive.Select(sql => sql.StartsWith("CREATE TABLE \"PendingScoreUploads\"", StringComparison.Ordinal)
             ? sql.Replace("\"Created\" integer )", "\"Created\" integer ,\n\"MatchId\" varchar ,\n\"MatchSeat\" integer )") : sql).ToArray();
 
-        /// <summary>The tables a new file is made with: version 6's, and since version 7 whether that play was a remote one, last.</summary>
-        static readonly string[] Current = VersionSix.Select(sql => sql.StartsWith("CREATE TABLE \"PendingScoreUploads\"", StringComparison.Ordinal)
+        /// <summary>The tables of a version-7 file: version 6's, and whether that play was a remote one, last.</summary>
+        static readonly string[] VersionSeven = VersionSix.Select(sql => sql.StartsWith("CREATE TABLE \"PendingScoreUploads\"", StringComparison.Ordinal)
             ? sql.Replace("\"MatchSeat\" integer )", "\"MatchSeat\" integer ,\n\"MatchRemote\" integer )") : sql).ToArray();
+
+        /// <summary>The tables a new file is made with: version 7's, and since version 8 the offline store's measured offset, last.</summary>
+        static readonly string[] Current = VersionSeven.Select(sql => sql.StartsWith("CREATE TABLE \"CachedCharts\"", StringComparison.Ordinal)
+            ? sql.Replace("\"BgImageSize\" integer )", "\"BgImageSize\" integer ,\n\"MeasuredOffsetMs\" float )") : sql).ToArray();
 
         static readonly string AudioHash = new string('a', 64);
 
@@ -223,6 +227,26 @@ namespace OurTaiko.Tests
             queue.Enqueue("server/account", "remote", "{}", match: new ScoreMatch("other", 1, remote: true));
             var remote = queue.Pending("server/account").Single(row => row.Key == "remote");
             Assert.That((remote.MatchId, remote.MatchSeat, remote.MatchRemote), Is.EqualTo(("other", 1, true)));
+        }
+
+        /// <summary>Version 8: a chart a version-7 game cached keeps its own OFFSET offline; one prepared since has its server's correction.</summary>
+        [Test] public void AVersionSevenFileGetsTheMeasuredOffset()
+        {
+            using (var db = new SQLiteConnection(path))
+            {
+                foreach (string sql in VersionSeven) db.Execute(sql);
+                db.Execute("INSERT INTO CachedCharts (Key, Server, ChartId, ChartJson, TjaHash, TjaSize, AudioHash, AudioSize, BgImageHash, BgImageSize, Cached) VALUES ('server/chart', 'server', 'chart', '{}', 'tja', 10, 'audio', 20, 'bgimage', 30, 3)");
+                db.Execute("PRAGMA user_version = 7");
+            }
+            var database = new GameDatabase(path);
+            using (var db = database.Open()) Assert.That(GameDatabase.VersionOf(db), Is.EqualTo(GameDatabase.Version));
+            Assert.That(Columns(path, "CachedCharts"), Is.EqualTo(Columns(NewFile(), "CachedCharts")));
+            var store = new OfflineChartStore(database);
+            var cached = store.Get("server", "chart");
+            Assert.That((cached.BgImageHash, cached.MeasuredOffsetMs), Is.EqualTo(("bgimage", 0f)));
+            cached.MeasuredOffsetMs = -5.6f;
+            store.Save(cached);
+            Assert.That(store.Get("server", "chart").MeasuredOffsetMs, Is.EqualTo(-5.6f));
         }
 
         /// <summary>Version 3: a file of version 2 keeps its cached charts, which gain the lyric columns empty.</summary>

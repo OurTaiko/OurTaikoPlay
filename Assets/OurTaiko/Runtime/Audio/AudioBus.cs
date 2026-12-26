@@ -120,7 +120,7 @@ namespace OurTaiko
             {
                 byte[] bytes = !string.IsNullOrEmpty(value.audioPath) ? File.ReadAllBytes(value.audioPath)
                     : value.music != null ? AudioAssetCatalog.Read(value.music) : null;
-                if (bytes != null) main = new NativeAudioSample(bytes, engine, true, gameplay);
+                if (bytes != null) main = new NativeAudioSample(bytes, engine, true, gameplay, level: value.ServedLevel);
             }
             Balance();
         }

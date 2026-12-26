@@ -219,7 +219,11 @@ namespace OurTaiko
             else if (!task.IsCanceled) Log.Warn("Loading", "The backdrop could not be prepared: " + task.Exception?.GetBaseException().Message);
         }
 
-        /// <summary>Decodes the song's audio into memory for the play scene; Error is set when it cannot.</summary>
+        /// <summary>
+        /// Decodes the song's audio into memory for the play scene; Error is set when it cannot. A server's
+        /// song takes its level and offset correction from the server (OnlineChart); a local one is
+        /// measured here.
+        /// </summary>
         IEnumerator DecodeAudio(SongDefinition song)
         {
             var engine = AudioEngine.EnsureInstance();
@@ -230,18 +234,19 @@ namespace OurTaiko
             catch (Exception error) { Error = "AUDIO_LOAD_FAILED"; Log.Exception("Loading", error); }
             if (Error != null) yield break;
             string path = song.audioPath;
-            song.measuredOffsetMs = 0;
+            bool autoOffset = SettingManager.EnsureInstance().Settings.play.autoOffset;
+            song.measuredOffsetMs = autoOffset && song.onlineChart != null ? song.onlineChart.MeasuredOffsetMs : 0;
             // TextAsset.text is the main thread's; the measurement reads the copy.
-            string chartText = SettingManager.EnsureInstance().Settings.play.autoOffset && song.chart != null ? song.chart.text : null;
+            string chartText = autoOffset && song.onlineChart == null && song.chart != null ? song.chart.text : null;
             // A cancelled scene still releases a completed native decode.
-            using (var decode = new BackgroundAudioDecode(() => encoded ?? System.IO.File.ReadAllBytes(path), engine, true, onsets: chartText != null))
+            using (var decode = new BackgroundAudioDecode(() => encoded ?? System.IO.File.ReadAllBytes(path), engine, true,
+                onsets: chartText != null, level: song.ServedLevel))
             {
                 while (!decode.IsDone && !GivenUp) yield return null;
                 if (GivenUp) yield break;
                 if (decode.Succeeded)
                 {
                     var audio = decode.Take();
-                    RecordLevel(song, audio.Level);
                     song.SetPreparedAudio(audio);
                     if (chartText != null) yield return MeasureOffset(song, audio.Onsets, chartText);
                 }
@@ -250,7 +255,7 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Measures the song's offset correction (song.measuredOffsetMs) from the audio's onsets, with
+        /// Measures a local song's offset correction (song.measuredOffsetMs) from the audio's onsets, with
         /// AutoOffset off the main thread; a chart it cannot read keeps its own OFFSET.
         /// </summary>
         IEnumerator MeasureOffset(SongDefinition song, Offset.OnsetEnvelope onsets, string chartText)
@@ -265,19 +270,6 @@ namespace OurTaiko
             }
             song.measuredOffsetMs = AutoOffset.Correction(task.Result);
             if (task.Result != null) Log.Info("AutoOffset", song.name + ": " + task.Result + (song.measuredOffsetMs != 0 ? " (applied)" : ""));
-        }
-
-        /// <summary>
-        /// Stores a server song's measured level by its audio's hash.
-        /// A server song's preview plays at its full audio's level from now on (AudioLevelStore).
-        /// </summary>
-        static void RecordLevel(SongDefinition song, AudioLevel level)
-        {
-            var online = OnlineManager.Instance;
-            var chart = online?.ChartOf(song);
-            if (chart == null) return;
-            try { online.Client.AudioLevels.Save(chart.AudioHash, level); }
-            catch (SQLite.SQLiteException error) { Log.Warn("Loading", "Audio level not stored: " + error.Message); }
         }
 
         /// <summary>

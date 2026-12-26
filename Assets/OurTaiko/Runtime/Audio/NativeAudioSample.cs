@@ -33,10 +33,9 @@ namespace OurTaiko
         public int EncodedBytes { get; private set; }
         public double Length { get; private set; }
         /// <summary>
-        /// What the decode measured (Unmeasured unless normalize); a caller may put a better
-        /// measurement of the same song here (an online preview takes its full song's, AudioLevelStore).
+        /// The level the song was given, or what the decode measured; Unmeasured without either.
         /// </summary>
-        public AudioLevel Level { get; set; } = AudioLevel.Unmeasured;
+        public AudioLevel Level { get; private set; } = AudioLevel.Unmeasured;
         /// <summary>Set from the player's setting (AudioOptions.balanceLoudness) by the bus that plays it.</summary>
         public bool BalanceLoudness { get; set; }
         public float Gain => Level.Gain(BalanceLoudness);
@@ -106,12 +105,13 @@ namespace OurTaiko
         /// Opens the file's channels on the engine's output, under AudioEngine.DeviceLock. Throws
         /// OperationCanceledException when the output is unavailable or has changed since `generation`.
         /// </summary>
-        /// <param name="normalize">Measure the file's loudness and peak into Level.</param>
+        /// <param name="normalize">Measure the file's loudness and peak into Level, unless `level` gives them.</param>
         /// <param name="speedChange">Play through a tempo stream, so Play's speed applies (a song).</param>
         /// <param name="generation">The AudioEngine.Generation the caller started under; null to take the current one.</param>
         /// <param name="onsets">Carry the track's onsets for AutoOffset (Onsets).</param>
+        /// <param name="level">The level a server gives for its song (SongDefinition.ServedLevel): nothing is measured.</param>
         public NativeAudioSample(byte[] encoded, AudioEngine engine, bool normalize = true, bool speedChange = false, int? generation = null,
-            bool onsets = false)
+            bool onsets = false, AudioLevel? level = null)
         {
             float[] onsetPcm = null;
             int onsetSamples = 0;
@@ -132,7 +132,8 @@ namespace OurTaiko
                     if (mixed || speedChange) flags |= BassFlags.Decode;
                     decode = Open(data.AddrOfPinnedObject(), encoded.LongLength, flags);
                     Format = Bass.ChannelGetInfo(decode).ChannelType.ToString();
-                    if (normalize) Level = Measure(data.AddrOfPinnedObject(), encoded.LongLength);
+                    if (level.HasValue) Level = level.Value;
+                    else if (normalize) Level = Measure(data.AddrOfPinnedObject(), encoded.LongLength);
                     if (onsets) onsetPcm = DecodeForOnsets(data.AddrOfPinnedObject(), encoded.LongLength, out onsetSamples);
                     if (speedChange)
                     {
