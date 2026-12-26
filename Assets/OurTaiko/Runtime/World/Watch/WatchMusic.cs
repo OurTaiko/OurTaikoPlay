@@ -5,8 +5,8 @@ namespace OurTaiko.World
 {
     /// <summary>
     /// The music of a watched play that is heard, on the view's clock (WatchClock): silent while the view buffers,
-    /// and from where the view is once it goes on. The audio device keeps its own time, so a music that has drifted off
-    /// (MusicDrift) is put in its place again.
+    /// and from where the view is once it goes on, or once what is to be heard there has been downloaded. The audio
+    /// device keeps its own time, so a music that has drifted off (MusicDrift) is put in its place again.
     /// </summary>
     public sealed class WatchMusic
     {
@@ -60,10 +60,11 @@ namespace OurTaiko.World
 
         void Play(double target, double rate, bool again)
         {
-            source.StopAudio();
-            drift.Start(target, GameTimeline.FrameTime, again);
-            speed = rate;
+            if (speed != 0) source.StopAudio();
+            // Not here yet: silent, and tried again on the next frame, where the view is by then.
+            speed = rate != 0 && source.IsAudioReady(target) ? rate : 0;
             if (speed == 0) return;
+            drift.Start(target, GameTimeline.FrameTime, again);
             source.pitch = (float)speed;
             source.SeekAudio(target);
             source.PlayAudio();

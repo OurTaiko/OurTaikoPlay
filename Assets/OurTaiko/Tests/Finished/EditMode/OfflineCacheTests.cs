@@ -144,8 +144,7 @@ namespace OurTaiko.Tests
             var prepared = Run(() => client.PrepareAsync(cached));
             Assert.That(File.ReadAllBytes(prepared.AudioPath), Is.EqualTo(first.Audio));
             Assert.That(client.Status, Does.Contain("offline cache"));
-            var preview = Assert.Throws<OnlineException>(() => Run(() => client.PreparePreviewAsync(cached)));
-            Assert.That(preview.Message, Is.EqualTo("PREVIEW_UNAVAILABLE"), "The preview reads the cache too (this one cached no excerpt).");
+            Assert.That(Run(() => client.OpenAudioAsync(cached, 0)).Path, Is.EqualTo(prepared.AudioPath), "Song select's preview reads the cache too.");
             Assert.That(fixture.Requests.Count, Is.EqualTo(requests), "Nothing tries the unreachable server.");
         }
 

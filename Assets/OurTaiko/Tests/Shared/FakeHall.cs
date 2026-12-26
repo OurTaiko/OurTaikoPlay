@@ -242,7 +242,8 @@ namespace OurTaiko.Tests
         }
 
         SongDefinition IWatchSource.Find(Song song) => null;
-        Task<(string Tja, string AudioPath, OnlineChart Chart)> IWatchSource.LoadAsync(Song song, bool audio, CancellationToken cancel) => Task.FromResult((Chart, (string)null, (OnlineChart)null));
+        Task<string> IWatchSource.LoadAsync(Song song, CancellationToken cancel) => Task.FromResult(Chart);
+        Task<SongAudio> IWatchSource.OpenMusicAsync(Song song, double from, CancellationToken cancel) => Task.FromResult<SongAudio>(null);
         void IWatchSource.Dress(RemotePartner partner, Phase phase) { }
 
         /// <summary>A tenth of a second of everybody's walking about: a third of them does.</summary>

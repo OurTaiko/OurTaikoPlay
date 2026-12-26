@@ -66,6 +66,94 @@ namespace OurTaiko.Tests
             }
             Assert.That(NativeAudioSample.LiveStreams, Is.EqualTo(before));
         }
+        /// <summary>A file of which no more than Here bytes have come, but for its tail.</summary>
+        sealed class ComingFile : IEncodedAudio
+        {
+            readonly byte[] bytes;
+            readonly object sync = new object();
+            long here;
+            bool isDisposed;
+            public ComingFile(byte[] bytes, long here) { this.bytes = bytes; this.here = here; }
+            public long Size => bytes.Length;
+            public bool HasFailed => false;
+            public void Come() { lock (sync) { here = Size; System.Threading.Monitor.PulseAll(sync); } }
+            public int Read(long at, System.IntPtr buffer, int count)
+            {
+                count = (int)System.Math.Max(0, System.Math.Min(count, Size - at));
+                lock (sync)
+                {
+                    while (!isDisposed && at + count > here && at < Size - 131072) System.Threading.Monitor.Wait(sync);
+                    if (isDisposed) return 0;
+                }
+                System.Runtime.InteropServices.Marshal.Copy(bytes, (int)at, buffer, count);
+                return count;
+            }
+            public void Dispose() { lock (sync) { isDisposed = true; System.Threading.Monitor.PulseAll(sync); } }
+        }
+
+        /// <summary>
+        /// A song that is still being downloaded sounds as the whole file does, from the place it is played from; where
+        /// the download is behind it is silent and stands still, and then goes on from there. Heard through a
+        /// mixer the test reads, as the outputs of BassWASAPI and BassASIO are.
+        /// </summary>
+        [Test]
+        public void ASongIsPlayedAsItIsDownloaded()
+        {
+            const double from = 7.25;
+            var bytes = File.ReadAllBytes("Assets/OurTaiko/DefaultSkin/Sounds/song_select/bgm.ogg");
+            var engine = AudioEngine.EnsureInstance();
+            var type = typeof(AudioEngine);
+            var old = (engine.Backend, engine.Mixer, engine.MixingMatrix);
+            int before = NativeAudioSample.LiveStreams;
+            int mixer = ManagedBass.Mix.BassMix.CreateMixerStream(44100, 2,
+                ManagedBass.BassFlags.Decode | ManagedBass.BassFlags.Float | ManagedBass.BassFlags.MixerNonStop);
+            type.GetProperty("Backend").SetValue(engine, AudioBackend.BassWASAPI);
+            type.GetProperty("Mixer").SetValue(engine, mixer);
+            type.GetProperty("MixingMatrix").SetValue(engine, AudioEngine.CreateMixingMatrix(2));
+            float[] Hear(double seconds)
+            {
+                var heard = new float[(int)(seconds * 44100) * 2];
+                ManagedBass.Bass.ChannelGetData(mixer, heard, heard.Length * 4);
+                return heard;
+            }
+            try
+            {
+                float[] expected;
+                using (var whole = new NativeAudioSample(bytes, engine, false)) { whole.Play(1, false, from); expected = Hear(0.3); }
+                var file = new ComingFile(bytes, bytes.Length / 2);
+                using (var sample = new NativeAudioSample(file, engine, AudioLevel.Unmeasured, engine.Generation))
+                {
+                    Assert.That(() => sample.Prepare(from), Is.True.After(5000, 10));
+                    sample.Play(1, false, from);
+                    var heard = Hear(0.3);
+                    double apart = 0, loud = 0;
+                    for (int i = 0; i < heard.Length; i++) { apart += System.Math.Abs(heard[i] - expected[i]); loud += System.Math.Abs(expected[i]); }
+                    Assert.That(loud, Is.GreaterThan(1));
+                    Assert.That(apart / loud, Is.LessThan(0.01));
+                    Assert.That(sample.Position, Is.EqualTo(from + 0.3).Within(0.01));
+
+                    for (int i = 0; i < 600 && !sample.IsWaiting; i++) { Hear(0.1); System.Threading.Thread.Sleep(5); }
+                    Assert.That(sample.IsWaiting && sample.Playing, Is.True);
+                    double at = sample.Position;
+                    Hear(0.5);
+                    Assert.That(sample.Position, Is.EqualTo(at));
+                    Assert.That(sample.Prepare(sample.Length - 1), Is.False);
+                    file.Come();
+                    Assert.That(() => { Hear(0.1); return sample.Position; }, Is.GreaterThan(at + 1).After(5000, 20));
+
+                    sample.Play(1, false, sample.Length - 0.5);
+                    Assert.That(() => { Hear(0.1); return sample.Playing; }, Is.False.After(5000, 20), "It ends with the file.");
+                }
+            }
+            finally
+            {
+                type.GetProperty("Backend").SetValue(engine, old.Backend);
+                type.GetProperty("Mixer").SetValue(engine, old.Mixer);
+                type.GetProperty("MixingMatrix").SetValue(engine, old.MixingMatrix);
+                ManagedBass.Bass.StreamFree(mixer);
+            }
+            Assert.That(NativeAudioSample.LiveStreams, Is.EqualTo(before));
+        }
         /// <summary>
         /// BASS packs a level as left | right &lt;&lt; 16 in an unsigned word: a full-scale right channel
         /// reads as a negative int, which must not end the peak scan early (a quiet opening then

@@ -81,11 +81,12 @@ namespace OurTaiko.Online
         /// <summary>The manifest's audio content type (audio/ogg or audio/mpeg): the playable copy's WAVE name.</summary>
         public string AudioType { get; set; }
         /// <summary>
-        /// The background movie's and the preview excerpt's objects when the manifest named them;
-        /// null otherwise. Either plays offline only if it was cached while online.
+        /// The background movie's object when the manifest named one; null otherwise. It plays offline
+        /// only if it was cached while online.
         /// </summary>
         public string MovieHash { get; set; }
         public long MovieSize { get; set; }
+        /// <summary>The preview excerpt earlier versions downloaded; no longer used, but a column of their files.</summary>
         public string PreviewHash { get; set; }
         public long PreviewSize { get; set; }
         public long Cached { get; set; }

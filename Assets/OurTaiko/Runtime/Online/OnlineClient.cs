@@ -16,7 +16,7 @@ namespace OurTaiko.Online
     /// song select shows each category as a folder without further catalog requests.
     ///
     /// Cache layout under the root: objects/&lt;first two hex digits>/&lt;sha256>, one verified file per
-    /// content hash (TJA, audio or preview), shared by every server, account and chart. Paths stay
+    /// content hash (TJA, audio, ...), shared by every server, account and chart. Paths stay
     /// short enough for Windows' 260-character limit. The playable TJA is never written to disk.
     /// Pending uploads live in the separate PendingScoreUploads SQLite table.
     /// </summary>

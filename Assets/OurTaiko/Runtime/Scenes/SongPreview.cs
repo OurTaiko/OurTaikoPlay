@@ -14,6 +14,8 @@ namespace OurTaiko
     public sealed class SongPreview
     {
         public const double FadeOutSeconds = 1, FadeInSeconds = 1;
+        /// <summary>How long an online preview is when its server names no end, in seconds.</summary>
+        const double DemoSeconds = 15;
         /// <summary>How close to the end counts as the end, in seconds.</summary>
         const double EndSlack = 0.05;
         readonly MonoBehaviour host;
@@ -21,7 +23,7 @@ namespace OurTaiko
         bool bgmPaused;
         int generation;
         CancellationTokenSource cancellation;
-        /// <summary>The stand-in that holds an online song's decoded preview.</summary>
+        /// <summary>The stand-in that holds an online song's audio.</summary>
         SongDefinition onlineSong;
 
         /// <summary>Play was asked for the current selection (it may still be loading).</summary>
@@ -32,7 +34,7 @@ namespace OurTaiko
             this.host = host; this.source = source; this.bgm = bgm;
         }
 
-        /// <summary>Starts loading the song's preview; a local song's starts at `demoStart` seconds.</summary>
+        /// <summary>Starts loading the song's preview; a local song's starts at `demoStart` seconds, a server's where the server says.</summary>
         public void Play(SongDefinition song, double demoStart)
         {
             Started = true;
@@ -74,22 +76,24 @@ namespace OurTaiko
 
         /// <summary>
         /// Runs while this play is current: fades the preview out over its last second, then
-        /// restarts it from its start under a fade-in. The BGM never sounds in between.
+        /// restarts it from its start under a fade-in. The BGM never sounds in between, but takes over
+        /// from a preview whose download breaks off.
         /// </summary>
-        IEnumerator Loop(double start, int generation)
+        IEnumerator Loop(double start, double end, int generation)
         {
             double restartedAt = -1;
             while (generation == this.generation)
             {
-                double now = Time.realtimeSinceStartupAsDouble, length = source.AudioLength();
-                if (length <= 0) { yield return null; continue; }
+                double now = Time.realtimeSinceStartupAsDouble;
+                if (end <= start) { yield return null; continue; }
                 if (restartedAt >= 0 && now - restartedAt < FadeInSeconds)
                     source.SetAudioFade((float)((now - restartedAt) / FadeInSeconds));
                 else
                 {
-                    double remaining = length - source.AudioPosition();
+                    double remaining = end - source.AudioPosition();
                     if (remaining <= EndSlack || !source.IsAudioPlaying())
                     {
+                        if (source.HasAudioFailed()) { source.StopAudio(); ResumeBgm(); yield break; }
                         source.SetAudioFade(0);
                         source.SeekAudio(start);
                         source.PlayAudio();
@@ -103,9 +107,9 @@ namespace OurTaiko
 
         /// <summary>
         /// Loads the preview and plays it in a loop, unless the selection has changed by then.
-        /// An online song's preview file comes from its server (cached by content) and starts at
-        /// its beginning, at the level the server gives for the whole song; a local song decodes and
-        /// measures its own audio and starts at DEMOSTART.
+        /// An online song's audio is played as it is downloaded (OnlineClient.OpenAudioAsync), over the part its
+        /// server names, at the level the server gives; a local song decodes and measures its own audio
+        /// and plays from DEMOSTART on.
         /// </summary>
         IEnumerator Load(SongDefinition song, double demoStart, int generation)
         {
@@ -114,24 +118,27 @@ namespace OurTaiko
             bool remote = online?.IsOnline(song) == true;
             if (!remote && !engine.Available) yield break;
             var cancellation = this.cancellation = new CancellationTokenSource();
+            Online.SongAudio audio = null;
             bool Stale() => generation != this.generation || cancellation.IsCancellationRequested;
             try
             {
-                Func<byte[]> read;
-                AudioLevel? level = null;
+                Func<BackgroundAudioDecode> open;
+                double demoEnd = double.PositiveInfinity;
                 if (remote)
                 {
-                    var download = online.Client.PreparePreviewAsync(online.ChartOf(song), cancellation.Token);
+                    var chart = online.ChartOf(song);
+                    demoStart = chart.DemoStart;
+                    demoEnd = chart.DemoEnd > demoStart ? chart.DemoEnd : demoStart + DemoSeconds;
+                    var download = online.Client.OpenAudioAsync(chart, demoStart, cancellation.Token);
                     while (!download.IsCompleted) yield return null;
+                    if (download.IsCompletedSuccessfully) audio = download.Result;
                     if (Stale()) yield break;
                     if (!download.IsCompletedSuccessfully)
                     {
                         Log.Warn("Preview", "Online preview: " + download.Exception?.GetBaseException().Message);
                         yield break;
                     }
-                    string file = download.Result.Path;
-                    level = download.Result.Level;
-                    read = () => System.IO.File.ReadAllBytes(file);
+                    open = () => audio.Open(engine);
                 }
                 else
                 {
@@ -141,10 +148,10 @@ namespace OurTaiko
                     catch (Exception error) { readError = error; }
                     if (readError != null) { Log.Warn("Preview", "Preview audio: " + readError.Message); Stop(); yield break; }
                     string path = song.audioPath;
-                    read = () => bytes ?? System.IO.File.ReadAllBytes(path);
+                    open = () => new BackgroundAudioDecode(() => bytes ?? System.IO.File.ReadAllBytes(path), engine, false, cancellation.Token);
                 }
                 if (!engine.Available) yield break;
-                using (var decode = new BackgroundAudioDecode(read, engine, false, cancellation.Token, level: level))
+                using (var decode = open())
                 {
                     while (!decode.IsDone) yield return null;
                     if (Stale()) yield break;
@@ -162,19 +169,24 @@ namespace OurTaiko
                         target = onlineSong = ScriptableObject.CreateInstance<SongDefinition>();
                         onlineSong.hideFlags = HideFlags.DontSave;
                     }
-                    var audio = decode.Take();
-                    target.SetPreparedAudio(audio);
+                    target.SetPreparedAudio(decode.Take());
                     source.SetAudioSong(target, false);
-                    double start = remote ? 0 : Math.Clamp(demoStart, 0, Math.Max(0, source.AudioLength() - 0.1));
+                    double start = Math.Clamp(demoStart, 0, Math.Max(0, source.AudioLength() - 0.1));
+                    while (!source.IsAudioReady(start))
+                    {
+                        yield return null;
+                        if (Stale()) yield break;
+                    }
                     source.SeekAudio(start);
                     source.PlayAudio();
                     PauseBgm();
-                    yield return Loop(start, generation);
+                    yield return Loop(start, Math.Min(demoEnd, source.AudioLength()), generation);
                 }
             }
             finally
             {
                 cancellation.Cancel();
+                audio?.Dispose();
                 if (this.cancellation == cancellation) this.cancellation = null;
                 cancellation.Dispose();
             }

@@ -14,6 +14,8 @@ namespace OurTaiko
     /// One encoded audio file prepared for playback on the engine's output.
     /// Port of TeamMajdata's BassHelper, BassSimpleAudioSample and BassAudioSample.
     /// Owns the encoded file, never an AudioClip-derived PCM copy.
+    /// A file that is still being downloaded is decoded apart (AudioFeed) and played from a push stream, at its own
+    /// speed only and without a lead-in.
     /// A file may name the part that repeats when it is played looping, as music with a lead-in does:
     /// the Vorbis comments LOOPSTART and LOOPLENGTH, in samples (the convention of RPG Maker and
     /// others). Looping then plays the lead-in once and goes round [LOOPSTART, LOOPSTART + LOOPLENGTH)
@@ -26,10 +28,14 @@ namespace OurTaiko
         internal static void ReleaseAll()
         {
             lock (AudioEngine.DeviceLock)
+            {
                 foreach (var sample in new List<NativeAudioSample>(samples)) sample.Dispose();
+                // Those still being opened are no sample's yet.
+                AudioFeed.ReleaseAll();
+            }
         }
         static int liveStreams;
-        public static int LiveStreams => System.Threading.Volatile.Read(ref liveStreams);
+        public static int LiveStreams => System.Threading.Volatile.Read(ref liveStreams) + AudioFeed.Live;
         public int EncodedBytes { get; private set; }
         public double Length { get; private set; }
         /// <summary>
@@ -46,6 +52,8 @@ namespace OurTaiko
         /// </summary>
         public OnsetEnvelope Onsets { get; private set; }
         GCHandle data;
+        /// <summary>Where `stream`, a push stream then, has its sound from; null for a file that is here whole.</summary>
+        readonly AudioFeed feed;
         int stream, decode, resampler;
         /// <summary>
         /// The song's own mixer, 0 where it has none (Leads).
@@ -69,15 +77,22 @@ namespace OurTaiko
         readonly bool mixed;
         bool disposed => IsDisposed;
         readonly bool speedChange;
-        public bool Playing => !disposed && Bass.ChannelIsActive(Leads ? output : stream) == PlaybackState.Playing
+        public bool Playing => !disposed && (IsWaiting || Bass.ChannelIsActive(Leads ? output : stream) == PlaybackState.Playing)
             && (!mixed || !BassMix.ChannelHasFlag(stream, BassFlags.MixerChanPause));
+        /// <summary>It plays, but what comes next has not been downloaded: its position stands still.</summary>
+        public bool IsWaiting => !disposed && feed != null && feed.IsDry;
+        /// <summary>The rest of the file will not come.</summary>
+        public bool HasFailed => feed != null && feed.HasFailed;
+        /// <summary>Whether Play would sound at once from a place, in seconds. If not it is got ready, and this is to be asked again.</summary>
+        public bool Prepare(double position) => !disposed && (feed == null || feed.Prepare(position));
+        double Origin => feed == null ? 0 : (double)feed.Origin / feed.Second;
         /// <summary>The track position heard; before the track, in its lead-in, less than where it starts.</summary>
         public double Position
         {
             get
             {
                 if (disposed) return 0;
-                if (!Leads) return Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetPosition(stream));
+                if (!Leads) return Origin + Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetPosition(stream));
                 double heard = Bass.ChannelBytes2Seconds(output, Bass.ChannelGetPosition(output));
                 if (heard < lead) return from - (lead - heard) * leadSpeed;
                 long position = BassMix.ChannelGetPosition(stream);
@@ -156,18 +171,7 @@ namespace OurTaiko
                     else Check(Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0), "Disable stream buffering");
                     Length = Bass.ChannelBytes2Seconds(stream, Bass.ChannelGetLength(stream));
                     ReadLoop();
-                    if (mixed)
-                    {
-                        int rate = (int)Bass.ChannelGetAttribute(engine.Mixer, ChannelAttribute.Frequency);
-                        // MixerPositionEx: the mixer remembers where its source was, for MixedPosition.
-                        resampler = BassMix.CreateMixerStream(rate, 2, BassFlags.Decode | BassFlags.Float | BassFlags.MixerPositionEx);
-                        if (resampler == 0) throw new InvalidOperationException("BASS resampler: " + Bass.LastError);
-                        System.Threading.Interlocked.Increment(ref liveStreams);
-                        Bass.ChannelSetAttribute(resampler, ChannelAttribute.Buffer, 0);
-                        Check(BassMix.MixerAddChannel(resampler, stream, BassFlags.MixerChanPause), "Attach sample");
-                        Check(BassMix.MixerAddChannel(engine.Mixer, resampler, BassFlags.MixerChanMatrix), "Attach resampler");
-                        Check(BassMix.ChannelSetMatrix(resampler, engine.MixingMatrix), "Set output matrix");
-                    }
+                    if (mixed) Mix(engine);
                     else if (!Leads) Bass.ChannelStop(stream);
                 }
                 catch { Dispose(); throw; }
@@ -176,6 +180,50 @@ namespace OurTaiko
             // The spectral work needs no channel, so it runs after the device is let go.
             if (onsetSamples >= OnsetEnvelope.FrameLength * 2)
                 Onsets = OnsetEnvelope.Build(new ReadOnlySpan<float>(onsetPcm, 0, onsetSamples));
+        }
+        /// <summary>
+        /// Opens a file as it is downloaded. Waits for its first bytes, so it is not for the main thread. The file is
+        /// the sample's from here on, also when this throws.
+        /// </summary>
+        /// <param name="level">The level its server gives for it: a file that is not here cannot be measured.</param>
+        /// <param name="generation">As for a whole file.</param>
+        public NativeAudioSample(IEncodedAudio file, AudioEngine engine, AudioLevel level, int generation)
+        {
+            feed = new AudioFeed(file);
+            lock (AudioEngine.DeviceLock)
+            {
+                try
+                {
+                    if (generation != engine.Generation || !engine.Available)
+                        throw new OperationCanceledException("Audio output changed during preparation");
+                    mixed = engine.Backend == AudioBackend.BassWASAPI || engine.Backend == AudioBackend.BassASIO;
+                    EncodedBytes = (int)file.Size;
+                    Format = feed.Format;
+                    Level = level;
+                    Length = (double)feed.Length / feed.Second;
+                    stream = decode = Bass.CreateStream(feed.Frequency, feed.Channels, mixed ? BassFlags.Decode : BassFlags.Default, StreamProcedureType.Push);
+                    if (stream == 0) throw new InvalidOperationException("BASS push stream: " + Bass.LastError);
+                    System.Threading.Interlocked.Increment(ref liveStreams);
+                    if (mixed) { Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0); Mix(engine); }
+                    else Check(Bass.ChannelSetAttribute(stream, ChannelAttribute.Buffer, 0), "Disable stream buffering");
+                    feed.Attach(stream);
+                }
+                catch { Dispose(); throw; }
+                samples.Add(this);
+            }
+        }
+        /// <summary>Puts `stream` into the engine's mixer, paused.</summary>
+        void Mix(AudioEngine engine)
+        {
+            int rate = (int)Bass.ChannelGetAttribute(engine.Mixer, ChannelAttribute.Frequency);
+            // MixerPositionEx: the mixer remembers where its source was, for MixedPosition.
+            resampler = BassMix.CreateMixerStream(rate, 2, BassFlags.Decode | BassFlags.Float | BassFlags.MixerPositionEx);
+            if (resampler == 0) throw new InvalidOperationException("BASS resampler: " + Bass.LastError);
+            System.Threading.Interlocked.Increment(ref liveStreams);
+            Bass.ChannelSetAttribute(resampler, ChannelAttribute.Buffer, 0);
+            Check(BassMix.MixerAddChannel(resampler, stream, BassFlags.MixerChanPause), "Attach sample");
+            Check(BassMix.MixerAddChannel(engine.Mixer, resampler, BassFlags.MixerChanMatrix), "Attach resampler");
+            Check(BassMix.ChannelSetMatrix(resampler, engine.MixingMatrix), "Set output matrix");
         }
         /// <summary>
         /// Decodes the whole file once more, apart from the playing channels, as OTOffset reads it:
@@ -325,7 +373,7 @@ namespace OurTaiko
                 long delayed = BassMix.ChannelGetPosition(stream, PositionFlags.Bytes, back);
                 position = delayed >= 0 ? delayed : position - Bass.ChannelSeconds2Bytes(stream, delay);
             }
-            return Bass.ChannelBytes2Seconds(stream, Math.Max(0, position));
+            return Origin + Bass.ChannelBytes2Seconds(stream, Math.Max(0, position));
         }
 
         /// <summary>What is played: the song's own mixer where it has one.</summary>
@@ -345,6 +393,15 @@ namespace OurTaiko
             if (disposed) throw new ObjectDisposedException(nameof(NativeAudioSample));
             if (leadIn > 0 && !Leads) throw new InvalidOperationException("This sound cannot be led in");
             SetVolume(volume);
+            if (feed != null)
+            {
+                // A push stream has no places to go to: it is emptied, and filled from there.
+                Stop();
+                feed.Play(position);
+                if (mixed) BassMix.ChannelRemoveFlag(stream, BassFlags.MixerChanPause);
+                else Check(Bass.ChannelPlay(stream), "Play sample");
+                return;
+            }
             SetLoop(loop);
             if (speedChange) Bass.ChannelSetAttribute(stream, ChannelAttribute.Tempo, (speed - 1) * 100);
             if (Leads)
@@ -373,6 +430,7 @@ namespace OurTaiko
         public void Stop()
         {
             if (disposed || stream == 0) return;
+            feed?.Halt();
             if (Leads)
             {
                 Bass.ChannelStop(output);
@@ -382,7 +440,8 @@ namespace OurTaiko
             }
             else if (mixed) BassMix.ChannelAddFlag(stream, BassFlags.MixerChanPause);
             else Bass.ChannelStop(stream);
-            Bass.ChannelSetPosition(stream, 0);
+            if (mixed && feed != null) BassMix.ChannelSetPosition(stream, 0);
+            else Bass.ChannelSetPosition(stream, 0);
         }
         static void Free(int handle)
         {
@@ -396,6 +455,7 @@ namespace OurTaiko
                 if (disposed) return;
                 Stop(); IsDisposed = true;
                 samples.Remove(this);
+                feed?.Dispose();
                 if (resampler != 0) BassMix.MixerRemoveChannel(resampler);
                 Free(output); Free(resampler); Free(stream);
                 if (decode != stream) Free(decode);

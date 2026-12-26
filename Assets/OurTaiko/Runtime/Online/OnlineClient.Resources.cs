@@ -143,7 +143,6 @@ namespace OurTaiko.Online
                     TjaHash = manifest.Tja.Hash, TjaSize = manifest.Tja.Size,
                     AudioHash = manifest.Audio.Hash, AudioSize = manifest.Audio.Size, AudioType = manifest.Audio.ContentType,
                     MovieHash = manifest.Movie?.Hash, MovieSize = manifest.Movie?.Size ?? 0,
-                    PreviewHash = manifest.Preview?.Hash, PreviewSize = manifest.Preview?.Size ?? 0,
                     LyricsHash = manifest.Lyrics?.Hash, LyricsSize = manifest.Lyrics?.Size ?? 0, LyricsFormat = manifest.Lyrics?.Format,
                     BgImageHash = manifest.BgImage?.Hash, BgImageSize = manifest.BgImage?.Size ?? 0,
                     MeasuredOffsetMs = manifest.MeasuredOffsetMs,

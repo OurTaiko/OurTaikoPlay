@@ -46,6 +46,8 @@ namespace OurTaiko.Tests
             public long BlockId(string course, string player = "") => firstBlock + Difficulties.FindIndex(d => d.Course == course && d.Player == player);
             public static string Side(string player) => player == "P1" ? "p1" : player == "P2" ? "p2" : "single";
             public double Bpm = 120, DemoStart, Offset;
+            /// <summary>Left out of the JSON while 0.</summary>
+            public double DemoEnd, Duration;
             /// <summary>The manifest's audioLevel and measuredOffset; left out when null, as for a song not measured yet.</summary>
             public JObject Level, MeasuredOffset;
             /// <summary>MOVIEOFFSET; left out of the JSON when null, as a server without movies does.</summary>
@@ -75,6 +77,8 @@ namespace OurTaiko.Tests
                         ["chartHash"] = ChartHash(d.Course, d.Player),
                     })),
                 };
+                if (DemoEnd > 0) value["demoEnd"] = DemoEnd;
+                if (Duration > 0) value["duration"] = Duration;
                 if (Encoding != null) value["encoding"] = Encoding;
                 if (MovieOffset.HasValue) value["movieOffset"] = MovieOffset.Value;
                 return value;
@@ -377,7 +381,7 @@ namespace OurTaiko.Tests
                     var chart = Charts.Find(c => c.Id == parts[1]);
                     if (chart == null) { Reply(context, 404, new JObject()); return; }
                     Interlocked.Increment(ref Downloads);
-                    Bytes(context, parts[2] == "tja" ? chart.Tja : chart.Audio);
+                    SendFile(context, parts[2] == "tja" ? chart.Tja : chart.Audio);
                     return;
                 }
                 if (Votes && parts.Length == 6 && parts[2] == "game" && parts[3] == "charts" && parts[5] == "vote"
@@ -821,6 +825,17 @@ namespace OurTaiko.Tests
                 Interlocked.Increment(ref GzippedReplies);
             }
             Bytes(context, bytes, status);
+        }
+
+        /// <summary>A file as the distribution network sends it: the range that is asked for, or all of it.</summary>
+        public static void SendFile(HttpListenerContext context, byte[] bytes)
+        {
+            string range = context.Request.Headers["Range"];
+            if (range == null) { Bytes(context, bytes); return; }
+            var ends = range.Substring("bytes=".Length).Split('-');
+            int from = int.Parse(ends[0]), to = Math.Min(int.Parse(ends[1]), bytes.Length - 1);
+            context.Response.AddHeader("Content-Range", $"bytes {from}-{to}/{bytes.Length}");
+            Bytes(context, bytes.AsSpan(from, to - from + 1).ToArray(), 206);
         }
 
         static void Bytes(HttpListenerContext context, byte[] bytes, int status = 200)

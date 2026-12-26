@@ -55,6 +55,8 @@ namespace OurTaiko.Online
         public string Category = "", Genre = "";
         public readonly Dictionary<string, string> Titles = new Dictionary<string, string>(), Subtitles = new Dictionary<string, string>();
         public double Bpm = 120, DemoStart, Offset;
+        /// <summary>The end of the part song select plays, and the audio's length, in seconds; 0 when the server does not say.</summary>
+        public double DemoEnd, Duration;
         /// <summary>
         /// MOVIEOFFSET in seconds (0 without one), and the cached background movie once PrepareAsync
         /// has downloaded it (null when the chart has none, or it was not wanted or failed).
@@ -108,6 +110,8 @@ namespace OurTaiko.Online
                 throw new OnlineException("API_METADATA_INVALID");
             c.Bpm = (double)v["bpm"]; c.DemoStart = (double)v["demoStart"]; c.Offset = (double)v["offset"];
             if (double.IsNaN(c.Offset) || double.IsInfinity(c.Offset)) throw new OnlineException("API_METADATA_INVALID");
+            if (Json.IsNumber(v["demoEnd"])) c.DemoEnd = (double)v["demoEnd"];
+            if (Json.IsNumber(v["duration"])) c.Duration = (double)v["duration"];
             if (Json.IsNumber(v["numberId"])) c.NumberId = (long)v["numberId"];
             if (Json.IsNumber(v["nijiiroId"])) c.NijiiroId = (long)v["nijiiroId"];
             if (v["officialId"]?.Type == JTokenType.String) c.OfficialId = (string)v["officialId"];

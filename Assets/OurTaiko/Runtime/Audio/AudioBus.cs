@@ -74,13 +74,13 @@ namespace OurTaiko
         /// <summary>
         /// The main sound's position for a clock to follow while it plays: the one heard, or the one sent
         /// to the device, as the player's clock setting says (AudioOptions.clock); null while nothing
-        /// plays. BassSimple gives the heard position, and the sent one is a latency on; a mixed output
-        /// is asked for either (NativeAudioSample.MixedPosition).
+        /// plays, or while its download is behind. BassSimple gives the heard position, and the sent one is a
+        /// latency on; a mixed output is asked for either (NativeAudioSample.MixedPosition).
         /// </summary>
         /// <param name="rate">Track seconds a real second, for the latency added on BassSimple.</param>
         public double? ClockPosition(double rate)
         {
-            if (pending || main == null) return null;
+            if (pending || main == null || main.IsWaiting) return null;
             if (engine.Backend != AudioBackend.BassSimple)
                 return main.MixedPosition(settings.Settings.audio.HeardClock(engine.Backend) ? engine.MixerDelay : 0);
             return main.Playing ? main.Position + engine.Timing.PositionLead * rate : (double?)null;
@@ -186,6 +186,13 @@ namespace OurTaiko
         {
             seek = Math.Max(0, seconds);
         }
+        /// <summary>
+        /// Whether the main sound would be heard at once if it were played from a place: one that is still being
+        /// downloaded is got ready there, and this is to be asked again.
+        /// </summary>
+        public bool IsReady(double seconds) => main == null || main.Prepare(Math.Max(0, seconds));
+        /// <summary>The main sound's download has broken off.</summary>
+        public bool HasFailed => main?.HasFailed == true;
         public void Stop()
         {
             pending = false; seek = 0; source?.Stop(); main?.Stop();
@@ -242,6 +249,8 @@ namespace OurTaiko
         public static double AudioPosition(this AudioSource source) => AudioBus.Get(source).Position;
         public static double? AudioClockPosition(this AudioSource source, double rate) => AudioBus.Get(source).ClockPosition(rate);
         public static void SeekAudio(this AudioSource source, double seconds) => AudioBus.Get(source).Seek(seconds);
+        public static bool IsAudioReady(this AudioSource source, double seconds) => AudioBus.Get(source).IsReady(seconds);
+        public static bool HasAudioFailed(this AudioSource source) => AudioBus.Get(source).HasFailed;
         public static void PrepareAudio(this AudioSource source) => AudioBus.Get(source).PrepareMain();
         public static void PrepareAudioTracks(this AudioSource source, params AudioClip[] clips) => AudioBus.Get(source).PrepareTracks(clips);
         public static void PrepareAudioEffects(this AudioSource source, params AudioClip[] clips) => AudioBus.Get(source).PrepareEffects(clips);

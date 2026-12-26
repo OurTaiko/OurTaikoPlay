@@ -98,11 +98,14 @@ namespace OurTaiko.World
             return new WatchMatch(play, seats);
         }
 
+        /// <summary>The server's song time less the watchers' delay, in seconds: where the view should be.</summary>
+        public double LiveTime => (play.ServerMsNow - play.StartServerMs - play.DelayMs) / 1000;
+
         /// <summary>Moves the view on by a frame. The seats are judged up to their TimeAt by whoever draws them.</summary>
         public double Advance()
         {
             double sync = play.CatchingUp && !Clock.Started ? double.NegativeInfinity : play.Ended ? double.PositiveInfinity : play.SyncMs / 1000;
-            Clock.Advance((play.ServerMsNow - play.StartServerMs - play.DelayMs) / 1000, sync);
+            Clock.Advance(LiveTime, sync);
             if (play.Ended && !compared && Seats.All(seat => play.Stats[seat.Seat] == null || seat.Recounted != null)) Compare();
             return Clock.Time;
         }

@@ -12,6 +12,7 @@ namespace OurTaiko
     public sealed class BackgroundAudioDecode : IDisposable
     {
         readonly Task<NativeAudioSample> task;
+        readonly IEncodedAudio file;
         bool taken;
 
         /// <summary>The engine generation the decode belongs to; a device change since makes it stale.</summary>
@@ -32,6 +33,15 @@ namespace OurTaiko
             task = Task.Run(() => new NativeAudioSample(read(), engine, true, speedChange, generation, onsets, level), cancel);
         }
 
+        /// <summary>Opens a song as it is downloaded, on a thread that may wait for its first bytes. The file goes with the sample.</summary>
+        public BackgroundAudioDecode(IEncodedAudio file, AudioEngine engine, AudioLevel level)
+        {
+            this.file = file;
+            int generation = Generation = engine.Generation;
+            task = Task.Factory.StartNew(() => new NativeAudioSample(file, engine, level, generation), CancellationToken.None,
+                TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        }
+
         public NativeAudioSample Take()
         {
             taken = true;
@@ -42,6 +52,7 @@ namespace OurTaiko
         {
             if (taken) return;
             taken = true;
+            file?.Dispose();
             _ = task.ContinueWith(t => { if (t.IsCompletedSuccessfully) t.Result.Dispose(); });
         }
     }

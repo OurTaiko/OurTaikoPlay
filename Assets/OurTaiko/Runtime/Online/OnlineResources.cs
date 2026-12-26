@@ -37,7 +37,7 @@ namespace OurTaiko.Online
         /// Cover: the optional jacket picture, a WebP; null when there is none.
         /// BgImage: the optional background picture (BGIMAGE), a WebP; null when there is none.
         /// </summary>
-        public OnlineResource Tja, Audio, Preview, Movie, Lyrics, Cover, BgImage;
+        public OnlineResource Tja, Audio, Movie, Lyrics, Cover, BgImage;
         /// <summary>
         /// What the server measured of the song, beside its files: the audio's level (null without
         /// one of this game's version of the measurement) and OnlineChart.MeasuredOffsetMs.
@@ -48,7 +48,7 @@ namespace OurTaiko.Online
             BgImageLimit = 8L * 1024 * 1024;
         /// <summary>
         /// The resource manifest a server gives for `chartId` (/api/v2/charts/{id}/resources). The
-        /// TJA and the audio (Ogg or MP3) must be there and a preview must be Ogg; a movie, lyrics,
+        /// TJA and the audio (Ogg or MP3) must be there; a movie, lyrics,
         /// cover or background picture this game cannot use is left out.
         /// </summary>
         public static OnlineResources Parse(JObject value, string chartId)
@@ -59,10 +59,6 @@ namespace OurTaiko.Online
                 OnlineResource.From(resources[kind] as JObject ?? throw new OnlineException("RESOURCE_MISSING"), limit);
             var result = new OnlineResources { Tja = Read("tja", 4L * 1024 * 1024), Audio = Read("audio", 256L * 1024 * 1024) };
             if (result.Audio.ContentType != "audio/ogg" && result.Audio.ContentType != "audio/mpeg") throw new OnlineException("API_AUDIO_FORMAT_UNSUPPORTED");
-            if (resources["preview"] != null) {
-                result.Preview = Read("preview", 32L * 1024 * 1024);
-                if (result.Preview.ContentType != "audio/ogg") throw new OnlineException("API_AUDIO_FORMAT_UNSUPPORTED");
-            }
             // The chart plays without a movie of another type.
             if (resources["movie"] != null) {
                 result.Movie = Read("movie", MovieLimit);

@@ -71,7 +71,7 @@ namespace OurTaiko.World
         bool cardIsOld = true;
         Sprite jacket;
         SongDefinition song;
-        string songId, fetched;
+        string songId;
 
         /// <summary>A screen that shows its picture on a mesh; null: nowhere but in Texture.</summary>
         public static CabinetScreen Create(Renderer target)
@@ -130,21 +130,6 @@ namespace OurTaiko.World
             this.cabinet = cabinet;
             cardIsOld = true;
             if (watched == null || watched.Done) KnowPlayers(cabinet.Room);
-            if (hearing != WatchHearing.Nothing && cabinet.Room?.Phase == Phase.Loading) _ = FetchMusicAsync(cabinet.Room.Song);
-        }
-
-        /// <summary>
-        /// The next song's music, while its players load it as well: it is on the disk by the time their play is
-        /// watched. The room carries the chart until they begin; a watched play has its own.
-        /// </summary>
-        async Task FetchMusicAsync(Song next)
-        {
-            string id = next.Source + "/" + next.ChartId;
-            if (fetched == id) return;
-            fetched = id;
-            try { await Source.LoadAsync(next, true, destroyCancellationToken); }
-            // Asked for again, and said, when the play is there.
-            catch (Exception) { fetched = null; }
         }
 
         /// <summary>
@@ -196,7 +181,7 @@ namespace OurTaiko.World
         static async Task<(WatchMatch, StageChoice)> LoadAsync(WatchedPlay play, CancellationToken cancel)
         {
             if (!WatchMatch.KnowsRules(play)) throw new InvalidOperationException("it is judged by rules " + play.Rules);
-            var (tja, _, _) = await Source.LoadAsync(play.Room.Song, false, cancel);
+            string tja = await Source.LoadAsync(play.Room.Song, cancel);
             var blocks = play.Room.Members.OrderBy(member => member.Seat).Select(member => (member.Setup.Course, member.Setup.Side)).ToList();
             var charts = await Task.Run(() => blocks.Select(block => TjaParser.Parse(tja, block.Course, block.Side)).ToList(), cancel);
             cancel.ThrowIfCancellationRequested();
@@ -230,20 +215,21 @@ namespace OurTaiko.World
             }
         }
 
-        /// <summary>The play's music, at the level and with the offset correction its server gives, as in a play (SongLoadingScene).</summary>
-        static async Task<SongDefinition> LoadMusicAsync(WatchedPlay play, CancellationToken cancel)
+        /// <summary>
+        /// The play's music from a place in seconds on, at the level and with the offset correction its server gives, as
+        /// in a play (SongLoadingScene). It is not waited for as a whole: what is not on the disk comes as it is heard.
+        /// </summary>
+        static async Task<SongDefinition> LoadMusicAsync(WatchedPlay play, double from, CancellationToken cancel)
         {
-            var (_, path, chart) = await Source.LoadAsync(play.Room.Song, true, cancel);
+            var audio = await Source.OpenMusicAsync(play.Room.Song, from, cancel);
             var engine = AudioEngine.EnsureInstance();
             var music = ScriptableObject.CreateInstance<SongDefinition>();
             music.name = play.Room.Song.ChartId;
-            music.audioPath = path;
-            music.onlineChart = chart;
-            if (chart != null && SettingManager.EnsureInstance().Settings.play.autoOffset) music.measuredOffsetMs = chart.MeasuredOffsetMs;
-            if (!engine.Available || string.IsNullOrEmpty(path)) return music;
+            if (audio != null && SettingManager.EnsureInstance().Settings.play.autoOffset) music.measuredOffsetMs = audio.MeasuredOffsetMs;
+            if (!engine.Available || audio == null) { audio?.Dispose(); return music; }
             try
             {
-                using var decode = new BackgroundAudioDecode(() => System.IO.File.ReadAllBytes(path), engine, true, level: music.ServedLevel);
+                using var decode = audio.Open(engine);
                 while (!decode.IsDone && !cancel.IsCancellationRequested) await Task.Yield();
                 cancel.ThrowIfCancellationRequested();
                 if (!decode.Succeeded) throw decode.Error;
@@ -309,6 +295,8 @@ namespace OurTaiko.World
             }
             var clock = watched.Match.Clock;
             watched.Match.Advance();
+            // Before there is anything to see: its first bytes take a moment to come.
+            if (hearing != WatchHearing.Nothing) LoadMusic(clock);
             if (!clock.Started) return;
             bool first = watched.Scene == null;
             if (first)
@@ -339,13 +327,15 @@ namespace OurTaiko.World
             if (watched.Play.Stats.Any(stats => stats != null)) watched.ResultUntil = now + ResultSeconds;
         }
 
+        void LoadMusic(WatchClock clock)
+        {
+            if (watched.LoadingMusic != null) return;
+            watched.Unheard = new CancellationTokenSource();
+            watched.LoadingMusic = LoadMusicAsync(watched.Play, clock.Started ? clock.Time : watched.Match.LiveTime, watched.Unheard.Token);
+        }
+
         void FollowMusic(WatchClock clock)
         {
-            if (watched.LoadingMusic == null)
-            {
-                watched.Unheard = new CancellationTokenSource();
-                watched.LoadingMusic = LoadMusicAsync(watched.Play, watched.Unheard.Token);
-            }
             if (watched.Music == null)
             {
                 if (!watched.LoadingMusic.IsCompleted) return;
