@@ -66,6 +66,12 @@ namespace OurTaiko.Online
             lock (gate) { published = null; here = null; }
         }
 
+        /// <summary>Forgets which files are here, not the index: they were deleted (GameStorage), and are fetched again.</summary>
+        public static void ForgetFiles()
+        {
+            lock (gate) here = null;
+        }
+
         /// <summary>Whether the index was read this launch: without it nothing is downloaded.</summary>
         public static bool HasIndex { get { lock (gate) return published != null; } }
         /// <summary>Bytes received and expected of the backdrop being downloaded now (0, 0 when none).</summary>

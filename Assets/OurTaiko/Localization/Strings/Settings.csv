@@ -259,6 +259,24 @@ personal.scoreTableScope,Counted Songs,集計する範囲,统计范围,Row: whet
 personal.scoreTableScopeDesc,"Whether the score table in song select on this device counts the folder you are in, with the folders inside it, or every song whatever folder is open. A signed-in player's own setting on the website takes its place.",この端末の選曲画面の成績ボードが、開いているフォルダー（中のフォルダーも含む）を集計するか、どのフォルダーを開いていてもすべての曲を集計するかを選びます。ログイン中のプレイヤーがサイトで決めた設定があればそちらを使います。,选择本机选曲界面的成绩统计板只统计当前文件夹（包括其中的子文件夹），还是无论打开哪个文件夹都统计全部歌曲。已登录的玩家在网站上有自己的设置时以它为准。,Counted Songs description
 personal.scoreTableScope.folder,Current Folder,開いているフォルダー,当前文件夹,Counted Songs option: the folder the player is in and the folders inside it
 personal.scoreTableScope.all,All Songs,すべての曲,全部歌曲,Counted Songs option: every song whatever folder is open
+storage.title,Storage,ストレージ,存储,Settings page
+storage.subtitle,What the game's files take on this device,ゲームのファイルがこの端末で使っている容量,游戏文件在本机占用的空间,Storage page subtitle
+storage.group.usage,Usage,使用状況,使用情况,Storage group: the bar of what the files take
+storage.group.cache,Cache,キャッシュ,缓存,Storage group
+storage.measuring,Measuring…,計算中…,正在统计…,Storage page while the files are being measured
+storage.total,{0} used,使用中：{0},共使用 {0},Over the usage bar; {0} a size (1.20 GB)
+storage.onlineSongs,Downloaded songs,ダウンロードした曲,下载的在线歌曲,Usage bar part
+storage.stages,Stage backdrops,ステージ背景,舞台背景,Usage bar part
+storage.downloads,Covers and other downloads,ジャケットなどのダウンロード,封面等其他下载,"Usage bar part: covers, previews, costumes, nameplate pictures"
+storage.localSongs,Songs folders,曲フォルダ,本地歌曲,Usage bar part: the player's own songs
+storage.other,"Skins, scores and logs",スキン・スコア・ログ,皮肤、成绩与日志,Usage bar part
+storage.clear,Clear Cache,キャッシュを削除,清理缓存,Row
+storage.clearDesc,"Delete downloaded songs, stage backdrops, covers and the like. They are downloaded again when needed; until then, those songs cannot be played offline. Your scores, settings and own songs stay.",ダウンロードした曲・ステージ背景・ジャケットなどを削除します。必要になったときに再びダウンロードしますが、それまでオフラインでは遊べません。スコア・設定・自分で入れた曲は残ります。,删除下载过的在线歌曲、舞台背景、封面等，用到时会重新下载；在那之前，这些歌曲不能离线游玩。成绩、设置和本地歌曲不受影响。,Clear Cache row description
+storage.clearButton,Clear,削除,清理,Button of the Clear Cache row
+storage.confirm,Press again to clear the cache.,もう一度押すとキャッシュを削除します。,再按一次即可清理缓存。,Footer message after the first press
+storage.nothing,Nothing to clear,削除するものはありません,没有可清理的缓存,Clear Cache row status and footer message
+storage.cleared,Cleared {0}.,{0} を削除しました。,已清理 {0}。,Footer message; {0} a size
+storage.clearedSome,Cleared {0}. {1} files could not be deleted.,{0} を削除しました。{1} 個のファイルは削除できませんでした。,已清理 {0}，有 {1} 个文件未能删除。,Footer message; {0} a size; {1} how many files
 sidebar.title,Settings Sidebar,設定サイドバー,侧栏,Settings category title
 sidebar.subtitle,Choose which categories appear in the sidebar.,サイドバーに表示する項目を選びます。,选择要在侧栏中显示的分类。,Settings category subtitle
 sidebar.categories,Visible categories,表示する項目,显示的分类,Group of sidebar visibility switches

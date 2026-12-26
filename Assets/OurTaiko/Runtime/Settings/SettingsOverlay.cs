@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using OurTaiko.Online;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -61,6 +62,12 @@ namespace OurTaiko
         /// <summary>The row of the running settings action (by id: rows are rebuilt on every change); closing cancels it.</summary>
         string runningId;
         CancellationTokenSource actionCancel;
+
+        /// <summary>What the game's files take, for the Storage page; null until they are measured, once each time the overlay is open.</summary>
+        public StorageUsage Storage { get; private set; }
+        CancellationTokenSource measuring;
+        /// <summary>Don was pressed once on Clear Cache; the next press clears it.</summary>
+        bool clearAsked;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Instance = null; closedFrame = -1; }
@@ -144,6 +151,7 @@ namespace OurTaiko
             SiteLines.Changed -= OnServerLineChanged;
             if (Instance == this) Instance = null;
             actionCancel?.Cancel();
+            measuring?.Cancel();
         }
 
         /// <summary>The language when the overlay opened; closing it in another language reloads the scene.</summary>
@@ -162,6 +170,7 @@ namespace OurTaiko
             openedBoards = BoardsOf(Navigator.Settings);
             ResetCodes();
             status = "";
+            clearAsked = false;
             openFrame = Time.frameCount;
             held = null;
             View.Open();
@@ -173,6 +182,7 @@ namespace OurTaiko
         void Refresh()
         {
             if (Navigator == null) return;
+            ShowStorage();
             bool pending = false;
             string banner = Navigator.Page?.Banner switch
             {
@@ -212,6 +222,36 @@ namespace OurTaiko
                     string name = SeatName(row.ActionId[SettingsCatalog.SignOut.Length] - '0');
                     row.Status = name != null ? T("status.signedIn", name) : T("status.notSignedIn");
                 }
+        }
+
+        /// <summary>
+        /// The Clear Cache row shows how much it would free. The files are measured the first time
+        /// the page is shown.
+        /// </summary>
+        void ShowStorage()
+        {
+            if (Navigator.Page?.Id != SettingsCatalog.Storage) return;
+            if (measuring == null) MeasureStorage();
+            var row = RowById(SettingsCatalog.ClearCache);
+            if (row.Id == runningId) return;
+            row.Status = Storage == null ? T("storage.measuring") : Storage.Clearable == 0 ? T("storage.nothing") : ByteSize.Text(Storage.Clearable);
+        }
+
+        /// <summary>Measures the files on a worker thread; what was measured before is shown until then.</summary>
+        async void MeasureStorage()
+        {
+            measuring?.Cancel();
+            var cancel = measuring = new CancellationTokenSource();
+            var storage = GameStorage.Current();
+            try
+            {
+                var usage = await Task.Run(() => storage.Measure(cancel.Token));
+                if (this == null || cancel.IsCancellationRequested) return;
+                Storage = usage;
+                Refresh();
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception error) { Log.Exception("Settings", error); }
         }
 
         void Update()
@@ -323,6 +363,7 @@ namespace OurTaiko
         void Handle(SettingsNavigator.Result result, SettingsZone? from = null, bool continuous = false)
         {
             if (result == SettingsNavigator.Result.None || Navigator == null) return;
+            if (result != SettingsNavigator.Result.Action) clearAsked = false;
             switch (result)
             {
                 case SettingsNavigator.Result.Bumped:
@@ -388,6 +429,9 @@ namespace OurTaiko
             actionCancel?.Cancel();
             actionCancel = null;
             runningId = null;
+            measuring?.Cancel();
+            measuring = null;
+            Storage = null;
             Navigator = null;
             held = null;
             closedFrame = Time.frameCount;
@@ -446,13 +490,22 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Runs an action row (refreshing the song list or the login, signing a seat out), one at a
-        /// time: its row shows the progress and the footer how it went.
+        /// Runs an action row (refreshing the song list or the login, signing a seat out, clearing the
+        /// cache), one at a time: its row shows the progress and the footer how it went. Clearing asks
+        /// for a second press: a don too many on the way into the page must not clear it.
         /// </summary>
         async void RunAction(SettingRow row, string action)
         {
             var online = OnlineManager.EnsureInstance();
             if (runningId != null || online.IsBusy) { status = T("status.busy"); Refresh(); return; }
+            if (action == SettingsCatalog.ClearCache && !clearAsked)
+            {
+                clearAsked = Storage != null && Storage.Clearable > 0;
+                status = T(clearAsked ? "storage.confirm" : Storage == null ? "storage.measuring" : "storage.nothing");
+                Refresh();
+                return;
+            }
+            clearAsked = false;
             bool account = action.StartsWith(SettingsCatalog.SignOut);
             int seat = account ? action[action.Length - 1] - '0' : 0;
             runningId = row.Id;
@@ -466,6 +519,12 @@ namespace OurTaiko
                 {
                     await online.LoadSongListAsync(cancel.Token);
                     status = online.SongListSummary;
+                }
+                else if (action == SettingsCatalog.ClearCache)
+                {
+                    var (freed, left) = await GameStorage.Current().ClearAsync(cancel.Token);
+                    status = left > 0 ? T("storage.clearedSome", ByteSize.Text(freed), left) : T("storage.cleared", ByteSize.Text(freed));
+                    if (this != null && !cancel.IsCancellationRequested) MeasureStorage();
                 }
                 else if (account)
                 {

@@ -210,7 +210,7 @@ namespace OurTaiko
                 if (expected > 0)
                 {
                     shown = true;
-                    switcher.SetCoverStatus(L10n.Format("Menu", "loading.stageFile", $"{received * 100 / expected}% ({Size(received)}/{Size(expected)})"), Color.white);
+                    switcher.SetCoverStatus(L10n.Format("Menu", "loading.stageFile", $"{received * 100 / expected}% ({ByteSize.Text(received)}/{ByteSize.Text(expected)})"), Color.white);
                 }
                 yield return null;
             }
@@ -380,8 +380,8 @@ namespace OurTaiko
                 case FileProgress.State.Complete: return L10n.Get("Menu", "loading.complete");
                 default:
                     return file.Total > 0
-                        ? $"{file.Received * 100 / file.Total}% ({Size(file.Received)}/{Size(file.Total)})"
-                        : Size(file.Received);
+                        ? $"{file.Received * 100 / file.Total}% ({ByteSize.Text(file.Received)}/{ByteSize.Text(file.Total)})"
+                        : ByteSize.Text(file.Received);
             }
         }
 
@@ -400,7 +400,5 @@ namespace OurTaiko
                 default: return error;
             }
         }
-
-        static string Size(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1048576.0:0.0} MB" : $"{bytes / 1024.0:0} KB";
     }
 }

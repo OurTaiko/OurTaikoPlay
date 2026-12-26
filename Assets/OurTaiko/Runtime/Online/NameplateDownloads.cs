@@ -70,6 +70,9 @@ namespace OurTaiko.Online
             _ = FetchOneAsync(hash, from.cacheRoot, from.site);
         }
 
+        /// <summary>Pictures were deleted from the cache (GameStorage): each may be asked for again. Main thread.</summary>
+        public static void AskAgain() => asked.Clear();
+
         /// <summary>Downloads one picture into the object cache.</summary>
         static async Task DownloadAsync(string hash, string cacheRoot, string site, CancellationToken cancel)
         {

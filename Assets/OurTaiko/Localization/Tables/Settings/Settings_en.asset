@@ -1070,6 +1070,78 @@ MonoBehaviour:
     m_Localized: The World is hidden again.
     m_Metadata:
       m_Items: []
+  - m_Id: 16334789731672064
+    m_Localized: Storage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866368
+    m_Localized: What the game's files take on this device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866369
+    m_Localized: Usage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866370
+    m_Localized: Cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866371
+    m_Localized: "Measuring\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866372
+    m_Localized: '{0} used'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866373
+    m_Localized: Downloaded songs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866374
+    m_Localized: Stage backdrops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866375
+    m_Localized: Covers and other downloads
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866376
+    m_Localized: Songs folders
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866377
+    m_Localized: Skins, scores and logs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866378
+    m_Localized: Clear Cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866379
+    m_Localized: Delete downloaded songs, stage backdrops, covers and the like. They are downloaded again when needed; until then, those songs cannot be played offline. Your scores, settings and own songs stay.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866380
+    m_Localized: Clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866381
+    m_Localized: Press again to clear the cache.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866382
+    m_Localized: Nothing to clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866383
+    m_Localized: Cleared {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866384
+    m_Localized: Cleared {0}. {1} files could not be deleted.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

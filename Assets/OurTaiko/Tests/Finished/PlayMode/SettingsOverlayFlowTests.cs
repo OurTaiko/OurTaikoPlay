@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OurTaiko.Online;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -21,6 +22,7 @@ namespace OurTaiko.Tests
             StopCapture();
             if (SettingsOverlay.Instance != null) Object.Destroy(SettingsOverlay.Instance.gameObject);
             Settings.UseUnsaved(new GameSettings());
+            StageLibrary.Forget();
         }
 
         static IEnumerator WaitUntil(Func<bool> done, float seconds)
@@ -137,6 +139,9 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator TheSettingsBoardOpensTheOverlayOverEntry()
         {
+            StageLibrary.UseFolder(Path.Combine(Application.temporaryCachePath, "settings-stage-none"));
+            string cached = ObjectCache.PathOf(OnlineManager.EnsureInstance().Client.CacheRoot, new string('a', 64));
+            ObjectCache.Store(cached, new byte[3 << 20]);
             EntryScene entry = null;
             yield return OpenEntrySettingsBoard(e => entry = e);
             entry.Don();
@@ -169,6 +174,24 @@ namespace OurTaiko.Tests
             Assert.That(Settings.Settings.play.singlePlayerDrumPad, Is.EqualTo(!drumPad), "Don flips the drum pad.");
             yield return Settle();
             Capture("SettingsOverlayPlay.png");
+
+            // Storage: what the files take, and a cache that takes two dons to clear.
+            overlay.Back();
+            FocusPage(overlay, SettingsCatalog.Storage);
+            yield return Waits.Until(() => overlay.Storage != null, "The files were not measured.");
+            Assert.That(overlay.Storage.Clearable, Is.GreaterThanOrEqualTo(3 << 20));
+            overlay.Confirm();
+            yield return Settle();
+            Capture("SettingsOverlayStorage.png");
+            yield return Waits.Until(() => !OnlineManager.Instance.IsBusy, "Entry went on signing in.");
+            overlay.Confirm();
+            Assert.That(File.Exists(cached), Is.True, "The first don only asks.");
+            Assert.That(overlay.Status, Is.EqualTo(L10n.Get("Settings", "storage.confirm")));
+            overlay.Confirm();
+            yield return Waits.Until(() => overlay.Storage.Clearable == 0, "The cache was not cleared.");
+            Assert.That(File.Exists(cached), Is.False);
+            yield return Settle();
+            Capture("SettingsOverlayStorageCleared.png");
 
             // Leaving the rows and closing returns to Entry's mode list, which takes keys again
             // from the next frame on.

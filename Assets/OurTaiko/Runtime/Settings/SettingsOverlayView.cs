@@ -534,6 +534,7 @@ namespace OurTaiko
                 rows.Add(RowView.Section(title));
                 foreach (var row in g.Rows) rows.Add(new RowView(this, list, row, index++, nav.Settings));
                 if (g.Diagram == SettingDiagram.JudgeWindow) rows.Add(JudgeWindowDiagram());
+                else if (g.Diagram == SettingDiagram.Storage) rows.Add(StorageDiagram());
             }
         }
 
@@ -620,6 +621,65 @@ namespace OurTaiko
                 caption.text = state.Custom
                     ? "<color=#" + ColorUtility.ToHtmlStringRGB(Amber) + ">" + T("diagram.custom") + "</color>"
                     : T("diagram.standard");
+            });
+        }
+
+        /// <summary>What the Storage page counts, in its order: the text and colour of each kind.</summary>
+        static readonly (StorageKind kind, string text, Color color)[] StorageParts =
+        {
+            (StorageKind.OnlineSongs, "storage.onlineSongs", Cyan), (StorageKind.Stages, "storage.stages", Hex(0xF08A3C)),
+            (StorageKind.Downloads, "storage.downloads", Hex(0xFFE36B)), (StorageKind.LocalSongs, "storage.localSongs", Hex(0xA78BFA)),
+            (StorageKind.Other, "storage.other", Section),
+        };
+        const float StorageHeight = 300, StorageLine = 48;
+
+        /// <summary>
+        /// The Storage page's picture of what the game's files take (SettingsOverlay.Storage): the
+        /// total, a bar of its parts and each part's size, in two columns.
+        /// </summary>
+        RowView StorageDiagram()
+        {
+            var root = SettingsShapes.Box("StorageDiagram", list, RowColor, 24).rectTransform;
+            var total = Label("Total", root, "", 30, Ink, TextAlignmentOptions.MidlineLeft);
+            Top(total.rectTransform, 36, 22, -36, 44);
+            var bar = Node("Bar", root);
+            Top(bar, 36, 80, -36, 36);
+            Stretch(SettingsShapes.Box("Track", bar, Groove, 10).rectTransform, 0, 0, 0, 0);
+            var segments = new Image[StorageParts.Length];
+            var sizes = new TextMeshProUGUI[StorageParts.Length];
+            for (int i = 0; i < StorageParts.Length; i++)
+            {
+                var (kind, text, color) = StorageParts[i];
+                segments[i] = SettingsShapes.Box(kind.ToString(), bar, color, 6);
+                int column = i % 2;
+                float top = 136 + i / 2 * StorageLine;
+                var entry = Node("Entry" + kind, root);
+                entry.anchorMin = new Vector2(column * 0.5f, 1); entry.anchorMax = new Vector2((column + 1) * 0.5f, 1);
+                entry.offsetMin = new Vector2(column == 0 ? 36 : 30, -top - StorageLine); entry.offsetMax = new Vector2(column == 0 ? -30 : -36, -top);
+                var dot = SettingsShapes.Dot("Dot", entry, color, 18).rectTransform;
+                dot.anchorMin = dot.anchorMax = dot.pivot = new Vector2(0, 0.5f);
+                dot.anchoredPosition = Vector2.zero;
+                Stretch(Label("Name", entry, T(text), 26, Ink, TextAlignmentOptions.MidlineLeft).rectTransform, 32, 0, 0, 0);
+                sizes[i] = Label("Size", entry, "", 26, Muted, TextAlignmentOptions.MidlineRight);
+                Stretch(sizes[i].rectTransform, 0, 0, 0, 0);
+            }
+            return RowView.Widget(root, StorageHeight, _ =>
+            {
+                var usage = SettingsOverlay.Instance.Storage;
+                total.text = usage == null ? T("storage.measuring") : T("storage.total", ByteSize.Text(usage.Total));
+                // A part too small to see is still drawn as a sliver.
+                float Share(int i) => usage == null || usage[StorageParts[i].kind] == 0 ? 0 : Mathf.Max(0.006f, usage[StorageParts[i].kind] / (float)usage.Total);
+                float all = Mathf.Max(1, Enumerable.Range(0, StorageParts.Length).Sum(Share)), at = 0;
+                for (int i = 0; i < StorageParts.Length; i++)
+                {
+                    float share = Share(i) / all;
+                    segments[i].enabled = share > 0;
+                    segments[i].rectTransform.anchorMin = new Vector2(at, 0);
+                    segments[i].rectTransform.anchorMax = new Vector2(at += share, 1);
+                    segments[i].rectTransform.offsetMin = new Vector2(1, 0);
+                    segments[i].rectTransform.offsetMax = new Vector2(-1, 0);
+                    sizes[i].text = usage == null ? "" : ByteSize.Text(usage[StorageParts[i].kind]);
+                }
             });
         }
 

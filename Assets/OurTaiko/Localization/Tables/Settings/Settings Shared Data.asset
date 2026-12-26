@@ -1067,6 +1067,78 @@ MonoBehaviour:
     m_Key: status.worldHidden
     m_Metadata:
       m_Items: []
+  - m_Id: 16334789731672064
+    m_Key: storage.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866368
+    m_Key: storage.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866369
+    m_Key: storage.group.usage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866370
+    m_Key: storage.group.cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866371
+    m_Key: storage.measuring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866372
+    m_Key: storage.total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866373
+    m_Key: storage.onlineSongs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866374
+    m_Key: storage.stages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866375
+    m_Key: storage.downloads
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866376
+    m_Key: storage.localSongs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866377
+    m_Key: storage.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866378
+    m_Key: storage.clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866379
+    m_Key: storage.clearDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866380
+    m_Key: storage.clearButton
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866381
+    m_Key: storage.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866382
+    m_Key: storage.nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866383
+    m_Key: storage.cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16334789735866384
+    m_Key: storage.clearedSome
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

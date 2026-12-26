@@ -108,8 +108,8 @@ namespace OurTaiko
         public SettingRow Previews(AudioGroup group) { Preview = group; return this; }
     }
 
-    /// <summary>A picture drawn under a group's rows, showing what they set.</summary>
-    public enum SettingDiagram { None, JudgeWindow }
+    /// <summary>A picture drawn under a group's rows, showing what they set or, for Storage, what the files take.</summary>
+    public enum SettingDiagram { None, JudgeWindow, Storage }
 
     /// <summary>
     /// What a page says in the box over its rows, which the overlay fills in: the audio engine's
@@ -178,7 +178,7 @@ namespace OurTaiko
     /// <summary>The rows of the settings overlay, page by page.</summary>
     public static class SettingsCatalog
     {
-        public const string RefreshSongList = "refresh-song-list", RefreshLogin = "refresh-login";
+        public const string RefreshSongList = "refresh-song-list", RefreshLogin = "refresh-login", ClearCache = "clear-cache";
         /// <summary>Followed by the seat: sign-out-0 is 1P's.</summary>
         public const string SignOut = "sign-out-";
 
@@ -196,6 +196,9 @@ namespace OurTaiko
         /// (Online.PlayerGameSettings). It was "statistics" while it had the score table only.
         /// </summary>
         public const string Personal = "personal", FormerPersonal = "statistics";
+
+        /// <summary>The id of the page of what the game's files take (GameStorage), which the overlay measures when it is shown.</summary>
+        public const string Storage = "storage";
 
         /// <summary>Every page for a platform: the categories, then the Sidebar page.</summary>
         public static IReadOnlyList<SettingPage> Pages(SoundPlatform platform)
@@ -293,6 +296,12 @@ namespace OurTaiko
                     SettingRow.Toggle("practice-timing-review", T("play.practiceReview"), T("play.practiceReviewDesc"),
                         s => s.play.practiceTimingReview, (s, on) => s.play.practiceTimingReview = on)),
             }, SettingBanner.Accounts),
+            new SettingPage(Storage, () => T("storage.title"), () => T("storage.subtitle"), _ => new[]
+            {
+                new SettingGroup(T("storage.group.usage")) { Diagram = SettingDiagram.Storage },
+                new SettingGroup(T("storage.group.cache"),
+                    SettingRow.Action(ClearCache, T("storage.clear"), T("storage.clearDesc"), T("storage.clearButton"))),
+            }),
         };
 
         /// <summary>
