@@ -92,7 +92,7 @@ namespace OurTaiko.Tests
             // all there is between the first notes and that.
             yield return Waits.Until(() => alone.Screen.IsLive && two.Screen.IsLive, "The plays did not begin.", 30);
             Assert.That(alone.Screen.ViewTime, Is.EqualTo(two.Screen.ViewTime).Within(0.05));
-            yield return Waits.Until(() => alone.Screen.ViewTime > 2.2 && two.Screen.ViewTime > 2.2, "The view stopped.", 30);
+            yield return Waits.Until(() => alone.Screen.ViewTime > 2.2 && two.Screen.ViewTime > 2.2, "The views stopped before 2P was cut off.", 30);
             Assert.That(Scenes, Has.Length.EqualTo(2));
             Capture(alone.Screen, "WatchAlone.png");
             Capture(two.Screen, "WatchTwo.png");
@@ -104,18 +104,19 @@ namespace OurTaiko.Tests
             string said = "";
             yield return Waits.Until(() => (said = Scenes.Where(scene => scene.Hearing == WatchHearing.Focus).Select(Said).FirstOrDefault() ?? "").Length > 0, "2P was not said to be cut off.", 30);
             Assert.That(said, Is.EqualTo(L10n.Get("Play", "remote.reconnecting")));
-            yield return Waits.Until(() => two.Screen.ViewTime > 3.6, "The view stopped.", 20);
+            yield return Waits.Until(() => two.Screen.ViewTime > 3.6, "The view did not go on without 2P.", 20);
             var closely = Scenes.Single(scene => scene.Hearing == WatchHearing.Focus);
             if (AudioEngine.EnsureInstance().Available)
             {
                 yield return Waits.Until(() => closely.music.IsAudioPlaying(), "No music.", 10);
                 // Not asked of one frame: the music takes up a change of the view's speed a moment after it (WatchMusic), and is
-                // off by what a frame is long until then. It is to stay with the view for a second.
+                // off by what a frame is long until then. It is to stay with the view for a second. The view's time is that of the
+                // frame's beginning and the music plays on through the frame, so they may be apart by its length as well.
                 double with = double.NaN, off = 0;
                 yield return Waits.Until(() =>
                 {
                     off = closely.music.IsAudioPlaying() ? closely.music.AudioPosition() - two.Screen.ViewTime : double.NaN;
-                    if (!(System.Math.Abs(off) <= 0.3)) with = double.NaN;
+                    if (!(System.Math.Abs(off) <= 0.3 + Time.unscaledDeltaTime)) with = double.NaN;
                     else if (double.IsNaN(with)) with = Time.realtimeSinceStartupAsDouble;
                     return Time.realtimeSinceStartupAsDouble - with >= 1;
                 }, () => "The music does not stay with the view: it is " + off.ToString("0.000") + " s ahead of " + two.Screen.ViewTime.ToString("0.000") + " after a frame of " + Time.unscaledDeltaTime.ToString("0.000") + " s.", 10);
@@ -123,7 +124,7 @@ namespace OurTaiko.Tests
             Capture(two.Screen, "WatchStalled.png");
             yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
             double back = two.Screen.ViewTime;
-            yield return Waits.Until(() => two.Screen.ViewTime > back + 0.1, "The view stopped.", 5);
+            yield return Waits.Until(() => two.Screen.ViewTime > back + 0.1, "The view stopped once 2P was back.", 5);
             Capture(two.Screen, "WatchBack.png");
 
             trial.Watch(null);
