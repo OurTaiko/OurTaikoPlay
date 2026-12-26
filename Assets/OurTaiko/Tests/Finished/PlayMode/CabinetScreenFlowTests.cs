@@ -49,6 +49,13 @@ namespace OurTaiko.Tests
             StageLibrary.Forget();
         }
 
+        /// <summary>The song goes on for some seconds more.</summary>
+        void Lengthen(int seconds)
+        {
+            Object.Destroy(song.chart);
+            song.chart = new TextAsset(Tja.Replace("#END", string.Concat(Enumerable.Repeat("1121,\n", seconds)) + "#END"));
+        }
+
         static void Capture(CabinetScreen screen, string name)
         {
             if (!TestCapture.Enabled) return;
@@ -69,6 +76,8 @@ namespace OurTaiko.Tests
         public IEnumerator TwoCabinetsShowTheirPlaysToTheEndAndLetGoOfThem()
         {
             SceneManager.SetActiveScene(SceneManager.CreateScene("Watch"));
+            // 2P is back at 9 s. Where a frame takes seconds that is seen some frames late, and the play is to be going on then.
+            Lengthen(15);
             int streams = AudioBus.LiveNativeStreams;
             trial = WatchTrial.Open(song);
             var idle = trial.Card(3, CabinetState.Idle, 0).Screen;
@@ -124,7 +133,8 @@ namespace OurTaiko.Tests
             Capture(two.Screen, "WatchStalled.png");
             yield return Waits.Until(() => Said(closely).Length == 0, "2P did not come back.", 20);
             double back = two.Screen.ViewTime;
-            yield return Waits.Until(() => two.Screen.ViewTime > back + 0.1, "The view stopped once 2P was back.", 5);
+            yield return Waits.Until(() => two.Screen.ViewTime > back + 0.1,
+                () => "The view stopped once 2P was back: it was at " + back.ToString("0.000") + " and is at " + two.Screen.ViewTime.ToString("0.000") + " after a frame of " + Time.unscaledDeltaTime.ToString("0.000") + " s.", 5);
             Capture(two.Screen, "WatchBack.png");
 
             trial.Watch(null);
@@ -150,8 +160,7 @@ namespace OurTaiko.Tests
         {
             SceneManager.SetActiveScene(SceneManager.CreateScene("Walk"));
             // Long enough for a slow machine to come to the music within the song.
-            Object.Destroy(song.chart);
-            song.chart = new TextAsset(Tja.Replace("#END", string.Concat(Enumerable.Repeat("1121,\n", 29)) + "#END"));
+            Lengthen(29);
             trial = WatchTrial.Open(song);
             // They come in the middle of the song.
             var table = trial.Play(1, new RemoteTrialOptions { seed = 3 }, new RemoteTrialOptions { seed = 5 }, leadSeconds: -4);
