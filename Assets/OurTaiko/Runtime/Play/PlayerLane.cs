@@ -364,6 +364,9 @@ namespace OurTaiko
             DonChara?.Update(time);
         }
 
+        /// <summary>How fast the shown session's lane scrolls at a chart time, in lane units a chart second.</summary>
+        public double ScrollSpeed(double time, bool preview) => renderer.ScrollSpeed(Shown, time, preview);
+
         /// <summary>
         /// Draws the shown session's notes at a chart time, with the judge where #JPOSSCROLL has it.
         /// A paused practice previews its routes; while it plays (or rewinds) it hides what the

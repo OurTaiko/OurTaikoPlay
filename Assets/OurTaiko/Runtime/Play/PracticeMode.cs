@@ -11,7 +11,8 @@ namespace OurTaiko
     /// chart the paused lane previews. They are this practice's alone: nothing is saved, and the next
     /// play (the mode switch's too) has the player's own again. The drawer's
     /// first action, "Start Practice", stands where a normal play has Resume: it scrolls the lane back
-    /// to a two-second lead-in and plays from there at the chosen speed; a pause or the song's end stops
+    /// to a two-second lead-in and plays from there at the chosen speed. The paused lane can also be
+    /// dragged, which puts the start anywhere in a measure. A pause or the song's end stops
     /// the attempt and reopens the drawer at that point or the first measure. Practice is
     /// single-player, and a replay is watched in it too (ReplayMode, which plays the record instead of
     /// the player).
@@ -131,6 +132,7 @@ namespace OurTaiko
             Progress = new PracticeProgress();
             var menu = scene.pauseMenu;
             menu.UsePractice(ChoosesRoute, MoveMeasure, StepSpeed, StepBranch);
+            menu.UseLaneDrag(DragLane, DropLane);
             // OptionMenu sends a 音色 the library lacks to 無音, so a scene without one offers none.
             if (ChoosesOptions && scene.hitSounds != null)
             {
@@ -296,11 +298,47 @@ namespace OurTaiko
         public void MoveMeasure(int direction) => Change(() =>
         {
             Progress.Move(Math.Sign(direction), GameTimeline.FrameTime);
-            // Browsing only changes the preview. Build the new judgment session once on start,
-            // instead of allocating chart-sized state and resetting every effect on each step.
+            Browse();
+        });
+
+        /// <summary>
+        /// How near the judge circle, in lane units, a note or bar line dragged there is taken to be on it:
+        /// a quarter of a note's face.
+        /// </summary>
+        const double SettleDistance = 24;
+
+        /// <summary>
+        /// The paused lane was dragged by `distance` lane units (to the left goes on in the song): it
+        /// follows the finger, and the cursor may stand anywhere in a measure.
+        /// </summary>
+        public void DragLane(float distance)
+        {
+            if (!CanAdjust || distance == 0) return;
+            Progress.Drag(-distance / scene.Lane1.ScrollSpeed(Progress.Position, true), scene.Session.Chart.Duration, GameTimeline.FrameTime);
+            Browse();
+            ShowPause();
+        }
+
+        /// <summary>The finger left the lane: a note or bar line left almost on the judge circle goes onto it.</summary>
+        public void DropLane()
+        {
+            if (!CanAdjust) return;
+            var notes = scene.Session.Chart.Notes.Where(note => !note.IsAdLib && scene.Lane1.Shown.IsPracticePreviewActive(note));
+            Progress.Settle(notes.Select(note => note.Time), SettleDistance / scene.Lane1.ScrollSpeed(Progress.Target, true), GameTimeline.FrameTime);
+            Browse();
+            ShowPause();
+        }
+
+        /// <summary>
+        /// The cursor moved over the paused lane. Browsing only changes the preview: the new judgment
+        /// session is built once on start, instead of allocating chart-sized state and resetting every
+        /// effect on each step.
+        /// </summary>
+        void Browse()
+        {
             scene.Lane1.ResetBranchLane(Progress.Target + VisualOffset);
             scene.Clock.Seek(Progress.Target + AudioOffset + VisualOffset, Progress.Speed);
-        });
+        }
         public void StepSpeed(int direction) => Change(() => Progress.ChangeSpeed(Math.Sign(direction)));
         /// <summary>The route row's taps may skip one: Normal to Master.</summary>
         public void StepBranch(int direction) => Change(() => ChangeBranch(direction));

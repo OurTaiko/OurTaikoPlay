@@ -37,6 +37,7 @@ namespace OurTaiko
     /// A mouse or finger tap first gives a row the focus; on the focused row a tap acts like don
     /// (an action is chosen, a setup row opens) and the arrows and routes change the value at once.
     /// An arrow held on the focused row keeps stepping, faster the longer it is held.
+    /// In practice the unshaded lane beside the drawer can be dragged left and right (UseLaneDrag).
     /// </remarks>
     public sealed class PauseMenuView : MonoBehaviour
     {
@@ -68,6 +69,10 @@ namespace OurTaiko
         /// <summary>The background movie's and picture's rows (UseBackdrops): their value is On or Off.</summary>
         public PauseStepper movieToggle => Built.movieStepper;
         public PauseStepper pictureToggle => Built.pictureStepper;
+
+        /// <summary>The lane beside the drawer, once UseLaneDrag has made it draggable; else null.</summary>
+        public PracticeLaneDrag LaneDrag => laneDrag;
+        PracticeLaneDrag laneDrag;
 
         /// <summary>A song option's row, once UseOptions has made it; else null.</summary>
         public PauseStepper Option(OptionRow row) => optionRows.Find(o => o.Kind == row)?.Stepper;
@@ -111,7 +116,7 @@ namespace OurTaiko
         bool ringPlaced;
         Rect ringRect;
         Coroutine opening;
-        RectTransform drawer, viewport, list, ring, glow, footer;
+        RectTransform stageArea, drawer, viewport, list, ring, glow, footer;
         Image shadeAbove, shadeBelow, ringImage, glowImage;
         TextMeshProUGUI heading, songLabel, setupTitle, playTitle, optionsTitle, backdropTitle, moveHint, donHint, backHint;
         RectTransform moveIcon, donIcon, backIcon;
@@ -181,16 +186,16 @@ namespace OurTaiko
             blocker.raycastTarget = true;
             V.Stretch(blocker.rectTransform, 0, 0, 0, 0);
 
-            var viewport = V.Node(PlayfieldMask.ViewportName, root);
-            viewport.anchorMin = viewport.anchorMax = viewport.pivot = new Vector2(0.5f, 0.5f);
-            viewport.sizeDelta = new Vector2(1920, 1080);
+            stageArea = V.Node(PlayfieldMask.ViewportName, root);
+            stageArea.anchorMin = stageArea.anchorMax = stageArea.pivot = new Vector2(0.5f, 0.5f);
+            stageArea.sizeDelta = new Vector2(1920, 1080);
             // The project blends in linear space, where a dark layer hides less than its alpha suggests.
             var shadeColor = new Color(0.027f, 0.047f, 0.094f, 0.8f);
-            shadeAbove = SkinUi.Image("ShadeAbove", viewport, null, 0, 0);
-            shadeBelow = SkinUi.Image("ShadeBelow", viewport, null, 0, 0);
+            shadeAbove = SkinUi.Image("ShadeAbove", stageArea, null, 0, 0);
+            shadeBelow = SkinUi.Image("ShadeBelow", stageArea, null, 0, 0);
             shadeAbove.color = shadeBelow.color = shadeColor;
 
-            drawer = V.Node("Drawer", viewport);
+            drawer = V.Node("Drawer", stageArea);
             drawer.anchorMin = Vector2.zero; drawer.anchorMax = new Vector2(0, 1); drawer.pivot = new Vector2(0, 0.5f);
             drawer.sizeDelta = new Vector2(Width, 0);
             // Only the right corners are round: the box runs on past the stage's left edge. It is
@@ -454,6 +459,26 @@ namespace OurTaiko
             routeRow.Step = stepRoute;
             Relabel();
             Layout();
+        }
+
+        /// <summary>
+        /// Practice: the unshaded lane beside the drawer can be dragged by a finger or the mouse.
+        /// `dragged` is told how far it went to the right, in stage units; `dropped`, that it was let go.
+        /// </summary>
+        public void UseLaneDrag(Action<float> dragged, Action dropped)
+        {
+            if (!built) Build();
+            var band = SkinUi.Image("LaneDrag", stageArea, null, 0, 0);
+            band.color = Color.clear;
+            band.raycastTarget = true;
+            band.gameObject.layer = gameObject.layer;
+            V.Stretch(band.rectTransform, Width, BandTop, 0, 1080 - BandBottom);
+            // Under the drawer, which slides over it.
+            band.transform.SetSiblingIndex(drawer.GetSiblingIndex());
+            laneDrag = band.gameObject.AddComponent<PracticeLaneDrag>();
+            // As a tap elsewhere does, it keeps a value being adjusted.
+            laneDrag.Dragged = distance => { if (IsClosing) return; Adjusting = false; dragged(distance); };
+            laneDrag.Dropped = () => { if (!IsClosing) dropped(); };
         }
 
         /// <summary>

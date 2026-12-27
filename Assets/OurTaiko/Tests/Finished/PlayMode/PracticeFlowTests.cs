@@ -252,6 +252,44 @@ namespace OurTaiko.Tests
             Assert.That(PlayOptions.Shared.neiro, Is.Zero);
         }
 
+        [UnityTest, Category("SpriteRendering")]
+        public IEnumerator DraggingThePausedLaneStartsInsideAMeasure()
+        {
+            // The second measure scrolls at twice the speed.
+            yield return StartPractice(AudioBackend.BassSimple, false, "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n#SCROLL 2\n1111,\n1111,\n#END");
+            var progress = play.Practice.Progress;
+            yield return Press(Key.F);
+            Assert.That(play.pauseMenu.Adjusting, Is.True);
+            // A beat is 360 units of the lane: 500 is into the second one.
+            yield return DragLane(-500, () =>
+            {
+                Assert.That(play.NoteRoot(2).anchoredPosition.x, Is.EqualTo(120 + 720 - 500).Within(2), "The notes stay under the finger.");
+                Assert.That(play.IsPaused && !play.pauseMenu.Adjusting, Is.True, "A drag keeps the value being adjusted.");
+            });
+            TestCapture.Capture("PracticeLaneDrag.png");
+            Assert.That(progress.Target, Is.EqualTo(500 / 720.0).Within(0.003));
+            Assert.That(progress.Measure, Is.Zero);
+            // Let go 10 units short of the second note, which goes onto the judge circle.
+            yield return DragLane(130);
+            yield return Scrolled();
+            Assert.That(progress.Target, Is.EqualTo(0.5));
+            Assert.That(play.NoteRoot(1).anchoredPosition.x, Is.EqualTo(120).Within(0.1));
+
+            play.Practice.StartAttempt();
+            yield return DragLane(-300);
+            Assert.That(progress.Target, Is.EqualTo(0.5), "A lane that is playing cannot be dragged.");
+            yield return Waits.Until(() => !play.IsPaused);
+            Assert.That(play.Session.Skipped.Take(3), Is.EqualTo(new[] { true, false, false }), "The attempt starts on the note, inside the measure.");
+            yield return Press(Key.Escape); yield return MenuOpen();
+
+            // Paused in the lead-in, before the first bar.
+            play.Practice.MoveMeasure(1); play.Practice.MoveMeasure(1); yield return Scrolled();
+            Assert.That(progress.Target, Is.EqualTo(2));
+            yield return DragLane(-500, () =>
+                Assert.That(play.NoteRoot(5).anchoredPosition.x, Is.EqualTo(120 + 720 - 500).Within(2), "The notes stay under the finger whatever their SCROLL."));
+            Assert.That(progress.Target, Is.EqualTo(2 + 500 / 1440.0).Within(0.003));
+        }
+
         const string Plain = "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n1111,\n1111,\n#END";
         /// <summary>
         /// Opens Play.Practice on `chart` with the audio backend applied, paused with its menu open.
@@ -321,6 +359,25 @@ namespace OurTaiko.Tests
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }.WithButton(MouseButton.Left)); yield return null;
             if (seconds > 0) yield return new WaitForSecondsRealtime(seconds);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }); yield return null;
+            yield return null;
+        }
+        /// <summary>Drags the lane beside the drawer by `distance` stage units with the mouse; `held` runs before it is let go.</summary>
+        IEnumerator DragLane(float distance, Action held = null)
+        {
+            var rect = (RectTransform)play.pauseMenu.LaneDrag.transform;
+            var camera = rect.GetComponentInParent<Canvas>().rootCanvas.worldCamera;
+            Vector2 At(float moved) => RectTransformUtility.WorldToScreenPoint(camera,
+                rect.TransformPoint(new Vector2(rect.rect.center.x - distance / 2 + moved, rect.rect.center.y)));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = At(0) }); yield return null;
+            const int steps = 5;
+            for (int i = 0; i <= steps; i++)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = At(distance * i / steps) }.WithButton(MouseButton.Left));
+                yield return null;
+            }
+            yield return null;
+            held?.Invoke();
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = At(distance) }); yield return null;
             yield return null;
         }
         IEnumerator Press(Key key)
