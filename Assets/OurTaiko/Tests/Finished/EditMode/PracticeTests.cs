@@ -109,6 +109,39 @@ namespace OurTaiko.Tests
             Assert.That(progress.Target, Is.EqualTo(1.75).Within(1e-8));
         }
         [Test]
+        public void ADraggedCursorStandsInsideAMeasureAndSettlesOnANoteLeftNearTheJudge()
+        {
+            var progress = new PracticeProgress();
+            progress.SetBars(new[] { 0.0, 2, 4 });
+            var notes = new[] { 0.0, 0.5, 1, 1.5 };
+            progress.PauseAt(0, 0);
+            progress.Drag(2.7, 6, 1);
+            Assert.That((progress.Target, progress.Position, progress.Measure, progress.Scrolling), Is.EqualTo((2.7, 2.7, 1, false)));
+            progress.Settle(notes, 0.1, 1);
+            Assert.That(progress.Target, Is.EqualTo(2.7), "Nothing is that near: it stays where it was let go.");
+            progress.Move(-1, 1);
+            Assert.That(progress.Target, Is.EqualTo(2), "Back from inside a measure is its own start.");
+
+            progress.PauseAt(1.03, 2);
+            progress.Settle(notes, 0.1, 2);
+            Assert.That((progress.Target, progress.Scrolling), Is.EqualTo((1.0, true)));
+            progress.Update(3);
+            progress.Drag(0.93, 6, 3);
+            progress.Settle(notes, 0.1, 3);
+            Assert.That((progress.Target, progress.Measure), Is.EqualTo((2.0, 1)), "A bar line counts too.");
+
+            progress.PauseAt(1, 4);
+            progress.Drag(-5, 6, 4);
+            Assert.That(progress.Target, Is.Zero);
+            progress.Drag(50, 6, 4);
+            Assert.That(progress.Target, Is.EqualTo(6));
+            progress.PauseAt(-1.5, 5);
+            progress.Drag(-1, 6, 5);
+            Assert.That(progress.Target, Is.EqualTo(-1.5), "Paused in the lead-in, it goes no further back, and does not jump.");
+            progress.Drag(0.5, 6, 5);
+            Assert.That(progress.Target, Is.EqualTo(-1));
+        }
+        [Test]
         public void SeekingDoesNotJudgeSkippedNotesAndRewindRestoresThem()
         {
             var chart = TjaParser.Parse("BPM:120\nCOURSE:Oni\n#START\n1111,\n1111,\n#END");

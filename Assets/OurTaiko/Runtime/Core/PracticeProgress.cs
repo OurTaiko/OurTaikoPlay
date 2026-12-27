@@ -64,8 +64,36 @@ namespace OurTaiko
             Update(now);
             int next = direction > 0 ? Array.FindIndex(bars, x => x > Target + 1e-7)
                 : Array.FindLastIndex(bars, x => x < Target - 1e-7);
-            if (next < 0) return;
-            from = Position; Target = to = bars[next]; began = now; Measure = next; Scrolling = true;
+            if (next >= 0) ScrollTo(bars[next], now);
+        }
+        /// <summary>Moves the cursor to a position, in a measure or on its bar, the lane scrolling there over ScrollSeconds.</summary>
+        void ScrollTo(double position, double now)
+        {
+            from = Position; Target = to = position; began = now; Measure = MeasureAt(position); Scrolling = true;
+        }
+        /// <summary>
+        /// Moves the cursor and the lane along the song by hand, to anywhere in a measure. It stops at the
+        /// first bar and at `end` (the chart's end, or the last bar if that is later); a cursor that
+        /// already stands outside them (paused in the lead-in, or after the last note) can only come back.
+        /// </summary>
+        public void Drag(double seconds, double end, double now)
+        {
+            Update(now);
+            double low = Math.Min(Position, First), high = Math.Max(Position, Math.Max(end, bars[bars.Length - 1]));
+            PauseAt(Math.Max(low, Math.Min(high, Position + seconds)), now);
+        }
+        /// <summary>
+        /// A drag let go: the cursor goes to the nearest bar or one of `notes` (their times) no further
+        /// than `reach` seconds away, so that a note put on the judge circle by eye is played and not
+        /// skipped as already past. With none that near it stays.
+        /// </summary>
+        public void Settle(IEnumerable<double> notes, double reach, double now)
+        {
+            double? nearest = null;
+            foreach (double time in bars.Concat(notes))
+                if (Math.Abs(time - Target) <= reach && (nearest == null || Math.Abs(time - Target) < Math.Abs(nearest.Value - Target)))
+                    nearest = time;
+            if (nearest.HasValue && nearest.Value != Target) ScrollTo(nearest.Value, now);
         }
         public void Update(double now)
         {

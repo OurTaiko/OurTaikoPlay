@@ -427,6 +427,28 @@ namespace OurTaiko
             return new Vector2(judge.x + (float)x, judge.y - (float)y);
         }
         /// <summary>
+        /// How fast the lane scrolls at a time, in lane units a chart second: the speed of the bar line of
+        /// the measure it lies in, with its BPM, SCROLL and scroll mode. Kept near what the BPM alone gives,
+        /// as a chart may stop a bar or throw it across the lane.
+        /// </summary>
+        public double ScrollSpeed(PlaySession session, double time, bool preview)
+        {
+            Session = session;
+            double plain = Math.Max(1, Math.Abs(session.BpmAt(time, preview))) / 240 * TravelDistance;
+            ChartNote measure = null;
+            foreach (var bar in session.Chart.Bars)
+            {
+                if (!Reads(bar, preview)) continue;
+                if (measure != null && bar.Time > time + 1e-7) break;
+                measure = bar;
+            }
+            if (measure == null) return plain;
+            // Distances are cut to whole units: measured on a lane a thousand times as long, the cut is nothing.
+            const double seconds = 0.01, fine = 1000;
+            double At(double t) => NoteScroll.RawDistance(measure, t, clocks, TravelDistance * fine).X / fine;
+            return Math.Max(plain / 4, Math.Min(plain * 8, Math.Abs(At(time) - At(time + seconds)) / seconds));
+        }
+        /// <summary>
         /// Draws `session` at `time`.
         /// </summary>
         /// <param name="preview">Shows the routes a paused practice would play.</param>
