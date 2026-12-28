@@ -127,7 +127,7 @@ namespace OurTaiko.Tests
             Assert.That(pair.Fast.Hit(ka, time), Is.EqualTo(pair.Slow.Hit(ka, time)), $"hit at {time:F4}");
         }
 
-        /// <summary>Jumps to random bars in both directions, inside long notes too, and plays on from each.</summary>
+        /// <summary>Jumps to random bars in both directions, inside long notes too, and plays on from each, half the times in a range that ends on the way.</summary>
         static void Practice(TaikoChart chart, double offset, int seed)
         {
             var random = new System.Random(seed);
@@ -135,11 +135,12 @@ namespace OurTaiko.Tests
             for (int jump = 0; jump < 12 && chart.Bars.Count > 0; jump++)
             {
                 double at = chart.Bars[random.Next(chart.Bars.Count)].Time + (jump % 3 == 0 ? random.NextDouble() : 0);
-                fast = PlaySession.PracticeAt(chart, at, fast); slow = ReferencePlaySession.PracticeAt(chart, at, slow);
+                double end = jump % 4 < 2 ? double.PositiveInfinity : at + 1 + random.NextDouble() * 4;
+                fast = PlaySession.PracticeAt(chart, at, fast, end: end); slow = ReferencePlaySession.PracticeAt(chart, at, slow, end);
                 var pair = new Pair(fast, slow);
                 bool auto = jump % 2 == 0;
                 for (double t = at - 2; t < at + 6; t += Frame) Step(pair, t, auto, random, 0.5);
-                pair.Check($"practice at {at:F3}");
+                pair.Check($"practice at {at:F3} to {end:F3}");
             }
         }
 

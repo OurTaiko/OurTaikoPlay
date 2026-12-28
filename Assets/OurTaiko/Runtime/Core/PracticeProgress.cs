@@ -56,7 +56,9 @@ namespace OurTaiko
         /// <summary>How far through the song a position is, 0 at the first bar and 1 at `end` (the chart's end).</summary>
         public double Fraction(double position, double end) =>
             end <= First ? 0 : Math.Max(0, Math.Min(1, (position - First) / (end - First)));
-        int MeasureAt(double position) => Math.Max(0, Array.FindLastIndex(bars, x => x <= position + 1e-7));
+        int MeasureAt(double position) => MeasureAt(bars, position);
+        internal static int MeasureAt(double[] bars, double position)
+            => Math.Max(0, Array.FindLastIndex(bars, x => x <= position + PracticeRange.Tolerance));
         /// <summary>
         /// Moves the cursor to the next bar (direction > 0) or the one before, the lane scrolling there
         /// over ScrollSeconds; at either end it stays.

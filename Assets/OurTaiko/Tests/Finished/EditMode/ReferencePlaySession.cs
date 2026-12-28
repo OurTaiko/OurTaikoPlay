@@ -9,7 +9,7 @@ namespace OurTaiko.Tests
     /// Pure C#: independent of frame rate, rendering and audio, and testable without a scene.
     /// Verbatim copy of PlaySession before the cursor optimisation (0e4fb7c): the full-scan reference.
     /// Branch counting follows OpenTaiko since: only #SECTION (on any route) resets the counts,
-    /// and notes due at a decision or section time come before it.
+    /// and notes due at a decision or section time come before it. A practice range's end came later too.
     /// </summary>
     public sealed class ReferencePlaySession
     {
@@ -47,7 +47,7 @@ namespace OurTaiko.Tests
         readonly List<TimelineEvent> timeline = new List<TimelineEvent>();
         int nextEvent, branchNotes, branchRolls;
         double branchPoints;
-        double practiceStart = double.NegativeInfinity;
+        double practiceStart = double.NegativeInfinity, practiceEnd = double.PositiveInfinity;
 
         sealed class TimelineEvent
         {
@@ -81,9 +81,9 @@ namespace OurTaiko.Tests
         /// Start a fresh practice attempt without replaying judgments, sounds or missed-note penalties.
         /// Preserve already chosen branches before the cursor, and recalculate future checkpoints.
         /// </summary>
-        public static ReferencePlaySession PracticeAt(TaikoChart chart, double time, ReferencePlaySession previous = null)
+        public static ReferencePlaySession PracticeAt(TaikoChart chart, double time, ReferencePlaySession previous = null, double end = double.PositiveInfinity)
         {
-            var session = new ReferencePlaySession(chart, previous?.JudgeOffset ?? 0) { practiceStart = time };
+            var session = new ReferencePlaySession(chart, previous?.JudgeOffset ?? 0) { practiceStart = time, practiceEnd = end };
             while (session.nextEvent < session.timeline.Count && session.timeline[session.nextEvent].Time <= time)
             {
                 var item = session.timeline[session.nextEvent++];
@@ -97,7 +97,7 @@ namespace OurTaiko.Tests
             {
                 var note = chart.Notes[i];
                 bool past = (note.IsLong ? note.EndTime : note.Time) < time - session.JudgeOffset - 1e-7;
-                session.Resolved[i] = past;
+                session.Resolved[i] = past || note.Time >= end - 1e-7;
                 // Past notes still scroll out naturally when browsing backwards/forwards.
                 session.Missed[i] = past && !note.IsLong;
             }
@@ -151,10 +151,10 @@ namespace OurTaiko.Tests
                 {
                     if (auto && time >= practiceStart)
                     {
-                        int expected = PlaySession.AutoLongHits(note, time, practiceStart);
+                        int expected = PlaySession.AutoLongHits(note, time, practiceStart, practiceEnd);
                         while (!Resolved[i] && LongHits[i] < expected) HitLong(i);
                     }
-                    if (time > note.EndTime) Resolved[i] = true;
+                    if (time > note.EndTime || time > practiceEnd) Resolved[i] = true;
                 }
                 else if (auto) Resolve(i, Judgment.Good);
                 else if (time - note.Time > badWindow) { Missed[i] = true; Resolve(i, Judgment.Bad); }
@@ -187,7 +187,7 @@ namespace OurTaiko.Tests
             for (int i = 0; i < Chart.Notes.Count; i++)
             {
                 var n = Chart.Notes[i];
-                if (!Resolved[i] && IsActive(n) && n.IsLong && time >= Math.Max(n.Time, practiceStart) && time <= n.EndTime && (!n.IsBalloon || !ka))
+                if (!Resolved[i] && IsActive(n) && n.IsLong && time >= Math.Max(n.Time, practiceStart) && time <= n.EndTime && time <= practiceEnd && (!n.IsBalloon || !ka))
                 { HitLong(i); return Judgment.Roll; }
             }
             return Judgment.None;
