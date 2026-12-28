@@ -72,17 +72,18 @@ watch.failed,Not cleared,クリア失敗,未过关,Screen of a cabinet after a s
 watch.left,Left during the song,途中で退出,中途离开,Screen of a cabinet after a song: a player who did not finish it
 practice.scope,Range,範囲,范围,Practice Mode row: what is practised (free / preset section / custom measures)
 practice.scope.free,Free,自由,自由,Practice Mode range: from any position to the end of the song
-practice.scope.preset,Sections,区間,预设,Practice Mode range: one of the sections the song is split into
+practice.scope.preset,Preset,プリセット,预设,Practice Mode range: one of the sections the song is split into
 practice.scope.custom,Custom,カスタム,自定,Practice Mode range: the player's own first and last measure
 practice.section,Section,区間,段落,Practice Mode row: which preset section
 practice.section.value,{0} / {1},{0} / {1},第 {0} / {1} 段,Practice Mode section row value: {0} the section and {1} how many there are
-practice.first,From,はじめ,起点,Practice Mode row: the custom range's first measure
-practice.last,To,おわり,终点,Practice Mode row: the custom range's last measure
-practice.repeat,Auto Repeat,自動くりかえし,自动重复,Practice Mode row: whether the range starts again by itself
+practice.first,Start,はじめ,起点,Practice Mode row: the custom range's first measure (keep it short)
+practice.last,End,おわり,终点,Practice Mode row: the custom range's last measure (keep it short)
+practice.repeat,Repeat,リピート,自动重复,Practice Mode row: whether the range starts again by itself (keep it short)
 practice.range,Measures {0}–{1},{0}–{1} 小節,第 {0}–{1} 小节,A range of measures: {0} the first and {1} the last
 practice.range.one,Measure {0},{0} 小節,第 {0} 小节,A range of one measure
 practice.again,Practice Again,この区間をもう一度,再练本段,Practice Mode with a range chosen: the action that plays the range from its start
+practice.hint.again,Again,もう一度,再练,Practice Mode key hint for Esc with a range chosen: play the range from its start
 practice.again.detail,{0} · {1} · 2 s lead-in,{0} · {1} · 準備 2 秒,{0} · {1} · 2 秒准备,Under Practice Again: {0} is practice.range (or .one) and {1} the speed such as 1.0×
 practice.retry,Retry,やりなおす,本段重来,Practice Mode touch button: throw the attempt away and start the range over
-practice.passes,Passes {0},{0} 回クリア,{0} 遍,Practice Mode: how many times the range was played to its end
+practice.passes,Passes {0},完走 {0} 回,完成 {0} 遍,Practice Mode: how many times the range was played to its end
 practice.passes.last,Last,前回,上一遍,Practice Mode: heading of the last completed pass's counts

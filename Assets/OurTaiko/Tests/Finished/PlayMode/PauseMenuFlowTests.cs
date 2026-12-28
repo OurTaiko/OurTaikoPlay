@@ -251,6 +251,101 @@ namespace OurTaiko.Tests
             Assert.That(play.Session.Rolls, Is.Zero);
         }
 
+        /// <summary>
+        /// Practice's range rows and the touch button that starts the range over, wired here to a plain
+        /// model on a normal play's drawer: what is tested is the views, not PracticeMode.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PracticeRangeRowsFollowTheScopeAndTheRetryButtonIsNotADrum()
+        {
+            yield return StartPlay();
+            var view = new GameObject("PracticeView", typeof(RectTransform)).AddComponent<PracticeView>();
+            view.transform.SetParent(play.pauseButton.transform.parent, false);
+            int retries = 0;
+            var retry = view.UseRetry(() => retries++);
+            Assert.That(retry.gameObject.activeSelf, Is.False, "The button waits for a range.");
+            view.ShowRetry(true);
+            Canvas.ForceUpdateCanvases();
+            var place = (RectTransform)retry.transform;
+            yield return Tap(ScreenPoint(place));
+            yield return Tap(ScreenPoint(place, new Vector2(.5f, 1.2f)));
+            Assert.That(retries, Is.EqualTo(2), "A tap on the button or just beside it starts the range over.");
+            Assert.That(play.Session.Rolls, Is.Zero, "It does not strike the drum too.");
+            foreach (DrumPadLayout layout in Enum.GetValues(typeof(DrumPadLayout)))
+            {
+                foreach (float x in new[] { 0f, 1f })
+                {
+                    var corner = pad.transform.InverseTransformPoint(place.TransformPoint(new Vector2(Mathf.Lerp(place.rect.xMin, place.rect.xMax, x), place.rect.yMin)));
+                    var area = ((RectTransform)pad.transform).rect;
+                    var struck = DrumPad.Zone(layout, PlaySettings.DrumPadSizeMax, (corner.x - area.xMin) / area.width, (corner.y - area.yMin) / area.width);
+                    Assert.That(struck, Is.EqualTo(InputKey.LeftKa).Or.EqualTo(InputKey.RightKa), "The largest drum in either layout stays clear of it.");
+                }
+            }
+
+            var menu = play.pauseMenu;
+            Assert.That(menu.scope, Is.Null, "A normal play has no range rows.");
+            var rows = new PracticeRangeRows { Section = 3, Sections = 5, First = 33, Last = 48 };
+            int firstSteps = 0, repeatSteps = 0;
+            void Show() => menu.ShowPracticeRange(rows);
+            bool Shown(PauseStepper row) => row.value.gameObject.activeInHierarchy;
+            menu.UsePractice(false, _ => { }, _ => { }, _ => { });
+            menu.UsePracticeRange(
+                step => { rows.Scope = (PracticeScope)(((int)rows.Scope + step + 3) % 3); Show(); },
+                step => { rows.Section += step; Show(); },
+                step => { rows.First += step; firstSteps++; Show(); },
+                step => { rows.Last += step; Show(); },
+                step => { rows.Repeats = !rows.Repeats; repeatSteps++; Show(); });
+            Show();
+            yield return Press(Key.Escape);
+            yield return WaitForOpen();
+            Assert.That(menu.SelectedIndex, Is.EqualTo(1), "Without a range the menu opens on the measure, under the scope.");
+            Assert.That(Shown(menu.scope) && Shown(menu.measure), Is.True);
+            Assert.That(Shown(menu.section) || Shown(menu.rangeFirst) || Shown(menu.rangeLast) || Shown(menu.repeat), Is.False);
+            string start = menu.resume.GetComponentInChildren<TMP_Text>().text;
+
+            // The drum alone: ka to the scope, don to change it, ka to the next.
+            yield return Press(Key.D);
+            yield return Press(Key.F);
+            yield return Press(Key.K);
+            Assert.That(rows.Scope, Is.EqualTo(PracticeScope.Preset));
+            Assert.That(menu.SelectedIndex == 0 && menu.Adjusting, Is.True, "The rows under the scope change; the focus stays on it, still adjusting.");
+            Assert.That(Shown(menu.section) && Shown(menu.repeat), Is.True);
+            Assert.That(Shown(menu.measure) || Shown(menu.rangeFirst) || Shown(menu.rangeLast), Is.False);
+            Assert.That(menu.resume.GetComponentInChildren<TMP_Text>().text, Is.Not.EqualTo(start), "The first action plays the range again.");
+            yield return Press(Key.K);
+            Assert.That(Shown(menu.rangeFirst) && Shown(menu.rangeLast) && Shown(menu.repeat), Is.True);
+            Assert.That(Shown(menu.measure) || Shown(menu.section), Is.False);
+            yield return Press(Key.F);
+            Assert.That(menu.Adjusting, Is.False);
+
+            // A held arrow runs the range's ends on, but turns the repeat over once.
+            yield return Click(ScreenPoint((RectTransform)menu.rangeFirst.next.transform));
+            Assert.That(menu.SelectedIndex == 1 && firstSteps == 0, Is.True, "The first tap only gives the row the focus.");
+            yield return Click(ScreenPoint((RectTransform)menu.rangeFirst.next.transform), .7f);
+            Assert.That(firstSteps, Is.GreaterThan(2));
+            Assert.That(rows.First, Is.EqualTo(33 + firstSteps));
+            yield return Click(ScreenPoint((RectTransform)menu.repeat.next.transform));
+            yield return Click(ScreenPoint((RectTransform)menu.repeat.next.transform), .7f);
+            Assert.That(repeatSteps, Is.EqualTo(1));
+
+            // The row being changed goes with its scope.
+            yield return Press(Key.F);
+            Assert.That(menu.SelectedIndex == 3 && menu.Adjusting, Is.True);
+            rows.Scope = PracticeScope.Free; Show();
+            Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "The focus goes to the scope.");
+
+            rows.Scope = PracticeScope.Custom; Show();
+            menu.FocusFirst();
+            Canvas.ForceUpdateCanvases();
+            Assert.That(menu.SelectedIndex, Is.EqualTo(5), "With a range chosen the menu opens on its first action, under the scope, the ends, the repeat and the speed.");
+            var viewport = (RectTransform)menu.GetComponentInChildren<RectMask2D>().transform;
+            var action = (RectTransform)menu.resume.transform;
+            foreach (float y in new[] { action.rect.yMin, action.rect.yMax })
+                Assert.That(viewport.rect.Contains(viewport.InverseTransformPoint(action.TransformPoint(new Vector2(0, y)))), Is.True, "It is scrolled into view at once.");
+            yield return Press(Key.F);
+            Assert.That(menu.IsClosing, Is.True, "One don starts it.");
+        }
+
         [UnityTest, Category("DrawOrder")]
         public IEnumerator PauseDrawsAboveSplitCanvasesAndSprites()
         {
@@ -343,12 +438,13 @@ namespace OurTaiko.Tests
             yield return null;
         }
 
-        IEnumerator Click(Vector2 position)
+        IEnumerator Click(Vector2 position, float held = 0)
         {
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(MouseButton.Left));
             yield return null;
+            if (held > 0) yield return new WaitForSecondsRealtime(held);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
             yield return null;
         }
