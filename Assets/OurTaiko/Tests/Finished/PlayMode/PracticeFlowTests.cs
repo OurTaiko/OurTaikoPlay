@@ -302,6 +302,8 @@ namespace OurTaiko.Tests
             var menu = play.pauseMenu;
             yield return Press(Key.F1);
             Assert.That(menu.IsClosing, Is.False, "Free practice has nothing for the restart key.");
+            // UseRetry gives the button there is.
+            var touch = practice.View.UseRetry(null).gameObject;
             for (int i = 0; i < 3; i++) practice.MoveMeasure(1);
             yield return Scrolled();
             // The drum alone: ka to the row over the measure, don, ka to the sections.
@@ -315,6 +317,8 @@ namespace OurTaiko.Tests
             yield return Press(Key.F1);
             Assert.That(menu.IsClosing, Is.True);
             yield return Playing();
+            yield return null;
+            Assert.That(touch.activeSelf, Is.True, "The touch button is there while the section plays.");
             Assert.That(play.SongTime, Is.EqualTo(0).Within(.06));
             Assert.That(play.Session.Skipped, Is.EqualTo(new[] { true, true, false, false, false, false, true, true }), "Only the section's notes are played.");
 
@@ -334,7 +338,7 @@ namespace OurTaiko.Tests
             Assert.That(play.SongTime, Is.EqualTo(0).Within(.06));
             // The touch button is the same.
             yield return Waits.Until(() => play.SongTime >= 1);
-            yield return Click(practice.View.UseRetry(null));
+            yield return Click(touch.transform);
             yield return Playing();
             Assert.That(play.SongTime, Is.EqualTo(0).Within(.06), "In the lead-in it starts the lead-in over.");
             Assert.That((ends.Count, practice.Passes.Completed), Is.EqualTo((0, 0)));
@@ -570,6 +574,12 @@ namespace OurTaiko.Tests
         /// <summary>The drawer has slid in: its buttons are where a pointer will find them.</summary>
         IEnumerator MenuOpen()
         {
+            // However practice was stopped, the touch button that starts a range over is gone.
+            if (play.Practice?.Progress != null && play.pausePanel.activeSelf)
+            {
+                yield return null;
+                Assert.That(play.Practice.View.UseRetry(null).gameObject.activeSelf, Is.False);
+            }
             yield return Waits.Until(() => play.IsPaused && play.pausePanel.activeSelf && play.pauseMenu.group.alpha >= 1 && !play.pauseMenu.IsClosing);
             yield return null;
         }
