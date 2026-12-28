@@ -12,15 +12,16 @@ namespace OurTaiko.Tests
 {
     public sealed class OffsetFlowTests
     {
-        [UnityTest, Category("SpriteRendering")] public IEnumerator SinglePlayPositiveOffsets() => CheckPlay(false, 120, 200);
-        [UnityTest, Category("SpriteRendering")] public IEnumerator PracticeNegativeOffsets() => CheckPlay(true, -120, -200);
+        [UnityTest, Category("SpriteRendering")] public IEnumerator SinglePlayPositiveOffsets() => CheckPlay(false, 120, 200, 0);
+        [UnityTest, Category("SpriteRendering")] public IEnumerator PracticeNegativeOffsets() => CheckPlay(true, -120, -200, 50);
 
-        static IEnumerator CheckPlay(bool practice, int a, int b)
+        static IEnumerator CheckPlay(bool practice, int a, int b, int visual)
         {
             SettingManager.EnsureInstance().UseUnsaved(new GameSettings
                 { play = new PlaySettings { audioOffsetMs = a, judgeOffsetMs = b, inputDelayMs = 0 } });
             var song = ScriptableObject.CreateInstance<SongDefinition>();
-            song.chart = new TextAsset("TITLE:A B offset\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0010,\n0010,\n#END");
+            song.chart = new TextAsset("TITLE:A B offset\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n0010,\n0010,\n1000,\n#END");
+            song.visualOffsetMs = visual;
             song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
             try
             {
@@ -37,17 +38,17 @@ namespace OurTaiko.Tests
                 if (practice)
                 {
                     Assert.That(play.BarRoot(0).anchoredPosition.x, Is.EqualTo(120).Within(.1));
-                    Assert.That(play.SongTime, Is.EqualTo(a / 1000.0).Within(1e-6), "B must not move the bar cursor or audio seek.");
+                    Assert.That(play.SongTime, Is.EqualTo((a + visual) / 1000.0).Within(1e-6), "B must not move the bar cursor or audio seek.");
                     play.Practice.MoveMeasure(1); yield return Scrolled(play);
                     Assert.That(play.BarRoot(1).anchoredPosition.x, Is.EqualTo(120).Within(.1));
-                    Assert.That(play.SongTime, Is.EqualTo(2 + a / 1000.0).Within(1e-6));
+                    Assert.That(play.SongTime, Is.EqualTo(2 + (a + visual) / 1000.0).Within(1e-6));
                     play.Practice.MoveMeasure(-1); yield return Scrolled(play);
                     play.Practice.StepSpeed(-1); play.Practice.StepSpeed(-1);
                     yield return TestPlay.StartPracticeAttempt(play);
                     Assert.That(play.Practice.Progress.Speed, Is.EqualTo(.8));
                 }
                 // A and B are real milliseconds: in chart time they shrink with the practice speed.
-                double rate = practice ? .8 : 1, audio = a / 1000.0 * rate, judge = b / 1000.0 * rate;
+                double rate = practice ? .8 : 1, audio = a / 1000.0 * rate, judge = b / 1000.0 * rate, drawnLate = visual / 1000.0 * rate;
                 Assert.That(play.Session.JudgeOffset, Is.EqualTo(judge).Within(1e-12));
                 double hitAt = 1 + audio + judge;
                 yield return Wait(() => play.SongTime >= hitAt);
@@ -56,13 +57,13 @@ namespace OurTaiko.Tests
                 Assert.That(play.music.IsAudioPlaying(), Is.True);
                 Assert.That(play.music.AudioPosition(), Is.EqualTo(songTime).Within(.15), "A/B must not desynchronize the music clock.");
                 // Judging and drawing use the play clock's whole millisecond.
-                Assert.That(play.RenderedTime, Is.EqualTo(TjaTime.Truncate(songTime - audio)).Within(1e-6), "A moves notes; B leaves visual time unchanged.");
+                Assert.That(play.RenderedTime, Is.EqualTo(TjaTime.Truncate(songTime - audio) - drawnLate).Within(1e-6), "A moves notes; B leaves visual time unchanged.");
                 Assert.That(play.Session.Bad, Is.Zero, "A delayed window must not time out early.");
                 play.Hit(false, false);
                 Assert.That(play.Session.Good, Is.EqualTo(1));
                 Assert.That(play.Record.Inputs[0].Ms, Is.EqualTo(TjaTime.Ms(songTime - audio) - judge * 1000).Within(1e-6));
                 Assert.That(play.Record.AudioOffsetMs, Is.EqualTo(a + b));
-                Assert.That(play.Record.VisualOffsetMs, Is.EqualTo(-b));
+                Assert.That(play.Record.VisualOffsetMs, Is.EqualTo(visual - b));
                 Assert.That(play.firstLane.hitFace.IsPlaying, Is.True);
                 if (practice)
                 {
@@ -70,7 +71,13 @@ namespace OurTaiko.Tests
                     Assert.That(play.Session.Good, Is.EqualTo(1), "The stopped attempt keeps its judgments until the next one starts.");
                     Assert.That(play.Lane1.Shown.Good, Is.Zero);
                     Assert.That(play.Lane1.Shown.JudgeOffset, Is.EqualTo(judge).Within(1e-12));
-                    Assert.That(play.RenderedTime, Is.EqualTo(songTime - audio).Within(.05));
+                    Assert.That(play.RenderedTime, Is.EqualTo(songTime - audio - drawnLate).Within(.05));
+                    // Which notes an attempt has is the chart's alone: the one on its first bar line is played.
+                    yield return null;
+                    play.Practice.MoveMeasure(1); play.Practice.MoveMeasure(1); yield return Scrolled(play);
+                    Assert.That(play.Practice.Progress.Target, Is.EqualTo(4));
+                    yield return TestPlay.StartPracticeAttempt(play);
+                    Assert.That(play.Session.Skipped, Is.EqualTo(new[] { true, true, false }));
                 }
             }
             finally

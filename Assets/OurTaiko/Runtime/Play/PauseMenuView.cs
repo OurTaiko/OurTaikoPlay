@@ -17,6 +17,15 @@ namespace OurTaiko
         public TMP_Text value;
     }
 
+    /// <summary>What practice's range rows show (PauseMenuView.ShowPracticeRange). Measures are 1-based.</summary>
+    public struct PracticeRangeRows
+    {
+        public PracticeScope Scope;
+        public int Section, Sections;
+        public int First, Last;
+        public bool Repeats;
+    }
+
     /// <summary>
     /// The pause menu: a drawer that slides in from the left over the HUD column and is as wide as it,
     /// so the lane, the judge circle and the soul gauge stay in view. It is drawn in code with the
@@ -24,10 +33,12 @@ namespace OurTaiko
     /// logical keyboard inputs are active while shown.
     /// </summary>
     /// <remarks>
-    /// Rows from the top: in practice the setup rows (measure, speed and, for a chart with branches,
-    /// the route), then the actions Resume, Restart, the mode switch, in practice the song options
-    /// (UseOptions), the background movie and picture the song has (UseBackdrops) and, last, Back. Practice names its Resume "Start Practice": it is what leaves the
-    /// menu for the play there. The rows scroll between the header and the footer as the settings
+    /// Rows from the top: in practice the setup rows (what is practised, with its measure, section or
+    /// first and last measure (UsePracticeRange), the speed and, for a chart with branches, the route),
+    /// then the actions Resume, Restart, the mode switch, in practice the song options (UseOptions),
+    /// the background movie and picture the song has (UseBackdrops) and, last, Back. Practice names its
+    /// Resume "Start Practice", or "Practice Again" with a range chosen: it is what leaves the menu for
+    /// the play there. The rows scroll between the header and the footer as the settings
     /// overlay's page does: the focused row is kept in view, and a wheel or a drag moves the list.
     ///
     /// Ka moves the focus and don chooses. On a setup row don starts adjusting (the ring turns amber):
@@ -65,6 +76,16 @@ namespace OurTaiko
         public PauseStepper measure => Built.measureStepper;
         public PauseStepper speed => Built.speedStepper;
         public Button[] routes => Built.routeButtons;
+
+        /// <summary>
+        /// The range rows' steppers, once UsePracticeRange has made them; else null. Which of them show
+        /// goes by the scope (ShowPracticeRange).
+        /// </summary>
+        public PauseStepper scope => scopeStepper;
+        public PauseStepper section => sectionStepper;
+        public PauseStepper rangeFirst => firstStepper;
+        public PauseStepper rangeLast => lastStepper;
+        public PauseStepper repeat => repeatStepper;
 
         /// <summary>The background movie's and picture's rows (UseBackdrops): their value is On or Off.</summary>
         public PauseStepper movieToggle => Built.movieStepper;
@@ -123,6 +144,13 @@ namespace OurTaiko
         Row measureRow, speedRow, routeRow, resumeRow, restartRow, modeRow, backRow, movieRow, pictureRow;
         PauseStepper measureStepper, speedStepper, movieStepper, pictureStepper;
         bool movieOn, pictureOn;
+        /// <summary>Practice's range rows, null until UsePracticeRange, and what they show.</summary>
+        Row scopeRow, sectionRow, firstRow, lastRow, repeatRow;
+        PauseStepper scopeStepper, sectionStepper, firstStepper, lastStepper, repeatStepper;
+        TextMeshProUGUI sectionMeasures;
+        PracticeRangeRows range;
+        /// <summary>A section or the player's own measures are practised, not the song from the cursor.</summary>
+        bool Ranged => scopeRow != null && range.Scope != PracticeScope.Free;
         Button[] actionButtons, routeButtons;
         TextMeshProUGUI[] routeLabels;
         readonly List<Row> rows = new List<Row>();
@@ -462,6 +490,77 @@ namespace OurTaiko
         }
 
         /// <summary>
+        /// Practice's range: the scope row first in the setup, then by scope the measure (Free), the section
+        /// and repeat (Preset) or the first and last measure and repeat (Custom). With a range chosen,
+        /// Resume reads "Practice Again" and the menu opens on it.
+        /// </summary>
+        public void UsePracticeRange(Action<int> stepScope, Action<int> stepSection, Action<int> stepFirst, Action<int> stepLast, Action<int> stepRepeat)
+        {
+            if (!built) Build();
+            // Few choices: only the ends of the player's own range are worth holding an arrow for.
+            (scopeRow, scopeStepper) = AddRangeRow("Scope", stepScope, false);
+            (sectionRow, sectionStepper) = AddRangeRow("Section", stepSection, false);
+            (firstRow, firstStepper) = AddRangeRow("First", stepFirst, true);
+            (lastRow, lastStepper) = AddRangeRow("Last", stepLast, true);
+            (repeatRow, repeatStepper) = AddRangeRow("Repeat", stepRepeat, false);
+            // The section's measures stand under its number, between the arrows.
+            var number = sectionStepper.value.rectTransform;
+            number.sizeDelta = new Vector2(ValueWidth, 40);
+            number.anchoredPosition += new Vector2(0, 14);
+            sectionMeasures = V.Label("Measures", sectionRow.Root, "", 22, V.Muted, TextAlignmentOptions.Center);
+            sectionMeasures.enableAutoSizing = true;
+            sectionMeasures.fontSizeMin = 14; sectionMeasures.fontSizeMax = 22;
+            Right(sectionMeasures.rectTransform, Edge + Arrow + Inner, ValueWidth, 30);
+            sectionMeasures.rectTransform.anchoredPosition += new Vector2(0, -20);
+            RowsAdded();
+        }
+
+        (Row, PauseStepper) AddRangeRow(string name, Action<int> step, bool repeats)
+        {
+            var row = AddRow(name, 96);
+            row.Step = step;
+            return (row, AddStepper(row, repeats));
+        }
+
+        /// <summary>
+        /// The range rows' values. A new scope changes which rows are shown; the focus stays on its row,
+        /// or goes to the scope if that row went.
+        /// </summary>
+        public void ShowPracticeRange(PracticeRangeRows rows)
+        {
+            if (scopeRow == null) return;
+            bool rearranged = rows.Scope != range.Scope;
+            range = rows;
+            WriteRange();
+            if (!rearranged) return;
+            var focused = Focused;
+            Layout();
+            int index = shown.IndexOf(focused);
+            if (index < 0) Adjusting = false;
+            SelectedIndex = index >= 0 ? index : shown.IndexOf(scopeRow);
+        }
+
+        /// <summary>The range rows' values, and the first action's name, which goes by the scope.</summary>
+        void WriteRange()
+        {
+            resumeRow.Label.text = T(Ranged ? "practice.again" : practice ? "practice.start" : "pause.resume");
+            if (scopeRow == null) return;
+            scopeStepper.value.text = T(range.Scope switch
+            {
+                PracticeScope.Preset => "practice.scope.preset",
+                PracticeScope.Custom => "practice.scope.custom",
+                _ => "practice.scope.free",
+            });
+            sectionStepper.value.text = L10n.Format("Play", "practice.section.value", range.Section, range.Sections);
+            sectionMeasures.text = range.First == range.Last
+                ? L10n.Format("Play", "practice.range.one", range.First)
+                : L10n.Format("Play", "practice.range", range.First, range.Last);
+            firstStepper.value.text = L10n.Format("Play", "practice.range.one", range.First);
+            lastStepper.value.text = L10n.Format("Play", "practice.range.one", range.Last);
+            repeatStepper.value.text = L10n.Get("Settings", range.Repeats ? "value.on" : "value.off");
+        }
+
+        /// <summary>
         /// Practice: the unshaded lane beside the drawer can be dragged by a finger or the mouse.
         /// `dragged` is told how far it went to the right, in stage units; `dropped`, that it was let go.
         /// </summary>
@@ -493,9 +592,14 @@ namespace OurTaiko
                 var row = AddRow("Option " + kind, 96);
                 row.Step = direction => step(kind, direction);
                 optionRows.Add(new OptionRowView { Kind = kind, Row = row, Stepper = AddStepper(row) });
-                foreach (var child in row.Root.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = gameObject.layer;
             }
-            // Drawn under the ring, which the list made first.
+            RowsAdded();
+        }
+
+        /// <summary>Rows made after the drawer was built: on its layer, under the ring (the list made it first), labelled and placed.</summary>
+        void RowsAdded()
+        {
+            foreach (var child in list.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = gameObject.layer;
             glow.SetAsLastSibling();
             ring.SetAsLastSibling();
             Relabel();
@@ -564,7 +668,15 @@ namespace OurTaiko
             routeLabels[0].text = T("practice.branch.normal");
             routeLabels[1].text = T("practice.branch.expert");
             routeLabels[2].text = T("practice.branch.master");
-            resumeRow.Label.text = T(practice ? "practice.start" : "pause.resume");
+            if (scopeRow != null)
+            {
+                scopeRow.Label.text = T("practice.scope");
+                sectionRow.Label.text = T("practice.section");
+                firstRow.Label.text = T("practice.first");
+                lastRow.Label.text = T("practice.last");
+                repeatRow.Label.text = T("practice.repeat");
+            }
+            WriteRange();
             restartRow.Label.text = T("pause.restart");
             modeRow.Label.text = T(switchesToNormal ? "pause.switchToNormal" : "pause.switchToPractice");
             backRow.Label.text = L10n.Get(backLabel.table, backLabel.key);
@@ -599,7 +711,8 @@ namespace OurTaiko
         /// </summary>
         void Layout()
         {
-            measureRow.Shown = speedRow.Shown = practice;
+            measureRow.Shown = practice && !Ranged;
+            speedRow.Shown = practice;
             routeRow.Shown = practice && routeShown;
             setupTitle.gameObject.SetActive(practice);
             // Practice's seven rows share the height the four actions have alone.
@@ -621,6 +734,13 @@ namespace OurTaiko
                 y += SectionHeight + RowGap;
             }
             // Outside practice the setup rows are not shown, so Place only hides them.
+            if (scopeRow != null)
+            {
+                sectionRow.Shown = range.Scope == PracticeScope.Preset;
+                firstRow.Shown = lastRow.Shown = range.Scope == PracticeScope.Custom;
+                repeatRow.Shown = Ranged;
+                foreach (var row in new[] { scopeRow, sectionRow, firstRow, lastRow, repeatRow }) Place(row, ref y);
+            }
             foreach (var row in new[] { measureRow, speedRow, routeRow }) Place(row, ref y);
             if (practice) y += 22;
             V.Top(playTitle.rectTransform, Pad + 12, y, -Pad, SectionHeight);
@@ -675,16 +795,19 @@ namespace OurTaiko
         /// <summary>The settings page's scroll: the focused row stays in view with a margin, unless the list was moved by hand.</summary>
         void Scroll(Row focused, float dt)
         {
-            if (following && focused != null)
-            {
-                const float margin = 24;
-                if (focused.Top - scrollTarget < margin) scrollTarget = focused.Top - margin;
-                if (focused.Top + focused.Height - scrollTarget > ViewHeight - margin) scrollTarget = focused.Top + focused.Height - ViewHeight + margin;
-            }
+            if (following && focused != null) Follow(focused);
             scrollTarget = ClampScroll(scrollTarget);
             scroll = Mathf.Lerp(scroll, scrollTarget, 1 - Mathf.Exp(-dt * 22));
             if (Mathf.Abs(scroll - scrollTarget) < 0.5f) scroll = scrollTarget;
             list.anchoredPosition = new Vector2(0, scroll);
+        }
+
+        /// <summary>Heads the scroll to where the row is in view.</summary>
+        void Follow(Row row)
+        {
+            const float margin = 24;
+            if (row.Top - scrollTarget < margin) scrollTarget = row.Top - margin;
+            if (row.Top + row.Height - scrollTarget > ViewHeight - margin) scrollTarget = row.Top + row.Height - ViewHeight + margin;
         }
 
         // -- Showing ----------------------------------------------------------------------------
@@ -696,6 +819,7 @@ namespace OurTaiko
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             IsClosing = false;
+            drumQuietAt = double.NegativeInfinity;
             group.alpha = 0;
             group.blocksRaycasts = true;
             group.interactable = true;
@@ -711,15 +835,18 @@ namespace OurTaiko
             opening = StartCoroutine(Animate(1, OpenDuration));
         }
 
-        /// <summary>Where the menu opens: on Resume, or in practice on the measure, its first row.</summary>
+        /// <summary>Where the menu opens: on Resume, or in practice without a range on the measure. The row is in view at once.</summary>
         public void FocusFirst()
         {
             ringPlaced = false;
             Adjusting = false;
-            Select(shown.IndexOf(practice ? measureRow : resumeRow));
-            following = true;
-            scroll = scrollTarget = 0;
-            if (built) list.anchoredPosition = Vector2.zero;
+            var row = practice && !Ranged ? measureRow : resumeRow;
+            Select(shown.IndexOf(row));
+            scrollTarget = 0;
+            if (!built) return;
+            Follow(row);
+            scroll = scrollTarget = ClampScroll(scrollTarget);
+            list.anchoredPosition = new Vector2(0, scroll);
         }
 
         /// <summary>Closes the menu. The drawer slides away at once; the shade takes `seconds` to lift.</summary>
@@ -763,6 +890,17 @@ namespace OurTaiko
 
         // -- Input ------------------------------------------------------------------------------
 
+        /// <summary>How long the drum has to be silent before a menu that opened under it takes it (WaitForDrum).</summary>
+        const double DrumQuietSeconds = 0.4;
+        double drumQuietAt = double.NegativeInfinity;
+
+        /// <summary>
+        /// The menu has opened by itself, not by the pause key: the player may still be striking, and the
+        /// next don would choose its first action at once. Until it is shown again it takes the drum only
+        /// after DrumQuietSeconds without a strike; every other input acts as always.
+        /// </summary>
+        public void WaitForDrum() => drumQuietAt = GameTimeline.FrameTime + DrumQuietSeconds;
+
         /// <summary>This frame's first menu press: ka and up/down move, left/right change a value, don chooses.</summary>
         public void HandleInput()
         {
@@ -770,6 +908,7 @@ namespace OurTaiko
             // One menu action per frame, preserving the order captured by InputManager.
             foreach (var press in InputManager.PlayerPresses)
             {
+                if (press.Key.IsDrum() && GameTimeline.FrameTime < drumQuietAt) { WaitForDrum(); continue; }
                 switch (press.Key)
                 {
                     case InputKey.LeftKa: Ka(-1); return;
@@ -929,12 +1068,12 @@ namespace OurTaiko
         {
             if (!footer.gameObject.activeSelf) return;
             bool setup = focused?.Step != null;
-            string state = (Adjusting ? "a" : setup ? "s" : "r") + (practice ? "p" : "n") + L10n.Language;
+            string state = (Adjusting ? "a" : setup ? "s" : "r") + (Ranged ? "g" : practice ? "p" : "n") + L10n.Language;
             if (state == hintState) return;
             hintState = state;
             moveHint.text = T(Adjusting ? "pause.hint.change" : "pause.hint.move");
             donHint.text = T(Adjusting ? "pause.hint.keep" : setup ? "pause.hint.adjust" : "pause.hint.select");
-            backHint.text = T(Adjusting ? "pause.hint.revert" : practice ? "practice.hint.start" : "pause.hint.resume");
+            backHint.text = T(Adjusting ? "pause.hint.revert" : Ranged ? "practice.hint.again" : practice ? "practice.hint.start" : "pause.hint.resume");
             float x = 36;
             foreach (var (icon, label) in new[] { (moveIcon, moveHint), (donIcon, donHint), (backIcon, backHint) })
             {

@@ -26,6 +26,9 @@ namespace OurTaiko
         internal override BranchRoute? ForcedBranch => null;
         /// <summary>A replay takes the routes the play took, so it has no route to choose.</summary>
         private protected override bool ChoosesRoute => false;
+        /// <summary>A replay is watched from wherever the cursor stands: no range, and nothing for the restart key to start over.</summary>
+        private protected override bool ChoosesRange => false;
+        internal override bool RestartKey => false;
         /// <summary>The record's options are the replay's; the drawer has none to change.</summary>
         private protected override bool ChoosesOptions => false;
 
@@ -45,8 +48,11 @@ namespace OurTaiko
 
         internal override ReplayFeed ReplayOf(int seat) => Feed;
 
-        /// <summary>The record is judged again from its first press up to here, at the speed it was played.</summary>
-        private protected override PlaySession SessionAt(double position) => Feed.SessionAt(scene.Session.Chart, position + VisualOffset);
+        /// <summary>
+        /// The record is judged again from its first press up to here, at the speed it was played: up to the
+        /// chart time the play's clock had with the lane drawn at `position`. It has no range to end.
+        /// </summary>
+        private protected override PlaySession SessionAt(double position, double? end) => Feed.SessionAt(scene.Session.Chart, position + VisualOffset);
 
         /// <summary>The lead-in plays too: the record is judged up to where playback starts.</summary>
         private protected override void PlaybackStarting()

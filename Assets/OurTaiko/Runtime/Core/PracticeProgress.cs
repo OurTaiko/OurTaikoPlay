@@ -33,6 +33,8 @@ namespace OurTaiko
         public double Target { get; private set; }
         public int Measure { get; private set; }
         public int Count => bars.Length;
+        /// <summary>The route's measure times: distinct, ascending, never empty.</summary>
+        public IReadOnlyList<double> Bars => bars;
         double[] bars = Array.Empty<double>();
         double from, to, began;
         public void SetBars(IEnumerable<double> times)
@@ -54,7 +56,9 @@ namespace OurTaiko
         /// <summary>How far through the song a position is, 0 at the first bar and 1 at `end` (the chart's end).</summary>
         public double Fraction(double position, double end) =>
             end <= First ? 0 : Math.Max(0, Math.Min(1, (position - First) / (end - First)));
-        int MeasureAt(double position) => Math.Max(0, Array.FindLastIndex(bars, x => x <= position + 1e-7));
+        int MeasureAt(double position) => MeasureAt(bars, position);
+        internal static int MeasureAt(double[] bars, double position)
+            => Math.Max(0, Array.FindLastIndex(bars, x => x <= position + PracticeRange.Tolerance));
         /// <summary>
         /// Moves the cursor to the next bar (direction > 0) or the one before, the lane scrolling there
         /// over ScrollSeconds; at either end it stays.
@@ -66,8 +70,18 @@ namespace OurTaiko
                 : Array.FindLastIndex(bars, x => x < Target - 1e-7);
             if (next >= 0) ScrollTo(bars[next], now);
         }
+        /// <summary>
+        /// Puts the cursor on a position while the lane still stands at `lane`, wherever it was browsed or
+        /// played to: an attempt starts from a range's start, and Rewind scrolls there from here.
+        /// </summary>
+        public void AimAt(double position, double lane, double now)
+        {
+            PauseAt(lane, now);
+            Target = position;
+            Measure = MeasureAt(position);
+        }
         /// <summary>Moves the cursor to a position, in a measure or on its bar, the lane scrolling there over ScrollSeconds.</summary>
-        void ScrollTo(double position, double now)
+        public void ScrollTo(double position, double now)
         {
             from = Position; Target = to = position; began = now; Measure = MeasureAt(position); Scrolling = true;
         }
