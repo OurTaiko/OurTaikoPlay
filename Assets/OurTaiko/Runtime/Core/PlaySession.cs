@@ -56,7 +56,7 @@ namespace OurTaiko
         public IReadOnlyList<bool> Resolved => resolved;
         /// <summary>Normal notes judged 不可 because the window passed without a hit.</summary>
         public IReadOnlyList<bool> Missed => missed;
-        /// <summary>Notes that ended before the practice cursor: never judged, and hidden once the attempt starts.</summary>
+        /// <summary>Notes that ended before the practice cursor, or that come at a practice range's end or later: never judged, and hidden once the attempt starts.</summary>
         public IReadOnlyList<bool> Skipped => skipped;
         /// <summary>Mines that were hit. A mine left alone is resolved once its window passes and scrolls on.</summary>
         public IReadOnlyList<bool> Exploded => exploded;
@@ -156,7 +156,7 @@ namespace OurTaiko
         List<int> pending = new List<int>(), revisit = new List<int>();
         readonly BranchFeed branchFeed = new BranchFeed();
         readonly BranchCounter branchCounter;
-        double practiceStart = double.NegativeInfinity;
+        double practiceStart = double.NegativeInfinity, practiceEnd = double.PositiveInfinity;
         /// <summary>The Kadon waiting for its second colour (-1 for none), and its first hit.</summary>
         int kadonWaiting = -1;
         double kadonFirstHit;
@@ -253,7 +253,7 @@ namespace OurTaiko
             double? rate = null, JudgeWindows? judgeWindows = null, double? judgeOffset = null, double? end = null)
         {
             var session = new PlaySession(chart, judgeOffset ?? previous?.realJudgeOffset ?? 0, forcedBranch, rate ?? previous?.Rate ?? 1,
-                judgeWindows ?? previous?.CustomWindows) { practiceStart = time };
+                judgeWindows ?? previous?.CustomWindows) { practiceStart = time, practiceEnd = end ?? double.PositiveInfinity };
             while (session.nextEvent < session.timeline.Count && session.timeline[session.nextEvent].Time <= time)
             {
                 var item = session.timeline[session.nextEvent++];
@@ -268,9 +268,11 @@ namespace OurTaiko
             {
                 var note = chart.Notes[i];
                 // Where the note is in the chart: the judge offset moves the presses, not the notes.
-                bool past = (note.IsLong ? note.EndTime : note.Time) < time - 1e-7;
-                session.resolved[i] = session.skipped[i] = past;
-                // Past notes still scroll out naturally when browsing backwards/forwards.
+                bool past = (note.IsLong ? note.EndTime : note.Time) < time - PracticeRange.Tolerance;
+                bool beyond = note.Time >= session.practiceEnd - PracticeRange.Tolerance;
+                session.resolved[i] = session.skipped[i] = past || beyond;
+                // Past notes still scroll out naturally when browsing backwards/forwards. Those beyond
+                // the range are not missed: nothing of them is to be seen in the attempt.
                 session.missed[i] = past && !note.IsLong;
             }
             return session;
@@ -441,10 +443,10 @@ namespace OurTaiko
             {
                 if (auto && time >= practiceStart)
                 {
-                    int expected = AutoLongHits(note, time, practiceStart);
+                    int expected = AutoLongHits(note, time, practiceStart, practiceEnd);
                     while (!resolved[i] && longHits[i] < expected) HitLong(i, time);
                 }
-                if (time > note.EndTime && !resolved[i]) { resolved[i] = true; Version++; }
+                if (time > Tail(note) && !resolved[i]) { resolved[i] = true; Version++; }
             }
             // Autoplay leaves a mine alone (OpenTaiko CanAutoplayHitMine is off by default).
             else if (auto && !note.IsMine) { timingOffsets[i] = 0; Resolve(i, Judgment.Good); }
@@ -454,6 +456,9 @@ namespace OurTaiko
             return !resolved[i];
         }
 
+        /// <summary>Until when a long note takes hits: its own tail, or the practice range's end that cuts it.</summary>
+        double Tail(ChartNote note) => Math.Min(note.EndTime, practiceEnd);
+
         /// <summary>
         /// How many hits Advance(time, true) will have made on long note `i` by `time`, counted from
         /// its start (a balloon stops at its count).
@@ -461,8 +466,8 @@ namespace OurTaiko
         public int AutoLongHitsBy(int i, double time)
         {
             var note = Chart.Notes[i];
-            if (!note.IsLong || note.Time > time || time < practiceStart) return 0;
-            int hits = AutoLongHits(note, time, practiceStart);
+            if (!note.IsLong || skipped[i] || note.Time > time || time < practiceStart) return 0;
+            int hits = AutoLongHits(note, time, practiceStart, practiceEnd);
             return note.IsBalloon && kusudamas[i] == null ? Math.Min(hits, note.BalloonHits) : hits;
         }
 
@@ -474,6 +479,8 @@ namespace OurTaiko
         /// needed hit lands on the tail, however slow that is, but never faster than AutoBalloonMaxRate
         /// (a denser one stays unbroken). A kusudama paces on its own count: two autoplay seats sharing
         /// one break it together on the tail. A count of 1 breaks on the first hit; 0 never breaks.
+        /// The end of a practice range does not change the pace: a balloon it cuts is struck as in the whole
+        /// song and stays unbroken, instead of being rushed to break within the range.
         /// </summary>
         public static double AutoLongRate(ChartNote note, double start)
         {
@@ -485,13 +492,13 @@ namespace OurTaiko
 
         /// <summary>
         /// How many hits autoplay has made on a long note by a time, at AutoLongRate from its start (or the
-        /// practice start); not stopped at a balloon's count.
+        /// practice start) until its tail or the practice range's end; not stopped at a balloon's count.
         /// </summary>
-        public static int AutoLongHits(ChartNote note, double time, double practiceStart)
+        public static int AutoLongHits(ChartNote note, double time, double practiceStart, double practiceEnd = double.PositiveInfinity)
         {
             double start = Math.Max(note.Time, practiceStart);
             // The epsilon keeps a hit due exactly on a time (the tail above all) from rounding away.
-            return (int)(Math.Max(0, Math.Min(time, note.EndTime) - start) * AutoLongRate(note, start) + 1e-9) + 1;
+            return (int)(Math.Max(0, Math.Min(time, Math.Min(note.EndTime, practiceEnd)) - start) * AutoLongRate(note, start) + 1e-9) + 1;
         }
 
         /// <summary>A press of don or ka at a chart time, after advancing the play to it.</summary>
@@ -606,7 +613,7 @@ namespace OurTaiko
         bool CanHitLong(int i, bool ka, double time)
         {
             var n = Chart.Notes[i];
-            return Pending(i) && n.IsLong && time >= Math.Max(n.Time, practiceStart) && time <= n.EndTime && (!n.IsBalloon || !ka);
+            return Pending(i) && n.IsLong && time >= Math.Max(n.Time, practiceStart) && time <= Tail(n) && (!n.IsBalloon || !ka);
         }
 
         /// <summary>
