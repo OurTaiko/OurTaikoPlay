@@ -33,6 +33,8 @@ namespace OurTaiko
         public double Target { get; private set; }
         public int Measure { get; private set; }
         public int Count => bars.Length;
+        /// <summary>The route's measure times: distinct, ascending, never empty.</summary>
+        public IReadOnlyList<double> Bars => bars;
         double[] bars = Array.Empty<double>();
         double from, to, began;
         public void SetBars(IEnumerable<double> times)

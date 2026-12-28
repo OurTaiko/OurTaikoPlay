@@ -299,6 +299,70 @@ MonoBehaviour:
     m_Key: remote.starting
     m_Metadata:
       m_Items: []
+  - m_Id: 17076425046614016
+    m_Key: practice.scope
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002624
+    m_Key: practice.scope.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002625
+    m_Key: practice.scope.preset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002626
+    m_Key: practice.scope.custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002627
+    m_Key: practice.section
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002628
+    m_Key: practice.section.value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002629
+    m_Key: practice.first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002630
+    m_Key: practice.last
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002631
+    m_Key: practice.repeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002632
+    m_Key: practice.range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002633
+    m_Key: practice.range.one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002634
+    m_Key: practice.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002635
+    m_Key: practice.again.detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002636
+    m_Key: practice.retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002637
+    m_Key: practice.passes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002638
+    m_Key: practice.passes.last
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

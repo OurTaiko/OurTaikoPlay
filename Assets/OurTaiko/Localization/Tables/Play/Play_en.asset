@@ -302,6 +302,70 @@ MonoBehaviour:
     m_Localized: "Starting\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 17076425046614016
+    m_Localized: Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002624
+    m_Localized: Free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002625
+    m_Localized: Sections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002626
+    m_Localized: Custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002627
+    m_Localized: Section
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002628
+    m_Localized: '{0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002629
+    m_Localized: From
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002630
+    m_Localized: To
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002631
+    m_Localized: Auto Repeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002632
+    m_Localized: "Measures {0}\u2013{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002633
+    m_Localized: Measure {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002634
+    m_Localized: Practice Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002635
+    m_Localized: "{0} \xB7 {1} \xB7 2 s lead-in"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002636
+    m_Localized: Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002637
+    m_Localized: Passes {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17076425055002638
+    m_Localized: Last
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

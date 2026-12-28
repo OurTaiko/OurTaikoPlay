@@ -40,6 +40,17 @@ namespace OurTaiko
             fill.gameObject.SetActive(fraction > 0);
         }
 
+        /// <summary>
+        /// The range over the progress bar, as fractions of the song: where each preset section starts and
+        /// ends (empty outside Preset), and the chosen range (null in Free).
+        /// </summary>
+        public void ShowRange(System.Collections.Generic.IReadOnlyList<(double start, double end)> sections, (double start, double end)? selected) { }
+        /// <summary>The completed passes and the last one's counts (null before the first); `shown` is false in Free, which has neither.</summary>
+        public void ShowPasses(bool shown, int completed, (int good, int ok, int bad)? last) { }
+        /// <summary>The touch button that starts the range over, clear of the lane and the drum; hidden until ShowRetry.</summary>
+        public UnityEngine.UI.Button UseRetry(System.Action retry) => null;
+        public void ShowRetry(bool shown) { }
+
         /// <summary>One marker per GOGO start, at its fraction of the song.</summary>
         public void ShowGogos(System.Collections.Generic.IEnumerable<double> fractions)
         {

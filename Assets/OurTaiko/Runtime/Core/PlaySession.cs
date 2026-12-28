@@ -248,8 +248,9 @@ namespace OurTaiko
         /// Preserve already chosen branches before the cursor, and recalculate future checkpoints.
         /// The rate, the judge windows and the judge offset default to the previous attempt's.
         /// </summary>
+        /// <param name="end">Where a practice range ends: the notes from there on are skipped too, and a long note is hittable up to it.</param>
         public static PlaySession PracticeAt(TaikoChart chart, double time, PlaySession previous = null, BranchRoute? forcedBranch = null,
-            double? rate = null, JudgeWindows? judgeWindows = null, double? judgeOffset = null)
+            double? rate = null, JudgeWindows? judgeWindows = null, double? judgeOffset = null, double? end = null)
         {
             var session = new PlaySession(chart, judgeOffset ?? previous?.realJudgeOffset ?? 0, forcedBranch, rate ?? previous?.Rate ?? 1,
                 judgeWindows ?? previous?.CustomWindows) { practiceStart = time };

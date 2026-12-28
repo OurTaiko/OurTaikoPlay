@@ -17,6 +17,15 @@ namespace OurTaiko
         public TMP_Text value;
     }
 
+    /// <summary>What practice's range rows show (PauseMenuView.ShowPracticeRange). Measures are 1-based.</summary>
+    public struct PracticeRangeRows
+    {
+        public PracticeScope Scope;
+        public int Section, Sections;
+        public int First, Last;
+        public bool Repeats;
+    }
+
     /// <summary>
     /// The pause menu: a drawer that slides in from the left over the HUD column and is as wide as it,
     /// so the lane, the judge circle and the soul gauge stay in view. It is drawn in code with the
@@ -460,6 +469,21 @@ namespace OurTaiko
             Relabel();
             Layout();
         }
+
+        /// <summary>
+        /// Practice's range: the scope row first in the setup, then by scope the measure (Free), the section
+        /// and repeat (Preset) or the first and last measure and repeat (Custom). With a range chosen,
+        /// Resume reads "Practise Again" and the menu opens on it.
+        /// </summary>
+        public void UsePracticeRange(Action<int> stepScope, Action<int> stepSection, Action<int> stepFirst, Action<int> stepLast, Action<int> stepRepeat) { }
+        /// <summary>The range rows' values; a new scope changes which rows are shown, the focus staying on its row.</summary>
+        public void ShowPracticeRange(PracticeRangeRows rows) { }
+        /// <summary>The range rows' steppers.</summary>
+        public PauseStepper scope => null;
+        public PauseStepper section => null;
+        public PauseStepper rangeFirst => null;
+        public PauseStepper rangeLast => null;
+        public PauseStepper repeat => null;
 
         /// <summary>
         /// Practice: the unshaded lane beside the drawer can be dragged by a finger or the mouse.
