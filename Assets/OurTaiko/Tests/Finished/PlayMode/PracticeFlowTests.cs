@@ -290,6 +290,69 @@ namespace OurTaiko.Tests
             Assert.That(progress.Target, Is.EqualTo(2 + 500 / 1440.0).Within(0.003));
         }
 
+        // A measure a second. Measures 3 to 5 have the movie begin in their lead-in, the routes part at measure 4,
+        // a drumroll, and a balloon that goes on past their end.
+        const string Staged = "TITLE:Practice Test\nBPM:240\nMOVIEOFFSET:1\nBALLOON:5\nCOURSE:Oni\nLEVEL:1\n#START\n1000,\n1000,\n1050008000000000,\n#BRANCHSTART p,0,0\n"
+            + "#N\n1000,\n1000,\n1000,\n#E\n2000,\n2000,\n2000,\n#M\n1111,\n1000000070000000,\n0000000080000000,\n#BRANCHEND\n1000,\n#END";
+
+        [UnityTest]
+        public IEnumerator EveryPassBringsBackTheMovieTheLyricsTheRouteAndTheDrum()
+        {
+            string lyrics = System.IO.Path.Combine(Application.temporaryCachePath, "practice-flow.lrc");
+            System.IO.File.WriteAllText(lyrics, "[00:00.50]first\n[00:03.00]\n[00:03.50]second\n[00:07.00]\n");
+            try
+            {
+                yield return StartPractice(AudioBackend.BassSimple, true, Staged, dress: s =>
+                {
+                    s.moviePath = System.IO.Path.GetFullPath("Assets/OurTaiko/Tests/Fixtures/Movie~/testsrc.mp4");
+                    s.lyrics = new[] { LyricSource.FromFile(lyrics) };
+                });
+                var practice = play.Practice;
+                var movie = play.backdrop;
+                var route = play.Lane1.Views.branchLane;
+                string Line() => string.Join("+", play.Lyrics.Shown.Select(line => line.Text));
+                yield return Waits.Until(() => movie.player.IsPrepared, "The movie did not open.");
+                practice.StepOption(OptionRow.Auto, 1);
+                practice.StepBranch(1); practice.StepBranch(1);
+                for (int i = 0; i < 10; i++) practice.StepSpeed(1);
+                practice.StepScope(-1);
+                practice.StepFirst(1); practice.StepFirst(1); practice.StepLast(1);
+                Assert.That(MeasuresOf(practice), Is.EqualTo((2, 4)));
+                practice.ToggleRepeats();
+                practice.StartAttempt();
+                int struck = 0;
+                for (int pass = 1; pass <= 3; pass++)
+                {
+                    yield return Playing();
+                    int before = play.DrumSounds;
+                    Assert.That((movie.IsShowing, Line(), route.currentLabel.sprite), Is.EqualTo((false, "", route.normalLabel)), "Before the movie, the lyrics and the routes, pass " + pass);
+                    yield return Waits.Until(() => play.SongTime >= 2.5);
+                    Assert.That((movie.IsShowing, Line(), route.currentLabel.sprite), Is.EqualTo((true, "first", route.normalLabel)), "Pass " + pass);
+                    Assert.That(movie.player.Position, Is.EqualTo(play.SongTime - 1).Within(.1));
+                    yield return Waits.Until(() => play.SongTime >= 4.3);
+                    Assert.That((movie.IsShowing, Line(), route.currentLabel.sprite), Is.EqualTo((true, "second", route.masterLabel)), "Pass " + pass);
+                    Assert.That(movie.player.Position, Is.EqualTo(play.SongTime - 1).Within(.1));
+                    if (pass == 3) break;
+                    yield return Waits.Until(() => practice.Passes.Completed == pass);
+                    Assert.That(play.hitAudio.IsAudioPlaying(), Is.True, "The last strike rings out over the seam.");
+                    if (pass == 1) struck = play.DrumSounds - before;
+                    else Assert.That(play.DrumSounds - before, Is.EqualTo(struck), "オート strikes the same in every pass.");
+                }
+
+                // On the drawer they stand where the lane does.
+                play.TogglePause();
+                yield return MenuOpen();
+                Assert.That(movie.player.IsPlaying, Is.False);
+                Assert.That(movie.player.Position, Is.EqualTo(practice.Progress.Target - 1).Within(.1));
+                Assert.That(Line(), Is.EqualTo("second"));
+                for (int i = 0; i < 3; i++) practice.MoveMeasure(-1);
+                yield return Scrolled();
+                yield return Waits.Until(() => !movie.player.IsSeeking && Math.Abs(movie.player.Position - (practice.Progress.Target - 1)) < .1, "The movie did not follow the lane.");
+                Assert.That((practice.Progress.Target, Line(), route.currentLabel.sprite), Is.EqualTo((2.0, "first", route.normalLabel)));
+            }
+            finally { System.IO.File.Delete(lyrics); }
+        }
+
         // A measure a second; the presets are measures 1-2, 3-4 and 5-6, and the song goes on for three more.
         const string Sections = "TITLE:Practice Test\nBPM:240\nCOURSE:Oni\nLEVEL:1\n#START\n1000,\n1000,\n1001,\n1001,\n1000,\n1000,\n0,\n0,\n0,\n#END";
 
@@ -423,6 +486,7 @@ namespace OurTaiko.Tests
                 yield return Playing();
                 Assert.That((play.Session.Good, play.Session.Bad, play.Session.Combo), Is.EqualTo((0, 0, 0)), "Every pass starts afresh.");
                 Assert.That(play.SongTime, Is.EqualTo(-4).Within(.15));
+                Assert.That(play.music.AudioPosition(), Is.EqualTo(play.SongTime).Within(.15), "The music comes behind silence, with the clock on it before the first note.");
                 Assert.That(play.music.AudioFade(), Is.EqualTo(1));
                 yield return Waits.Until(() => play.SongTime >= .2);
                 yield return Press(Key.F);
@@ -532,11 +596,13 @@ namespace OurTaiko.Tests
         /// <summary>
         /// Opens Play.Practice on `chart` with the audio backend applied, paused with its menu open.
         /// </summary>
+        /// <param name="dress">Gives the song more than its chart and music: a movie, lyrics.</param>
         /// <param name="throughEntry">
         /// Walks Entry's 練習モード board, the song select and the curtain, for the tests about that
         /// route or about going back to the song select; the others open the scene directly.
         /// </param>
-        IEnumerator StartPractice(AudioBackend backend, bool withAudio, string chart = Plain, bool timingReview = true, bool throughEntry = false, int judgeOffset = 0)
+        IEnumerator StartPractice(AudioBackend backend, bool withAudio, string chart = Plain, bool timingReview = true, bool throughEntry = false, int judgeOffset = 0,
+            Action<SongDefinition> dress = null)
         {
             var settings = new GameSettings(); settings.audio.backend = backend; settings.play.inputDelayMs = 0;
             settings.play.judgeOffsetMs = judgeOffset;
@@ -553,6 +619,7 @@ namespace OurTaiko.Tests
             song = ScriptableObject.CreateInstance<SongDefinition>(); song.name = "Practice Test";
             song.chart = new TextAsset(chart);
             if (withAudio) song.music = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/OurTaiko/DefaultSkin/Sounds/entry/bgm.ogg");
+            dress?.Invoke(song);
             if (throughEntry) yield return EnterThroughEntry();
             else { SceneSwitcher.Instance.PracticeMode = true; yield return TestPlay.Open(song, "Oni", false); }
             play = Object.FindAnyObjectByType<PlayScene>();
