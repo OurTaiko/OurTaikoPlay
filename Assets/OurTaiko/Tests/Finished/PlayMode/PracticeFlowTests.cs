@@ -375,6 +375,10 @@ namespace OurTaiko.Tests
             Assert.That(quietest, Is.LessThan(1), "The music fades out at the end.");
             Assert.That(play.music.AudioFade(), Is.EqualTo(1));
             Assert.That(play.pausePanel.activeSelf, Is.True);
+            yield return Press(Key.F);
+            Assert.That(menu.IsClosing, Is.False, "A strike right after the last note is still the song's.");
+            yield return Press(Key.UpArrow);
+            Assert.That(menu.SelectedIndex, Is.EqualTo(3), "Only the drum waits.");
             Assert.That(progress.Target, Is.EqualTo(2));
             Assert.That((play.Session.Good + play.Session.Ok, play.Session.Bad), Is.EqualTo((2, 2)));
             yield return MenuOpen();
@@ -496,6 +500,17 @@ namespace OurTaiko.Tests
             yield return Waits.Until(() => play.SongTime >= .1);
             yield return Press(Key.K);
             Assert.That(play.pausePanel.activeSelf, Is.True);
+            // The player goes on striking: the menu takes the drum once it has been silent.
+            int focus = play.pauseMenu.SelectedIndex;
+            for (int i = 0; i < 3; i++)
+            {
+                yield return Press(i == 1 ? Key.D : Key.F);
+                Assert.That((play.pauseMenu.IsClosing, play.pauseMenu.SelectedIndex), Is.EqualTo((false, focus)));
+                yield return new WaitForSecondsRealtime(.2f);
+            }
+            yield return new WaitForSecondsRealtime(.3f);
+            yield return Press(Key.D);
+            Assert.That(play.pauseMenu.SelectedIndex, Is.EqualTo(focus - 1));
             yield return MenuOpen();
             Assert.That(practice.Passes.Completed, Is.EqualTo(1));
             practice.StepOption(OptionRow.Auto, 1);
@@ -526,6 +541,48 @@ namespace OurTaiko.Tests
             Assert.That(play.pausePanel.activeSelf, Is.True);
             Assert.That((play.Session.Bad, practice.Passes.Completed), Is.EqualTo((8, 0)));
             Assert.That(progress.Target, Is.EqualTo(5.2).Within(.15), "It stops where the player stopped.");
+        }
+
+        /// <summary>
+        /// The Expert route has one long measure where Normal has two. Half speed and presses 100 ms early:
+        /// the range has its first and last notes, and not the one on its end.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ARangeFollowsTheRouteAndEndsOnItsOwnNotes()
+        {
+            yield return StartPractice(AudioBackend.BassSimple, true, "TITLE:Practice Test\nBPM:240\nCOURSE:Oni\nLEVEL:1\n#START\n1000,\n1000,\n#BRANCHSTART p,50,80\n"
+                + "#N\n1000,\n1000,\n#E\n#MEASURE 8/4\n1001,\n#M\n1000,\n1000,\n#BRANCHEND\n#MEASURE 4/4\n1000,\n1000,\n#END", judgeOffset: -100);
+            var practice = play.Practice;
+            for (int i = 0; i < 5; i++) practice.StepSpeed(-1);
+            practice.StepScope(1); practice.StepSection(1);
+            Assert.That(MeasuresOf(practice), Is.EqualTo((2, 3)));
+            practice.StepBranch(1);
+            Assert.That(MeasuresOf(practice), Is.EqualTo((2, 2)), "The section is found again in the route's measures.");
+            practice.StepBranch(-1);
+            practice.StepScope(1); practice.StepFirst(1);
+            Assert.That(MeasuresOf(practice), Is.EqualTo((3, 3)));
+            practice.StepBranch(1);
+            Assert.That(MeasuresOf(practice), Is.EqualTo((2, 2)), "A range from inside the long measure takes all of it.");
+            Assert.That(practice.Ranges.Selected.Value.Start, Is.EqualTo(2).Within(1e-6));
+
+            practice.ToggleRepeats();
+            practice.StartAttempt();
+            yield return Playing();
+            Assert.That(play.SongTime, Is.EqualTo(.95).Within(.1), "Two real seconds before the first press.");
+            var notes = play.Session.Chart.Notes;
+            Assert.That(notes.Where((note, i) => !play.Session.Skipped[i] && play.Session.IsShown(note)).Select(note => Math.Round(note.Time, 3)), Is.EqualTo(new[] { 2, 3.5 }));
+            foreach (double at in new[] { 1.95, 3.45, 3.97 })
+            {
+                yield return Waits.Until(() => play.SongTime >= at);
+                yield return Press(Key.F);
+            }
+            yield return Waits.Until(() => practice.Passes.Completed == 1);
+            var pass = practice.Passes.Last;
+            Assert.That((pass.Good + pass.Ok, pass.Bad), Is.EqualTo((2, 0)), "The note on the range's end is not played.");
+            yield return Playing();
+            Assert.That(play.SongTime, Is.EqualTo(.95).Within(.1));
+            Assert.That(play.Session.DisplayBranchAt(2.5), Is.EqualTo(BranchRoute.Expert));
+            yield return Press(Key.Escape); yield return MenuOpen();
         }
 
         const string Plain = "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n1111,\n1111,\n#END";

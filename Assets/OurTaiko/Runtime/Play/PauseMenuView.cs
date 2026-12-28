@@ -819,6 +819,7 @@ namespace OurTaiko
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             IsClosing = false;
+            drumQuietAt = double.NegativeInfinity;
             group.alpha = 0;
             group.blocksRaycasts = true;
             group.interactable = true;
@@ -889,6 +890,17 @@ namespace OurTaiko
 
         // -- Input ------------------------------------------------------------------------------
 
+        /// <summary>How long the drum has to be silent before a menu that opened under it takes it (WaitForDrum).</summary>
+        const double DrumQuietSeconds = 0.4;
+        double drumQuietAt = double.NegativeInfinity;
+
+        /// <summary>
+        /// The menu has opened by itself, not by the pause key: the player may still be striking, and the
+        /// next don would choose its first action at once. Until it is shown again it takes the drum only
+        /// after DrumQuietSeconds without a strike; every other input acts as always.
+        /// </summary>
+        public void WaitForDrum() => drumQuietAt = GameTimeline.FrameTime + DrumQuietSeconds;
+
         /// <summary>This frame's first menu press: ka and up/down move, left/right change a value, don chooses.</summary>
         public void HandleInput()
         {
@@ -896,6 +908,7 @@ namespace OurTaiko
             // One menu action per frame, preserving the order captured by InputManager.
             foreach (var press in InputManager.PlayerPresses)
             {
+                if (press.Key.IsDrum() && GameTimeline.FrameTime < drumQuietAt) { WaitForDrum(); continue; }
                 switch (press.Key)
                 {
                     case InputKey.LeftKa: Ka(-1); return;

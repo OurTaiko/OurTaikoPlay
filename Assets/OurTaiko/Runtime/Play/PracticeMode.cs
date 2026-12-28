@@ -205,7 +205,12 @@ namespace OurTaiko
         internal override void Played(double time)
         {
             if (!(Ranges.Selected is PracticeRange range)) return;
-            if (StoppedByPlayer(time, range)) { StopAttempt(); return; }
+            if (StoppedByPlayer(time, range))
+            {
+                StopAttempt();
+                scene.pauseMenu.WaitForDrum();
+                return;
+            }
             double wait = scene.Session.BadWindowMs / 1000 + Math.Max(0, JudgeOffset);
             double end = Math.Min(range.End + wait, scene.SongEndNow());
             if (time >= end) EndAttempt();
@@ -341,7 +346,12 @@ namespace OurTaiko
             bool resting = HasRange && Ranges.Repeats && !scene.AutoPlay && rest.EndPass();
             if (HasRange && !resting) { Passes.Complete(attempt); ShowPasses(); }
             AttemptStopped?.Invoke(attempt);
-            if (!HasRange || !Ranges.Repeats || resting) { Pause(true, HasRange); return; }
+            if (!HasRange || !Ranges.Repeats || resting)
+            {
+                Pause(true, HasRange);
+                if (HasRange) scene.pauseMenu.WaitForDrum();
+                return;
+            }
             double from = PlayedPosition;
             scene.HaltSong();
             BeginAttempt(from);
