@@ -68,8 +68,18 @@ namespace OurTaiko
                 : Array.FindLastIndex(bars, x => x < Target - 1e-7);
             if (next >= 0) ScrollTo(bars[next], now);
         }
+        /// <summary>
+        /// Puts the cursor on a position while the lane still stands at `lane`, wherever it was browsed or
+        /// played to: an attempt starts from a range's start, and Rewind scrolls there from here.
+        /// </summary>
+        public void AimAt(double position, double lane, double now)
+        {
+            PauseAt(lane, now);
+            Target = position;
+            Measure = MeasureAt(position);
+        }
         /// <summary>Moves the cursor to a position, in a measure or on its bar, the lane scrolling there over ScrollSeconds.</summary>
-        void ScrollTo(double position, double now)
+        public void ScrollTo(double position, double now)
         {
             from = Position; Target = to = position; began = now; Measure = MeasureAt(position); Scrolling = true;
         }

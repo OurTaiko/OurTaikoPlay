@@ -458,7 +458,9 @@ namespace OurTaiko
         void ResetSoundAhead()
         {
             int count = Session?.Chart.Notes.Count ?? 0;
-            aheadStrikes = new int[count]; aheadOwed = new int[count];
+            // A repeating practice resets this for every pass over the same chart.
+            if (aheadStrikes.Length != count) { aheadStrikes = new int[count]; aheadOwed = new int[count]; }
+            else { Array.Clear(aheadStrikes, 0, count); Array.Clear(aheadOwed, 0, count); }
             aheadOpen.Clear(); aheadPopped.Clear(); aheadHead = 0;
         }
 
