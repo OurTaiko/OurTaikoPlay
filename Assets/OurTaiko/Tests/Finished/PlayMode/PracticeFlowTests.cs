@@ -58,7 +58,7 @@ namespace OurTaiko.Tests
         {
             yield return StartPractice(backend, true, throughEntry: true);
             var menu = play.pauseMenu;
-            Assert.That(play.pausePanel.activeSelf && menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "Practice opens on the drawer, on the measure.");
+            Assert.That(play.pausePanel.activeSelf && menu.SelectedIndex == 1 && !menu.Adjusting, Is.True, "Practice opens on the drawer, on the measure.");
             Assert.That(menu.routes[0].gameObject.activeInHierarchy, Is.False, "A chart without branches has no route row.");
             Assert.That(play.drumPad.enabled, Is.False);
             Assert.That(play.BarRoot(0).anchoredPosition.x, Is.EqualTo(120).Within(0.1));
@@ -82,14 +82,14 @@ namespace OurTaiko.Tests
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(2));
             yield return Press(Key.DownArrow);
             yield return Press(Key.F);
-            Assert.That(menu.SelectedIndex == 1 && menu.Adjusting, Is.True, "Don on the speed row starts adjusting it.");
+            Assert.That(menu.SelectedIndex == 2 && menu.Adjusting, Is.True, "Don on the speed row starts adjusting it.");
             yield return Press(Key.D); yield return Press(Key.D);
             Assert.That(play.Practice.Progress.Speed, Is.EqualTo(0.8));
             TestCapture.Capture("PracticeSpeed-" + backend + ".png");
             yield return Press(Key.J);
-            Assert.That(menu.SelectedIndex == 1 && !menu.Adjusting, Is.True, "Keeping the speed leaves the focus on it.");
+            Assert.That(menu.SelectedIndex == 2 && !menu.Adjusting, Is.True, "Keeping the speed leaves the focus on it.");
             yield return Press(Key.K);
-            Assert.That(menu.SelectedIndex, Is.EqualTo(2));
+            Assert.That(menu.SelectedIndex, Is.EqualTo(3));
             yield return Press(Key.J);
             Assert.That(menu.IsClosing, Is.True);
             yield return Waits.Until(() => !play.pausePanel.activeSelf);
@@ -139,7 +139,7 @@ namespace OurTaiko.Tests
             Assert.That(SceneSwitcher.Instance.IsSwitching, Is.False);
             Assert.That(play.Practice.Progress.Target, Is.EqualTo(0));
             Assert.That(play.IsPaused && play.pausePanel.activeSelf && !menu.IsClosing, Is.True);
-            Assert.That(menu.SelectedIndex == 0 && !menu.Adjusting, Is.True, "After a restart the menu is where it opens.");
+            Assert.That(menu.SelectedIndex == 1 && !menu.Adjusting, Is.True, "After a restart the menu is where it opens.");
             Assert.That(play.music.IsAudioPlaying(), Is.False);
             menu.back.onClick.Invoke();
             yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.SongSelectScene && !SceneSwitcher.Instance.IsInputBlocked);
@@ -216,10 +216,10 @@ namespace OurTaiko.Tests
             var menu = play.pauseMenu;
             var options = play.Lane1.Options;
             Assert.That(options, Is.Not.SameAs(PlayOptions.Shared), "Practice changes a copy of the player's options.");
-            // Measure, speed, Start Practice, restart, the mode switch and オート come first.
+            // From the measure: speed, Start Practice, restart, the mode switch and オート come first.
             int speedRow = menu.modeSwitch.interactable ? 6 : 5;
             for (int i = 0; i < speedRow; i++) yield return Press(Key.K);
-            Assert.That(menu.SelectedIndex, Is.EqualTo(speedRow));
+            Assert.That(menu.SelectedIndex, Is.EqualTo(speedRow + 1));
             var chart = play.Session.Chart;
             double scroll = chart.Notes[0].ScrollX;
             yield return Press(Key.F);
@@ -304,7 +304,8 @@ namespace OurTaiko.Tests
             Assert.That(menu.IsClosing, Is.False, "Free practice has nothing for the restart key.");
             for (int i = 0; i < 3; i++) practice.MoveMeasure(1);
             yield return Scrolled();
-            practice.StepScope(1);
+            // The drum alone: ka to the row over the measure, don, ka to the sections.
+            yield return Press(Key.D); yield return Press(Key.F); yield return Press(Key.K); yield return Press(Key.F);
             Assert.That((practice.Ranges.Scope, practice.Ranges.Section), Is.EqualTo((PracticeScope.Preset, 1)), "The section the cursor is in.");
             Assert.That(progress.Target, Is.EqualTo(3), "Choosing the sections leaves the lane where it is.");
             var ends = new System.Collections.Generic.List<PlaySession>();
@@ -331,8 +332,9 @@ namespace OurTaiko.Tests
             Assert.That(play.Session, Is.SameAs(retried), "Presses while the lane scrolls back do not queue.");
             yield return Playing();
             Assert.That(play.SongTime, Is.EqualTo(0).Within(.06));
+            // The touch button is the same.
             yield return Waits.Until(() => play.SongTime >= 1);
-            yield return Press(Key.F1);
+            yield return Click(practice.View.UseRetry(null));
             yield return Playing();
             Assert.That(play.SongTime, Is.EqualTo(0).Within(.06), "In the lead-in it starts the lead-in over.");
             Assert.That((ends.Count, practice.Passes.Completed), Is.EqualTo((0, 0)));
@@ -356,7 +358,8 @@ namespace OurTaiko.Tests
             yield return MenuOpen();
 
             // To its end: the last note is hit, and the menu is back at the start with one pass finished.
-            practice.Retry();
+            Assert.That(menu.SelectedIndex, Is.EqualTo(4), "The menu waits on its first action, under the scope, the section, the repeat and the speed.");
+            yield return Press(Key.F);
             yield return Playing();
             yield return Waits.Until(() => play.SongTime >= 2);
             yield return Press(Key.F);
@@ -388,7 +391,7 @@ namespace OurTaiko.Tests
             for (int i = 0; i < 6; i++) practice.StepLast(1);
             for (int i = 0; i < 3; i++) practice.StepFirst(1);
             yield return Scrolled();
-            Assert.That((practice.Ranges.Selected?.First, practice.Ranges.Selected?.Last), Is.EqualTo((5, 8)));
+            Assert.That(MeasuresOf(practice), Is.EqualTo((5, 8)));
             Assert.That(progress.Target, Is.EqualTo(5).Within(1e-6));
             practice.StartAttempt();
             yield return Playing();
@@ -421,6 +424,7 @@ namespace OurTaiko.Tests
                 yield return Press(Key.F);
                 yield return Waits.Until(() => practice.Passes.Completed == pass);
                 Assert.That(play.IsPaused && !play.pausePanel.activeSelf, Is.True, "The next pass begins without the menu.");
+                Assert.That(play.SongTime, Is.EqualTo(-4).Within(1e-6), "The movie and the lyrics go back as the lane does.");
                 Assert.That((practice.Passes.Last.Good + practice.Passes.Last.Ok, practice.Passes.Last.Bad), Is.EqualTo((1, 1)));
             }
 
@@ -432,6 +436,20 @@ namespace OurTaiko.Tests
             Assert.That(TimingOf(0), Is.EqualTo(TimingOffsetText.Format(practice.Passes.Last.TimingOffsetMs(0).Value)));
             practice.MoveMeasure(1); yield return Scrolled();
             Assert.That(TimingOf(1), Is.EqualTo("×"));
+
+            // Another speed or range is another practice; giving the change up puts the passes back.
+            var second = practice.Passes.Last;
+            yield return Press(Key.D); yield return Press(Key.F); yield return Press(Key.K);
+            Assert.That((progress.SpeedTenths, practice.Passes.Completed, practice.Passes.Last), Is.EqualTo((21, 0, (PlaySession)null)));
+            Assert.That(TimingOf(1), Is.Null);
+            yield return Press(Key.Escape);
+            Assert.That((progress.SpeedTenths, practice.Passes.Completed, practice.Passes.Last), Is.EqualTo((20, 2, second)));
+            Assert.That(TimingOf(1), Is.EqualTo("×"));
+            for (int i = 0; i < 3; i++) yield return Press(Key.D);
+            yield return Press(Key.F); yield return Press(Key.D);
+            Assert.That((practice.Ranges.Scope, practice.Passes.Completed), Is.EqualTo((PracticeScope.Free, 0)));
+            yield return Press(Key.Escape);
+            Assert.That((practice.Ranges.Scope, practice.Ranges.Repeats, practice.Passes.Completed), Is.EqualTo((PracticeScope.Preset, true, 2)));
 
             // Looking elsewhere, starting again, a retry and a pause change neither the range nor the count.
             for (int i = 0; i < 3; i++) practice.MoveMeasure(1);
@@ -482,7 +500,7 @@ namespace OurTaiko.Tests
             practice.StepScope(1);
             Assert.That(practice.Passes.Completed, Is.Zero);
             practice.StepLast(-1);
-            Assert.That((practice.Ranges.Selected?.First, practice.Ranges.Selected?.Last), Is.EqualTo((0, 0)));
+            Assert.That(MeasuresOf(practice), Is.EqualTo((0, 0)));
             practice.StartAttempt();
             for (int pass = 1; pass <= 2; pass++)
             {
@@ -492,6 +510,18 @@ namespace OurTaiko.Tests
                 yield return Waits.Until(() => practice.Passes.Completed == pass);
             }
             Assert.That((practice.Passes.Last.Good + practice.Passes.Last.Ok, practice.Passes.Last.Bad), Is.EqualTo((1, 0)));
+
+            // The whole song at its own speed: the sticks are down for five seconds and eight notes before its end.
+            yield return Playing();
+            yield return Press(Key.Escape); yield return MenuOpen();
+            for (int i = 0; i < 10; i++) practice.StepSpeed(-1);
+            for (int i = 0; i < 8; i++) practice.StepLast(1);
+            practice.StartAttempt();
+            yield return Playing();
+            yield return Waits.Until(() => play.IsPaused);
+            Assert.That(play.pausePanel.activeSelf, Is.True);
+            Assert.That((play.Session.Bad, practice.Passes.Completed), Is.EqualTo((8, 0)));
+            Assert.That(progress.Target, Is.EqualTo(5.2).Within(.15), "It stops where the player stopped.");
         }
 
         const string Plain = "TITLE:Practice Test\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n1111,\n1111,\n#END";
@@ -533,6 +563,7 @@ namespace OurTaiko.Tests
         }
         /// <summary>The lane has scrolled back and the attempt plays, from its lead-in.</summary>
         IEnumerator Playing() => Waits.Until(() => !play.IsPaused, "The attempt did not start.");
+        static (int first, int last) MeasuresOf(PracticeMode practice) => (practice.Ranges.Selected.Value.First, practice.Ranges.Selected.Value.Last);
         void LoseFocus() => play.SendMessage("OnApplicationFocus", false);
         /// <summary>What the review writes over a note of the paused lane; null for nothing.</summary>
         string TimingOf(int note) => play.NoteRoot(note).GetComponentsInChildren<TMPro.TMP_Text>().FirstOrDefault(text => text.name == "PracticeTiming")?.text;
