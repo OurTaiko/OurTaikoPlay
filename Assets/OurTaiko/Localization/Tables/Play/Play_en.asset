@@ -311,7 +311,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17076425055002625
-    m_Localized: Sections
+    m_Localized: Preset
     m_Metadata:
       m_Items: []
   - m_Id: 17076425055002626
@@ -327,15 +327,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17076425055002629
-    m_Localized: From
+    m_Localized: Start
     m_Metadata:
       m_Items: []
   - m_Id: 17076425055002630
-    m_Localized: To
+    m_Localized: End
     m_Metadata:
       m_Items: []
   - m_Id: 17076425055002631
-    m_Localized: Auto Repeat
+    m_Localized: Repeat
     m_Metadata:
       m_Items: []
   - m_Id: 17076425055002632
@@ -364,6 +364,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 17076425055002638
     m_Localized: Last
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17078635897806848
+    m_Localized: Again
     m_Metadata:
       m_Items: []
   references:
