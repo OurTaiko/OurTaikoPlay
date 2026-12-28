@@ -81,6 +81,79 @@ namespace OurTaiko.Tests
             session.Advance(4, true);
             Assert.That(session.Rolls, Is.EqualTo(1));
         }
+        /// <summary>
+        /// A range from 2 s to 4 s with a note at its start, in its last 16 ms and on the next bar line: only
+        /// the first two are judged, the last one's late hits too, and those do not go to the note after it.
+        /// </summary>
+        [Test]
+        public void OnlyTheRangesOwnNotesAreJudged([Values(-0.05, 0, 0.05)] double offset, [Values(0.5, 1, 2)] double rate)
+        {
+            string empty = new string('0', 126);
+            var chart = TjaParser.Parse("BPM:120\nCOURSE:Oni\n#START\n" + empty + "01,\n1" + empty + "1,\n1000,\n#END");
+            PlaySession Attempt() => PlaySession.PracticeAt(chart, 2, null, null, rate, judgeOffset: offset, end: 4);
+            var session = Attempt();
+            Assert.That(session.Skipped, Is.EqualTo(new[] { true, false, false, true }));
+            Assert.That(session.Missed[3], Is.False, "A missed note would scroll on.");
+            Assert.That(session.Hit(false, 2 + offset * rate), Is.EqualTo(Judgment.Good));
+            double late = chart.Notes[2].Time + (offset + PlaySession.OkWindow - .001) * rate;
+            Assert.That(late - offset * rate, Is.GreaterThan(4));
+            Assert.That(session.Hit(false, late), Is.EqualTo(Judgment.Ok));
+            Assert.That(session.Hit(false, late), Is.EqualTo(Judgment.None));
+            session.Advance(10, false);
+            Assert.That((session.Good, session.Ok, session.Bad), Is.EqualTo((1, 1, 0)));
+
+            var missed = Attempt(); missed.Advance(10, false);
+            Assert.That((missed.Bad, TimingStatistics.From(missed).Misses), Is.EqualTo((2, 2)));
+            var auto = Attempt(); auto.Advance(10, true);
+            Assert.That((auto.Good, auto.Combo), Is.EqualTo((2, 2)));
+        }
+        [TestCase('2')] [TestCase('5')] [TestCase('7')] [TestCase('9')] [TestCase('C')] [TestCase('F')] [TestCase('G')]
+        public void NothingOnTheRangesEndTakesAHit(char note)
+        {
+            var chart = TjaParser.Parse("BPM:120\nBALLOON:5\nCOURSE:Oni\n#START\n1000,\n" + note + "008,\n#END");
+            foreach (bool auto in new[] { false, true })
+            {
+                var session = PlaySession.PracticeAt(chart, 0, end: 2);
+                session.Hit(false, 0);
+                int events = 0;
+                session.Judged += (i, result) => events++;
+                if (!auto)
+                {
+                    Assert.That(session.Hit(false, 2), Is.EqualTo(Judgment.None));
+                    Assert.That(session.Hit(true, 2.01), Is.EqualTo(Judgment.None));
+                }
+                Assert.That(session.AutoLongHitsBy(1, 3), Is.Zero);
+                session.Advance(5, auto);
+                Assert.That(events, Is.Zero);
+            }
+        }
+        /// <summary>
+        /// A long note from 0 s to 5.5 s in a range that ends at 2 s takes hits until then, autoplay's at the
+        /// pace of the whole note, and is no miss unfinished.
+        /// </summary>
+        [TestCase('5', 61)]
+        [TestCase('7', 3)]
+        [TestCase('9', 3)]
+        public void ALongNoteIsCutAtTheRangesEnd(char note, int autoHits)
+        {
+            const double offset = 0.2;
+            var chart = TjaParser.Parse("BPM:120\nBALLOON:9\nCOURSE:Oni\n#START\n" + note + "000,\n0000,\n0008,\n#END");
+            Assert.That(chart.Notes[0].EndTime, Is.EqualTo(5.5).Within(1e-6));
+            var session = PlaySession.PracticeAt(chart, 0, judgeOffset: offset, end: 2);
+            Assert.That(session.Hit(false, 1.999 + offset), Is.EqualTo(Judgment.Roll));
+            Assert.That(session.Resolved[0], Is.False);
+            Assert.That(session.Hit(false, 2.001 + offset), Is.EqualTo(Judgment.None));
+            Assert.That((session.Resolved[0], session.Bad, session.Rolls), Is.EqualTo((true, 0, 1)));
+
+            var auto = PlaySession.PracticeAt(chart, 0, end: 2);
+            for (double t = -0.5; t < 6; t += 1 / 120.0)
+            {
+                int ahead = auto.AutoLongHitsBy(0, t);
+                auto.Advance(t, true);
+                Assert.That(auto.LongHits[0], Is.EqualTo(ahead), "at " + t);
+            }
+            Assert.That((auto.Resolved[0], auto.Bad, auto.Rolls), Is.EqualTo((true, 0, autoHits)));
+        }
         [Test]
         public void ClockRateChangesChartSecondsAndScheduledAudioTogether()
         {
