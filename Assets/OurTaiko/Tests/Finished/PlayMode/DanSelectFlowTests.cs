@@ -126,7 +126,14 @@ namespace OurTaiko.Tests
             Assert.That(scene.Flow.State, Is.EqualTo(DanSelectFlow.Phase.Options));
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(view.options.gameObject.activeSelf, Is.True);
+            // As on song select, the player's Don stands where the panel comes up: above the
+            // nameplate, under the confirmation and the panel, whose motions it plays.
+            var don = Object.FindAnyObjectByType<Chara.DonView>();
+            Assert.That(view.options.transform.parent.Cast<Transform>().Select(t => t.name).Where(new[] { "Nameplate", don.name, "Confirm", "Options" }.Contains),
+                Is.EqualTo(new[] { "Nameplate", don.name, "Confirm", "Options" }));
+            TestCapture.Capture("DanSelectOptions.png");
             for (int i = 0; i < OptionMenu.Rows.Length; i++) scene.Options.Confirm();
+            yield return WaitUntil(() => don.Chara.Requested == Chara.DonAnim.SelectPanelDown, 1, "The Don never played the panel's closing.");
             yield return WaitUntil(() => scene.Flow.State == DanSelectFlow.Phase.Confirm, 2, () => $"The options panel never slid out (state {scene.Flow.State}).");
             Assert.That(view.options.gameObject.activeSelf, Is.False);
 

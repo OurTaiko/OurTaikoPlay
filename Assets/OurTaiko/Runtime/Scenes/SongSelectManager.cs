@@ -156,7 +156,6 @@ namespace OurTaiko
         public event Action SecondJoined;
         public event Action<int, OptionMenu> OptionsOpened;           // the seat
         public event Action<int, int> OptionChanged;                  // the seat, the arrow direction
-        public event Action<int> OptionsClosing;                      // the seat
 
         readonly List<WheelItem> items = new List<WheelItem>();
         SongFolder[] folders = Array.Empty<SongFolder>();
@@ -837,7 +836,7 @@ namespace OurTaiko
         {
             // 2P's panel may still be open when 1P walks back out (and the other way round).
             for (int seat = 0; seat < menus.Length; seat++)
-                if (menus[seat] != null && !menus[seat].IsConfirmed) { menus[seat].ConfirmAll(); OptionsClosing?.Invoke(seat); }
+                if (menus[seat] != null && !menus[seat].IsConfirmed) menus[seat].ConfirmAll();
             SetPhase(State.Browsing);
         }
 
@@ -865,7 +864,6 @@ namespace OurTaiko
             if (!AcceptsInput() || menu == null || menu.IsConfirmed) return;
             Play(Sound.Don);
             menu.ConfirmAll();
-            OptionsClosing?.Invoke(seat);
         }
 
         /// <summary>

@@ -36,6 +36,8 @@ namespace OurTaiko
         readonly LumenClip cursorClip;
         double openedAt, closedAt = -1, changedAt = -1;
         int changeDirection;
+        /// <summary>The Don of the player whose menu is open; null with none on the screen.</summary>
+        Chara.DonView don;
 
         public OptionMenu Menu { get; private set; }
         public bool IsOpen => Menu != null;
@@ -72,21 +74,31 @@ namespace OurTaiko
             root.gameObject.SetActive(false);
         }
 
-        /// <summary>Shows SongSelectManager's menu; the panel only draws it and slides.</summary>
-        public void Open(OptionMenu menu, double now)
+        /// <summary>
+        /// Shows the scene's menu; the panel only draws it and slides. The player's Don, which stands
+        /// where the board comes up and so belongs under it, plays the panel's motions with it.
+        /// </summary>
+        public void Open(OptionMenu menu, double now, Chara.DonView player)
         {
             Menu = menu ?? throw new ArgumentNullException(nameof(menu));
+            don = player;
             openedAt = now; closedAt = -1; changedAt = -1;
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
+            Animate(Chara.DonAnim.SelectPanelUp);
         }
 
-        /// <summary>Starts the slide out once the menu is confirmed.</summary>
-        public void Close(double now)
+        /// <summary>Starts the slide out: Draw does it once the menu is confirmed, by whichever way.</summary>
+        void Close(double now)
         {
-            if (Menu == null || closedAt >= 0) return;
-            Menu.ConfirmAll();
             closedAt = now;
+            Animate(Chara.DonAnim.SelectPanelDown);
+        }
+
+        /// <summary>The Don can be gone by the time the panel closes: song select makes another when a player sits down.</summary>
+        void Animate(Chara.DonAnim anim)
+        {
+            if (don != null) don.Chara?.SetAnim(anim);
         }
 
         /// <summary>A value went down (-1) or up (1): that side's arrow is nudged outward, easing back over 250 ms.</summary>
@@ -101,7 +113,7 @@ namespace OurTaiko
         public bool Draw(double now)
         {
             if (Menu == null) return false;
-            if (Menu.IsConfirmed && closedAt < 0) closedAt = now;
+            if (Menu.IsConfirmed && closedAt < 0) Close(now);
             double drop = closedAt >= 0
                 ? OptionMenu.SlideOut(now - closedAt)
                 : OptionMenu.SlideDistance - OptionMenu.SlideIn(now - openedAt);

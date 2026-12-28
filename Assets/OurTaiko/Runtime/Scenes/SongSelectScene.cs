@@ -274,7 +274,6 @@ namespace OurTaiko
             Manager.SecondJoined += OnSecondJoined;
             Manager.OptionsOpened += OnOptionsOpened;
             Manager.OptionChanged += OnOptionChanged;
-            Manager.OptionsClosing += OnOptionsClosing;
             BindBoards();
             BindSwipe();
             backgroundPositions = backgroundTiles.Select(tile => tile.rectTransform.anchoredPosition).ToArray();
@@ -399,7 +398,6 @@ namespace OurTaiko
             Manager.SecondJoined -= OnSecondJoined;
             Manager.OptionsOpened -= OnOptionsOpened;
             Manager.OptionChanged -= OnOptionChanged;
-            Manager.OptionsClosing -= OnOptionsClosing;
             // A newer song select may already have bound itself.
             if (Manager.CourseReady == courseReady) Manager.CourseReady = null;
             if (Manager.WheelScrolling == wheelScrolling) Manager.WheelScrolling = null;
@@ -560,8 +558,7 @@ namespace OurTaiko
         {
             openPanels[seat] = PanelFor(seat);
             if (openPanels[seat] == optionPanel2P && optionPanel2P != null) view.options2P.outside.enabled = seat == 0; // A tap beside it closes seat 0's.
-            openPanels[seat]?.Open(menu, Now);
-            DonOf(seat)?.Chara?.SetAnim(Chara.DonAnim.SelectPanelUp);
+            openPanels[seat]?.Open(menu, Now, DonOf(seat));
         }
 
         void OnOptionChanged(int seat, int direction)
@@ -572,12 +569,6 @@ namespace OurTaiko
             if (menu.Current == OptionRow.Neiro && optionArt.hitSounds != null
                 && optionArt.hitSounds.TryGet(menu.Options.neiro, out var neiro, out _))
                 sfx.PlayAudioOneShot(neiro, AudioGroup.Drum);
-        }
-
-        void OnOptionsClosing(int seat)
-        {
-            openPanels[seat]?.Close(Now);
-            DonOf(seat)?.Chara?.SetAnim(Chara.DonAnim.SelectPanelDown);
         }
 
         void OnSecondJoined()

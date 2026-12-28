@@ -92,6 +92,8 @@ namespace OurTaiko
         readonly Dictionary<SongDefinition, SongInfo> displayInfo = new Dictionary<SongDefinition, SongInfo>();
         SceneSwitcher switcher;
         OptionPanel optionPanel;
+        /// <summary>The player's 3D Don beside the nameplate.</summary>
+        Chara.DonView playerDon;
         DanCourseResolver resolver;
         ExamBestLines bestLines;
         /// <summary>The code lookup under way.</summary>
@@ -135,9 +137,10 @@ namespace OurTaiko
             OpenRibbon(back ? Shelf.Return(switcher.SelectedDanPack, switcher.SelectedDan) : 0);
             touched = back;
             Bind();
-            // YataiDON DanSelectScreen draws the player's Don at song select's 1P spot.
+            // YataiDON DanSelectScreen draws the player's Don at song select's 1P spot. As there it is
+            // just above the nameplate, under the confirmation and the option panel.
             if (view.nameplate != null)
-                Chara.DonStage.Place(view.nameplate, "Don", Chara.DonStage.SongSelect1P, switcher.Lead.Index(), false, Chara.DonAnim.Normal);
+                playerDon = Chara.DonStage.Place(view.nameplate, "Don", Chara.DonStage.SongSelect1P, switcher.Lead.Index(), false, Chara.DonAnim.Normal, beside: true);
             switcher.SceneChanging += OnSceneChanging;
             if (intro != null) intro.Show(DanIntroView.Frame(FullIntro, 0));
             Show(Now);
@@ -367,7 +370,7 @@ namespace OurTaiko
                 case DanSelectFlow.Choice.Option:
                     Play(sfx, don, true);
                     Options = new OptionMenu(PlayOptions.ForSeat(switcher.Lead.Index()), optionArt.hitSounds != null ? optionArt.hitSounds.Count : 0);
-                    optionPanel.Open(Options, now);
+                    optionPanel.Open(Options, now, playerDon);
                     Play(voice, optionsVoice);
                     break;
                 case DanSelectFlow.Choice.Yes:
