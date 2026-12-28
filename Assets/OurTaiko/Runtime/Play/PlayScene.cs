@@ -489,7 +489,11 @@ namespace OurTaiko
             if (closingPauseMenu || Time.frameCount == resumeFrame || Time.frameCount == pauseOpenedFrame) return;
             if (mode.Pauses && (InputManager.GetKeyDown(InputKey.Back) || InputManager.GetKeyDown(InputKey.Pause)))
             { TogglePause(); return; }
-            if (mode.RestartKey && InputManager.GetKeyDown(InputKey.Restart)) { Restart(); return; }
+            if (mode.RestartKey && InputManager.GetKeyDown(InputKey.Restart))
+            {
+                if (!mode.RestartByKey()) Restart();
+                return;
+            }
             if (IsPaused)
             {
                 if (!mode.UpdatePaused()) pauseMenu.HandleInput();
@@ -500,6 +504,9 @@ namespace OurTaiko
             foreach (var lane in lanes) lane.Advance(time);
             UpdatePlayVisuals(time);
             mode.Played(time);
+            // The mode ended its attempt in this frame (practice, at its range's end): the song's end at the
+            // same time is not another one.
+            if (IsPaused) return;
             if (time >= SongEndNow()) Finish();
         }
 
@@ -612,6 +619,7 @@ namespace OurTaiko
         {
             if (focused) return;
             if (resuming) resumeLostFocus = true;
+            if (mode.LostFocus()) return;
             if (Session != null && !IsPaused && !IsFinished) TogglePause();
         }
         /// <summary>
@@ -738,9 +746,15 @@ namespace OurTaiko
         /// <summary>Stops the clock and every sound where they are.</summary>
         internal void HaltPlayback()
         {
+            HaltSong();
+            hitAudio.StopAudio();
+        }
+        /// <summary>Stops the clock and the music only: the drum struck last rings out.</summary>
+        internal void HaltSong()
+        {
             if (!IsPaused) Log.Info("Play", $"Stopped at {SongTime:F2} s");
             songClock.Pause(); IsPaused = true;
-            music.StopAudio(); hitAudio.StopAudio();
+            music.StopAudio();
         }
         /// <summary>Runs the clock on from where it stands; the music starts once the clock reaches it.</summary>
         internal void ResumePlayback()

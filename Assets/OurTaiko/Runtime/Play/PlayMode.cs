@@ -33,8 +33,10 @@ namespace OurTaiko
         internal virtual bool Pauses => true;
         /// <summary>The route every seat's session takes on every branch; null evaluates branches.</summary>
         internal virtual BranchRoute? ForcedBranch => null;
-        /// <summary>Whether the restart key restarts the play.</summary>
+        /// <summary>Whether the restart key does anything: it restarts the play, unless RestartByKey takes it.</summary>
         internal virtual bool RestartKey => true;
+        /// <summary>The restart key was pressed, playing or on the pause menu; true has taken it.</summary>
+        internal virtual bool RestartByKey() => false;
         /// <summary>The notes to draw: preview the paused lane's routes, or hide what the attempt skipped.</summary>
         internal virtual (bool preview, bool hideSkipped) Notes(bool paused) => (false, false);
 
@@ -76,7 +78,7 @@ namespace OurTaiko
         internal virtual bool Begin() => false;
         /// <summary>Every frame, before the scene's own checks (the play may not have started yet).</summary>
         internal virtual void Update() { }
-        /// <summary>A played frame, once the lanes have advanced to `time`.</summary>
+        /// <summary>A played frame, once the lanes have advanced to `time`. The mode may stop the play in it.</summary>
         internal virtual void Played(double time) { }
         /// <summary>A paused frame's input; false hands it to the pause menu.</summary>
         internal virtual bool UpdatePaused() => false;
@@ -103,6 +105,11 @@ namespace OurTaiko
         internal virtual void Ending(double time) { }
         /// <summary>The ending is over; true has shown the results its own way.</summary>
         internal virtual bool ShowResult() => false;
+        /// <summary>
+        /// The window lost the focus, or a phone put the game away; true: the mode sees to it. Otherwise a
+        /// running play is paused.
+        /// </summary>
+        internal virtual bool LostFocus() => false;
         /// <summary>The system stopped the app for a while (a phone's home screen): no frame ran and no press came meanwhile.</summary>
         internal virtual void Suspended() { }
         /// <summary>The scene is going away.</summary>
