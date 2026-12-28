@@ -193,14 +193,15 @@ namespace OurTaiko
             double now = Progress.Fraction(position, scene.Session.Chart.Duration);
             if (!paused) furthest = Math.Max(furthest, now);
             View.ShowProgress(now, furthest);
-            bool retry = HasRange && !scene.PauseMenuOpen;
+            bool retry = HasRange && (!scene.IsPaused || rewinding);
             if (retry != retryShown) View.ShowRetry(retryShown = retry);
         }
 
         /// <summary>
         /// A played frame of a range: whether the player has stopped it, then whether the pass is over. It
         /// ends a judge window after the range does, so that its last note can still be hit late, or at
-        /// the song's end if that comes first; the music fades out meanwhile.
+        /// the song's end if that comes first; the music fades out meanwhile. Empty measures that begin
+        /// after the song's end are played to their own.
         /// </summary>
         internal override void Played(double time)
         {
@@ -212,7 +213,8 @@ namespace OurTaiko
                 return;
             }
             double wait = scene.Session.BadWindowMs / 1000 + Math.Max(0, JudgeOffset);
-            double end = Math.Min(range.End + wait, scene.SongEndNow());
+            double end = range.End + wait, songEnd = scene.SongEndNow();
+            if (songEnd > range.Start) end = Math.Min(end, songEnd);
             if (time >= end) EndAttempt();
             else if (time > end - wait) scene.music.SetAudioFade(SongEnd.Fade(time - (end - wait), wait));
         }
@@ -332,8 +334,15 @@ namespace OurTaiko
         /// <summary>Back leaves only from the menu, never while an attempt plays or the lane scrolls back.</summary>
         internal override bool Back() => !scene.PauseMenuOpen && !scene.IsFinished;
 
-        /// <summary>Practice loops back to the first measure; the attempt it just completed stopped there.</summary>
-        internal override bool Finish() { EndAttempt(); return true; }
+        /// <summary>
+        /// The song's end: practice loops back to the first measure; the attempt it just completed stopped
+        /// there. A range ends in Played, which has seen to the song's end already.
+        /// </summary>
+        internal override bool Finish()
+        {
+            if (!HasRange) EndAttempt();
+            return true;
+        }
 
         /// <summary>
         /// The attempt played to its end: a pass of the range is counted, and a repeating one begins again

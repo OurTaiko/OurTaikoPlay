@@ -110,6 +110,12 @@ namespace OurTaiko.Tests
             var ranges = Example();
             ranges.StepScope(-1, cursor);
             Assert.That(Text(ranges), Is.EqualTo("Custom " + expected));
+
+            // Nobody has moved it: the section shown next is what the player goes on from.
+            ranges.StepScope(-1, cursor);
+            string section = Text(ranges);
+            ranges.StepScope(1, cursor);
+            Assert.That(Text(ranges), Is.EqualTo(section.Replace("Preset", "Custom")));
         }
 
         [TestCase(-3, "5-8")]

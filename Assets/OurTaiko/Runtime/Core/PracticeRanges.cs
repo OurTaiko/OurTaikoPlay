@@ -60,6 +60,8 @@ namespace OurTaiko
         PracticeRange? chosenCustom;
         /// <summary>Another section was chosen since Custom was last entered, which copies it then.</summary>
         bool sectionStepped;
+        /// <summary>The player moved an end of the custom range since it was last made from the section or the cursor.</summary>
+        bool customMoved;
 
         /// <summary>The route's measures and notes: the sections are made again and what was chosen is found in them.</summary>
         /// <param name="bars">PracticeProgress.Bars: distinct, ascending.</param>
@@ -134,7 +136,11 @@ namespace OurTaiko
             if (Scope == PracticeScope.Preset && Section < 0) ChooseSection(SectionOf(position));
             if (Scope == PracticeScope.Custom)
             {
-                if (from == PracticeScope.Preset && (custom == null || sectionStepped)) ChooseCustom(Sections[Section].First, Sections[Section].Last);
+                if (from == PracticeScope.Preset && (!customMoved || sectionStepped))
+                {
+                    ChooseCustom(Sections[Section].First, Sections[Section].Last);
+                    customMoved = false;
+                }
                 else if (custom == null)
                 {
                     int measure = MeasureOf(position);
@@ -170,7 +176,7 @@ namespace OurTaiko
             if (measure < 0 || measure >= bars.Length) return false;
             if (first) ChooseCustom(measure, Math.Max(measure, range.Last));
             else ChooseCustom(Math.Min(range.First, measure), measure);
-            return true;
+            return customMoved = true;
         }
 
         public bool ToggleRepeats() { Repeats = !Repeats; return true; }
@@ -185,7 +191,7 @@ namespace OurTaiko
         {
             Scope = kept.Scope; Repeats = kept.Repeats; Sections = kept.Sections; Section = kept.Section;
             bars = kept.bars; end = kept.end; custom = kept.custom;
-            chosenSection = kept.chosenSection; chosenCustom = kept.chosenCustom; sectionStepped = kept.sectionStepped;
+            chosenSection = kept.chosenSection; chosenCustom = kept.chosenCustom; sectionStepped = kept.sectionStepped; customMoved = kept.customMoved;
         }
     }
 }

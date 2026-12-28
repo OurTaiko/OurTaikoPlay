@@ -408,6 +408,17 @@ namespace OurTaiko.Tests
             Assert.That(last, Is.EqualTo(7).Within(.15), "Two seconds after the last note.");
             yield return MenuOpen();
             Assert.That((practice.Passes.Completed, play.Session.Bad), Is.EqualTo((1, 1)));
+
+            // An empty measure that begins after that is played to its own end.
+            for (int i = 0; i < 3; i++) practice.StepFirst(1);
+            yield return Scrolled();
+            Assert.That(MeasuresOf(practice), Is.EqualTo((8, 8)));
+            practice.StartAttempt();
+            yield return Playing();
+            while (!play.IsPaused) { last = play.SongTime; yield return null; }
+            Assert.That(last, Is.EqualTo(practice.Ranges.Selected.Value.End).Within(.3));
+            Assert.That(practice.Passes.Completed, Is.EqualTo(1), "Another range counts its own passes.");
+            yield return MenuOpen();
         }
 
         [UnityTest]
