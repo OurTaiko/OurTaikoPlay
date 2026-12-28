@@ -8,7 +8,7 @@
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
-OurTaikoPlay is the Taiko game client of the [OurTaiko](https://net.ourtaiko.org) community, for Windows, macOS, Linux, Android and iPhone / iPad. It plays your own `.tja` charts and the charts the community uploads to the online library; signed in, your scores sync to the website and you can play online with others.
+OurTaikoPlay is the Taiko game client of the [OurTaiko](https://net.ourtaiko.org) community, for Windows, macOS, Linux, Android and iPhone / iPad, with a community port for PS Vita. It plays your own `.tja` charts and the charts the community uploads to the online library; signed in, your scores sync to the website and you can play online with others.
 
 ## Download
 
@@ -22,21 +22,9 @@ OurTaikoPlay is the Taiko game client of the [OurTaiko](https://net.ourtaiko.org
 | macOS | `OurTaikoPlay-<version>-macOS-universal.zip` | Extract and open `OurTaikoPlay.app`; if macOS blocks it, see the [FAQ](#faq) |
 | Linux (x64) | `OurTaikoPlay-<version>-Linux-x64.tar.gz` | Extract to a writable folder and run `OurTaikoPlay` |
 | Android (ARM64) | `OurTaikoPlay-<version>-Android-arm64.apk` | Download and install it |
+| PS Vita | `OurTaikoPlayV.vpk` | Ported by [Taichenko](https://github.com/Taichenko); download it from [Releases](https://github.com/Taichenko/OurTaikoPlayV/releases/latest) in the [OurTaikoPlayV](https://github.com/Taichenko/OurTaikoPlayV) repository and install it with VitaShell |
 
 To upgrade, replace the game files with the new ones. On Windows, Linux and macOS your songs, scores and settings sit next to the game files, so back up `Songs/`, `Skins/` and your save files before replacing or deleting the game folder.
-
-## Modes
-
-| Mode | What it is |
-| --- | --- |
-| Taiko Mode | Play any song; a second player can join by hitting the drum on song select |
-| Dan-i Dojo | Play up to three course songs in a row and clear the requirements to earn the rank |
-| Practice Mode | Choose the starting measure, speed and branch, and practice |
-| Ghost Battle | Play against other players' recorded plays on the same chart |
-| Multiplayer | Up to five players on the same song; needs an account |
-| Story | A story that unfolds as you play |
-
-Scoring rules are in [Documentation/Scoring.md](Documentation/Scoring.md) (Chinese).
 
 ## Controls
 

@@ -8,7 +8,7 @@
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
-OurTaikoPlay は [OurTaiko](https://net.ourtaiko.org) コミュニティの太鼓ゲームクライアントで、Windows、macOS、Linux、Android、iPhone／iPad に対応しています。手元の `.tja` 譜面と、コミュニティがオンライン曲庫に投稿した譜面をあそべます。ログインすると成績がサイトに同期され、オンラインでいっしょに演奏できます。
+OurTaikoPlay は [OurTaiko](https://net.ourtaiko.org) コミュニティの太鼓ゲームクライアントで、Windows、macOS、Linux、Android、iPhone／iPad に対応しています。コミュニティによる PS Vita 移植版もあります。手元の `.tja` 譜面と、コミュニティがオンライン曲庫に投稿した譜面をあそべます。ログインすると成績がサイトに同期され、オンラインでいっしょに演奏できます。
 
 ## ダウンロード
 
@@ -22,21 +22,9 @@ OurTaikoPlay は [OurTaiko](https://net.ourtaiko.org) コミュニティの太�
 | macOS | `OurTaikoPlay-<バージョン>-macOS-universal.zip` | 展開した `OurTaikoPlay.app` を開く。ブロックされたら[よくある質問](#よくある質問)へ |
 | Linux（x64） | `OurTaikoPlay-<バージョン>-Linux-x64.tar.gz` | 書き込みできるフォルダーに展開し、`OurTaikoPlay` を実行 |
 | Android（ARM64） | `OurTaikoPlay-<バージョン>-Android-arm64.apk` | ダウンロードしてインストール |
+| PS Vita | `OurTaikoPlayV.vpk` | [Taichenko](https://github.com/Taichenko) による移植版。[OurTaikoPlayV](https://github.com/Taichenko/OurTaikoPlayV) リポジトリの [Releases](https://github.com/Taichenko/OurTaikoPlayV/releases/latest) からダウンロードし、VitaShell でインストール |
 
 アップデートは新しいゲームファイルで上書きするだけです。Windows・Linux・macOS では曲・成績・設定がゲームファイルと同じ場所にあるので、ゲームフォルダーを上書き・削除する前に `Songs/`、`Skins/` とセーブファイルをバックアップしてください。
-
-## モード
-
-| モード | 内容 |
-| --- | --- |
-| 演奏ゲーム | 好きな曲をあそべます。選曲中に 2 人目が太鼓をたたくと参加できます |
-| 段位道場 | 課題曲（最大 3 曲）を続けて演奏し、課題を達成すると段位認定 |
-| 練習モード | 開始小節・速度・分岐を選んで練習できます |
-| ゴーストバトル | ほかのプレイヤーの演奏記録と同じ譜面で対決します |
-| マルチ演奏 | 最大 5 人で同じ曲を演奏。アカウントが必要です |
-| ストーリー | あそぶほど進む物語 |
-
-スコアのルールは [Documentation/Scoring.md](Documentation/Scoring.md)（中国語）を参照してください。
 
 ## 操作方法
 
