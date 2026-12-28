@@ -756,14 +756,19 @@ namespace OurTaiko
             songClock.Pause(); IsPaused = true;
             music.StopAudio();
         }
-        /// <summary>Runs the clock on from where it stands; the music starts once the clock reaches it.</summary>
+        /// <summary>
+        /// Runs the clock on from where it stands, with the music. Before the music's start (a practice's
+        /// lead-in to the first notes) that is behind silence, as at the play's start: a track started
+        /// only when the clock gets there would still be pulling the clock onto it as they are struck.
+        /// </summary>
         internal void ResumePlayback()
         {
             Log.Info("Play", $"Goes on from {SongTime:F2} s");
             songClock.Resume(GameTimeline.AudioNow);
             IsPaused = false;
             resumeFrame = Time.frameCount;
-            StartDueMusic();
+            if (SongTime < 0) LeadInMusic(-SongTime / songClock.Rate);
+            else StartDueMusic();
         }
         internal void OpenPauseMenu()
         {
