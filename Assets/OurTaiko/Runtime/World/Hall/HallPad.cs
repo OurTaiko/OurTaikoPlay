@@ -10,6 +10,7 @@ namespace OurTaiko.World
     /// left is the stick, wherever it came down; any other finger and the mouse turn the eye. A press that did not
     /// move is a tap on what is there, one that lasts (or the right button) asks for more of it.
     /// </summary>
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class HallPad : Graphic, IPointerDownHandler, IDragHandler, IPointerUpHandler, IScrollHandler
     {
         /// <summary>The stick's reach in the canvas's units, the part of it that does nothing, and beyond which one runs.</summary>

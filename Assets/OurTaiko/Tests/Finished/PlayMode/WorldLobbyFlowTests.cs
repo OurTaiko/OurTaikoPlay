@@ -11,6 +11,7 @@ using OurTaiko.Remote;
 using OurTaiko.World;
 using OurTaiko.World.Proto;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -181,6 +182,11 @@ namespace OurTaiko.Tests
             yield return Shows(HallPanel.None);
             Assert.That(SettingManager.Instance.Settings.general.worldTold, Is.True);
             Assert.That(People, Is.EqualTo(2));
+
+            // A finger or the mouse where no plate is comes to the pad.
+            var under = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = new Vector2(Screen.width, Screen.height) / 2 }, under);
+            Assert.That(under.Select(hit => hit.gameObject), Has.Member(Lobby.pad.gameObject));
 
             // The scene keeps to the plan, which the server has too.
             for (int i = 1; i <= HallPlan.Cabinets; i++)
