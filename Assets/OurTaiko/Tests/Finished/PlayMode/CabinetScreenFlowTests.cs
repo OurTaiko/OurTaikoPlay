@@ -138,7 +138,10 @@ namespace OurTaiko.Tests
             Capture(two.Screen, "WatchBack.png");
 
             trial.Watch(null);
-            yield return Waits.Until(() => two.Screen.ViewTime > SongEnd.Of(song.ParseBlock("Oni", "single")) + 1, "The play did not end.", 30);
+            // For a picture of the ending. A frame longer than the ending steps over it, and the view has no time once it is over.
+            double ending = SongEnd.Of(song.ParseBlock("Oni", "single")) + 1;
+            yield return Waits.Until(() => !two.Screen.IsLive || two.Screen.ViewTime > ending, "The play did not end.", 30);
+            Assert.That(two.Feed.Play.Ended, "The play was let go of before its end.");
             // Not asked as the view begins: on a slow machine it begins past the first notes, and what it began past is not struck.
             Assert.That(strikes, Is.GreaterThan(0), "No strike of 2P was passed on.");
             Capture(two.Screen, "WatchEnding.png");
