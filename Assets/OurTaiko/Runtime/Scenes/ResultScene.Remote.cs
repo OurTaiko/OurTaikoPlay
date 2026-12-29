@@ -79,7 +79,7 @@ namespace OurTaiko
             if (outcome == null) return;
             if (RemoteState() != remoteDrawn) DrawRemote();
             if (!RemoteShown || IsLeaving || switcher.IsInputBlocked) return;
-            if (Rating != null && Rating.IsOpen) HandleRatingInput();
+            if (IsAsking) HandleRatingInput();
             else PlateUi.ReadKeys(BackRemote, PressRemote, row => Move(remoteUi.MoveRow(row)), delta => Move(remoteUi.Move(delta)));
             void Move(bool moved) { if (moved) sfx.PlayAudioOneShot(remoteUi.Art.ka); }
         }
@@ -204,7 +204,7 @@ namespace OurTaiko
 
         public void PressRemote()
         {
-            if (!RemoteShown || IsLeaving || switcher.IsInputBlocked || Rating != null && Rating.IsOpen || remoteUi.Focused == null) return;
+            if (!RemoteShown || IsLeaving || switcher.IsInputBlocked || IsAsking || remoteUi.Focused == null) return;
             sfx.PlayAudioOneShot(don);
             remoteUi.Focused.Press?.Invoke();
         }

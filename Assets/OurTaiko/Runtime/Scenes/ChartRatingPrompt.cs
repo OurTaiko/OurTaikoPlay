@@ -6,8 +6,8 @@ namespace OurTaiko
 {
     /// <summary>
     /// The result screen's question before it is left: "how was this chart?", over everything else
-    /// on the stage. Three plates from left to right, each under its face: upvote (where the
-    /// focus starts), no rating, 何意味 ("what?", OurTaikoNet's name for the -1 vote). Ka moves the focus, don presses the focused plate,
+    /// on the stage. Three plates from left to right, each under its face: upvote,
+    /// no rating (where the focus starts), 何意味 ("what?", OurTaikoNet's name for the -1 vote). Ka moves the focus, don presses the focused plate,
     /// a tap or click presses a plate directly (PlateUi). The answer goes to `chosen` once.
     /// </summary>
     public sealed class ChartRatingPrompt
@@ -47,7 +47,7 @@ namespace OurTaiko
             Answer(Good, 620, PlateUi.Orange, faces.good, "rating.good");
             Answer(Skip, 960, PlateUi.Slate, faces.skip, "rating.skip");
             Answer(Bad, 1300, PlateUi.Violet, faces.bad, "rating.bad");
-            ui.Settle("rating", Good);
+            ui.Settle("rating", Skip);
         }
 
         void Answer(string key, float x, Color color, Sprite face, string text)

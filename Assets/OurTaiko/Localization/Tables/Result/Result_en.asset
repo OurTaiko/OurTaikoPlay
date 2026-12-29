@@ -180,6 +180,34 @@ MonoBehaviour:
     m_Localized: WHAT?
     m_Metadata:
       m_Items: []
+  - m_Id: 17323756505522176
+    m_Localized: Add to a playlist?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910784
+    m_Localized: Added
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910785
+    m_Localized: "Adding\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910786
+    m_Localized: Failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910787
+    m_Localized: Full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910788
+    m_Localized: Not now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910789
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

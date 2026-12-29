@@ -175,6 +175,34 @@ MonoBehaviour:
     m_Key: rating.bad
     m_Metadata:
       m_Items: []
+  - m_Id: 17323756505522176
+    m_Key: playlist.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910784
+    m_Key: playlist.added
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910785
+    m_Key: playlist.adding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910786
+    m_Key: playlist.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910787
+    m_Key: playlist.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910788
+    m_Key: playlist.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17323756513910789
+    m_Key: playlist.done
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
