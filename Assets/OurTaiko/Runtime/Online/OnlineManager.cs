@@ -913,22 +913,6 @@ namespace OurTaiko.Online
             NameFolders();
         }
 
-        /// <summary>
-        /// Puts a chart in one of a seat's own playlists. 1P's are folders of song select too: those
-        /// are read again in the background. False when the server did not do it.
-        /// </summary>
-        public async Task<bool> AddToPlaylistAsync(OnlineChart chart, string playlist, int seat)
-        {
-            if (!await Client.AddToPlaylistAsync(chart, playlist, seat)) return false;
-            if (seat == 0) _ = ReloadPlaylistsAsync(chart.Server);
-            return true;
-        }
-
-        async Task ReloadPlaylistsAsync(string server)
-        {
-            if (await Client.ReloadPlaylistsAsync(server) && this != null) RefreshSongs();
-        }
-
         /// <summary>Names the servers' folders in the game's language, also when it changes.</summary>
         void NameFolders()
         {

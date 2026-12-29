@@ -95,10 +95,6 @@ namespace OurTaiko
         public bool IsLeaving { get; private set; }
         /// <summary>"How was this chart?", asked when the player leaves (ResultScene.Rating.cs).</summary>
         public ChartRatingPrompt Rating { get; private set; }
-        /// <summary>"Add it to a playlist?", asked after an upvote (ResultScene.Rating.cs).</summary>
-        public ChartPlaylistPrompt Playlists { get; private set; }
-        /// <summary>One of the two questions is up and takes the player's drum.</summary>
-        bool IsAsking => (Rating?.IsOpen ?? false) || (Playlists?.IsOpen ?? false);
 
         SceneSwitcher switcher;
         internal LumenClip SuccessClip, CrownClip, CrownLoop, MessageClip, JudgePop, ScorePop, FireClip, RainbowClip, HighScoreClip;
@@ -323,7 +319,7 @@ namespace OurTaiko
         /// result of a room's round, or of a song played with a remote partner, is never settled: the room goes on
         /// without the player meanwhile.
         /// </summary>
-        public bool IsSettled => RevealEnded && !IsLeaving && !IsAsking && !switcher.PlaysMulti && !switcher.PlaysRemote;
+        public bool IsSettled => RevealEnded && !IsLeaving && !(Rating?.IsOpen ?? false) && !switcher.PlaysMulti && !switcher.PlaysRemote;
         bool CanAdvance => boards.All(board => board.Sequence.CanAdvance);
 
         /// <summary>
@@ -333,7 +329,7 @@ namespace OurTaiko
         /// </summary>
         void HandleInput()
         {
-            if (IsAsking) { HandleRatingInput(); return; }
+            if (Rating != null && Rating.IsOpen) { HandleRatingInput(); return; }
             // A ghost battle has one player: only their own drum works the result, and their ka turns
             // both boards' pages together.
             if (boards.Count > 1 && switcher.PlaysGhost)
@@ -380,7 +376,7 @@ namespace OurTaiko
         /// Whether a seat's press counts now: the reveal has started and faded in, nothing covers or
         /// leaves the screen, and the seat has not already acted this frame.
         /// </summary>
-        bool CanAct(int seat) => !IsLeaving && !switcher.IsInputBlocked && revealStart >= 0 && !IsAsking
+        bool CanAct(int seat) => !IsLeaving && !switcher.IsInputBlocked && revealStart >= 0 && !(Rating?.IsOpen ?? false)
             && Sequence.FadeInFinished && lastActionFrame[seat] != Time.frameCount;
 
         /// <summary>Lands every board's reveal at once; false when none could skip.</summary>

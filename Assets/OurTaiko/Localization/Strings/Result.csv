@@ -39,10 +39,3 @@ rating.title,How was this chart?,この譜面はどうだった？,这张谱怎�
 rating.good,Upvote,高評価,好评,Result screen prompt: upvote the chart (OurTaikoNet: interactions.upvote)
 rating.skip,No rating,評価しない,不评价,Result screen prompt: leave without voting
 rating.bad,WHAT?,何の意味,何意味,"Result screen prompt: the chart's 何意味 (""what?"") vote, the API's -1 (OurTaikoNet: interactions.what)"
-playlist.title,Add to a playlist?,プレイリストに追加する？,加入歌单？,Result screen prompt asked after an upvote: heading (OurTaikoNet: playlists.addToPlaylist)
-playlist.added,Added,追加済み,已加入,"Result screen prompt: the chart is in this playlist, just added or since before"
-playlist.adding,Adding…,追加中…,加入中…,Result screen prompt: the chart is being added to this playlist
-playlist.failed,Failed,追加できませんでした,加入失败,Result screen prompt: adding to this playlist failed; pressing it again retries
-playlist.full,Full,満杯です,已满,Result screen prompt: this playlist holds as many charts as the server allows
-playlist.skip,Not now,追加しない,不加入,Result screen prompt: go on without adding the chart to a playlist
-playlist.done,Done,完了,完成,Result screen prompt: go on after the chart was added to a playlist

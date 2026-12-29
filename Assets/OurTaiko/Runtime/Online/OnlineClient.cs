@@ -226,7 +226,7 @@ namespace OurTaiko.Online
                 if (e.Seats[seat].IsAuthenticated)
                 {
                     scores = ReadScores(Json.Parse(await e.AuthorizedAsync("/api/v2/game/scores", cancel: cancel, seat: seat)));
-                    if (seat == 0) playlists = await PersonalPlaylistsAsync(e, cancel);
+                    if (seat == 0) playlists = Json.Parse(await e.AuthorizedAsync("/api/v2/game/playlists", cancel: cancel))["playlists"];
                 }
             }
             catch (Exception error)
@@ -397,7 +397,12 @@ namespace OurTaiko.Online
                 var s = e.Seats[seat];
                 s.Scores.Clear(); s.Best.Clear();
                 foreach (var score in scores) { s.Scores.Add(score); s.IndexScore(score); }
-                if (seat == 0) SetPersonalPlaylists(e, playlists);
+                if (seat == 0)
+                {
+                    if (playlists == null) personalPlaylists.Remove(e.Id);
+                    else personalPlaylists[e.Id] = playlists.DeepClone(); // a node of the answer it came in would hold all of it in memory
+                    ReadPersonalPlaylists(e);
+                }
             }
             Interlocked.Increment(ref revision);
         }

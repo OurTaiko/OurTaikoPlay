@@ -81,14 +81,12 @@ namespace OurTaiko
             shade.color = GlassPalette.Shade;
             Tappable(shade, () => { if (IsOpen) Close(true); });
 
-            var glassPlate = SettingsShapes.Box("Plate", root, Color.white, GlassPalette.Corner);
+            var glassPlate = SkinUi.Image("Plate", root, null);
             glassPlate.raycastTarget = true; // a tap on the plate is not one beside it
             plate = glassPlate.rectTransform;
             plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 0.5f);
             plate.anchoredPosition = Vector2.zero;
-            glass = plate.gameObject.AddComponent<GlassBackdrop>();
-            glass.Tint = GlassPalette.Glass;
-            Stretch(SettingsShapes.Box("Rim", plate, GlassPalette.Rim, GlassPalette.Corner, outlined: true).rectTransform);
+            glass = GlassBackdrop.Dress(glassPlate);
             title = Label("Title", plate, 48, GlassPalette.Ink, Pad, 40, Inner);
 
             var viewport = SkinUi.Image("Viewport", plate, null);

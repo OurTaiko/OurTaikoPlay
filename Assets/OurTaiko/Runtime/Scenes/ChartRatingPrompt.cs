@@ -5,8 +5,8 @@ using UnityEngine;
 namespace OurTaiko
 {
     /// <summary>
-    /// The result screen's question before it is left: "how was this chart?", over everything else
-    /// on the stage. Three plates from left to right, each under its face: upvote,
+    /// The result screen's question before it is left: "how was this chart?", on a plate of
+    /// frosted glass (PromptGlass). Three plates from left to right, each under its face: upvote,
     /// no rating (where the focus starts), 何意味 ("what?", OurTaikoNet's name for the -1 vote). Ka moves the focus, don presses the focused plate,
     /// a tap or click presses a plate directly (PlateUi). The answer goes to `chosen` once.
     /// </summary>
@@ -20,13 +20,14 @@ namespace OurTaiko
         public string AllText => IsOpen ? ui.AllText : "";
 
         readonly PlateUi ui;
-        readonly RectTransform root;
+        readonly PromptGlass glass;
         readonly Action<string> chosen;
 
         public ChartRatingPrompt(RectTransform stage, Action<string> chosen)
         {
             this.chosen = chosen;
-            root = SkinUi.Rect("ChartRating", stage, 1920, 1080);
+            glass = PromptGlass.Create(stage);
+            var root = SkinUi.Rect("ChartRating", glass.transform, 1920, 1080);
             root.TopLeft(0, 0);
             ui = new PlateUi(root, MultiArt.Load(), Choose);
         }
@@ -35,15 +36,12 @@ namespace OurTaiko
         {
             if (IsOpen) return;
             IsOpen = true;
-            root.SetAsLastSibling();
+            glass.Show(1120, 610);
             var faces = RatingArt.Load();
             ui.Begin();
             var content = ui.Content;
-            // The shade also keeps taps from what is under the prompt, on any screen shape.
-            ui.Picture(content, null, 6000, 4000, 960, 540, new Color(0, 0, 0, 0.62f)).raycastTarget = true;
-            ui.Picture(content, ui.Art.panel, 1120, 610, 960, 540);
-            ui.Label(content, L10n.Get("Result", "rating.title"), 60, 960, 316, 1000);
-            ui.Label(content, songTitle, 34, 960, 388, 1000).color = PlateUi.Gold;
+            PromptGlass.Write(ui.Label(content, L10n.Get("Result", "rating.title"), 60, 960, 316, 1000), GlassPalette.Ink);
+            PromptGlass.Write(ui.Label(content, songTitle, 34, 960, 388, 1000), GlassPalette.Muted);
             Answer(Good, 620, PlateUi.Orange, faces.good, "rating.good");
             Answer(Skip, 960, PlateUi.Slate, faces.skip, "rating.skip");
             Answer(Bad, 1300, PlateUi.Violet, faces.bad, "rating.bad");
@@ -69,6 +67,7 @@ namespace OurTaiko
             if (!IsOpen) return;
             IsOpen = false;
             UnityEngine.Object.Destroy(ui.Content.gameObject);
+            glass.Hide();
             chosen?.Invoke(key);
         }
     }

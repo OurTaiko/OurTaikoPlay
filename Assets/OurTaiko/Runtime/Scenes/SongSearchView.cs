@@ -83,10 +83,7 @@ namespace OurTaiko
         {
             group = panel.AddComponent<CanvasGroup>();
             shade.color = GlassPalette.Shade;
-            SettingsShapes.Shape(plate, Color.white, GlassPalette.Corner);
-            glass = plate.gameObject.AddComponent<GlassBackdrop>();
-            glass.Tint = GlassPalette.Glass;
-            Stretch(SettingsShapes.Box("Rim", plate.transform, GlassPalette.Rim, GlassPalette.Corner, outlined: true));
+            glass = GlassBackdrop.Dress(plate);
 
             SettingsShapes.Shape(cursor.GetComponent<Image>(), GlassPalette.Lit, 24);
             Stretch(SettingsShapes.Box("Rim", cursor, GlassPalette.Accent, 24, outlined: true));

@@ -39,6 +39,19 @@ namespace OurTaiko
             set { tint = value; if (material != null) material.SetColor(TintId, value); }
         }
 
+        /// <summary>Makes an image the plate of the login panel's kind: its shape, its wash and the rim round it.</summary>
+        public static GlassBackdrop Dress(Image plate)
+        {
+            SettingsShapes.Shape(plate, Color.white, GlassPalette.Corner);
+            var glass = plate.gameObject.AddComponent<GlassBackdrop>();
+            glass.Tint = GlassPalette.Glass;
+            var rim = SettingsShapes.Box("Rim", plate.transform, GlassPalette.Rim, GlassPalette.Corner, outlined: true).rectTransform;
+            rim.anchorMin = Vector2.zero;
+            rim.anchorMax = Vector2.one;
+            rim.sizeDelta = rim.anchoredPosition = Vector2.zero;
+            return glass;
+        }
+
         protected override void Awake()
         {
             base.Awake();
