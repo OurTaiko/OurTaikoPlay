@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using OurTaiko.Online;
 using UnityEngine;
@@ -12,7 +13,8 @@ namespace OurTaiko.Tests
 {
     /// <summary>
     /// The result screen's "how was this chart?" prompt (ChartRatingPrompt, ResultScene.Rating.cs)
-    /// against the fixture server: when it is asked, its three answers and the vote each one sends.
+    /// against the fixture server: when it is asked, its three answers and the vote each one sends,
+    /// and the playlists offered after an upvote (ChartPlaylistPrompt).
     /// ゴーストバトル's and マルチ演奏's results ask it in their own flow tests.
     /// </summary>
     public sealed class ChartRatingFlowTests
@@ -83,20 +85,19 @@ namespace OurTaiko.Tests
             var online = OnlineManager.Instance;
             var song = online.Songs.Single(s => online.ChartOf(s).Id == chart.Id);
 
-            // The first leave asks: liked it is focused, then not now, then did not like it.
+            // The first leave asks: liked it, not now (focused), did not like it, and round the ends.
             yield return Result(song);
             var result = Scene;
             yield return Leave(result);
             Assert.That(result.IsLeaving, Is.False);
             var prompt = result.Rating;
-            Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Good), "The focus starts on liked it.");
+            Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Skip), "The focus starts on not now.");
             result.Don(); result.ChangePage(1);
             Assert.That(prompt.IsOpen && !result.IsLeaving, Is.True, "The screen under the prompt takes nothing.");
             prompt.Move(1);
-            Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Skip));
-            prompt.Move(1);
             Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Bad));
-            prompt.Move(-2);
+            prompt.Move(1);
+            Assert.That(prompt.Focused, Is.EqualTo(ChartRatingPrompt.Good));
             prompt.Press();
             Assert.That(prompt.IsOpen, Is.False);
             Assert.That(result.IsLeaving, Is.True, "An answer leaves the result.");
@@ -134,6 +135,96 @@ namespace OurTaiko.Tests
             yield return Result(song);
             yield return Leave(Scene);
             Assert.That(Scene.Rating, Is.Null, "A server without votes.");
+        }
+
+        [UnityTest]
+        public IEnumerator AnUpvoteOffersThePlayersPlaylists()
+        {
+            if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+            yield return null;
+            fixture.MaxPlaylistItems = 3;
+            fixture.OwnPlaylists = new JArray
+            {
+                OnlineFixture.OwnPlaylist("empty", "お気に入り"), OnlineFixture.OwnPlaylist("has", "已经有这张谱的歌单", chart.Id),
+                OnlineFixture.OwnPlaylist("full", "Full of songs", "a", "b", "c"), OnlineFixture.OwnPlaylist("broken", "A playlist with a long name that has to be squeezed into its plate"),
+                OnlineFixture.OwnPlaylist("last", "Last", "a"),
+            };
+            TestData.UseServers(fixture);
+            yield return TestData.Connect("don");
+            yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
+            yield return null;
+            var online = OnlineManager.Instance;
+            var song = online.Songs.Single(s => online.ChartOf(s).Id == chart.Id);
+            int Puts() => fixture.Requests.Count(r => r.StartsWith("PUT ") && r.Contains("/playlists/"));
+
+            yield return Result(song);
+            var result = Scene;
+            yield return Leave(result);
+            yield return Waits.Until(() => result.PlaylistsKnown);
+            result.Rating.Choose(ChartRatingPrompt.Good);
+            var prompt = result.Playlists;
+            Assert.That(prompt.IsOpen && !result.IsLeaving && !result.IsSettled, Is.True, "An upvote offers the playlists before the result is left.");
+            Assert.That(prompt.Focused, Is.EqualTo(ChartPlaylistPrompt.Done), "The focus starts on the way on.");
+            Assert.That(prompt.AllText, Does.Contain("お気に入り").And.Not.Contains("Last"), "Four at a time.");
+            yield return null;
+            TestCapture.Capture("ChartPlaylists.png");
+
+            // One that has the chart and one that is full take nothing.
+            prompt.Move(2);
+            Assert.That(prompt.Focused, Is.EqualTo("playlist:has"));
+            prompt.Press();
+            prompt.Move(1);
+            Assert.That(prompt.Focused, Is.EqualTo("playlist:full"));
+            prompt.Press();
+            // An addition that fails says so and can be tried again.
+            fixture.Fail["/api/v2/game/playlists/broken/items/" + chart.Id] = 500;
+            prompt.Move(1);
+            prompt.Press();
+            yield return Waits.Until(() => prompt.AllText.Contains(L10n.Get("Result", "playlist.failed")), "The failure did not show.");
+            Assert.That(prompt.Focused, Is.EqualTo("playlist:broken"));
+            // The list follows the focus, round the end.
+            prompt.Move(1);
+            Assert.That(prompt.Focused, Is.EqualTo("playlist:last"));
+            Assert.That(prompt.AllText, Does.Contain("Last").And.Not.Contains("お気に入り"));
+            prompt.Move(2);
+            Assert.That(prompt.Focused, Is.EqualTo("playlist:empty"));
+
+            // Added: the plate says so, the focus goes to the way on, and song select has the folder.
+            Assert.That(online.Folders.Any(f => f.Title == "お気に入り"), Is.False);
+            fixture.AccountPlaylists = new JArray
+            {
+                new JObject { ["id"] = "empty", ["title"] = "お気に入り", ["genre"] = "VARIETY", ["kind"] = "owned", ["owner"] = "don", ["chartIds"] = new JArray(chart.Id) },
+            };
+            prompt.Press();
+            yield return Waits.Until(() => prompt.Focused == ChartPlaylistPrompt.Done, "The chart was not added.");
+            Assert.That(fixture.OwnPlaylists[0]["chartIds"].Select(id => (string)id), Is.EqualTo(new[] { chart.Id }));
+            Assert.That(prompt.AllText, Does.Contain(L10n.Get("Result", "playlist.done")));
+            yield return Waits.Until(() => online.Folders.Any(f => f.Title == "お気に入り" && f.Songs.Contains(song)), "Song select has no folder of the playlist.");
+            yield return null;
+            TestCapture.Capture("ChartPlaylistsAdded.png");
+            Assert.That(Puts(), Is.EqualTo(2), "Only the failed and the made addition were sent.");
+
+            Assert.That(result.IsLeaving, Is.False);
+            prompt.Press();
+            Assert.That(!prompt.IsOpen && result.IsLeaving, Is.True, "The way on leaves the result.");
+            yield return Waits.Until(() => SceneManager.GetActiveScene().name != SceneSwitcher.ResultScene && !SceneSwitcher.Instance.IsSwitching);
+
+            // Not asked: another answer than the upvote, and a player without playlists.
+            fixture.ChartVotes.Clear();
+            yield return Result(song);
+            yield return Leave(Scene);
+            yield return Waits.Until(() => Scene.PlaylistsKnown);
+            Scene.Rating.Choose(ChartRatingPrompt.Bad);
+            Assert.That(Scene.Playlists == null && Scene.IsLeaving, Is.True);
+            yield return Waits.Until(() => SceneManager.GetActiveScene().name != SceneSwitcher.ResultScene && !SceneSwitcher.Instance.IsSwitching);
+            yield return Waits.Until(() => fixture.ChartVotes.ContainsKey(Vote), "The vote did not arrive.");
+            fixture.ChartVotes.Clear();
+            fixture.OwnPlaylists = new JArray();
+            yield return Result(song);
+            yield return Leave(Scene);
+            yield return Waits.Until(() => Scene.PlaylistsKnown);
+            Scene.Rating.Choose(ChartRatingPrompt.Good);
+            Assert.That(Scene.Playlists == null && Scene.IsLeaving, Is.True);
         }
     }
 }

@@ -175,6 +175,17 @@ namespace OurTaiko.Tests
         /// </summary>
         public bool Votes;
         public readonly ConcurrentDictionary<string, int> ChartVotes = new ConcurrentDictionary<string, int>();
+        /// <summary>
+        /// A player's own playlists, for any signed-in account: "owned" of GET /api/v2/game/me/playlists,
+        /// each with its "chartIds", which PUT /api/v2/game/playlists/{id}/items/{chart} adds to. null is
+        /// a server without the calls: it answers 404. The folders of song select are AccountPlaylists.
+        /// </summary>
+        public JArray OwnPlaylists;
+        /// <summary>How many charts one of OwnPlaylists may hold.</summary>
+        public int MaxPlaylistItems = 500;
+
+        public static JObject OwnPlaylist(string id, string name, params string[] chartIds)
+            => new JObject { ["id"] = id, ["name"] = name, ["chartIds"] = new JArray(chartIds) };
         public readonly List<JObject> AccountScores = new List<JObject>();
         /// <summary>
         /// GET /api/v2/replays (newest first, one page) and GET /api/v2/scores/{id}/replay: the listed
@@ -404,6 +415,36 @@ namespace OurTaiko.Tests
                         if (value == 0) ChartVotes.TryRemove(vote, out _); else ChartVotes[vote] = value;
                     }
                     Reply(context, 200, new JObject { ["myVote"] = ChartVotes.TryGetValue(vote, out int mine) ? mine : 0 });
+                    return;
+                }
+                if (OwnPlaylists != null && request.HttpMethod == "GET" && path == "/api/v2/game/me/playlists")
+                {
+                    if (user == null) { Reply(context, 401, new JObject()); return; }
+                    string asked = request.QueryString["chart"];
+                    lock (OwnPlaylists)
+                        Reply(context, 200, new JObject
+                        {
+                            ["owned"] = new JArray(OwnPlaylists.Select(p => new JObject
+                            {
+                                ["id"] = p["id"], ["name"] = p["name"], ["chartCount"] = p["chartIds"].Count(),
+                                ["containsChart"] = p["chartIds"].Any(c => (string)c == asked),
+                            })),
+                            ["favorites"] = new JArray(), ["maxPlaylists"] = 100, ["maxItems"] = MaxPlaylistItems,
+                        });
+                    return;
+                }
+                if (OwnPlaylists != null && request.HttpMethod == "PUT" && parts.Length == 7 && parts[2] == "game" && parts[3] == "playlists" && parts[5] == "items")
+                {
+                    if (user == null) { Reply(context, 401, new JObject()); return; }
+                    lock (OwnPlaylists)
+                    {
+                        var ids = OwnPlaylists.FirstOrDefault(p => (string)p["id"] == parts[4])?["chartIds"] as JArray;
+                        if (ids == null || Charts.Find(c => c.Id == parts[6]) == null) { Reply(context, 404, new JObject()); return; }
+                        bool has = ids.Any(c => (string)c == parts[6]);
+                        if (!has && ids.Count >= MaxPlaylistItems) { Reply(context, 409, new JObject()); return; }
+                        if (!has) ids.Add(parts[6]);
+                        Reply(context, has ? 200 : 201, new JObject { ["added"] = !has, ["itemCount"] = ids.Count });
+                    }
                     return;
                 }
                 if (request.HttpMethod == "GET" && path == "/api/v2/game/scores")
