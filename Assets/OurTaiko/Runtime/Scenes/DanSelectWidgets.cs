@@ -113,6 +113,12 @@ namespace OurTaiko
         public static readonly Vector2 LoadingPlateCenter = new Vector2(1557 + WoodCenterX, 40 + WoodCenterY);
         public const float PlateWidth = 200, PlateHeight = 440, PlateFontMax = 96, PlateFontMin = 36;
         /// <summary>
+        /// The result's plate, at (64, 57), has the name twice: large, between the wood's top edge (y 91,
+        /// 105 in the dip at its middle) and the small one across its foot (centred at y 477), clear of
+        /// both by its outline; the small one within the wood's face, 180 px wide there.
+        /// </summary>
+        public const float ResultNameTop = 120, ResultNameBottom = 438, ResultFontMax = 120, ResultFootWidth = 172;
+        /// <summary>
         /// The arcade's chip (TaikoNauts screenshot, in 1920×1080 px) writes each character about 35 px
         /// wide and 32 tall, their tops 40 px apart, the pair centred 0.65 of the way down the chip;
         /// at the ribbon's ChipScale that is this size and pitch.
@@ -165,6 +171,23 @@ namespace OurTaiko
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
+        }
+
+        /// <summary>
+        /// Writes the result plate's large name: as large as its characters fit between ResultNameTop and
+        /// ResultNameBottom, and centred there by what is drawn. TMP's own auto size and centring go by the
+        /// face's line box (2 em in the Japanese face), which is not where the characters are.
+        /// </summary>
+        public static void WriteResultPlate(TMP_Text text, string name)
+        {
+            const float height = ResultNameBottom - ResultNameTop;
+            Write(text, name, PlateLinePitch);
+            int lines = text.text.Count(c => c == '\n') + 1;
+            text.enableAutoSizing = false;
+            text.fontSize = Mathf.Min(ResultFontMax, height / (1 + PlateLinePitch * (lines - 1)));
+            text.alignment = TextAlignmentOptions.Midline;
+            text.rectTransform.anchoredPosition = new Vector2(64 + WoodCenterX, -(ResultNameTop + height / 2));
+            text.rectTransform.sizeDelta = new Vector2(PlateWidth, height);
         }
 
         /// <summary>A chip's two characters, big and close together, in the lower part of the folder.</summary>
