@@ -52,8 +52,8 @@ namespace OurTaiko.Tests
             var account = Run(() => center.BrowserLoginAsync("2P", (url, code) =>
             {
                 Assert.That(code, Is.EqualTo("TESTABCD"));
-                Assert.That(url, Is.EqualTo(center.Issuer + "/game/authorize/?code=" + code));
-            }, default));
+                Assert.That(url, Is.EqualTo(center.Issuer + "/game/authorize/?code=" + code + "&lang=zh-Hans"));
+            }, default, locale: "zh-Hans"));
             Assert.That(account.Username, Is.EqualTo("ka"));
             Assert.That(fixture.AccountTokens[account.Token], Is.EqualTo("ka"));
             Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/account/login"));

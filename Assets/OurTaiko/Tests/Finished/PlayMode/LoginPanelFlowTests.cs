@@ -159,7 +159,7 @@ namespace OurTaiko.Tests
             panel.Don();
             yield return WaitUntil(() => panel.Code.Length > 0, "the account center's code");
             Assert.That(panel.Code, Is.EqualTo("TESTABCD"));
-            Assert.That(panel.Url, Is.EqualTo(fixture.BaseUrl + "/game/authorize/?code=TESTABCD"));
+            Assert.That(panel.Url, Is.EqualTo(fixture.BaseUrl + "/game/authorize/?code=TESTABCD&lang=" + L10n.LocaleOf(L10n.Language)));
             Assert.That(panel.Qr, Is.Not.Null, "The page is shown as a QR code");
             Assert.That(opened, Is.Empty, "and not opened on this device.");
             yield return null;

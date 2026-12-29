@@ -247,7 +247,7 @@ namespace OurTaiko.Online
         }
 
         /// <summary>
-        /// Signs in through the player's browser, here or on their phone. The account
+        /// Signs in through the player's browser, here or on their phone, in the game's language. The account
         /// is the caller's to seat (SeatAsync); nothing of it is kept yet. Throws DEVICE_EXPIRED,
         /// DEVICE_DENIED or DEVICE_UNAVAILABLE (OnlineException), or what the account center answered.
         /// </summary>
@@ -259,7 +259,7 @@ namespace OurTaiko.Online
         /// </param>
         public Task<OurTaikoAccount> AuthorizeAsync(int seat, Action<string, string> authorize, CancellationToken cancel,
             PageReturn returned = null)
-            => Center.BrowserLoginAsync(DeviceName(seat), authorize, cancel, returned);
+            => Center.BrowserLoginAsync(DeviceName(seat), authorize, cancel, returned, L10n.LocaleOf(L10n.Language));
 
         /// <summary>
         /// Seats a player who joined as an account: a saved one, or one just signed in to.

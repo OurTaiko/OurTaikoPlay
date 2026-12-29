@@ -335,9 +335,11 @@ namespace OurTaiko.Online
         /// Signs in by the player's approval on the account center's page. authorize is given the
         /// page and the code the player checks on it, then the account center is asked every few
         /// seconds until they have answered, and at once when returned says they are back.
+        /// locale (en / ja / zh-Hans) is what a player who is not signed in there reads the page in,
+        /// and what a new account starts with; without one the account center chooses.
         /// </summary>
         public async Task<OurTaikoAccount> BrowserLoginAsync(string deviceName, Action<string, string> authorize,
-            CancellationToken cancel, PageReturn returned = null)
+            CancellationToken cancel, PageReturn returned = null, string locale = null)
         {
             JObject grant;
             try
@@ -359,7 +361,7 @@ namespace OurTaiko.Online
             var back = returned?.Next();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             TimeSpan? early = null;
-            authorize(Issuer + "/game/authorize/?code=" + code, code);
+            authorize(Issuer + "/game/authorize/?code=" + code + (string.IsNullOrEmpty(locale) ? "" : "&lang=" + locale), code);
             try
             {
                 while (true)

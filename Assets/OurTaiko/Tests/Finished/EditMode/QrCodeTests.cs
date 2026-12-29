@@ -29,7 +29,7 @@ namespace OurTaiko.Tests
         [Test]
         public void TheSignInPageIsReadBackFromItsCode()
         {
-            const string text = "https://sso.ourtaiko.org/game/authorize/?code=ABCDEFGH";
+            const string text = "https://sso.ourtaiko.org/game/authorize/?code=ABCDEFGH&lang=zh-Hans";
             Assert.That(Read(QrCode.Encode(text)), Is.EqualTo(Encoding.UTF8.GetBytes(text)));
         }
 
