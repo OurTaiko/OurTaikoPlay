@@ -203,6 +203,7 @@ namespace OurTaiko
             Instance = this;
             DontDestroyOnLoad(gameObject);
             PlayerDefaults.NewRun();
+            GameLanguages.NewRun();
             InputManager.Lead = Lead;
             SceneManager.activeSceneChanged -= OnUnitySceneChanged;
             SceneManager.activeSceneChanged += OnUnitySceneChanged;
@@ -294,7 +295,7 @@ namespace OurTaiko
             ReturnScene = DanSelectScene;
             if (songTransition == null && danCover == null || !Application.CanStreamedLevelBeLoaded(SongLoadingScene)) { SwitchScene(DanPlayScene); return true; }
             danLoadPending = true;
-            string language = SettingManager.Instance != null ? SettingManager.Instance.Settings.general.Language : "ja";
+            string language = GameLanguages.Interface;
             if (danCover != null) danCover.SetCourse(entry.Course.Title(language), entry.Course.Color);
             else songTransition.SetSong(entry.Course.Title(language), "");
             SwitchScene(SongLoadingScene, danCover != null ? TransitionStyle.Dan : TransitionStyle.Curtain, false);
@@ -516,6 +517,7 @@ namespace OurTaiko
                 SceneChanging?.Invoke(sceneName);
                 SetLoadingText("");
                 await StartTransitionAsync(true, style, skipCover);
+                GameLanguages.EnterScene(sceneName);
                 while (!preparation.IsCompleted) await Awaitable.NextFrameAsync(lifetime);
                 await preparation;
                 if (afterFade != null) await afterFade();

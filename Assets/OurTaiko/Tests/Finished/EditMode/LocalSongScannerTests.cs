@@ -102,7 +102,7 @@ namespace OurTaiko.Tests
             Assert.That(sub.Charts.Single().Key, Is.EqualTo("Anime/Sub/s"));
             Assert.That(sub.Folders.Select(f => (f.Key, f.Title, f.Genre)), Is.EqualTo(new[] { ("local/Anime/Sub/More", "More", "GAME") }));
             Assert.That(sub.Folders[0].Charts.Single().Key, Is.EqualTo("Anime/Sub/More/m"));
-            Assert.That(LocalSongScanner.Scan(root, "ja").Folders[0].Title, Is.EqualTo("アニメ"));
+            Assert.That(anime.TitleIn("ja"), Is.EqualTo("アニメ"));
         }
 
         [Test]
@@ -114,8 +114,8 @@ namespace OurTaiko.Tests
             Write("B/b.tja", Chart("B"));
             var catalog = LocalSongScanner.Scan(root);
             Assert.That(catalog.Folders.Select(f => (f.Title, f.Genre)), Is.EqualTo(new[] { ("Re:Zero", "GAME"), ("B", "VOCALOID") }));
-            Assert.That(LocalSongScanner.Scan(root, "zh").Folders[0].Title, Is.EqualTo("动画"), "#TITLE<LANG> wins wherever it is.");
-            Assert.That(LocalSongScanner.Scan(root, "ja").Folders[0].Title, Is.EqualTo("Re:Zero"));
+            Assert.That(catalog.Folders[0].TitleIn("zh"), Is.EqualTo("动画"), "#TITLE<LANG> wins wherever it is.");
+            Assert.That(catalog.Folders[0].TitleIn("ja"), Is.EqualTo("Re:Zero"));
         }
 
         [Test]

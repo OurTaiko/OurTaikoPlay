@@ -48,14 +48,22 @@ namespace OurTaiko.Tests
             Assert.That(read.play.defaultOptions.speed, Is.EqualTo(PlayOptions.MaxSpeed), "A copy has its own.");
         }
 
-        /// <summary>The Personal page was "statistics": hidden under that id, it is still hidden.</summary>
+        /// <summary>
+        /// The rows marked personal are the settings an account can carry (Online.PlayerGameSettings), and
+        /// each says after its own description that the account's comes first.
+        /// </summary>
         [Test]
-        public void APersonalPageHiddenUnderItsFormerIdStaysHidden()
+        public void TheSettingsAnAccountCanCarryAreMarkedPersonal()
         {
-            var settings = GameSettings.FromJson("{\"general\":{\"hiddenSettingsPages\":[\"sound\",\"statistics\"]}}");
-            Assert.That(settings.general.hiddenSettingsPages, Is.EqualTo(new[] { "sound", SettingsCatalog.Personal }));
-            var nav = new SettingsNavigator(SettingsCatalog.Pages(SoundPlatform.Desktop), settings);
-            Assert.That(nav.Pages.Select(page => page.Id), Has.None.EqualTo(SettingsCatalog.Personal));
+            var rows = SettingsCatalog.Pages(SoundPlatform.Desktop).SelectMany(page => page.Rows).ToArray();
+            Assert.That(rows.Where(row => row.IsPersonal).Select(row => row.Id), Is.EquivalentTo(new[]
+            {
+                "language", "song-language", "song-second-language", "timing-display", "judge-counter",
+                "default-speed", "default-vanish", "default-inverse", "default-random", "default-drum-sound",
+                "practice-timing-review", "score-table-courses", "score-table-scope",
+            }));
+            foreach (var row in rows)
+                Assert.That(row.Description.EndsWith("\n" + SettingsCatalog.PersonalNote()), Is.EqualTo(row.IsPersonal), row.Id);
         }
     }
 }

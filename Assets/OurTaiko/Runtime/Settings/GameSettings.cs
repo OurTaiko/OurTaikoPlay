@@ -32,9 +32,6 @@ namespace OurTaiko
             settings.general ??= new GeneralSettings();
             settings.general.songLibraryPaths ??= Array.Empty<string>();
             settings.general.hiddenSettingsPages ??= new List<string>();
-            // The Personal page under the id it had before: hidden then, it stays hidden.
-            for (int i = 0; i < settings.general.hiddenSettingsPages.Count; i++)
-                if (settings.general.hiddenSettingsPages[i] == SettingsCatalog.FormerPersonal) settings.general.hiddenSettingsPages[i] = SettingsCatalog.Personal;
             settings.general.serverLine = settings.general.ServerLine;
             settings.general.keyboard ??= new KeyboardBindings();
             settings.general.keyboard.Normalize();
@@ -94,10 +91,30 @@ namespace OurTaiko
         /// <summary>Each language's own name, the same in every language.</summary>
         public static readonly string[] LanguageNames = { "English", "日本語", "简体中文" };
         /// <summary>
-        /// The game's language: the interface (L10n) and the song titles and subtitles. Empty follows the
-        /// system (SystemLanguage). Saves from before interface localization may hold zh_tw or ko.
+        /// The interface's language on this device. Empty follows the system (SystemLanguage). Saves
+        /// from before interface localization may hold zh_tw or ko. What the screen is in now, which a
+        /// player's account may decide, is GameLanguages; the same for the two below.
         /// </summary>
         public string language = "";
+        /// <summary>songLanguage: the interface's language, whichever that is.</summary>
+        public const string InterfaceLanguage = "interface";
+        /// <summary>songLanguage and songSecondLanguage: the original title (TITLE). The key SongInfo.Titles has it under.</summary>
+        public const string OriginalTitles = "origin";
+        /// <summary>songSecondLanguage: no small title.</summary>
+        public const string NoSecondTitle = "off";
+        /// <summary>The choices of songLanguage and songSecondLanguage, by the names the site has for them too.</summary>
+        public static readonly string[] SongLanguages = { InterfaceLanguage, OriginalTitles, "en", "ja", "zh" },
+            SongSecondLanguages = { OriginalTitles, "en", "ja", "zh", NoSecondTitle };
+        /// <summary>What song titles and subtitles are in on this device: one of SongLanguages.</summary>
+        public string songLanguage = InterfaceLanguage;
+        /// <summary>What the small title beside a song's title is in on this device: one of SongSecondLanguages.</summary>
+        public string songSecondLanguage = OriginalTitles;
+        /// <summary>The choices in use: an unknown value in settings.json is the default.</summary>
+        public string SongLanguage => Array.IndexOf(SongLanguages, songLanguage) >= 0 ? songLanguage : InterfaceLanguage;
+        public string SongSecondLanguage => Array.IndexOf(SongSecondLanguages, songSecondLanguage) >= 0 ? songSecondLanguage : OriginalTitles;
+        /// <summary>Whether the three languages in use are the same as other's.</summary>
+        public bool SameLanguages(GeneralSettings other)
+            => Language == other.Language && SongLanguage == other.SongLanguage && SongSecondLanguage == other.SongSecondLanguage;
         /// <summary>
         /// The skin pack in use: the name of its folder in the Skins folder (SkinLibrary). Empty is
         /// the game's own art. Read when the game starts.
@@ -182,7 +199,7 @@ namespace OurTaiko
 
     /// <summary>
     /// What this device counts when it shows statistics, for a player whose account does not say
-    /// (the Personal page's score table group).
+    /// (the Display page's score table group).
     /// </summary>
     [Serializable]
     public sealed class StatisticsSettings

@@ -3,22 +3,29 @@ using TMPro;
 
 namespace OurTaiko
 {
-    /// <summary>How a song's titles are put on screen: the player's language, and the original title in its own script.</summary>
+    /// <summary>How a song's titles are put on screen: in the song language, and the second title in its own script.</summary>
     public static class SongDisplay
     {
-        /// <summary>
-        /// A song's titles in the player's language (GeneralSettings.Language), English before the
-        /// settings are loaded.
-        /// </summary>
-        public static SongInfo ReadDisplayInfo(this SongDefinition song)
-            => song.ReadDisplayInfo(SettingManager.Instance != null ? SettingManager.Instance.Settings.general.Language : "en");
+        /// <summary>A song's titles in the song language (GameLanguages.Song), the original where it has no translation.</summary>
+        public static SongInfo ReadDisplayInfo(this SongDefinition song) => song.ReadDisplayInfo(GameLanguages.Song);
 
         /// <summary>
-        /// The song's own title (TITLE), to show beside the translation on screen; empty when the title
-        /// on screen already is the original or there is none.
+        /// The small title to show beside the title on screen: the one in `language` (as
+        /// GameLanguages.SongSecond has it), or the original (TITLE) where the song has no such
+        /// translation. Empty when it would repeat the title on screen, there is none, or none is wanted.
         /// </summary>
-        public static string OriginTitle(this SongInfo info)
-            => info.Titles.TryGetValue("origin", out string origin) && !string.IsNullOrWhiteSpace(origin) && origin != info.Title ? origin : "";
+        public static string SecondTitle(this SongInfo info, string language)
+        {
+            if (language == GeneralSettings.NoSecondTitle) return "";
+            string second = HasTitle(info, language) ? info.Titles[language] : Text(info.Titles, GeneralSettings.OriginalTitles);
+            return string.IsNullOrWhiteSpace(second) || second == info.Title ? "" : second;
+        }
+
+        /// <summary>What SecondTitle is written in: a translation in its language's script, the original in its own.</summary>
+        public static TextScript SecondScript(this SongInfo info, string language)
+            => language != GeneralSettings.OriginalTitles && HasTitle(info, language) ? UiFonts.ScriptOf(language) : info.OriginScript();
+
+        static bool HasTitle(SongInfo info, string language) => !string.IsNullOrWhiteSpace(Text(info.Titles, language));
 
         /// <summary>
         /// What the original title is written in, whatever the player's language. Where its characters
@@ -28,13 +35,13 @@ namespace OurTaiko
         /// </summary>
         public static TextScript OriginScript(this SongInfo info)
         {
-            string origin = Text(info.Titles, "origin");
+            string origin = Text(info.Titles, GeneralSettings.OriginalTitles);
             var script = TextScripts.Classify(origin);
             if (script != TextScript.Neutral) return script;
             if (!TextScripts.HasIdeograph(origin)) return TextScript.Latin;
             string japanese = Text(info.Titles, "ja");
             if (!string.IsNullOrWhiteSpace(japanese)) return japanese == origin ? TextScript.Japanese : TextScript.SimplifiedChinese;
-            script = TextScripts.Classify(Text(info.Subtitles, "origin"));
+            script = TextScripts.Classify(Text(info.Subtitles, GeneralSettings.OriginalTitles));
             return script == TextScript.Neutral ? TextScript.Japanese : script;
         }
 
@@ -49,11 +56,12 @@ namespace OurTaiko
         static string Text(System.Collections.Generic.Dictionary<string, string> texts, string key)
             => texts.TryGetValue(key, out string text) ? text : null;
 
-        /// <summary>Fills a line for the original title in the face of its own script, narrowed to maxWidth.</summary>
-        public static void ShowOrigin(this TMP_Text line, SongInfo info, float maxWidth)
+        /// <summary>Fills a line for the second title in the face of its own script, narrowed to maxWidth.</summary>
+        public static void ShowSecondTitle(this TMP_Text line, SongInfo info, float maxWidth)
         {
-            UiFonts.Attach(line, info.OriginScript());
-            line.text = info.OriginTitle();
+            string language = GameLanguages.SongSecond;
+            UiFonts.Attach(line, info.SecondScript(language));
+            line.text = info.SecondTitle(language);
             line.Squeeze(maxWidth);
         }
     }

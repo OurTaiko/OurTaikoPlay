@@ -131,7 +131,7 @@ namespace OurTaiko
                 Log.Info(InputLog.Tag, "Input log " + (InputLog.Enabled ? "on" : "off"));
             }
             Settings.general.keyboard.Apply();
-            L10n.SetLanguage(settings.general.Language);
+            GameLanguages.DeviceChanged(previous, settings);
             PlayerDefaults.DeviceChanged(previous, settings);
             Changed?.Invoke(Settings);
         }

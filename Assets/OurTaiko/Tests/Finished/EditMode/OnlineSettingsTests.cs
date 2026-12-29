@@ -73,6 +73,20 @@ namespace OurTaiko.Tests
         }
 
         [Test]
+        public void ReadsTheLanguages()
+        {
+            (string, string, string) Languages(string settings)
+            {
+                var read = PlayerGameSettings.Read(JToken.Parse(settings));
+                return (read.InterfaceLanguage, read.SongLanguage, read.SongSecondLanguage);
+            }
+            Assert.That(Languages("{\"interfaceLanguage\":\"zh\",\"songLanguage\":\"origin\",\"songSecondLanguage\":\"off\"}"), Is.EqualTo(("zh", "origin", "off")));
+            Assert.That(Languages("{\"songLanguage\":\"interface\"}"), Is.EqualTo(((string)null, "interface", (string)null)), "Not set: each follows the device.");
+            Assert.That(Languages("{\"interfaceLanguage\":\"ko\",\"songLanguage\":\"ja\",\"songSecondLanguage\":1}"),
+                Is.EqualTo(((string)null, "ja", (string)null)), "One this game does not know follows the device.");
+        }
+
+        [Test]
         public void TheStoreKeepsEachAccountsSettings()
         {
             string root = Path.Combine(Path.GetTempPath(), "ourtaiko-settings-" + Guid.NewGuid().ToString("N"));

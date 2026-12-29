@@ -51,6 +51,15 @@ namespace OurTaiko
         /// <summary>Whether a seat's paused or finished practice attempt shows its timing.</summary>
         public static bool PracticeTimingReviewOf(int seat) => Own(seat)?.PracticeTimingReview ?? Device.play.practiceTimingReview;
 
+        /// <summary>The interface language a seat's player wants. GameLanguages says whose the screen is in.</summary>
+        public static string InterfaceLanguageOf(int seat) => Own(seat)?.InterfaceLanguage ?? Device.general.Language;
+
+        /// <summary>What a seat's player wants song titles in: one of GeneralSettings.SongLanguages.</summary>
+        public static string SongLanguageOf(int seat) => Own(seat)?.SongLanguage ?? Device.general.SongLanguage;
+
+        /// <summary>What a seat's player wants the small second titles in: one of GeneralSettings.SongSecondLanguages.</summary>
+        public static string SongSecondLanguageOf(int seat) => Own(seat)?.SongSecondLanguage ?? Device.general.SongSecondLanguage;
+
         /// <summary>The 演奏オプション a seat's player starts every song with: a copy, オート off.</summary>
         public static PlayOptions PlayOptionsOf(int seat) => (Own(seat)?.PlayOptions ?? Device.play.DefaultOptions).Normalized();
 

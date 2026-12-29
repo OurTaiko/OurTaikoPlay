@@ -64,7 +64,7 @@ namespace OurTaiko.Online
         /// <summary>The reward as the board's window names it; null for a kind the window has no words for.</summary>
         static BattlePrize PrizeOf(Reward reward)
         {
-            string language = SettingManager.EnsureInstance().Settings.general.Language;
+            string language = GameLanguages.Interface;
             if (reward.Kind == Reward.TitleKind && reward.TitleName(language).Length > 0) return new BattlePrize(BattlePrize.Title, reward.TitleName(language));
             if (reward.Kind == Reward.DonItemKind && reward.DonItemId > 0) return new BattlePrize(BattlePrize.Costume, reward.DonName(language));
             return null;

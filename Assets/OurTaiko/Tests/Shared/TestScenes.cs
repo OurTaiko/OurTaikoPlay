@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,13 +24,18 @@ namespace OurTaiko.Tests
         {
             var empty = SceneManager.CreateScene(name);
             SceneManager.SetActiveScene(empty);
-            var runner = GameObject.Find(Runner);
             for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 var scene = SceneManager.GetSceneAt(i);
-                if (scene == empty || (runner != null && scene == runner.scene)) continue;
+                if (scene == empty || HoldsRunner(scene)) continue;
                 yield return SceneManager.UnloadSceneAsync(scene);
             }
         }
+
+        /// <summary>
+        /// Looked for in the scene, not with GameObject.Find: an open Editor keeps the runners of earlier
+        /// runs, which are in no scene, and Find may return one of those.
+        /// </summary>
+        static bool HoldsRunner(Scene scene) => scene.GetRootGameObjects().Any(root => root.name == Runner);
     }
 }

@@ -126,7 +126,7 @@ namespace OurTaiko
             switcher = SceneSwitcher.EnsureInstance();
             // 段位道場 is single-player: Entry keeps 2P off its board, and the course plays one seat.
             switcher.SeatLeadAlone();
-            language = SettingManager.EnsureInstance().Settings.general.Language;
+            language = GameLanguages.Interface;
             FullIntro = switcher.FromScene == SceneSwitcher.EntryScene;
             if (FullIntro) byCode.Clear();
             Load();

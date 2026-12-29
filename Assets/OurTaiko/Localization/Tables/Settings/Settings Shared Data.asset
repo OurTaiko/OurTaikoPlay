@@ -127,18 +127,6 @@ MonoBehaviour:
     m_Key: general.subtitle
     m_Metadata:
       m_Items: []
-  - m_Id: 133160989
-    m_Key: general.group.language
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160990
-    m_Key: general.language
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160991
-    m_Key: general.languageDesc
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160992
     m_Key: general.group.diagnostics
     m_Metadata:
@@ -943,30 +931,6 @@ MonoBehaviour:
     m_Key: play.judgeCounterDesc
     m_Metadata:
       m_Items: []
-  - m_Id: 10734335882682368
-    m_Key: personal.title
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070976
-    m_Key: personal.subtitle
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070977
-    m_Key: personal.group.scoreTable
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070978
-    m_Key: personal.scoreTableCourses
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070979
-    m_Key: personal.scoreTableCoursesDesc
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070980
-    m_Key: personal.scoreTableCourses.oniAndUra
-    m_Metadata:
-      m_Items: []
   - m_Id: 10744245903155200
     m_Key: general.group.skin
     m_Metadata:
@@ -989,34 +953,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 11095850464829440
     m_Key: display.fpsCounterDesc
-    m_Metadata:
-      m_Items: []
-  - m_Id: 11511222225592320
-    m_Key: personal.group.defaultOptions
-    m_Metadata:
-      m_Items: []
-  - m_Id: 11511222233980928
-    m_Key: personal.defaultOptionDesc
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12260876265447424
-    m_Key: personal.account
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361896816640
-    m_Key: personal.scoreTableScope
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361901010944
-    m_Key: personal.scoreTableScopeDesc
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361905205248
-    m_Key: personal.scoreTableScope.folder
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361909399552
-    m_Key: personal.scoreTableScope.all
     m_Metadata:
       m_Items: []
   - m_Id: 13396785249640448
@@ -1137,6 +1073,94 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 16334789735866384
     m_Key: storage.clearedSome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509475065856
+    m_Key: general.group.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454464
+    m_Key: general.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454465
+    m_Key: general.languageDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454466
+    m_Key: general.songLanguage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454467
+    m_Key: general.songLanguageDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454468
+    m_Key: general.songLanguage.interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454469
+    m_Key: general.songLanguage.origin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454470
+    m_Key: general.songSecondLanguage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454471
+    m_Key: general.songSecondLanguageDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454472
+    m_Key: general.songSecondLanguage.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454473
+    m_Key: play.group.defaultOptions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454474
+    m_Key: play.defaultOptionDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454475
+    m_Key: display.group.scoreTable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454476
+    m_Key: display.scoreTableCourses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454477
+    m_Key: display.scoreTableCoursesDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454478
+    m_Key: display.scoreTableCourses.oniAndUra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454479
+    m_Key: display.scoreTableScope
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454480
+    m_Key: display.scoreTableScopeDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454481
+    m_Key: display.scoreTableScope.folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454482
+    m_Key: display.scoreTableScope.all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454483
+    m_Key: row.personal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454484
+    m_Key: row.personalNote
     m_Metadata:
       m_Items: []
   m_Metadata:

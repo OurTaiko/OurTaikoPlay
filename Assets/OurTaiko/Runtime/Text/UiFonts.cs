@@ -28,7 +28,7 @@ namespace OurTaiko
 
         /// <summary>
         /// The script that text of no particular script is drawn in: the interface language's. Read from
-        /// the settings rather than L10n, so choosing a face never forces Localization to initialize;
+        /// GameLanguages rather than L10n, so choosing a face never forces Localization to initialize;
         /// before the settings load it is the system's, and not kept.
         /// </summary>
         public static TextScript LanguageScript
@@ -36,10 +36,9 @@ namespace OurTaiko
             get
             {
                 if (languageScript.HasValue) return languageScript.Value;
-                var settings = SettingManager.Instance;
-                if (settings == null) return ScriptOf(GeneralSettings.SystemLanguage());
-                languageScript = ScriptOf(settings.Settings.general.Language);
-                return languageScript.Value;
+                var script = ScriptOf(GameLanguages.Interface);
+                if (SettingManager.Instance != null) languageScript = script;
+                return script;
             }
         }
 

@@ -365,7 +365,7 @@ namespace OurTaiko
         void ShowCourse()
         {
             var course = Run.Entry.Course;
-            string language = SettingManager.EnsureInstance().Settings.general.Language;
+            string language = GameLanguages.Interface;
             view.frame.sprite = view.frames[Mathf.Clamp(course.Color, 0, view.frames.Length - 1)];
             view.horiName.text = course.Title(language);
             view.horiName.Squeeze(200);

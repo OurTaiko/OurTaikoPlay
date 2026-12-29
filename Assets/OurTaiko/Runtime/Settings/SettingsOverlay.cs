@@ -154,8 +154,8 @@ namespace OurTaiko
             measuring?.Cancel();
         }
 
-        /// <summary>The language when the overlay opened; closing it in another language reloads the scene.</summary>
-        string openedLanguage;
+        /// <summary>The languages when the overlay opened; closing it with another of them reloads the scene.</summary>
+        (string, string, string) openedLanguages;
         /// <summary>Whether Entry had the boards of what is not announced then; closing it otherwise reloads Entry.</summary>
         (bool Remote, bool World) openedBoards;
         static (bool, bool) BoardsOf(GameSettings settings) => (settings.general.remoteTwoPlayer, settings.general.worldMode);
@@ -166,7 +166,7 @@ namespace OurTaiko
             LinuxAudioDevices.Forget();
 #endif
             Navigator = new SettingsNavigator(SettingsCatalog.Pages(SoundSettings.Platform), SettingManager.EnsureInstance().Settings);
-            openedLanguage = L10n.Language;
+            openedLanguages = GameLanguages.Current;
             openedBoards = BoardsOf(Navigator.Settings);
             ResetCodes();
             status = "";
@@ -184,12 +184,7 @@ namespace OurTaiko
             if (Navigator == null) return;
             ShowStorage();
             bool pending = false;
-            string banner = Navigator.Page?.Banner switch
-            {
-                SettingBanner.AudioOutput => OutputBanner(out pending),
-                SettingBanner.Accounts => SettingsCatalog.AccountNotice(SeatName(0), SeatName(1)),
-                _ => null,
-            };
+            string banner = Navigator.Page?.Banner == SettingBanner.AudioOutput ? OutputBanner(out pending) : null;
             View.Show(Navigator, status, banner, pending);
         }
 
@@ -438,7 +433,7 @@ namespace OurTaiko
             View.Close();
             var engine = AudioEngine.Instance;
             if (engine != null && engine.HasPendingDeviceChanges) ApplyAudio(engine);
-            else if (L10n.Language != openedLanguage || boardsChanged) ReloadScene();
+            else if (GameLanguages.Current != openedLanguages || boardsChanged) ReloadScene();
             Closed?.Invoke();
         }
 

@@ -21,7 +21,14 @@ namespace OurTaiko
         public string Id { get; }
         public SettingKind Kind { get; }
         public string Label { get; }
-        public string Description { get; }
+        /// <summary>What the row says while it is focused; a personal row ends on a line about the account.</summary>
+        public string Description => IsPersonal ? description + "\n" + SettingsCatalog.PersonalNote() : description;
+        readonly string description;
+        /// <summary>
+        /// An account can carry this setting (Online.PlayerGameSettings): the row is this device's
+        /// default for it, and a signed-in player's own setting takes its place.
+        /// </summary>
+        public bool IsPersonal { get; private set; }
         /// <summary>The device settings are applied when the overlay closes.</summary>
         public bool AppliesOnClose { get; private set; }
         public IReadOnlyList<string> Options { get; private set; } = Array.Empty<string>();
@@ -44,7 +51,7 @@ namespace OurTaiko
 
         SettingRow(string id, SettingKind kind, string label, string description)
         {
-            Id = id; Kind = kind; Label = label; Description = description;
+            Id = id; Kind = kind; Label = label; this.description = description;
         }
 
         public bool IsAdjustable => Kind == SettingKind.Choice || Kind == SettingKind.Number || Kind == SettingKind.Slider;
@@ -103,7 +110,7 @@ namespace OurTaiko
         public static SettingRow Action(string id, string label, string description, string actionLabel)
             => new SettingRow(id, SettingKind.Action, label, description) { ActionId = id, ActionLabel = actionLabel };
 
-
+        public SettingRow Personal() { IsPersonal = true; return this; }
         public SettingRow OnClose() { AppliesOnClose = true; return this; }
         public SettingRow Previews(AudioGroup group) { Preview = group; return this; }
     }
@@ -113,10 +120,9 @@ namespace OurTaiko
 
     /// <summary>
     /// What a page says in the box over its rows, which the overlay fills in: the audio engine's
-    /// output (the current device, pending changes), or who is signed in and where their account's
-    /// settings are changed (SettingsCatalog.AccountNotice).
+    /// output (the current device, pending changes).
     /// </summary>
-    public enum SettingBanner { None, AudioOutput, Accounts }
+    public enum SettingBanner { None, AudioOutput }
 
     public sealed class SettingGroup
     {
@@ -191,11 +197,6 @@ namespace OurTaiko
 
         /// <summary>The id of the last page, which shows and hides the categories on the rail.</summary>
         internal const string Sidebar = "sidebar";
-        /// <summary>
-        /// The id of the page of this device's defaults for the settings an account carries
-        /// (Online.PlayerGameSettings). It was "statistics" while it had the score table only.
-        /// </summary>
-        public const string Personal = "personal", FormerPersonal = "statistics";
 
         /// <summary>The id of the page of what the game's files take (GameStorage), which the overlay measures when it is shown.</summary>
         public const string Storage = "storage";
@@ -222,12 +223,20 @@ namespace OurTaiko
         {
             new SettingPage("general", () => T("general.title"), () => T("general.subtitle"), _ => new[]
             {
-                // The game's language: the interface and the song titles. Each language is named in itself.
+                // Each language is named in itself. The whole screen follows one player (GameLanguages).
                 new SettingGroup(T("general.group.language"),
                     SettingRow.Choice("language", T("general.language"), T("general.languageDesc"),
                         GeneralSettings.LanguageNames,
                         s => Array.IndexOf(GeneralSettings.Languages, s.general.Language),
-                        (s, i) => s.general.language = GeneralSettings.Languages[i], list: true)),
+                        (s, i) => s.general.language = GeneralSettings.Languages[i], list: true).Personal(),
+                    SettingRow.Choice("song-language", T("general.songLanguage"), T("general.songLanguageDesc"),
+                        GeneralSettings.SongLanguages.Select(SongLanguageName).ToArray(),
+                        s => Array.IndexOf(GeneralSettings.SongLanguages, s.general.SongLanguage),
+                        (s, i) => s.general.songLanguage = GeneralSettings.SongLanguages[i], list: true).Personal(),
+                    SettingRow.Choice("song-second-language", T("general.songSecondLanguage"), T("general.songSecondLanguageDesc"),
+                        GeneralSettings.SongSecondLanguages.Select(SongLanguageName).ToArray(),
+                        s => Array.IndexOf(GeneralSettings.SongSecondLanguages, s.general.SongSecondLanguage),
+                        (s, i) => s.general.songSecondLanguage = GeneralSettings.SongSecondLanguages[i], list: true).Personal()),
                 new SettingGroup(T("general.group.diagnostics"),
                     SettingRow.Choice("log-level", T("general.logLevel"), T("general.logLevelDesc"),
                         GeneralSettings.LogLevels.Select(l => l.ToString()).ToArray(),
@@ -260,6 +269,16 @@ namespace OurTaiko
                         PlaySettings.DrumPadSizeDefault, PlaySettings.DrumPadSizeStep,
                         s => s.play.DrumPadSizePercent, (s, v) => s.play.drumPadSizePercent = v, v => v + "%",
                         PlaySettings.DrumPadSizeMin, PlaySettings.DrumPadSizeMax, slider: true, stepText: PlaySettings.DrumPadSizeStep + "%")),
+                // What shows beside the lane: each lane follows the player at its seat (PlayerDefaults).
+                new SettingGroup(T("play.group.hitFeedback"),
+                    SettingRow.Choice("timing-display", T("play.timingDisplay"), T("play.timingDisplayDesc"),
+                        TimingDisplayNames(), s => (int)s.play.TimingDisplay, (s, i) => s.play.timingDisplay = (TimingDisplay)i).Personal(),
+                    SettingRow.Toggle("judge-counter", T("play.judgeCounter"), T("play.judgeCounterDesc"),
+                        s => s.play.judgeCounter, (s, on) => s.play.judgeCounter = on).Personal()),
+                new SettingGroup(T("play.group.defaultOptions"), DefaultOptions()),
+                new SettingGroup(T("play.group.practice"),
+                    SettingRow.Toggle("practice-timing-review", T("play.practiceReview"), T("play.practiceReviewDesc"),
+                        s => s.play.practiceTimingReview, (s, on) => s.play.practiceTimingReview = on).Personal()),
             }),
             new SettingPage("display", () => T("display.title"), () => T("display.subtitle"), s => Display(platform, s.display)),
             new SettingPage("sound", () => T("sound.title"), () => T("sound.subtitle"), s => Sound(platform, s.audio.Backend, s.audio.linuxAlsaDevice), SettingBanner.AudioOutput),
@@ -274,28 +293,6 @@ namespace OurTaiko
                     SettingRow.Action(RefreshSongList, T("accounts.refreshSongList"), T("accounts.refreshSongListDesc"), T("accounts.refresh")),
                     SettingRow.Action(RefreshLogin, T("accounts.refreshLogin"), T("accounts.refreshLoginDesc"), T("accounts.refresh"))),
             }),
-            // Every setting a player's account can carry (Online.PlayerGameSettings), and nothing else:
-            // what is set here is the device's default for it.
-            new SettingPage(Personal, () => T("personal.title"), () => T("personal.subtitle"), _ => new[]
-            {
-                new SettingGroup(T("personal.group.defaultOptions"), DefaultOptions()),
-                new SettingGroup(T("personal.group.scoreTable"),
-                    SettingRow.Choice("score-table-courses", T("personal.scoreTableCourses"), T("personal.scoreTableCoursesDesc"),
-                        ScoreTableCourseNames(), s => (int)s.statistics.ScoreTableCourses,
-                        (s, i) => s.statistics.scoreTableCourses = (ScoreTallyCourses)i, list: true),
-                    SettingRow.Choice("score-table-scope", T("personal.scoreTableScope"), T("personal.scoreTableScopeDesc"),
-                        ScoreTableScopeNames(), s => (int)s.statistics.ScoreTableScope,
-                        (s, i) => s.statistics.scoreTableScope = (ScoreTallyScope)i)),
-                // What shows beside the lane: each lane follows the player at its seat (PlayerDefaults).
-                new SettingGroup(T("play.group.hitFeedback"),
-                    SettingRow.Choice("timing-display", T("play.timingDisplay"), T("play.timingDisplayDesc"),
-                        TimingDisplayNames(), s => (int)s.play.TimingDisplay, (s, i) => s.play.timingDisplay = (TimingDisplay)i),
-                    SettingRow.Toggle("judge-counter", T("play.judgeCounter"), T("play.judgeCounterDesc"),
-                        s => s.play.judgeCounter, (s, on) => s.play.judgeCounter = on)),
-                new SettingGroup(T("play.group.practice"),
-                    SettingRow.Toggle("practice-timing-review", T("play.practiceReview"), T("play.practiceReviewDesc"),
-                        s => s.play.practiceTimingReview, (s, on) => s.play.practiceTimingReview = on)),
-            }, SettingBanner.Accounts),
             new SettingPage(Storage, () => T("storage.title"), () => T("storage.subtitle"), _ => new[]
             {
                 new SettingGroup(T("storage.group.usage")) { Diagram = SettingDiagram.Storage },
@@ -305,17 +302,10 @@ namespace OurTaiko
         };
 
         /// <summary>
-        /// The Personal page's banner: who is signed in, and that their account's settings, which
-        /// take the place of the page's, are changed on the website (the game only reads them).
-        /// Null while both seats are guests', who play with the page's settings.
+        /// The line under every personal row's description: the account's own setting comes first. It
+        /// is changed on the website (the game only reads it).
         /// </summary>
-        /// <param name="p1">The name of 1P's account; null or empty for a guest.</param>
-        /// <param name="p2">As p1, for 2P.</param>
-        public static string AccountNotice(string p1, string p2)
-        {
-            var players = new[] { p1, p2 }.Select((name, seat) => string.IsNullOrEmpty(name) ? null : (seat + 1) + "P " + name).Where(player => player != null).ToArray();
-            return players.Length == 0 ? null : T("personal.account", string.Join(" · ", players), new Uri(Online.SiteLines.Address(Online.ServerConfig.Site)).Host);
-        }
+        public static string PersonalNote() => T("row.personalNote");
 
         /// <summary>The server lines, in ServerLine order.</summary>
         public static string[] ServerLineNames() => new[]
@@ -323,16 +313,25 @@ namespace OurTaiko
             T("accounts.serverLine.automatic"), T("accounts.serverLine.origin"), T("accounts.serverLine.mainlandChina"),
         };
 
+        /// <summary>One of GeneralSettings.SongLanguages or SongSecondLanguages as its row names it.</summary>
+        static string SongLanguageName(string choice) => choice switch
+        {
+            GeneralSettings.InterfaceLanguage => T("general.songLanguage.interface"),
+            GeneralSettings.OriginalTitles => T("general.songLanguage.origin"),
+            GeneralSettings.NoSecondTitle => T("general.songSecondLanguage.off"),
+            _ => GeneralSettings.LanguageNames[Array.IndexOf(GeneralSettings.Languages, choice)],
+        };
+
         /// <summary>The score table's choices, in ScoreTallyCourses order.</summary>
         public static string[] ScoreTableCourseNames() => new[]
         {
-            T("personal.scoreTableCourses.oniAndUra"),
+            T("display.scoreTableCourses.oniAndUra"),
             L10n.Get("Common", "difficulty.easy"), L10n.Get("Common", "difficulty.normal"), L10n.Get("Common", "difficulty.hard"),
             L10n.Get("Common", "difficulty.oni"), L10n.Get("Common", "difficulty.ura"),
         };
 
         /// <summary>What the score table counts, in ScoreTallyScope order.</summary>
-        public static string[] ScoreTableScopeNames() => new[] { T("personal.scoreTableScope.folder"), T("personal.scoreTableScope.all") };
+        public static string[] ScoreTableScopeNames() => new[] { T("display.scoreTableScope.folder"), T("display.scoreTableScope.all") };
 
         static IReadOnlyList<SettingGroup> Display(SoundPlatform platform, DisplaySettings display)
         {
@@ -350,6 +349,13 @@ namespace OurTaiko
             groups.Add(new SettingGroup(T("display.group.lyrics"),
                 SettingRow.Toggle("lyrics", T("display.lyrics"), T("display.lyricsDesc"),
                     s => s.display.lyrics, (s, on) => s.display.lyrics = on)));
+            groups.Add(new SettingGroup(T("display.group.scoreTable"),
+                SettingRow.Choice("score-table-courses", T("display.scoreTableCourses"), T("display.scoreTableCoursesDesc"),
+                    ScoreTableCourseNames(), s => (int)s.statistics.ScoreTableCourses,
+                    (s, i) => s.statistics.scoreTableCourses = (ScoreTallyCourses)i, list: true).Personal(),
+                SettingRow.Choice("score-table-scope", T("display.scoreTableScope"), T("display.scoreTableScopeDesc"),
+                    ScoreTableScopeNames(), s => (int)s.statistics.ScoreTableScope,
+                    (s, i) => s.statistics.scoreTableScope = (ScoreTallyScope)i).Personal()));
             return groups;
         }
 
@@ -418,21 +424,21 @@ namespace OurTaiko
             var sounds = HitSoundNames();
             return new[]
             {
-                SettingRow.Choice("default-speed", speed, T("personal.defaultOptionDesc", speed),
+                SettingRow.Choice("default-speed", speed, T("play.defaultOptionDesc", speed),
                     DefaultSpeeds.Select(v => (v / 10.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).ToArray(),
                     s => Array.FindLastIndex(DefaultSpeeds, v => v <= s.play.DefaultOptions.speed),
-                    (s, i) => s.play.defaultOptions.speed = DefaultSpeeds[i], list: true),
-                SettingRow.Toggle("default-vanish", vanish, T("personal.defaultOptionDesc", vanish),
-                    s => s.play.DefaultOptions.display, (s, on) => s.play.defaultOptions.display = on),
-                SettingRow.Toggle("default-inverse", inverse, T("personal.defaultOptionDesc", inverse),
-                    s => s.play.DefaultOptions.inverse, (s, on) => s.play.defaultOptions.inverse = on),
-                SettingRow.Choice("default-random", random, T("personal.defaultOptionDesc", random),
+                    (s, i) => s.play.defaultOptions.speed = DefaultSpeeds[i], list: true).Personal(),
+                SettingRow.Toggle("default-vanish", vanish, T("play.defaultOptionDesc", vanish),
+                    s => s.play.DefaultOptions.display, (s, on) => s.play.defaultOptions.display = on).Personal(),
+                SettingRow.Toggle("default-inverse", inverse, T("play.defaultOptionDesc", inverse),
+                    s => s.play.DefaultOptions.inverse, (s, on) => s.play.defaultOptions.inverse = on).Personal(),
+                SettingRow.Choice("default-random", random, T("play.defaultOptionDesc", random),
                     new[] { T("value.off"), Menu("options.random.whimsical"), Menu("options.random.messy") },
-                    s => (int)s.play.DefaultOptions.random, (s, i) => s.play.defaultOptions.random = (RandomMode)i),
+                    s => (int)s.play.DefaultOptions.random, (s, i) => s.play.defaultOptions.random = (RandomMode)i).Personal(),
                 // The last choice is 無音; a set this game has no name for shows as the first.
-                SettingRow.Choice("default-drum-sound", sound, T("personal.defaultOptionDesc", sound), sounds,
+                SettingRow.Choice("default-drum-sound", sound, T("play.defaultOptionDesc", sound), sounds,
                     s => s.play.DefaultOptions.neiro == PlayOptions.Mute ? sounds.Length - 1 : Math.Min(s.play.DefaultOptions.neiro, sounds.Length - 2),
-                    (s, i) => s.play.defaultOptions.neiro = i == sounds.Length - 1 ? PlayOptions.Mute : i, list: true),
+                    (s, i) => s.play.defaultOptions.neiro = i == sounds.Length - 1 ? PlayOptions.Mute : i, list: true).Personal(),
             };
         }
 

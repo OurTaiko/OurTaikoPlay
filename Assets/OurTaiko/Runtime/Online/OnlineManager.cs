@@ -89,7 +89,7 @@ namespace OurTaiko.Online
             UseCache(DefaultCacheRoot, GameDatabase.DefaultPath);
             UseAccounts(new AccountStore(Path.Combine(GamePaths.Root, AccountStore.FileName), DeviceSecret()), new AccountCenter());
             UseProfiles(new ProfileCenter());
-            L10n.LanguageChanged += NameFolders;
+            L10n.LanguageChanged += FollowLanguage;
             var settings = SettingManager.EnsureInstance();
             settings.Changed += FollowServerLine;
             // Automatic is settled with the song list (LoadSongListAsync), the first to ask the site.
@@ -123,7 +123,7 @@ namespace OurTaiko.Online
         void OnDestroy()
         {
             if (Instance != this) return;
-            L10n.LanguageChanged -= NameFolders;
+            L10n.LanguageChanged -= FollowLanguage;
             if (SettingManager.Instance != null) SettingManager.Instance.Changed -= FollowServerLine;
             ahead.Drop();
             Client?.Dispose();
@@ -736,7 +736,7 @@ namespace OurTaiko.Online
         }
 
         Task<ProfileNameplate> ReadNameplateAsync(string userId, CancellationToken cancel)
-            => Profiles.NameplateAsync(userId, SettingManager.EnsureInstance().Settings.general.Language, cancel);
+            => Profiles.NameplateAsync(userId, GameLanguages.Interface, cancel);
 
         /// <summary>
         /// The nameplate of a player who need not be anybody's here (the partner of a remote room), its title's
@@ -913,7 +913,14 @@ namespace OurTaiko.Online
             NameFolders();
         }
 
-        /// <summary>Names the servers' folders in the game's language, also when it changes.</summary>
+        /// <summary>The interface is in another language: so are the servers' folders and the titles on the seats' nameplates.</summary>
+        void FollowLanguage()
+        {
+            NameFolders();
+            for (int seat = 0; seat < Accounts.Seats.Length; seat++) _ = RefreshNameplateAsync(seat);
+        }
+
+        /// <summary>Names the servers' folders in the interface's language.</summary>
         void NameFolders()
         {
             foreach (var (folder, name) in folderNames) folder.Title = name.In(L10n.Language);

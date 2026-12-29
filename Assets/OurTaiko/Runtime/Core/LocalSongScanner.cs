@@ -30,7 +30,14 @@ namespace OurTaiko
     /// </summary>
     public sealed class LocalFolder
     {
-        public string Key, Title, Genre = "", Path;
+        public string Key, Genre = "", Path;
+        /// <summary>#TITLE, or the directory's name where there is none.</summary>
+        public string Title;
+        /// <summary>The titles in one language each, by what follows #TITLE in their key (JA, ZH...).</summary>
+        public readonly Dictionary<string, string> Titles = new Dictionary<string, string>();
+        /// <summary>The title in a language (en, ja, zh...), Title where it has none in it.</summary>
+        public string TitleIn(string language)
+            => Titles.TryGetValue(new string(language.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant(), out string title) ? title : Title;
         /// <summary>
         /// The play backdrop its box.def asks for (#SCENEPRESET), for the charts in it and in the
         /// folders inside it that ask for none themselves; "" when it names none.
@@ -70,7 +77,7 @@ namespace OurTaiko
         /// charts and stay stable when roots are reordered or overlap. The default library
         /// retains its original relative entry keys. Scores use the separate content hash.
         /// </summary>
-        public static LocalSongCatalog ScanRoots(string[] roots, string defaultRoot, string language = "en")
+        public static LocalSongCatalog ScanRoots(string[] roots, string defaultRoot)
         {
             var combined = new LocalSongCatalog();
             var seen = new HashSet<string>(SongLibraryPaths.Comparer);
@@ -81,7 +88,7 @@ namespace OurTaiko
                 {
                     // Check each root independently; one unavailable drive must not hide others.
                     using (var entries = Directory.EnumerateFileSystemEntries(root).GetEnumerator()) entries.MoveNext();
-                    var catalog = Scan(root, language);
+                    var catalog = Scan(root);
                     bool Keep(LocalChart chart)
                     {
                         if (!seen.Add(chart.FilePath)) return false;
@@ -127,12 +134,12 @@ namespace OurTaiko
         }
 
         /// <summary>One root's charts and folders, sorted by path; empty when the root is not there.</summary>
-        public static LocalSongCatalog Scan(string root, string language = "en")
+        public static LocalSongCatalog Scan(string root)
         {
             var catalog = new LocalSongCatalog();
             if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return catalog;
             root = Path.GetFullPath(root);
-            Collect(root, root, catalog.Songs, catalog.Folders, language, 0);
+            Collect(root, root, catalog.Songs, catalog.Folders, 0);
             Sort(catalog.Songs, catalog.Folders);
             return catalog;
         }
@@ -141,7 +148,7 @@ namespace OurTaiko
         /// One directory into the lists it belongs to: its charts, then each sub-directory, a box.def
         /// one as a folder read on its own and any other one into these same lists.
         /// </summary>
-        static void Collect(string root, string dir, List<LocalChart> charts, List<LocalFolder> folders, string language, int depth)
+        static void Collect(string root, string dir, List<LocalChart> charts, List<LocalFolder> folders, int depth)
         {
             foreach (string file in Files(dir)) Add(charts, root, file);
             if (depth >= MaxDepth) return;
@@ -149,13 +156,13 @@ namespace OurTaiko
             {
                 if (!File.Exists(Path.Combine(child, "box.def")))
                 {
-                    Collect(root, child, charts, folders, language, depth + 1);
+                    Collect(root, child, charts, folders, depth + 1);
                     continue;
                 }
-                var folder = ReadBoxDef(child, language);
+                var folder = ReadBoxDef(child);
                 folder.Key = "local/" + Relative(root, child);
                 folder.Path = child;
-                Collect(root, child, folder.Charts, folder.Folders, language, depth + 1);
+                Collect(root, child, folder.Charts, folder.Folders, depth + 1);
                 Sort(folder.Charts, folder.Folders);
                 if (folder.Charts.Count > 0 || folder.Folders.Count > 0) folders.Add(folder);
             }
@@ -257,11 +264,10 @@ namespace OurTaiko
         /// none. #SCENEPRESET is ours: the play backdrop for what is in the folder. A folder without
         /// a title shows its directory name.
         /// </summary>
-        static LocalFolder ReadBoxDef(string dir, string language)
+        static LocalFolder ReadBoxDef(string dir)
         {
             var folder = new LocalFolder { Title = Path.GetFileName(dir) };
-            string localized = "#TITLE" + new string((language ?? "en").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
-            string text, title = null, titleLocalized = null, genre = null, collection = null, preset = null;
+            string text, genre = null, collection = null, preset = null;
             try { text = ReadText(File.ReadAllBytes(Path.Combine(dir, "box.def"))); }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { return folder; }
             foreach (string raw in text.Replace("\r", "").Split('\n'))
@@ -270,13 +276,12 @@ namespace OurTaiko
                 int colon = line.IndexOf(':');
                 if (!line.StartsWith("#", StringComparison.Ordinal) || colon < 0) continue;
                 string key = line.Substring(0, colon).TrimEnd(), value = line.Substring(colon + 1).Trim();
-                if (key == "#TITLE") title = value;
-                else if (key == localized) titleLocalized = value;
+                if (key == "#TITLE") folder.Title = value.Length > 0 ? value : Path.GetFileName(dir);
+                else if (key.StartsWith("#TITLE", StringComparison.Ordinal)) { if (value.Length > 0) folder.Titles[key.Substring("#TITLE".Length)] = value; }
                 else if (key == "#GENRE") genre = value;
                 else if (key == "#COLLECTION") collection = value;
                 else if (key == "#SCENEPRESET") preset = value;
             }
-            if (!string.IsNullOrEmpty(titleLocalized ?? title)) folder.Title = titleLocalized ?? title;
             folder.Genre = genre ?? collection ?? "";
             folder.ScenePreset = preset ?? "";
             return folder;

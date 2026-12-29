@@ -1048,10 +1048,13 @@ namespace OurTaiko
             readonly Image box;
             readonly TextMeshProUGUI label, description;
             TextMeshProUGUI value;
-            readonly RectTransform badge, control;
+            readonly RectTransform control;
+            readonly List<RectTransform> badges = new();
             Image track, knob, fill;
             readonly List<(Image box, TextMeshProUGUI text)> choices = new();
             float knobAt = -1, knobGoal;
+            /// <summary>The width of the row's control; the description stops short of it.</summary>
+            float controlWidth;
 
             RowView() { }
 
@@ -1072,16 +1075,8 @@ namespace OurTaiko
                 label = Label("Label", Root, row.Label, 36, Ink, TextAlignmentOptions.MidlineLeft);
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = new Vector2(0, 1);
                 label.rectTransform.sizeDelta = new Vector2(label.preferredWidth + 4, 54);
-                if (row.AppliesOnClose)
-                {
-                    var tag = SettingsShapes.Box("OnClose", Root, Alpha(Amber, 0.16f), 12);
-                    var text = Label("Text", tag.transform, T("row.onClose"), 22, Amber, TextAlignmentOptions.Center);
-                    float width = text.GetPreferredValues(text.text).x + 28;
-                    tag.rectTransform.sizeDelta = new Vector2(width, 40);
-                    Center(text.rectTransform, width, 40);
-                    tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = tag.rectTransform.pivot = new Vector2(0, 1);
-                    badge = tag.rectTransform;
-                }
+                if (row.IsPersonal) badges.Add(Badge("Personal", T("row.personal"), Cyan));
+                if (row.AppliesOnClose) badges.Add(Badge("OnClose", T("row.onClose"), Amber));
                 description = Label("Description", Root, row.Description, 27, Hex(0xA9B8D1), TextAlignmentOptions.TopLeft);
                 description.textWrappingMode = TextWrappingModes.Normal;
                 description.lineSpacing = WrappedSpacing;
@@ -1097,6 +1092,18 @@ namespace OurTaiko
                 BuildControl(view, settings);
             }
 
+            /// <summary>A small tinted tag after the row's label.</summary>
+            RectTransform Badge(string name, string text, Color color)
+            {
+                var tag = SettingsShapes.Box(name, Root, Alpha(color, 0.16f), 12);
+                var words = Label("Text", tag.transform, text, 22, color, TextAlignmentOptions.Center);
+                float width = words.GetPreferredValues(text).x + 28;
+                tag.rectTransform.sizeDelta = new Vector2(width, 40);
+                Center(words.rectTransform, width, 40);
+                tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = tag.rectTransform.pivot = new Vector2(0, 1);
+                return tag.rectTransform;
+            }
+
             void BuildControl(SettingsOverlayView view, GameSettings settings)
             {
                 int index = Index;
@@ -1106,7 +1113,8 @@ namespace OurTaiko
                     rect.SetParent(control, false);
                     rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, 0.5f);
                     rect.anchoredPosition = new Vector2(-x, 0);
-                    x += rect.sizeDelta.x + 18;
+                    controlWidth = x + rect.sizeDelta.x;
+                    x = controlWidth + 18;
                     return rect;
                 }
                 TextMeshProUGUI Text(string name, float width, float size, TextAlignmentOptions align)
@@ -1151,7 +1159,7 @@ namespace OurTaiko
                         Add(Repeat(view, "<", index, -1));
                         break;
                     case SettingKind.Slider:
-                        value = Text("Value", 114, 36, TextAlignmentOptions.MidlineRight);
+                        value = Text("Value", 150, 36, TextAlignmentOptions.MidlineRight);
                         track = SettingsShapes.Box("Track", control, SliderTrack, 9);
                         track.rectTransform.sizeDelta = new Vector2(420, 18);
                         var hit = Node("Hit", track.transform);
@@ -1206,8 +1214,11 @@ namespace OurTaiko
                         button.rectTransform.sizeDelta = new Vector2(bw, 84);
                         Center(caption.rectTransform, bw, 84);
                         Add(button.rectTransform);
+                        // The status is short or empty most of the time: its box does not narrow the description.
+                        float reach = controlWidth;
                         value = Text("Status", 520, 28, TextAlignmentOptions.MidlineRight);
                         value.richText = false;
+                        controlWidth = reach;
                         break;
                     default:
                         value = Text("Value", 520, 30, TextAlignmentOptions.MidlineRight);
@@ -1246,8 +1257,10 @@ namespace OurTaiko
                 if (focused)
                 {
                     description.text = row.Description;
-                    descHeight = description.GetPreferredValues(row.Description, DescWidth, 0).y;
-                    description.rectTransform.sizeDelta = new Vector2(DescWidth, descHeight + 4);
+                    float room = ((RectTransform)Root.parent).rect.width - 36 - controlWidth - 27 - 24;
+                    float width = Mathf.Clamp(room, 1, DescWidth);
+                    descHeight = description.GetPreferredValues(row.Description, width, 0).y;
+                    description.rectTransform.sizeDelta = new Vector2(width, descHeight + 4);
                 }
                 Height = focused ? Mathf.Max(RowHeight, 78 + descHeight + 24) : RowHeight;
                 // A freshly built row (a new page, a rebuilt list) starts where it belongs; only a
@@ -1294,7 +1307,12 @@ namespace OurTaiko
                 float e = expand * expand * (3 - 2 * expand);
                 box.color = Color.Lerp(RowColor, RowFocus, e);
                 label.rectTransform.anchoredPosition = new Vector2(36, Mathf.Lerp(-(RowHeight - 54) / 2, -24, e));
-                if (badge != null) badge.anchoredPosition = new Vector2(36 + label.rectTransform.sizeDelta.x + 16, label.rectTransform.anchoredPosition.y - 7);
+                float x = 36 + label.rectTransform.sizeDelta.x + 16;
+                foreach (var badge in badges)
+                {
+                    badge.anchoredPosition = new Vector2(x, label.rectTransform.anchoredPosition.y - 7);
+                    x += badge.sizeDelta.x + 12;
+                }
                 bool visible = expand > 0.01f;
                 if (description.gameObject.activeSelf != visible) description.gameObject.SetActive(visible);
                 description.alpha = Mathf.Clamp01((expand - 0.3f) / 0.7f);

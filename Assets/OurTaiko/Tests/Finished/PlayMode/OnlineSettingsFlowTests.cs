@@ -89,6 +89,58 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
+        /// The screen is in the leading player's languages from the scene after they signed in, all of
+        /// it at once, and in the device's again on Entry. A device setting that changes is used at once.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheScreenFollowsTheLeadingPlayersLanguages()
+        {
+            var device = new GameSettings();
+            device.general.language = "en"; device.general.songLanguage = "ja";
+            fixture.GameSettings["don"] = JObject.Parse("{\"interfaceLanguage\":\"zh\",\"songSecondLanguage\":\"off\"}");
+            var song = ScriptableObject.CreateInstance<SongDefinition>();
+            song.chart = new TextAsset("TITLE:Original\nTITLEJA:日本語\nTITLEZH:中文\n");
+            try
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                yield return null;
+                yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
+                yield return null;
+                SettingManager.EnsureInstance().UseUnsaved(device);
+                Assert.That(GameLanguages.Current, Is.EqualTo(("en", "ja", "origin")), "A guest has the device's.");
+                Assert.That(song.ReadDisplayInfo().Title, Is.EqualTo("日本語"), "The song language is apart from the interface's.");
+
+                var load = online.LoadSongListAsync();
+                yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
+                var signIn = online.SignInAsync(0, "don", "katsu");
+                yield return WaitUntil(() => signIn.IsCompleted && !online.IsBusy, "The sign-in never ended.");
+                Assert.That((GameLanguages.Interface, L10n.Language), Is.EqualTo(("en", "en")), "The scene they signed in on stays as it is.");
+
+                var switcher = SceneSwitcher.EnsureInstance();
+                switcher.SwitchScene(SceneSwitcher.SongSelectScene);
+                yield return WaitForScene(SceneSwitcher.SongSelectScene);
+                Assert.That(GameLanguages.Current, Is.EqualTo(("zh", "ja", "off")), "Their own, and the device's for what they have not set.");
+                Assert.That(L10n.Language, Is.EqualTo("zh"));
+
+                device = device.Clone();
+                device.general.language = "ja"; device.general.songLanguage = GeneralSettings.InterfaceLanguage;
+                SettingManager.Instance.UseUnsaved(device);
+                Assert.That(GameLanguages.Current, Is.EqualTo(("zh", "zh", "off")), "The song language follows the interface's, which is still the account's.");
+                Assert.That(song.ReadDisplayInfo().Title, Is.EqualTo("中文"));
+
+                switcher.SwitchScene(SceneSwitcher.EntryScene);
+                yield return WaitForScene(SceneSwitcher.EntryScene);
+                Assert.That(GameLanguages.Current, Is.EqualTo(("ja", "ja", "origin")), "Nobody has joined on Entry: the device's.");
+                Assert.That(L10n.Language, Is.EqualTo("ja"));
+            }
+            finally
+            {
+                if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
+                Object.Destroy(song.chart); Object.Destroy(song);
+            }
+        }
+
+        /// <summary>
         /// A signed-in player's own settings stand in for the device's at their seat only; what the
         /// option panel changes lasts for one song, another go at it included.
         /// </summary>

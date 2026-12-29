@@ -138,7 +138,7 @@ namespace OurTaiko
         /// from the server's metadata: their chart is only set once SongLoadingScene downloads it.
         /// </summary>
         /// <param name="language">
-        /// Picks the titles (GeneralSettings.Language); the screens call the overload
+        /// Picks the titles ("origin" the original ones); the screens call the overload
         /// without one, which reads the player's (SongDisplay.ReadDisplayInfo).
         /// </param>
         public SongInfo ReadDisplayInfo(string language)

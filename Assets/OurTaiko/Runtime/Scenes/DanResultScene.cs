@@ -115,7 +115,7 @@ namespace OurTaiko
             if (Recorded)
             {
                 var entry = Result.Run.Entry;
-                string language = SettingManager.EnsureInstance().Settings.general.Language;
+                string language = GameLanguages.Interface;
                 // The played songs' counts: the finished ones, then the one the course ended on.
                 var songs = new System.Collections.Generic.List<DanSongStats>(Result.Progress.Finished);
                 if (songs.Count < Result.Songs.Length) songs.Add(Result.Progress.Current);
@@ -285,7 +285,7 @@ namespace OurTaiko
             // Touch and the mouse: InputManager makes drum presses only on a DrumPad, which the
             // result has none of, so a tap anywhere is a drum hit through this area.
             view.tapArea.Clicked = Don;
-            string language = SettingManager.EnsureInstance().Settings.general.Language;
+            string language = GameLanguages.Interface;
             for (int i = 0; i < view.plates.Length; i++)
             {
                 var plate = view.plates[i];

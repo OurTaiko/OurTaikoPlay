@@ -413,7 +413,7 @@ namespace OurTaiko
             backboard.sprite = backboards[board.Genre];
             header.text = board.Info.Title;
             header.Squeeze(1000);
-            headerOrigin.ShowOrigin(board.Info, 1000);
+            headerOrigin.ShowSecondTitle(board.Info, 1000);
             headerSub.text = board.Info.Subtitle;
             headerSub.Squeeze(1000);
         }

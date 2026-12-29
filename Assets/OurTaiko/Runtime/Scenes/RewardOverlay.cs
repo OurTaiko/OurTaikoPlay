@@ -270,7 +270,7 @@ namespace OurTaiko
             shownAt = Time.realtimeSinceStartupAsDouble;
             var reward = batch[index];
             var art = MultiArt.Load();
-            string language = SettingManager.EnsureInstance().Settings.general.Language;
+            string language = GameLanguages.Interface;
 
             // The banner: the ribbon with what kind of reward it is.
             banner = Place(SkinUi.Image("Banner", content, art.ribbon, 760, 150), 960, 300);

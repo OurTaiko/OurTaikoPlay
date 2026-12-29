@@ -35,18 +35,31 @@ namespace OurTaiko.Tests
         public void AnEmptyTranslationUsesTheOriginalTitleAndTheOldHeaderNamesAreRead()
         {
             Assert.That(SongInfo.Read(Chart + "\nTITLEZH:  ", "zh").Title, Is.EqualTo("Base title"), "No Japanese fallback.");
+            Assert.That(SongInfo.Read(Chart, GeneralSettings.OriginalTitles).Title, Is.EqualTo("Base title"), "The original can be asked for by itself.");
             Assert.That(SongInfo.Read("TITLE:Base\nTITLEJP:日本語", "ja").Title, Is.EqualTo("日本語"));
             Assert.That(SongInfo.Read("TITLECN:简体\nTITLETW:繁體", "zh_tw").Title, Is.EqualTo("繁體"));
         }
 
-        [TestCase("zh", "Base title")]
-        [TestCase("en", "")]
-        public void TheOriginalTitleIsShownOnlyBesideATranslation(string language, string expected)
+        [TestCase("zh", "origin", "Base title")]
+        [TestCase("en", "origin", "")]
+        [TestCase("zh", "ja", "日本語の曲名")]
+        [TestCase("zh", "zh", "")]
+        [TestCase("zh", "en", "Base title")]
+        [TestCase("origin", "en", "")]
+        [TestCase("origin", "zh", "中文歌名")]
+        [TestCase("zh", "off", "")]
+        public void TheSecondTitleIsInItsLanguageElseTheOriginalAndNeverRepeatsTheTitle(string language, string second, string expected)
         {
-            Assert.That(SongInfo.Read(Chart, language).OriginTitle(), Is.EqualTo(expected));
-            Assert.That(SongInfo.Read("TITLEZH:中文", "zh").OriginTitle(), Is.Empty, "Without TITLE there is no original.");
-            Assert.That(SongInfo.Read("TITLE:Same\nTITLEZH:Same", "zh").OriginTitle(), Is.Empty);
+            Assert.That(SongInfo.Read(Chart, language).SecondTitle(second), Is.EqualTo(expected));
+            Assert.That(SongInfo.Read("TITLEZH:中文", "zh").SecondTitle("origin"), Is.Empty, "Without TITLE there is no original.");
+            Assert.That(SongInfo.Read("TITLE:Same\nTITLEZH:Same", "zh").SecondTitle("origin"), Is.Empty);
         }
+
+        [TestCase("zh", TextScript.SimplifiedChinese)]
+        [TestCase("en", TextScript.Japanese)]
+        [TestCase("origin", TextScript.Japanese)]
+        public void ATranslationsScriptIsItsLanguagesAndTheOriginalsItsOwn(string second, TextScript expected)
+            => Assert.That(SongInfo.Read("TITLE:六兆年\nTITLEZH:千年", "ja").SecondScript(second), Is.EqualTo(expected));
 
         [TestCase("TITLE:六兆年", TextScript.Japanese)]
         [TestCase("TITLE:千年\nSUBTITLE:--我们", TextScript.SimplifiedChinese)]
@@ -86,6 +99,19 @@ namespace OurTaiko.Tests
             Assert.That(saved.general.Language, Is.EqualTo(GeneralSettings.SystemLanguage()));
             saved.general.language = "zh_tw";
             Assert.That(saved.general.Language, Is.EqualTo("zh"), "Saves from before interface localization.");
+        }
+
+        [Test]
+        public void SongLanguagesAreSavedAndOldSettingsShowTitlesAsBefore()
+        {
+            var general = GameSettings.FromJson("{\"general\":{\"language\":\"zh\"}}").general;
+            Assert.That((general.SongLanguage, general.SongSecondLanguage), Is.EqualTo((GeneralSettings.InterfaceLanguage, GeneralSettings.OriginalTitles)));
+            var settings = new GameSettings();
+            settings.general.songLanguage = "ja"; settings.general.songSecondLanguage = "off";
+            var saved = GameSettings.FromJson(settings.ToJson()).general;
+            Assert.That((saved.SongLanguage, saved.SongSecondLanguage), Is.EqualTo(("ja", "off")));
+            saved.songLanguage = "off"; saved.songSecondLanguage = "interface";
+            Assert.That((saved.SongLanguage, saved.SongSecondLanguage), Is.EqualTo((GeneralSettings.InterfaceLanguage, GeneralSettings.OriginalTitles)), "Not choices of these.");
         }
     }
 }

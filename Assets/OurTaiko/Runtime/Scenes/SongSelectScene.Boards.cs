@@ -156,7 +156,7 @@ namespace OurTaiko
             board.Title.text = board.Info.Title;
             board.Title.Squeeze(860);
             ShowPick(item.Root, board.Title, board.Item.Pick);
-            item.originTitle.ShowOrigin(board.Info, 760);
+            item.originTitle.ShowSecondTitle(board.Info, 760);
             board.Subtitle.text = board.Info.Subtitle;
             board.Subtitle.Squeeze(860, 0.75f);
             string charters = board.Info.Charters();

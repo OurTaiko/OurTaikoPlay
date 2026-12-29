@@ -127,19 +127,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133160988
-    m_Localized: Language of the interface and song titles, and the log
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160989
-    m_Localized: Language
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160990
-    m_Localized: System Language
-    m_Metadata:
-      m_Items: []
-  - m_Id: 133160991
-    m_Localized: The language of menus and messages, and of song titles and subtitles. Songs without a translation keep their original title.
+    m_Localized: Languages, the log and the skin pack
     m_Metadata:
       m_Items: []
   - m_Id: 133160992
@@ -203,7 +191,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161007
-    m_Localized: Timing, judgment and touch
+    m_Localized: Timing, judgment, touch and default song options
     m_Metadata:
       m_Items: []
   - m_Id: 133161008
@@ -311,7 +299,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133161034
-    m_Localized: Window, frame rate and background movies
+    m_Localized: Window, frame rate, background movies and the score table
     m_Metadata:
       m_Items: []
   - m_Id: 133161035
@@ -946,30 +934,6 @@ MonoBehaviour:
     m_Localized: Show the GOOD, OK, BAD and drumroll counts and the accuracy beside the lane while playing. Practice mode keeps its own panel.
     m_Metadata:
       m_Items: []
-  - m_Id: 10734335882682368
-    m_Localized: Personal
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070976
-    m_Localized: This device's defaults for the settings an account can carry
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070977
-    m_Localized: Score Table
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070978
-    m_Localized: Counted Difficulty
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070979
-    m_Localized: Which difficulty the score table in song select counts on this device. A signed-in player's own setting on the website takes its place. It shows how many of the counted songs' charts have each score rank and each crown as their best.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 10734335891070980
-    m_Localized: Extreme + Ura
-    m_Metadata:
-      m_Items: []
   - m_Id: 10744245903155200
     m_Localized: Skin
     m_Metadata:
@@ -992,34 +956,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 11095850464829440
     m_Localized: Show the frame rate in the corner of the screen.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 11511222225592320
-    m_Localized: Default Song Options
-    m_Metadata:
-      m_Items: []
-  - m_Id: 11511222233980928
-    m_Localized: The {0} every song starts with on this device. A signed-in player's own setting on the website takes its place, and the Song Options panel changes it for one song only.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12260876265447424
-    m_Localized: 'Signed in: {0}. A signed-in player plays with the settings of their account; change those under Game settings at {1}. The settings on this page are for guests, and for whatever an account leaves unset.'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361896816640
-    m_Localized: Counted Songs
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361901010944
-    m_Localized: Whether the score table in song select on this device counts the folder you are in, with the folders inside it, or every song whatever folder is open. A signed-in player's own setting on the website takes its place.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361905205248
-    m_Localized: Current Folder
-    m_Metadata:
-      m_Items: []
-  - m_Id: 12507361909399552
-    m_Localized: All Songs
     m_Metadata:
       m_Items: []
   - m_Id: 13396785249640448
@@ -1140,6 +1076,94 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 16334789735866384
     m_Localized: Cleared {0}. {1} files could not be deleted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509475065856
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454464
+    m_Localized: Interface Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454465
+    m_Localized: The language of menus and messages. When two play, the screen follows 1P.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454466
+    m_Localized: Song Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454467
+    m_Localized: The language of song titles and subtitles. Songs without the translation show their original title. When two play, the screen follows 1P.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454468
+    m_Localized: Same as Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454469
+    m_Localized: Original Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454470
+    m_Localized: Second Song Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454471
+    m_Localized: The language of the small title above a song's title in song select. It is left out when it is the same as the title. When two play, the screen follows 1P.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454472
+    m_Localized: Hidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454473
+    m_Localized: Default Song Options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454474
+    m_Localized: The {0} every song starts with. The Song Options panel changes it for one song only.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454475
+    m_Localized: Score Table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454476
+    m_Localized: Counted Difficulty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454477
+    m_Localized: Which difficulty the score table in song select counts. It shows how many of the counted songs' charts have each score rank and each crown as their best.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454478
+    m_Localized: Extreme + Ura
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454479
+    m_Localized: Counted Songs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454480
+    m_Localized: Whether the score table in song select counts the folder you are in, with the folders inside it, or every song whatever folder is open.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454481
+    m_Localized: Current Folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454482
+    m_Localized: All Songs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454483
+    m_Localized: Personal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17445509483454484
+    m_Localized: Your account's Game settings on the website come first.
     m_Metadata:
       m_Items: []
   references:

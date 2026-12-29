@@ -25,6 +25,14 @@ namespace OurTaiko.Online
         /// <summary>Whether a paused or finished practice attempt shows its timing; null follows the device.</summary>
         public bool? PracticeTimingReview;
 
+        /// <summary>The interface's language (GeneralSettings.Languages); null follows the device.</summary>
+        public string InterfaceLanguage;
+        /// <summary>What song titles are in (GeneralSettings.SongLanguages); null follows the device.</summary>
+        public string SongLanguage;
+        /// <summary>What the small second titles are in (GeneralSettings.SongSecondLanguages); null follows the device.</summary>
+        public string SongSecondLanguage;
+
+        // Each in the order of its enum.
         static readonly string[] Courses = { "oni_ura", "easy", "normal", "hard", "oni", "ura" };
         static readonly string[] Scopes = { "folder", "all" };
         static readonly string[] Randoms = { "none", "kimagure", "detarame" };
@@ -38,29 +46,27 @@ namespace OurTaiko.Online
         {
             var read = new PlayerGameSettings();
             if (!(settings is JObject o)) return read;
-            if (o["scoreTableCourses"]?.Type == JTokenType.String)
-            {
-                int courses = Array.IndexOf(Courses, (string)o["scoreTableCourses"]);
-                // Courses is in ScoreTallyCourses' order.
-                if (courses >= 0) read.ScoreTableCourses = (ScoreTallyCourses)courses;
-            }
-            if (o["scoreTableScope"]?.Type == JTokenType.String)
-            {
-                int scope = Array.IndexOf(Scopes, (string)o["scoreTableScope"]);
-                // Scopes is in ScoreTallyScope's order.
-                if (scope >= 0) read.ScoreTableScope = (ScoreTallyScope)scope;
-            }
+            read.ScoreTableCourses = (ScoreTallyCourses?)Choice(o["scoreTableCourses"], Courses);
+            read.ScoreTableScope = (ScoreTallyScope?)Choice(o["scoreTableScope"], Scopes);
             read.PlayOptions = ReadOptions(o["playOptions"]);
-            if (o["timingDisplay"]?.Type == JTokenType.String)
-            {
-                int display = Array.IndexOf(TimingDisplays, (string)o["timingDisplay"]);
-                // TimingDisplays is in TimingDisplay's order.
-                if (display >= 0) read.TimingDisplay = (TimingDisplay)display;
-            }
+            read.TimingDisplay = (TimingDisplay?)Choice(o["timingDisplay"], TimingDisplays);
             read.JudgeCounter = Switch(o["judgeCounter"]);
             read.PracticeTimingReview = Switch(o["practiceTimingReview"]);
+            read.InterfaceLanguage = Named(o["interfaceLanguage"], GeneralSettings.Languages);
+            read.SongLanguage = Named(o["songLanguage"], GeneralSettings.SongLanguages);
+            read.SongSecondLanguage = Named(o["songSecondLanguage"], GeneralSettings.SongSecondLanguages);
             return read;
         }
+
+        /// <summary>A setting that is one of choices, by its place among them; anything else follows the device.</summary>
+        static int? Choice(JToken value, string[] choices)
+        {
+            int index = value?.Type == JTokenType.String ? Array.IndexOf(choices, (string)value) : -1;
+            return index >= 0 ? index : (int?)null;
+        }
+
+        /// <summary>The same for a setting the game keeps by the site's own name for it.</summary>
+        static string Named(JToken value, string[] choices) => Choice(value, choices) is int index ? choices[index] : null;
 
         /// <summary>A setting that is on or off: true or false, anything else follows the device.</summary>
         static bool? Switch(JToken value) => value?.Type == JTokenType.Boolean ? (bool)value : (bool?)null;
@@ -69,12 +75,10 @@ namespace OurTaiko.Online
         static PlayOptions ReadOptions(JToken value)
         {
             if (!(value is JObject o)) return null;
-            int random = o["random"]?.Type == JTokenType.String ? Array.IndexOf(Randoms, (string)o["random"]) : -1;
-            if (random < 0 || o["speed"]?.Type != JTokenType.Integer || o["neiro"]?.Type != JTokenType.Integer
+            if (!(Choice(o["random"], Randoms) is int random) || o["speed"]?.Type != JTokenType.Integer || o["neiro"]?.Type != JTokenType.Integer
                 || o["doron"]?.Type != JTokenType.Boolean || o["abekobe"]?.Type != JTokenType.Boolean) return null;
             long speed = (long)o["speed"], neiro = (long)o["neiro"];
             if (speed < PlayOptions.MinSpeed || speed > PlayOptions.MaxSpeed || neiro < PlayOptions.Mute || neiro > int.MaxValue) return null;
-            // Randoms is in RandomMode's order.
             return new PlayOptions { speed = (int)speed, display = (bool)o["doron"], inverse = (bool)o["abekobe"], random = (RandomMode)random, neiro = (int)neiro };
         }
     }

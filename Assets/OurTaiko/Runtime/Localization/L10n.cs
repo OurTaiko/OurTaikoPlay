@@ -13,8 +13,8 @@ namespace OurTaiko
     /// synchronous; the first one waits for the package to finish initializing. A key missing from its
     /// table comes back as the key itself, with a warning.
     ///
-    /// The language is GeneralSettings.Language (en / ja / zh, which also picks song titles); the
-    /// locale codes are en / ja / zh-Hans. SettingManager switches the locale when the setting changes.
+    /// The language is GameLanguages.Interface (en / ja / zh), which switches the locale when it
+    /// changes; the locale codes are en / ja / zh-Hans.
     /// </summary>
     public static class L10n
     {
@@ -70,7 +70,7 @@ namespace OurTaiko
             // The startup selectors only run in Play mode and players; in the Editor outside Play mode (edit-mode
             // tests) there is no locale until one is chosen, so choose the settings' one.
             if (LocalizationSettings.SelectedLocale == null)
-                SetLanguage(SettingManager.Instance != null ? SettingManager.Instance.Settings.general.Language : GeneralSettings.SystemLanguage());
+                SetLanguage(GameLanguages.Interface);
             notified = LocalizationSettings.SelectedLocale;
         }
 

@@ -27,6 +27,8 @@ namespace OurTaiko
 
         readonly List<SongDefinition> songs = new List<SongDefinition>();
         readonly List<SongFolder> folders = new List<SongFolder>();
+        /// <summary>Every folder at every depth and what it was made from, for its name in the interface's language.</summary>
+        readonly List<(SongFolder Folder, LocalFolder From)> named = new List<(SongFolder, LocalFolder)>();
         readonly Dictionary<string, SongDefinition> byKey = new Dictionary<string, SongDefinition>();
         Task<LocalSongCatalog> scan;
         bool scanned;
@@ -61,6 +63,7 @@ namespace OurTaiko
             configuredPaths = (string[])settings.Settings.general.songLibraryPaths.Clone();
             roots = SongLibraryPaths.Resolve(configuredPaths, DefaultRoot);
             settings.Changed += SettingsChanged;
+            L10n.LanguageChanged += NameFolders;
             // Created up front so players can find where to put their songs.
             try { Directory.CreateDirectory(DefaultRoot); }
             catch (System.Exception error) { Log.Warn("Songs", "Could not create the songs folder: " + error.Message); }
@@ -69,6 +72,7 @@ namespace OurTaiko
         void OnDestroy()
         {
             if (Instance != this) return;
+            L10n.LanguageChanged -= NameFolders;
             if (settings != null) settings.Changed -= SettingsChanged;
             Clear();
             Instance = null;
@@ -104,12 +108,11 @@ namespace OurTaiko
             string root = testRoot;
             string[] snapshot = (string[])roots.Clone();
             string defaultRoot = DefaultRoot;
-            string language = SettingManager.Instance != null ? SettingManager.Instance.Settings.general.Language : "en";
             scan = Task.Run(() =>
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                var catalog = root != null ? LocalSongScanner.Scan(root, language)
-                    : LocalSongScanner.ScanRoots(snapshot, defaultRoot, language);
+                var catalog = root != null ? LocalSongScanner.Scan(root)
+                    : LocalSongScanner.ScanRoots(snapshot, defaultRoot);
                 string from = root ?? string.Join(", ", snapshot);
                 Log.Info("Songs", $"Scanned {catalog.ChartCount} songs in {catalog.FolderCount} folders from {from} in {watch.ElapsedMilliseconds} ms");
                 return catalog;
@@ -141,21 +144,34 @@ namespace OurTaiko
         void Apply(LocalSongCatalog catalog)
         {
             var keep = new HashSet<string>();
-            songs.Clear(); folders.Clear();
+            songs.Clear(); folders.Clear(); named.Clear();
             foreach (var chart in catalog.Songs) songs.Add(Song(chart, null, keep));
             // OpenTaiko: a song takes its folder's genre when the box.def names one, else its own GENRE.
-            SongFolder Folder(LocalFolder folder) => new SongFolder
+            SongFolder Folder(LocalFolder from)
             {
-                Key = folder.Key, Title = folder.Title, Genre = Online.OnlineManager.GenreFrame(folder.Genre), ScenePreset = folder.ScenePreset,
+                var folder = Made(from);
+                named.Add((folder, from));
+                return folder;
+            }
+            SongFolder Made(LocalFolder folder) => new SongFolder
+            {
+                Key = folder.Key, Genre = Online.OnlineManager.GenreFrame(folder.Genre), ScenePreset = folder.ScenePreset,
                 Folders = folder.Folders.Select(Folder).ToArray(),
                 Songs = folder.Charts.Select(chart => Song(chart, folder.Genre, keep)).ToArray(),
             };
             folders.AddRange(catalog.Folders.Select(Folder));
+            NameFolders();
             foreach (string key in byKey.Keys.Where(k => !keep.Contains(k)).ToList())
             {
                 Release(byKey[key]);
                 byKey.Remove(key);
             }
+        }
+
+        /// <summary>Names the folders in the interface's language, also when it changes.</summary>
+        void NameFolders()
+        {
+            foreach (var (folder, from) in named) folder.Title = from.TitleIn(GameLanguages.Interface);
         }
 
         /// <summary>
@@ -199,7 +215,7 @@ namespace OurTaiko
         void Clear()
         {
             foreach (var song in byKey.Values) Release(song);
-            byKey.Clear(); songs.Clear(); folders.Clear();
+            byKey.Clear(); songs.Clear(); folders.Clear(); named.Clear();
         }
     }
 }
