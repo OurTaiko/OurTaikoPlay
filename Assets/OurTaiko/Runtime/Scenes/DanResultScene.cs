@@ -319,12 +319,12 @@ namespace OurTaiko
                 plate.title.Squeeze(1126);
                 plate.unreached.enabled = !reached;
                 plate.group.alpha = 1;
-                // draw_page1 dims the plate's art for an unreached song; the 未到達 mark, title and level stay.
+                // An unreached song's plate is dimmed as a whole, title and level included (draw_page1 leaves
+                // those two bright); only the 未到達 mark over it stays.
                 float dim = reached ? 1 : 0.45f;
-                foreach (var image in new[] { plate.banner, plate.number, plate.difficulty })
-                    image.color = new Color(1, 1, 1, dim);
-                foreach (string name in new[] { "Star", "good", "ok", "bad", "drumroll" })
-                    if (plate.root.Find(name) is Transform part) part.GetComponent<Image>().color = new Color(1, 1, 1, dim);
+                foreach (Transform part in plate.root)
+                    if (part != plate.unreached.transform && part.TryGetComponent(out Graphic graphic))
+                        graphic.color = new Color(graphic.color.r, graphic.color.g, graphic.color.b, dim);
                 var stats = reached ? Result.Songs[i] : null;
                 int[] counts = stats != null ? new[] { stats.Good, stats.Ok, stats.Bad, stats.Rolls } : null;
                 for (int k = 0; k < plate.counts.Length; k++)
