@@ -448,13 +448,11 @@ namespace OurTaiko
             foreach (var text in made.GetComponentsInChildren<TextMeshProUGUI>(true))
             {
                 text.fontSize = 48;
-                text.characterSpacing = 20;
+                text.SpaceLetters(20);
                 text.fontStyle = FontStyles.Normal;
                 text.alignment = TextAlignmentOptions.Center;
                 text.color = text == input.textComponent ? GlassPalette.Ink : new Color(GlassPalette.Muted.r, GlassPalette.Muted.g, GlassPalette.Muted.b, 0.45f);
-                UiFonts.Use(text, outlined: false);
-                // A code may hold both Z and 2, which look alike in the other faces.
-                UiFonts.Attach(text, TextScript.Latin);
+                UiFonts.UseCommon(text, outlined: false);
                 text.UpdateMeshPadding();
             }
             if (input.placeholder is TextMeshProUGUI placeholder) placeholder.text = "ABC123";
@@ -473,7 +471,7 @@ namespace OurTaiko
         {
             var label = SkinUi.Text(name, parent, size);
             label.color = color;
-            UiFonts.Use(label, outlined: false);
+            UiFonts.UseCommon(label, outlined: false);
             label.UpdateMeshPadding();
             label.alignment = alignment;
             // Squeezed, it keeps the edge it is aligned to.

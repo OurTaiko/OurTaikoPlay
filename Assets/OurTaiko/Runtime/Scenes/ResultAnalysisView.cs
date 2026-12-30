@@ -126,6 +126,11 @@ namespace OurTaiko
         public void SetReady(bool complete) => actionLabel.text = L10n.Get("Result", complete ? "page.backToSelect" : "page.skip");
         void Awake()
         {
+            // The details page, the offset controls and the switch are the game's own, not the arcade's.
+            foreach (var part in new Component[] { detailPage, offsetControls, previous, next })
+                if (part != null)
+                    foreach (var text in part.GetComponentsInChildren<TMP_Text>(true))
+                        UiFonts.UseCommon(text, UiFonts.IsOutlined(text));
             // The pill's sprites are drawn at runtime (SettingsShapes), so the scene saves only the boxes.
             float radius = pagerRim.rectTransform.sizeDelta.y / 2;
             SettingsShapes.Shape(pagerShadow, pagerShadow.color, radius);
@@ -143,7 +148,7 @@ namespace OurTaiko
             {
                 var label = tabLabels[i];
                 label.color = i == (Details ? 1 : 0) ? Marked : Ink;
-                label.UseUiFont();
+                label.UseCommonFont();
                 label.Squeeze(pageHighlight.rectTransform.sizeDelta.x - 16);
             }
         }

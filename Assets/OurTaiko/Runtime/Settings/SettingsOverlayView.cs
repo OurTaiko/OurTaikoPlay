@@ -25,7 +25,7 @@ namespace OurTaiko
             TrackOff = Hex(0x3A4763), TrackOn = Hex(0x2FA9BE), Groove = Hex(0x1D2840), SliderTrack = Hex(0x2A3754);
 
         const float Inset = 30, HeaderHeight = 108, FooterHeight = 90, RailWidth = 435, RailItem = 102, RailGap = 9, RailFadeHeight = 36, RowHeight = 120,
-            RowGap = 12, GroupGap = 39, WrappedSpacing = -32, SectionHeight = 48, PagePad = 48, SheetWidth = 810, SheetOption = 126, DescWidth = 760;
+            RowGap = 12, GroupGap = 39, WrappedSpacing = -10, SectionHeight = 48, PagePad = 48, SheetWidth = 810, SheetOption = 126, DescWidth = 800;
 
         /// <summary>
         /// Taps and drags, wired by SettingsOverlay. SetRow is a tap's change; DragRow is one in the
@@ -513,7 +513,7 @@ namespace OurTaiko
             if (nav.Page == null) { listHeight = 0; return; }
 
             pageTitle = Label("Title", list, nav.Page.Title, 54, Ink, TextAlignmentOptions.TopLeft);
-            Top(pageTitle.rectTransform, 0, 36, 0, 66);
+            Top(pageTitle.rectTransform, 0, 26, 0, 66);
             pageSubtitle = Label("Subtitle", list, nav.Page.Subtitle, 27, Muted, TextAlignmentOptions.TopLeft);
             Top(pageSubtitle.rectTransform, 0, 102, 0, 40);
             if (nav.Page.Banner != SettingBanner.None)
@@ -530,7 +530,7 @@ namespace OurTaiko
             foreach (var g in nav.Page.Groups)
             {
                 var title = Label("Group " + g.Title, list, g.Title.ToUpperInvariant(), 24, Section, TextAlignmentOptions.BottomLeft);
-                title.characterSpacing = 8;
+                title.SpaceLetters(8);
                 rows.Add(RowView.Section(title));
                 foreach (var row in g.Rows) rows.Add(new RowView(this, list, row, index++, nav.Settings));
                 if (g.Diagram == SettingDiagram.JudgeWindow) rows.Add(JudgeWindowDiagram());
@@ -554,7 +554,7 @@ namespace OurTaiko
             var noteStrip = Node("NoteLabel", root);
             Top(noteStrip, DiagramPad, 72, -DiagramPad, 32);
             var noteLabel = Label("Text", noteStrip, T("diagram.note"), 22, Muted, TextAlignmentOptions.Bottom);
-            noteLabel.characterSpacing = 6;
+            noteLabel.SpaceLetters(6);
             Place(noteLabel.rectTransform, 0.5f, 200, 0.5f);
             var plot = Node("Plot", root);
             Top(plot, DiagramPad, 108, -DiagramPad, 90);
@@ -1006,18 +1006,18 @@ namespace OurTaiko
         {
             var label = SkinUi.Text(name, parent, size);
             label.color = color;
-            label.UseUiFont();
+            label.UseCommonFont();
             label.alignment = alignment;
             label.text = text;
             return label;
         }
 
-        /// <summary>Light text has the shared black outline and dark text none (SkinUi.UseUiFont).</summary>
+        /// <summary>Light text has the shared black outline and dark text none (SkinUi.UseCommonFont).</summary>
         internal static void Recolor(TMP_Text text, Color color)
         {
             bool dark = SkinUi.IsDark(color);
             text.color = color;
-            if (dark == UiFonts.IsOutlined(text)) text.UseUiFont();
+            if (dark == UiFonts.IsOutlined(text)) text.UseCommonFont();
         }
 
         internal static Image ButtonBox(Transform parent, string name, Color color, float width, float height, Action clicked)
@@ -1155,7 +1155,7 @@ namespace OurTaiko
                         break;
                     case SettingKind.Number:
                         Add(Repeat(view, ">", index, 1));
-                        value = Text("Value", 210, 36, TextAlignmentOptions.Center);
+                        value = Text("Value", 330, 36, TextAlignmentOptions.Center);
                         Add(Repeat(view, "<", index, -1));
                         break;
                     case SettingKind.Slider:
@@ -1180,7 +1180,7 @@ namespace OurTaiko
                         knob.rectTransform.anchorMin = knob.rectTransform.anchorMax = new Vector2(0, 0.5f);
                         break;
                     case SettingKind.List:
-                        var list = ButtonBox(control, "Open", Button, 300, 84, () => view.OpenRow?.Invoke(index));
+                        var list = ButtonBox(control, "Open", Button, 348, 84, () => view.OpenRow?.Invoke(index));
                         value = Label("Value", list.transform, "", 30, Ink, TextAlignmentOptions.MidlineRight);
                         value.overflowMode = TextOverflowModes.Ellipsis;
                         Stretch(value.rectTransform, 24, 0, 30, 0);

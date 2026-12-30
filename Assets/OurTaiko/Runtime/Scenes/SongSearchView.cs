@@ -96,7 +96,7 @@ namespace OurTaiko
             SettingsShapes.Shape((Image)apply.targetGraphic, Color.white, 38);
             SettingsShapes.Shape((Image)close.targetGraphic, Color.white, 38);
 
-            foreach (var text in panel.GetComponentsInChildren<TMP_Text>(true)) { UiFonts.Use(text, outlined: false); text.color = GlassPalette.Ink; }
+            foreach (var text in panel.GetComponentsInChildren<TMP_Text>(true)) { UiFonts.UseCommon(text, outlined: false); text.color = GlassPalette.Ink; }
             status.color = hint.color = GlassPalette.Muted;
             keyword.placeholder.color = new Color(GlassPalette.Muted.r, GlassPalette.Muted.g, GlassPalette.Muted.b, 0.7f);
             keyword.customCaretColor = true; keyword.caretColor = GlassPalette.Ink;

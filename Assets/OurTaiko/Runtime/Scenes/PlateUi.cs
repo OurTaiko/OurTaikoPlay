@@ -154,6 +154,9 @@ namespace OurTaiko
             set { if (marksFocus == value) return; marksFocus = value; ShowFocus(); }
         }
 
+        /// <summary>Whether the labels are drawn in the one face of the game's own panels (SkinUi.UseCommonFont).</summary>
+        public bool CommonFace;
+
         // ---------------------------------------------------------------- pieces
 
         /// <summary>
@@ -164,7 +167,9 @@ namespace OurTaiko
         public TextMeshProUGUI Label(Transform parent, string text, float size, float x, float y, float maxWidth = 0, bool dark = false, int align = 0)
         {
             var label = SkinUi.Text("Label", parent, size);
-            if (dark) { label.color = Ink; label.UseUiFont(); }
+            if (dark) label.color = Ink;
+            if (CommonFace) label.UseCommonFont();
+            else if (dark) label.UseUiFont();
             label.alignment = align < 0 ? TextAlignmentOptions.Left : align > 0 ? TextAlignmentOptions.Right : TextAlignmentOptions.Center;
             label.rectTransform.pivot = new Vector2(align < 0 ? 0 : align > 0 ? 1 : 0.5f, 0.5f);
             label.rectTransform.anchoredPosition = new Vector2(x, -y);

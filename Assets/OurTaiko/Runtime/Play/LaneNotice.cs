@@ -32,10 +32,7 @@ namespace OurTaiko
             text = SkinUi.Text("Text", dark.transform, TextSize);
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             text.rectTransform.anchoredPosition = Vector2.zero;
-            // Resource Han in every language, as the lyrics.
-            text.font = UiFonts.Subtitles.font;
-            text.fontSharedMaterial = UiFonts.Subtitles.outline;
-            UiFonts.Pin(text);
+            text.UseCommonFont();
             dark.gameObject.SetActive(false);
         }
 

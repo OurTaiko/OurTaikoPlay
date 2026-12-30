@@ -64,7 +64,7 @@ namespace OurTaiko
         public static void Write(TextMeshProUGUI label, Color color)
         {
             label.color = color;
-            UiFonts.Use(label, outlined: false);
+            UiFonts.UseCommon(label, outlined: false);
             label.UpdateMeshPadding();
         }
     }

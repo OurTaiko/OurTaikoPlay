@@ -56,12 +56,16 @@ namespace OurTaiko
         /// </summary>
         [SerializeField] Shader colorGlyphShader;
 
-        /// <summary>The face every lyric line is drawn in, whatever its script (one of faces).</summary>
-        [SerializeField] TMP_FontAsset subtitles;
+        /// <summary>The face of text that is drawn in one face whatever its script (one of faces): see Common.</summary>
+        [SerializeField] TMP_FontAsset common;
 
         public IReadOnlyList<Face> Faces => faces;
         public Shader ColorGlyphShader => colorGlyphShader;
-        public Face Subtitles => FaceOf(subtitles) ?? throw new InvalidOperationException("The font set names no subtitle face of its own.");
+        /// <summary>
+        /// The face of lyrics and of the game's own panels (settings, login, pause menu, ...), which are not
+        /// drawn after the arcade's: Resource Han Rounded, in every language.
+        /// </summary>
+        public Face Common => FaceOf(common) ?? throw new InvalidOperationException("The font set names no common face of its own.");
 
         /// <summary>The face whose font this is; null for a font that is not one of the set's.</summary>
         public Face FaceOf(TMP_FontAsset font)

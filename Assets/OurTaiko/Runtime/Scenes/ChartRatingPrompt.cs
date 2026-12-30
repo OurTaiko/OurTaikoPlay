@@ -29,7 +29,7 @@ namespace OurTaiko
             glass = PromptGlass.Create(stage);
             var root = SkinUi.Rect("ChartRating", glass.transform, 1920, 1080);
             root.TopLeft(0, 0);
-            ui = new PlateUi(root, MultiArt.Load(), Choose);
+            ui = new PlateUi(root, MultiArt.Load(), Choose) { CommonFace = true };
         }
 
         public void Open(string songTitle)
