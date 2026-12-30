@@ -335,6 +335,8 @@ namespace OurTaiko
             Root = view.root;
             cursor = view.cursor; closed = view.closed; open = view.open; flash = view.flash;
             title = view.title; info = view.info;
+            // The name stays in the arcade's face; what the mode is, below it, reads as the game's own text.
+            foreach (var line in info) line.UseCommonFont();
             Hit = view.hit;
             Mode = new EntryMode { Label = title, Scene = view.scene, Practice = view.practice };
             basePosition = Root.anchoredPosition - new Vector2(savedSlot.x, -savedSlot.y);

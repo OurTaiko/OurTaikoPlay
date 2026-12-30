@@ -1,4 +1,6 @@
 using NUnit.Framework;
+using TMPro;
+using UnityEngine;
 
 namespace OurTaiko.Tests
 {
@@ -28,6 +30,29 @@ namespace OurTaiko.Tests
             var face = Set.Pick(text, TextScript.SimplifiedChinese);
             Assert.That(face, Is.Not.SameAs(Face(TextScript.SimplifiedChinese)));
             foreach (char c in text) Assert.That(face.Has(c), Is.True, c.ToString());
+        }
+
+        [Test]
+        public void APanelsTextStaysInTheCommonFaceWhateverItSaysAndHoweverItIsRecolored()
+        {
+            var text = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            try
+            {
+                text.color = Color.white;
+                text.UseCommonFont();
+                foreach (string said in new[] { "さくら", "我们的歌", "Hello" })
+                {
+                    text.text = said;
+                    text.ForceMeshUpdate();
+                    Assert.That(text.font, Is.SameAs(Set.Common.font), said);
+                }
+                Assert.That(UiFonts.IsOutlined(text), Is.True);
+                text.color = Color.black;
+                text.UseUiFont();
+                Assert.That(text.font, Is.SameAs(Set.Common.font));
+                Assert.That(UiFonts.IsOutlined(text), Is.False, "Dark text has no outline.");
+            }
+            finally { Object.DestroyImmediate(text.gameObject); }
         }
     }
 }

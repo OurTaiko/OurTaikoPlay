@@ -134,6 +134,7 @@ namespace OurTaiko
             bar.color = new Color(0, 0, 0, 0.72f);
             bar.rectTransform.Center(960, 150);
             var text = SkinUi.Text("Message", bar.transform, 40);
+            text.UseCommonFont();
             text.text = AccountNotice;
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             text.rectTransform.anchoredPosition = Vector2.zero;

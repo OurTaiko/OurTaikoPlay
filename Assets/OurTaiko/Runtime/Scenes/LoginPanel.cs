@@ -616,7 +616,7 @@ namespace OurTaiko
         {
             var label = SkinUi.Text(name, parent != null ? parent : content, size);
             label.color = color;
-            UiFonts.Use(label, outlined: false);
+            UiFonts.UseCommon(label, outlined: false);
             label.UpdateMeshPadding();
             label.alignment = alignment;
             label.rectTransform.sizeDelta = new Vector2(width, size * 1.6f);
@@ -921,7 +921,7 @@ namespace OurTaiko
             else y += 70;
             // The code in pairs of four, as the page shows it.
             string code = Code.Length == 8 ? Code.Substring(0, 4) + " " + Code.Substring(4) : Code;
-            Label("Code", code, 64, Ink, RightX, y, RightWidth, TextAlignmentOptions.Center).characterSpacing = 8;
+            Label("Code", code, 64, Ink, RightX, y, RightWidth, TextAlignmentOptions.Center).SpaceLetters(8);
             Paragraph("Hint", T(qr ? "login.waitQr" : "login.waitBrowser"), 24, Muted, y + (qr ? 96 : 112));
         }
 
@@ -963,7 +963,7 @@ namespace OurTaiko
                 Avatar(holder, authorized, 0, 0, 96);
                 Label("WhoName", Name(authorized), 40, Ink, RightX, y + 108, RightWidth, TextAlignmentOptions.Center).Squeeze(RightWidth - 40);
             }
-            Paragraph("Question", T("login.keepTitle"), 32, Ink, y + 190);
+            Label("Question", T("login.keepTitle"), 32, Ink, RightX, y + 190, RightWidth, TextAlignmentOptions.Center).Squeeze(RightWidth);
             float width = (RightWidth - 24) / 2;
             var keep = Choice("Keep", RightX, y + 262, width, 92, Flow.Save, true, () => Answer(true));
             Label("Name", T("login.keep"), 34, Ink, 0, 18, width, TextAlignmentOptions.Center, keep.transform);

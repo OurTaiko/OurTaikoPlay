@@ -52,7 +52,7 @@ namespace OurTaiko
 
             var version = SkinUi.Text("Version", Root, 22);
             version.text = "v" + GameVersion.Full;
-            UiFonts.Attach(version);
+            version.UseCommonFont();
             version.rectTransform.Center(18 + version.preferredWidth / 2, 18);
             Version = version;
 
@@ -111,7 +111,6 @@ namespace OurTaiko
         /// <summary>Puts a text's left edge at x; returns its right edge.</summary>
         static float Place(TMP_Text text, float x, float y)
         {
-            UiFonts.Attach(text);
             float width = text.preferredWidth;
             text.rectTransform.Center(x + width / 2, y);
             return x + width;
@@ -128,7 +127,7 @@ namespace OurTaiko
         {
             var text = SkinUi.Text(name, parent, size);
             text.color = Ink;
-            text.UseUiFont(); // dark text has no outline
+            text.UseCommonFont(); // dark text has no outline
             return text;
         }
 

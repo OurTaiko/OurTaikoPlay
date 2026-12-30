@@ -57,6 +57,7 @@ namespace OurTaiko
         static TextMeshProUGUI Text(string name, Transform parent, float size, float x, float y, float width, float height)
         {
             var text = SkinUi.Text(name, parent, size);
+            text.UseCommonFont();
             text.rectTransform.sizeDelta = new Vector2(width, height);
             text.rectTransform.TopLeft(x, y);
             return text;

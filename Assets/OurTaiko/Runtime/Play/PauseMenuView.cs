@@ -310,7 +310,7 @@ namespace OurTaiko
         {
             var title = V.Label("Section " + name, list, "", 22, V.Section, TextAlignmentOptions.MidlineLeft);
             title.fontStyle = FontStyles.UpperCase;
-            title.characterSpacing = 6;
+            title.SpaceLetters(6);
             return title;
         }
 
@@ -354,7 +354,7 @@ namespace OurTaiko
             return button;
         }
 
-        const float Arrow = 64, ValueWidth = 150, Inner = 6, Edge = 16;
+        const float Arrow = 64, ValueWidth = 126, Inner = 4, Edge = 16, LabelGap = 6;
 
         /// <summary>A setup row's two arrows around its value, at the row's right; held, they keep stepping where `repeats`.</summary>
         PauseStepper AddStepper(Row row, bool repeats = true)
@@ -370,7 +370,7 @@ namespace OurTaiko
             value.enableAutoSizing = true;
             value.fontSizeMin = 18; value.fontSizeMax = 32;
             stepper.value = value;
-            V.Stretch(row.Label.rectTransform, Pad, 0, Edge + Arrow * 2 + Inner * 2 + ValueWidth + 10, 0);
+            V.Stretch(row.Label.rectTransform, Pad, 0, Edge + Arrow * 2 + Inner * 2 + ValueWidth + LabelGap, 0);
             return stepper;
         }
 

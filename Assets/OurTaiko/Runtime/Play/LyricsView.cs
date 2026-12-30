@@ -8,7 +8,7 @@ namespace OurTaiko
 {
     /// <summary>
     /// A song's lyrics (LyricTrack, from its LYRICS files) over the play screen, on the music's clock.
-    /// Each shown line is one TMP text in the subtitle face (UiFonts.Subtitles, whatever the language):
+    /// Each shown line is one TMP text in the common face (UiFonts.Common, whatever the language):
     /// its spans keep their sizes, italics and colours, karaoke syllables turn from the secondary
     /// to the primary colour as they are sung (\kf and word times sweep across the syllable), and
     /// the line takes its place from \pos / \move or its alignment and margins, lines in the same
@@ -101,7 +101,7 @@ namespace OurTaiko
             sx = size.x / track.Width; sy = size.y / track.Height;
             var chars = new StringBuilder();
             foreach (var line in track.Lines) chars.Append(line.Text);
-            UiFonts.Subtitles.font.TryAddCharacters(chars.ToString());
+            UiFonts.Common.font.TryAddCharacters(chars.ToString());
         }
 
         public void Clear()
@@ -141,7 +141,7 @@ namespace OurTaiko
             row.line = line;
             row.root.gameObject.SetActive(true);
             var style = line.Style;
-            var face = UiFonts.Subtitles;
+            var face = UiFonts.Common;
             float fontSize = style.FontSize * sy;
             var text = row.text;
             text.font = face.font;
@@ -366,7 +366,7 @@ namespace OurTaiko
 
         /// <summary>
         /// A preprocessor that changes nothing, set on every line's text.
-        /// A line keeps the subtitle face Take gave it: UiFonts' selector (which would put back the
+        /// A line keeps the common face Take gave it: UiFonts' selector (which would put back the
         /// face's own material) leaves a text with a preprocessor alone.
         /// </summary>
         sealed class OwnFace : ITextPreprocessor

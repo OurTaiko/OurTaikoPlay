@@ -63,8 +63,8 @@ namespace OurTaiko
         /// </summary>
         public static UiFontSet.Face FaceFor(string text) => Set.Pick(text, LanguageScript);
 
-        /// <summary>The face lyrics are drawn in (UiFontSet.Subtitles): one for every language, not chosen by script.</summary>
-        public static UiFontSet.Face Subtitles => Set.Subtitles;
+        /// <summary>The face of lyrics and the game's own panels (UiFontSet.Common): one for every language, not chosen by script.</summary>
+        public static UiFontSet.Face Common => Set.Common;
 
         public static bool IsUiFont(TMP_FontAsset font) => Set.FaceOf(font) != null;
 
@@ -77,15 +77,32 @@ namespace OurTaiko
 
         /// <summary>
         /// Draws text in the face of its current content, outlined or plain, and keeps it in the right
-        /// face as the text changes.
+        /// face as the text changes. A pinned text keeps its face and only changes its material.
         /// </summary>
         public static void Use(TMP_Text text, bool outlined)
         {
-            var face = Set.Pick(text.text, LanguageScript);
-            text.font = face.font;
-            text.fontSharedMaterial = outlined ? face.outline : face.font.material;
+            var face = IsPinned(text) ? Set.FaceOf(text.font) : Set.Pick(text.text, LanguageScript);
+            Draw(text, face, outlined);
             Attach(text);
         }
+
+        /// <summary>
+        /// Draws text in the common face, outlined or plain, and keeps it there whatever its content or the
+        /// interface language: for the game's own panels.
+        /// </summary>
+        public static void UseCommon(TMP_Text text, bool outlined)
+        {
+            Draw(text, Common, outlined);
+            Pin(text);
+        }
+
+        static void Draw(TMP_Text text, UiFontSet.Face face, bool outlined)
+        {
+            text.font = face.font;
+            text.fontSharedMaterial = outlined ? face.outline : face.font.material;
+        }
+
+        static bool IsPinned(TMP_Text text) => text.textPreprocessor is FaceSelector { Pinned: true };
 
         /// <summary>Lets a text that already uses one of the faces follow its content from now on.</summary>
         public static void Attach(TMP_Text text)
@@ -201,9 +218,7 @@ namespace OurTaiko
                 if (current == null) return;
                 var face = Set.Pick(content, Neutral ?? LanguageScript);
                 if (face == current) return;
-                bool outlined = Text.fontSharedMaterial == current.outline;
-                Text.font = face.font;
-                Text.fontSharedMaterial = outlined ? face.outline : face.font.material;
+                Draw(Text, face, outlined: Text.fontSharedMaterial == current.outline);
                 if (Text is TextMeshProUGUI ui && CanvasUpdateRegistry.IsRebuildingGraphics())
                 {
                     ui.canvasRenderer.materialCount = 1;

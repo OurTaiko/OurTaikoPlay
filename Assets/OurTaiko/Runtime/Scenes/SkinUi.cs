@@ -1,5 +1,7 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.TextCore;
 using UnityEngine.UI;
 
 namespace OurTaiko
@@ -86,6 +88,26 @@ namespace OurTaiko
         {
             UiFonts.Use(text, outlined: !IsDark(text.color));
             text.UpdateMeshPadding();
+        }
+
+        /// <summary>
+        /// The same in the one face of the game's own panels (UiFonts.UseCommon), for text that is not part
+        /// of the arcade's picture.
+        /// </summary>
+        public static void UseCommonFont(this TMP_Text text)
+        {
+            UiFonts.UseCommon(text, outlined: !IsDark(text.color));
+            text.UpdateMeshPadding();
+        }
+
+        /// <summary>
+        /// Spaces letters evenly apart (in 1/100 em). Kerning goes off: TMP drops the spacing between two
+        /// letters the font kerns, and which pairs it knows depends on what has been drawn before.
+        /// </summary>
+        public static void SpaceLetters(this TMP_Text text, float spacing)
+        {
+            text.characterSpacing = spacing;
+            text.fontFeatures = text.fontFeatures.Where(f => f != OTL_FeatureTag.kern).ToList();
         }
 
         /// <summary>Arcade EditText boxes squeeze long text horizontally down to the box width.</summary>

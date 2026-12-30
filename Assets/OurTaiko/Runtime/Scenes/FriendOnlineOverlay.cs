@@ -307,6 +307,7 @@ namespace OurTaiko
             view.Picture.rectTransform.Center(left, middle);
             view.Picture.enabled = false;
             view.Initial = SkinUi.Text("Initial", rect, PictureSide * 0.5f);
+            view.Initial.UseCommonFont();
             view.Initial.rectTransform.Center(left, middle);
 
             float text = left + PictureSide / 2 + 18;
@@ -320,6 +321,7 @@ namespace OurTaiko
         static TextMeshProUGUI Line(Transform parent, float size, float x, float y)
         {
             var label = SkinUi.Text("Line", parent, size);
+            label.UseCommonFont();
             label.alignment = TextAlignmentOptions.Left;
             label.rectTransform.pivot = new Vector2(0, 0.5f);
             label.rectTransform.anchoredPosition = new Vector2(x, -y);
