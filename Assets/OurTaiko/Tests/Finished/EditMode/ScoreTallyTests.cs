@@ -112,6 +112,7 @@ namespace OurTaiko.Tests
             var inner = new SongFolder { Songs = new[] { b, c } };
             var other = new SongFolder { Songs = new[] { b } };
             var folder = new SongFolder { Songs = new[] { a, unplayed }, Folders = new[] { inner, other } };
+            Assert.That(folder.SongCount, Is.EqualTo(4), "The number on the folder's board counts b once too.");
 
             var count = new FolderScoreTally(folder, ScoreTallyCourses.OniAndUra, Best);
             Assert.That(count.Done, Is.False);

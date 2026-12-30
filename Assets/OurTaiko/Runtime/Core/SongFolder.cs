@@ -26,8 +26,14 @@ namespace OurTaiko
         /// <summary>A playlist's own picture for the open folder; null without one or until it has loaded.</summary>
         public UnityEngine.Sprite Cover;
 
-        /// <summary>Every song in this folder and the folders inside it.</summary>
-        public IEnumerable<SongDefinition> AllSongs() => Songs.Concat(Folders.SelectMany(f => f.AllSongs()));
-        public int SongCount => Songs.Length + Folders.Sum(f => f.SongCount);
+        /// <summary>Every song in this folder and the folders inside it, each once: a server files one chart under several categories and playlists.</summary>
+        public IEnumerable<SongDefinition> AllSongs() => Songs.Concat(Folders.SelectMany(f => f.AllSongs())).Distinct();
+
+        int? songCount;
+        /// <summary>
+        /// How many songs AllSongs has. Counted the first time it is asked for, as boards ask every
+        /// frame: Songs and Folders do not change once the folder is made.
+        /// </summary>
+        public int SongCount => songCount ??= AllSongs().Count();
     }
 }

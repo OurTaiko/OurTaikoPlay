@@ -44,8 +44,7 @@ namespace OurTaiko
             this.best = best ?? Recorded;
             this.charts = charts ?? Written;
             difficulties = ScoreTally.Difficulties(courses);
-            // A song filed under two of the folders inside counts once.
-            songs = folder.AllSongs().Distinct().GetEnumerator();
+            songs = folder.AllSongs().GetEnumerator();
         }
 
         /// <summary>Counts songs for about budgetMs, at least one.</summary>
