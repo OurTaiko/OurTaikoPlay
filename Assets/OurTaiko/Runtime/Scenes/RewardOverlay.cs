@@ -43,7 +43,7 @@ namespace OurTaiko
         public static readonly HashSet<string> Shows = new HashSet<string>
         {
             SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.ResultScene, SceneSwitcher.DanSelectScene,
-            SceneSwitcher.DanResultScene, SceneSwitcher.GhostSelectScene, SceneSwitcher.StoryRoomScene,
+            SceneSwitcher.DanResultScene, SceneSwitcher.GhostSelectScene, SceneSwitcher.StoryRoomScene, SceneSwitcher.OnlineModesScene,
         };
 
         public static RewardOverlay Instance { get; private set; }

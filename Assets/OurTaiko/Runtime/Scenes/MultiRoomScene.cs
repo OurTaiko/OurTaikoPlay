@@ -85,7 +85,7 @@ namespace OurTaiko
             switcher.SeatLeadAlone();
             switcher.PracticeMode = false;
             switcher.MultiPick = false;
-            if (switcher.FromScene == SceneSwitcher.EntryScene || string.IsNullOrEmpty(switcher.FromScene)) director.BeginVisit();
+            if (switcher.FromMenus) director.BeginVisit();
             MultiSession.RoomChanged += OnRoomChanged;
             MultiSession.Closed += OnClosed;
             MultiSession.StampReceived += OnStamp;
@@ -267,7 +267,7 @@ namespace OurTaiko
                     if (IsBusy) return;
                     HasLeft = true;
                     MultiSession.Forget();
-                    switcher.SwitchScene(SceneSwitcher.MenuScene);
+                    switcher.SwitchScene(SceneSwitcher.OnlineModesScene);
                     return;
             }
         }

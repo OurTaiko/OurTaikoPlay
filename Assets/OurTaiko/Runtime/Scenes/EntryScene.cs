@@ -95,7 +95,7 @@ namespace OurTaiko
             Bind();
             Flow = new EntryFlow(now, Modes.Length);
             dons = new EntryDons(view);
-            About = new EntryAbout(stage, () => !switcher.IsInputBlocked && !HasLeft) { Starred = ShowUnannounced };
+            About = new EntryAbout(stage, () => !switcher.IsInputBlocked && !HasLeft);
             switcher.SceneChanging += OnSceneChanging;
             ShowExpiredAccounts(now);
             Show(now);
@@ -177,21 +177,6 @@ namespace OurTaiko
                 int index = i;
                 Board.Boards[i].View.hitRelay.Clicked = () => TapBoard(index);
             }
-        }
-
-        /// <summary>
-        /// A click on the stars pill puts remote two-player play and world mode on Entry, for good: what the settings
-        /// overlay's SecretCodes do, which take a keyboard's A and B and so are not for a touch screen. It does not hide
-        /// them again. The boards are made once, so Entry is loaded anew for them.
-        /// </summary>
-        void ShowUnannounced()
-        {
-            var manager = SettingManager.EnsureInstance();
-            if (manager.Settings.general.remoteTwoPlayer && manager.Settings.general.worldMode) return;
-            var settings = manager.Settings.Clone();
-            settings.general.remoteTwoPlayer = settings.general.worldMode = true;
-            manager.Set(settings);
-            switcher.Reload();
         }
 
         /// <summary>The full-stage tap area, under the boards so their own tap areas win.</summary>
@@ -357,11 +342,11 @@ namespace OurTaiko
         /// Whether a board's mode takes one player only (greyed and not picked once two have joined).
         /// 段位道場 is single-player only (box_manager.cpp leaves its board out once 2P is in), and so is
         /// 練習モード: its scene has one lane.
-        /// 段位道場, 練習モード, ゴーストバトル (one player against a recording), マルチ演奏 (one
-        /// player of this game in an online room), 远程双人 (one at each machine) and ストーリー (one account's stories) take one player.
+        /// 段位道場, 練習モード, ゴーストバトル (one player against a recording), 多人模式 (one
+        /// player of this game among others online) and ストーリー (one account's stories) take one player.
         /// </summary>
         public bool IsSinglePlayerOnly(int mode) => Modes[mode].Scene == SceneSwitcher.DanSelectScene || Modes[mode].Scene == SceneSwitcher.GhostSelectScene
-            || Modes[mode].Scene == SceneSwitcher.MultiRoomScene || Modes[mode].Scene == SceneSwitcher.RemoteRoomScene || Modes[mode].Scene == SceneSwitcher.WorldScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene
+            || Modes[mode].Scene == SceneSwitcher.OnlineModesScene || Modes[mode].Scene == SceneSwitcher.StoryRoomScene
             || Modes[mode].Practice;
 
         /// <summary>Darkens a board's plates and title to 0.45, or restores them; their alpha is kept.</summary>

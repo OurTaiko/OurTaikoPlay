@@ -40,7 +40,7 @@ namespace OurTaiko.Tests
         {
             saved = SettingManager.EnsureInstance().Settings.Clone();
             var settings = new GameSettings();
-            settings.general.worldMode = settings.general.worldTold = true;
+            settings.general.worldTold = true;
             settings.display.targetFrameRate = DisplaySettings.Unlimited;
             SettingManager.EnsureInstance().UseUnsaved(settings);
             fixture = new OnlineFixture();

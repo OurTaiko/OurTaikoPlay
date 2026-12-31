@@ -258,6 +258,27 @@ draw("mark.png", 128, 128) { c in
     drum(c, 84, 50, 0.78, face: 0x45c8e8, rim: 0xfff3d6)
 }
 
+// The mode's picture on the screen that picks an online mode: a room of four.
+draw("mode_multi.png", 512, 512) { c in
+    drum(c, 156, 172, 2.1, face: 0xffc62e, rim: 0xfff3d6)
+    drum(c, 356, 172, 2.1, face: 0x61d67a, rim: 0xfff3d6)
+    drum(c, 156, 344, 2.3, face: 0xff5a36, rim: 0xfff3d6)
+    drum(c, 356, 344, 2.3, face: 0x45c8e8, rim: 0xfff3d6)
+}
+
+// The card there that leads back: out through an open door.
+draw("mode_back.png", 512, 512) { c in
+    let frame = rr(CGRect(x: 226, y: 76, width: 214, height: 360), 26)
+    fill(c, frame, rgb(0xfff3d6))
+    stroke(c, frame, rgb(0x000000), 12)
+    let way = rr(CGRect(x: 258, y: 108, width: 150, height: 328), 12)
+    fill(c, way, rgb(0x2b3350))
+    stroke(c, way, rgb(0x000000), 10)
+    let arrow = poly([(66, 272), (190, 158), (190, 226), (346, 226), (346, 318), (190, 318), (190, 386)])
+    fill(c, arrow, rgb(0xffc62e))
+    stroke(c, arrow, rgb(0x000000), 14)
+}
+
 // ---------------------------------------------------------------- Entry's mode board (1160x460, as the skin's)
 
 func board(_ name: String, open: Bool) {

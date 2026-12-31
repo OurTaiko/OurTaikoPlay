@@ -987,22 +987,6 @@ MonoBehaviour:
     m_Key: accounts.serverLine.mainlandChina
     m_Metadata:
       m_Items: []
-  - m_Id: 15487853189390336
-    m_Key: status.remoteShown
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15487853193584640
-    m_Key: status.remoteHidden
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15652062191673344
-    m_Key: status.worldShown
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15652062191673345
-    m_Key: status.worldHidden
-    m_Metadata:
-      m_Items: []
   - m_Id: 16334789731672064
     m_Key: storage.title
     m_Metadata:

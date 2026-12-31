@@ -990,22 +990,6 @@ MonoBehaviour:
     m_Localized: Mainland China
     m_Metadata:
       m_Items: []
-  - m_Id: 15487853189390336
-    m_Localized: Remote Duo is now on the title screen.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15487853193584640
-    m_Localized: Remote Duo is hidden again.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15652062191673344
-    m_Localized: The World is now on the title screen.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15652062191673345
-    m_Localized: The World is hidden again.
-    m_Metadata:
-      m_Items: []
   - m_Id: 16334789731672064
     m_Localized: Storage
     m_Metadata:

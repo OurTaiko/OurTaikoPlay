@@ -343,7 +343,6 @@ namespace OurTaiko.Tests
             keyboard.MakeCurrent();
             TestData.Use();
             var settings = SettingManager.EnsureInstance().Settings.Clone();
-            settings.general.remoteTwoPlayer = true;
             SettingManager.EnsureInstance().UseUnsaved(settings);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
@@ -517,7 +516,7 @@ namespace OurTaiko.Tests
             // Leaving a partner is asked twice.
             PressResult("leave");
             PressResult("leave");
-            yield return In(SceneSwitcher.EntryScene);
+            yield return In(SceneSwitcher.OnlineModesScene);
             yield return Waits.Until(() => RemoteSession.Current == null || RemoteSession.Current.Status == RemoteStatus.Closed, seconds: 10);
         }
 

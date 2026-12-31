@@ -12,15 +12,20 @@ entry.practice.info1,and practice again and again!,くりかえし練習でき�
 entry.ghost.title,Ghost Battle,ゴーストバトル,幽灵对战,Entry mode board: play against a recording
 entry.ghost.info0,Take on another player's,ほかの人の演奏の記録と,和其他玩家的演奏记录,"Entry board description, line 1 of 2"
 entry.ghost.info1,recording on the same chart!,同じ譜面で対決しよう！,在同一谱面上对决吧！,"Entry board description, line 2 of 2"
-entry.multi.title,Multiplayer,マルチ演奏,联机演奏,Entry mode board: online rooms
-entry.multi.info0,Play the same song,オンラインのルームで,在线上房间里,"Entry board description, line 1 of 2"
-entry.multi.info1,online with everyone!,みんなといっしょに演奏しよう！,和大家一起演奏吧！,"Entry board description, line 2 of 2"
-entry.remote.title,Remote Duo,遠隔ふたり演奏,远程双人,Entry mode board: two players at a machine each
-entry.remote.info0,Play one song together,はなれた場所の友だちと,和远方的朋友,"Entry board description, line 1 of 2"
-entry.remote.info1,with a friend far away!,ふたりで同じ曲を演奏しよう！,一起演奏同一首歌吧！,"Entry board description, line 2 of 2"
-entry.world.title,World,ワールド,世界,"Entry mode board: a hall to walk about in, with cabinets"
-entry.world.info0,Walk into the arcade,ゲームセンターにあつまって,走进街机厅,"Entry board description, line 1 of 2"
-entry.world.info1,and drum with everyone!,みんなで太鼓をたたこう！,和大家一起打太鼓！,"Entry board description, line 2 of 2"
+entry.multi.title,Multiplayer,みんなで演奏,多人模式,Entry mode board: the online modes; also the heading of the screen that picks one
+entry.multi.info0,There is more than one way,いろいろなあそびかたで、,多种玩法任你选，,"Entry board description, line 1 of 2"
+entry.multi.info1,to play with others!,ほかの人といっしょに演奏しよう！,和其他玩家一起演奏吧！,"Entry board description, line 2 of 2"
+onlineModes.lead,Pick a way to play with others,あそびかたをえらんでね,选择一种玩法，和其他玩家一起演奏,Under the heading of the screen that picks an online mode
+onlineModes.keys,Ka: Select　　Don: Confirm　　Esc: Back,カッ：えらぶ　　ドン：決定　　Esc：もどる,咔：选择　　咚：确定　　Esc：返回,Key hint of that screen
+onlineModes.enter,Enter,はいる,进入,Button on the card of the mode in front
+onlineModes.back.title,Back,もどる,返回,Card that leaves the screen that picks an online mode
+onlineModes.back.info,Back to the title screen\nto pick another mode,タイトル画面にもどって\nほかのモードをえらぼう！,回到首页\n选择其他模式,Card description in two lines
+onlineModes.multi.title,Online Rooms,マルチ演奏,联机演奏,Card of an online mode: rooms
+onlineModes.multi.info,Play the same song\nonline with everyone!,オンラインのルームで\nみんなといっしょに演奏しよう！,在线上房间里\n和大家一起演奏吧！,Card description in two lines
+onlineModes.remote.title,Remote Duo,遠隔ふたり演奏,远程双人,Card of an online mode: two players at a machine each
+onlineModes.remote.info,Play one song together\nwith a friend far away!,はなれた場所の友だちと\nふたりで同じ曲を演奏しよう！,和远方的朋友\n一起演奏同一首歌吧！,Card description in two lines
+onlineModes.world.title,World,ワールド,世界,"Card of an online mode: a hall to walk about in, with cabinets"
+onlineModes.world.info,Walk into the arcade\nand drum with everyone!,ゲームセンターにあつまって\nみんなで太鼓をたたこう！,走进街机厅\n和大家一起打太鼓！,Card description in two lines
 entry.story.title,Story,ストーリー,剧情,Entry mode board: the story mode
 entry.story.info0,Watch the tales that,ものがたりを,观看随游玩,"Entry board description, line 1 of 2"
 entry.story.info1,unfold as you play!,みてみよう！,展开的故事吧！,"Entry board description, line 2 of 2"

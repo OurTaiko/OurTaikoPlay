@@ -12,8 +12,7 @@ namespace OurTaiko
     /// chips, two round buttons (RoundButton; feedback: the project's issues; GitHub: its repository)
     /// with the repository's star count and a request for one on a pill below them. The count is GitHub's
     /// (GitHubProject), read as Entry opens; until it is known, and when it cannot be read, the
-    /// pill shows the request alone. Buttons and pill open their page in the system's browser; of a click on
-    /// the pill Entry is told as well (Starred).
+    /// pill shows the request alone. Buttons and pill open their page in the system's browser.
     /// </summary>
     public sealed class EntryAbout
     {
@@ -38,8 +37,6 @@ namespace OurTaiko
 
         /// <summary>Opens a page; the system's browser unless a test listens instead.</summary>
         public Action<string> Open = Application.OpenURL;
-        /// <summary>The pill was clicked while the screen takes input; its page opens next.</summary>
-        public Action Starred;
 
         /// <summary>Builds the pieces on Entry's stage, with the count known so far, and asks GitHub for it.</summary>
         /// <param name="stage">Entry's 1920×1080 stage.</param>
@@ -70,7 +67,7 @@ namespace OurTaiko
             divider.rectTransform.sizeDelta = new Vector2(3, 22);
             request = DarkText("Request", pillFace, 22);
             request.text = L10n.Get("Menu", "entry.about.star");
-            Stars = Pressable(pill, pillFace, pillFill, GitHubProject.Url, () => Starred?.Invoke());
+            Stars = Pressable(pill, pillFace, pillFill, GitHubProject.Url);
 
             ShowStars(GitHubProject.Stars);
             ReadStars();
@@ -144,22 +141,17 @@ namespace OurTaiko
         }
 
         /// <summary>Makes `root` take the pointer: its face sinks and turns yellow while held, a click opens the page.</summary>
-        PointerRelay Pressable(RectTransform root, RectTransform face, Image fill, string url, Action first)
+        PointerRelay Pressable(RectTransform root, RectTransform face, Image fill, string url)
         {
             PressedFace.On(root, face, fill, RoundButton.PressedFill, PillSink);
-            return Opens(root, url, first);
+            return Opens(root, url);
         }
 
-        /// <summary>A click on `root` opens the page while the screen takes input, after `first` if there is one.</summary>
-        PointerRelay Opens(RectTransform root, string url, Action first = null)
+        /// <summary>A click on `root` opens the page while the screen takes input.</summary>
+        PointerRelay Opens(RectTransform root, string url)
         {
             var relay = root.gameObject.AddComponent<PointerRelay>();
-            relay.Clicked = () =>
-            {
-                if (!canOpen()) return;
-                first?.Invoke();
-                Open(url);
-            };
+            relay.Clicked = () => { if (canOpen()) Open(url); };
             return relay;
         }
     }

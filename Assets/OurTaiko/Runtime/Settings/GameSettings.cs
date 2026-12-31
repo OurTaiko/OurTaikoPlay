@@ -132,14 +132,6 @@ namespace OurTaiko
         /// <summary>Stable page IDs. An empty list (including older saves) shows every category.</summary>
         public List<string> hiddenSettingsPages = new List<string>();
         public KeyboardBindings keyboard = new KeyboardBindings();
-        /// <summary>
-        /// Entry has the board of remote two-player play, which is not announced yet. No row shows it: the
-        /// settings overlay's SecretCode turns it on and off, and a click on Entry's stars pill turns it on
-        /// (EntryScene.ShowUnannounced).
-        /// </summary>
-        public bool remoteTwoPlayer;
-        /// <summary>The same of world mode, by another SecretCode and the same click.</summary>
-        public bool worldMode;
         /// <summary>The player has read what the others in world mode see of them.</summary>
         public bool worldTold;
         /// <summary>

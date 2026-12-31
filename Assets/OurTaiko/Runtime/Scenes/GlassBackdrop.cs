@@ -12,8 +12,11 @@ namespace OurTaiko
     /// that frame; what moves behind the plate afterwards is not followed. Until the picture is
     /// there, and where a frame's end never comes (batch mode), the plate is the tint alone.
     ///
+    /// A plate that is up as its scene opens cannot have that picture: the cover of the switch is
+    /// over the screen then. It is given what lies behind it instead (Show).
+    ///
     /// Every scene draws on screen-space overlay canvases, which no camera texture holds: hence a
-    /// picture of the finished screen. Each vertex carries its place on the screen in the second
+    /// picture of the finished screen. Each vertex carries its place on the picture in the second
     /// UV set, so the plate reads the right part of the picture wherever it is.
     /// </summary>
     [RequireComponent(typeof(Image))]
@@ -25,6 +28,8 @@ namespace OurTaiko
 
         Material material, blur;
         RenderTexture blurred;
+        /// <summary>Where the picture lies; null for the screen's.</summary>
+        RectTransform area;
         Coroutine capture;
         Color tint = new Color(1, 1, 1, 0.6f);
         int screenWidth, screenHeight;
@@ -83,11 +88,20 @@ namespace OurTaiko
             if (isActiveAndEnabled) capture = StartCoroutine(CaptureAtFrameEnd());
         }
 
+        /// <summary>What is behind the plate is this image, of a whole texture, and stays where it is.</summary>
+        public void Show(Image behind)
+        {
+            Release();
+            area = behind.rectTransform;
+            Take(behind.mainTexture);
+        }
+
         /// <summary>Back to the tint alone; the picture is freed.</summary>
         public void Release()
         {
             if (capture != null) StopCoroutine(capture);
             capture = null;
+            area = null;
             if (blurred != null) { blurred.Release(); Destroy(blurred); blurred = null; }
             if (material != null) material.SetFloat(GlassId, 0);
         }
@@ -98,8 +112,13 @@ namespace OurTaiko
             capture = null;
             var shot = ScreenCapture.CaptureScreenshotAsTexture();
             if (shot == null) yield break;
-            try { blurred = Blur(shot); }
+            try { Take(shot); }
             finally { Destroy(shot); }
+        }
+
+        void Take(Texture picture)
+        {
+            blurred = Blur(picture);
             material.SetTexture(GlassTex, blurred);
             material.SetFloat(GlassId, 1);
             graphic.SetVerticesDirty();
@@ -140,7 +159,7 @@ namespace OurTaiko
         }
 
         /// <summary>
-        /// Writes each vertex's place on the screen (0 to 1) into the second UV set. An overlay canvas's
+        /// Writes each vertex's place on the picture (0 to 1) into the second UV set. An overlay canvas's
         /// world is the screen in pixels.
         /// </summary>
         public override void ModifyMesh(VertexHelper helper)
@@ -152,7 +171,7 @@ namespace OurTaiko
             {
                 helper.PopulateUIVertex(ref vertex, i);
                 Vector3 world = transform.TransformPoint(vertex.position);
-                vertex.uv1 = new Vector4(world.x / width, world.y / height, 0, 0);
+                vertex.uv1 = area != null ? Rect.PointToNormalized(area.rect, area.InverseTransformPoint(world)) : new Vector2(world.x / width, world.y / height);
                 helper.SetUIVertex(vertex, i);
             }
         }

@@ -54,21 +54,6 @@ func star(_ x: CGFloat, _ y: CGFloat, _ outer: CGFloat, _ inner: CGFloat, _ poin
     return poly(pts)
 }
 
-// The skin's plate look: a black outline, a flat colour, a light edge on top and a dark one below.
-func plate(_ c: CGContext, _ r: CGRect, radius: CGFloat, color: UInt32, outline: CGFloat = 6, shadow: Bool = true) {
-    if shadow {
-        c.saveGState(); c.setShadow(offset: CGSize(width: 0, height: -6), blur: 8, color: rgb(0, 0.45))
-        fill(c, rr(r, radius), black); c.restoreGState()
-    }
-    fill(c, rr(r, radius), black)
-    let inner = r.insetBy(dx: outline, dy: outline)
-    fill(c, rr(inner, radius - outline), rgb(color))
-    c.saveGState(); c.addPath(rr(inner, radius - outline)); c.clip()
-    c.setFillColor(rgb(0xffffff, 0.55)); c.fill(CGRect(x: inner.minX, y: inner.minY, width: inner.width, height: 4))
-    c.setFillColor(rgb(0x000000, 0.28)); c.fill(CGRect(x: inner.minX, y: inner.maxY - 5, width: inner.width, height: 5))
-    c.restoreGState()
-}
-
 // A drum seen from its face: a coloured body ring with studs round a cream head.
 func drum(_ c: CGContext, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: UInt32) {
     fill(c, circle(x, y, r), black)
@@ -167,6 +152,13 @@ draw("remote_mark.png", 128, 128) { c in
     drum(c, 92, 82, 31, blue)
 }
 
+// The mode's picture on the screen that picks an online mode: the same, larger.
+draw("mode_remote.png", 512, 512) { c in
+    beads(c, CGPoint(x: 116, y: 226), CGPoint(x: 396, y: 226), lift: 140, count: 9, size: 17)
+    drum(c, 134, 326, 116, red)
+    drum(c, 378, 326, 116, blue)
+}
+
 // The seat nobody has taken yet: a drum's shadow, to be tinted and faded.
 draw("remote_seat.png", 360, 360) { c in
     let body = CGMutablePath()
@@ -184,22 +176,4 @@ draw("remote_ring.png", 512, 512) { c in
     stroke(c, circle(256, 256, 236), rgb(0xffffff), 8)
 }
 
-// ---------------------------------------------------------------- Entry's mode board (1160x460, as the skin's)
-
-func board(_ name: String, open: Bool) {
-    draw(name, 1160, 460) { c in
-        let r = open ? CGRect(x: 110, y: 55, width: 940, height: 350) : CGRect(x: 110, y: 162, width: 940, height: 136)
-        plate(c, r, radius: 24, color: 0x16907f, outline: 8)
-        let inset = open ? CGRect(x: 182, y: 188, width: 796, height: 196) : CGRect(x: 182, y: 188, width: 796, height: 84)
-        fill(c, rr(inset, 10), rgb(0x8fdccb))
-        if open {
-            // One drum at each end of the board and the line between them over its title.
-            beads(c, CGPoint(x: 236, y: 92), CGPoint(x: 924, y: 92), lift: 12, count: 20, size: 5)
-            drum(c, 190, 122, 50, red)
-            drum(c, 970, 122, 50, blue)
-        }
-    }
-}
-board("remote_board_open.png", open: true)
-board("remote_board_closed.png", open: false)
 print("done")
