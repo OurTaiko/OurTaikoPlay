@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using OurTaiko.Remote;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -24,6 +25,8 @@ namespace OurTaiko.Tests
         public void TearDown()
         {
             SettingManager.EnsureInstance().UseUnsaved(saved);
+            // It is made with the remote room and keeps to the switcher it was made with.
+            if (RemoteDirector.Instance != null) Object.Destroy(RemoteDirector.Instance.gameObject);
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
         }
 
