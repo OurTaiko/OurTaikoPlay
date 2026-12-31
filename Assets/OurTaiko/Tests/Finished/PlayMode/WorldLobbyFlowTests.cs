@@ -52,9 +52,7 @@ namespace OurTaiko.Tests
             };
             Forget();
             saved = SettingManager.EnsureInstance().Settings.Clone();
-            var settings = new GameSettings();
-            settings.general.worldMode = true;
-            SettingManager.EnsureInstance().UseUnsaved(settings);
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             var input = InputSystem.settings;
             originalBackground = input.backgroundBehavior;
             originalEditorBehavior = input.editorInputBehaviorInPlayMode;
@@ -172,11 +170,7 @@ namespace OurTaiko.Tests
             entry.Don();
             yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now), seconds: 3);
             yield return new WaitForSecondsRealtime(1);
-            int board = Array.FindIndex(entry.Modes, mode => mode.Scene == SceneSwitcher.WorldScene);
-            entry.Ka(board);
-            yield return new WaitForSecondsRealtime(.8f);
-            entry.Don();
-            yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.WorldScene, "Never left Entry", 20);
+            yield return OnlineModePicks.Enter(entry, SceneSwitcher.WorldScene);
             yield return Shows(HallPanel.Intro);
             yield return Press(Key.Enter);
             yield return Shows(HallPanel.None);
@@ -262,7 +256,7 @@ namespace OurTaiko.Tests
             yield return Press(Key.Escape);
             yield return Shows(HallPanel.Menu);
             Lobby.Press("leave");
-            yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.EntryScene, "Never came out", 20);
+            yield return Waits.Until(() => SceneManager.GetActiveScene().name == SceneSwitcher.OnlineModesScene, "Never came out", 20);
             Assert.That(hall.Got(message => message.Leave), Has.Count.EqualTo(1));
         }
 

@@ -76,7 +76,7 @@ namespace OurTaiko
             // The mode has one player at each machine: whoever led the way here.
             switcher.SeatLeadAlone();
             switcher.PracticeMode = false;
-            if (switcher.FromScene == SceneSwitcher.EntryScene || string.IsNullOrEmpty(switcher.FromScene)) director.BeginVisit();
+            if (switcher.FromMenus) director.BeginVisit();
             ui = new PlateUi(stage, art, Tap);
             pad = new RoomCodePad(() => dirty = true, () => director.Toast(RemoteText.Get("code.pasteNothing")));
             switcher.SceneChanging += OnSceneChanging;
@@ -297,7 +297,7 @@ namespace OurTaiko
             if (!CanJoin) return;
             HasLeft = true;
             Forget();
-            switcher.SwitchScene(SceneSwitcher.MenuScene);
+            switcher.SwitchScene(SceneSwitcher.OnlineModesScene);
         }
 
         // ---------------------------------------------------------------- the setup

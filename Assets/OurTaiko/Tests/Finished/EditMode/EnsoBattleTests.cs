@@ -173,7 +173,7 @@ namespace OurTaiko.Tests
             {
                 foreach (string scene in new[] { SceneSwitcher.StoryRoomScene, SceneSwitcher.RpgSelectScene, SceneSwitcher.RpgPlayScene, SceneSwitcher.RpgResultScene })
                     Assert.That(SceneSwitcher.Offers(scene), Is.False, scene);
-                foreach (string scene in new[] { SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.DanSelectScene, SceneSwitcher.MultiRoomScene })
+                foreach (string scene in new[] { SceneSwitcher.EntryScene, SceneSwitcher.SongSelectScene, SceneSwitcher.DanSelectScene, SceneSwitcher.MultiRoomScene, SceneSwitcher.RemoteRoomScene, SceneSwitcher.WorldScene })
                     Assert.That(SceneSwitcher.Offers(scene), Is.True, scene);
             }
             finally

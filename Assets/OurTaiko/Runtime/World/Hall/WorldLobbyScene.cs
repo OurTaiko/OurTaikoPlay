@@ -209,7 +209,7 @@ namespace OurTaiko.World
             Follow(session);
             if (session.Lobby == null) return;
             // Back from a cabinet.
-            if (switcher.FromScene != SceneSwitcher.EntryScene) sound.Play(HallSound.Cue.Stand);
+            if (!switcher.FromMenus) sound.Play(HallSound.Cue.Stand);
             Meet();
         }
 
@@ -289,13 +289,13 @@ namespace OurTaiko.World
             if (switcher.CabinetTurn == null) WorldSession.Current?.Leave();
         }
 
-        /// <summary>Leaves the hall for Entry.</summary>
+        /// <summary>Leaves the hall for where the mode was picked.</summary>
         public void Exit()
         {
             if (HasLeft || switcher.IsSwitching) return;
             Session?.Leave();
             WorldSession.Forget();
-            switcher.SwitchScene(SceneSwitcher.MenuScene);
+            switcher.SwitchScene(SceneSwitcher.OnlineModesScene);
         }
 
         // ---------------------------------------------------------------- every frame

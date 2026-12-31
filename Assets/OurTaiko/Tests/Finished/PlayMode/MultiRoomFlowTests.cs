@@ -202,11 +202,7 @@ namespace OurTaiko.Tests
             entry.Don();
             yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now), seconds: 3);
             yield return new WaitForSecondsRealtime(1);
-            int board = Array.FindIndex(entry.Modes, mode => mode.Scene == SceneSwitcher.MultiRoomScene);
-            entry.Ka(board);
-            yield return new WaitForSecondsRealtime(.8f);
-            entry.Don();
-            yield return WaitForScene(SceneSwitcher.MultiRoomScene);
+            yield return OnlineModePicks.Enter(entry, SceneSwitcher.MultiRoomScene);
         }
 
         /// <summary>Song select, opened for a pick: folders are opened until an online song shows, which is focused.</summary>
@@ -444,7 +440,7 @@ namespace OurTaiko.Tests
             yield return null; yield return null;
             Assert.That(screen.Controls.Select(c => c.Key), Does.Contain("start"));
 
-            // Leaving, by the plate as by Back, is asked twice: back to the menu, and from there to Entry.
+            // Leaving, by the plate as by Back, is asked twice: back to the menu, and from there to where the mode was picked.
             screen.Press("leave");
             yield return Waits.Until(() => MultiDirector.Instance.ToastText == MultiText.Get("room.leaveConfirm"), seconds: 3);
             Assert.That(server.Got(m => m.Leave), Is.Empty);
@@ -453,7 +449,7 @@ namespace OurTaiko.Tests
             Assert.That(server.Got(m => m.Leave).Count(), Is.EqualTo(1));
             Assert.That(MultiSession.InRoom, Is.False);
             screen.Back();
-            yield return WaitForScene(SceneSwitcher.EntryScene);
+            yield return WaitForScene(SceneSwitcher.OnlineModesScene);
         }
 
         [UnityTest]

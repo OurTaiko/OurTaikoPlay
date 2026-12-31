@@ -151,7 +151,6 @@ namespace OurTaiko.Tests
             clock = InputState.currentTime;
             TestData.Use();
             var settings = SettingManager.Instance.Settings.Clone();
-            settings.general.worldMode = true;
             SettingManager.Instance.UseUnsaved(settings);
             var online = OnlineManager.Instance;
             online.UseUnsavedSite(TestData.OnlineCache, site, ("Fanmade", "https://fanmade.example", "fanmade"), ("Database", "https://database.example", "official"));
@@ -325,12 +324,7 @@ namespace OurTaiko.Tests
             entry.Don();
             yield return Until(() => entry.Flow.IsModeReady(entry.Now), "No modes", 5);
             yield return For(1);
-            int board = Array.FindIndex(entry.Modes, mode => mode.Scene == SceneSwitcher.WorldScene);
-            Assert.That(board, Is.Positive);
-            entry.Ka(board);
-            yield return For(.8f);
-            TestCapture.Capture(Picture("Entry"));
-            entry.Don();
+            yield return OnlineModePicks.Enter(entry, SceneSwitcher.WorldScene);
             yield return Shows(HallPanel.Intro, 30);
             yield return Press(Key.Enter);
             yield return Shows(HallPanel.None);
@@ -733,7 +727,7 @@ namespace OurTaiko.Tests
             yield return Press(Key.Escape);
             yield return Shows(HallPanel.Menu);
             Lobby.Press("leave");
-            yield return In(SceneSwitcher.EntryScene);
+            yield return In(SceneSwitcher.OnlineModesScene);
             yield return OpenHall();
             yield return Until(() => Hall.Players.Count == 2, "Seen again");
             Assert.That(Hall.IsBlocked(id), Is.True);

@@ -260,10 +260,6 @@ status.working,Working…,処理中…,处理中…,Action row status while runn
 status.done,Done,完了,完成,Action row status when finished
 status.busy,Still busy with the previous request.,前の処理がまだ終わっていません。,上一个请求仍在进行中。,Footer message
 status.signedOut,{0}P signed out.,{0}P がログアウトしました。,{0}P 已退出登录。,Footer message; {0} seat number
-status.remoteShown,Remote Duo is now on the title screen.,タイトル画面に「遠隔ふたり演奏」が出ます。,标题画面已显示「远程双人」。,Footer message after the secret code
-status.remoteHidden,Remote Duo is hidden again.,「遠隔ふたり演奏」をかくしました。,「远程双人」已重新隐藏。,Footer message after the secret code entered again
-status.worldShown,The World is now on the title screen.,タイトル画面に「ワールド」が出ます。,标题画面已显示「世界」。,Footer message after the secret code
-status.worldHidden,The World is hidden again.,「ワールド」をかくしました。,「世界」已重新隐藏。,Footer message after the secret code entered again
 status.seatNotSignedIn,{0}P is not signed in.,{0}P はログインしていません。,{0}P 未登录。,Footer message; {0} seat number
 storage.title,Storage,ストレージ,存储,Settings page
 storage.subtitle,What the game's files take on this device,ゲームのファイルがこの端末で使っている容量,游戏文件在本机占用的空间,Storage page subtitle

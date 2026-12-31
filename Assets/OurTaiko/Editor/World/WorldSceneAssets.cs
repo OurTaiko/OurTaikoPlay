@@ -37,8 +37,6 @@ namespace OurTaiko.Editor
             if (!EditorSceneManager.SaveScene(scene, LobbyScene)) throw new InvalidOperationException("Could not save " + LobbyScene);
             var scenes = EditorBuildSettings.scenes.ToList();
             if (scenes.All(entry => entry.path != LobbyScene)) { scenes.Add(new EditorBuildSettingsScene(LobbyScene, true)); EditorBuildSettings.scenes = scenes.ToArray(); }
-            RemoteSceneAssets.Edit("Assets/Scenes/" + SceneSwitcher.EntryScene + ".unity", entry => RemoteSceneAssets.AddBoard(entry, "World", SceneSwitcher.WorldScene,
-                SceneSwitcher.RemoteRoomScene, Art("world_board_closed"), Art("world_board_open"), "entry.world"));
             AssetDatabase.SaveAssets();
         }
 

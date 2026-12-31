@@ -156,9 +156,6 @@ namespace OurTaiko
 
         /// <summary>The languages when the overlay opened; closing it with another of them reloads the scene.</summary>
         (string, string, string) openedLanguages;
-        /// <summary>Whether Entry had the boards of what is not announced then; closing it otherwise reloads Entry.</summary>
-        (bool Remote, bool World) openedBoards;
-        static (bool, bool) BoardsOf(GameSettings settings) => (settings.general.remoteTwoPlayer, settings.general.worldMode);
 
         void Show()
         {
@@ -167,8 +164,6 @@ namespace OurTaiko
 #endif
             Navigator = new SettingsNavigator(SettingsCatalog.Pages(SoundSettings.Platform), SettingManager.EnsureInstance().Settings);
             openedLanguages = GameLanguages.Current;
-            openedBoards = BoardsOf(Navigator.Settings);
-            ResetCodes();
             status = "";
             clearAsked = false;
             openFrame = Time.frameCount;
@@ -270,7 +265,6 @@ namespace OurTaiko
                 return;
             }
 
-            if (EnterCode()) return;
             if (Down(InputKey.LeftDon) || Down(InputKey.RightDon) || Down(InputKey.Confirm)) Confirm();
             else if (Down(InputKey.Back)) Back();
             else if (Press(InputKey.LeftKa) || Press(InputKey.MenuUp)) Move(-1, repeating);
@@ -278,38 +272,6 @@ namespace OurTaiko
             else if (Press(InputKey.MenuLeft)) Side(-1, repeating);
             else if (Press(InputKey.MenuRight)) Side(1, repeating);
             if (held is InputKey key0 && !InputManager.GetKey(key0)) held = null;
-        }
-
-        readonly SecretCode remoteCode = SecretCode.RemoteTwoPlayer, worldCode = SecretCode.WorldMode;
-        void ResetCodes() { remoteCode.Reset(); worldCode.Reset(); }
-
-        /// <summary>
-        /// Feeds the sidebar's arrows and the A and B keys to the SecretCodes, which show or hide remote
-        /// two-player play and world mode. The arrows move through the sidebar all the same.
-        /// </summary>
-        /// <returns>Whether the press was a code's alone.</returns>
-        bool EnterCode()
-        {
-            if (Navigator.Zone != SettingsZone.Rail) { ResetCodes(); return false; }
-            SecretCode.Press? press = Down(InputKey.MenuUp) ? SecretCode.Press.Up : Down(InputKey.MenuDown) ? SecretCode.Press.Down
-                : Down(InputKey.MenuLeft) ? SecretCode.Press.Left : Down(InputKey.MenuRight) ? SecretCode.Press.Right
-                : Keyboard.current?.aKey.wasPressedThisFrame == true ? SecretCode.Press.A
-                : Keyboard.current?.bKey.wasPressedThisFrame == true ? SecretCode.Press.B : (SecretCode.Press?)null;
-            if (press == null) return false;
-            bool letter = (remoteCode.TakesLetters || worldCode.TakesLetters) && press is SecretCode.Press.A or SecretCode.Press.B;
-            bool remote = remoteCode.Enter(press.Value), world = worldCode.Enter(press.Value);
-            if (!remote && !world) return letter;
-            Navigator.Edit(settings =>
-            {
-                if (remote) settings.general.remoteTwoPlayer = !settings.general.remoteTwoPlayer;
-                else settings.general.worldMode = !settings.general.worldMode;
-            });
-            Save(continuous: false);
-            Play(don);
-            var general = Navigator.Settings.general;
-            status = T(remote ? general.remoteTwoPlayer ? "status.remoteShown" : "status.remoteHidden" : general.worldMode ? "status.worldShown" : "status.worldHidden");
-            Refresh();
-            return true;
         }
 
         /// <summary>
@@ -417,7 +379,6 @@ namespace OurTaiko
         void Dismiss()
         {
             SettingManager.EnsureInstance().Set(Navigator.Settings);
-            bool boardsChanged = BoardsOf(Navigator.Settings) != openedBoards && SceneSwitcher.CurrentScene == SceneSwitcher.EntryScene;
             writePending = false;
             // The cancelled action is over as far as the overlay is concerned: a reopened overlay may
             // run the next one at once, and the old task leaves everything alone when it returns.
@@ -433,13 +394,13 @@ namespace OurTaiko
             View.Close();
             var engine = AudioEngine.Instance;
             if (engine != null && engine.HasPendingDeviceChanges) ApplyAudio(engine);
-            else if (GameLanguages.Current != openedLanguages || boardsChanged) ReloadScene();
+            else if (GameLanguages.Current != openedLanguages) ReloadScene();
             Closed?.Invoke();
         }
 
         /// <summary>
         /// Screens built in code read their text once, so a new language reloads the scene underneath, as
-        /// a new audio device does; Entry makes its boards once, too. A switch that is already under way (it closed the overlay) loads the
+        /// a new audio device does. A switch that is already under way (it closed the overlay) loads the
         /// next scene in the new language anyway.
         /// </summary>
         void ReloadScene()

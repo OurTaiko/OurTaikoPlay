@@ -1,4 +1,4 @@
-// Draws world mode's board on Entry and its mark. Usage: swift world-art.swift <output folder>
+// Draws world mode's mark and its picture on the screen that picks an online mode. Usage: swift world-art.swift <output folder>
 // Everything is drawn here from shapes; no existing artwork is read.
 import AppKit
 import CoreGraphics
@@ -36,21 +36,6 @@ func gradient(_ c: CGContext, _ p: CGPath, _ colors: [CGColor], _ from: CGPoint,
     c.restoreGState()
 }
 func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> CGPath { CGPath(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2), transform: nil) }
-
-// The skin's plate look: a black outline, a flat colour, a light edge on top and a dark one below.
-func plate(_ c: CGContext, _ r: CGRect, radius: CGFloat, color: UInt32, outline: CGFloat = 6, shadow: Bool = true) {
-    if shadow {
-        c.saveGState(); c.setShadow(offset: CGSize(width: 0, height: -6), blur: 8, color: rgb(0, 0.45))
-        fill(c, rr(r, radius), black); c.restoreGState()
-    }
-    fill(c, rr(r, radius), black)
-    let inner = r.insetBy(dx: outline, dy: outline)
-    fill(c, rr(inner, radius - outline), rgb(color))
-    c.saveGState(); c.addPath(rr(inner, radius - outline)); c.clip()
-    c.setFillColor(rgb(0xffffff, 0.55)); c.fill(CGRect(x: inner.minX, y: inner.minY, width: inner.width, height: 4))
-    c.setFillColor(rgb(0x000000, 0.28)); c.fill(CGRect(x: inner.minX, y: inner.maxY - 5, width: inner.width, height: 5))
-    c.restoreGState()
-}
 
 // A drum seen from its face: a coloured body ring with studs round a cream head.
 func drum(_ c: CGContext, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: UInt32) {
@@ -120,21 +105,10 @@ draw("world_mark.png", 128, 128) { c in
     cabinet(c, 64, 70, 0.92)
 }
 
-// ---------------------------------------------------------------- Entry's mode board (1160x460, as the skin's)
-
-func board(_ name: String, open: Bool) {
-    draw(name, 1160, 460) { c in
-        let r = open ? CGRect(x: 110, y: 55, width: 940, height: 350) : CGRect(x: 110, y: 162, width: 940, height: 136)
-        plate(c, r, radius: 24, color: 0x8b3fae, outline: 8)
-        let inset = open ? CGRect(x: 182, y: 188, width: 796, height: 196) : CGRect(x: 182, y: 188, width: 796, height: 84)
-        fill(c, rr(inset, 10), rgb(0xe6c2f2))
-        if open {
-            lanterns(c, CGPoint(x: 236, y: 48), CGPoint(x: 924, y: 48), sag: 7, count: 11, 26, 30)
-            cabinet(c, 184, 118, 0.8)
-            cabinet(c, 976, 118, 0.8)
-        }
-    }
+// The mode's picture on the screen that picks an online mode: a cabinet under the hall's lanterns.
+draw("mode_world.png", 512, 512) { c in
+    lanterns(c, CGPoint(x: 6, y: 34), CGPoint(x: 506, y: 34), sag: 22, count: 7, 48, 58)
+    cabinet(c, 256, 316, 2.7)
 }
-board("world_board_open.png", open: true)
-board("world_board_closed.png", open: false)
+
 print("done")

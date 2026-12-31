@@ -243,9 +243,7 @@ namespace OurTaiko.Tests
             fixture.Charts.Add(other = Make("Second Song"));
             Forget();
             saved = SettingManager.EnsureInstance().Settings.Clone();
-            var settings = new GameSettings();
-            settings.general.remoteTwoPlayer = true;
-            SettingManager.EnsureInstance().UseUnsaved(settings);
+            SettingManager.EnsureInstance().UseUnsaved(new GameSettings());
             originalFirst = PlayOptions.Shared;
             PlayOptions.Shared = new PlayOptions();
             var input = InputSystem.settings;
@@ -342,11 +340,7 @@ namespace OurTaiko.Tests
             entry.Don();
             yield return Waits.Until(() => entry.Flow.IsModeReady(entry.Now), seconds: 3);
             yield return new WaitForSecondsRealtime(1);
-            int board = Array.FindIndex(entry.Modes, mode => mode.Scene == SceneSwitcher.RemoteRoomScene);
-            entry.Ka(board);
-            yield return new WaitForSecondsRealtime(.8f);
-            entry.Don();
-            yield return WaitForScene(SceneSwitcher.RemoteRoomScene);
+            yield return OnlineModePicks.Enter(entry, SceneSwitcher.RemoteRoomScene);
             yield return Shows(RemoteView.Menu);
         }
 
@@ -500,7 +494,7 @@ namespace OurTaiko.Tests
             yield return Shows(RemoteView.Ended);
             Assert.That(Room.AllText, Does.Contain(Text("error.PARTNER_LEFT")));
             Room.Press("exit");
-            yield return WaitForScene(SceneSwitcher.EntryScene);
+            yield return WaitForScene(SceneSwitcher.OnlineModesScene);
             Assert.That(RemoteSession.Current, Is.Null);
         }
 
@@ -590,10 +584,9 @@ namespace OurTaiko.Tests
 
         Turn turn;
 
-        /// <summary>In the hall (an empty scene of its name, which is all this asks of it) at a cabinet by its ticket. 远程双人 itself is off.</summary>
+        /// <summary>In the hall (an empty scene of its name, which is all this asks of it) at a cabinet by its ticket.</summary>
         IEnumerator SitAtCabinet()
         {
-            SettingManager.Instance.Settings.general.remoteTwoPlayer = false;
             // Not from the test runner's own scene, which it does not outlive.
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             var before = SceneManager.GetActiveScene();

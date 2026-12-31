@@ -246,7 +246,7 @@ namespace OurTaiko
             return next != null;
         }
 
-        /// <summary>Leaves the room (AskLeave) and goes back to Entry, or to the hall.</summary>
+        /// <summary>Leaves the room (AskLeave) and goes back to where the mode was picked, or to the hall.</summary>
         void LeaveRemote()
         {
             if (RemoteDirector.Ensure().AskLeave()) GoRemote(ExitRemote);
@@ -257,7 +257,7 @@ namespace OurTaiko
             IsLeaving = true;
             if (switcher.CabinetTurn != null) { switcher.LeaveCabinet(); return; }
             RemoteSession.Forget();
-            switcher.SwitchScene(SceneSwitcher.MenuScene);
+            switcher.SwitchScene(SceneSwitcher.OnlineModesScene);
         }
 
         void FindRemote()

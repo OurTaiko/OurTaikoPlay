@@ -19,7 +19,7 @@ MonoBehaviour:
     m_Items: []
   m_TableData:
   - m_Id: 649060352
-    m_Localized: Multiplayer
+    m_Localized: Online Rooms
     m_Metadata:
       m_Items: []
   - m_Id: 653254656

@@ -1,5 +1,5 @@
 key,en,ja,zh-Hans,comment
-title,Multiplayer,マルチ演奏,联机演奏,Mode name; heading of the room screen
+title,Online Rooms,マルチ演奏,联机演奏,Mode name; heading of the room screen
 hint,Ka: Select　　Don: Confirm　　Esc: Back,カッ：えらぶ　　ドン：決定　　Esc：もどる,咔：选择　　咚：确定　　Esc：返回,Room screen key hint
 player.unnamed,Player,プレイヤー,玩家,Shown for a member without a nickname
 menu.connecting,Connecting…,接続中…,连接中…,Status while joining a room
