@@ -19,7 +19,7 @@ MonoBehaviour:
     m_Items: []
   m_TableData:
   - m_Id: 133160960
-    m_Localized: "Checking {0}'s OurTaiko account\u2026"
+    m_Localized: "Checking {0}'s Spark Account\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 133160961
@@ -51,7 +51,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133160968
-    m_Localized: no OurTaiko account sign-in
+    m_Localized: no Spark Account sign-in
     m_Metadata:
       m_Items: []
   - m_Id: 133160969

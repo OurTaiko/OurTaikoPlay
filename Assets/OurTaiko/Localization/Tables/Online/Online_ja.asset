@@ -19,7 +19,7 @@ MonoBehaviour:
     m_Items: []
   m_TableData:
   - m_Id: 133160960
-    m_Localized: "{0} \u306E OurTaiko \u30A2\u30AB\u30A6\u30F3\u30C8\u3092\u78BA\u8A8D\u4E2D\u2026"
+    m_Localized: "{0} \u306E Spark \u30A2\u30AB\u30A6\u30F3\u30C8\u3092\u78BA\u8A8D\u4E2D\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 133160961
@@ -51,7 +51,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 133160968
-    m_Localized: "OurTaiko \u30A2\u30AB\u30A6\u30F3\u30C8\u3067\u30ED\u30B0\u30A4\u30F3\u3067\u304D\u307E\u305B\u3093"
+    m_Localized: "Spark \u30A2\u30AB\u30A6\u30F3\u30C8\u3067\u30ED\u30B0\u30A4\u30F3\u3067\u304D\u307E\u305B\u3093"
     m_Metadata:
       m_Items: []
   - m_Id: 133160969
