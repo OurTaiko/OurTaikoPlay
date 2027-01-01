@@ -171,7 +171,6 @@ namespace OurTaiko.Online
         {
             // One rebuild of the song list for every step, also when the startup is cancelled midway.
             await LoadSongListAsync(cancel, refresh: false);
-            if (!cancel.IsCancellationRequested) await MigrateSettingsPasswordsAsync(cancel);
             if (!IsBusy)
             {
                 IsBusy = true;
@@ -204,46 +203,6 @@ namespace OurTaiko.Online
             bool was = expired[seat];
             expired[seat] = false;
             return was;
-        }
-
-        /// <summary>
-        /// Versions before game accounts kept the passwords in settings.json: each signs in once,
-        /// its account is saved for its seat's player to pick, and the passwords are erased from
-        /// the file.
-        /// </summary>
-        async Task MigrateSettingsPasswordsAsync(CancellationToken cancel)
-        {
-            var manager = SettingManager.EnsureInstance();
-            var settings = manager.Settings.Clone();
-            var account = settings.accounts;
-            string[] usernames = { account.p1Username, account.p2Username }, passwords = { account.p1Password, account.p2Password };
-            if (string.IsNullOrEmpty(passwords[0]) && string.IsNullOrEmpty(passwords[1])) return;
-            for (int seat = 0; seat < usernames.Length; seat++)
-            {
-                if (string.IsNullOrEmpty(usernames[seat]) || string.IsNullOrEmpty(passwords[seat])
-                    || Accounts.Saved.Any(a => string.Equals(a.Username, usernames[seat], StringComparison.OrdinalIgnoreCase))) continue;
-                try { await SignInAsync(seat, usernames[seat], passwords[seat], cancel, connect: false); }
-                catch (Exception error) { Log.Warn("Online", $"Signing {seat + 1}P in with the saved password failed: {error.Message}"); }
-            }
-            account.p1Password = ""; account.p2Password = "";
-            manager.Set(settings);
-        }
-
-        /// <summary>
-        /// Signs in with a username and password at the account center and saves the account (never
-        /// the password) for the seat's player. The game asks
-        /// nobody for a password: this serves the passwords older versions kept, and tests. Throws
-        /// what the account center answered (HTTP 401: wrong username or password, 429: too many
-        /// attempts).
-        /// </summary>
-        /// <param name="connect">Also seats them now (SeatAsync).</param>
-        public async Task SignInAsync(int seat, string username, string password, CancellationToken cancel = default, bool connect = true)
-        {
-            var account = await Center.LoginAsync(username, password, DeviceName(seat), cancel);
-            if (connect) { await SeatAsync(seat, account, save: true, cancel); return; }
-            Accounts.Remember(account);
-            Accounts.Prefer(seat, account);
-            SaveAccounts();
         }
 
         /// <summary>
@@ -647,11 +606,11 @@ namespace OurTaiko.Online
         }
 
         /// <summary>
-        /// A failure as the summaries word it: a wrong password (HTTP 401 or 403), too many attempts
+        /// A failure as the summaries word it: a refused sign-in (HTTP 401 or 403), too many attempts
         /// (429), else the failure's own message.
         /// </summary>
         public static string Describe(Exception error) =>
-            error is HttpStatusException status && (status.Status == 401 || status.Status == 403) ? L10n.Get("Online", "error.wrongPassword")
+            error is HttpStatusException status && (status.Status == 401 || status.Status == 403) ? L10n.Get("Online", "error.refused")
             : error is HttpStatusException { Status: 429 } ? L10n.Get("Online", "error.tooManyAttempts")
             : L10n.Format("Online", "error.failed", error.Message);
 

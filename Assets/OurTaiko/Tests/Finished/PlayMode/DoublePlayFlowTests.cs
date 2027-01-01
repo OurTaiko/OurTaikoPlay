@@ -174,7 +174,6 @@ namespace OurTaiko.Tests
         public IEnumerator TwoSignedInPlayersScoresGoUpAsOnePlay()
         {
             var fixture = new OnlineFixture();
-            fixture.Users["ka"] = "katsu";
             var chart = new OnlineFixture.Chart { Tja = System.Text.Encoding.UTF8.GetBytes(OnlineFixture.SimpleTja()), Audio = new byte[] { 1, 2, 3 } };
             fixture.Charts.Add(chart);
             try
@@ -182,9 +181,9 @@ namespace OurTaiko.Tests
                 if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
                 yield return null;
                 TestData.UseServers(fixture);
-                yield return TestData.Connect("don");
+                yield return TestData.Connect(fixture.SignIn("don"));
                 var online = OnlineManager.Instance;
-                var signIn = online.SignInAsync(1, "ka", "katsu");
+                var signIn = online.SeatAsync(1, fixture.SignIn("ka"), save: true);
                 yield return Waits.Until(() => signIn.IsCompleted, "2P never signed in.");
                 signIn.GetAwaiter().GetResult();
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.MenuScene);

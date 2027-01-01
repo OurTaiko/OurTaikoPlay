@@ -30,7 +30,7 @@ namespace OurTaiko.Tests
     /// <code>
     ///   OURTAIKO_E2E_SITE      e.g. http://127.0.0.1:18091
     ///   OURTAIKO_E2E_CENTER    the account center it signs in at
-    ///   OURTAIKO_E2E_ACCOUNTS  a file with three accounts: [{"username", "password"}, …]
+    ///   OURTAIKO_E2E_ACCOUNTS  a file with three accounts signed in to there: [OurTaikoAccount.ToJson(), …]
     ///   OURTAIKO_E2E_SONGS     two of its fanmade charts' ids with an audio, separated by a comma: one of a minute or
     ///                          more, a short one; both with Oni and Hard
     ///   OURTAIKO_E2E_STACK     a program that is told "start world", "stop world", "sim PLAYERS SECONDS", "stop sim",
@@ -158,7 +158,7 @@ namespace OurTaiko.Tests
             Distribution.Use(ServerConfig.Site, new FileRoot(files, files));
             online.UseAccounts(new AccountStore(null, "test"), new AccountCenter(center));
             online.UseProfiles(new ProfileCenter(site));
-            yield return TestData.Connect((string)accounts[0]["username"], (string)accounts[0]["password"]);
+            yield return TestData.Connect(OurTaikoAccount.From(accounts[0]));
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             // The line is the game's own but for one that can be cut on the way.
             WorldSession.Services = new WorldServices { Open = address => new WorldTransport((wire = new LocalWire(address)).Url) };
@@ -196,7 +196,7 @@ namespace OurTaiko.Tests
 
         IEnumerator Come(int account)
         {
-            var coming = WorldCompanion.ComeAsync(site, center, (string)accounts[account]["username"], (string)accounts[account]["password"]);
+            var coming = WorldCompanion.ComeAsync(site, center, OurTaikoAccount.From(accounts[account]));
             yield return Until(() => coming.IsCompleted, "Nobody came", 20);
             companions.Add(coming.GetAwaiter().GetResult());
             yield return Until(() => companions[^1].Hall.IsClockReady, "They are not in the hall", 20);

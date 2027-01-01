@@ -109,16 +109,20 @@ setup() {
     "$SSO_PYTHON" scripts/setup_dev.py >/dev/null
     sed -i.old -e 's#^DATABASE_URL=.*#DATABASE_URL=postgres://localhost/ourtaiko_e2e_sso?host=/tmp\&sslmode=disable#' -e "s#^SSO_BASE_URL=.*#SSO_BASE_URL=$sso#" .env
     "$SSO_PYTHON" manage.py migrate --verbosity 0
-    FANMADE_OIDC_CLIENT_ID=e2e-site FANMADE_OIDC_CLIENT_SECRET=$(cat "$dir/service.key") FANMADE_REDIRECT_URI=$site/api/v2/auth/sso/callback "$SSO_PYTHON" manage.py provision_fanmade
     "$SSO_PYTHON" manage.py shell -c "
-import json, secrets
+import json
+from oauth2_provider.models import Application
+from accounts.game_accounts import game_client, issue_account
 from accounts.models import ApplicationAccess, User
-ApplicationAccess.objects.filter(application__client_id='e2e-site').update(allow_account_tokens=True)
+app = Application.objects.create(client_id='e2e-site', name='World e2e', client_secret=open('$dir/service.key').read().strip(),
+    client_type='confidential', authorization_grant_type='authorization-code', algorithm='RS256', redirect_uris='$site/api/v2/auth/sso/callback')
+ApplicationAccess.objects.create(application=app)
 made = []
 for name, nickname in (('e2eDon', 'どんE2E'), ('e2eKatsu', 'かつE2E'), ('e2eThird', 'さんE2E')):
-    password = secrets.token_urlsafe(18)
-    User.objects.create_user(username=name, nickname=nickname, email=name.lower() + '@example.test', email_verified=True, password=password)
-    made.append({'username': name, 'password': password})
+    user = User.objects.create_user(username=name, nickname=nickname, email=name.lower() + '@example.test', email_verified=True)
+    # What the game is given once a player confirmed it in their browser.
+    signed_in = json.loads(issue_account(user, game_client(), 'world-e2e').content)
+    made.append({'token': signed_in['token'], 'userId': user.pk, 'username': name, 'nickname': nickname})
 open('$dir/accounts.json', 'w').write(json.dumps(made))
 "
   )

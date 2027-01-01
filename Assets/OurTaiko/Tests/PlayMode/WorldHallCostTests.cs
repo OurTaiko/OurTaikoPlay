@@ -49,7 +49,7 @@ namespace OurTaiko.Tests
             online.UseUnsavedSite(TestData.OnlineCache, fixture.BaseUrl, ("Fanmade", "https://fanmade.example", "fanmade"));
             online.UseAccounts(new AccountStore(null, "test"), new AccountCenter(fixture.BaseUrl));
             online.UseProfiles(new ProfileCenter(fixture.BaseUrl));
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
             WorldSession.Services = new WorldServices
             {
                 Find = _ => Task.FromResult(new WorldPlace { Url = "http://world.test" }), GameSession = (_, _) => Task.FromResult("session"),

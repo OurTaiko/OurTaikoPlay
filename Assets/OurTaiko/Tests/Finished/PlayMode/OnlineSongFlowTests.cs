@@ -58,7 +58,7 @@ namespace OurTaiko.Tests
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
             TestData.UseServers(fixture);
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
             var online = OnlineManager.Instance;
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.SongSelectScene);
             yield return Waits.Until(() => !SceneSwitcher.Instance.IsInputBlocked, "Song select did not take input.");
@@ -153,7 +153,7 @@ namespace OurTaiko.Tests
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
             TestData.UseServers(fixture);
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
             var entry = Object.FindAnyObjectByType<EntryScene>();
@@ -199,13 +199,11 @@ namespace OurTaiko.Tests
 
         /// <summary>
         /// The built-in servers' song lists load on the Presented card before Entry, once, and
-        /// nobody is signed in: a player picks an account when they join. The password an older
-        /// version left in the settings signs in once at the account center and is erased, and its
-        /// account is saved on the device for that. Song select then lists the songs without asking
-        /// again.
+        /// nobody is signed in: a player picks an account when they join. Song select then lists
+        /// the songs without asking again.
         /// </summary>
         [UnityTest]
-        public IEnumerator PresentedLoadsTheBuiltInSongListAndSavesAnOldPasswordsAccount()
+        public IEnumerator PresentedLoadsTheBuiltInSongList()
         {
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
@@ -213,9 +211,7 @@ namespace OurTaiko.Tests
             var online = OnlineManager.EnsureInstance();
             try
             {
-                var settings = new GameSettings();
-                settings.accounts.p1Username = "don"; settings.accounts.p1Password = "katsu";
-                manager.UseUnsaved(settings);
+                manager.UseUnsaved(new GameSettings());
                 fixture.Name = "Built-in";
                 TestData.UseServers(fixture);
                 yield return SceneManager.LoadSceneAsync(SceneSwitcher.PresentedScene);
@@ -223,16 +219,10 @@ namespace OurTaiko.Tests
                 var presented = Object.FindAnyObjectByType<PresentedScene>();
                 for (int i = 0; i < presented.pages.Length; i++) presented.pages[i].seconds = 1;
                 yield return WaitForScene(SceneSwitcher.EntryScene);
-                Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
-                Assert.That(fixture.Requests.Count(r => r == "POST /api/v1/game/account/login"), Is.EqualTo(1));
                 Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/tokens"), "Nobody is signed in before they join.");
                 Assert.That(fixture.Requests.Count(r => r == "GET /api/v2/game/catalog"), Is.EqualTo(1));
                 Assert.That(online.Client.Endpoints.Single().IsAuthenticated, Is.False);
                 Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.False);
-                Assert.That(online.Accounts.Saved.Single().Username, Is.EqualTo("don"), "The old password's account is saved for the login panel.");
-                Assert.That(online.Accounts.LastOf(0), Is.EqualTo(OnlineFixture.UserId("don")), "1P is offered it first.");
-                Assert.That(manager.Settings.accounts.p1Password, Is.Empty, "The old saved password is erased.");
-                Assert.That(manager.Settings.accounts.p1Username, Is.EqualTo("don"));
                 Assert.That(online.Songs, Is.Not.Empty);
 
                 Object.Destroy(SceneSwitcher.Instance.gameObject);

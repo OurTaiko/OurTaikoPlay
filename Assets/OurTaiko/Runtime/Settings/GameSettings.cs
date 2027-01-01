@@ -15,7 +15,6 @@ namespace OurTaiko
         public PlaySettings play = new PlaySettings();
         public DisplaySettings display = new DisplaySettings();
         public AudioOptions audio = new AudioOptions();
-        public AccountSettings accounts = new AccountSettings();
         public StatisticsSettings statistics = new StatisticsSettings();
 
         public GameSettings Clone() => FromJson(ToJson());
@@ -45,7 +44,6 @@ namespace OurTaiko
             settings.audio.volume ??= new SoundVolumes();
             settings.audio.backend = settings.audio.Backend;
             settings.audio.clock = settings.audio.Clock;
-            settings.accounts ??= new AccountSettings();
             settings.statistics ??= new StatisticsSettings();
             settings.statistics.scoreTableCourses = settings.statistics.ScoreTableCourses;
             settings.statistics.scoreTableScope = settings.statistics.ScoreTableScope;
@@ -59,6 +57,17 @@ namespace OurTaiko
         public static bool HasDefaultOptions(string json)
         {
             try { return Newtonsoft.Json.Linq.JObject.Parse(json)["play"]?["defaultOptions"] is Newtonsoft.Json.Linq.JObject; }
+            catch (Newtonsoft.Json.JsonException) { return false; }
+        }
+
+        /// <summary>
+        /// Whether a settings.json text still has the accounts section of older versions: the username
+        /// typed on the settings page, and before 2026-10-21 the password too. Nothing reads them now;
+        /// SettingManager writes the file without them.
+        /// </summary>
+        public static bool HasOldAccounts(string json)
+        {
+            try { return Newtonsoft.Json.Linq.JObject.Parse(json)["accounts"] != null; }
             catch (Newtonsoft.Json.JsonException) { return false; }
         }
     }
@@ -174,19 +183,6 @@ namespace OurTaiko
                 return Array.IndexOf(LogLevels, level) >= 0 ? level : Log.DefaultLevel;
             }
         }
-    }
-
-    /// <summary>
-    /// What older versions kept of each player's OurTaiko account: the username typed on the
-    /// settings page, and before 2026-10-21 the password too. Nothing writes them now (players
-    /// sign in on the login panel and the sign-in lives in account.dat, OnlineManager.Accounts);
-    /// a password still found here signs in once, its account is saved, and it is erased.
-    /// </summary>
-    [Serializable]
-    public sealed class AccountSettings
-    {
-        public string p1Username = "", p1Password = "";
-        public string p2Username = "", p2Password = "";
     }
 
     /// <summary>

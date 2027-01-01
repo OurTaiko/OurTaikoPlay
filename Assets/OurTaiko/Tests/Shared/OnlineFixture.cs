@@ -89,7 +89,6 @@ namespace OurTaiko.Tests
         public static JToken IdToken(string id) => long.TryParse(id, out long n) ? (JToken)n : id;
 
         public readonly string BaseUrl;
-        public readonly Dictionary<string, string> Users = new Dictionary<string, string> { ["don"] = "katsu" };
         public readonly List<(string Id, string Title, string Genre)> Categories = new List<(string, string, string)>
         {
             ("game", "Game", "GAME"), ("pop", "Pop", "J-POP"),
@@ -129,8 +128,15 @@ namespace OurTaiko.Tests
         /// without one has the plain plate.
         /// </summary>
         public readonly ConcurrentDictionary<string, JObject> Nameplates = new ConcurrentDictionary<string, JObject>();
-        /// <summary>Account sign-ins issued by /api/v1/game/account/login and still valid.</summary>
+        /// <summary>Account sign-ins that are still valid, and whose they are.</summary>
         public readonly ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>();
+        /// <summary>The account a user has once the account center signed them in.</summary>
+        public OurTaikoAccount SignIn(string username)
+        {
+            string token = Hex(64);
+            AccountTokens[token] = username;
+            return new OurTaikoAccount { Token = token, UserId = UserId(username), Username = username, Nickname = username.ToUpperInvariant() };
+        }
         string deviceCode;
         /// <summary>The user the device sign-in is granted to; null: the game is told it is still pending.</summary>
         public string ApprovedDeviceUser;
@@ -274,12 +280,12 @@ namespace OurTaiko.Tests
         /// in to the seat as the game does: once at the account center (this fixture), then a
         /// session of this server traded for the sign-in.
         /// </summary>
-        public async Task ConnectAsync(OnlineClient client, OnlineEndpoint e, string user = null, string password = "katsu", int seat = 0)
+        public async Task ConnectAsync(OnlineClient client, OnlineEndpoint e, string user = null, int seat = 0)
         {
             await client.LoadCatalogAsync(e);
             if (user == null) return;
             center ??= new AccountCenter(BaseUrl);
-            var account = await center.LoginAsync(user, password, "Test");
+            var account = SignIn(user);
             string service = e.SsoService;
             string session = await center.TradeAsync(account.Token, service);
             await client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname, c => center.TradeAsync(account.Token, service, c));
@@ -518,17 +524,6 @@ namespace OurTaiko.Tests
                     AccountTokens[grantedToken] = ApprovedDeviceUser;
                     Reply(context, 200, new JObject { ["token"] = grantedToken, ["user"] = User(ApprovedDeviceUser) });
                     return;
-                case "/api/v1/game/account/login":
-                {
-                    var request = JObject.Parse(body);
-                    string name = (string)request["username"], password = (string)request["password"];
-                    if (!Users.TryGetValue(name ?? "", out var expected) || expected != password)
-                    { Reply(context, 401, new JObject { ["code"] = "LOGIN_INVALID" }); return; }
-                    string token = Hex(64);
-                    AccountTokens[token] = name;
-                    Reply(context, 200, new JObject { ["token"] = token, ["expiresAt"] = "2099-01-01T00:00:00+00:00", ["user"] = User(name) });
-                    return;
-                }
                 case "/api/v1/game/account/logout":
                     AccountTokens.TryRemove(bearer, out _);
                     Reply(context, 200, new JObject { ["ok"] = true });

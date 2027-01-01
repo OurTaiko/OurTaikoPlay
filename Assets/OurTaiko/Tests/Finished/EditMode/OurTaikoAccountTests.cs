@@ -24,7 +24,6 @@ namespace OurTaiko.Tests
         public void SetUp()
         {
             fixture = new OnlineFixture();
-            fixture.Users["ka"] = "don";
             // A single Oni block and a P2 one, four notes each: the server scores a 良 250000, a 可 125000.
             chart = new OnlineFixture.Chart { Tja = Encoding.UTF8.GetBytes(OnlineFixture.SimpleTja() + "#START P2\n1111,\n#END\n"), Audio = new byte[] { 1, 2, 3 } };
             chart.Difficulties.Add(("Oni", 8, "P2"));
@@ -56,7 +55,6 @@ namespace OurTaiko.Tests
             }, default, locale: "zh-Hans"));
             Assert.That(account.Username, Is.EqualTo("ka"));
             Assert.That(fixture.AccountTokens[account.Token], Is.EqualTo("ka"));
-            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/account/login"));
         }
 
         [TestCase(410, "device/token", "DEVICE_EXPIRED")]
@@ -189,9 +187,9 @@ namespace OurTaiko.Tests
             return e;
         }
 
-        OurTaikoAccount SignIn(OnlineEndpoint e, int seat, string user, string password)
+        OurTaikoAccount SignIn(OnlineEndpoint e, int seat, string user)
         {
-            var account = Run(() => center.LoginAsync(user, password, "Test"));
+            var account = fixture.SignIn(user);
             string session = Run(() => center.TradeAsync(account.Token, e.SsoService));
             Run(() => client.UseAccountAsync(e, seat, session, account.UserId, account.Nickname, c => center.TradeAsync(account.Token, e.SsoService, c)));
             return account;
@@ -206,17 +204,17 @@ namespace OurTaiko.Tests
         }
 
         [Test]
-        public void TheAccountFileKeepsNoPasswordAndOnlyThisDeviceCanReadIt()
+        public void OnlyThisDeviceCanReadTheAccountFile()
         {
             Directory.CreateDirectory(cache);
             string path = Path.Combine(cache, AccountStore.FileName);
             var store = new AccountStore(path, "device-a");
-            var account = Run(() => center.LoginAsync("don", "katsu", "Test"));
+            var account = fixture.SignIn("don");
             store.Remember(account);
             store.Seat(1, account);
             store.Save();
             string raw = Encoding.UTF8.GetString(File.ReadAllBytes(path));
-            Assert.That(raw, Does.Not.Contain(account.Token).And.Not.Contain("katsu").And.Not.Contain("don"));
+            Assert.That(raw, Does.Not.Contain(account.Token).And.Not.Contain("don"));
 
             var again = new AccountStore(path, "device-a");
             again.Load();
@@ -335,9 +333,8 @@ namespace OurTaiko.Tests
             fixture.AddAccountScore("don", chart, "Oni", 900000);
             fixture.AddAccountScore("ka", chart, "Oni", 800000, player: "P2");
             var e = Catalog();
-            SignIn(e, 0, "don", "katsu");
-            SignIn(e, 1, "ka", "don");
-            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
+            SignIn(e, 0, "don");
+            SignIn(e, 1, "ka");
             var listed = client.Chart(e.Id, chart.Id);
             Assert.That(client.Best(listed, (int)Difficulty.Oni, 0, "single")?.Score, Is.EqualTo(900000));
             Assert.That(client.Best(listed, (int)Difficulty.Oni, 1, "p2")?.Score, Is.EqualTo(800000), "2P reads its own account's p2 block.");
@@ -366,8 +363,8 @@ namespace OurTaiko.Tests
         {
             fixture.Protocol.Remove("scoreMatchVersion");
             var e = Catalog();
-            SignIn(e, 0, "don", "katsu");
-            SignIn(e, 1, "ka", "don");
+            SignIn(e, 0, "don");
+            SignIn(e, 1, "ka");
             var listed = client.Chart(e.Id, chart.Id);
             var (first, second) = ScoreMatch.New();
             Assert.That(first.Id, Does.Match("^[0-9a-f]{32}$").And.EqualTo(second.Id).And.Not.EqualTo(ScoreMatch.New().First.Id));
@@ -414,7 +411,7 @@ namespace OurTaiko.Tests
         public void AScoreTheServerNoLongerTakesAMatchWithGoesUpWithoutIt()
         {
             var e = Catalog();
-            SignIn(e, 0, "don", "katsu");
+            SignIn(e, 0, "don");
             var listed = client.Chart(e.Id, chart.Id);
             string account = e.AccountIdOf(0);
             void Submit()
@@ -461,7 +458,7 @@ namespace OurTaiko.Tests
         {
             fixture.Protocol.Remove("remoteScoreMatchVersion");
             var e = Catalog();
-            SignIn(e, 0, "don", "katsu");
+            SignIn(e, 0, "don");
             var listed = client.Chart(e.Id, chart.Id);
             string account = e.AccountIdOf(0);
             var play = new ScoreMatch(new string('a', 32), 2, remote: true);
@@ -504,7 +501,7 @@ namespace OurTaiko.Tests
         public void AnExpiredSessionIsTradedAgainAndTheScoreStillGoesUp()
         {
             var e = Catalog();
-            SignIn(e, 0, "don", "katsu");
+            SignIn(e, 0, "don");
             fixture.ExpireSessions();
             var listed = client.Chart(e.Id, chart.Id);
             Assert.That(client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Score = 1000, Good = 1, MaxCombo = 1 }), Is.True);
@@ -567,13 +564,13 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>The fixture as the site, its two sources loaded; with a user, 1P signed in to it.</summary>
-        OnlineEndpoint[] Site(string user = null, string password = "katsu")
+        OnlineEndpoint[] Site(string user = null)
         {
             fixture.SiteSources = new[] { "fanmade", "official" };
             var site = new[] { client.Add(fixture.Source("fanmade", "https://fanmade.example")), client.Add(fixture.Source("official", "https://database.example")) };
             Assert.That(Run(() => client.LoadSiteAsync(site)), Is.All.Null);
             if (user == null) return site;
-            var account = Run(() => center.LoginAsync(user, password, "Test"));
+            var account = fixture.SignIn(user);
             string service = site[0].SsoService, session = Run(() => center.TradeAsync(account.Token, service));
             Run(() => client.UseAccountAsync(site, 0, session, account.UserId, account.Nickname, c => center.TradeAsync(account.Token, service, c)));
             return site;
@@ -731,8 +728,8 @@ namespace OurTaiko.Tests
         public void BothSeatsOnOneAccountUploadItsScoresOnce()
         {
             var e = Catalog();
-            SignIn(e, 0, "don", "katsu");
-            SignIn(e, 1, "don", "katsu");
+            SignIn(e, 0, "don");
+            SignIn(e, 1, "don");
             Assert.That(e.AccountIdOf(0), Is.EqualTo(e.AccountIdOf(1)));
             var listed = client.Chart(e.Id, chart.Id);
             client.Submit(listed, (int)Difficulty.Oni, new OnlineScore { Good = 1, MaxCombo = 1 }, seat: 0, side: "single");
@@ -776,7 +773,7 @@ namespace OurTaiko.Tests
             }
             Assert.That(sending.Wait(TimeSpan.FromSeconds(10)), Is.True);
             // The sign-in waits for the request under way, and is next in line after it.
-            var account = Run(() => center.LoginAsync("ka", "don", "Test"));
+            var account = fixture.SignIn("ka");
             string session = Run(() => center.TradeAsync(account.Token, site[0].SsoService));
             using var waiting = new System.Threading.ManualResetEventSlim();
             var signIn = Task.Run(() =>
@@ -795,7 +792,7 @@ namespace OurTaiko.Tests
             Assert.That(Waiting().Length, Is.EqualTo(1), "The second waits for its own player.");
             Assert.That(site.Select(e => e.Seats[0].ScoreCount), Is.All.Zero, "The first one's score is not the new player's.");
 
-            var back = Run(() => center.LoginAsync("don", "katsu", "Test"));
+            var back = fixture.SignIn("don");
             session = Run(() => center.TradeAsync(back.Token, site[0].SsoService));
             Run(() => client.UseAccountAsync(site, 0, session, back.UserId, back.Nickname, null));
             Drain();
@@ -806,8 +803,7 @@ namespace OurTaiko.Tests
         [Test]
         public void TheAccountCenterAnswersAreChecked()
         {
-            Assert.That(Assert.Catch<HttpStatusException>(() => Run(() => center.LoginAsync("don", "wrong", "Test"))).Status, Is.EqualTo(401));
-            var account = Run(() => center.LoginAsync("don", "katsu", "Test"));
+            var account = fixture.SignIn("don");
             account.Username = "";
             Assert.That(Run(() => center.TradeAsync(account, OnlineFixture.Service)), Has.Length.EqualTo(64));
             Assert.That(account.Username, Is.EqualTo("don"), "A trade for a remembered account refreshes who it is.");

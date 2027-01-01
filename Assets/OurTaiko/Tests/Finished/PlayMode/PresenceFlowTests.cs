@@ -57,7 +57,7 @@ namespace OurTaiko.Tests
             online.UseUnsavedSite(TestData.OnlineCache, fixture.BaseUrl, ("Fanmade", "https://fanmade.example", "fanmade"));
             online.UseAccounts(new AccountStore(null, "test"), new AccountCenter(fixture.BaseUrl));
             online.UseProfiles(new ProfileCenter(fixture.BaseUrl));
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
         }
 
         static FriendOnline Friend(string name, string kind = FriendOnline.Online)

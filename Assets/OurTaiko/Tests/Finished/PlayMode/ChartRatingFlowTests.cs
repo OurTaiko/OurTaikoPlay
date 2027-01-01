@@ -77,7 +77,7 @@ namespace OurTaiko.Tests
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
             TestData.UseServers(fixture);
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
             yield return SceneManager.LoadSceneAsync(SceneSwitcher.EntryScene);
             yield return null;
             var online = OnlineManager.Instance;
