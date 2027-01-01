@@ -555,7 +555,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 451928151
-    m_Localized: The World needs an OurTaiko account.
+    m_Localized: The World needs a Spark Account.
     m_Metadata:
       m_Items: []
   - m_Id: 456122368
@@ -563,7 +563,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 456122369
-    m_Localized: The account center cannot be reached. Try again later.
+    m_Localized: Spark Account cannot be reached. Try again later.
     m_Metadata:
       m_Items: []
   - m_Id: 456122370

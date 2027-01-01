@@ -243,7 +243,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 653254716
-    m_Localized: Online rooms need an OurTaiko account. Pick a room again to sign in.
+    m_Localized: Online rooms need a Spark Account. Pick a room again to sign in.
     m_Metadata:
       m_Items: []
   - m_Id: 653254717
@@ -251,7 +251,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 653254718
-    m_Localized: The account center cannot be reached. Try again later.
+    m_Localized: Spark Account cannot be reached. Try again later.
     m_Metadata:
       m_Items: []
   - m_Id: 653254719

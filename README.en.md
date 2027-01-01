@@ -43,7 +43,7 @@ Change the keys under Settings → Controls; 1P, 2P and the menus each have thei
 
 ## Accounts and Multiplayer
 
-You can play local and online songs as a guest. Signed in to an OurTaiko account, your scores on online songs sync to [net.ourtaiko.org](https://net.ourtaiko.org) and you can play Multiplayer. You sign in when you join by hitting the drum, confirming in this device's browser or by scanning a QR code with your phone.
+You can play local and online songs as a guest. Signed in to a Spark Account, your scores on online songs sync to [net.ourtaiko.org](https://net.ourtaiko.org) and you can play Multiplayer. You sign in when you join by hitting the drum, confirming in this device's browser or by scanning a QR code with your phone.
 
 In Multiplayer you can enter an open room, create a private room and give friends its five-digit number, or join with a room number. Everyone in the room picks a song from the online library, and a draw decides which one is played.
 

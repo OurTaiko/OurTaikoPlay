@@ -43,7 +43,7 @@ OurTaikoPlay 是 [OurTaiko](https://net.ourtaiko.org) 社区的太鼓游戏客�
 
 ## 账号与联机
 
-不登录也能以游客身份玩本地和在线曲目。登录 OurTaiko 账号后，在线曲目的成绩同步到 [net.ourtaiko.org](https://net.ourtaiko.org)，并且可以联机演奏。登录在敲鼓加入时进行，用本机浏览器或手机扫码确认。
+不登录也能以游客身份玩本地和在线曲目。登录 Spark 账号后，在线曲目的成绩同步到 [net.ourtaiko.org](https://net.ourtaiko.org)，并且可以联机演奏。登录在敲鼓加入时进行，用本机浏览器或手机扫码确认。
 
 游戏启动时按所在地区自动选择服务器线路（源站或中国大陆），选中的连不上就用另一条；也可以在「游戏设置 → 账号 → 服务器线路」里指定。
 

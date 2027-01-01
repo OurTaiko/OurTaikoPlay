@@ -555,7 +555,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 451928151
-    m_Localized: "\u8FDB\u5165\u4E16\u754C\u9700\u8981 OurTaiko \u8D26\u53F7\u3002"
+    m_Localized: "\u8FDB\u5165\u4E16\u754C\u9700\u8981 Spark \u8D26\u53F7\u3002"
     m_Metadata:
       m_Items: []
   - m_Id: 456122368
@@ -563,7 +563,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 456122369
-    m_Localized: "\u65E0\u6CD5\u8FDE\u63A5\u8D26\u53F7\u4E2D\u5FC3\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002"
+    m_Localized: "\u65E0\u6CD5\u8FDE\u63A5 Spark Account\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002"
     m_Metadata:
       m_Items: []
   - m_Id: 456122370

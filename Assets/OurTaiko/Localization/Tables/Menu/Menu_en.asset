@@ -95,7 +95,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 154132499
-    m_Localized: '{0}''s OurTaiko sign-in has expired. Sign in again when you join.'
+    m_Localized: '{0}''s Spark Account sign-in has expired. Sign in again when you join.'
     m_Metadata:
       m_Items: []
   - m_Id: 154132500
@@ -487,7 +487,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6502803743694857
-    m_Localized: "Asking the account center\u2026"
+    m_Localized: "Asking Spark Account\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 6502803743694858
