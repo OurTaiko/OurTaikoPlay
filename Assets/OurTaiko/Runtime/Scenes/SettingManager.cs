@@ -67,7 +67,7 @@ namespace OurTaiko
                 // A file from before the default options were a setting (or none at all): the options the
                 // games before kept for 1P become this device's default, once.
                 bool adopted = (json == null || !GameSettings.HasDefaultOptions(json)) && AdoptLegacyOptions(settings, path);
-                if (json == null || adopted) Write(settings);
+                if (json == null || adopted || GameSettings.HasOldAccounts(json)) Write(settings);
             }
             catch (Exception error) { Log.Warn("Settings", "Ignoring unreadable settings: " + error.Message); }
             Apply(settings);

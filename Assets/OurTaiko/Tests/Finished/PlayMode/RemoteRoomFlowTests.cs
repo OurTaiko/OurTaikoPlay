@@ -298,7 +298,7 @@ namespace OurTaiko.Tests
                 ("Fanmade", "https://fanmade.example", "fanmade"), ("Database", "https://database.example", "official"));
             online.UseAccounts(new AccountStore(null, "test"), new AccountCenter(fixture.BaseUrl));
             online.UseProfiles(new ProfileCenter(fixture.BaseUrl));
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
             RemoteSession.Services = new RemoteServices
             {
                 FindServer = _ => Task.FromResult(("http://duo.test", RemoteSession.Protocol)),

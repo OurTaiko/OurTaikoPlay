@@ -128,7 +128,7 @@ namespace OurTaiko.Tests
                 var endpoint = client.Add(fixture.Source("fanmade", "https://fanmade.example"));
                 Assert.That(Run(() => client.LoadSiteAsync(new[] { endpoint })), Is.All.Null);
                 var center = new AccountCenter(fixture.BaseUrl);
-                var account = Run(() => center.LoginAsync("don", "katsu", "Test"));
+                var account = fixture.SignIn("don");
                 string service = endpoint.SsoService;
                 string session = Run(() => center.TradeAsync(account.Token, service));
                 Run(() => client.UseAccountAsync(new[] { endpoint }, 0, session, account.UserId, account.Nickname, c => center.TradeAsync(account.Token, service, c)));

@@ -180,7 +180,7 @@ namespace OurTaiko.Tests
                 ("Fanmade", "https://fanmade.example", "fanmade"), ("Database", "https://database.example", "official"));
             online.UseAccounts(new AccountStore(null, "test"), new AccountCenter(fixture.BaseUrl));
             online.UseProfiles(new ProfileCenter(fixture.BaseUrl));
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
             MultiSession.ResolveAddress = _ => Task.FromResult("http://room.test");
             MultiTransport.Open = (address, token, cancel) => { server.Token = token; return server; };
         }

@@ -257,7 +257,7 @@ namespace OurTaiko.Tests
             Assert.That(manifests, Is.EqualTo(2));
             // Whichever file is refused first stops the other, which may not have been asked for yet.
             Assert.That(Math.Max(tjaGets, audioGets), Is.InRange(1, 2)); Assert.That(tjaGets + audioGets, Is.GreaterThanOrEqualTo(2));
-            Assert.That(api.Requests.Count(x => x.Contains("login")), Is.EqualTo(1)); Assert.That(api.Downloads, Is.Zero);
+            Assert.That(api.Requests.Count(x => x.Contains("/game/tokens")), Is.EqualTo(1)); Assert.That(api.Downloads, Is.Zero);
         }
         [Test] public void NumericChartIdsDownloadAndUploadLikeHexOnes()
         {

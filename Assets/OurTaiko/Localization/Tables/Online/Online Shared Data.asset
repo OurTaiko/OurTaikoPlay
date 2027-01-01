@@ -63,10 +63,6 @@ MonoBehaviour:
     m_Key: summary.songs
     m_Metadata:
       m_Items: []
-  - m_Id: 133160972
-    m_Key: error.wrongPassword
-    m_Metadata:
-      m_Items: []
   - m_Id: 133160973
     m_Key: error.tooManyAttempts
     m_Metadata:
@@ -173,6 +169,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15592327916544002
     m_Key: presence.andOthers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18391465452363776
+    m_Key: error.refused
     m_Metadata:
       m_Items: []
   m_Metadata:

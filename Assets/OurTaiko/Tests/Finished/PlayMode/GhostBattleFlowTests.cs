@@ -35,7 +35,6 @@ namespace OurTaiko.Tests
         public void SetUp()
         {
             fixture = new OnlineFixture();
-            fixture.Users["ka"] = "katsu";
             chart = new OnlineFixture.Chart
             {
                 Title = "Ghost Song", Subtitle = "Recorded", AudioName = "song.ogg",
@@ -142,7 +141,7 @@ namespace OurTaiko.Tests
             if (SceneSwitcher.Instance != null) Object.Destroy(SceneSwitcher.Instance.gameObject);
             yield return null;
             TestData.UseServers(fixture);
-            yield return TestData.Connect("don");
+            yield return TestData.Connect(fixture.SignIn("don"));
             yield return OpenList(false);
 
             var list = Object.FindAnyObjectByType<GhostSelectScene>();
@@ -207,7 +206,7 @@ namespace OurTaiko.Tests
             yield return null;
             TestData.UseServers(fixture);
             yield return TestData.Connect();
-            var signIn = OnlineManager.Instance.SignInAsync(1, "ka", "katsu");
+            var signIn = OnlineManager.Instance.SeatAsync(1, fixture.SignIn("ka"), save: true);
             yield return Waits.Until(() => signIn.IsCompleted, seconds: 10);
             signIn.GetAwaiter().GetResult();
             yield return OpenList(true);

@@ -90,7 +90,7 @@ namespace OurTaiko.Tests
             Assert.That(client.Best(client.Charts[0], (int)Difficulty.Hard), Is.Null);
             Assert.That(fixture.Requests, Is.EquivalentTo(new[]
             {
-                "GET /api/v2/game/catalog", "POST /api/v1/game/account/login", "POST /api/v1/game/tokens",
+                "GET /api/v2/game/catalog", "POST /api/v1/game/tokens",
                 "GET /api/v2/game/scores", "GET /api/v2/game/playlists",
             }));
         }
@@ -624,7 +624,7 @@ namespace OurTaiko.Tests
             Assert.That(fanmade.Id, Is.EqualTo(OnlineEndpoint.Sha256Hex(Encoding.UTF8.GetBytes("https://fanmade.example\n"))));
 
             var center = new AccountCenter(fixture.BaseUrl);
-            var account = Run(() => center.LoginAsync("don", "katsu", "Test"));
+            var account = fixture.SignIn("don");
             string service = fanmade.SsoService;
             string session = Run(() => center.TradeAsync(account.Token, service));
             int before = fixture.Requests.Count;

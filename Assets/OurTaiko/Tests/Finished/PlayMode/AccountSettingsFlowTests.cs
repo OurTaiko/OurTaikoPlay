@@ -31,7 +31,6 @@ namespace OurTaiko.Tests
             File.WriteAllText(Path.Combine(directory, "settings.json"), "{\"general\":{\"language\":\"en\"}}");
             SettingManager.EnsureInstance().Load(Path.Combine(directory, "settings.json"));
             fixture = new OnlineFixture();
-            fixture.Users["ka"] = "don";
             chart = new OnlineFixture.Chart { Tja = Encoding.UTF8.GetBytes(OnlineFixture.SimpleTja()) };
             fixture.Charts.Add(chart);
             fixture.AddAccountScore("don", chart, "Oni", 1002540, 1);
@@ -91,10 +90,10 @@ namespace OurTaiko.Tests
         {
             var load = online.LoadSongListAsync();
             yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
-            var first = online.SignInAsync(0, "don", "katsu");
+            var first = online.SeatAsync(0, fixture.SignIn("don"), save: true);
             yield return WaitUntil(() => first.IsCompleted && !online.IsBusy, "1P's sign-in never ended.");
             Assert.That(first.IsFaulted, Is.False, first.Exception?.ToString());
-            var other = online.SignInAsync(1, "ka", "don");
+            var other = online.SeatAsync(1, fixture.SignIn("ka"), save: true);
             yield return WaitUntil(() => other.IsCompleted && !online.IsBusy, "2P's sign-in never ended.");
             Assert.That(other.IsFaulted, Is.False, other.Exception?.ToString());
 
@@ -112,7 +111,6 @@ namespace OurTaiko.Tests
             Assert.That(second.name, Is.EqualTo("KA"));
             Assert.That(second.title, Is.EqualTo("虹"));
             Assert.That(second.dan, Is.EqualTo(-1), "No 段位 shown.");
-            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
             Assert.That(online.Client.Endpoints.Single().IsAuthenticated, Is.True);
             Assert.That(online.Client.Endpoints.Single().Seats[1].IsAuthenticated, Is.True);
             var listed = online.ChartOf(online.Songs[0]);
@@ -146,7 +144,7 @@ namespace OurTaiko.Tests
         {
             var load = online.LoadSongListAsync();
             yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
-            var signIn = online.SignInAsync(0, "don", "katsu");
+            var signIn = online.SeatAsync(0, fixture.SignIn("don"), save: true);
             yield return WaitUntil(() => signIn.IsCompleted && !online.IsBusy, "The sign-in never ended.");
             Assert.That(signIn.IsFaulted, Is.False, signIn.Exception?.ToString());
             Assert.That(online.Accounts.Seats[0].IsSignedIn, Is.True);

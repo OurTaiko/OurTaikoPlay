@@ -26,7 +26,6 @@ namespace OurTaiko.Tests
         public void Setup()
         {
             fixture = new OnlineFixture();
-            fixture.Users["ka"] = "don";
             fixture.Name = "Built-in";
             online = OnlineManager.EnsureInstance();
             TestData.UseServers(fixture);
@@ -70,12 +69,7 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>An account saved on the device, as a sign-in kept earlier left it.</summary>
-        IEnumerator Save(string username)
-        {
-            var signIn = online.Center.LoginAsync(username, "katsu", "Test");
-            yield return WaitUntil(() => signIn.IsCompleted, "the account center");
-            online.Accounts.Remember(signIn.Result);
-        }
+        void Save(string username) => online.Accounts.Remember(fixture.SignIn(username));
 
         /// <summary>1P's drum is struck on Entry, and the panel it opens has faded in.</summary>
         static IEnumerator Strike(EntryScene entry)
@@ -91,7 +85,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator AStrikeAsksWhoIsPlayingAndASavedAccountIsIn()
         {
-            yield return Save("don");
+            Save("don");
             EntryScene entry = null;
             yield return OpenEntry(e => entry = e);
             yield return Strike(entry);
@@ -111,7 +105,6 @@ namespace OurTaiko.Tests
             Assert.That(online.Client.Endpoints.Single().Seats[0].IsAuthenticated, Is.True);
             Assert.That(PlayerInfoController.Instance.Info.name, Is.EqualTo("DON"));
             Assert.That(online.Accounts.LastOf(0), Is.EqualTo(OnlineFixture.UserId("don")));
-            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v2/game/login"), "No password goes to the game server.");
             Assert.That(opened, Is.Empty);
         }
 
@@ -179,7 +172,6 @@ namespace OurTaiko.Tests
             Assert.That(online.Accounts.Seats[0].Username, Is.EqualTo("ka"));
             Assert.That(online.Client.Endpoints.Single().Seats[0].IsAuthenticated, Is.True);
             Assert.That(online.Accounts.Saved, Is.Empty, "Not kept: the account is this sitting's only.");
-            Assert.That(fixture.Requests, Has.None.EqualTo("POST /api/v1/game/account/login"), "No password is asked for.");
         }
 
         /// <summary>The control of that name on the plate; null when the plate shows none.</summary>
@@ -243,7 +235,7 @@ namespace OurTaiko.Tests
         [UnityTest]
         public IEnumerator ASavedAccountTheAccountCenterRefusesIsDroppedAndThePanelSaysSo()
         {
-            yield return Save("don");
+            Save("don");
             EntryScene entry = null;
             yield return OpenEntry(e => entry = e);
             fixture.AccountTokens.Clear();

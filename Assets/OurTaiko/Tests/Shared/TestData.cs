@@ -124,18 +124,18 @@ namespace OurTaiko.Tests
         }
 
         /// <summary>
-        /// Loads the servers' song lists as the game does at startup; with a user, 1P then signs in
-        /// with that OurTaiko account. Throws when a server did not answer or refused the account.
+        /// Loads the servers' song lists as the game does at startup; with an account, 1P then
+        /// joins as it. Throws when a server did not answer or refused the account.
         /// </summary>
-        public static IEnumerator Connect(string user = null, string password = "katsu")
+        public static IEnumerator Connect(OurTaikoAccount account = null)
         {
             var manager = OnlineManager.Instance;
             var load = manager.LoadSongListAsync();
             while (!load.IsCompleted) yield return null;
             load.GetAwaiter().GetResult();
             if (manager.Client.Endpoints.Any(e => !e.IsConnected)) throw new InvalidOperationException("Song list: " + manager.SongListSummary);
-            if (user == null) yield break;
-            var signIn = manager.SignInAsync(0, user, password);
+            if (account == null) yield break;
+            var signIn = manager.SeatAsync(0, account, save: true);
             while (!signIn.IsCompleted) yield return null;
             signIn.GetAwaiter().GetResult();
             if (manager.Client.Endpoints.Any(e => !e.Seats[0].IsAuthenticated)) throw new InvalidOperationException("Sign-in: " + manager.LoginSummary);

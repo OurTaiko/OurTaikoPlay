@@ -61,13 +61,14 @@ namespace OurTaiko.Tests
 
         /// <summary>
         /// settings.json from before the default options were a setting: 1P's options.json becomes
-        /// the device's default, once and without its オート; 2P's file is not looked at.
+        /// the device's default, once and without its オート; 2P's file is not looked at. The username and
+        /// password the versions before accounts kept in the file are gone from it.
         /// </summary>
         [Test]
         public void TheOptionsOfTheGamesBeforeBecomeTheDevicesDefault()
         {
             string settings = Path.Combine(directory, "settings.json"), options = Path.Combine(directory, SettingManager.LegacyOptionsFileName);
-            File.WriteAllText(settings, "{\"play\":{\"audioOffsetMs\":7}}");
+            File.WriteAllText(settings, "{\"play\":{\"audioOffsetMs\":7},\"accounts\":{\"p1Username\":\"oldName\",\"p1Password\":\"oldPassword\"}}");
             File.WriteAllText(options, "{\"auto\":true,\"speed\":25,\"display\":true,\"inverse\":false,\"random\":2,\"neiro\":3}");
             File.WriteAllText(Path.Combine(directory, "options_2p.json"), "{\"speed\":40}");
             var manager = SettingManager.EnsureInstance();
@@ -75,6 +76,7 @@ namespace OurTaiko.Tests
             Assert.That(manager.Settings.play.audioOffsetMs, Is.EqualTo(7), "The other settings stay.");
             Assert.That(Of(manager.Settings.play.DefaultOptions), Is.EqualTo((25, true, false, RandomMode.Detarame, 3, false)));
             Assert.That(GameSettings.HasDefaultOptions(File.ReadAllText(settings)), Is.True, "Written at once.");
+            Assert.That(File.ReadAllText(settings), Does.Not.Contain("oldName").And.Not.Contain("oldPassword"));
             Assert.That(File.Exists(options), Is.True, "The old file is left where it is.");
             Assert.That(Of(PlayOptions.Shared), Is.EqualTo((25, true, false, RandomMode.Detarame, 3, false)), "Both seats start from the device's default.");
             Assert.That(Of(PlayOptions.Second), Is.EqualTo(Of(PlayOptions.Shared)));
@@ -112,7 +114,7 @@ namespace OurTaiko.Tests
 
                 var load = online.LoadSongListAsync();
                 yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
-                var signIn = online.SignInAsync(0, "don", "katsu");
+                var signIn = online.SeatAsync(0, fixture.SignIn("don"), save: true);
                 yield return WaitUntil(() => signIn.IsCompleted && !online.IsBusy, "The sign-in never ended.");
                 Assert.That((GameLanguages.Interface, L10n.Language), Is.EqualTo(("en", "en")), "The scene they signed in on stays as it is.");
 
@@ -168,7 +170,7 @@ namespace OurTaiko.Tests
 
                 var load = online.LoadSongListAsync();
                 yield return WaitUntil(() => load.IsCompleted, "The song list never loaded.");
-                var signIn = online.SignInAsync(0, "don", "katsu");
+                var signIn = online.SeatAsync(0, fixture.SignIn("don"), save: true);
                 yield return WaitUntil(() => signIn.IsCompleted && !online.IsBusy, "The sign-in never ended.");
                 Assert.That(signIn.IsFaulted, Is.False, signIn.Exception?.ToString());
                 Assert.That(fixture.Requests, Has.Some.EqualTo("GET " + OnlineSettings.Route));

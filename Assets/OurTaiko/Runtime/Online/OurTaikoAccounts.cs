@@ -13,8 +13,8 @@ using Newtonsoft.Json.Linq;
 namespace OurTaiko.Online
 {
     /// <summary>
-    /// A player's OurTaiko account as this device remembers it: the account center's token (never
-    /// the password) and who it belongs to. The token slides forward on each use; the center
+    /// A player's OurTaiko account as this device remembers it: the account center's token and who
+    /// it belongs to. The token slides forward on each use; the center
     /// forgets it after 30 days without use. LastUsed is when a player last joined as it on this
     /// device (Unix seconds; 0 for one kept before that was noted): the login panel lists the
     /// accounts by it.
@@ -278,9 +278,9 @@ namespace OurTaiko.Online
 
     /// <summary>
     /// The account center's game account routes (sso.ourtaiko.org /api/v1/game/...: the account
-    /// center's own API, which has no version 2; the site's is ServerConfig.OwnRoot). The password
-    /// only ever goes here, never to a game server; the token it returns is traded here for a game
-    /// session of each server that names this account center in its catalog.
+    /// center's own API, which has no version 2; the site's is ServerConfig.OwnRoot). The player signs in
+    /// on its pages in their browser, so the game never sees a password; the token that comes of it is
+    /// traded here for a game session of each server that names this account center in its catalog.
     /// </summary>
     public sealed class AccountCenter
     {
@@ -304,17 +304,6 @@ namespace OurTaiko.Online
         public AccountCenter(string issuer = DefaultIssuer)
         {
             Issuer = (issuer ?? DefaultIssuer).TrimEnd('/');
-        }
-
-        /// <summary>
-        /// Signs in with a username and password; the account (with its token) on success. A wrong
-        /// password is HTTP 401, too many attempts 429.
-        /// </summary>
-        public async Task<OurTaikoAccount> LoginAsync(string username, string password, string deviceName, CancellationToken cancel = default)
-        {
-            var body = new JObject { ["username"] = username ?? "", ["password"] = password ?? "", ["deviceName"] = deviceName ?? "" };
-            var reply = await SendAsync(HttpMethod.Post, "/api/v1/game/account/login", null, body, cancel);
-            return ReadAccount(reply);
         }
 
         /// <summary>

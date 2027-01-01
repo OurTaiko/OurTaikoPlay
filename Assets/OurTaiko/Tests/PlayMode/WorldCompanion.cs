@@ -52,15 +52,14 @@ namespace OurTaiko.Tests
         OnlineEndpoint Site => Client.Endpoints[0];
         OnlineChart Chart(string id) => Client.Charts.First(chart => chart.Id == id);
 
-        /// <summary>Signs in at the account center and goes into the hall.</summary>
-        public static async Task<WorldCompanion> ComeAsync(string site, string center, string username, string password)
+        /// <summary>Goes into the hall as an account signed in to at the account center.</summary>
+        public static async Task<WorldCompanion> ComeAsync(string site, string center, OurTaikoAccount account)
         {
-            var player = new WorldCompanion { Client = new OnlineClient(Path.Combine(Application.temporaryCachePath, "companion-" + username)) };
+            var player = new WorldCompanion { Client = new OnlineClient(Path.Combine(Application.temporaryCachePath, "companion-" + account.Username)) };
             var client = player.Client;
             client.Add(new ServerConfig { name = "Fanmade", baseUrl = "https://fanmade.example", api = site + "/api/v2/sources/fanmade", site = site });
             foreach (var failure in await client.LoadSiteAsync(client.Endpoints)) if (failure != null) throw failure;
             var accounts = new AccountCenter(center);
-            var account = await accounts.LoginAsync(username, password, "World companion");
             string service = player.Site.SsoService, token = await accounts.TradeAsync(account.Token, service);
             await client.UseAccountAsync(player.Site, 0, token, account.UserId, account.Nickname, cancel => accounts.TradeAsync(account.Token, service, cancel));
             player.userId = account.UserId;
