@@ -5,10 +5,8 @@ using UnityEngine;
 using ManagedBass;
 using ManagedBass.Mix;
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
-using System.Runtime.InteropServices;
 using ManagedBass.Wasapi;
 using ManagedBass.Asio;
-using AOT;
 #endif
 
 namespace OurTaiko
@@ -95,15 +93,7 @@ namespace OurTaiko
         int openedDevice = -1;
 #endif
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
-        static readonly WasapiProcedure WasapiCallback = ReadWasapi;
         bool wasapiInitialized, asioInitialized;
-        static int callbackMixer;
-        [MonoPInvokeCallback(typeof(WasapiProcedure))]
-        static int ReadWasapi(IntPtr buffer, int length, IntPtr user)
-        {
-            int mixer = System.Threading.Volatile.Read(ref callbackMixer);
-            return mixer == 0 ? 0 : Math.Max(0, Bass.ChannelGetData(mixer, buffer, length));
-        }
 #endif
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Instance = null;
@@ -313,29 +303,49 @@ namespace OurTaiko
                 var flags = WasapiInitFlags.EventDriven;
                 if (pair.Item1) flags |= WasapiInitFlags.Exclusive | (options.wasapiAsync ? WasapiInitFlags.Async : 0);
                 if (pair.Item2) flags |= WasapiInitFlags.Raw;
-                if (BassWasapi.Init(-1, 0, 0, flags,
+                Mixer = OpenWasapi(flags,
                     pair.Item1 ? Mathf.Clamp(options.wasapiBufferSeconds, 0.005f, 0.5f) : 0,
-                    !pair.Item1 && options.wasapiPeriodSeconds > 0 ? Mathf.Clamp(options.wasapiPeriodSeconds, 0.001f, 0.1f) : 0, WasapiCallback))
+                    !pair.Item1 && options.wasapiPeriodSeconds > 0 ? Mathf.Clamp(options.wasapiPeriodSeconds, 0.001f, 0.1f) : 0);
+                if (Mixer != 0)
                 {
                     wasapiInitialized = true;
                     break;
                 }
-                BassWasapi.Free();
             }
             if (!wasapiInitialized) throw new InvalidOperationException("WASAPI exclusive/shared initialization failed");
             Check(BassWasapi.GetInfo(out var info), "WASAPI format");
             // The mixer feeds the device 32-bit float; the buffer length is in bytes.
             double bytesPerSecond = (double)info.Frequency * info.Channels * sizeof(float);
             OutputLatency = bytesPerSecond > 0 ? Math.Max(0, info.BufferLength) / bytesPerSecond : 0;
-            Mixer = BassMix.CreateMixerStream(info.Frequency, info.Channels, BassFlags.Float | BassFlags.Decode | BassFlags.MixerNonStop);
-            Check(Mixer != 0, "WASAPI mixer");
-            Bass.ChannelSetAttribute(Mixer, ChannelAttribute.Buffer, 0);
-            Bass.ChannelSetAttribute(Mixer, (ChannelAttribute)86017, 8);
             MixingMatrix = CreateMixingMatrix(Bass.ChannelGetInfo(Mixer).Channels);
-            System.Threading.Volatile.Write(ref callbackMixer, Mixer);
             Check(BassWasapi.Start(), "Start WASAPI");
             Backend = AudioBackend.BassWASAPI;
             Available = true;
+        }
+        /// <summary>
+        /// Opens the default WASAPI device in one mode and returns the mixer that feeds it, 0 when the mode is
+        /// unavailable. BASSWASAPI reads the mixer itself (WasapiProc_Bass): a managed callback would register
+        /// the output thread with the runtime, whose garbage collections suspend every registered thread, so a
+        /// blocking collection (a scene load) would starve the device. Fed this way the device plays in the
+        /// mixer's format and needs the mixer at initialization, so the format this mode selects is read first
+        /// from a push-mode initialization that is freed again. Push mode rejects EventDriven, which does not
+        /// change the format.
+        /// </summary>
+        static int OpenWasapi(WasapiInitFlags flags, float buffer, float period)
+        {
+            bool probed = BassWasapi.InitEx(BassWasapi.DefaultDevice, 0, 0, flags & ~WasapiInitFlags.EventDriven, buffer, period, BassWasapi.WasapiProc_Push);
+            bool known = probed & BassWasapi.GetInfo(out var format);
+            BassWasapi.Free();
+            if (!known) return 0;
+            int mixer = BassMix.CreateMixerStream(format.Frequency, format.Channels, BassFlags.Float | BassFlags.Decode | BassFlags.MixerNonStop);
+            if (mixer == 0) return 0;
+            Bass.ChannelSetAttribute(mixer, ChannelAttribute.Buffer, 0);
+            Bass.ChannelSetAttribute(mixer, (ChannelAttribute)86017, 8);
+            if (BassWasapi.InitEx(BassWasapi.DefaultDevice, format.Frequency, format.Channels, flags, buffer, period, BassWasapi.WasapiProc_Bass, (IntPtr)mixer))
+                return mixer;
+            BassWasapi.Free();
+            Bass.StreamFree(mixer);
+            return 0;
         }
         void InitAsio(AudioOptions options)
         {
@@ -453,7 +463,6 @@ namespace OurTaiko
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
             if (wasapiInitialized) { BassWasapi.Stop(); BassWasapi.Free(); wasapiInitialized = false; }
             if (asioInitialized) { BassAsio.Stop(); BassAsio.Free(); asioInitialized = false; }
-            System.Threading.Volatile.Write(ref callbackMixer, 0);
 #endif
             if (Mixer != 0) { Bass.StreamFree(Mixer); Mixer = 0; }
 #if UNITY_EDITOR_LINUX || (UNITY_STANDALONE_LINUX && !UNITY_EDITOR)

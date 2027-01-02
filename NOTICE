@@ -22,6 +22,8 @@ Audio implementation adapted on 2026-10-03 from TeamMajdata/MajdataPlay
 (revision dc19722d602f099131d93b37091624ad30150ad1), including AudioManager,
 BassHelper, BassSimpleAudioSample and BassAudioSample. Copyright remains with
 TeamMajdata and its contributors; these adaptations are distributed under GPLv3.
+The WASAPI output was adapted on 2027-01-01 to AudioManager's native mixer feed
+at revision b586200d9caeb0e1036a6360156f99891fabcefa.
 https://github.com/TeamMajdata/MajdataPlay
 
 The automatic chart offset (OurTaiko/OTOffset, the org.ourtaiko.otoffset package) is
